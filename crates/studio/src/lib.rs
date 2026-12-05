@@ -11,6 +11,7 @@ pub use actions::declared;
 pub mod added;
 pub mod apart;
 pub mod attaching;
+pub mod automated;
 mod became;
 pub mod board;
 mod byhand;
@@ -20,10 +21,10 @@ mod closed;
 pub mod collections;
 mod column;
 mod commented;
-pub mod copy;
 mod counted;
 mod declared;
 pub mod defaults;
+mod depended;
 pub mod documents;
 pub mod done;
 mod earlier;
@@ -40,10 +41,10 @@ pub mod history;
 pub mod icons;
 mod indexed;
 pub mod indexes;
+mod keeping;
 pub mod laid;
 mod left;
 pub mod mockups;
-pub mod moved;
 pub mod named;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is
@@ -65,10 +66,10 @@ pub use ::projects;
 pub use ::search;
 mod service;
 pub mod site;
-mod tables;
 mod through;
 mod titled;
 pub mod trash;
+pub mod typedrule;
 mod unsaid;
 pub mod whole;
 pub mod window;
@@ -77,14 +78,14 @@ pub use ::workspaces;
 // program reads came out of this crate as plain values (`typed`), and are
 // offered under the names they had here.
 pub use ::typed::views;
-pub use ::typed::{models, shown, whose};
+pub use ::typed::{chosen, kept, models, shown, whose};
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use conductor::{Engine, Registry};
 use journal::{Db, Journal};
-use kernel::Result;
+use kernel::{Principal, Result};
+use runner::{Engine, Registry};
 
 pub use attaching::Attached;
 pub use board::{Approval, Board, Changes, Doing, Item, Membered};
@@ -166,6 +167,8 @@ impl Studio {
         // message puts in the box of somebody it names.
         channels.names_with(Arc::new(people::named));
         channels.inbox.holds_with(Arc::new(people::held));
+        // A project's new channel is put where each person keeps its siblings in their own arrangement.
+        channels.arranges_with(Arc::new(people::arranged::followed));
         let collections = Collections::open(journal.clone(), projects.clone()).await?;
         let _ = collections.attached.set(attached);
         // From here on, what happens to a record that its collection counts as its history is written down.
@@ -252,7 +255,7 @@ impl Studio {
                     true => projects.briefly(&project, what).await,
                     false => projects.using(&project, what).await,
                 };
-                Box::new(used) as conductor::WorkdirUse
+                Box::new(used) as runner::WorkdirUse
             })
         }));
         self.collections.said_by.attach(engine);
@@ -270,7 +273,7 @@ impl Studio {
     /// The same, from what `follow` has got to.
     ///
     /// That a run ended is passed on as it is said and kept only where a
-    /// text hears it (`conductor::owed`), so where the follower falls too
+    /// text hears it (`runner::owed`), so where the follower falls too
     /// far behind what is said and goes back to the journal, what ended
     /// meanwhile is not there: every project is looked at instead, which
     /// finds whatever any run wrote before the look.
@@ -296,5 +299,24 @@ impl Studio {
                 }
             }
         })
+    }
+
+    /// What `who`'s side panel may head channels with beside their groups:
+    /// the names of the projects that have a channel listed for them. One
+    /// with none but channels kept from them is as one with none at all,
+    /// so its name is free to them and answered as any free name is:
+    /// nobody learns from a refusal that something kept from them is there.
+    pub async fn headings(&self, who: &Principal) -> Result<Vec<String>> {
+        if who.require("projects:read").is_err() || who.require("channels:read").is_err() {
+            return Ok(Vec::new());
+        }
+        let listed = self.channels.readable(who).await?;
+        let of = |project: &str| {
+            listed.iter().any(|one| {
+                one.project.as_deref() == Some(project) && one.archived.is_none() && !one.conversation
+            })
+        };
+        let projects = self.projects.list().await?.into_iter();
+        Ok(projects.filter(|project| of(&project.id)).map(|project| project.name).collect())
     }
 }

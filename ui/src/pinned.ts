@@ -3,6 +3,10 @@
 // reader's choice of them), then those the channel pinned for everybody in
 // it, then those the reader pinned there for themselves.
 //
+// A message the channel pins (card 707) is a pin of the same list, of the
+// kind `message`: it is no tab of its own, and the panel gathers every one
+// into one tab, its Pinned, which the channel's head lists too.
+//
 // A pin says what it shows as a tab of the workbench says it (`tab.ts`),
 // with a view of a table or a board beside it, and is known by the same
 // line the daemon knows it by (`kernel::pinned`, held to it case for case
@@ -12,6 +16,7 @@
 // to each reader only where they may read what each shows. Nothing of the
 // page is here.
 
+import type { Message } from './api.ts';
 import type { Arrangement } from './arranged.ts';
 import type { Tab } from './tab.ts';
 import { tabKey } from './tab.ts';
@@ -25,13 +30,14 @@ export interface PinTab {
   tab: Pinned;
 }
 
-/** A tab a channel pinned for everybody in it, as the daemon hands it. */
+/** A tab a channel pinned for everybody in it, as the daemon hands it; a pinned message with the message as it reads now. */
 export interface PublicPin {
   key: string;
   tab: Pinned;
   by: string;
   by_name: string;
   added: number;
+  message?: Message;
 }
 
 /** Each kind a pinned tab may show: the words that name one, in the order its key says them, and those it may say beside them. */
@@ -46,15 +52,18 @@ export const KINDS: [string, string[], string[]][] = [
   ['mockups', ['project', 'name'], ['view']],
   ['analytics', ['project', 'name'], []],
   ['file', ['project', 'path'], []],
-  ['page', ['project', 'path'], []],
+  ['livepage', ['project', 'path'], []],
   ['repo', ['project'], []],
   ['git', ['project'], []],
   ['environments', ['project'], []],
+  ['insights', ['project'], []],
   ['pipelines', ['project'], []],
   ['design', ['project'], []],
   ['blueprints', ['project'], []],
   ['run', ['id'], []],
   ['topic', ['id'], ['title', 'wiki']],
+  // A message said in the channel, pinned there for everybody in it (card 707): never a tab of one's own.
+  ['message', ['id'], []],
 ];
 
 /** The most letters any word of a pinned tab has, as the daemon holds it. */
@@ -62,8 +71,17 @@ export const LONGEST = 512;
 
 /** Whether a tab of the workbench is something a channel's Tools panel can have pinned. */
 export function pinnable(tab: Tab): boolean {
-  return KINDS.some(([kind]) => kind === tab.kind);
+  return (tab.kind as string) !== 'message' && KINDS.some(([kind]) => kind === tab.kind);
 }
+
+/** Whether a channel's pin is of a message said there, which is listed among its Pinned and is no tab. */
+export const isMessagePin = (pin: PublicPin): boolean => (pin.tab.kind as string) === 'message';
+
+/** The key the pin of the message `id` is known by. */
+export const messageKey = (id: string): string => `message:${id}`;
+
+/** What pins the message `id`: a pin's `tab`, of the kind no workbench tab is. */
+export const messageTab = (id: string): Pinned => ({ kind: 'message', id }) as unknown as Pinned;
 
 /** The pages that need the room of a tab, and open in one from the panel: a design's canvas, a repository's history. */
 const WIDE = ['design', 'git'];
@@ -73,9 +91,12 @@ export function drawnInPanel(tab: Pinned): boolean {
   return !WIDE.includes(tab.kind);
 }
 
-/** The line a pinned tab is known by: its tab's key, and a view after a `#`. */
+/** The line a pinned tab is known by: its kind and the words that name it after a `:` each (as its tab's key), and a view after a `#`. */
 export function pinKey(tab: Pinned): string {
-  return tab.view ? `${tabKey(tab)}#${tab.view}` : tabKey(tab);
+  const of = KINDS.find(([kind]) => kind === tab.kind);
+  const fields = tab as unknown as Record<string, string | undefined>;
+  const key = of ? [tab.kind, ...of[1].map((field) => fields[field] ?? '')].join(':') : tabKey(tab);
+  return tab.view ? `${key}#${tab.view}` : key;
 }
 
 /** What `said` shows, as the daemon keeps it, or the sentence the daemon refuses it in. */
@@ -117,8 +138,12 @@ export function pinOf(tab: Tab, view?: string | null): Pinned | null {
 /** One tab of the panel, in the order they stand, each known by an id of its own among them. */
 export type PanelTab =
   | { id: string; kind: 'own'; panel: string }
+  | { id: string; kind: 'messages'; pins: PublicPin[] }
   | { id: string; kind: 'everyone'; pin: PublicPin }
   | { id: string; kind: 'mine'; tab: Pinned };
+
+/** The id of the one tab that lists the messages a channel pins, its Pinned. */
+export const PINNED_MESSAGES = 'pinned';
 
 /** The id a channel's pin is known by among the panel's tabs, and one of the reader's. */
 export const everyoneId = (key: string) => `everyone:${key}`;
@@ -131,11 +156,14 @@ export const mineId = (key: string) => `mine:${key}`;
  */
 export function panelTabs(own: string[], everyone: PublicPin[], arrangement: Pick<Arrangement, 'tabs' | 'unseen'>, channel: string): PanelTab[] {
   const hidden = new Set((arrangement.unseen ?? []).filter((one) => one.channel === channel).map((one) => pinKey(one.tab)));
-  const shared = everyone.filter((pin) => !hidden.has(pin.key));
+  // The messages the channel pins are one tab, its Pinned, first of the channel's: there while it pins any, and hidden by nobody.
+  const messages = everyone.filter(isMessagePin);
+  const shared = everyone.filter((pin) => !isMessagePin(pin) && !hidden.has(pin.key));
   const there = new Set(shared.map((pin) => pin.key));
   const mine = (arrangement.tabs ?? []).filter((one) => one.channel === channel && !there.has(pinKey(one.tab)));
   return [
     ...own.map((panel): PanelTab => ({ id: panel, kind: 'own', panel })),
+    ...(messages.length ? [{ id: PINNED_MESSAGES, kind: 'messages', pins: messages } as PanelTab] : []),
     ...shared.map((pin): PanelTab => ({ id: everyoneId(pin.key), kind: 'everyone', pin })),
     ...mine.map((one): PanelTab => ({ id: mineId(pinKey(one.tab)), kind: 'mine', tab: one.tab })),
   ];
@@ -144,7 +172,7 @@ export function panelTabs(own: string[], everyone: PublicPin[], arrangement: Pic
 /** The channel's pins the reader hid from themselves there, to be brought back. */
 export function hiddenPins(everyone: PublicPin[], arrangement: Pick<Arrangement, 'unseen'>, channel: string): PublicPin[] {
   const hidden = new Set((arrangement.unseen ?? []).filter((one) => one.channel === channel).map((one) => pinKey(one.tab)));
-  return everyone.filter((pin) => hidden.has(pin.key));
+  return everyone.filter((pin) => !isMessagePin(pin) && hidden.has(pin.key));
 }
 
 /** A list of tabs of channels with `tab` there in `channel` (at the end) or not. */

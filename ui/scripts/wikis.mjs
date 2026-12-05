@@ -29,7 +29,7 @@
 // taken away (every page made here has none, and says none). The panel's box finding a page by its title and by the title of
 // a page above it, held open, and Escape leaving the folds as they were;
 // Collapse all and Expand all. Somebody who may only read records offered
-// no New topic, no `+` and no menu. Every change seen on the second page
+// no New page or discussion, no `+` and no menu. Every change seen on the second page
 // with nothing read again. Nothing of the panel or of a dialog over
 // anything else, scrolling sideways or out of one tree at 1280, 1000 and
 // 800 wide, dragged as narrow as it goes and at a phone's, touched,
@@ -68,7 +68,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const made = async (...args) => (await cli('topic', 'make', ...args)).stdout.match(/@-topics-\d+/)[0];
+const made = async (...args) => (await cli('page', 'make', '--discussion', ...args)).stdout.match(/@-topics-\d+/)[0];
 
 let failed = null;
 try {
@@ -111,7 +111,7 @@ try {
     await page.locator('.rail').waitFor({ state: 'attached' });
     return page;
   };
-  const toPanel = async (on, name = 'Topics', tap = false) => {
+  const toPanel = async (on, name = 'Pages', tap = false) => {
     const rail = on.locator('.rail').getByRole('button', { name, exact: true });
     await rail.waitFor();
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await (tap ? rail.tap() : rail.click());
@@ -121,14 +121,14 @@ try {
   const other = await signedIn();
   await toPanel(page);
   await toPanel(other);
-  const panel = page.getByRole('navigation', { name: 'Topics', exact: true });
-  const there = other.getByRole('navigation', { name: 'Topics', exact: true });
+  const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
+  const there = other.getByRole('navigation', { name: 'Pages', exact: true });
 
   // What the panel draws, a line a thing: each page by how deep it is (a `-` a level), ▾ or ▸ where it holds pages
   // and · where it holds none, its title (in brackets while it is written), what is said beside it, and `~` where
   // it is drawn faint; Closed with its fold and how many; and what is said where there is nothing.
   const DRAWN = `(() => {
-    const nav = document.querySelector('nav[aria-label="Topics"] .nav');
+    const nav = document.querySelector('nav[aria-label="Pages"] .nav');
     if (!nav) return 'no panel';
     const said = [];
     for (const one of nav.querySelectorAll('.topic-line, .nav-item[aria-expanded]:not(.topic-line *), .topics-first, .nav-who, .panel-none')) {
@@ -154,13 +154,13 @@ try {
     });
   };
   const laid = async (on, what) => {
-    const wrong = await pageCrowded(on, 'nav[aria-label="Topics"]');
+    const wrong = await pageCrowded(on, 'nav[aria-label="Pages"]');
     expect(`nothing of the Topics panel over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await on.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);
-    const loose = await joined(on, 'nav[aria-label="Topics"]');
+    const loose = await joined(on, 'nav[aria-label="Pages"]');
     expect(`the Topics panel to be one tree ${what}: ${loose.join('; ')}`, loose.length === 0);
-    const cut = await namesCut(on, 'nav[aria-label="Topics"]');
+    const cut = await namesCut(on, 'nav[aria-label="Pages"]');
     expect(`no title cut to nothing ${what}: ${cut.join('; ')}`, cut.length === 0);
   };
   // A page's own line, by its title alone, wherever it is in the tree.
@@ -174,10 +174,9 @@ try {
     if (line) await menu.getByRole('menuitem', { name: line, exact: true }).click();
     return menu;
   };
+  // A page made under another by its menu's New page: a page's line has its menu at its end and no `+` beside it.
   const plusOf = async (nav, title) => {
-    const row = lineOf(nav, title);
-    await row.locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
-    await row.locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .wiki-add').click();
+    await menuOf(nav, title, 'New page');
   };
   const field = panel.getByRole('textbox', { name: 'Page title', exact: true });
   const written = async (title) => {
@@ -199,7 +198,17 @@ try {
   await laid(page, 'with a wiki unfolded');
   expect('a fold kept for the page as the panel names it', (await page.evaluate(() => localStorage.getItem('client.turned'))).includes(`channels:topics:page:${handbook}`));
 
-  // ── The `+`: a page made at once, its title written in its line ─────────────
+  // ── A line's menu: pressed again, it is put away (the owner, 2026-12-01) ───
+  const deployingMore = lineOf(panel, 'Deploying').locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .row-more');
+  await lineOf(panel, 'Deploying').locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
+  await deployingMore.click();
+  await page.getByRole('menu').waitFor();
+  expect('a page\'s line has its menu and no `+` beside it', (await panel.locator('.topic-line .wiki-add').count()) === 0);
+  await deployingMore.click();
+  await page.getByRole('menu').waitFor({ state: 'detached' });
+  expect('the menu put away by its ⋯ pressed again', (await page.getByRole('menu').count()) === 0);
+
+  // ── New page in the menu: a page made at once, its title written in its line ─
   await plusOf(panel, 'Deploying');
   await page.waitForFunction((said) => [...document.querySelectorAll('.topic-page-title')].some((one) => (one.value ?? one.innerText) === said), 'Untitled');
   expect('no dialog asked for it', (await page.getByRole('dialog').count()) === 0);
@@ -216,7 +225,9 @@ try {
   expect('no tabs on the page', (await opened.getByRole('tablist').count()) === 0);
   expect('its article to write in, empty', (await opened.locator('.topic-post .ProseMirror').count()) === 1);
   const comments = await openPane(page, 'comments', "the page's drawer at Comments");
-  await cli('topic', 'reply', 'Rolling back', 'Which tag is the last good one?');
+  // Made by New page, it has no discussion until it is switched on.
+  await cli('page', 'discussion', 'Rolling back', 'on');
+  await cli('page', 'reply', 'Rolling back', 'Which tag is the last good one?');
   await page.waitForFunction((one) => one.innerText.replace(/\s+/g, ' ').trim() === 'Comments (1)', await paneTab(page, 'comments').elementHandle());
   await comments.locator('.topic-talk .topic-reply', { hasText: 'Which tag is the last good one?' }).waitFor();
   await page.screenshot({ path: `${out}/wikis-07-talk.png` });
@@ -235,10 +246,13 @@ try {
   await page.mouse.move(900, 700);
   await page.screenshot({ path: `${out}/wikis-02-three-deep.png` });
 
-  // ── The menu: New page, Rename…, Move to…, Move to Trash ───────────────────
+  // ── The menu: New page, Rename…, Move to…, Show in a project…, Move to Trash ─
   const menu = await menuOf(panel, 'Getting started');
-  const lines = await menu.getByRole('menuitem').evaluateAll((all) => all.map((one) => one.textContent.trim()));
-  expect(`a page's menu to be New page, Rename…, Move to… and Move to Trash, got ${lines.join(', ')}`, lines.join() === 'New page,Rename…,Move to…,Move to Trash');
+  const lines = await menu.getByRole('menuitem').evaluateAll((all) => all.map((one) => one.textContent.replace('›', '').trim()));
+  expect(
+    `a page's menu to be New page, New discussion, Rename…, Move to…, Show in a project… and Move to Trash, got ${lines.join(', ')}`,
+    lines.join() === 'New page,New discussion,Rename…,Move to…,Show in a project…,Move to Trash',
+  );
   const wrongMenu = await pageCrowded(page, '[role="menu"]');
   expect(`nothing of the menu over anything else: ${wrongMenu.join('; ')}`, wrongMenu.length === 0);
   await page.screenshot({ path: `${out}/wikis-03-menu.png` });
@@ -288,7 +302,7 @@ try {
   await until(other, toTop.replace('▾Payment provider options | -▾Deploying', '▸Payment provider options').replace(' | --·Rolling back | --·To staging', ''), 'the second page following every move');
 
   // ── The panel's box, Collapse all and Expand all ───────────────────────────
-  const box = panel.getByRole('searchbox', { name: 'Search these topics', exact: true });
+  const box = panel.getByRole('searchbox', { name: 'Search these pages', exact: true });
   await box.fill('deploying staging');
   await until(page, '▾Payment provider options | -▾Deploying | --·To staging', 'a page found by its title and the page above it, what it is under held open');
   await laid(page, 'with a page looked for');
@@ -304,8 +318,9 @@ try {
   // ── Closed: a page faint where it is, a wiki under Closed ──────────────────
   const closedPage = await lineOf(panel, 'First steps').getAttribute('data-topic');
   const closedWiki = await lineOf(panel, 'Checking it took').getAttribute('data-topic');
-  await cli('record', 'set', closedPage, 'status=closed');
-  await cli('record', 'set', closedWiki, 'status=closed');
+  // Made by New page, each has no discussion, whose status it would be, until it is switched on.
+  await cli('record', 'set', closedPage, 'discussion=true', 'status=closed');
+  await cli('record', 'set', closedWiki, 'discussion=true', 'status=closed');
   await lineOf(panel, 'First steps').locator('.nav-hint', { hasText: 'closed' }).waitFor();
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   const closed = '▾Handbook | -·Getting started | -·First steps(closed)~ | ▾Payment provider options | -▾Deploying | --·Rolling back | --·To staging | ▾Closed[1] | -·Checking it took~';
@@ -353,10 +368,10 @@ try {
   // ── Somebody who may only read records ────────────────────────────────────
   const reader = await signedIn(undefined, ['records:read', 'channels:read', 'board:read', 'projects:read', 'blueprints:read']);
   await toPanel(reader);
-  const read = reader.getByRole('navigation', { name: 'Topics', exact: true });
+  const read = reader.getByRole('navigation', { name: 'Pages', exact: true });
   await read.getByRole('button', { name: 'Unfold Handbook', exact: true }).click();
   await until(reader, '▾Handbook | -·First steps(closed)~ | ▸Closed[1]', 'the tree as it is for somebody who may only read');
-  expect('no New topic, no `+` and no menu for somebody who may only read', (await read.getByRole('button', { name: 'New topic', exact: true }).count()) === 0 && (await read.locator('.wiki-add').count()) === 0 && (await read.locator('.topic-line .row-more').count()) === 0);
+  expect('no New page or discussion, no `+` and no menu for somebody who may only read', (await read.getByRole('button', { name: 'New page or discussion', exact: true }).count()) === 0 && (await read.locator('.wiki-add').count()) === 0 && (await read.locator('.topic-line .row-more').count()) === 0);
   await reader.context().close();
 
   // ── By the boxes ─────────────────────────────────────────────────────────
@@ -377,14 +392,15 @@ try {
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
-  await toPanel(phone, 'Topics', true);
-  const small = phone.getByRole('navigation', { name: 'Topics', exact: true });
+  await toPanel(phone, 'Pages', true);
+  const small = phone.getByRole('navigation', { name: 'Pages', exact: true });
   await small.getByRole('button', { name: 'Unfold Handbook', exact: true }).tap();
   await until(phone, '▾Handbook | -·First steps(closed)~ | ▸Closed[1]', "the tree at a phone's width");
-  expect('the `+` and the menu drawn under a finger', await small.locator('.topic-line .wiki-add').first().evaluate((one) => getComputedStyle(one).opacity === '1'));
+  expect('the menu drawn under a finger, and no `+` beside it', (await small.locator('.topic-line .wiki-add').count()) === 0 && (await small.locator('.topic-line .row-more').first().evaluate((one) => getComputedStyle(one).opacity === '1')));
   await laid(phone, "at a phone's width, touched");
   await phone.screenshot({ path: `${out}/wikis-08-phone.png` });
-  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .nav-acts > .wiki-add').tap();
+  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .nav-acts > .row-more').tap();
+  await phone.getByRole('menu').getByRole('menuitem', { name: 'New page', exact: true }).tap();
   const smallField = small.getByRole('textbox', { name: 'Page title', exact: true });
   await smallField.waitFor();
   await phone.waitForFunction(() => document.activeElement?.matches('.wiki-title-field'));

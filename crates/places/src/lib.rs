@@ -36,12 +36,15 @@
 //! touched: a person works there, and it may be theirs.
 //!
 //! Two gits in one repository do not wait for each other: the second to
-//! want a lock is refused. So what writes takes the repository's turn
-//! among the daemon's own (`Place::turn`), a lock that somebody else's git
+//! want a lock is refused. So among the daemon's own, what writes in an
+//! item's place takes the item's turn, what writes in the project's own
+//! folder takes the repository's (`turns`), and the few gits that write
+//! what every worktree shares (the list of worktrees, the settings) are
+//! asked one at a time (`Place::listed`); a lock that somebody else's git
 //! holds is waited for and what was refused asked again (`ask`), and a
 //! merge that fails for any reason is called off, so that the project's
-//! files and index are as they were (`merge`). What that rests on is in
-//! [`asking`] and `kernel::git`.
+//! files and index are as they were (`merge`). What that rests on, and the
+//! trials that found it, are in [`asking`] and `kernel::git`.
 //!
 //! What a project's Git page shows of its repository as it stands, and
 //! being told that it may have changed, is here too ([`seen`]): it only
@@ -55,8 +58,8 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 
-use conductor::{ActionCx, ActionError, ActionResult};
 use kernel::{Fields, git};
+use runner::{ActionCx, ActionError, ActionResult};
 use serde_json::{Value, json};
 
 mod asking;
@@ -73,6 +76,7 @@ mod reverted;
 pub mod seen;
 mod styled;
 mod taken;
+mod turns;
 pub mod worked;
 
 use asking::Asking;
@@ -172,9 +176,12 @@ struct Place {
     /// Its branch (`branched`): as always, `lane/<item>`, unless its place
     /// was made under another name.
     branch: String,
+    /// The folder the repository's worktrees share, where it is one, once
+    /// asked (`turns`).
+    common: tokio::sync::OnceCell<Option<PathBuf>>,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
-    _use: conductor::WorkdirUse,
+    _use: runner::WorkdirUse,
 }
 
 impl Place {
@@ -188,7 +195,8 @@ impl Place {
         let (hosting, git) = (places.hosting.clone(), places.git.clone());
         let (project, held) = cx.workdir_briefly(action).await;
         let branch = branched::usual(&item);
-        let mut place = Place { hosting, git, project, cx, item, branch, _use: held };
+        let common = tokio::sync::OnceCell::new();
+        let mut place = Place { hosting, git, project, cx, item, branch, common, _use: held };
         place.branch = place.branch_said(args).await?;
         Ok(place)
     }
@@ -251,7 +259,17 @@ impl Place {
     /// Asks once, whatever is in the way: for what has itself to put
     /// something right before it is asked again.
     async fn ask_once(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        self.run(git::git(dir), asked, false).await
+        let said = self.run(git::git(dir), asked, false).await?;
+        self.kept_up(asked, said).await
+    }
+
+    /// What was said, once the repository is kept up where git would have
+    /// done that by itself after what was asked (`turns::kept_up_after`).
+    async fn kept_up(&self, asked: &[&str], said: Said) -> Result<Said, ActionError> {
+        if said.ok() && turns::kept_up_after(asked) {
+            self.upkeep().await?;
+        }
+        Ok(said)
     }
 
     /// Asks once and keeps all that git wrote, for what is handed on whole
@@ -269,7 +287,10 @@ impl Place {
         let mut waited = git::Waited::default();
         loop {
             let mut said = self.run(command(), asked, handed).await?;
-            let Some(lock) = git::lock_met(&said.err) else { return Ok(said) };
+            // Done, it is done, whatever was said of a lock on the side (`asking`).
+            let Some(lock) = git::lock_met(&said.err).filter(|_| !said.ok()) else {
+                return self.kept_up(asked, said).await;
+            };
             if waited.spent() {
                 said.err = format!("{}\n{}", said.err, git::lock_kept(&lock));
                 return Ok(said);
@@ -286,24 +307,6 @@ impl Place {
         }
         tokio::select! {
             () = waited.moment() => Ok(()),
-            () = self.cx.cancel().cancelled() => Err(ActionError::cancelled()),
-        }
-    }
-
-    /// The repository's turn among the daemon's own gits, for an action
-    /// that writes there: held until the action is over.
-    async fn turn(&self) -> Result<tokio::sync::OwnedMutexGuard<()>, ActionError> {
-        // Its worktrees share one folder, which is what the turn is of.
-        // Where there is no repository, the project's folder stands for it.
-        let common = self.ask(&self.project, &["rev-parse", "--git-common-dir"]).await?;
-        let folder = if common.ok() { self.project.join(common.out.trim()) } else { self.project.clone() };
-        let turn = self.git.turn(&kernel::whole::whole(&folder).unwrap_or(folder));
-        if let Ok(free) = turn.clone().try_lock_owned() {
-            return Ok(free);
-        }
-        self.note("another of the daemon's own gits is at work in this repository: this waits its turn");
-        tokio::select! {
-            turn = turn.lock_owned() => Ok(turn),
             () = self.cx.cancel().cancelled() => Err(ActionError::cancelled()),
         }
     }
@@ -402,11 +405,8 @@ impl Place {
     /// part of a checkout. One that somebody locked for a reason of their
     /// own is theirs.
     async fn half_made(&self, place: &str) -> Result<Option<PathBuf>, ActionError> {
-        let common = self.ask(&self.project, &["rev-parse", "--git-common-dir"]).await?;
-        if !common.ok() {
-            return Ok(None);
-        }
-        let kept = self.project.join(common.out.trim()).join("worktrees");
+        let Some(common) = self.common().await? else { return Ok(None) };
+        let kept = common.join("worktrees");
         // Git writes down where each worktree's own `.git` is: this one's.
         let here = [Some(self.project.clone()), kernel::whole::whole(&self.project).ok()];
         let ours = |written: &str| {
@@ -419,7 +419,7 @@ impl Place {
                 tokio::fs::read_to_string(of.join("gitdir")).await,
                 tokio::fs::read_to_string(of.join("locked")).await,
             );
-            if at.is_ok_and(|at| ours(&at)) && locked.is_ok_and(|why| why.trim() == "initializing") {
+            if at.is_ok_and(|at| ours(&at)) && locked.is_ok_and(|why| why.trim() == turns::MAKING) {
                 return Ok(Some(of));
             }
         }
@@ -431,8 +431,8 @@ impl Place {
     /// otherwise its folder and what git kept of it.
     async fn retake(&self, place: &str, kept: &Path) -> Result<(), ActionError> {
         self.note(&format!("{place} was being made when git was cut off; it is taken away and made again"));
-        self.ask(&self.project, &["worktree", "unlock", place]).await?;
-        if !self.ask(&self.project, &["worktree", "remove", "--force", place]).await?.ok() {
+        self.listed(&["worktree", "unlock", place]).await?;
+        if !self.listed(&["worktree", "remove", "--force", place]).await?.ok() {
             let _ = tokio::fs::remove_dir_all(self.project.join(place)).await;
             let _ = tokio::fs::remove_dir_all(kept).await;
         }
@@ -595,9 +595,9 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
         false => (Theirs::default(), String::new()),
     };
     // A place git was cut off in the middle of making is not yet one.
-    // From here it writes in the repository, and has its turn there. The
+    // From here it writes in the item's place, and has the item's turn. The
     // remote was asked before: nothing waits on a remote for another item.
-    let _turn = it.turn().await?;
+    let _turn = it.own_turn().await?;
     if let Some(kept) = it.half_made(&place).await? {
         it.retake(&place, &kept).await?;
     }
@@ -613,23 +613,30 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
         let known = it.ask(project, &["rev-parse", "--verify", "--quiet", &head]).await?;
         let (how, made) = match known.code {
             // A worktree on the branch the item already has.
-            Some(0) => ("rejoined", it.ask(project, &["worktree", "add", "--quiet", &place, &branch]).await?),
+            Some(0) => ("rejoined", it.add_worktree(&place, turns::Onto::Branch(&branch)).await?),
             // A branch the remote already has for the item is pulled down,
             // and the item is taken up where that branch is.
             Some(1) if theirs.has => {
                 let from = format!("{remote}/{branch}");
                 (
                     "pulled",
-                    it.ask(project, &["worktree", "add", "--quiet", "-b", &branch, &place, &from]).await?,
+                    it.add_worktree(
+                        &place,
+                        turns::Onto::New { branch: &branch, from: Some(&from), follows: true },
+                    )
+                    .await?,
                 )
             }
             // A worktree on a branch of its own, both new. Cut from the
             // project as it is here, or from the remote's branch where
             // that was asked and has everything here and more.
             Some(1) => {
-                let mut asked = vec!["worktree", "add", "--quiet", "--no-track", "-b", &branch, &place];
-                asked.extend(from.as_deref().or(theirs.from.as_deref()));
-                ("fresh", it.ask(project, &asked).await?)
+                let from = from.as_deref().or(theirs.from.as_deref());
+                (
+                    "fresh",
+                    it.add_worktree(&place, turns::Onto::New { branch: &branch, from, follows: false })
+                        .await?,
+                )
             }
             _ => ("none", known),
         };
@@ -667,7 +674,7 @@ async fn keep(it: &Place, args: &Fields) -> ActionResult {
     if placed.is(128) {
         return nowhere();
     }
-    let _turn = it.turn().await?;
+    let _turn = it.own_turn().await?;
     if !placed.ok() {
         return Err(ActionError::new(placed.why()));
     }
@@ -779,7 +786,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     }
     // Said to be thrown away, what it holds goes, its branch with it.
     let discard = flag(args, "discard", false);
-    let _turn = it.turn().await?;
+    let _turn = it.own_turn().await?;
     if there.ok() {
         // Not forced: a worktree holding changes that were never committed
         // is the only place they are, unless they are to be thrown away.
@@ -787,7 +794,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         if discard {
             remove.push("--force");
         }
-        let removed = it.ask(project, &remove).await?;
+        let removed = it.listed(&remove).await?;
         if !removed.ok() {
             return came("place_kept", &removed.words());
         }
@@ -804,7 +811,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         return came(cleared, "");
     }
     if discard {
-        let dropped = it.ask(project, &["branch", "--quiet", "-D", &branch]).await?;
+        let dropped = it.listed(&["branch", "--quiet", "-D", &branch]).await?;
         if dropped.ok() {
             it.forget_name(&it.item).await?;
         }
@@ -818,9 +825,10 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !known(&merged) {
         return came("untidied", &merged.why());
     }
-    // Or is the one commit a squash of it made there (`styled`).
-    let squashed = match follows::merge_of(it).await? {
-        Some(merge) if !merge.squashed.is_empty() && !merged.ok() => {
+    // Or is the one commit a squash of it made there (`styled`): looked
+    // for only where it is not merged, through the branch's history.
+    let squashed = match if merged.ok() { None } else { follows::merge_of(it).await? } {
+        Some(merge) if !merge.squashed.is_empty() => {
             it.ask(project, &["rev-parse", &branch]).await?.out.trim() == merge.squashed
         }
         _ => false,
@@ -836,7 +844,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         }
     }
     // The branch is removed, its work being somewhere else.
-    let dropped = it.ask(project, &["branch", "--quiet", "-D", &branch]).await?;
+    let dropped = it.listed(&["branch", "--quiet", "-D", &branch]).await?;
     if !dropped.ok() {
         return came("untidied", &dropped.why());
     }
@@ -863,7 +871,14 @@ async fn changed(it: &Place, args: &Fields) -> ActionResult {
         None => "HEAD".to_string(),
     };
     let against = format!("{base}...{}", it.branch());
-    let stat = it.ask(project, &["diff", "--stat", &against]).await?;
+    // Counted only for whoever shows it: a step that wants only where the
+    // place is says so, and git is not asked (card 509).
+    let changed = match flag(args, "stat", true) {
+        true => {
+            Some(it.ask(project, &["diff", "--stat", &against]).await?).filter(Said::ok).map(|said| said.out)
+        }
+        false => None,
+    };
     let most = args.get("patch").and_then(Value::as_u64).unwrap_or(0).min(PATCH as u64) as usize;
     let (patch, cut) = match most {
         0 => (String::new(), false),
@@ -872,7 +887,7 @@ async fn changed(it: &Place, args: &Fields) -> ActionResult {
             if read.ok() { bounded(read.out, most) } else { (String::new(), false) }
         }
     };
-    let changed = if stat.ok() { stat.out } else { String::new() };
+    let changed = changed.unwrap_or_default();
     Ok(json!({ "dir": place, "changed": changed, "there": true, "patch": patch, "cut": cut }))
 }
 

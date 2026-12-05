@@ -43,7 +43,7 @@ What you can do with it today, each covered in more detail below:
 - Arrange the agents by editing rows in two tables (who is in the fleet, and what is done in each column), even while work is under way.
 - Try two ways of working (a model, a prompt, a whole way of doing a card) on real work, and compare the counts side by side ([one real run, two models on five of our own cards](docs/ab-run-opus-sol.md)).
 - Change how work goes while it runs: a setting (a row, or a line of a TOML file), or a blueprint of your own in JavaScript, loaded live and raced against the one that ships ([docs/blueprints.md](docs/blueprints.md)).
-- Talk in channels, threads, private channels, conversations and a forum's topics; anything that mentions you waits in your inbox.
+- Talk in channels, threads, private channels, conversations and pages with a discussion; anything that mentions you waits in your inbox.
 - Keep a project's tables, documents and mockups, with comments, attachments, history and a Trash.
 - Run a project's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
 - Read a project's repository on its Git page; with the GitHub package, open pull requests and keep issues in sync with cards (tried against one GitHub repository so far).
@@ -92,8 +92,9 @@ each time is kept, a step a decision (`mw runs`, `mw run <id>`).
   or blueprints you write, will carry over from one version to the next
   ([Which build](#which-build)).
 - **Agents run on your own accounts with their providers**, and what they
-  use is billed to you. Each card shows what it cost, round by round, to
-  the extent the agent's program reports it (`mw board cost <card>`).
+  use is billed to you. Each card shows what it cost, round by round and
+  answering what was said on it, to the extent the agent's program reports
+  it (`mw board cost <card>`).
 - **Mythwright sends nothing anywhere on its own**: no telemetry, no update
   checks.
 
@@ -336,9 +337,20 @@ its section *What is not held yet* has the full list.
 - **The Jira and Notion packages are tested with stand-ins only**,
   written from those services' documentation: neither has been run
   against the service itself yet.
-- **A wall is held around an agent's program and nothing else, and on
-  Linux only.** Commands a blueprint runs and services it hosts run as
-  you, and an agent's program can still reach the network.
+- **Walls are held on Linux only.** There an agent's program runs behind
+  one, and so does every command run for a project, yours too: a fleet's
+  `command`, `after` and `gates`, a pipeline's steps, a deploy's build,
+  and a service with its health check. Such a command is shown the
+  system, the toolchains found as the factory starts, its project's
+  folder to change and a home of its own, and nothing of the data folder
+  or your home; the project's `command-wall` setting shows it more, or
+  says `wall = "off"` for your own (`mw help wall`). Where no wall can
+  be held (Windows, macOS, a Linux without bubblewrap), your commands
+  and services run as you, the step that starts each saying so in its
+  log, and anybody else's is not run unless the factory is started with
+  `mw up --walls off`, which runs everybody's as you. The factory's own
+  upkeep, its git, a package's own program and an agent told `--no-wall`
+  run as you everywhere. Whatever is walled can still reach the network.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.
@@ -346,12 +358,12 @@ its section *What is not held yet* has the full list.
   cannot be undone, or that hands power on, asks its owner to confirm
   it's them first and is held only for a few minutes, and a key or an
   agent never holds it; but whoever can read the data folder can read
-  everything in it, and a command a blueprint runs can too. Encrypting
+  everything in it, and so can anything that runs as you. Encrypting
   what each person keeps private is for hosted teams, later.
 - **Permissions are set for the whole factory**, not per project.
 - **Nothing is promised yet about carrying data**, or blueprints you
   write, from one version to the next.
-- **Topics, the newest part, will change the most**, with many updates to come soon.
+- **Pages (topics until card 733), the newest part, will change the most**, with many updates to come soon.
 
 **Reporting a problem.** Open an issue at
 <https://github.com/mythwrightai/mythwright/issues> with what you did,
@@ -460,7 +472,7 @@ read, but there are no promised response times or release dates.
 
 ## Status
 
-This is version 0.3.0, a preview. Every change passes the gate
+This is version 0.4.0, a preview. Every change passes the gate
 (`cargo xtask check`): the static rules, every test suite, and a run of
 the whole product with the network cut off. The suites play whole
 journeys through the real daemon (a card planned, worked, reviewed and
@@ -502,7 +514,7 @@ Windows asks before it starts one (**More info**, then **Run anyway**). A
 fleet needs Git for Windows, and the window needs the WebView2 runtime
 (part of Windows 11). No wall is held on Windows: an agent's program works there
 only with `--walls off` or `--no-wall`, and then sees the machine as you
-do. The window's program can connect to a daemon running in WSL
+do, and a command a blueprint runs for anybody but you only with `--walls off`. The window's program can connect to a daemon running in WSL
 (`.\mythwright.exe --url http://127.0.0.1:7700 --no-start`), though nobody
 has yet seen its window on Windows.
 
@@ -739,13 +751,14 @@ that matters. In short:
 - [docs/example-ab-service.md](docs/example-ab-service.md): an example use case, A/B testing a change to a service from the change to the decision.
 - [docs/example-choosing-models.md](docs/example-choosing-models.md): an example use case, two models or two prompts for the agents compared on the project's own cards, counted and decided.
 - [docs/example-self-maintaining.md](docs/example-self-maintaining.md): an example use case, a nightly check of the project's own turned into cards that agents work, a council reviews and the factory merges.
-- [docs/example-team-wiki.md](docs/example-team-wiki.md): an example use case, a wiki of topics an agent brings up to date after each merge, with readers' requests turned into cards.
+- [docs/example-team-wiki.md](docs/example-team-wiki.md): an example use case, a wiki of pages an agent brings up to date after each merge, with readers' requests turned into cards.
 - [docs/example-preview-pipeline.md](docs/example-preview-pipeline.md): an example use case, a branch built and served by a project's environment, its cards handed to whoever tries it and passed or failed from the inbox, each deploy kept in a table.
 - [docs/extensions.md](docs/extensions.md): adding an agent, and writing a package for one, or for the actions and blueprints that keep another product in step.
 - [docs/own-agent.md](docs/own-agent.md): an agent whose program has no package here: a command that reads a prompt and prints a reply, a package of your own, or an agent the factory does not start.
-- [docs/topics.md](docs/topics.md): a forum's topics beside the channels.
+- [docs/pages.md](docs/pages.md): pages beside the channels, in wikis, each with a discussion or without.
 - [docs/library.md](docs/library.md): a project's Markdown files as a library of documents, written in, commented on, and published as pages.
 - [docs/mockups.md](docs/mockups.md): pages to try an idea with, each a folder of plain web files.
+- [docs/automations.md](docs/automations.md): what is done by itself when a row of a table is added, changes or comes to match (a message in your inbox, a bell, a channel, a field set, an agent asked), made in a table's Automations panel.
 - [docs/recording.md](docs/recording.md): recording what happens around the factory (builds, deploys, merge trains, a CI job) as tables a blueprint keeps from what scripts and pipelines say happened (`mw emit`).
 - [docs/stores.md](docs/stores.md): keeping a table in a database that a blueprint makes and hosts.
 - [docs/profiles.md](docs/profiles.md): `prod` and `dev1` as factories that share nothing, and starting one from a copy of another.

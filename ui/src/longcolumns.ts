@@ -99,6 +99,25 @@ export function read(board: Board, id: string, card: Item | null, came: boolean)
   return { ...board, items: [...board.items, card] };
 }
 
+/**
+ * The cards of a reading of the whole board, but each card read again by itself, or taken away, since the reading was
+ * asked as it is in hand: `since` is the last such asking of each card, counted, and `asked` where the count stood as
+ * the reading was asked. A reading asked before a card was renamed and answered after the card was read again by
+ * itself put the card back as it was, and it was drawn so until the board was read again (card 803).
+ */
+export function keptSince(cards: Item[], inHand: readonly Item[] | null, since: ReadonlyMap<string, number>, asked: number): Item[] {
+  const later = new Set([...since].filter(([, at]) => at > asked).map(([id]) => id));
+  if (later.size === 0 || !inHand) return cards;
+  const held = new Map(inHand.filter((card) => later.has(card.id)).map((card) => [card.id, card]));
+  const read = new Set(cards.map((card) => card.id));
+  const kept = cards.flatMap((card) => {
+    if (!later.has(card.id)) return [card];
+    const now = held.get(card.id);
+    return now ? [now] : [];
+  });
+  return [...kept, ...[...held.values()].filter((card) => !read.has(card.id))];
+}
+
 /** The board with the next window of `column` taken in: the cards not in hand already, and where to read on. */
 export function more(board: Board, column: string, cards: Item[], after: string | null, total: number, sort: string): Board {
   const had = new Set(board.items.map((item) => item.id));

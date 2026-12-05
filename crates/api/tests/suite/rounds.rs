@@ -34,12 +34,12 @@ async fn sent_back(rig: &Rig, id: &str, note: Option<&str>) {
 
 /// The runs of the stage that works cards that were started by `handler`.
 async fn runs_of(rig: &Rig, handler: &str) -> usize {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@21")
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@22")
     {
         let id = one["id"].as_str().unwrap().to_string();
-        if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["row"]["does"] == "work" {
+        if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["row"]["does"] == "work" {
             stage = Some(id);
         }
     }
@@ -201,20 +201,20 @@ async fn a_cards_history_says_who_sent_it_back_and_why_and_each_round_of_work() 
         [
             "Ada added it to draft",
             "Ada moved it from draft to ready",
-            "conductor assigned it to shop-worker-1 · by the rule for Ready",
-            "conductor moved it from ready to doing",
+            "Shop conductor assigned it to shop-worker-1 · by the rule for Ready",
+            "Shop conductor moved it from ready to doing",
             "shop-worker-1 worked on it",
             branch.as_str(),
-            "conductor moved it from doing to review",
+            "Shop conductor moved it from doing to review",
             "Ada moved it from review to doing, saying: The total is wrong.",
             "shop-worker-1 worked on it",
             branch.as_str(),
-            "conductor moved it from doing to review",
+            "Shop conductor moved it from doing to review",
             // Nothing said, nothing put in anybody's mouth.
             "Ada moved it from review to doing",
             "shop-worker-1 worked on it",
             branch.as_str(),
-            "conductor moved it from doing to review",
+            "Shop conductor moved it from doing to review",
             left,
         ],
         "{said:?}"
@@ -571,7 +571,7 @@ async fn an_agent_that_cannot_tell_what_is_wanted_asks_on_the_card_and_is_given_
     assert_eq!(done["status"], "review");
     assert_eq!(question(&rig, &id).await, None, "the question is off the card");
     assert_eq!(git(&remote, &["log", "--format=%s", &branch]), format!("{id}: Add a cart\nfirst"));
-    let journey = history(&rig, &id, "conductor moved it from doing to review").await;
+    let journey = history(&rig, &id, "Shop conductor moved it from doing to review").await;
     let at = |line: &str| {
         journey.iter().position(|one| one == line).unwrap_or_else(|| panic!("{line}: {journey:?}"))
     };
@@ -608,7 +608,7 @@ async fn an_answer_that_is_marked_public_or_said_with_a_key_answers_as_any_other
     let turns = turns(&rig).await;
     assert_eq!(turns.len(), 2, "{turns:?}");
     assert!(turns[1]["prompt"].as_str().unwrap().contains("The answer:\n\nWithout tax."), "{turns:?}");
-    let journey = history(&rig, &id, "conductor moved it from doing to review").await;
+    let journey = history(&rig, &id, "Shop conductor moved it from doing to review").await;
     let said = "Ada (with the key notes) said: Without tax. (public)".to_string();
     assert!(journey.contains(&said), "{journey:?}");
     assert_eq!(rig.count_of("card.answered").await, 1);
@@ -636,7 +636,7 @@ async fn what_whoever_asked_says_on_the_card_and_what_a_blueprint_says_there_ans
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 
     // Both are said, in the card's history (what the behaviour says, as the factory's bot), and the card goes on waiting.
-    let journey = history(&rig, &id, "conductor said: Still waiting on an answer.").await;
+    let journey = history(&rig, &id, "Shop conductor said: Still waiting on an answer.").await;
     assert!(
         journey.contains(&"shop-worker-1 said: I mean the total on the receipt.".to_string()),
         "{journey:?}"

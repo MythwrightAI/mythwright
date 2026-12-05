@@ -25,6 +25,8 @@ import { foldersOf, keysOf } from '../outline.ts';
 import { tableOfThing, thingsUnfolded } from '../linemarks.ts';
 import { listingOf } from './outline.tsx';
 import { rowsRead } from './thingrows.tsx';
+import { libraryPageOf } from '../shelf.ts';
+import { topics, topicsRead } from '../topicsread.ts';
 import { heldRead } from './inside.tsx';
 import { hiddenNow } from '../arrangedkept.ts';
 import { outlineOf } from '../outlined.ts';
@@ -39,8 +41,14 @@ import { signs } from './signs.tsx';
 
 /** Every page of the wikis the Topics panel lists that holds pages: what its Expand all unfolds. */
 function topicsHolding(): string[] {
-  const { listed, closed } = topicsListedNow();
-  return holding([...listed, ...closed]);
+  const { listed, documents, closed } = topicsListedNow();
+  return holding([...listed, ...documents.flatMap((one) => one.libraries), ...closed]);
+}
+
+/** Expand all of the Topics panel: every page that holds pages, the closed wikis, and the projects' documents. */
+function topicsExpanded(): string[] {
+  const { closed, documents } = topicsListedNow();
+  return topicsUnfolded(turned.value, closed.length > 0, topicsHolding(), documents.map((one) => one.project));
 }
 
 function expandAll(): void {
@@ -52,10 +60,19 @@ function expandAll(): void {
     // What its reader hid from its tree is left as it is.
     things: thingsUnfolded(project.id, keysOf(listingOf(project)).filter((thing) => !hiddenNow(project.id).has(thing)), (thing) => {
       const table = tableOfThing(thing);
+      // A library unfolds into its pages (`LibraryPages`): how many are directly under it, where they were read.
+      if (table && thing.startsWith('library:')) return libraryRead(project.id, table);
       return table ? rowsRead(project.id, table) : heldRead(project.id, thing);
     }),
   }));
   turnedTo(unfoldedAll(turned.value, resourcesFolds(read, foldersIn(placed(listed, projectsFolder.value)))));
+}
+
+/** How many pages are directly under a project's library, as the pages were read: none where they were not. */
+function libraryRead(project: string, name: string): number | null {
+  if (!topicsRead.peek()) return null;
+  const wiki = libraryPageOf(topics.value, project, name);
+  return wiki ? topics.value.filter((one) => one.parent === wiki).length : null;
 }
 
 /** Collapse all and Expand all, beside the panel's name: of the Resources panel unless it is said to be of the Channels panel or the Topics panel. */
@@ -65,7 +82,7 @@ export function FoldAll(props: { of?: 'channels' | 'topics' }) {
     props.of === 'channels'
       ? turnedTo(channelsUnfolded(turned.value, channelsDrawn()))
       : props.of === 'topics'
-        ? turnedTo(topicsUnfolded(turned.value, topicsListedNow().closed.length > 0, topicsHolding()))
+        ? turnedTo(topicsExpanded())
         : expandAll();
   return (
     <>

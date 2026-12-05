@@ -67,7 +67,7 @@ fn laid(data: &Path, dir: &Path) {
 
 /// Each instance of the project, by what it runs and how it stands.
 async fn census(rig: &Rig) -> BTreeMap<String, usize> {
-    let all = rig.read("/api/instances?project=shop&limit=0").await;
+    let all = rig.read("/api/processes?project=shop&limit=0").await;
     let mut counted = BTreeMap::new();
     for one in all["instances"].as_array().unwrap() {
         // An instance of a behaviour is called by its name and version.
@@ -151,7 +151,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
         ("std/arrangement@22", 1),
-        ("std/board@20", 1),
+        ("std/board@22", 1),
         ("std/cards@8", 1),
         ("std/chain@3", 1),
         ("std/docs@3", 1),
@@ -164,7 +164,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         ("std/told@8", 1),
         ("std/turn@10", 2),
         ("std/work@13", 2),
-        ("std/working@21", 1),
+        ("std/working@22", 1),
     ]
     .into_iter()
     .map(|(name, count)| (name.to_string(), count))

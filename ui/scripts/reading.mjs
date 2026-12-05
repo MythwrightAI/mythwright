@@ -57,7 +57,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env, maxBuffer: 1 << 24 });
-const made = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+const made = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
 
 /** A paragraph long enough that a section is much of a window. */
 const words = (what, lines = 8) => Array.from({ length: lines }, (_, nth) => `${what}, sentence ${nth + 1}: what the studies say of it is written here at some length.`).join(' ');
@@ -142,7 +142,7 @@ try {
     '',
   ].join('\n');
   await cli('record', 'set', meditation, `body=${MEDITATION}`);
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', meditation, '--json')).stdout).topic?.data?.body ?? '';
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', meditation, '--json')).stdout).page?.data?.body ?? '';
   const set = await bodyNow();
   if (set !== MEDITATION) throw new Error(`expected the post kept as it was set, got ${JSON.stringify(set.slice(0, 200))}`);
 

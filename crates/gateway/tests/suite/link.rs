@@ -1,6 +1,6 @@
 //! Steps on another device, when the link is healthy.
 
-use conductor::{InstanceFilter, RunStatus, StepStatus};
+use runner::{InstanceFilter, RunStatus, StepStatus};
 use serde_json::json;
 
 use std::sync::Arc;

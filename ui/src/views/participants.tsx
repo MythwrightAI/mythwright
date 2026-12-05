@@ -3,11 +3,13 @@
 // adds somebody (Add a person, agent or bot, or what of those is offered),
 // and the one dialog that line opens, Add or invite channel member.
 //
-// There are three kinds of member, chosen at the dialog's head. An agent
+// There are four kinds of member, picked as the dialog's first step (an
+// agent's two ways each a line of its own), then filled in (`picklines.tsx`). An agent
 // works from a slot, on a model, or is a program from outside that is
 // invited (`addagent.tsx`). A person has an account on this installation,
 // or is invited to make one. A bot is a blueprint taking part under a
-// name of its own: it answers by itself, with no model behind it. Who is
+// name of its own: it answers by itself, with no model behind it. A
+// council is several agents asked one thing (`addcouncil.tsx`). Who is
 // offered which, and what is said, is `memberadded.ts`; the daemon holds
 // each, and what it refuses is said in its sentence with the dialog
 // staying.
@@ -21,13 +23,16 @@ import type { Listed } from '../given.ts';
 import { covers } from '../holds.ts';
 import { hashed, mayAdd } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
-import { KINDS, beginsAs, invitedSaid, inviting, kindsOffered, lineCalled, nobodySaid } from '../memberadded.ts';
-import type { Kind } from '../memberadded.ts';
+import { LINES, invitedSaid, inviting, kindOfLine, kindsOffered, lineCalled, linesOffered, nobodySaid, opensOn } from '../memberadded.ts';
+import type { Kind, Line } from '../memberadded.ts';
+import { waysOffered } from '../agentadded.ts';
 import { settingsOf } from '../membersettings.ts';
 import { agents, me, openTab, toast } from '../store.ts';
-import { actorKind, classes, initials } from '../util.ts';
+import { actorKind, classes, initials, isBot } from '../util.ts';
 import { Modal } from '../ui.tsx';
 import { AddAgent, InvitedInto } from './addagent.tsx';
+import { AddCouncil } from './addcouncil.tsx';
+import { FillHead, Kept, PickLines } from './picklines.tsx';
 import type { InvitedHere } from './addagent.tsx';
 import { Invitation, copy } from './external.tsx';
 import { MemberSettings } from './membersettings.tsx';
@@ -57,7 +62,7 @@ function kindOf(member: Member): string {
     if (isExternal(agents.value.find((slot) => slot.name === name))) return 'agent (external)';
     return ['agent', runsOn(name)].filter(Boolean).join(' · ');
   }
-  if (kind === 'bot') return 'bot';
+  if (isBot(kind) || kind === 'council') return kind;
   return member.actor === me.value?.actor ? 'human · you' : 'human';
 }
 
@@ -75,7 +80,7 @@ export function Face({ actor, name }: { actor: string; name: string }) {
 
 /** People first: theirs are the faces, while there are any. */
 export function peopleFirst<T extends { actor: string }>(all: readonly T[]): T[] {
-  const order = { user: 0, agent: 1, bot: 2, system: 3 };
+  const order = { user: 0, agent: 1, conductor: 2, bot: 2, council: 3, system: 4 };
   return [...all].sort((a, b) => order[actorKind(a.actor)] - order[actorKind(b.actor)]);
 }
 
@@ -234,16 +239,20 @@ export function Participants({ members, channel }: { members: Member[]; channel:
   );
 }
 
+/** The mark of each line of the first step. */
+const MARKS: Record<Line, () => ComponentChildren> = { runs: signs.robot, outside: signs.globe, person: signs.person, bot: signs.bolt, council: signs.chat };
+
 /**
- * The dialog: who it is, chosen at its head, and under that what that one
- * asks. It begins on `begins` where that is offered (a channel with no
- * agent asks for one), else on the first that is.
+ * The dialog, picked then filled (card 829): first what is to be added, a line each (an agent run here, one from
+ * outside, a person, a bot, a council: those the asker may add, `linesOffered`), then the line's form, under its title,
+ * with the way back keeping what was typed. With one line, or asked for a kind that is offered (`begins`: a channel
+ * with no agent asks for one), its form is shown at once.
  */
 export function AddChannelMember({ channel, onClose, begins }: { channel: Channel; onClose: () => void; begins?: Kind }) {
-  const offered = offeredHere(channel);
-  const [kind, setKind] = useState<Kind | null>(() => beginsAs(offered, begins));
-  // The caret begins in what the first kind asks; once another is chosen it stays on the choice.
-  const [chosen, setChosen] = useState(false);
+  const lines = linesOffered(offeredHere(channel), waysOffered(me.value?.principal.scopes ?? []));
+  const [at, setAt] = useState<Line | null>(() => opensOn(lines, begins));
+  const [seen, setSeen] = useState<Line[]>(() => (at ? [at] : []));
+  const [was, setWas] = useState<Line | null>(null);
   const [invited, setInvited] = useState<InvitedHere | null>(null);
   if (invited) {
     return (
@@ -252,35 +261,51 @@ export function AddChannelMember({ channel, onClose, begins }: { channel: Channe
       </Invitation>
     );
   }
-  const now = kind && offered.includes(kind) ? kind : beginsAs(offered);
+  const now = at && lines.includes(at) ? at : null;
+  const pick = (line: Line) => {
+    setSeen((had) => (had.includes(line) ? had : [...had, line]));
+    setAt(line);
+  };
+  const pickable = lines.map((line, nth) => {
+    const [, title, says] = LINES.find(([one]) => one === line)!;
+    // A rule between an agent's ways and the rest.
+    return { key: line, mark: MARKS[line](), title, says, apart: nth > 0 && kindOfLine(line) !== 'agent' && kindOfLine(lines[nth - 1]!) === 'agent' };
+  });
   return (
-    <Modal onClose={onClose}>
-      <h2>{CALLED}</h2>
-      {offered.length > 1 && (
-        <div class="add-agent-ways add-member-kinds" role="radiogroup" aria-label="Who it is">
-          {KINDS.filter(([one]) => offered.includes(one)).map(([one, title, means]) => (
-            <label key={one} class={`add-agent-way${now === one ? ' chosen' : ''}`} data-kind={one}>
-              <input
-                type="radio"
-                name="add-member-kind"
-                value={one}
-                checked={now === one}
-                onChange={() => {
-                  setChosen(true);
-                  setKind(one);
-                }}
-              />
-              <span class="add-agent-way-words">
-                <strong>{title}</strong>
-                <span class="muted">{means}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+    <Modal onClose={onClose} class={classes('add-member', now && 'filling')}>
+      {now === null ? (
+        <>
+          <h2>{CALLED}</h2>
+          <PickLines lines={pickable} label="What to add" onPick={pick} first={was} />
+        </>
+      ) : (
+        <FillHead
+          title={LINES.find(([one]) => one === now)![1]}
+          onBack={
+            lines.length > 1
+              ? () => {
+                  setWas(now);
+                  setAt(null);
+                }
+              : undefined
+          }
+        />
       )}
-      {now === 'agent' && <AddAgent key="agent" channel={channel.id} onClose={onClose} focus={!chosen} onInvited={setInvited} />}
-      {now === 'person' && <AddPerson key="person" channel={channel} onClose={onClose} focus={!chosen} />}
-      {now === 'bot' && <AddBot key="bot" channel={channel} onClose={onClose} focus={!chosen} />}
+      <Kept
+        seen={seen.filter((line) => lines.includes(line))}
+        at={now}
+        form={(line) =>
+          line === 'runs' || line === 'outside' ? (
+            <AddAgent channel={channel.id} way={line} onClose={onClose} onInvited={setInvited} />
+          ) : line === 'person' ? (
+            <AddPerson channel={channel} onClose={onClose} focus />
+          ) : line === 'bot' ? (
+            <AddBot channel={channel} onClose={onClose} focus />
+          ) : (
+            <AddCouncil channel={channel} onClose={onClose} focus />
+          )
+        }
+      />
     </Modal>
   );
 }
@@ -491,7 +516,7 @@ function AddBot({ channel, onClose, focus }: { channel: Channel; onClose: () => 
         </span>
       </label>
       <p class="muted">
-        It runs as an instance of the blueprint, listed under Activity; stopping that instance takes the bot out of the channel. A
+        It runs as a process of the blueprint, listed under Activity; stopping that process takes the bot out of the channel. A
         blueprint of your own that joins a channel and answers in it is a bot too.
       </p>
       {wrong && (

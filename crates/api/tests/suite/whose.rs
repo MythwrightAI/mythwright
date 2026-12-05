@@ -1,6 +1,6 @@
 //! Whose an event is: the project its data names, or that of the instance
 //! that said it, and otherwise nobody's, the factory's own
-//! (`conductor::whose`). What says no `scope` hears its own project's and
+//! (`runner::whose`). What says no `scope` hears its own project's and
 //! what is nobody's, so an event of a project's that did not say so would
 //! be heard in every project.
 //!
@@ -30,7 +30,12 @@ async fn whose(rig: &Rig) -> BTreeMap<String, BTreeSet<String>> {
     let app = &rig.node().app;
     let query = journal::EventQuery { limit: 100_000, ..Default::default() };
     let mut all: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    // What the factory's conductor says of its own runs is the factory's own: it looks after what is nobody's.
+    let factorys = rig.read("/api/conductors/@").await["process"]["id"].as_str().map(str::to_string);
     for event in rig.said(query).await {
+        if factorys.is_some() && event.source.instance == factorys {
+            continue;
+        }
         let whose = app.engine.whose(&event).await.unwrap_or_else(|| "nobody".to_string());
         all.entry(event.topic.clone()).or_default().insert(whose);
     }
@@ -95,8 +100,9 @@ async fn everything_said_and_kept_of_a_card_from_added_to_done_is_its_projects()
     let held = crate::apart::rows_are_kept_where_their_lines_say(&rig).await;
     for (table, _) in studio::apart::KEPT_APART.iter().chain(agents::apart::KEPT_APART) {
         // Nothing in this journey asks for a change somebody may not make
-        // (`told::asks`), whose rows are held where their line says all the same.
-        if *table == "asked" {
+        // (`told::asks`), nor sets an automation off (`automations.rs` looks
+        // at those), whose rows are held where their line says all the same.
+        if matches!(*table, "asked" | "automation_acts") {
             continue;
         }
         let rows = held.iter().find(|(project, kept, _)| project == "shop" && kept == table);

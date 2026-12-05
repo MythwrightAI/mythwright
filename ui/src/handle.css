@@ -13,7 +13,7 @@
 .block-grip svg { width: calc(10px * var(--size)); height: calc(16px * var(--size)); fill: currentColor; }
 .block-carrying, .block-carrying * { cursor: grabbing; }
 .writer .block-carried { opacity: 0.4; }
-.page > .block-drop { position: absolute; z-index: 13; height: 3px; margin: 0; max-width: none; border-radius: calc(2px * var(--round)); background: var(--accent); pointer-events: none; }
+.page > .block-drop { position: absolute; z-index: 13; height: 3px; margin: 0; max-width: none; border-radius: calc(2px * var(--round)); background: var(--text); pointer-events: none; }
 
 /* A phone's width: the page leaves room at its left for the grip, which is a finger's size there and is of the block
    the cursor is in. There is no `+`: a new line is begun where one is writing, and `/` asks for a block. */

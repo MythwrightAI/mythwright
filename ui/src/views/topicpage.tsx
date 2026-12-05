@@ -1,7 +1,9 @@
-// A forum's topic as a page of its own, and a page of a
-// wiki: where it is in its wiki over its title, each page above it pressed
-// to open it, the last being the way up; what it is called and how it
-// stands at its head, its title written in place by whoever may change it.
+// A forum's topic as a page of its own, a page of a wiki, and a library's
+// document (`DocumentPage`): where it is in its wiki at the left of its top
+// row, each page above it pressed to open it, the last being the way up,
+// and its title the end of that, renamed in place there by whoever may
+// change it, how it stands after it (card 848: `pagewhere.tsx`). Under the
+// row, the composer's tools are a row of their own (`topicheld.tsx`).
 // Under that it is one of two things (`partsOf` in `topicpage.ts`), with
 // nothing stored to say which:
 //
@@ -38,7 +40,7 @@
 // Contents at its left, and each heading read a link to it (`#s/<slug>`:
 // `topiccontents.tsx`); a question's post has neither.
 //
-// It reads the topic whole by its id or its title (`GET /api/topics/<it>`),
+// It reads the topic whole by its id or its title (`GET /api/pages/<it>`),
 // which hands where it is (`path`) and the pages under it (`pages`) beside
 // it, and reads it again whenever the daemon says something of it, of a
 // page above it or under it, or of a page moved to it or away (`record.*`,
@@ -69,27 +71,27 @@ import { api, ApiError, call } from '../api.ts';
 import { covers } from '../holds.ts';
 import { replyOf } from '../replies.ts';
 import type { Reply } from '../replies.ts';
-import { attempt, drawer, me, openTab } from '../store.ts';
-import { isTopicId, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
+import { attempt, closeTab, drawer, hints, me, openTab, tabKey, tabs, takeHint } from '../store.ts';
+import { isTopicId, lineOf, partsOf, statusOf, topicOfEvent, wholeOf } from '../topicpage.ts';
+import { isShelved, tabOfPage } from '../shelf.ts';
 import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
 import { freshPages, sayTopicShowing, topicAsked } from '../topicshown.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { crumbsOf, movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
+import { movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
 import type { Named } from '../wikipage.ts';
 import { pathOf } from '../wikis.ts';
 import { useKept } from './returned.tsx';
-import { offer } from './rowmenu.tsx';
 import { ArticleEnd } from './articleend.tsx';
-import { Article, PagesIn, ThreadPost, pageHref } from './topicarticle.tsx';
+import { Article, PagesIn, ThreadPost } from './topicarticle.tsx';
 import { sideBoxes } from './boxes.tsx';
 import type { Under } from './topicarticle.tsx';
 import { focusIn } from '../topicediting.ts';
 import type { Editing } from '../topicediting.ts';
 import { Summary } from './topicdoc.tsx';
 import { Talk } from './topictalk.tsx';
-import { FieldIcon, TopicIcon } from './pageicon.tsx';
+import { FieldIcon } from './pageicon.tsx';
 import { TopicHeadIcon } from './topicicon.tsx';
 import { AddCover, TopicCover } from './topiccover.tsx';
 import { coverOf } from '../pagecover.ts';
@@ -102,6 +104,7 @@ import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { DesignOf, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
+import { PageWhere } from './pagewhere.tsx';
 import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
@@ -109,6 +112,13 @@ import { OnWordsOf, useTopicWords } from './topicwords.tsx';
 import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
+import { replyBegun } from './replies.tsx';
+import { PROPERTIES_ASKED } from '../propsasked.ts';
+import { sayPageRow } from '../pagerows.ts';
+import { propsOf } from '../docprops.ts';
+import { PeekProps } from './peekprops.tsx';
+import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
+import type { FileOf, Shown } from './pagefile.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -135,127 +145,6 @@ function StatusBadge({ status, onOpen }: { status: Status; onOpen: () => void })
     <button type="button" class={classes('topic-status', 'topic-status-pick', `is-${status}`)} title="Its status: see and change it in Details" onClick={onOpen}>
       {status}
     </button>
-  );
-}
-
-/**
- * Where a page is, over its title: its wiki and each page above it, each
- * pressed to open it, the last being the way up. A long path keeps the
- * wiki and the last two, and the rest are a menu under `…`.
- */
-function Path({ path }: { path: Named[] }) {
-  if (path.length === 0) return null;
-  const { shown, folded } = crumbsOf(path);
-  const fold = (event: MouseEvent) => {
-    const from = event.currentTarget as HTMLElement;
-    const box = from.getBoundingClientRect();
-    const items = folded.map((page) => ({ label: page.title, act: () => openTab({ kind: 'topic', id: page.id, title: page.title }) }));
-    offer({ x: box.left, y: box.bottom + 2 }, items, { from, label: 'The pages between' });
-  };
-  return (
-    <nav class="topic-path" aria-label="Where it is">
-      {shown.map((page, at) => (
-        <span class="topic-path-part" key={page === 'fold' ? 'fold' : page.id}>
-          {at > 0 && (
-            <span class="topic-path-sep" aria-hidden="true">
-              ›
-            </span>
-          )}
-          {page === 'fold' ? (
-            <button type="button" class="ghost topic-path-fold" aria-haspopup="menu" aria-label={`${folded.length} pages between`} onClick={fold}>
-              …
-            </button>
-          ) : (
-            <a class="topic-path-page" href={pageHref(page)} title={at === shown.length - 1 ? `Up to ${page.title}` : page.title}>
-              <TopicIcon id={page.id} size={13} />
-              {page.title}
-            </a>
-          )}
-        </span>
-      ))}
-    </nav>
-  );
-}
-
-/**
- * What a page is called, written in place by whoever may change it: said on
- * Enter and as the field is left, once for both, through the door any
- * record is changed by. A page just made from a page's foot opens with it
- * chosen, to be written.
- */
-function TitleField({ topic, onSaved }: { topic: TopicWhole; onSaved: () => void }) {
-  const [typed, setTyped] = useKept<string | null>('title:typed', null);
-  const [wrong, setWrong] = useState<string | null>(null);
-  const asked = useRef<string | null>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (!freshPages.delete(topic.id)) return;
-    field.current?.focus();
-    field.current?.select();
-  }, [topic.id]);
-  const save = async () => {
-    if (typed === null) return;
-    const { title, refused } = titled(typed);
-    if (refused) return setWrong(refused);
-    if (title === topic.title) return setTyped(null);
-    if (title === asked.current) return;
-    asked.current = title;
-    setWrong(null);
-    try {
-      await api.setRecord(topic.id, { title });
-      setTyped(null);
-      onSaved();
-    } catch (error) {
-      setWrong(error instanceof Error ? error.message : String(error));
-    } finally {
-      asked.current = null;
-    }
-  };
-  return (
-    <form
-      class="topic-title-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      {/* A box that wraps, as a long title does: as wide as what is written in it, and as tall, which what stands
-          behind it with the same words says (`.topic-title-sized`). */}
-      <span class="topic-title-sized" data-said={`${typed ?? topic.title} `}>
-        <textarea
-          ref={field}
-          class={classes('topic-page-title', 'topic-title-field', typed !== null && 'unsaved')}
-          aria-label="Title"
-          rows={1}
-          cols={1}
-          value={typed ?? topic.title}
-          maxLength={200}
-          aria-invalid={wrong ? 'true' : undefined}
-          aria-describedby={wrong ? 'topic-title-wrong' : undefined}
-          onInput={(event) => {
-            setTyped(event.currentTarget.value);
-            setWrong(null);
-          }}
-          onKeyDown={(event) => {
-            // Enter says it: a title is one line.
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              return void save();
-            }
-            if (event.key !== 'Escape' || typed === null) return;
-            event.stopPropagation();
-            setTyped(null);
-            setWrong(null);
-          }}
-          onBlur={() => void save()}
-        />
-      </span>
-      {wrong && (
-        <p id="topic-title-wrong" role="alert" class="error-text topic-title-wrong">
-          {wrong}
-        </p>
-      )}
-    </form>
   );
 }
 
@@ -289,7 +178,43 @@ function Several({ name, lines }: { name: string; lines: TopicLine[] }) {
   );
 }
 
-export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
+/**
+ * A document of a project's library as the page it is (card 735): the one page view, given its file. Its tab is its
+ * file's, so that its address, pin and Recents are what they were.
+ */
+/** A library's document as its page: in its own tab, or peeked at in the drawer beside its library (`peek`, `docpeek.tsx`). */
+export function DocumentPage({ project, path, record, peek = false }: { project: string; path: string; record: string; peek?: boolean }) {
+  const file = { project, path };
+  const of = libraryOf(project, path);
+  // How it is shown, kept by its tab: it opens written in place, as its page.
+  const [chosen, setChosen] = useKept<Shown>('doc.shown', 'write');
+  const doc = useDocumentFile(file, of, chosen);
+  // Its drawer goes with its tab as that is closed (or the file taken away), as a file's did: opened from another group,
+  // it would otherwise outlive the page it is of.
+  useEffect(
+    () => () => {
+      const tab = tabKey({ kind: 'file', project, path });
+      if (topicOfDrawer(drawer.peek()) === record && !tabs.peek().some((one) => tabKey(one) === tab)) drawer.value = null;
+    },
+    [record],
+  );
+  return <TopicPage id={record} document={{ file, of, doc, show: setChosen }} peek={peek} />;
+}
+
+/** What a page has of the file it is, where it is a library's document (`pagefile.tsx`). */
+interface Filed {
+  file: FileOf;
+  of: ReturnType<typeof libraryOf>;
+  doc: ReturnType<typeof useDocumentFile>;
+  show: (shown: Shown) => void;
+}
+
+/**
+ * A page. Peeked at (`peek`: a library's document in the drawer beside its library, card 872), it is the page itself,
+ * written in place, with its properties over its text where its drawer would hold them: it has no drawer of its own, and
+ * what its drawer would show (its comments, its history) opens it in a tab of its own.
+ */
+export function TopicPage({ id, wiki, document: filed, peek = false }: { id: string; wiki?: string; document?: Filed; peek?: boolean }) {
   const [read, setRead] = useKept<Read>('topic', NOTHING);
   // The topics as the page reads them: what finds a page by its title, and says which pages are under one.
   useEffect(() => wantTopics(), []);
@@ -308,8 +233,15 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     try {
       const whole = await topicsApi.read(it);
       if (mine !== asked.current) return;
+      // A library's page (an address or a link that named it) opens as what it is: a document as its file (`shelf.ts`).
+      const shelved = lineOf(whole.page);
+      if (isShelved(shelved) && !(filed && shelved.kind === 'document')) {
+        openTab(tabOfPage(shelved));
+        closeTab(tabKey({ kind: 'topic', id }), true);
+        return;
+      }
       const pages = (whole.pages ?? []).map((page) => ({ ...namedOf(page), status: statusOf((page as Record<string, unknown>).status) }));
-      setRead({ topic: wholeOf(whole.topic), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
+      setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
     } catch (error) {
       if (mine !== asked.current) return;
       if (error instanceof ApiError && error.status === 404) setRead({ ...NOTHING, gone: error.message });
@@ -322,10 +254,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What is said of it, of a page above it or under it, and of a page moved to it or away from it.
   const near = [ours, ...read.path.map((page) => page.id), ...read.pages.map((page) => page.id)];
   useEvents(
-    ['record.*', 'topic.*'],
+    ['record.*', 'topic.*', 'comment.*', 'project.file.changed'],
     (event) => {
       const of = topicOfEvent(event)?.topic;
       if ((of && near.includes(of)) || movedHereOrAway(event, ours)) void readIt();
+      // A document's file written by another program, or as its source, is the page written.
+      else if (filed && event.topic === 'project.file.changed' && event.data?.project === filed.file.project && event.data?.path === filed.file.path) void readIt();
     },
     [near.join(' ')],
   );
@@ -375,7 +309,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       const saved = await (leaving ? topicsApi.saveLeaving(id, asked) : topicsApi.save(id, asked));
       void readTopics();
       void readIt();
-      const now = wholeOf(saved.topic);
+      const now = wholeOf(saved.page);
       return { text: name === 'body' ? now.body : now.summaryWhole, choose: saved.conflicts?.[name] ?? null };
     } catch {
       return null;
@@ -383,13 +317,26 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   };
   const held = useHolding(head, saver, mayChange);
   // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
-  const together = useLive(read.topic?.id ?? null, mayChange, me.value?.actor ?? '');
+  // A document seen as its source (or as published) is written as its file there, and leaves the room its page writes
+  // through: let go of where nobody else is in it, the page joins it afresh from what its file says as it is written in
+  // as a page again.
+  const asSource = filed !== undefined && filed.doc.shown !== 'write';
+  const together = useLive(asSource ? null : (read.topic?.id ?? null), mayChange, me.value?.actor ?? '');
   // Whether its drawer is open: the drawer showing is this topic's.
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {
     setPane(at);
+    if (peek) return void (filed && openTab({ kind: 'file', ...filed.file }));
     if (topic && !open) openTopicDrawer(topic);
   };
+  // A document's properties are at the top of Details in its drawer (`topicdrawer.tsx`): asked for by the keyboard
+  // (`page.properties`, `propsasked.ts`), the drawer opens there, or closes where it is open there already.
+  const hasProps = filed?.of !== null && filed?.of !== undefined && propsOf(filed.of.library.fields).length > 0;
+  const propsAsked = () => (open && pane === 'details' ? (drawer.value = null) : openAt('details'));
+  // The row of its library it is, for what is drawn in its text and offered by its `/` menu of what names it (card 851).
+  useEffect(() => {
+    if (topic) sayPageRow(topic.id, filed?.of ? { project: filed.file.project, table: filed.of.library.name, record: filed.of.record } : null);
+  }, [topic?.id, filed?.of?.record, filed?.of?.library.name]);
   // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
   const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
@@ -397,9 +344,23 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // Comment on the page's tools with no words chosen: on the page as a whole, in its drawer's Comments, its box given the keyboard.
   const [boxAsked, setBoxAsked] = useState(0);
   const commentOnPage = () => {
+    // On the page as a whole: what was said on words, opened there before, is put away, so the keyboard goes to the box.
+    onWords.aside?.close();
     openAt('comments');
     setBoxAsked((was) => was + 1);
   };
+  // A document's comments asked for by name (the mark on its line in its library): its drawer opens on them, the box
+  // one is said in given the keyboard, as it is opened and again while it is showing.
+  const fileTab = filed ? tabKey({ kind: 'file', ...filed.file }) : null;
+  const commentsAsked = fileTab !== null && hints.value[fileTab]?.comments === true;
+  useEffect(() => {
+    if (commentsAsked && topic && fileTab && takeHint(fileTab)) commentOnPage();
+  }, [commentsAsked, topic !== null]);
+  // A reply begun on a block of it (its Comment): its drawer's Comments, where its box takes it up.
+  const begunHere = replyBegun.value?.topic === topic?.id && topic !== null;
+  useEffect(() => {
+    if (begunHere) commentOnPage();
+  }, [begunHere]);
   // The moving pictures agents make of it (`topicvisual.tsx`), each shown in its drawer's Visual.
   const visuals = useVisuals(topic, mayChange, () => openAt('visual'));
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
@@ -420,14 +381,15 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {
-      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals, boxAsked });
+      const document = filed ? documentLive(filed.file, filed.of, filed.doc, filed.show, () => setPane('history')) : undefined;
+      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals, boxAsked, document });
     }
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
   // and otherwise its article's heading it was taken to, or nothing.
   const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0) : null, revision, parts?.article ? sections.jump?.section : undefined);
   useEffect(() => {
-    if (topic) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
+    if (topic && !peek) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
   }, [topic?.id, showing.part, showing.at, showing.section]);
 
   if (found && 'several' in found) return <Several name={id} lines={found.several} />;
@@ -435,7 +397,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     return (
       <div class="topic-page">
         <div class="view-head">
-          <h1>Topic</h1>
+          <h1>Page</h1>
         </div>
         <p class="topic-page-none" role="status">
           {read.gone}
@@ -443,10 +405,10 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       </div>
     );
   }
-  if (!topic || !parts) return <div class="empty">{read.failed ? `It could not be read: ${read.failed}` : 'Reading the topic'}</div>;
+  if (!topic || !parts) return <div class="empty">{read.failed ? `It could not be read: ${read.failed}` : 'Reading the page'}</div>;
   // A page made under it at once, called so until its title is written: opened with its title chosen in its field.
   const newPage = async () => {
-    const made = await attempt(() => call<Handed>('POST', '/topics', { title: 'Untitled', under: topic.id }));
+    const made = await attempt(() => call<Handed>('POST', '/pages', { title: 'Untitled', under: topic.id }));
     if (made === undefined) return;
     freshPages.add(made.id);
     changed();
@@ -479,40 +441,80 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     </>
   );
 
+  // A document seen as its source or as published: its head, and the file as that.
+  const asFile = asSource ? filed : null;
   return (
+    <FileOfPage.Provider value={filed?.file ?? null}>
     <HeldBy.Provider value={held.holding}>
       <LiveOf.Provider value={together.live}>
-      <div ref={sections.page} class="topic-page reading-column page-themed" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
+      <div
+        ref={sections.page}
+        class="topic-page reading-column page-themed"
+        data-topic={topic.id}
+        data-file={filed?.file.path}
+        data-shows={parts.article ? 'article' : 'thread'}
+        data-props={hasProps && !peek ? '' : undefined}
+        data-peek={peek ? '' : undefined}
+        {...{ [`on${PROPERTIES_ASKED}`]: hasProps && !peek ? propsAsked : undefined }}
+        onClickCapture={filed ? (event) => followed(event, filed.file.project, filed.file.path) : undefined}
+      >
         {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
-        <PageTop where={<Path path={read.path} />}>
-          <FollowButton thing={{ kind: 'page', thing: topic.id }} />
-          {parts.writeArticle && (
-            <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
-              Write an article
-            </button>
-          )}
-          {parts.writePost && (
-            <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
-              Add post
-            </button>
-          )}
-          {mayChange &&
-            topic.status !== null &&
-            (topic.status === 'closed' ? (
-              <button type="button" onClick={() => void set({ status: 'open' })}>
-                Open again
+        <PageTop
+          where={
+            <PageWhere
+              path={read.path}
+              id={topic.id}
+              title={topic.title}
+              renaming={mayChange ? { onSaved: changed } : undefined}
+              after={
+                <>
+                  {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
+                  <LiveFaces faces={together.faces} />
+                  {mayChange && <SavedMark said={held.said} />}
+                </>
+              }
+            />
+          }
+        >
+          {/* Peeked at in the drawer, its path alone: its title has the room, and what else its page offers is a tab away. */}
+          {!peek && (
+            <>
+            {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
+            {parts.writeArticle && (
+              <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
+                Write an article
               </button>
-            ) : (
-              <button type="button" onClick={() => void set({ status: 'closed' })}>
-                Close
+            )}
+            {parts.writePost && (
+              <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
+                Add post
               </button>
-            ))}
-          <Appearance />
-          <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+            )}
+            {mayChange &&
+              topic.status !== null &&
+              (topic.status === 'closed' ? (
+                <button type="button" onClick={() => void set({ status: 'open' })}>
+                  Open again
+                </button>
+              ) : (
+                <button type="button" onClick={() => void set({ status: 'closed' })}>
+                  Close
+                </button>
+              ))}
+            {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
+            <Appearance />
+            {filed && <DocumentPlace file={filed.file} />}
+            <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+            </>
+          )}
         </PageTop>
+        {asFile ? (
+          <DocumentSource file={asFile.file} doc={asFile.doc} marked={onWords.words?.marked} onMark={(seqs, anchor) => onWords.words?.open(seqs, anchor, { top: 0, margin: null })} />
+        ) : (
+        <>
         <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
         <TopicHeadIcon
           topic={topic}
@@ -536,13 +538,10 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             )
           }
         />
+        {/* Peeked at, its properties stand over its text, changed there (`docpeek.tsx`). */}
+        {peek && filed?.of && hasProps && <PeekProps project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
-          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
-          {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
-          <span class="grow" />
-          <LiveFaces faces={together.faces} />
-          {mayChange && <SavedMark said={held.said} />}
-          {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
+          {mayChange && <EditingTools held={held} onComment={parts.article && !peek ? commentOnPage : undefined} />}
         </div>
         {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
         <PageTokens project={topic.project} />
@@ -574,8 +573,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           </>
         )}
         </DesignOf.Provider>
+        </>
+        )}
         </div>
+        {filed?.doc.doings.asked}
       </LiveOf.Provider>
     </HeldBy.Provider>
+    </FileOfPage.Provider>
   );
 }

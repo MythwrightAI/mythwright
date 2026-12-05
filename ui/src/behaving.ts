@@ -21,7 +21,9 @@ export interface Setting {
 
 /** Something a blueprint that stands is begun for. */
 export interface Hears {
+  name?: string;
   on?: string;
+  every?: string | null;
   at?: string | null;
   where?: Record<string, unknown>;
   scope?: string | null;
@@ -31,6 +33,8 @@ export interface Hears {
 export interface Meta {
   name: string;
   version: string;
+  /** What it is, in a sentence of its own. */
+  description?: string;
   takes?: Setting[];
   hears?: Hears[];
   does?: string[];
@@ -78,6 +82,38 @@ export function saidOf(meta: Meta): Said[] {
   ];
   add('How it runs', how);
   return parts;
+}
+
+/** How many of its settings a blueprint's page shows before More settings: the needed ones always, then the first in its order. */
+export const FIRST_SETTINGS = 5;
+
+/** A setting's default as a value, or nothing where it has none and so must be given. */
+export function defaultSaid(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (value === '') return 'empty';
+  if (Array.isArray(value)) return value.length === 0 ? 'none' : value.map(word).join(', ');
+  if (typeof value === 'object') return Object.keys(value).length === 0 ? 'none' : JSON.stringify(value);
+  return String(value);
+}
+
+/**
+ * A blueprint's settings as its page lists them (card 857): those shown at once (every one that must be given, then the
+ * rest in its order, `FIRST_SETTINGS` in all), and the rest under More settings, each in its order; both held to every
+ * word of `typed`, in its name, kind or sentence.
+ */
+export function settingsShown(takes: Setting[], typed = ''): { first: Setting[]; more: Setting[] } {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const says = (one: Setting) => words.every((part) => `${one.name} ${one.kind} ${one.sentence ?? ''}`.toLowerCase().includes(part));
+  const needed = takes.filter((one) => defaultSaid(one.default) === null);
+  const first = new Set([...needed, ...takes.filter((one) => !needed.includes(one))].slice(0, Math.max(FIRST_SETTINGS, needed.length)));
+  return { first: takes.filter((one) => first.has(one) && says(one)), more: takes.filter((one) => !first.has(one) && says(one)) };
+}
+
+/** What a blueprint's page says it is written in, and what that means for changing it. */
+export function writtenSaid(written: string | null | undefined): string {
+  if (written === 'rust') return 'Written in Rust, as part of the core the program ships: it is changed by writing one of your own in JavaScript in its place.';
+  if (written === 'javascript') return 'Written in JavaScript, which you may change.';
+  return '';
 }
 
 /** A step of a run, as far as what a blueprint decided it as. */

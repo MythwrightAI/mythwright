@@ -12,11 +12,17 @@ h1 > .thing-was { margin-left: 10px; }
    letters stand on one line whatever their size; the time edited has room above and below for what it hides. */
 .head-acts > button { flex: none; color: var(--faint); line-height: 1; }
 .head-acts > button:hover, .head-acts > button[aria-expanded="true"] { color: var(--text); }
-.head-acts .head-pin[aria-pressed="true"] { color: var(--accent); }
+.head-acts .head-pin[aria-pressed="true"] { color: var(--text); }
 .head-acts .head-share { gap: 5px; padding: 0 8px; }
+/* A page's top row on a phone holds its mark alone, named still: a document's row (Share, Source, its properties, Aa, its
+   link, Pin and the gear) is then one line, the gear last (card 840). */
+@media (max-width: 760px) {
+  .topic-top .head-share { justify-content: center; min-width: 34px; padding: 0; }
+  .topic-top .head-share-words { display: none; }
+}
 /* A tool that opens a panel beside the page (a document's comments, details and history): lit while the panel is open,
    and as wide as its count where it has one beside its drawing. */
-.head-acts .head-tool[aria-pressed="true"] { color: var(--accent); }
+.head-acts .head-tool[aria-pressed="true"] { color: var(--text); }
 .head-acts .head-tool.counted { width: auto; gap: 3px; padding: 0 6px; }
 .head-tool-count { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
 /* The words give way before anything that is pressed does. */

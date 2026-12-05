@@ -83,7 +83,7 @@ impl Changed {
     }
 }
 
-impl conductor::words::Words for Changed {
+impl runner::words::Words for Changed {
     fn shipped(&self, name: &str) -> Option<String> {
         self.factory.lock().unwrap().get(name).cloned()
     }

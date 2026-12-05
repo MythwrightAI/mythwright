@@ -32,6 +32,15 @@ test('everyone in the channel can be mentioned, agents and bots first, each by t
   assert.equal(handleOf('  Ada  Lovelace! '), 'ada-lovelace');
 });
 
+test("a project's conductor is offered with the bots, by the word its name is written as, and takes the bot's commands", () => {
+  const shop = mentionable([...members, { actor: 'conductor:shop', name: 'Shop conductor' }]);
+  assert.deepEqual(
+    shop.map((one) => `${one.kind} @${one.handle}`),
+    ['agent @builder', 'agent @reviewer', 'bot @parrot', 'conductor @shop-conductor', 'user @ada-lovelace'],
+  );
+  assert.equal(under(shop[3]!), 'conductor · takes commands');
+});
+
 test('a person is named by the word the daemon names them by, case for case', () => {
   // One table for both: the daemon's rule is held to it by its own tests (`people::handle`).
   const cases = JSON.parse(readFileSync(new URL('./handles.json', import.meta.url), 'utf8')) as [string, string][];
@@ -208,6 +217,9 @@ test('a name is an agent, the bot or a person known by it, and a name of nobody 
   assert.deepEqual(namedBy('mw', known), { handle: 'mw', name: 'mw', kind: 'bot', actor: 'bot:mw' });
   assert.equal(namedBy('nobody', known), null);
   assert.equal(namedBy('ada', known), null, 'a person is named by the whole of their name');
+  const conductors = [{ actor: 'conductor:shop', name: 'Shop mw' }];
+  assert.deepEqual(namedBy('shop-mw', { ...known, conductors }), { handle: 'shop-mw', name: 'Shop mw', kind: 'conductor', actor: 'conductor:shop' }, "a project's conductor by its name now");
+  assert.equal(namedBy('shop-mw', known), null);
 });
 
 test('who somebody named is says their name, what they are, and of an agent how it stands and what it runs on', () => {

@@ -12,11 +12,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { bandCalled } from '../ordered.ts';
 import { heading, LAYOUTS, titled } from '../table.ts';
 import type { Field, Layout, Named, View } from '../table.ts';
+import { ChartSettings } from './chartpart.tsx';
+import type { ChartOf } from './chartpart.tsx';
 import { stroke } from './mark.tsx';
 import { signs } from './signs.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { useMenuKeys } from './menukeys.ts';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
+import { SlideMark } from './slidemark.tsx';
+import { answered, pressed, shownWith } from '../pressed.ts';
+import type { Presses } from '../pressed.ts';
 
 /** The views saved of a table, a tab each, and a way to save another. */
 export function ViewTabs({
@@ -53,6 +58,17 @@ export function ViewTabs({
   const addFrom = useRef<HTMLButtonElement>(null);
   const addMenu = useRef<HTMLDivElement>(null);
   useMenuKeys(addMenu, adding, () => setAdding(false), addFrom);
+  // The menu opens to the right of its button, and to its left where there is no room on the right in the page it is
+  // in: from a row of views that fills its width, it stood past the page's edge, which scrolled sideways to show it.
+  // Measured as it is drawn, before the page is.
+  const [leftward, setLeftward] = useState(false);
+  useLayoutEffect(() => {
+    const [menu, from] = [addMenu.current, addFrom.current];
+    if (!adding || !menu || !from) return setLeftward(false);
+    const within = (from.closest('.view') ?? document.documentElement).getBoundingClientRect();
+    const right = Math.min(within.right, window.innerWidth);
+    setLeftward(from.getBoundingClientRect().left + menu.getBoundingClientRect().width > right);
+  }, [adding]);
   useEffect(() => {
     if (!adding) return;
     const away = (event: Event) => {
@@ -105,11 +121,17 @@ export function ViewTabs({
           renaming === view.name ? (
             <span key={view.name} class="view-tab view-tab-naming" aria-selected={view.name === current}>
               <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />
+              {/* As wide as what is written in it, as the tab was wide as its name: the field and its words, unseen, share one cell. */}
+              <span class="view-tab-sized" data-words={titled(view.name)}>
               <input
                 class="view-tab-name"
                 aria-label="What this view is called"
                 defaultValue={titled(view.name)}
-                size={Math.max(4, titled(view.name).length)}
+                size={1}
+                onInput={(event) => {
+                  const field = event.currentTarget;
+                  if (field.parentElement) field.parentElement.dataset.words = field.value;
+                }}
                 ref={(input) => {
                   if (input && document.activeElement !== input) {
                     input.focus();
@@ -133,6 +155,12 @@ export function ViewTabs({
                 }}
                 onBlur={(event) => event.currentTarget.dataset.settled !== 'yes' && onRenamed?.(event.currentTarget.value)}
               />
+              </span>
+              {view.visibility === 'private' && (
+                <span class="view-tab-lock" aria-hidden="true">
+                  {signs.lock(11)}
+                </span>
+              )}
             </span>
           ) : (
             <button
@@ -187,13 +215,15 @@ export function ViewTabs({
             </button>
           ),
         )}
+        <SlideMark />
       </div>
       <div class="menu-anchor" ref={box}>
         <button ref={addFrom} class="ghost icon" aria-label="Add a view" title="Save another view of this: the same records, laid out another way" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          +
+          {/* Drawn as the other marks of the row are, in its grey: a + typed as a letter showed coloured at its edges. */}
+          {signs.plus()}
         </button>
         {adding && (
-          <div class="menu view-add" role="menu" ref={addMenu}>
+          <div class={leftward ? 'menu view-add view-add-leftward' : 'menu view-add'} role="menu" ref={addMenu}>
             {ways.map((way) => (
               <button
                 key={way.kind}
@@ -223,6 +253,8 @@ export function LayoutMark({ kind }: { kind: Layout['kind'] }) {
     calendar: 'M2.5 3.5h11v10h-11zM2.5 6.8h11M5.5 2v3M10.5 2v3M5.5 9.5h.01M8 9.5h.01M10.5 9.5h.01M5.5 11.5h.01M8 11.5h.01',
     order: 'M2 3h3.5v3H2zM2 10h3.5v3H2zM6.8 6.5h3v3h-3zM11 6.5h3v3h-3zM5.5 4.5h1.3v2M5.5 11.5h1.3v-2M9.8 8H11',
     study: 'M4.5 2.5h9v8h-9zM2.5 5v8.5h9M7 5.5h4M7 7.5h3',
+    chart: 'M2.5 2.5v11h11M5 10.5l2.6-3.2 2.3 1.7 3.6-4.5',
+    graph: 'M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1',
   }[kind];
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -249,7 +281,8 @@ export interface LayoutMenuProps {
    * and always first.
    */
   columns?: { field: Field; shown: boolean; up?: boolean; down?: boolean }[];
-  onColumn?: (name: string, shown: boolean) => void;
+  /** Turns a column on or off; what it hands back, where it hands back anything, settles once the change was answered (`pressed.ts`). */
+  onColumn?: (name: string, shown: boolean) => unknown;
   /** Moves a column a place among the others: up the list is to the left in the table. Each says whether it has a place to go (`up`, `down`). */
   onMove?: (name: string, by: -1 | 1) => void;
   /**
@@ -260,9 +293,9 @@ export interface LayoutMenuProps {
   groups?: Field[];
   group?: string | null;
   onGroup?: (name: string | null) => void;
-  /** How many rows a page of it shows, where it is read a page at a time (`paging.ts`), and what changes it: a table's and a board's. */
+  /** What it says of how many rows a page of it shows (`paging.ts`), and what changes it: a table's and a board's. */
   pages?: number | null;
-  onPages?: (size: number | null) => void;
+  onPages?: (said: number | null) => void;
   /** The records the fields name, each called what it is known by where it is held to one (a card's kind, its parent). */
   named?: Named;
   /** What the view being laid out is called, and what calls it something else. */
@@ -272,13 +305,15 @@ export interface LayoutMenuProps {
   onRemove?: () => void;
   /** For a board: what every row has that its cards can say, each with whether they say it, and what turns one (`stamps.ts`). */
   properties?: { field: Field; shown: boolean }[];
-  onProperty?: (name: string, shown: boolean) => void;
+  onProperty?: (name: string, shown: boolean) => unknown;
   /** Opens the same in the Tools panel beside the page, where the page has one (`tabletools.tsx`). */
   onPanel?: () => void;
   /** For a study: the texts that may answer what a row asks, the one that does, and what chooses another (`study.ts`). */
   answers?: Field[];
   answer?: string | null;
   onAnswer?: (name: string) => void;
+  /** For a chart: what it draws, and what changes it (`chartpart.tsx`). */
+  chart?: ChartOf;
 }
 
 /** A thing a view may be held to as it is said: a record a field names by what it is known by, anything else as it is. */
@@ -286,11 +321,27 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
   return named && (field.kind === 'record' || field.kind === 'records') ? bandCalled(thing, field, named).name : thing;
 }
 
-/** What a view laid out so can gather its records by a field that names something: a board, an order, a table and a list. */
-export const GROUPED = ['board', 'order', 'table', 'list'];
+/** What a view laid out so can gather its records by a field that names something: a board, an order, a table and a list; a graph colours them by it. */
+export const GROUPED = ['board', 'order', 'table', 'list', 'graph'];
 
 /** Which columns a view laid out as `kind` shows and leaves out by a switch: a table's, a list's lines and a gallery's cards. */
 export const COLUMNED = ['table', 'list', 'gallery'];
+
+/**
+ * The presses of a panel's switches not yet answered, and what presses one: each is drawn as it was pressed until what
+ * `turn` handed back settles, whatever redraws the switch before then (`pressed.ts`).
+ */
+function usePresses(): [Presses, (turn: (name: string, on: boolean) => unknown, name: string, on: boolean) => void] {
+  const [presses, setPresses] = useState<Presses>(() => new Map());
+  const count = useRef(0);
+  const press = (turn: (name: string, on: boolean) => unknown, name: string, on: boolean) => {
+    const nth = (count.current += 1);
+    setPresses((was) => pressed(was, name, on, nth));
+    const done = () => setPresses((was) => answered(was, name, nth));
+    void Promise.resolve(turn(name, on)).then(done, done);
+  };
+  return [presses, press];
+}
 
 /**
  * How a view is laid out: the ways there are, and what can be said about
@@ -299,13 +350,16 @@ export const COLUMNED = ['table', 'list', 'gallery'];
  * the ways and that way's options, Property visibility the switches of
  * what is shown.
  */
-export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel, part }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean; part?: 'layout' | 'properties' }) {
+export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, chart, onPanel, onClose, box, inPanel, part }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean; part?: 'layout' | 'properties' }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   const whole = part === undefined;
   const ways = whole || part === 'layout';
   const shown = whole || part === 'properties';
   // Its switches are a table's in the popover; as a line of the panel, of whatever shows some of the columns.
   const columned = whole ? now.kind === 'table' : COLUMNED.includes(now.kind);
+  const [presses, press] = usePresses();
+  const switches = columns && shownWith(columns, presses);
+  const saying = properties && shownWith(properties, presses);
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
     <div class={`${inPanel || !whole ? 'layout-panel' : 'layout-menu'}${settings && whole ? ' settings-panel' : ''}`} role={inPanel || !whole ? 'group' : 'dialog'} aria-label={part === 'properties' ? 'Property visibility' : settings && whole ? 'Settings' : 'Layout'} ref={box}>
@@ -388,15 +442,17 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
           </select>
         </label>
       )}
+      {/* What a chart draws is chosen under its layout, as Notion's chart view is set up. */}
+      {ways && now.kind === 'chart' && chart && <ChartSettings {...chart} />}
       {/* Which columns this view shows. One left out is a switch away, and is no more private for being left out. */}
-      {shown && columned && columns && columns.length > 0 && onColumn && (
+      {shown && columned && switches && switches.length > 0 && onColumn && (
         <div class="layout-columns" role="group" aria-label="Columns shown">
           <div class="layout-heading">
-            Columns <span class="faint">{columns.filter((one) => one.shown).length} of {columns.length} shown</span>
+            Columns <span class="faint">{switches.filter((one) => one.shown).length} of {switches.length} shown</span>
           </div>
           {/* The switches scroll under what they are headed by, which says how many are on however far down they are. */}
           <div class="layout-columns-all">
-            {columns.map(({ field, shown, up, down }) => (
+            {switches.map(({ field, shown, up, down }) => (
               <div key={field.name} class="layout-option layout-column">
                 <span class="grow truncate">{heading(field)}</span>
                 {/* A column is carried by its head; here it is moved a place by a key, which a drag is not. */}
@@ -410,23 +466,23 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
                     </button>
                   </>
                 )}
-                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => onColumn(field.name, event.currentTarget.checked)} />
+                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => press(onColumn, field.name, event.currentTarget.checked)} />
               </div>
             ))}
           </div>
         </div>
       )}
       {/* What a board's cards say beside what is always on them: as a table's columns are turned on and off. */}
-      {shown && now.kind === 'board' && properties && properties.length > 0 && onProperty && (
+      {shown && now.kind === 'board' && saying && saying.length > 0 && onProperty && (
         <div class="layout-columns" role="group" aria-label="Properties shown">
           <div class="layout-heading">
-            Properties <span class="faint">on each card: {properties.filter((one) => one.shown).length} of {properties.length} shown</span>
+            Properties <span class="faint">on each card: {saying.filter((one) => one.shown).length} of {saying.length} shown</span>
           </div>
           <div class="layout-columns-all">
-            {properties.map(({ field, shown }) => (
+            {saying.map(({ field, shown }) => (
               <label key={field.name} class="layout-option layout-column">
                 <span class="grow truncate">{heading(field)}</span>
-                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => onProperty(field.name, event.currentTarget.checked)} />
+                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => press(onProperty, field.name, event.currentTarget.checked)} />
               </label>
             ))}
           </div>

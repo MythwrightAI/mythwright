@@ -147,6 +147,9 @@ impl Held {
 pub const HERE: &[&str] = &[
     "channel.",
     "project.placed",
+    // A project's making and going are written with its row, which is the factory's (`projects`).
+    "project.created",
+    "project.removed",
     "project.arranged",
     "project.renamed",
     "project.moving",
@@ -379,7 +382,7 @@ impl Journal {
             .db
             .call(move |connection| {
                 let mut sql = String::from(
-                    "SELECT seq, ts, topic, device, instance, run, step, actor, data, takes FROM events WHERE seq > ?1",
+                    "SELECT seq, ts, topic, device, instance, run, step, actor, data, takes, sender FROM events WHERE seq > ?1",
                 );
                 // A place past any the database can number is the last
                 // there could be, and not one below nought.
@@ -427,6 +430,7 @@ impl Journal {
                             step: row.get(6)?,
                             actor: row.get(7)?,
                             takes: row.get(9)?,
+                            from: row.get(10)?,
                         },
                         data: serde_json::from_str(&data).unwrap_or(Value::Null),
                     });
@@ -565,6 +569,12 @@ impl Journal {
     /// and a copy of the factory with it. Returns how many went. Whoever
     /// has read an event already has read it; nothing that follows the
     /// journal is told of what is no longer there.
+    ///
+    /// They are taken from anywhere in the journal, its middle too, so it
+    /// keeps that its events have holes the gaps do not say
+    /// ([`crate::numbered::HOLES`]), as letting go does: the newest so many
+    /// are then counted from its rows, and not over the gaps, which would
+    /// count what went here as there (card 797).
     pub async fn forget_events(&self, topic: &str, key: &str, value: &str) -> Result<usize> {
         // As it is written in the data: a text inside another text has its
         // quotes escaped, so this is only ever the field itself.
@@ -583,6 +593,7 @@ impl Journal {
                 // is not given again.
                 if gone > 0 {
                     crate::numbered::keep_said(&transaction, inner.given.load(Ordering::SeqCst) as i64)?;
+                    crate::numbered::keep_holes(&transaction, "main")?;
                 }
                 transaction.commit()?;
                 Ok(gone)
@@ -595,8 +606,8 @@ impl Journal {
 /// it, on the database's thread.
 pub(crate) fn insert(connection: &rusqlite::Connection, event: &Event) -> rusqlite::Result<()> {
     connection.execute_kept(
-        "INSERT INTO events (seq, ts, topic, device, instance, run, step, actor, data, takes)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO events (seq, ts, topic, device, instance, run, step, actor, data, takes, sender)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         rusqlite::params![
             event.seq as i64,
             event.ts,
@@ -608,6 +619,7 @@ pub(crate) fn insert(connection: &rusqlite::Connection, event: &Event) -> rusqli
             event.source.actor,
             event.data.to_string(),
             event.source.takes,
+            event.source.from,
         ],
     )?;
     Ok(())

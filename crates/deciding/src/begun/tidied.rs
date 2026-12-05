@@ -10,7 +10,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::Registry;
+use runner::Registry;
 use serde_json::{Value, json};
 
 use crate::add;
@@ -83,7 +83,7 @@ pub fn register(registry: &mut Registry) {
 }
 
 /// What `place.tidied` answers for what it is handed.
-pub fn tidied_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn tidied_said(args: &kernel::Fields) -> runner::ActionResult {
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     let asked = Tidied {
         item: text("item"),

@@ -42,9 +42,29 @@ export function triggered(rows: readonly { data: Record<string, unknown> }[]): s
   return rows.map((row) => row.data.pipeline).filter((name): name is string => typeof name === 'string' && name !== '');
 }
 
-/** Everything else that has run for the project, by name: what is no pipeline (of `pipelinesOf` with the same `own`), the fleet's rounds and a deploy among it. */
-export function othersOf(names: readonly string[], own: readonly string[] = []): string[] {
-  return [...new Set(names)].filter((name) => !isPipeline(name) && !own.includes(name)).sort((a, b) => a.localeCompare(b));
+/** What starts a pipeline by itself and by whom, as the rows of the project's `triggers` that name it say: `by hand; as main moves; every 1h`. */
+export function startsOf(rows: readonly { data: Record<string, unknown> }[], name: string): string {
+  const said = rows
+    .filter((row) => row.data.pipeline === name && row.data.paused !== true)
+    .map((row) => {
+      const cell = (key: string) => (typeof row.data[key] === 'string' ? (row.data[key] as string) : '');
+      switch (row.data.on) {
+        case 'hand':
+          return 'by hand';
+        case 'branch':
+          return `as ${cell('branch') || 'a branch'} moves`;
+        case 'column':
+          return `as a card comes to ${cell('column') || 'a column'}`;
+        case 'every':
+          return `every ${cell('every') || 'so often'}`;
+        case 'at':
+          return `at ${cell('at') || 'a time of day'}`;
+        default:
+          return '';
+      }
+    })
+    .filter((one) => one !== '');
+  return [...new Set(said)].join('; ');
 }
 
 /** A pipeline's name as its row says it: its name, or what comes after the folder of one from before blueprints. */
@@ -56,6 +76,9 @@ export function shortName(name: string): string {
 export function asksFirst(params: number, environments: string[]): boolean {
   return params > 0 || environments.length > 0;
 }
+
+/** What keeps a project's pipelines that fill a table going. */
+export const FILLS = 'std/fills';
 
 /** What keeps a project's triggers, which runs its pipelines as their rows say. */
 export const TRIGGERS = 'std/pipeline';
@@ -108,7 +131,7 @@ export function latestOf<R extends { id: string; flow: string; status: string; s
     .map((one) => ({ run: one.id, status: one.status, started: one.started }));
 }
 
-/** Whether a project has a Pipelines line in the side panel and on its page: where its triggers are kept, or a pipeline of it runs now. */
+/** Whether a project has a Pipelines line in the side panel and on its page: where its triggers are kept, a pipeline of it runs now, or one fills a table (`std/fills`). */
 export function hasPipelines(uses: Uses | undefined): boolean {
-  return asksTriggers(uses) || pipelinesOf(uses?.applied ?? []).length > 0;
+  return asksTriggers(uses) || (uses?.applied ?? []).includes(FILLS) || pipelinesOf(uses?.applied ?? []).length > 0;
 }

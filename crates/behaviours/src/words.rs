@@ -23,6 +23,19 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/card/reads.md", include_str!("../../../behaviours/std/prompts/card/reads.md")),
     ("std/prompts/chain.md", include_str!("../../../behaviours/std/prompts/chain.md")),
     ("std/prompts/chain/answer.md", include_str!("../../../behaviours/std/prompts/chain/answer.md")),
+    // What the factory's conductor says once ever in its own channel, read by `std/conductor` (`Meta.words`).
+    (
+        "std/prompts/conductor/greeting.md",
+        include_str!("../../../behaviours/std/prompts/conductor/greeting.md"),
+    ),
+    ("std/prompts/conductor/note.md", include_str!("../../../behaviours/std/prompts/conductor/note.md")),
+    ("std/prompts/connect.md", include_str!("../../../behaviours/std/prompts/connect.md")),
+    ("std/prompts/connect/again.md", include_str!("../../../behaviours/std/prompts/connect/again.md")),
+    ("std/prompts/connect/names.md", include_str!("../../../behaviours/std/prompts/connect/names.md")),
+    ("std/prompts/connect/sample.md", include_str!("../../../behaviours/std/prompts/connect/sample.md")),
+    ("std/prompts/connect/once.md", include_str!("../../../behaviours/std/prompts/connect/once.md")),
+    ("std/prompts/connect/synced.md", include_str!("../../../behaviours/std/prompts/connect/synced.md")),
+    ("std/prompts/connect-next.md", include_str!("../../../behaviours/std/prompts/connect-next.md")),
     ("std/prompts/feature-round.md", include_str!("../../../behaviours/std/prompts/feature-round.md")),
     (
         "std/prompts/feature-round/back.md",
@@ -175,6 +188,17 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     ("std/prompts/visualise/pick.md", include_str!("../../../behaviours/std/prompts/visualise/pick.md")),
     ("std/prompts/visualise/shows.md", include_str!("../../../behaviours/std/prompts/visualise/shows.md")),
+    ("std/prompts/visualise/asked.md", include_str!("../../../behaviours/std/prompts/visualise/asked.md")),
+    // What an agent asked in a reply on a page is told of asking for a visual of it (`topics::asked`).
+    ("std/prompts/page/visualise.md", include_str!("../../../behaviours/std/prompts/page/visualise.md")),
+    (
+        "std/prompts/page/visualise/section.md",
+        include_str!("../../../behaviours/std/prompts/page/visualise/section.md"),
+    ),
+    (
+        "std/prompts/page/visualise/page.md",
+        include_str!("../../../behaviours/std/prompts/page/visualise/page.md"),
+    ),
     // What a project's designer is asked in (`std/design`).
     ("std/prompts/design.md", include_str!("../../../behaviours/std/prompts/design.md")),
     ("std/prompts/design/changes.md", include_str!("../../../behaviours/std/prompts/design/changes.md")),
@@ -232,6 +256,13 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("channel/whose.md"),
     shipped!("decision/came.md"),
     shipped!("decision/choose.md"),
+    shipped!("council.md"),
+    shipped!("council/discuss.md"),
+    shipped!("council/discussed.md"),
+    shipped!("council/independent.md"),
+    shipped!("council/score.md"),
+    shipped!("council/summary.md"),
+    shipped!("council/verdict.md"),
     shipped!("discussion/advisor.md"),
     shipped!("discussion/lead.md"),
     shipped!("discussion/peers.md"),

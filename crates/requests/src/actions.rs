@@ -14,8 +14,8 @@ use std::sync::{Arc, OnceLock};
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use crate::Requests;

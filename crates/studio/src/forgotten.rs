@@ -33,7 +33,8 @@ pub const FORGOTTEN: &str = "collection.forgotten";
 /// a line of history is told apart by its record and the tables there
 /// are, so it goes before either. What is attached to a record goes with
 /// its files, before this.
-const TAKEN: &[&str] = &["record_history", "record_earlier", "asked", "records", "collections"];
+const TAKEN: &[&str] =
+    &["record_history", "record_earlier", "asked", "automation_acts", "records", "collections"];
 
 impl Collections {
     /// Takes away every table of `project`, with its records and what was
@@ -89,6 +90,12 @@ impl Collections {
             self.counted.writing(project, &table.name).moved(None);
         }
         Ok(tables.len())
+    }
+
+    /// Forgets how many rows `name` of `project` was counted to have, once its rows were taken away for good
+    /// by whoever deleted it from the Trash (`trash::tabled`): a table made since under its name has its own.
+    pub fn let_go(&self, project: &str, name: &str) {
+        self.counted.writing(project, name).moved(None);
     }
 }
 

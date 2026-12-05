@@ -3,7 +3,7 @@
 //! from after the sentence; anybody else's as it was written.
 
 use kernel::Event;
-use kernel::worded::{Rule, as_called, bare, from_what, replied, said, through};
+use kernel::worded::{Rule, as_called, bare, credit, credited, from_what, replied, said, through};
 use serde_json::{Value, json};
 
 /// Who a line says did it, what it says, what its event said, what the bot
@@ -14,6 +14,7 @@ type Case<'a> = (&'a str, &'a str, &'a Value, &'a str, (&'a str, &'a str));
 fn what_a_blueprints_step_did_is_said_as_the_bot_is_called_now_and_anybody_elses_as_it_was_written() {
     let moved = json!({ "through": "std/lane-round", "from": "ready", "to": "doing" });
     let planned = json!({ "through": "std/plan", "wrote": "agent:shop-architect-1" });
+    let filled = json!({ "through": "std/fill", "credit": "Build times" });
     let cases: &[Case] = &[
         // Written as the bot is called now: as it was.
         (
@@ -71,6 +72,22 @@ fn what_a_blueprints_step_did_is_said_as_the_bot_is_called_now_and_anybody_elses
             ("Ada", "Ada moved it from ready to doing"),
         ),
         ("Ada", "Ada moved it", &json!({ "through": "" }), "foreman", ("Ada", "Ada moved it")),
+        // What it was done for, after the bot: a pipeline's row, written under whoever applied it.
+        (
+            "Ada",
+            "Ada added it",
+            &filled,
+            "conductor",
+            ("conductor (Build times)", "conductor (Build times) added it"),
+        ),
+        // And as the daemon hands it, the bot called something else since.
+        (
+            "conductor (Build times)",
+            "conductor (Build times) added it",
+            &filled,
+            "foreman",
+            ("foreman (Build times)", "foreman (Build times) added it"),
+        ),
     ];
     for (who, said, data, bot, (was, says)) in cases {
         assert_eq!(
@@ -104,6 +121,28 @@ fn the_usual_words_leave_out_which_blueprint_did_it_and_from_whose_work_which_ar
         data,
     };
     assert_eq!(said(&rule, &event, "conductor"), "conductor: created (collection notes)");
+}
+
+#[test]
+fn a_row_the_factory_wrote_for_something_is_stamped_as_its_own_for_that_and_nothing_else_is() {
+    let filled = json!({ "through": "std/fill", "credit": "Build times" });
+    assert_eq!(credited(&filled).as_deref(), Some("system:Build times"));
+    assert_eq!(credit(&filled), Some("Build times"));
+    for unsaid in [json!({ "through": "std/plan" }), json!({ "credit": "" }), json!({})] {
+        assert_eq!(credited(&unsaid), None, "{unsaid}");
+    }
+    // The usual words say nothing of it, as they say nothing of which blueprint did it.
+    let rule = Rule { topic: "record.created".into(), says: None };
+    let mut data = filled.clone();
+    data["collection"] = json!("build-times");
+    let event = Event {
+        seq: 1,
+        ts: 0,
+        topic: "record.created".into(),
+        source: kernel::Source::actor("user:ada"),
+        data,
+    };
+    assert_eq!(said(&rule, &event, "conductor"), "conductor: created (collection build-times)");
 }
 
 /// What a sentence of `card.left` comes to for what its event said.

@@ -17,7 +17,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::add;
@@ -239,7 +239,7 @@ pub fn register(registry: &mut Registry) {
 }
 
 /// What `work.came` answers for what it is handed.
-pub fn came_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn came_said(args: &kernel::Fields) -> runner::ActionResult {
     let text = |key: &str| segments::text(args, key);
     let words = |key: &str| -> Vec<String> {
         let said = args.get(key).and_then(Value::as_array);

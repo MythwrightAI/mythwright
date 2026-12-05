@@ -83,7 +83,7 @@ version:
 | `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default and a sentence | Kinds known; every default fits |
 | `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
-| `does` | The actions it may decide, by name | Each is an action of the registry; the principal it will run as holds what each needs |
+| `does` | The actions it may decide, by name; one written `"code.run?"` it uses only where it is here (`Meta::optional`) | Each is an action of the registry, but for one it uses only where it is; the principal it will run as holds what each needs; what one it uses only where it is takes is granted by the rest of what it holds (`Engine::needs_of`), since it may come after whoever loaded it vouched; deciding one not here fails that decision with `behaviour::not_here` |
 | `ends` | The outcomes it may end with (`passed`, `failed`, `undecided`; `on`, `back`, `left`) | Words |
 | `words` | Words files it reads (prompts), by name | Each is found and pinned with it, as a blueprint's linked files are |
 | `cases` | Optional: views and the answer each must give | Each is run at load; one that differs refuses the load, with the case named |
@@ -104,6 +104,7 @@ as a text's was:
 | `most_in_hand` | How many decisions may be in hand at once (16 where not said) | `max_parallel` |
 | `keeps` | What its instance keeps as it begins (`{ "n": "${params.start}" }`) | `state` |
 | `keeps_nothing`, `one_at_a_time`, `env`, `uses`, `holds` | As before | `durable: false`, `one_at_a_time`, `env`, `uses`, `permissions` |
+| `labels` | What each of its processes is labelled where a person sees them (`pipeline`, `conductor`), with what a person adds and removes (`PUT /api/processes/{id}/labels`, card 858) | none |
 | `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
 
 What a text's steps gave as its `outputs` a behaviour says with `said` as
@@ -178,7 +179,7 @@ below), which refuses anything else with a sentence:
   "with": { … } }, … ] }`. Each is one action of the registry or one of
   the runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`,
   `call`, `stop`), with its arguments, checked as a step's are
-  (`conductor::check_args`). A key is unique in the run (1 to 80
+  (`runner::check_args`). A key is unique in the run (1 to 80
   characters). A decision whose key is already in `done` is not done
   again: it is waited for if in hand, and its output is in the view if
   ended. So an answer may name everything the behaviour wants so far;
@@ -205,7 +206,7 @@ done as a text's step was):
 | `timeout` | How long its step may take (`2m`) | `timeout` |
 | `retry` | `{ "max", "backoff", "factor", "max_backoff" }`: tried again where it fails | `retry` |
 | `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | What is done as its step starts, goes well, fails, runs out of time, ends: each `{ "do", "with", "when" }`, filled from the step (`${self.error}`); as it fails or runs out of time an entry may be `retry`, `continue` or `fail` | the step's hooks |
-| `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`conductor`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
+| `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`runner`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
 | `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
 | `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
 | `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |
@@ -232,7 +233,7 @@ a run may carry.
 - **A restart re-asks and gets the same answer.** Every decision is a step
   of the run, named by its key, begun in one write and ended in one write
   with its output, as a text's step is today (`steps.began`, the held
-  endings of `conductor::holds`). A daemon stopped anywhere comes back,
+  endings of `runner::holds`). A daemon stopped anywhere comes back,
   takes up the steps that were in hand as it takes up any step (told
   `again`, from its checkpoint: *Taking up a step* in `restarts.md`),
   makes the view again from the rows, and asks again. The rows are what
@@ -266,12 +267,32 @@ does not get it back (each call is a fresh instance; *Fresh or warm*).
 | What goes wrong | What is said (the run's `reason`) | Bounded by |
 |---|---|---|
 | It throws | "its `next` threw: TypeError: cannot read property 'votes' of undefined (at next (function.mjs:31:12))" | |
-| It runs out of fuel | "its `next` ran out of fuel (400,000,000 instructions) and was stopped" | Fuel: every instruction spends it; a fresh call is given 400 million (the engine starting is most of it), a call of a behaviour of the factory's own may be given less by its settings |
+| It runs out of fuel | "its `next` ran out of fuel (400,000,000 instructions) and was stopped" | Fuel: every instruction spends it; a fresh call is given 400 million (the engine starting takes some 3.4 million of it) and 1,000 for each byte of its view (below), a call of a behaviour of the factory's own may be given less by its settings |
 | It grows past its memory | "its `next` asked for more than 64 MB and was stopped" | The store's limiter (`modules::held`, in place of `wasmtime::StoreLimits`, so that the growth stops the call at once and says why): an instance's memory is held to 64 MB |
 | It runs past its time | "its `next` ran for more than 10 seconds and was stopped" | The epoch and its one thread (`modules::held`), below |
 | It answers what cannot be read | "it answered `{"do": [{"key": "r2", "do": "agent.tsk"}]}`, and `agent.tsk` is no action here; it may decide: agent.task, board.get, …" | `behaviour::read`, with a case for every sentence |
 | A Rust behaviour panics | "its `next` failed: index out of bounds (crates/behaviours/src/review.rs:88)" | `catch_unwind` around the call |
 | The daemon stops while it is asked | Nothing: it is asked again after the start | |
+
+**Reading the view is given fuel beside a call's own.** A script is
+handed its view as JSON and reads it whole before `next` is asked: some 81
+instructions a byte for one long text (an agent's answer), 108 for JSON
+kept as text, 392 for many small values, and nearly twice as much where
+one letter of it is beyond ASCII, which makes all of it read wide (157,
+184, 468; `modules` suite, `costs.rs`). So each call is given 1,000 a byte
+of what it is handed
+(`modules::script::READING`) beside its own 400 million, and what its
+steps gave, however long, is never what runs it out: its own fuel is for
+what it does. What it writes is its own to pay for, and an answer carries
+nothing long: a decision passes on what a step gave by naming it,
+`{ "$output": "<key>", "at": "<path>" }` (a path of names and places in a
+list, `data.files`, `files.0.after`), and the runner puts that there as
+it reads the answer (`behaviour::passed`, in `read`): a name of a step
+not ended, or of nothing, refuses the answer with a sentence. What a call
+spent is measured (`blueprint.fuel_count`, beside `blueprint.asked`), so a
+blueprint near its fuel shows before one runs out. `std/design` 1 carried
+a site's worth of files through `next` once a call and ran out after its
+designer's ten-minute turn (card 813, design.md *Agents*).
 
 **Time is bounded by fuel, and by the world's clock behind it.** A call
 asks the host for nothing while it runs, so how long it takes is mostly
@@ -284,8 +305,8 @@ thread for the program (`modules::held`) waits only while a call is in
 hand, and only until the earliest deadline of those in hand, being told of
 each call as it begins and ends; a program that asks no behaviour has no
 such thread (a row in *Being told, not looking*, `docs/architecture.md`).
-Every asking is measured (`blueprint.asked`: how long, how much fuel,
-which version, under which way) so a slow one shows. A call runs on a
+Every asking is measured (`blueprint.asked`: how long, which version,
+under which way; `blueprint.fuel_count`: how much fuel) so a slow one shows. A call runs on a
 blocking thread (`spawn_blocking`), never on the conductor's tasks, so a
 slow behaviour holds up only its own run.
 
@@ -380,7 +401,7 @@ trait implemented is `behaviour::Behaviour`.
 | | `Decision.each`, `mod each` (`items`, `parts`), `const MOST_EACH: usize = 100_000` | A decision over a list (*As built: what is done for each of a list*) |
 | `modules` | `fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `fn module(bytes: &[u8], fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `struct Loader` (implements `Loads`), `script::FUEL` (400,000,000), `MEMORY` (64 MB), `engine()`, `compiled()`, `system`, `warm` | The WebAssembly host |
 | `runs` | `mod asked`: `fn view(about, words, heard, kept, steps: &[StepInfo]) -> View`, `fn fresh(answer: &Answer, view: &View) -> Vec<Decision>` (what is new), `fn step_of(decision: &Decision) -> runs::model::Step` | The pure half of an asked run |
-| `conductor` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `runs::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
+| `runner` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `runs::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
 | `behaviours` | `fn register(into: &mut Shipped)`, one module a behaviour (`review.rs` for `std/review`, …), each `impl Behaviour` with `meta()` and `next()` | What ships, in Rust |
 | `settings` | `enum Kind { Team, Board, Hosting, Pipelines, Bots }`, `struct Definition { kind, name, version, rows }`, `fn export(&Definition) -> String`, `fn parse(kind, text) -> Result<Definition, Vec<Refused>>`, `fn diff(&Definition, &Definition) -> Vec<Change>`, `struct Refused { line, cell, sentence }` | Section 4 |
 
@@ -424,7 +445,7 @@ The layers, with them (the new crates in bold):
 
 `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal`,
 **`behaviour`** → `runs`, `people`, `manual`, `windowed` → `texts`,
-`environments` → `conductor`, `projects` → … → `studio` →
+`environments` → `runner`, `projects` → … → `studio` →
 `deciding`, … → `agents`, **`behaviours`** → `gateway` →
 `folders` → `setup`, `served`, **`settings`**, **`modules`** → `api` →
 `cli`.
@@ -445,7 +466,7 @@ The layers, with them (the new crates in bold):
   `Engine::resume`. With nothing installed, a run that would ask a
   behaviour fails with a sentence, and nothing else changes.
 - **The one door in the runner.** Today `run_flow`
-  (`crates/conductor/src/run.rs`) runs either a text's steps
+  (`crates/runner/src/run.rs`) runs either a text's steps
   (`run_steps`) or what a carry does (`carry::steps`). A flow may now be
   *asked*: `runs::model::Flow` gains `asked: Option<Asked>` (the
   behaviour's name and version), and `run_flow` gets a third arm,
@@ -456,7 +477,7 @@ The layers, with them (the new crates in bold):
   parts go below it: what the view is from a run's step rows, which of an
   answer's decisions are new, and what a run's ending is from an `end`
   (`runs::asked`, which needs no engine, about 350 lines);
-  `crates/conductor/src/asked.rs` is the rest (about 250).
+  `crates/runner/src/asked.rs` is the rest (about 250).
 - **A behaviour's definition is a model, not a text.** An instance of a
   behaviour is given a `blueprint::Blueprint` built from its meta (params
   from `takes`, a handler for each of `hears` whose flow is asked, a main
@@ -533,12 +554,21 @@ The layers, with them (the new crates in bold):
   current for what begins after. Refused, it says why in a sentence and
   nothing changes. Measured (*What it costs*): loading one takes a few
   milliseconds once the engine is compiled.
-- **The engine is compiled once a program** (a second or two at the first
-  script loaded, measured below). It is compiled when the daemon starts
-  only if the factory keeps a script any instance runs; otherwise the
-  first load pays it. Whether to keep the compiled engine in the data
-  folder between starts (`Module::serialize`, a few milliseconds to read
-  back) is measured below and left until a start time asks for it.
+- **The engine is compiled as the program is built** (`precompiled`,
+  `modules::ahead`): `Engine::precompile_module` for the system cargo
+  builds for, with no feature of the building machine's processor
+  assumed, put in the program's own file with `include_bytes!` and loaded
+  with `Module::deserialize` in about 3 ms. Compiled as a program started
+  (from 2026-12-01 every daemon did, for what draws a site's topics),
+  it was 1.7 to 1.8 s of the 1.9 s a daemon took to be ready. Where the
+  build could not compile it (a target of another kind of processor than
+  the building machine's) or wasmtime refuses what it compiled, the
+  program compiles it as it first needs it, as before. A node measures
+  which it was as it starts (`blueprint.engine`, labelled `kind`: `built`
+  or `compiled`), and the command line's suite holds a daemon to
+  `built`. Nothing is kept in the data folder: what is loaded is part of
+  the program, so no file anyone could replace is ever run as machine
+  code.
 - `mw blueprint list | show <name> | versions <name> | current <name>
   <version> | cases <name>`, and `mw blueprint try <name> --view <file>`
   (one asking, nothing done), each a route under `/api/blueprints`.
@@ -1201,6 +1231,16 @@ crate's suite, one thread:
 | A `for (;;) {}` stopped by its 400 million of fuel | 22 to 25 ms | 23 ms |
 | A script that grows without end, stopped at 64 MB | 112 to 128 ms, "out of memory" thrown | 123 ms |
 
+Measured again on 2026-12-02, once the engine was compiled as the program
+is built, for the least of its kind of processor (on x86-64, nothing past
+SSE2) where these were taken with code for this machine's processor: a
+fresh call of a small review (the modules suite's `REVIEW_JS`), 200 calls
+five times on one thread in a debug build, came to 579 to 612 µs with the
+engine as the build compiled it, and 597 to 625 µs with the engine
+compiled here with this processor's features, in the same session. The
+interpreter the engine is does not gain from them, and the row above
+stands.
+
 What that means:
 
 - **A fresh call is cheap enough for card work.** A card's review asks its
@@ -1211,13 +1251,22 @@ What that means:
   are far under what a step costs to write. That is a reason for what
   ships to be Rust, not a cost of scripts.
 - **Loading a behaviour is milliseconds**; what costs is compiling the
-  engine, once a program. Reading a compiled engine back takes 2 ms
-  instead of 1.9 s, but `Module::deserialize` is `unsafe` (it trusts its
-  bytes), which the workspace forbids (`unsafe_code` is denied; the trial
-  needed an `#[allow]` to measure it). So the design compiles the engine
-  when it is first needed, on a blocking thread, and keeps nothing on disk;
-  should a start ever need it sooner, that is an exception to ask for,
-  with the bytes' hash checked first.
+  engine. Reading a compiled engine back takes 2 ms instead of 1.9 s, but
+  `Module::deserialize` is `unsafe` (it trusts its bytes), which the
+  workspace did not allow. The design first compiled the engine when it
+  was first needed. Once every start came to need it (2026-12-01, what
+  draws a site's topics), that was nearly two seconds of every daemon's
+  start, and the exception was taken (2026-12-02): the build compiles the
+  engine (`precompiled/build.rs`) and the program loads it with
+  `Module::deserialize` in the crate `precompiled`, the one `unsafe` of
+  the workspace: every other crate forbids `unsafe_code`, and the `unsafe`
+  gate keeps another from coming in unnoticed. No hash of the bytes is
+  checked: they are in the program's own file (`include_bytes!`), so
+  whoever could change them could as well change a hash kept beside them,
+  and checking it would prove nothing. What makes the load sound is where
+  the bytes come from (`precompile_module` of the one locked wasmtime,
+  from the very file the program runs); wasmtime's own checks as it loads
+  are a second line. Nothing is kept on disk.
 - **Fuel bounds time well.** 400 million of fuel is about 600 times what
   a council's call spends and stops a loop in tens of milliseconds, so no
   timer is needed.
@@ -1231,7 +1280,7 @@ The first step built sections 1 to 3's runner side: the `behaviour` crate (the
 interface, `read` with its table of cases, `Shipped`), `runs::asked` (the
 view from a run's rows, what is new of an answer, the step a decision is
 done as, the definition a behaviour's instance is given), the third arm
-of `run_flow` (`crates/conductor/src/asked.rs`), `Engine::set_behaviours`
+of `run_flow` (`crates/runner/src/asked.rs`), `Engine::set_behaviours`
 (installed by `api` before the node takes anything up), and the
 `behaviours` crate with `std/review` (`review.rs`, version 12). What it
 departs from above, and why:
@@ -1246,7 +1295,7 @@ departs from above, and why:
   behaviour first. (It landed: *As built: the race of the review, and the councils*.)
 - **What an instance of a behaviour is.** Its definition's source is
   `behaviour:std/review@12`, and its definition is named the same
-  (`std/review@12`), so `mw instances`, a run's `blueprint` and what is
+  (`std/review@12`), so `mw processes`, a run's `blueprint` and what is
   measured say which it is beside the text. Its params are its `takes`
   (a `kind` may also be a word of the language, `int`, so a Rust
   behaviour takes what a text took exactly). What it may use is what the
@@ -1825,8 +1874,9 @@ name), the four words a grade is (`grades`, default `again`, `hard`,
 - **As it is applied** the table is made to keep the history of a change
   to its rows (`collection.history`, `{ record.updated: "" }`), where it
   keeps none of that event: a table made from the side panel
-  (`std/table`) keeps no history at all, and what the schedule writes is
-  said in it. Nothing else of the table is changed, and words of its
+  (`std/table`) before card 824 kept no history at all (one made since
+  keeps a change to its rows, and is given that as the daemon starts),
+  and what the schedule writes is said in it. Nothing else of the table is changed, and words of its
   history it has stand.
 - **A row graded** (`record.updated` naming the grade, or a row added; in
   the row's own turn) is read, and where its grade is one of the four its
@@ -2222,10 +2272,13 @@ decisions.
   way by its name once it had ended once, which a task done for each item
   of a list (never played before) begins again for the next item; it now
   counts it under way again (`stops.rs`).
-- The API suite's `thousand.rs`: a stage given a column of 1,000 cards.
-  Before, its run failed at the 257th decision, 485 cards said; now the
-  look says each card due once and each is given what the stage does
-  once (64 s, debug, most of it the thousand cards' own runs).
+- The API suite's `overfull.rs` (was `thousand.rs`): a stage given a
+  column of 30 cards in a factory given a limit of 24 decisions a run
+  (`api::Config::most_decided`), where it was 1,000 cards under the
+  limit of 256 every factory has. Before, its run failed at the 257th
+  decision, 485 cards said; now the look says each card due once and
+  each is given what the stage does once (about 1 s, debug; 41 to 64 s
+  with a thousand cards, most of it their own runs; card 765).
 - `github`'s cases: three hundred things said on a linked issue its card
   has not heard of are each said on the card once and the link keeps
   every one; and the same stopped as the first is about to be kept as
@@ -2630,7 +2683,7 @@ language can be taken out whole (the card beside it).
 
 **The examples** are behaviours written as JavaScript, each loaded and
 held to its own cases by the API suite's `examples.rs`
-(`every_behaviour_of_an_example_loads_and_answers_its_own_cases`):
+(`every_blueprint_of_an_example_loads_and_answers_its_own_cases`):
 
 | Was | Is |
 |---|---|
@@ -2700,7 +2753,7 @@ What was removed, by where it was (lines at the base, `322afa8e`):
   fewer in the build (`build-budget.toml`, `packages`).
 - The conductor's arm for texts (about 23,000 lines with its suite): pins,
   vouching, following (`taking`), forks, putting a tree back, what moved
-  between two texts (`conductor::Moved`), reach through texts, and the
+  between two texts (`runner::Moved`), reach through texts, and the
   plays of each word of the language (`held.rs`, `fixtures/words`).
 - The routes `/api/blueprints/*` (list, source, check, format, summary,
   used, stands, language, schema), `/api/projects/{id}/blueprints`,
@@ -2730,7 +2783,7 @@ What moved, and where:
   addresses and what a run was handed (`address.rs`, `ran.rs`).
 - `blocks`: what parts of words come to (`parts.rs`), and `text.put`
   reading the words that ship and a project's own.
-- `conductor`: where words are found (`conductor::words`, the trait the
+- `runner`: where words are found (`runner::words`, the trait the
   node installs: `api::words::Found`), reach as one check of a behaviour
   (`reach.rs`), and the carry of an upgrade (`upgraded.rs`).
 - `projects::own`: where a project's own words are kept (`@blueprints/`,
@@ -2816,7 +2869,7 @@ parent starting it again moved it. This step gives every name that ships
 the same parity as a behaviour.
 
 **Naming.** What the runner finds among is now `Among([kept,
-Among([shipped, scripts, brought])])` (`api::packaged::found_by`): what the
+Among([shipped, scripts, brought])])` (`shaped::packaged::found_by`): what the
 factory keeps first, then what ships. `Behaviours::find_for(project,
 name, version)` is the door with a project: with no version, the
 project's own current for the name (`behaviours.own`, keyed `<project>
@@ -2868,8 +2921,8 @@ round its stage asks for again as it takes up what it had), is held to the versi
 look below; never for a person's apply) where that or what its
 name finds is somebody's own: the pin of a tree, for behaviours. Between
 versions of what ships it follows the program, whose code it is, as
-before. What became of `take`: `mw apply --instance <id> --take`
-(`POST /api/instances/{id}/apply` with `take`) applies the instance by
+before. What became of `take`: `mw apply --process <id> --take`
+(`POST /api/processes/{id}/apply` with `take`) applies the instance by
 its bare name, so it takes what the name finds for its project; and `mw
 behaviour take <name> --project <p>` (`POST
 /api/projects/{id}/blueprints/{name}/take`) does that for every instance
@@ -2877,7 +2930,7 @@ of the name there that stands (its meta hears something) and runs
 another version. Something started for one piece of work is left with
 what it began with. An instance given another behaviour as its definition
 is called by that behaviour and its version from then (`runs::called_after`
-in each write of a definition, and `Live::redefine`), so `mw instances`,
+in each write of a definition, and `Live::redefine`), so `mw processes`,
 a run's `blueprint` and the plays say which runs.
 
 **Removing.** `mw blueprint remove <name> --project <p>` (`DELETE
@@ -3019,7 +3072,7 @@ is in scope.
 | A blueprint could | A behaviour now | |
 |---|---|---|
 | Be named, with a version of its own (`blueprint`, `version`) | Meta `name`, `version` (or its text's hash); `mw blueprint load`, `show`, `list` | same |
-| Say what it is for (`description`) | Meta `description`, shown by `mw blueprint show` and `GET /api/blueprints/{name}` | closed by 7d05f011 |
+| Say what it is for (`description`) | Meta `description`, shown by `mw blueprint show` and `GET /api/blueprints/{name}`; every one that ships says it in one sentence (a Rust one's `DESCRIPTION`), held by `shippedjs::every_blueprint_that_ships_says_what_it_is_for_in_one_sentence` | closed by 7d05f011 |
 | Take params, each with a type, a default, `required` and a `description` | Meta `takes`: `{ name, kind, default, optional, sentence }`; `mw apply --param`, the client's Settings…, a definition's file where a row names it | same |
 | A param that is one of a few values (`enum`) | `takes[].choices`, refused as it is applied; a default or a choice that does not fit the kind refused at load | closed by 75c7a644 for scripts, the refusals at load by 7d05f011 (Rust had it, 503e) |
 | A param of type `int` or `duration` | `kind: "int"`, `kind: "duration"` (any kind the runner reads), checked as a default at load and as a value when applied | closed by 75c7a644 for scripts (Rust had it) |
@@ -3083,7 +3136,7 @@ is in scope.
 | `spawn` one and go on | Decision `start`, the same arguments | same |
 | Name the child (`as`), start it under an environment (`environment`) | `with.as`, `with.environment` | same |
 | Call itself | `call` of its own name | same |
-| Stop an instance, or a child by its key (`stop`, `missing_ok`) | The runner's own `stop` | same |
+| Stop an instance, or a child by its key (`stop`, `missing_ok`) | The runner's own `stop`, which may also be told what leaves the one it finds be (`unless`: a param or label of it compared with a value, asked as it is found) | same |
 | End the run (`end`), or fail it on purpose (`fail`) | `{ end: outcome, said }` (one of meta `ends`); decision `fail` | same |
 | Say an event (`emit`), of a project (`project`) or to one instance (`to`, with the receiver's `for`) | The runner's own `emit` | same |
 | `log`, and a measurement of its own (`measure` with `name`, `value`, `ok`, `labels`) | The runner's own `log` and `measure` | same |
@@ -3125,9 +3178,9 @@ is in scope.
 | A package bringing texts (`blueprints:`) | `behaviours:` in its manifest (`<package>/<name>`), each version kept | same |
 | A package bringing the words its texts link (`prompts:`) | The `.md` files of the package's `behaviours/prompts/`, kept with the version that reads them; one a meta names that the package has not refuses the package | closed by 5e986a75 |
 | A version of its own, held: other text under a kept version refused | The same, for a script and a package's behaviour, and for other words under a version | same |
-| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --instance <id> --take`, and `mw blueprint take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 |
+| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --process <id> --take`, and `mw blueprint take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 |
 | Go back to an earlier text | `mw blueprint current` an earlier version (`--project P` for a project's), apply `name@version`, or `mw blueprint remove <name> --project P` to go back to what ships | same (`remove` by 75c7a644) |
-| The history of what an instance was given | `GET /api/instances/{id}/versions` | same |
+| The history of what an instance was given | `GET /api/processes/{id}/versions` | same |
 | Trust and vouching: a project's own text written by somebody who may not run it does not run until somebody who may vouches | A behaviour runs only once somebody holding `blueprints:run` loads it, and the loader must hold what it may use (its actions' scopes and `holds`, `Engine::needs_of`), since it runs as whoever starts what it is used in; nothing in a project's folder runs by being written there | closed by 2b7f40f8 |
 | A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw blueprint load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw blueprint list --project P` says which runs where. Where the project's files are followed (`mw settings follow`), a file saved as `<product>/behaviours/<name>.js` of its folder is loaded so as it is saved, as whoever follows them; one that does not load changes nothing and is said in the project's channel or the follower's inbox (`blueprint.refused`) | closed by 75c7a644 and 2b7f40f8, saved files by add01f97 |
 | Fork a shipped text in a project, the fork running in its place there | A project's own behaviour under any name that ships, found for that project first; work in hand finishes on what it began with; `mw blueprint show <name> --source` hands out a starting file (a Rust one's meta, its `next` to write) | closed by 75c7a644 and 7377a9fa |
@@ -3144,7 +3197,7 @@ is in scope.
 | Secrets, only by name in an environment | `env` of the meta or a decision, `{ secret: … }` | same |
 | Its own events heard by its own handlers | `emit`, and `hears` of the same topic | same |
 | Started by hand with params, a key, a project, an environment and labels | `mw apply <name> --param … --key … --project … --label …`, `POST /api/apply`; the client's Settings… on an instance | same |
-| Stopped by hand | `mw stop`, `POST /api/instances/{id}/stop` | same |
+| Stopped by hand | `mw stop`, `POST /api/processes/{id}/stop` | same |
 | Its runs and steps read | `mw runs`, `mw run <id>`, `mw logs <id>`, the client's run pages (each decision by its key) | same |
 | Stopped at a step to see it taken up (`mw down --at <step> --of <name>`) | The same, a behaviour found by its name whatever its version | same |
 
@@ -3304,7 +3357,7 @@ rule goes is three settings with defaults that are what it always did
   what a rule says where it brings cards, the head's few words), and two
   words of `work`: `given` and `hand` of `work.turn`, `given` of
   `work.ended`.
-- **Shown by** `GET /api/board/{project}/rules` (`agents::rules`), `mw board
+- **Shown by** `GET /api/board/{project}/rules` (`served::rules`), `mw board
   rules`, `mw help rules`, and each column's one menu in the client
   (`ui/src/views/columnmenu.tsx`), with each column's filter and sort kept
   with the board's view (`lanes` of a view, `typed::views::Lane`).
@@ -3316,11 +3369,55 @@ rule goes is three settings with defaults that are what it always did
   person, one given to an agent, one given to another agent while worked),
   the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
 
+## As built: a table's automations (`std/automations`, card 158)
+
+The case: "set up an alert from the conductor that gives me an inbox
+message if the build time is greater than 20 minutes ... some sort of
+trigger when an entry has a cell with a particular value or meets some
+condition to then have the conductor do something". An automation is a
+row of its project's `automations` (model `automation`): its `table`,
+`when` (`matches`, `added`, `changed`), `if` (a view's filter, as JSON),
+`then` (what is done, as JSON), `on` and `limit`; the factory writes who
+wrote each of the cells it goes by (`table_by`, `when_by`, `if_by`,
+`then_by`).
+
+- **What decides whether one is due is no run.** It is asked in the write
+  that keeps the row (`studio::automated`, in `save_also`,
+  `put_many_saying` and what lays rows in), with the row as it was read in
+  that write: one comes to match where the row meets its conditions now
+  and did not before, or was not there. Nothing is kept of which rows
+  matched; a row that matched before the automation was made, or while it
+  was off, is not acted on until it stops and comes to match anew. A value
+  that moves by itself (a day said as `today`) is judged at the write: a
+  row is never set off by the clock. That write keeps a ticket
+  (`automation_acts`) and says `automation.due`, or `automation.held`
+  once an hour past its limit or at the end of a chain of three, so a row
+  that sets nothing off begins no run, and an import of a thousand rows
+  none where nothing matches.
+- **`std/automations` 1** (`behaviours/std/automations.js`), applied for a
+  project by whoever makes its first automation (`automations::Automations::make`),
+  declares the table and hears `automation.due`: `automation.due` (what is
+  to be done, as the row says now, or why nothing: switched off, deleted,
+  its row gone, done already, or whoever wrote it may no longer), each of
+  `automation.do` in turn, `agent.task` for one that asks an agent, a
+  thing that fails said and the next done all the same, and
+  `automation.done`. Its cases are in its meta.
+- **As whom.** What is done is done as the writer of `then`, credited to
+  the factory's bot, within what everybody who wrote it may do, asked again
+  each time (`Automations::wrong`). A set field's event says the chain
+  (`automated`), so an automation never sets itself off.
+- **Once.** The ticket is what each thing is done by: a told line says
+  `once <ticket> <step>`, a message keeps the step that said it, a field
+  set again is no change; `automation.done` writes what came of it once.
+  A daemon stopped anywhere tells nobody twice (the API suite's
+  `automations.rs`).
+- **Not raced**: a new blueprint, with nothing before it.
+
 ## As built: every feature of the runner reached and played
 
 The removal of the language took the runner's plays with it: what they played
 was written in its words. Each is played again, stopped at every place,
-on behaviours of the conductor's suite (`crates/conductor/tests/suite/plays/`,
+on behaviours of the conductor's suite (`crates/runner/tests/suite/plays/`,
 from 23 tests to 108), and every feature a blueprint could use at
 `67fab12b` is reached from a behaviour: a decision's fields and the
 runner's own `end` and `noop` (section 1, *What a decision may say
@@ -3339,7 +3436,7 @@ Played so, the runner was found wrong in five places, each put right:
   gave is read in the write that rests it (`Store::rest_instance`).
 - A run taken up a second time with an item of a decision over a list
   over read that item's steps as steps a text had left, and failed in
-  the decision's place (`conductor::asked::steps`).
+  the decision's place (`runner::asked::steps`).
 - A `call` taken up after a stop said again that a comparison left the
   name it starts as written (`Engine::way_for`, `plays::compared`).
 - A decision's own `emit`, done again, found what its `on_start` said
@@ -3349,6 +3446,110 @@ And one in a shipped behaviour, met by the API suite once the fix of a
 wait that names where it heard its event was in: a stage taken up with its row's keeping in hand ended its
 run and called the keeping off, so the next change it heard routed the
 cards again (`stage::take` waits for it now).
+
+## As built: pipelines that fill a table (`std/fills`, `std/fill`, card 805)
+
+What a table's rows come from is a setting: a contract, a row of the
+project's `fills`, read by `typed::contract` (`docs/working/projects.md`,
+*Pipelines that fill a table*). Two blueprints run them, each with its
+cases in its meta: `std/fills` 1, the project's keeper, which declares the
+table and starts or stops a `std/fill` for each row (`fill.contracts`
+says which can run, and why not); and `std/fill` 1, one a contract, which
+hears its contract's topic and fills a row each round (`fill.contract`,
+the shape blueprint by `call`, `fill.shape`, `rows.read`,
+`record.add`/`record.update`), saying what it came to as it ends. The new
+actions are the settings crate's (`settings::fills::register`); writes are
+the actions every blueprint has.
+
+**What the door gained**: a hole in what an outside handler hears
+(`on: "${params.topic}"`), filled from the instance's settings as `where`
+and `at` are, and only to a topic that may be said from outside
+(`behaviour::outside::sayable`); a handler whose hole fills to another
+hears nothing and says so (`handler.failed`). Since an outside topic is
+never the runner's own, such a hole is not taken to be owed `run.*` and
+`step.*` (`runs::ran::heard_by`), so a factory with pipelines keeps no more
+of what the runner says than one without. Nothing else of the runner
+changed.
+
+**Not raced**: two new blueprints, with nothing before them. The insights
+example was a blueprint of its own (`insights`), loaded by whoever used
+it: it is now four contracts and a shape blueprint, making the same rows
+(the API suite's `outside.rs` holds them to what it held the blueprint
+to). A factory running `insights` keeps it until moved by hand
+(`examples/insights/README.md`).
+
+## As built: smart connect, a file once (`std/connect`, card 808)
+
+A file of a project made a table from a contract an agent proposes and
+the person who asked approves (`docs/working/projects.md`, *Smart
+connect*). `std/connect` 1, JavaScript, a main run of keyed decisions
+(`Steps.need` as `std/visualise`), each stage an action of the `sources`
+crate. The person's answer is heard by the runner's own `wait`, begun
+after the place where the proposal was said (`after`), so an answer said
+between the two, or while the daemon is away, is heard; the door accepts
+one only while the wait is in hand. The load is one step that keeps its
+place in what it says in each window's write, as `record.add` finds what
+it left. Nothing of the runner changed.
+
+**Not raced**: a new blueprint, with nothing before it.
+
+## As built: a file kept in sync (`std/connect` 2, card 821)
+
+`std/connect` 2 keeps a file in sync (`docs/working/projects.md`, *a file
+kept in sync*): a connect may say `sync`, and an instance whose `pipeline`
+is a row of `fills` is a round of it, its own main run of keyed decisions
+(`sync.*`, crate `sources`). The approvals a round asks for (the next
+version of its contract, every round's changes, removals past its guard)
+are each a `connect.shown` and a `wait` for `project.connect.decided`
+after it, at the steps `decided`, `allowed` and `guarded`, decided at the
+same door. Version 2 decides, for a connect with no `sync`, what version 1
+decided, step for step and with the same arguments, and its texts are
+answered by the program's own, so an instance begun under 1 is taken up by
+2 where it was. Nothing of the runner changed.
+
+**Not raced**: what it changes of a connect is a part it did not have.
+
+## As built: a file synced by itself (`std/synced`, card 822)
+
+A file kept in sync may sync by itself, on a timer, at a time of day, or
+as it changes (`docs/working/projects.md`, *a file synced by itself*).
+`std/synced` 1 (2 since card 891, below), JavaScript, one a pipeline (`synced-<row>`), kept going by
+`std/fills` 2: its main run starts what waits for its rounds (`std/later`,
+`std/pipeline-at`, or `source.follow`), and each of its handlers asks for a
+round (`sync.begin`, crate `sources`), which `std/connect` 3 runs as Sync
+now's. `std/connect` 3 takes `when`, `began` and `late`: a connect kept in
+sync is held to the `when` asked for where 2 held it to `asked`, and a
+round begun by itself says what began it and tells its line about the
+pipeline. With none of the three said, 3 decides what 2 decided, step for
+step, so 2 is answered by what ships now (`behaviours::WAS`), and so is
+`std/fills` 1, which 2 decides as it did but for a file synced by itself,
+which 1 never had, and for a row taken away, where it also stops what
+syncs it (missing, a step that changes nothing). Nothing of the runner
+changed.
+
+**Not raced**: what each changes is a part none had.
+
+**`std/synced` 2 (card 891).** 1 followed a watched file in a step of its
+main run. What is said before an instance is active is heard by nobody
+(runner.md, *How handlers behave*), so a change said between that step and
+`instance.active` was lost, and one written before the step was taken by
+the follower's first look for how the file is: either was read only once
+the file changed again. 2's main run follows nothing; its handler `first`
+(its own `instance.active`, not a timer's) follows the file and asks for
+a round with `first` (`sync.begin`: begun only where the file is other
+than the last round read, and not said to be late). 1 is answered by what
+ships now (`behaviours::WAS`): an instance of 1 is already active and
+following, follows again on `system.started` as 2 does, and never hears
+its first moment again. **The race** (`syncedraced.rs`, 1 as it last
+shipped kept as `raced/synced1.js`): a file connected and written at once,
+written once it is followed, written while paused and resumed, and written
+while the factory was stopped. 2 began a round for each, each `synced`;
+1 began none for the first and the third, its rounds the same as 2's
+otherwise, and the table the same once the file changed while it was
+stopped. Crowded 40 at once on two processors, 0 failed. The tests:
+`selfsynced`'s file written as its following begins (on 1, 2 failed of
+80; on 2, 0 of 160) and written before it began (36 of 40 failed on 1; 0
+of 80 on 2).
 
 ## Questions the design left open, answered
 

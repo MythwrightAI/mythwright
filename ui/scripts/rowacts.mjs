@@ -100,7 +100,7 @@ try {
   await run(binary, ['register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code, '--url', url], { cwd: repo, env: as(hers) });
   await cli('project', 'create', PROJECT, '--bare');
   await cli('channel', 'create', CHANNEL);
-  await cli('topic', 'make', WIKI);
+  await cli('page', 'make', '--discussion', WIKI);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -222,12 +222,12 @@ try {
   await atRest(channelRow, "a channel's row");
   await pointedAt(channelRow, "a channel's row", 1);
 
-  // ── Topics: a wiki's ⋯ and + ─────────────────────────────────────────────
-  const topics = await toPanel(page, 'Topics');
+  // ── Pages: a wiki's ⋯ alone, its menu making a page under it (no + beside it, the owner's word, 2026-12-01) ──
+  const topics = await toPanel(page, 'Pages');
   const wikiRow = topics.locator('.topic-line').filter({ hasText: WIKI }).first().locator(':scope > .nav-row');
   await wikiRow.waitFor();
   await atRest(wikiRow, "a wiki's row");
-  await pointedAt(wikiRow, "a wiki's row", 2);
+  await pointedAt(wikiRow, "a wiki's row", 1);
   await page.screenshot({ path: `${out}/rowacts-06-topics-dark.png`, clip: { x: 0, y: 0, width: 420, height: 320 } });
 
   // ── In the light ─────────────────────────────────────────────────────────
@@ -246,7 +246,8 @@ try {
   await light.screenshot({ path: `${out}/rowacts-09-chosen-light.png`, clip: { x: 0, y: 0, width: 420, height: 320 } });
 
   // ── Nell's inbox: a line's × ─────────────────────────────────────────────
-  await cli('post', CHANNEL, '@nell', 'the', 'northern', 'warehouse', 'plan', 'is', 'ready', 'for', 'a', 'look', 'before', 'the', 'winter');
+  // What waits on her: a conversation written to her (what names her in a channel is on her bell).
+  await cli('to', 'nell', '--subject', 'Warehouse', 'the', 'northern', 'warehouse', 'plan', 'is', 'ready', 'for', 'a', 'look', 'before', 'the', 'winter');
   const theirs = await signedIn('nell@example.com');
   const box = await toPanel(theirs, 'Inbox');
   const inboxLine = box.locator('.inbox-line').filter({ hasText: 'northern warehouse plan' }).first();

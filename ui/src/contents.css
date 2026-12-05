@@ -5,8 +5,6 @@
    right (`boxes.css`) needs room for both columns and its text between: until it has it, the Contents fold above
    first, and the boxes stay beside the text until it is narrower still. */
 .topic-article { container-type: inline-size; }
-/* The page's frame (`.view`) is what scrolls; the page's own overflow, which never scrolls, would hold the column. */
-.topic-page:has(nav.contents) { overflow: visible; }
 .topic-article-contents:has(> .contents) { flex: 1 0 100%; }
 .contents { min-width: 0; font-size: calc(13px * var(--size)); }
 .contents.is-hidden { margin: 0 0 calc(6px * var(--density)); }
@@ -19,7 +17,7 @@
 .contents-list .contents-list { padding-left: calc(12px * var(--density)); }
 .contents-entry { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: calc(3px * var(--density)) 6px; border-left: 2px solid transparent; border-radius: 0 calc(5px * var(--round)) calc(5px * var(--round)) 0; color: var(--dim); text-decoration: none; line-height: 1.35; overflow-wrap: anywhere; }
 .contents-entry:hover, .contents-entry:focus-visible { color: var(--text); background: var(--bg2); text-decoration: none; }
-.contents-entry[aria-current] { color: var(--text); font-weight: 600; border-left-color: var(--accent); }
+.contents-entry[aria-current] { color: var(--text); font-weight: 600; border-left-color: var(--text); }
 .contents-number { flex: none; color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; }
 .contents-words { min-width: 0; }
 @container (width < 800px) {

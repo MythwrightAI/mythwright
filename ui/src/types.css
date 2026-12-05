@@ -1,0 +1,27 @@
+/* Resource types (card 865, G4): Update said beside a table's name where it is behind its type, and a type's page. */
+.type-behind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.type-behind .type-update {
+  padding: 1px 8px;
+  font-size: calc(12px * var(--size));
+}
+.type-page .type-fields,
+.type-page .type-tables {
+  margin: 0;
+  padding-left: 18px;
+}
+.type-page h2 {
+  font-size: calc(14px * var(--size));
+  margin: 8px 0 0;
+}
+.type-use {
+  gap: 8px;
+  align-items: center;
+}
+.type-plan {
+  display: grid;
+  gap: 4px;
+}

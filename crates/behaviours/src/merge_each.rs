@@ -24,6 +24,8 @@ use crate::merging;
 use crate::plan::{Plan, end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/merge-each";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Merges each card's branch as the card passes, one after another.";
 pub const VERSION: &str = "1";
 
 pub struct MergeEach {
@@ -97,6 +99,7 @@ fn meta() -> Meta {
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: takes(),
         does: [
             "record.list",
@@ -232,7 +235,7 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
         behind: then.get("behind").and_then(Value::as_bool).unwrap_or(false),
         to: None,
     };
-    if came == "merged" && !follows(plan, &item, merging.into.as_deref())? {
+    if came == "merged" && !follows(plan, &item, merging.into.as_deref(), text_at(&merged, "/was"))? {
         return None;
     }
     if word == "on" && !fixed(plan, &item)? {
@@ -249,13 +252,20 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
 
 /// What its merge follows up, as git has it, said of each earlier card:
 /// whether all of it is said. Of a merge onto a branch the row names
-/// (`into`), what that branch has.
-pub(crate) fn follows(plan: &mut Plan<'_>, item: &str, onto: Option<&str>) -> Option<bool> {
+/// (`into`), what that branch has. `since` is where that branch was before
+/// the card's work went in, where the merge said it: its merge is looked
+/// for only among what came after.
+pub(crate) fn follows(plan: &mut Plan<'_>, item: &str, onto: Option<&str>, since: &str) -> Option<bool> {
     let project = plan.text("project").to_string();
     let within = plan.about("within").as_i64().unwrap_or(14);
     let mut asked = json!({ "item": item, "within": within });
     if let Some(onto) = onto {
         asked["onto"] = json!(onto);
+    }
+    // Said by an event somebody's own tools may send (`train.landed`): a
+    // commit's id, or nothing is handed.
+    if !since.is_empty() && since.chars().all(|c| c.is_ascii_hexdigit()) {
+        asked["since"] = json!(since);
     }
     let follows = match plan.tried("follows", "place.follows", asked)? {
         Ok(out) => out.clone(),

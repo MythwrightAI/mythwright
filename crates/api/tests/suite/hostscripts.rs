@@ -77,9 +77,9 @@ async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_i
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     // The feed is a slot of its own, and what the service says arrives in its file.
     rig.event("service.healthy", |event| event.data["service"] == "said-g1-feed-g1").await;
-    let instances = rig.read("/api/instances?limit=100").await;
+    let instances = rig.read("/api/processes?limit=100").await;
     let attached =
-        instances["instances"].as_array().unwrap().iter().any(|one| one["blueprint"] == "std/log-feed@3");
+        instances["instances"].as_array().unwrap().iter().any(|one| one["blueprint"] == "std/log-feed@4");
     assert!(attached, "what is attached is the blueprint: {instances}");
     let log = dir.join("said-g1.feed.log");
     crate::soon("the feed to have the service's line", async {
@@ -90,6 +90,39 @@ async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_i
     .await;
     // Stopped, what it hosted is stopped with it, the feed too.
     let _ =
-        rig.post(&format!("/api/instances/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
+        rig.post(&format!("/api/processes/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
     rig.event("service.stopped", |event| event.data["service"] == "said-g1-feed-g1").await;
+}
+
+/// A feed hears a service start only once it listens, and what it is
+/// attached to may have started one before that: here, a feed attached to
+/// an instance whose service is up already. It follows that one all the
+/// same, as it looks once it listens (`std/log-feed` 4).
+#[cfg(unix)]
+#[tokio::test]
+async fn a_log_feed_attached_after_its_instance_started_a_service_follows_that_service() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
+    let bare = LOGGED.replace("uses:\n  logs: std/log-feed\n", "");
+    assert_ne!(bare, LOGGED);
+    for source in [bare.as_str(), LOGGED] {
+        let asked = json!({
+            "source": source, "project": "shop", "params": { "program": crate::STANDIN }, "wait": true,
+        });
+        let applied = rig.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        // The service is up before anything is attached to follow it.
+        rig.event("service.healthy", |event| event.data["service"] == "said-g1").await;
+    }
+    rig.event("service.healthy", |event| event.data["service"] == "said-g1-feed-g1").await;
+    let log = dir.join("said-g1.feed.log");
+    crate::soon("the feed to have the service's line", async {
+        while !std::fs::read_to_string(&log).unwrap_or_default().contains("a line of its log") {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    let started = rig.count_of("service.started").await;
+    assert_eq!(started, 2, "the service once and its feed once");
 }

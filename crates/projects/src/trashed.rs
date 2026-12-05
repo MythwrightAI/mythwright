@@ -135,7 +135,7 @@ pub trait KnownAt: Sync {
 
 /// Moves a file or a folder, whole: by renaming it where it can be, and
 /// otherwise by copying it and taking the first away.
-fn move_whole(from: &Path, to: &Path) -> std::io::Result<()> {
+pub fn move_whole(from: &Path, to: &Path) -> std::io::Result<()> {
     if std::fs::rename(from, to).is_ok() {
         return Ok(());
     }
@@ -342,8 +342,20 @@ impl Projects {
         // Its own files the factory keeps are back before it is, and back in the Trash where it is not.
         self.carry_place(&project.id, &entry.id, false)?;
         let workspace = entry.kept["workspace"].as_str().map(str::to_string);
+        // Its folder held, and what is there now written down, before it is said to be back (as `create` does).
+        self.hold_dir(&project.id, &dir, project.trusted);
+        if let Err(err) = self.snapshot(&project.id, false).await {
+            self.unmade(&project.id).await;
+            self.carry_place(&project.id, &entry.id, true)?;
+            return Err(err);
+        }
+        let data = json!({
+            "project": project.id, "name": project.name, "path": project.path,
+            "brownfield": project.brownfield, "restored": true,
+        });
         let (row, placing, out) = (project.clone(), self.placed.making(), entry.clone());
         let actor = by.actor();
+        // Its row back and that it was made again are one write, with its leaving the Trash.
         let written = self.journal.write(move |writing| {
             writing.transaction().execute(
                 &format!("INSERT INTO projects ({PROJECT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"),
@@ -352,9 +364,12 @@ impl Projects {
             if let Some(placing) = placing {
                 placing(writing, &row.id, workspace.as_deref(), &Source::actor(&actor))?;
             }
-            take_out(writing, &out, "trash.restored", &actor, json!({}))
+            take_out(writing, &out, "trash.restored", &actor, json!({}))?;
+            writing.say_here("project.created", Source::actor(&actor), data)?;
+            Ok(())
         });
         if let Err(err) = written.await {
+            self.unmade(&project.id).await;
             self.carry_place(&project.id, &entry.id, true)?;
             return Err(match err.kind {
                 kernel::ErrorKind::Conflict => {
@@ -363,16 +378,6 @@ impl Projects {
                 _ => err,
             });
         }
-        self.dirs.lock().expect("projects lock").insert(project.id.clone(), dir);
-        if project.trusted {
-            self.trusted.lock().expect("projects lock").insert(project.id.clone());
-        }
-        self.snapshot(&project.id, false).await?;
-        let data = json!({
-            "project": project.id, "name": project.name, "path": project.path,
-            "brownfield": project.brownfield, "restored": true,
-        });
-        let _ = self.journal.emit("project.created", Source::actor(by.actor()), data).await;
         Ok(())
     }
 }
@@ -422,6 +427,31 @@ pub async fn rows(journal: &Journal, id: Option<String>) -> Result<Vec<Trashed>>
             rows.collect()
         })
         .await
+}
+
+/// Refuses a table made anew in `project` under the name of one of its tables in the Trash: that one's rows
+/// are kept under their ids while it is there, which the new one's would be. Said to whoever may not read the
+/// one in the Trash in words that say nothing of it, as a table they may not read is.
+pub async fn not_trashed(journal: &Journal, project: &str, name: &str, by: &Principal) -> Result<()> {
+    let (of, called) = (project.to_string(), name.to_string());
+    let asked = "SELECT id, reads FROM trash WHERE kind = 'table' AND project = ?1 AND thing = ?2";
+    let found: Option<(String, Option<String>)> = journal
+        .db()
+        .call(move |connection| {
+            optional(connection.query_row(asked, [&of, &called], |row| Ok((row.get(0)?, row.get(1)?))))
+        })
+        .await?;
+    match found {
+        None => Ok(()),
+        Some((_, Some(reads))) if !by.can(&reads) => Err(Error::conflict(format!(
+            "`{name}` cannot be made in `{project}`: call this one something else"
+        ))),
+        Some((id, _)) => Err(Error::conflict(format!(
+            "`{project}` has a table called `{name}` in the Trash: give it back (`{} trash restore {id}`), or delete \
+             it for good there, before another is called that; or call this one something else",
+            brand::CLI
+        ))),
+    }
 }
 
 /// Says how long what is deleted is kept: so many days, nought for

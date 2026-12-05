@@ -354,7 +354,14 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
     assert_eq!(card(&rig, &paper).await["more"]["part_of"], wrap_card["id"]);
     let parts = rig.read(&format!("/api/board/items/{cart_id}/parts")).await;
     assert_eq!(parts["parts"].as_array().unwrap().len(), 2, "{parts}");
-    // It says what it was carried from, with its plan.
+    // It says what it was carried from, with its plan, in a line the keeper of histories writes as it reads the
+    // journal, after the start that carried it.
+    let carried = format!("the feature `{cart}`");
+    rig.event("collection.history", |event| {
+        event.data["record"] == cart_id
+            && event.data["said"].as_str().is_some_and(|said| said.contains(&carried))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{cart_id}/history")).await;
     let said: Vec<&str> =
         history["history"].as_array().unwrap().iter().filter_map(|one| one["said"].as_str()).collect();
@@ -364,7 +371,7 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
         "{said:?}"
     );
     // What ran features runs no more.
-    let alive = rig.read("/api/instances?project=shop&live=false").await;
+    let alive = rig.read("/api/processes?project=shop&live=false").await;
     let features: Vec<&Value> = alive["instances"]
         .as_array()
         .unwrap()
@@ -377,7 +384,7 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
         .collect();
     assert_eq!(features.len(), 3, "{features:?}");
     assert!(features.iter().all(|one| one["status"] == "stopped"), "{features:?}");
-    let live = rig.read("/api/instances?project=shop&live=true").await;
+    let live = rig.read("/api/processes?project=shop&live=true").await;
     assert!(!live.to_string().contains("std/feature"), "{live}");
     // Started again, nothing is carried twice.
     rig.restart().await;

@@ -72,7 +72,7 @@ async fn a_projects_environment_is_made_given_variables_marked_for_agents_and_ta
     assert_ne!(refused.code, 0);
     assert!(refused.err.contains("say one of staging (`--environment staging`)"), "{}", refused.err);
     rig.run(&["apply", file, "--project", "shop", "--environment", "staging"]).await.ok();
-    let listed = rig.run(&["instances", "--project", "shop"]).await.ok();
+    let listed = rig.run(&["processes", "--project", "shop"]).await.ok();
     let line = listed.lines().find(|line| line.contains("stays")).unwrap_or_default();
     assert!(line.contains("under staging"), "{listed}");
     // What it last ran is what was applied under it, as the page says it, with when.
@@ -81,7 +81,7 @@ async fn a_projects_environment_is_made_given_variables_marked_for_agents_and_ta
     assert!(line.contains("stays, ") && line.contains(", by ") && line.contains(" ago"), "{listed}");
     let one = rig.run(&["project", "environment", "shop", "staging"]).await.ok();
     assert!(one.contains("  last run: stays, "), "{one}");
-    let listed = rig.run(&["instances", "--project", "shop"]).await.ok();
+    let listed = rig.run(&["processes", "--project", "shop"]).await.ok();
     let line = listed.lines().find(|line| line.contains("stays")).unwrap_or_default();
     let busy = rig.run(&["project", "environment", "shop", "staging", "remove"]).await;
     assert_ne!(busy.code, 0);

@@ -5,6 +5,8 @@
 // and Play draw (`designrender.ts`), and what a person and an agent edit.
 
 import { dataOf } from './designbound.ts';
+import type { Role } from './designborder.ts';
+import { BORDER_STYLES, CORNERS, partsOf, roleOfLiteral, roleOfToken, roleWord, SIDES } from './designborder.ts';
 import { breakpointsOf } from './designbreakpoints.ts';
 import { formPropsWrong, formPropWrong } from './designforms.ts';
 import { interactionsWrong } from './designprototype.ts';
@@ -56,13 +58,15 @@ export const INPUT_TYPES = ['text', 'email', 'password', 'search', 'number', 'te
 export const FIELD_TYPES = [...INPUT_TYPES, 'textarea'];
 export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'at', 'when', 'if', 'slot', 'repeat', 'interactions', 'children'];
 
-/** What a style property takes: tokens of these types (or literals), one of these words, literal CSS, or one typography token. */
-export type Takes = { tokens: TokenType[] } | { words: string[] } | { free: true } | { typography: true };
+/** What a style property takes: tokens of these types (or literals), one of these words, literal CSS, one typography token, or a border as CSS's shorthand says one. */
+export type Takes = { tokens: TokenType[] } | { words: string[] } | { free: true } | { typography: true } | { border: true };
 
 const COLOUR: Takes = { tokens: ['color'] };
 const SIZE: Takes = { tokens: ['dimension'] };
 const ALIGNED: Takes = { words: ['start', 'end', 'center', 'stretch', 'baseline', 'flex-start', 'flex-end'] };
 const FREE: Takes = { free: true };
+const BORDER: Takes = { border: true };
+const BORDER_STYLE: Takes = { words: BORDER_STYLES };
 
 /** Every style property a node may set, and what each takes. */
 export const PROPERTIES: Record<string, Takes> = {
@@ -77,8 +81,14 @@ export const PROPERTIES: Record<string, Takes> = {
       'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-inline', 'margin-block',
       'gap', 'row-gap', 'column-gap', 'border-width', 'border-radius', 'outline-width', 'outline-offset',
       'font-size', 'letter-spacing', 'top', 'right', 'bottom', 'left',
+      ...SIDES.map((side) => `border-${side}-width`),
+      ...CORNERS.map((corner) => `border-${corner}-radius`),
     ].map((name) => [name, SIZE]),
   ),
+  border: BORDER,
+  ...Object.fromEntries(SIDES.map((side) => [`border-${side}`, BORDER])),
+  ...Object.fromEntries(SIDES.map((side) => [`border-${side}-style`, BORDER_STYLE])),
+  ...Object.fromEntries(SIDES.map((side) => [`border-${side}-color`, COLOUR])),
   'font-family': { tokens: ['fontFamily'] },
   'font-weight': { tokens: ['fontWeight'] },
   'box-shadow': { tokens: ['shadow'] },
@@ -94,7 +104,7 @@ export const PROPERTIES: Record<string, Takes> = {
   'align-self': ALIGNED,
   'justify-content': { words: ['start', 'end', 'center', 'space-between', 'space-around', 'space-evenly', 'flex-start', 'flex-end', 'stretch'] },
   'text-align': { words: ['left', 'right', 'center', 'justify', 'start', 'end'] },
-  'border-style': { words: ['none', 'solid', 'dashed', 'dotted', 'double'] },
+  'border-style': BORDER_STYLE,
   position: { words: ['static', 'relative', 'absolute', 'sticky', 'fixed'] },
   overflow: { words: ['visible', 'hidden', 'auto', 'scroll', 'clip'] },
   cursor: { words: ['default', 'pointer', 'text', 'not-allowed', 'grab'] },
@@ -397,6 +407,8 @@ function styled(id: string, property: string, value: Json, against: Against): vo
     if (!takes.words.includes(text)) refuse(`\`${id}\` sets \`${property}\` to \`${show}\`, which it cannot be: it is one of ${listed(takes.words, 'or')}.`);
   } else if ('free' in takes) {
     if (FORBIDDEN.some((letter) => text.includes(letter))) refuse(forbidden());
+  } else if ('border' in takes) {
+    bordered(id, property, value, against);
   } else if ('typography' in takes) {
     const to = reference(text);
     if (to === null) refuse(`\`${id}\` sets \`typography\` to \`${show}\`: it is one token of \`typography\`, like \`{type.body}\`.`);
@@ -447,6 +459,34 @@ function overridesChecked(id: string, said: Json, against: Against): void {
       } else refuse(`\`${id}\`'s override of \`${path}\` says \`${key}\`, which an override does not: it says ${listed(OVERRIDDEN, 'and')}.`);
     }
   }
+}
+
+/** Whether `value` is a border as CSS's shorthand says one: a width, a style and a colour, each at most once and in any order, the style always (`designborder.ts`). */
+function bordered(id: string, property: string, value: Json, against: Against): void {
+  const show = shown(value);
+  if (typeof value !== 'string') refuse(`\`${id}\` sets \`${property}\` to \`${show}\`, which is no border: a border is its width, style and colour, like \`1px solid {color.border}\`.`);
+  const text = value as string;
+  if (referencesIn(text) === null) refuse(`\`${id}\` sets \`${property}\` to \`${show}\`, which may not hold \`;\`, \`{\`, \`}\`, \`<\`, \`>\` or \`\\\` outside a token.`);
+  const unread = (part: string): string => `\`${id}\` sets \`${property}\` to \`${show}\`: \`${part}\` is no width, style or colour of a border, which is written like \`1px solid {color.border}\`.`;
+  const said: Role[] = [];
+  for (const part of partsOf(text)) {
+    let role: Role | null;
+    if (part.includes('{')) {
+      const to = reference(part);
+      if (to === null) return refuse(unread(part));
+      referred(id, property, to, ['dimension', 'color'], against);
+      // With no tokens known, what a token stands for is not known either.
+      const type = against.tokens?.tokens.get(to)?.type;
+      role = type ? roleOfToken(type) : null;
+    } else {
+      role = roleOfLiteral(part);
+      if (role === null) return refuse(unread(part));
+    }
+    if (role === null) continue;
+    if (said.includes(role)) refuse(`\`${id}\` sets \`${property}\` to \`${show}\`, which says its ${roleWord(role)} twice: a border is one width, one style and one colour, like \`1px solid {color.border}\`.`);
+    said.push(role);
+  }
+  if (!said.includes('style')) refuse(`\`${id}\` sets \`${property}\` to \`${show}\`, which says no style, and a border with none is not drawn: say \`solid\`, \`dashed\`, \`dotted\` or \`double\` in it, or \`none\`.`);
 }
 
 function referred(id: string, property: string, to: string, types: TokenType[], against: Against): void {

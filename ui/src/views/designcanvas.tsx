@@ -28,6 +28,7 @@ import { keymap, mac } from '../keymapkept.ts';
 import type { Point, Rect, View } from '../canvasview.ts';
 import { bounds, centredOn, fit, mapped, onMap, panBy, placeNew, seen, stepped, toBoard, zoomAt, zoomTo } from '../canvasview.ts';
 import { CANVAS, COMPONENTS, newScreen, SCREENS, unused } from '../designlib.ts';
+import { designApi } from '../designread.ts';
 import type { Library } from '../designrender.ts';
 import { componentPage, screenPage } from '../designrender.ts';
 import type { Page, Screen } from '../designscreen.ts';
@@ -49,7 +50,8 @@ import type { Flow } from '../designscreen.ts';
 import { changed as interactionChanged, interactionsAt, withInteractions } from '../designinteract.ts';
 import { DESIGNS } from '../designagent.ts';
 import type { Ask } from '../designagent.ts';
-import { AskDesigner, AsksStrip, MakingMarks, useAsks } from './designagent.tsx';
+import { AskDesigner, MakingMarks, useAsks } from './designagent.tsx';
+import { AsksPill } from './designasks.tsx';
 import { openRow } from './records.tsx';
 import { canvasFaces, following as followView, lookingAt, savedByAnother } from '../designtogether.ts';
 import { inksOf } from '../topiclive.ts';
@@ -60,6 +62,9 @@ import { LiveFaces } from './topiclive.tsx';
 import type { Pin } from './designpins.tsx';
 import { CommentsPanel, NewPin, PinMark, PinThread, placeOf, usePins } from './designpins.tsx';
 import { VersionsPanel } from './designversions.tsx';
+import type { Chrome } from './designbar.tsx';
+import { canvasTools, DesignBar } from './designbar.tsx';
+import type { ComponentChildren } from 'preact';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
 const NUDGE = [1, 10];
@@ -82,6 +87,10 @@ export interface CanvasProps {
   onVersion?: (name: string) => void;
   /** The version shown, read-only, where it is one: nobody is told this page is here. */
   version?: string;
+  /** What the Design page puts in the bar across the top: what it is called, the switch, its buttons. */
+  chrome?: Chrome;
+  /** Said over the top of the board: the version shown. */
+  notice?: ComponentChildren;
 }
 
 /** The screen each route of a site draws, where its file reads. */
@@ -97,7 +106,7 @@ const UNMEASURED = { width: 320, height: 160 };
 /** How wide a component may be drawn on its own. */
 const WIDEST = 1440;
 
-export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes, site, onVersion, version }: CanvasProps) {
+export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes, site, onVersion, version, chrome, notice }: CanvasProps) {
   // Screens by their names and components by `component:<name>`: what a frame is known by (`componentKey`).
   const saved: Record<string, string> = { ...screenTexts, ...Object.fromEntries(Object.entries(componentTexts).map(([name, one]) => [componentKey(name), one])) };
   // How large each component's frame is: what it draws, measured as it is drawn.
@@ -284,6 +293,16 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
     } catch (error) {
       toast(error instanceof ApiError ? error.message : String(error), true);
     }
+  };
+  // A page renamed, or removed with its frames (their screens are kept), which a toast offers to put back.
+  const renamePage = (id: string, name: string) => void save(pages.map((one) => (one.id === id ? { ...one, name } : one)));
+  const removePage = (id: string) => {
+    const was = pages;
+    const gone = pages.find((one) => one.id === id);
+    if (!gone || pages.length < 2) return;
+    if (page?.id === id) setPageId(pages.find((one) => one.id !== id)!.id);
+    void save(pages.filter((one) => one.id !== id));
+    toast(`Removed the page ${gone.name}; its screens are kept.`, false, () => void save(was));
   };
   const withPage = (change: (one: Page) => Page) => page && save(pages.map((one) => (one.id === page.id ? change(one) : one)));
   const moveFrame = (screen: string, dx: number, dy: number) =>
@@ -533,7 +552,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
       const frame = frameRect(pin.frame);
       if (at.gone || !frame || fileKeyOf(pin.frame) !== now.screen) continue;
       const [px, py] = [Math.round(at.x - frame.x), Math.round(at.y - frame.y)];
-      if (Math.abs(px - pin.px) > 2 || Math.abs(py - pin.py) > 2) void api.setRecord(pin.id, { px, py }).catch(() => undefined);
+      if (Math.abs(px - pin.px) > 2 || Math.abs(py - pin.py) > 2) void designApi.pinChanged(project, pin.id, { px, py }).catch(() => undefined);
     }
   }, [loads, pins]);
   const making = asks.filter((ask) => ask.status === 'making').map((ask) => ({ agent: ask.agent || 'designer', frames: ask.screens }));
@@ -765,28 +784,36 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
     const keys = keysOf(id)[0];
     return command ? `${command.title}${keys ? ` (${keys})` : ''}` : id;
   };
-  const button = (id: string, label: string) => (
-    <button type="button" class="canvas-tool" title={said(id)} aria-label={commandNamed(id)?.title} onClick={() => act(id)}>
-      {label}
-    </button>
-  );
   const frames = rects(page);
+  const tools = canvasTools({
+    act,
+    titleOf: (id) => commandNamed(id)?.title ?? id,
+    said,
+    keysOf: (id) => keysOf(id)[0],
+    writes,
+    theme,
+    mode,
+    minimap,
+    commenting,
+    panel,
+    breakpoints: breakpoints.length > 0,
+    selection: !!chosen && chosen.nodes.length > 0,
+    versions: !!onVersion,
+    zoomSaid,
+    asks: <AsksPill asks={asks} onOpen={openAsk} />,
+    faces: <LiveFaces faces={faces} onFace={(face) => pressFace(faces.find((one) => one.by === face.by)!)} pressed={live.others.find((one) => one.client === follow)?.by ?? null} />,
+  });
   return (
     <div ref={root} class="canvas" data-theme-drawn={theme}>
-      <div class="canvas-pages view-tabs-list" role="tablist" aria-label="Pages">
-        {pages.map((one) => (
-          <button key={one.id} type="button" role="tab" aria-selected={one.id === page?.id} class="view-tab" onClick={() => setPageId(one.id)}>
-            {one.name}
-          </button>
-        ))}
-        {writes && button('canvas.add-page', '+')}
-        <span class="grow" />
-        <LiveFaces faces={faces} onFace={(face) => pressFace(faces.find((one) => one.by === face.by)!)} pressed={live.others.find((one) => one.client === follow)?.by ?? null} />
-      </div>
-      <div class={`canvas-main${commenting ? ' commenting' : ''}`}>
+      {chrome && <DesignBar chrome={chrome} {...tools} />}
+      <div class={`canvas-main design-scroll${commenting ? ' commenting' : ''}`}>
         <Layers
           pages={pages}
           page={page}
+          writes={writes}
+          onAddPage={() => act('canvas.add-page')}
+          onRenamePage={renamePage}
+          onRemovePage={removePage}
           screens={screens}
           selected={selected}
           picked={chosen}
@@ -871,7 +898,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             {pinsHere
               .filter(({ pin }) => pin.id === opened)
               .map(({ pin, at }) => (
-                <PinThread key={pin.id} pin={pin} at={at} writes={writes} onClose={() => (setOpened(null), board.current?.focus())} />
+                <PinThread key={pin.id} project={project} pin={pin} at={at} writes={writes} onClose={() => (setOpened(null), board.current?.focus())} />
               ))}
             {draft && (
               <NewPin
@@ -886,32 +913,8 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             )}
             <TheirPointers others={live.others} page={page?.id ?? null} />
           </div>
-          <AsksStrip asks={asks} onOpen={openAsk} />
           {page && page.frames.length === 0 && <p class="canvas-empty muted">No frames on this page. {writes ? 'Add a screen: Alt+1 a phone, Alt+2 a tablet, Alt+3 a desktop.' : ''}</p>}
-          <div class="canvas-tools" onPointerDown={(event) => event.stopPropagation()}>
-            {button('canvas.zoom-out', '−')}
-            <span ref={zoomSaid} class="canvas-zoom" aria-live="off" />
-            {button('canvas.zoom-in', '+')}
-            {button('canvas.zoom-fit', 'Fit')}
-            {button('canvas.zoom-selection', 'Selection')}
-            {writes && button('canvas.add-phone', '+ Phone')}
-            {writes && button('canvas.add-tablet', '+ Tablet')}
-            {writes && button('canvas.add-desktop', '+ Desktop')}
-            {writes && breakpoints.length > 0 && button('canvas.add-breakpoints', '+ Breakpoints')}
-            {button('canvas.toggle-theme', theme === 'light' ? 'Dark' : 'Light')}
-            {button('canvas.toggle-prototype', mode === 'prototype' ? 'Design' : 'Prototype')}
-            {button('canvas.play', '▶ Play')}
-            {button('canvas.toggle-minimap', 'Map')}
-            {writes && button('design.ask', 'Ask designer')}
-            {writes && chosen && chosen.nodes.length > 0 && button('design.change-selection', 'Change with designer')}
-            {writes && (
-              <button type="button" class="canvas-tool" title={said('design.comment')} aria-label="Comment" aria-pressed={commenting} onClick={() => act('design.comment')}>
-                Comment
-              </button>
-            )}
-            {button('canvas.toggle-comments', 'Comments')}
-            {onVersion && button('canvas.toggle-versions', 'Versions')}
-          </div>
+          {notice}
           {follow && leader && (
             <p class="canvas-following" role="status">
               Following {leader.name}: move the board to stop.

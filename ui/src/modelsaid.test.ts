@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { knownBy, modelSaid, readable, reportedNow } from './modelsaid.ts';
+import { knownBy, listedAs, modelSaid, readable, reportedNow } from './modelsaid.ts';
 
 const LISTS = { reasoner: [{ id: 'maker-big-5-5', label: 'Big 5.5' }, { id: 'quick', label: '' }] };
 
@@ -70,4 +70,30 @@ test('an id its program is heard to have said is known at once, and the answer t
   const agents = [told, other];
   assert.equal(reportedNow(agents, 'maker', undefined), agents);
   assert.deepEqual(reportedNow(agents, 'gone', 'stand-otter-5-5'), agents);
+});
+
+test('a model typed by its id is said by the name its provider lists it as, where the list knows it', () => {
+  const list = [
+    { id: 'default', label: 'Default (recommended)' },
+    { id: 'otter', label: 'Otter 5.5' },
+    { id: 'otter-5', label: 'Otter 5' },
+    { id: 'quick', label: 'Quick' },
+    { id: 'five', label: '5.5' },
+  ];
+  const cases: [string, string | null][] = [
+    ['otter', 'Otter 5.5'],
+    ['maker-otter-5-5', 'Otter 5.5'],
+    ['maker-otter-5', 'Otter 5'],
+    ['otter-5-5', 'Otter 5.5'],
+    ['maker-otter-5-5-20261101', null],
+    ['maker-heron-5-5', null],
+    ['maker-quick', 'Quick'],
+    ['something', null],
+  ];
+  for (const [id, said] of cases) assert.equal(listedAs(id, list), said, id);
+  assert.equal(listedAs('maker-otter-5-5', undefined), null);
+  // Said so where it is shown, and known, so that its provider is not asked again.
+  const typed = { adapter: 'reasoner', model: 'maker-otter-5-5', model_name: 'maker-otter-5-5' };
+  assert.equal(modelSaid('maker-otter-5-5', typed, { reasoner: list }, null), 'Otter 5.5');
+  assert.equal(knownBy('maker-otter-5-5', typed, { reasoner: list }), true);
 });

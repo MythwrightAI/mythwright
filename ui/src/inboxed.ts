@@ -20,6 +20,7 @@ import { covers } from './holds.ts';
 import { heard, readBySeeing, sentenceOf, titleOf } from './inbox.ts';
 import type { Line } from './inbox.ts';
 import { cardCalled } from './toldhead.ts';
+import { notices } from './noticed.ts';
 import { me, showSide, showing, side } from './store.ts';
 import type { Row } from './table.ts';
 
@@ -101,6 +102,11 @@ stream.on('inbox.*', (event) => {
   const who = me.value?.actor;
   if (!who) return;
   said += 1;
+  // A line told on the bell is the bell's to read (`noticed.ts`): the inbox only takes its count.
+  if (event.topic === 'inbox.told' && event.data.bell === true) {
+    if (event.data.owner === who && typeof event.data.unread === 'number') waiting.value = event.data.unread;
+    return;
+  }
   const next = heard(lines.value, waiting.value, who, event, Date.now());
   lines.value = next.lines;
   waiting.value = next.unread;
@@ -114,7 +120,7 @@ const moved = coalesce(() => void readInbox());
 stream.on(['channel.kept', 'channel.joined', 'channel.left', 'channel.archived', 'channel.unarchived', 'channel.renamed'], moved);
 // And a line of something said on a page of a wiki says it by its path, which a page moved, or one
 // above it called something else, changes: read again where the box has such a line.
-stream.on(['topic.moved', 'topic.revised'], () => {
+stream.on(['topic.moved', 'topic.revised', 'comment.*'], () => {
   if (lines.peek().some((line) => line.on_record?.table === 'topics')) moved();
 });
 // Read once the stream is there, so that what is said while it is read is heard; and again whenever the stream
@@ -140,10 +146,10 @@ effect(() => {
 
 /** The channels being asked to count their lines as read: one asking for each at a time. */
 const marking = new Set<string>();
-// A channel that has come into view has been read, and so have the lines of the box that open it.
+// A channel that has come into view has been read, and so have the lines of the box that open it, on the bell too.
 effect(() => {
   const seen = [...showing.value].flatMap((key) => (key?.startsWith('channel:') ? [key.slice('channel:'.length)] : []));
-  for (const place of readBySeeing(lines.value, seen)) {
+  for (const place of readBySeeing([...lines.value, ...notices.value], seen)) {
     if (marking.has(place)) continue;
     marking.add(place);
     void inbox

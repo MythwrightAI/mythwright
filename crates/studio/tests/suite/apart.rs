@@ -28,6 +28,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "channel_members" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // So is what a channel keeps to hand, and the tabs it pins.
         "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        // And what somebody saved of what was said there.
+        "saved_messages" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // So are its discussions, and what it offers of them.
         "discussing" | "discussions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         "messages" => "kept.body",
@@ -45,11 +47,16 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "elevated_did" => "kept.elevation",
         // What somebody follows, and what changed in it, by who.
         "follows" | "follow_changes" => "kept.who",
+        // Which notices somebody is told, by who; the kinds of them, by their name.
+        "notice_choices" => "kept.who",
+        "notice_kinds" => "kept.kind",
         "workspace_channels" => "kept.channel",
         // What is in the Trash by what it was: a record of the project.
         "trash" => "kept.thing",
         // Who looked at what, by the table looked at.
         "page_views" => "kept.collection",
+        // What an automation did, by which acting.
+        "automation_acts" => "kept.act",
         _ => "kept.id",
     };
     let mut found = Vec::new();
@@ -116,10 +123,8 @@ async fn every_table_kept_here_says_how_its_rows_are_told_apart() {
          by project: a project's rows are to be kept in its own journal, and found there by what the \
          line says"
     );
-    // And each goes into a copy, or is spoken for there, by being listed.
-    let mut copied = studio::copy::TABLES.to_vec();
-    copied.sort_unstable();
-    assert_eq!(copied, told);
+    // And each goes into a copy, or is spoken for there, by being listed: `folders::studio_copy`, held by the API suite's
+    // `every_table_told_apart_goes_into_a_copy_or_is_spoken_for_there`.
 }
 
 #[tokio::test]

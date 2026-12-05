@@ -3,7 +3,7 @@
 //! Each is a [`behaviour::Behaviour`]: what it says of itself and its
 //! `next`, a pure function of what it is shown, tested as a table of
 //! cases (this crate's suite). The runner asks it and does what it
-//! decides (`conductor::asked`); nothing here does anything.
+//! decides (`runner::asked`); nothing here does anything.
 //!
 //! Beside them are the behaviours that ship written as JavaScript
 //! ([`SCRIPTS`], the texts of `behaviours/std/`): what a team is likely
@@ -35,6 +35,7 @@ pub mod asks;
 pub mod board;
 pub mod builders;
 pub mod cards;
+pub mod conducts;
 pub mod councils;
 pub mod events;
 pub mod fleet;
@@ -89,6 +90,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/design", include_str!("../../../behaviours/std/design.js")),
     ("std/discussion", include_str!("../../../behaviours/std/discussion.js")),
     ("std/bot", include_str!("../../../behaviours/std/bot.js")),
+    ("std/council", include_str!("../../../behaviours/std/council.js")),
+    ("std/council-session", include_str!("../../../behaviours/std/council-session.js")),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
     ("std/timed", include_str!("../../../behaviours/std/timed.js")),
     ("std/timed-cards", include_str!("../../../behaviours/std/timed-cards.js")),
@@ -97,7 +100,13 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/docs", include_str!("../../../behaviours/std/docs.js")),
     ("std/mockups", include_str!("../../../behaviours/std/mockups.js")),
     ("std/design-library", include_str!("../../../behaviours/std/design-library.js")),
+    ("std/insights", include_str!("../../../behaviours/std/insights.js")),
     ("std/topics", include_str!("../../../behaviours/std/topics.js")),
+    ("std/automations", include_str!("../../../behaviours/std/automations.js")),
+    ("std/fills", include_str!("../../../behaviours/std/fills.js")),
+    ("std/fill", include_str!("../../../behaviours/std/fill.js")),
+    ("std/connect", include_str!("../../../behaviours/std/connect.js")),
+    ("std/synced", include_str!("../../../behaviours/std/synced.js")),
     ("std/requests", include_str!("../../../behaviours/std/requests.js")),
     ("std/ab", include_str!("../../../behaviours/std/ab.js")),
     ("std/contest", include_str!("../../../behaviours/std/contest.js")),
@@ -114,6 +123,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/feature-round", include_str!("../../../behaviours/std/feature-round.js")),
     ("std/proposal", include_str!("../../../behaviours/std/proposal.js")),
     ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
+    ("std/tutorial", include_str!("../../../behaviours/std/tutorial.js")),
+    ("std/starter", include_str!("../../../behaviours/std/starter.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each
@@ -130,6 +141,15 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/docs", "2"),
     ("std/proposal", "6"),
     ("std/requests", "1"),
+    ("std/visualise", "4"),
+    ("std/visualise", "5"),
+    ("std/design", "1"),
+    ("std/council", "1"),
+    ("std/council-session", "1"),
+    ("std/fills", "1"),
+    ("std/connect", "2"),
+    ("std/synced", "1"),
+    ("std/log-feed", "3"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
@@ -180,6 +200,10 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(project::was()));
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
+    into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::third()));
+    into.add(Arc::new(conducts::before()));
+    into.add(Arc::new(conducts::was()));
 }
 
 /// Every behaviour that ships.

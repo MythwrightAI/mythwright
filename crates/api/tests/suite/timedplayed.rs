@@ -173,7 +173,7 @@ impl Scenario for Declared {
             .flatten()
             .map(|one| json!([one["name"], one["fields"], one["views"], one["history"], one["at"]]))
             .collect();
-        let instances = play.rig.read("/api/instances?project=shop&limit=100").await;
+        let instances = play.rig.read("/api/processes?project=shop&limit=100").await;
         let mut keys: Vec<Value> =
             instances["instances"].as_array().into_iter().flatten().map(|one| one["key"].clone()).collect();
         keys.sort_by_key(|key| key.to_string());

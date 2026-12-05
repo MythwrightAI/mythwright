@@ -12,6 +12,7 @@ mod begun;
 mod chain;
 mod column;
 mod contested;
+mod council;
 mod counted;
 mod decided;
 mod finished;

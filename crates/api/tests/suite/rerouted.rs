@@ -220,7 +220,7 @@ async fn with_reroute_new_a_card_routed_before_the_rule_changed_stays_and_one_ro
     assert_eq!(card(&rig, &first).await["status"], "b");
     assert!(routed_of(&rig, &first).await.is_empty());
     // Nothing was asked again.
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let asked = instances["instances"]
         .as_array()
         .unwrap()
@@ -247,6 +247,14 @@ async fn with_reroute_waiting_a_card_routed_and_in_no_train_is_asked_the_new_rul
         "{came:?}"
     );
     assert_eq!(routed_of(&rig, &first).await, ["rule changed done"]);
+    // The keeper of histories writes the route's line as it reads the journal: it is waited for.
+    rig.event("collection.history", |event| {
+        event.data["record"] == first.as_str()
+            && event.data["said"]
+                .as_str()
+                .is_some_and(|said| said.contains("routed to done: the rule of c changed"))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{first}/history")).await;
     let lines: Vec<&str> =
         history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();

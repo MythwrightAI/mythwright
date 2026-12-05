@@ -1,0 +1,21 @@
+/* A project's links (`views/outlinelinks.tsx`): the small mark after a link's name, the picker that links one, and the
+   project page's Linked here. Quiet, in the panel's own faint ink: a link is told apart, not pointed at. */
+.nav-item .link-mark, .linked-line .link-mark { display: inline-flex; align-items: center; flex: none; margin-left: 5px; color: var(--faint); }
+.nav-item .link-mark svg, .linked-line .link-mark svg { display: block; }
+.link-picker .link-says { margin: 0 0 10px; font-size: calc(12.5px * var(--size)); }
+.link-picker .link-find { width: 100%; }
+.link-offers { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 12px; max-height: 320px; min-height: calc(34px * var(--tall)); overflow: auto; }
+.link-offer { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: calc(30px * var(--tall)); padding: 4px 8px; border: 0; border-radius: calc(6px * var(--round)); background: transparent; text-align: left; justify-content: flex-start; }
+.link-offer.marked { background: var(--bg3); }
+.link-offer .glyph { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; color: var(--dim); }
+.link-offer .truncate { min-width: 0; }
+.link-none { margin: 6px 8px; font-size: calc(12.5px * var(--size)); }
+.linked-lines { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 12px; }
+.linked-line { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: auto; padding: 4px 8px; }
+.linked-line .glyph { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; color: var(--dim); }
+.linked-gone { padding-right: 4px; border: 1px dashed var(--line); border-radius: calc(6px * var(--round)); }
+.linked-gone .linked-remove { flex: none; height: auto; padding: 2px 6px; color: var(--dim); font-size: calc(12px * var(--size)); }
+/* Touched: what the picker offers and what Shop's page lists as linked, a finger's height. */
+@media (pointer: coarse) {
+  .link-offer, .linked-line { min-height: 44px; }
+}

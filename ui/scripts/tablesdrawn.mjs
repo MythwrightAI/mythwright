@@ -80,8 +80,8 @@ let failed = null;
 let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const topic = JSON.parse((await cli('topic', 'make', 'Latency and throughput', '--body', ARTICLE, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', topic, '--json')).stdout).topic?.data?.body ?? '';
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Latency and throughput', '--body', ARTICLE, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -302,7 +302,7 @@ try {
   await writer.locator('p', { hasText: 'The end.' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' Really.');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const saved = await bodyNow();
   expect(`the word saved and the table kept as it was written, got ${JSON.stringify(saved)}`, saved.includes('The end. Really.') && saved.includes(TABLE) && saved.includes('```mermaid\ngraph LR\n  Cache --> Memory\n```'));
 

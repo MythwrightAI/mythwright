@@ -35,7 +35,17 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
         .filter(|one| PICTURES.contains(&one.media.as_str()))
         .map(|one| (one.id, one.name))
         .collect();
-    let project = Some(text("project")).filter(|project| !project.is_empty());
+    // A library's document (card 735) is its project's, which its row does not say.
+    let project = Some(text("project"))
+        .filter(|project| !project.is_empty())
+        .or_else(|| (record.project != FACTORY).then(|| record.project.clone()));
+    // Where its file is, where it is a library's document: what its pictures are written from.
+    let document = match studio.collections.record(id).await {
+        Ok((library, _)) if library.store == studio::Store::Documents => {
+            studio::documents::path_of(&library, id).map(|path| studio::documents::file_of(&library, &path))
+        }
+        _ => None,
+    };
     Some(Topic {
         id: id.to_string(),
         title: text("title"),
@@ -43,6 +53,7 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
         summary: text("summary"),
         project,
         pictures,
+        document,
         cover: text(kernel::topics::COVER),
         cover_position: record.data.get(kernel::topics::COVER_POSITION).and_then(Value::as_f64),
         settings: kernel::topics::page::Settings::read(&record.data),
@@ -51,6 +62,9 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
 
 /// The pages of the wiki under `top`, each its id, the page it is under and its title, its top first and each before the pages under it.
 async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Option<String>, String)> {
+    if !top.starts_with(&format!("{FACTORY}-")) {
+        return shelf_of(studio, top, who).await;
+    }
     let Ok(table) = studio.collections.get(FACTORY, TOPICS).await else { return Vec::new() };
     if who.require("records:read").is_err() || table.may_read(who).is_err() {
         return Vec::new();
@@ -158,4 +172,75 @@ pub fn named_beside(page: &str, html: &str) -> Vec<String> {
         }
     }
     found
+}
+
+/// The pages of a project's library under `top` (the library, a folder of it or a document; card 735), as the tree of
+/// pages reads them (`topics::shelf`): a folder the page of what is in it unless a document is called what it is, each
+/// document under its folder's page, those beside one another by name; each its id, the page it is under and its
+/// title, its top first and each before the pages under it. Nothing a reader may not read.
+async fn shelf_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Option<String>, String)> {
+    let wiki = top.split(':').next().unwrap_or_default();
+    if who.require("records:read").is_err() {
+        return Vec::new();
+    }
+    let Ok(all) = studio.collections.list(None).await else { return Vec::new() };
+    let Some(library) = all.into_iter().find(|one| {
+        one.store == studio::Store::Documents
+            && format!("{}-{}", one.project, one.name) == wiki
+            && one.may_read(who).is_ok()
+    }) else {
+        return Vec::new();
+    };
+    let Ok(records) = studio.collections.records(&library).await else { return Vec::new() };
+    let page_at = |dir: &str| {
+        if dir.is_empty() { wiki.to_string() } else { format!("{wiki}:{}", dir.replace('/', ":")) }
+    };
+    let up = |path: &str| path.rsplit_once('/').map_or(String::new(), |(dir, _)| dir.to_string());
+    // Each page by where it is in the library (its file's place, with no ending), with its title.
+    let mut pages: BTreeMap<String, String> = BTreeMap::new();
+    for record in &records {
+        let Some(path) = studio::documents::path_of(&library, &record.id) else { continue };
+        if studio.projects.is_kept_from(&library.project, &studio::documents::file_of(&library, &path), who) {
+            continue;
+        }
+        let stem = path.strip_suffix(studio::documents::ENDING).unwrap_or(&path).to_string();
+        let title = record.data.get("title").and_then(Value::as_str).unwrap_or(&stem).to_string();
+        let mut dir = up(&stem);
+        while !dir.is_empty() {
+            pages.entry(dir.clone()).or_insert_with(|| dir.rsplit('/').next().unwrap_or(&dir).to_string());
+            dir = up(&dir);
+        }
+        pages.insert(stem, title);
+    }
+    // Called by its name, a capital first and spaces for dashes, as the tree of pages calls it.
+    let spaced = library.name.replace(['-', '_'], " ");
+    let mut letters = spaced.chars();
+    let called: String =
+        letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default();
+    let mut lines = vec![(wiki.to_string(), None, called)];
+    let mut ordered: Vec<(&String, &String)> = pages.iter().collect();
+    ordered.sort_by(|(a, _), (b, _)| a.to_lowercase().cmp(&b.to_lowercase()).then(a.cmp(b)));
+    // Depth first from the library, each before the pages under it.
+    fn walk(
+        at: &str,
+        ordered: &[(&String, &String)],
+        page_at: &dyn Fn(&str) -> String,
+        up: &dyn Fn(&str) -> String,
+        lines: &mut Vec<(String, Option<String>, String)>,
+    ) {
+        for (place, title) in ordered.iter().filter(|(place, _)| up(place) == at) {
+            lines.push((page_at(place), Some(page_at(at)), (*title).clone()));
+            walk(place, ordered, page_at, up, lines);
+        }
+    }
+    walk("", &ordered, &page_at, &up, &mut lines);
+    // From `top` down: the library whole, or the pages under one of its pages.
+    let Some(from) = lines.iter().position(|(id, _, _)| id == top) else { return Vec::new() };
+    let mut kept: Vec<(String, Option<String>, String)> = vec![lines[from].clone()];
+    for line in &lines[from + 1..] {
+        if line.1.as_ref().is_some_and(|parent| kept.iter().any(|(id, _, _)| id == parent)) {
+            kept.push(line.clone());
+        }
+    }
+    kept
 }

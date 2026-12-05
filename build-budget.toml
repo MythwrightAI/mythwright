@@ -142,7 +142,26 @@ clean_dev_s = 300
 # Cards 708 and 709 (an environment's builders, members of environments,
 # `site serve`) came in under the same figure.
 # What is still owed is as above: the simulation's wall time, and card 627.
-test_run_s = 450
+#
+# Lowered on 2026-12-03, from 450 to 400, over the last line kept (364.6 s
+# on 2026-12-02; the API's suite 274.2 s). Card 627 had brought the
+# command line's suite down to 25.5 s by then, and card 555 took from the
+# simulation what its tests' own threads wasted (a follower that copied
+# everything it had read at every event, a count made from the first
+# place at every event), took the connected file's scenario off failing
+# on a busy machine, and gave the hosted machines' four processors eight
+# plays at a time where they had four: side by side, the API's suite
+# 2 to 4% shorter on eight processors and 11 to 20% on four, with no test
+# taken out and nothing played or judged otherwise (docs/build-times.md,
+# *The simulation's own thread and its turns*). A line measured that day
+# said 589.2 s (the API's suite 461.0 s, a bottom rebuild 15.5 s where
+# it takes 9.4 s) with four lanes of work on the machine and their
+# slice throttled, and is not kept: it said more of the machine than of
+# the tests. 400 is room over 365 s for a busy machine and for what is
+# added. What is owed for 200: a scenario's factory set up once and
+# copied for every play (half of a play's processor; the doc says what
+# it takes), and a line measured on a quiet machine.
+test_run_s = 400
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
@@ -265,7 +284,31 @@ test_run_s = 450
 # Raised to 479 on 2026-12-01 for `ran`, a crate of our own and no library
 # besides: a page's blocks of code run behind the wall (card 675), kept out
 # of `api` and `studio`, each within a few hundred lines of its ceiling.
-packages = 479
+#
+# Raised to 480 on 2026-12-02 for `precompiled`, a crate of our own and no
+# library besides: the one `unsafe` of the workspace, which loads the
+# JavaScript engine as the build compiled it, alone so that every other
+# crate forbids `unsafe_code` (card 764).
+#
+# Raised to 481 on 2026-12-02 for `automations`, a crate of our own and no
+# library besides: what a table's automations may do and do (card 158), kept
+# out of `api` and `studio`, each at its ceiling.
+# Raised to 482 on 2026-12-02 for `sources`, a crate of our own and no
+# library besides: a file read as rows (a CSV reader written, not brought
+# in) and smart connect's actions and door (card 808), kept out of `api`,
+# `studio` and `settings`, the first two at their ceilings.
+# Raised to 483 on 2026-12-03 for `conducting`, a crate of our own and no
+# library besides: the conductors that look after what runs (card 859),
+# their actions, the answer the runner asks and what a start takes up,
+# kept out of `api` and `setup`, the first at its ceiling.
+# Raised to 484 on 2026-12-03 for `mcp`, a crate of our own and no library
+# besides: the thin MCP door moved out of `cli` (card 865, G1), which leaves
+# the command line room under its ceiling; it knows nothing of the workspace
+# but the product's name.
+# Raised to 485 on 2026-12-03 for `resources`, a crate of our own and no
+# library besides: what an address names and who may follow it (card 865,
+# G1), on a line of its own below `api`, which is near its ceiling.
+packages = 485
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -289,7 +332,7 @@ remeasure_after_growth_percent = 10
 # the same every time (220, 8, 25; 228, 10, 27; 316, 10, 32). The rest
 # were measured again the same way, 480 runs, once a step whose action
 # is the same done twice had its ending written with the next thing its
-# run writes (`conductor::holds`), and came down: the pieces of work
+# run writes (`runner::holds`), and came down: the pieces of work
 # from 634 to 643, 684 to 696 and 921 to 933 to 610 to 624, 661 to 678
 # and 885 to 902; the writes, all of them the runner's, from 243 to 249,
 # 258 to 263 and 357 to 361 to 221 to 228, 238 to 241 and 322 to 330;
@@ -305,7 +348,7 @@ remeasure_after_growth_percent = 10
 #
 # Lowered again on 2026-11-21, when what the runner says of its own
 # steps and runs came to be passed on and kept only where a text could
-# hear it (`conductor::owed`): the writes, the commits and the frames,
+# hear it (`runner::owed`): the writes, the commits and the frames,
 # five in a hundred over the most seen in 240 runs with that and the
 # ending held together, six at a time held to two processors (writes and
 # commits 212 to 219, 228 to 231, 311 to 321; frames 834 to 950, 946 to
@@ -321,8 +364,8 @@ remeasure_after_growth_percent = 10
 # the writes and the commits are held to what the card asked for
 # itself, with what the factory does whichever card's moment it falls in
 # counted apart: a handler's place kept for events it passed
-# over (`conductor::PLACES_KEPT`), a step's record written by itself for
-# another step of its run at work (`conductor::WRITTEN_BESIDE`), an
+# over (`runner::PLACES_KEPT`), a step's record written by itself for
+# another step of its run at work (`runner::WRITTEN_BESIDE`), an
 # instance's row read for want of it in hand (`runs::LOOKED_UP`), a page
 # a follower read back from the log (`journal::READ_BACK`), and a turn
 # read by its id in every file or by whoever waits for it
@@ -358,15 +401,40 @@ remeasure_after_growth_percent = 10
 # one step more for each round, two pieces of work (666 to 668 by the
 # card's own count, the same in each of four runs); the other cards are
 # still under their figures.
+#
+# The events a card keeps added on 2026-12-03 (card 510): `events` is
+# every event said in the card's moment, those passed on and not kept
+# among them, as `cargo xtask rate` counts too, and was read as what a
+# card keeps. `stored` is what the journals keep of them, read from the
+# journals: 61, 63, 82 and 61 in each of six runs, five in a hundred over
+# that, rounded up. Nothing on a topic the runner says of its own steps
+# and runs is among them (`runner::PASSED_ON`), which the test holds
+# apart from any figure: kept, they were 167 of a plain card's 228 and
+# its log 1,146 frames where it is 860.
+#
+# `plain_frames` raised from 891 to 900 on 2026-12-03 for the conductors
+# (card 859, C3): with a conductor of its own looking after the project, a
+# plain card came to 895 and 897 frames in two runs, its writes and
+# commits as before (213). What a conductor has written beside the card is
+# not pinned down to a table yet; the other kinds are under their figures.
+#
+# Raised again to 910 on 2026-12-03 (card 859, C6): with the conductors
+# watching and telling (C5), a plain card came to 895, 896, 899 and 901
+# frames in four runs, a journal of the project's own and one for all, and
+# to 23 runs and 213 or 214 writes as before: no run and no stored event of
+# a conductor's per card. 900 sat inside that spread and failed now and
+# then; 910 is the spread and a little over, as the others are set.
 [card]
 plain_events = 231
+plain_stored = 65
 plain_instances = 9
 plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 891
+plain_frames = 910
 command_events = 240
+command_stored = 67
 command_instances = 11
 command_runs = 29
 command_done = 669
@@ -374,6 +442,7 @@ command_writes = 225
 command_commits = 225
 command_frames = 1036
 council_events = 332
+council_stored = 87
 council_instances = 11
 council_runs = 34
 council_done = 892
@@ -390,6 +459,7 @@ council_frames = 1394
 # 225, 206 and 896. Each figure here is five in a hundred over the
 # behaviour's, rounded up.
 behaved_events = 235
+behaved_stored = 65
 behaved_instances = 9
 behaved_runs = 27
 behaved_done = 648

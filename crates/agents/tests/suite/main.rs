@@ -26,6 +26,7 @@ mod outlives;
 pub mod plan;
 mod present;
 mod real;
+mod reinstalled;
 mod removed;
 mod repositories;
 mod seen;
@@ -48,9 +49,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use agents::{Adapter, Agents, Config, Failure, Reply, SlotSpec, Turn};
-use conductor::{Applied, Apply, Engine, Registry, RunInfo};
 use journal::{Db, EventQuery, Journal, Logs};
 use kernel::{BoxFut, Event, ManualClock, Principal, PrincipalKind};
+use runner::{Applied, Apply, Engine, Registry, RunInfo};
 use serde_json::Value;
 use studio::Studio;
 use tokio::sync::Semaphore;
@@ -349,6 +350,10 @@ async fn build(
         api_url: "http://127.0.0.1:7700".into(),
         home: dir.join("slots"),
         bin: dir.join("bin"),
+        // Where an install in the home of whoever runs the daemon puts the
+        // program it was started from: nothing is there until a test puts
+        // one there (`reinstalled.rs`).
+        program: Some(dir.join("home/.local/lib/installed/factory")),
         default_adapter: Some("fake".into()),
         extensions: dir.join("extensions"),
         // Where a test puts a package that came with the product.
@@ -383,13 +388,13 @@ async fn build(
             behaviour::ValueType::Int,
             "failures",
         ),
-        move |_, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |_, args| -> BoxFut<'static, runner::ActionResult> {
             let failures = failures.clone();
             Box::pin(async move {
                 let mut calls = failures.sessions_flaky.lock().unwrap();
                 *calls += 1;
                 if *calls <= args.get("times").and_then(Value::as_u64).unwrap_or(1) {
-                    return Err(conductor::ActionError::new("not yet"));
+                    return Err(runner::ActionError::new("not yet"));
                 }
                 *calls = 0;
                 Ok(Value::Null)

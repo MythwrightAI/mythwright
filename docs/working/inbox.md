@@ -1,15 +1,268 @@
 # Topics, the inbox and conversations
 
-This file covers the forum's topics and wikis, everybody's inbox and its six
-kinds of line (somebody named in a message, a conversation, a line a
+This file covers the forum's topics and wikis, everybody's inbox and bell and
+their kinds of line (somebody named in a message, a conversation, a line a
 blueprint told, somebody named in a comment on a record, a page somebody
-follows, anything else somebody follows and a digest), conversations and
+follows, anything else somebody follows and a digest, a notice said from an
+event), which of them wait on their owner (the inbox) and which are news (the
+bell), the kinds of notice and who chooses them, conversations and
 direct messages, the Members line of the side panel, and the parts a told
 line shows beside its words. Read it before changing `crates/topics`,
 `talk::inbox`, `talk::conversed`, `told`, or the client's inbox, topic and
 member views. Channels themselves are in `docs/working/channels.md`.
 
 ## Topics and wikis
+
+### Pages, and a page's discussion (card 733)
+
+- **People see Pages wherever they saw Topics** (the owner, 2026-12-01: "topics
+  can be components of a page / or a certain type of page", and of the options
+  "every page can have a discussion"): the rail's and the side panel's Pages,
+  `mw page` (`mw topic` is gone, no alias), `mw help page`, the guide
+  `docs/pages.md` (`guides/pages.md`), `/api/pages…` (answers `{ "pages" }`,
+  `{ "page", "replies", "path", "pages" }`, a save `{ "page" }`), the client's
+  address `/page/<wiki>/<page>` (`page` is a word no project may take; an
+  address `/topic/…` of before still opens). The code keeps `topic` as it keeps
+  `behaviour` behind "blueprint": the crate `topics`, the table `topics` and so
+  the ids `@-topics-12`, the model `topic`, the events `topic.*`, the tab kind
+  `topic`, a link `[words](topic:<id>)`, the fold and store keys, `std/topics`.
+  A project's page run live was asked for at `/api/pages/way` and a Markdown
+  text drawn as published at `/api/pages/preview`, among a page's routes: they
+  are `/api/livepages/way` and `/api/preview` (card 734), and the client's tab
+  of a page run live (and a pinned tab's kind, `kernel::pinned`) is a
+  `livepage`, where it was a `page`. No alias is kept.
+- **A page's discussion** is its replies to the page as a whole, its answer,
+  its status and its followers: a field of the row, `discussion` (a flag of the
+  model `topic`, set aside from views; `kernel::topics::DISCUSSION`), changed
+  at any door a field is (`PATCH /api/records/{id}`, the Details' switch,
+  `mw page discussion <page> on|off`). It reads on unless the row says
+  `false` (`discussion_of`), so a page given back from the Trash as it was
+  kept before, or a row written by a program from before, has its discussion;
+  the topics' fourth table step wrote `true` into every topic there was, so a
+  table's view shows it so. A page is made with it off, unless made as a
+  discussion (`discussion: true`, New discussion, `--discussion`) or with a
+  status (a question is a discussion): `Topics::make`, `make_under`. A
+  blueprint makes one with `page.make` (`topics::made`, card 749), through
+  the same two (`make_with`, `make_under_with`, which also take its icon as
+  it is made), as whoever it runs as, said as `record.created`.
+- **Off, nothing of a discussion is taken.** `status_of` reads none (how a
+  question stands is its discussion's; the stored status comes back as it is
+  switched on, and `status_said` compares the stored ones, so switching says
+  no status event). Answering and following are refused by the keeper
+  (`Topics::answered`, `follow`, `may_follow`, asked before any follow is
+  written), and anything said on the page as a whole, by every door, by the
+  studio asking the model's keeper (`Written::quiet`, in `Records::say_on`),
+  each with `kernel::topics::no_discussion`'s sentence naming the command that
+  switches it on. What is said on a few of its words (`anchor`), and what
+  answers that (`Records::on_words` walks the chain to its top), and an
+  agent's answer to what it was asked, are taken either way, as a document's
+  comments are. Switching says `topic.discussion.on` or `.off`, which a
+  follower is told of (`tells_followers`, `change_said`).
+- **The forum's views list the pages whose discussion is on**:
+  `GET /api/pages?discussion=on|off&status=<status>&followed=true`
+  (`topics::Narrowed`), `mw page list --discussions --status S --followed`;
+  `GET /api/following` leaves out a page whose discussion is off (the follow
+  is kept, and listed again as it is switched on).
+- **In the client** (`views/wikitree.tsx`) the panel's `+` offers New page and
+  New discussion, and each page's menu both under it; the Details list has
+  Discussion first, a switch (`.topic-details-discussion`), and says Status
+  and Followers only while it is on. A page whose discussion is off is an
+  article whatever it says (`partsOf`), has no Follow at its head, and its
+  Comments draw only what was said on its words (`onWordsOnly` in
+  `replies.ts`) with no box for the page as a whole. `pagediscussion.mjs`
+  checks it.
+- **A site's route says `page`** (`design::site`, `designsite.ts`), where it
+  said `topic`: a route that still says `topic` is read as `page`, and the file
+  is written with `page` the first time the daemon reads it for the site
+  (`site::renamed`, from `served::sites::design_of`), the key alone renamed
+  where it can be, the rest as it was written.
+
+### A project's library as pages (card 734)
+
+- **A library is a wiki of the one tree, its folders and documents the pages
+  under it** (the owner, 2026-12-01: "a library's documents become pages too,
+  one kind of page in the same tree"). Nothing is moved or kept twice: the tree
+  is read from the files as they are, as the library is, and kept nowhere
+  (`topics::shelf`). The library is known by what its documents' ids begin
+  with (`shop-docs`, `kind: library`, titled by its project's name and its own,
+  `Shop Docs`, card 787 below); a
+  folder is the page of what is in it (`shop-docs:guides`, `kind: folder`)
+  unless a document is called what it is (`howto.md` is the page of `howto/`,
+  as a document's pasted files are kept in the folder called what it is); a
+  document (`kind: document`) is under its folder's page, with `file`, its
+  place in the project. Among those beside one another they stand by name;
+  the libraries stand after every wiki of pages (`LAST`). A private library,
+  and a document in a folder kept from the reader, is no page of theirs.
+- **In the Pages panel the libraries are one fold after the wikis, Project documents, a line a project** (card
+  787, the owner, 2026-12-02: "alot of unspecific doc directories", of eleven wikis called Docs). `topicsListedNow`
+  takes the libraries from the wikis and gathers them (`byProject` in `shelf.ts`, projects by name, each project's
+  libraries in the order the daemon lists them); `WikiTree` draws them in the fold `TOPICS.documents`, folded to begin
+  with and counted, before Closed. A project with one library is that library's line (`PageLine` told what it is
+  `called`, with the project's mark), its fold its page's as before; one with several is a line that folds them
+  (`ProjectLine`, `TOPICS.project`, its name opening nothing since no one library is its own), each called by its own
+  name (`calledInProject`). Everything else of a line (its id, `data-outline`, menu, carry, keys) is the library's, as it
+  was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
+  no line. The panel's box finds a project's documents by the project and by the library and holds the section open
+  (`topicItems`); the section is found by no words of its own, or `doc` would find every project's. Nothing moved.
+- **A library is titled by its project wherever it is named** (card 787): the daemon's `title` of one is `Shop Docs`
+  (`shelf::Names`: the project's name, or its id for whoever may not read projects), so the crumbs over a document, the
+  pages offered for a link (`in Shop Docs`), Linked from, what several pages are told apart by, a new page's dialog and
+  `mw page list` and `show` say it with nothing more; read again on `project.renamed`, `project.removed` and
+  `project.created` (a project given back). Under its project's line its short name is `library`'s. What said a
+  project already stays as it was: a library's tab (`Shop docs`), a search's hit (`Shop · docs`), what is followed
+  (`docs of Shop`), the graph's drawer. A file's tab says its project where it is pointed at (`tabTip`). A library's
+  title is nobody's address: `addressNames` reads the pages of wikis alone, as `namedIn` does. Move to… of a wiki's page
+  offers no library's page, which the daemon refuses. `projectdocs.mjs` checks it.
+- A library of a project in the Trash is no wiki while it is there: its table is kept and its folder
+  cannot be read, so `Topics::libraries` passes it over, and it is as it was once the project is given
+  back (one removed project had the whole list of pages fail until 2026-12-02).
+- `Topics::list` lists them after the topics, with no document's words;
+  `read`, `save`, `reply`, `revisions` (its file's git history since card
+  735), `linked` and `make_under` ask `Topics::shelved` first, by id;
+  `find` refuses a library's page with a sentence (`Shelved::refused`), and
+  what a document does as a page (answer, follow, visuals, live writing)
+  goes through `Topics::page` instead since card 735; `move_to` moves a
+  document under a page of its library (`carried`) and refuses anything else
+  of a library, carried or carried into, and `place` refuses one. `save` writes through the records' door
+  (`Records::checked`, `write`), so its file is written as a library's record
+  always was, and a cover is held to `kernel::topics::fits` there (a library
+  has no model to hold it at the records' door). A page made under a library's
+  page is `records.add` of a document, its `path` its title's slug in the
+  folder that page holds its pages in, the next free name where that is taken
+  (`make_shelved`); a library that keeps no `path` makes them at its top only.
+- **What a document has of a page** (`summary`, `icon`, `cover`,
+  `cover_position`, `discussion`) is `typed::documents::PAGE`, given to every
+  library as it is read (`studio::collections::read_collection`, as a
+  model's fields are given to a table declared before them: nothing is
+  applied again), each `hidden` and `quiet` (no history line). The library
+  keeps it beside the file (`studio::alongside`, rows of the project's
+  `records` by the document's id) whatever `fields_kept` says: the gate that
+  kept nothing beside a library keeping its fields in its files is gone, and
+  such a library reads beside its files only what it has of a page
+  (`in_file`, `of_the_page`). A file's own block that says one stands over it.
+  No table step: a factory from before has no such row, and its documents
+  read with none.
+- **A document's discussion is off until it is switched on**
+  (`typed::documents::discussion_of`: only `true` is on), whatever door made
+  it; `Records::say_on` asks `typed::documents::quiet` beside a model's
+  keeper, so nothing is said on one as a whole by any door while it is off,
+  with the sentence a page's has. What was said on a document as a whole
+  before is kept and read with it. In the client a document's Details have
+  the switch first (`useDiscussion` in `views/doctools.tsx`), and its
+  Comments offer no line for the whole while it is off (`.doc-no-discussion`).
+- **In the client** (`ui/src/shelf.ts`, its cases in `shelf.test.ts`) a
+  library's page opens as what it is (`tabOfPage`: a document as its file, drawn as a page since card 735,
+  the library and a folder as the library's page; a topic tab that reads one,
+  by an address or a link, opens it so and closes itself). A library's and a
+  folder's line have no `data-place` (a document's has, card 735), and the carry refuses landing among
+  them but a document under its own library's pages (`shelvedAmong`, `documentLands`); its menu (`shelfLines`) offers New page and New
+  discussion, which ask the title first (`asking` of kind `new`, `Named`,
+  drawn under Resources too), and for a document Rename…, Move to… and Move to Trash. A
+  project's library line unfolds into the same lines (`LibraryPages`, in
+  place of its first rows). The pages are read again on `project.file.changed`
+  of a `.md`, `project.rescanned` and `collection.ensured`, and on `record.*`
+  of an id with a `:`. `librarypages.mjs` checks it.
+
+### One page view for every page (card 735)
+
+- **A library's document is drawn and written by the page view** (the owner,
+  2026-12-01: "pages are the one unit"). A file tab of a library's document
+  draws `DocumentPage` (`views/topicpage.tsx`): `TopicPage` given its file
+  (`views/pagefile.tsx`: `FileOfPage`, `useDocumentFile`, `DocumentTools`,
+  `DocumentSource`, `documentLive`), so its head, live editor with autosave,
+  Contents, margin comments, visuals, Simulate and drawer are a page's. What it
+  says is read and saved as stage 2 does (`GET`/`PATCH /api/pages/<id>`,
+  `Topics::save` writing the file); its title is its heading. The editor keeps
+  what is pasted beside the file and reads links from where it is
+  (`DocField` asks `useFileOfPage`). Its tab stays its file's (address, pin,
+  Recents); a topic tab that reads one still opens its file tab and closes
+  itself. A Markdown file of no library is still `DocPage`.
+- **Written together**: `Topics::join`, `send` and `here` take a document
+  (`Topics::page`, which is `find` for a page of a wiki and the document for a
+  library's, refusing a library or a folder with `Shelved::refused`); its
+  events say `project` and `library` (`revised::about_of`), so they are its
+  project's.
+- **Its revisions are its file's git history** (`topics::filed`): each commit
+  that changed the file (`git log --follow --name-only`, at most 200, read
+  through `kernel::git::git` as the daemon asks git anything), what the file
+  said then read as the document it was (`typed::documents::read`), by its
+  author and with its `commit` and `subject`; and what the file says now where
+  that is not its last commit's (`commit: null`). The summary is the
+  factory's, so every revision says the one it has now. Nothing is kept: it is
+  read as it is asked for. The client's History says `Not committed yet` and
+  each commit's first line (`Revision.commit`).
+- **What a document has of a page** grew to all of a page's but its place:
+  `typed::documents::PAGE` adds `status`, `answer`, `followers` and `visuals`
+  (both `own`, written by the keeper's methods alone) and the four page
+  settings (card 714's Page tab), all kept beside the file. The records'
+  door holds a library's page fields to `PAGE` (`models::model_of`,
+  `held_as_model`: a field of the library's own called the same is its own),
+  so a cover, a status (`page_fits`: one of the four or none) and the own
+  fields are held at every door. `Topics::own`, `answered`, `may_follow` and
+  the visuals' methods take a document (`held_as_page` reads its discussion as
+  off where it says nothing), and `follows::resolve` and `followers::title_of`
+  name one. Its followers are told of its being written (`record.updated`
+  that changed its title or body, read as `topic.revised`) and of what is said
+  on it (`studio::history`'s `followed` and `named`, `named::paged`).
+  `Topics::left_making` looks at every library's documents too.
+- **A library and its folders have no discussion**: `mw page discussion
+  shop-docs on` says each document has its own (`crates/cli/src/topics.rs`).
+- **Moving a document moves its file** (`topics::carried`, from
+  `Topics::move_to`): under another page of its own library only (the
+  library, a folder, a document), never under itself or to the top or into a
+  wiki; before is not read (a document stands by name). Its file, and the
+  folder called what it is, are renamed on the disk (`Projects::move_file`,
+  then a scan), so git sees a move and the bytes stay. Every document that
+  moved (it and those in its folder) is said moved (`document.moved`, `was`,
+  `from`, `file`), and what was the old id's goes to the new:
+  `Collections::carry` writes the row beside its file again under the new id
+  (a row is never given another id: `records_project_stays`), and the keeper
+  of histories, as it comes to the move, keeps the old id's lines and earlier
+  words under the new id too (`carry_lines`; nothing under the old id is
+  changed or taken away), so a comment said a moment before is carried.
+  Until then `Topics::document_replies` reads the ids it had (`were`, from
+  the project's `document.moved`). Links are written by whoever moved it
+  (`relinked`, through the records' door, so each is a change of that page):
+  `topic:<was>` in every page and document they may change, and a link by
+  where it is in each document of its project; the moved documents' own links
+  by where they lead are written from where they are now. The client's tree
+  carries a document line onto another page of its library (`documentLands`
+  in `shelf.ts`, with cases), Move to… offers its library's pages
+  (`documentMovesFor` in `wikis.ts`), and a tab open on it follows it
+  (`followMoved` in `views/wikimoved.tsx`), and its folds and those of the
+  pages under it go to their new ids (`documentFoldsMoved` in `folds.ts`,
+  from what was unfolded before the move).
+- **What a document's page has of its file**: Source and Preview draw the file in place of the
+  article (`DocumentSource`); its source marks the words said on (`marked` of the page's words) and a
+  mark pressed opens them in the drawer (`onMark`, the words' `open`). While it is seen so the page
+  leaves its live room (`useLive` given no topic), so the page joins afresh from what its file says
+  once it is written in again. A block's Comment, on any page, begins a reply to the page naming the
+  block in its drawer's Comments (`beginReply`, `replyBegun` in `views/replies.tsx`), as a
+  document's comments did. A comment's mark on a document's line in its library opens its page at
+  Comments, the box given the keyboard (the file tab's `comments` hint).
+- **A site's route names a library's page** (`design::site::is_topic`, `isTopic` in
+  `designsite.ts`, with cases): a document's page by its id, the library or a folder as a wiki;
+  `served::sitetopics` reads a library's tree from its files as `shelf` does (`shelf_of`) and a
+  document's project and file from its record (`Topic::document`). A picture written by where it is
+  from the document (`install/shed.png`) is that file of its project (`besideOf` in `topicsite.ts`),
+  put out and served as a page run among the words is (`_frames/<project>/<path>`, `framed`).
+- **How a document stands is said as a page's**: the keeper of pages keeps the document model too
+  (`Revised::keeps`, `typed::documents::PAGE`), asked in the write that keeps what is beside the file
+  (`Collections::keep_beside`, with what was kept there before): `topic.opened`, `.answered`,
+  `.closed`, `.standing`, `.untracked` and `topic.discussion.on`/`.off`, by whatever door changed
+  it, said in its project's journal and heard by whoever reads its library; no revision is kept of
+  it (its history is its file's).
+- **A search hit opens at what matched**, a page of a wiki's and a document's alike: the index hands
+  the heading a match is under for both (`fts::READ`), and `toPlace` in `views/search.tsx` brings the
+  first block that says the matched words after that heading into the middle of the window.
+- `DocPage` is a Markdown file of no library's alone: what it had for a library's document (comments,
+  marks, its library's properties and Share, a block's Comment, the drawer's Comments and History)
+  went with card 735 to the page view.
+- **A kept tab of a page run live from before card 734** (`/page/<project>/<path>`
+  in what an arrangement kept, `kind: 'page'` in Recents) is read as the
+  `livepage` it is and kept so the next time it is written (`fromKept` in
+  `tab.ts`, `thingOf` in `lately.ts`); a pinned one is rewritten once by the
+  talk tables' last step.
 
 ### Where topics are kept
 
@@ -20,18 +273,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   factory's database only, never as files (`studio::factory::placed`); its
   records are `@-topics-12`; its events carry `project: "@"`, which keeps them
   in the factory's journal and makes them nobody's to whatever hears by project
-  (`conductor::whose`), so a handler of any project hears them and narrows by
+  (`runner::whose`), so a handler of any project hears them and narrows by
   what the event names.
 - `std/topics` declares `topics` (the model `topic`, `studio::models::TOPIC`,
   struct `Topic`) and `categories`; it is applied when the first topic is made,
   by whoever manages the factory (`topics::Topics::make`); a member is told so.
 - A topic's body and summary are `document` fields (Markdown in the row,
   512 KB at most). Topics are readable by whoever reads records; per-topic
-  view permissions are not built. `mw topic`, `/api/topics`.
+  view permissions are not built. `mw page`, `/api/pages`.
 - A topic's status is optional: a row whose `status` is empty has none
   (`kernel::topics::status_of`), which is how one is made where nothing is
-  said (`Topics::make`, `make_under`, `POST /api/topics` `status`,
-  `mw topic make --status`, only `open` or `standing`: `made_status`). Use
+  said (`Topics::make`, `make_under`, `POST /api/pages` `status`,
+  `mw page make --status`, only `open` or `standing`: `made_status`). Use
   one for a question; a wiki's page or a gathering thread needs none. None
   is handed as `status: null`, named in no agent's prompt, and answering is
   refused (`not_a_question`, checked under the topic's turn in
@@ -57,7 +310,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A topic belongs to a workspace or a project, exactly one
   (`kernel::topics::Place`), and is moved somewhere that exists when a node
   starts and when a project or workspace is removed (`Topics::settle`,
-  `routes::topics::follow_places`).
+  `routes::topics::follow_places`). A page of a wiki may also be shown under
+  any project by a link in that project's outline (`link:page:<id>`, *A
+  project's outline* in client-panels.md), staying in its wiki.
 
 ### Pages and the tree
 
@@ -79,9 +334,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   so reading a page's place needs no tree walk. The tree is read from a few
   cells and no body (`Collections::cells`). A topic an earlier version made
   has no `parent` and is a wiki; nothing is written for it.
-- `POST /api/topics` takes `under`; `POST /api/topics/{id}/move` takes
-  `{ under: <page>|null, before? }`; `GET /api/topics/{id}` returns `path` and
-  `pages`; `mw topic make --under`, `mw topic move --under|--top [--before]`.
+- `POST /api/pages` takes `under`; `POST /api/pages/{id}/move` takes
+  `{ under: <page>|null, before? }`; `GET /api/pages/{id}` returns `path` and
+  `pages`; `mw page make --under`, `mw page move --under|--top [--before]`.
 - Deleting a page deletes every page under it, by every route, through the
   keeper (`Written::goes_with`, inside `Collections::trash_saying`'s write and
   once before it, holding the arranging turn, `Written::arranging`, then each
@@ -99,6 +354,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`parent`, `Records::reply`, `studio::replied`,
   `kernel::topics::placed_under`: eight deep, then placed beside the eighth).
   Any record's comments may.
+- A reply is edited by its author, and redacted or deleted by a person who
+  manages the factory, as any comment is (*Comments and replies* in data.md):
+  `Topics::read` hands its `changes` and `deleted`.
 - An agent named in a reply, or talked with in its chain, gets a turn of the
   topic (`agents::topical`: `kind: message`, no channel, conversation
   `topic:<topic>:<chain top>`, answering `<topic>#<number>`, prompt from
@@ -107,8 +365,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   agent, by `Records::answer`: the daemon says it on the asker's leave, and
   the agent's own scopes are not asked (it may hold no `records:write`); its
   own commands still are, so the prompt is made for each agent asked and
-  offers only the commands its scopes run (`context::May`: `topic show` with
-  `records:read`, `topic reply` and `topic make --under` with that and
+  offers only the commands its scopes run (`context::May`: `page show` with
+  `records:read`, `page reply` and `page make --under` with that and
   `records:write`), says its answer is said for it and not to post it, and
   where it may not read says that what it is given is all it has. An error, an empty answer, or an answer that could
   not be said is said there by the factory instead ("`<agent>` could not
@@ -118,9 +376,43 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A page is always named by its path: an agent in a reply is told its path and
   the titles of the pages directly under it, never their text (`About::path`,
   `pages`, twenty named and the rest counted, from `Topics::whereabouts`, also
-  in `GET /api/topics/{id}`). An inbox line of a comment on a page shows its
+  in `GET /api/pages/{id}`). An inbox line of a comment on a page shows its
   current path (`OnRecord::path`, in `studio::named`); the client re-reads the
   box on `topic.moved` and `topic.revised` where it has such a line.
+- **A reply may ask for a picture or a simulation** (card 791; the owner,
+  2026-12-02: somebody confused by Simulate asks an agent in a comment, in
+  plain words). An agent asked in a reply on a page of a project, which may
+  read and change records, is told last before the reply for it that one can
+  be asked for, of the section the reply is on, and the command that does
+  (`page/visualise.md`, with `page/visualise/section.md` or, on the page as
+  a whole, `page/visualise/page.md`: files of `behaviours/std/prompts/`, the
+  page's project's own first; `topics::asked::visualise_told`, `About::asks`).
+  The section is the innermost heading the words commented on stand under, or
+  else over them on the page, of the reply or, where it is on no words, the
+  reply its chain began with (`section_asked`). It answers that it is being
+  made, which is said for it as any answer.
+- **Asked so, the visual is the reply's.** `POST /api/pages/{id}/visuals`
+  from an agent asks `Agents::page_in_hand` which page and reply its newest
+  running turn of a page answers (`topic:%`, its `reply_to`); on that page
+  the visual keeps the reply (`Visual::reply`), and the blueprint that makes
+  it runs as the agent with `blueprints:run` and `agents:write` added where it
+  lacks them (`asked::GRANTED`, `granted`), for that apply alone: an agent
+  holds neither (`AGENT_SCOPES`), and asking anywhere else it is refused as
+  before. `--changes` is what the commenter asked to see, kept as the
+  visual's `asked` and told its agent (`visualise/asked.md`, `std/visualise`
+  6). Asked again by anybody not answering there, it keeps no reply.
+- **How it came out is said under that reply**, by the factory, once:
+  `Topics::follow_visuals` hears `topic.visual` from a cursor kept in the
+  journal (`topics`/`visuals-said`), so one made while the daemon was down is
+  said as it starts, and says nothing where the factory said the same there
+  already (`said_back`). Made, it links to the page and says where on it
+  ("The simulation of \"Load\" asked for here is ready in [Scaling
+  out](topic:@-topics-1), beside that section and in the Visual tab of the
+  page's drawer."); not made, why (`came_out_line`). A comment on a library's
+  document asks no agent yet (`topical` hears the wikis' pages alone), and so
+  none of this. Checked by the API suite's `visualasked.rs`, the CLI suite's
+  `visualised.rs` (the real command run by the stand-in) and the topics
+  suite's `asked.rs`.
 
 ### Links and sources
 
@@ -131,7 +423,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `ui/src/linkcases.json`. Nothing in code is a link, nor a picture's marks.
   Something new that reads links reads them there.
 - Which pages link to a page is read, not kept: `Topics::linked`
-  (`crates/topics/src/linked.rs`, `GET /api/topics/{id}/linked`) reads every
+  (`crates/topics/src/linked.rs`, `GET /api/pages/{id}/linked`) reads every
   topic's `body` and `summary` in one `Collections::cells` query and looks
   for the id (2,000 pages of 4 KB: about 25 ms, about what listing them
   takes). It asks `records:read` through `find`, as reading the page does;
@@ -148,7 +440,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   often the page's title, are never drawn; until the topics are read it is
   `a page`. A hover preview finds a link by `a.page-link[data-topic]` and
   the page's line (summary's first line) in `topics.value`, or reads it
-  whole by `GET /api/topics/<id>`.
+  whole by `GET /api/pages/<id>`.
 - Footnotes (`[^label]`, and `[^label]: …` on a line of its own) are read
   by `prose.ts` as `cite` spans and `note` blocks and numbered by
   `notesOf` in `ui/src/cited.ts` (first use, then unused); drawn by `Cite`
@@ -170,13 +462,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `SideView` in `ui/src/sidepanel.ts`; Alt and 2, `RAIL` in
   `ui/src/shortcuts.ts`; icon `signs.topic`). The channels' panel is called
   Channels (`CHANNELS_CALLED`); its store key is still `channels`.
-- The Topics panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
+- The Pages panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
   `views/wikitree.tsx`) is one tree of wikis in `position` order with their
   pages (`listedWikis` over `readTree` in `ui/src/wikis.ts`), each with its
   status; a wiki's project is said where its line is pointed at (its `title`),
   never in the line, where it read as the title again. A page holding pages is a fold
   (`TOPICS.page(id)`, dropped once the page is gone, `topicFoldsGone`); closed
-  wikis are under a folded Closed (`TOPICS.closed`). Each panel's Collapse all
+  wikis are under a folded Closed (`TOPICS.closed`), the projects' libraries under a folded Project documents
+  (`TOPICS.documents`, card 787). Each panel's Collapse all
   keeps the other's folds (`ofTopicsPanel`); `topicsUnfolded` is its Expand
   all. Fold names from the older two-node panel are dropped when read
   (`NODES_BEFORE`, `turnedNow`).
@@ -188,14 +481,19 @@ member views. Channels themselves are in `docs/working/channels.md`.
   Untitled page under it, `UNTITLED`, with an inline title field, `TitleField`)
   and a menu: New page, Rename…, Move to… (`views/wikimoved.tsx`, places from
   `movesFor`; for a wiki also other workspaces, behind `askMoving` with
-  `wikiQuestion`), Open in a new tab, Move to Trash (with Undo). New topic at
+  `wikiQuestion`), Open in a new tab, Move to Trash (with Undo). New page or New discussion (the `+`) at
   the head makes one in the panel's workspace.
 - Lines are carried by the general tree carry (`useTreeCarry`; each page sets
   `data-place` and `data-outline`); a landing is one
-  `POST /api/topics/{id}/move`, allowed only where `landing` says the daemon
+  `POST /api/pages/{id}/move`, allowed only where `landing` says the daemon
   would accept it. Nothing is drawn ahead of the answer.
 - Topics are read when the panel is first shown and again on `record.*` of
-  `@`'s table and `topic.*` (`ui/src/topicsread.ts`), never with a body.
+  `@`'s table and `topic.*` (`ui/src/topicsread.ts`), never with a body. A
+  reading the daemon did not answer, or given up as the page is loaded again,
+  says they are not read before it empties them (`topicsRead` first): emptied
+  while they were said to be read, every page was gone to what follows them,
+  and each page's fold and each page in Recents was let go of for good (found
+  by card 787; `projectdocs.mjs`).
 - A topic is a tab (`{ kind: 'topic', id }`, `views/topicpage.tsx`,
   `views/replies.tsx`, over `ui/src/topicpage.ts`, `ui/src/replies.ts`; not
   `topic.tsx`/`topic.ts`/`topic.css`, which are a channel's description). Its
@@ -260,13 +558,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   anywhere on the page: `pressOf` in `topicediting.ts`), and as the page is
   left (hidden, closed, the tab put away), with `keepalive`. What is typed
   and not yet saved is kept by the tab (`draft:<name>`). The head says how
-  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), and
-  while a document has the keyboard holds the composer's tools on a line of
-  their own and stays in sight as the page scrolls
-  (`.topic-page-head.is-writing`, its height said as `--held-head` to the
-  Contents column, the editor's headings scrolled to, the editor's own
-  scrolling and the bar over words chosen): `views/topicheld.tsx`.
-- **A save** goes through `PATCH /api/topics/<id>` (`Topics::save`):
+  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), after
+  the title at the end of the page's path (*A page's title at the end of its
+  path*, `client-panels.md`, card 848). The head is the composer's tools, a
+  row of their own, which while a document has the keyboard stays in sight
+  as the page scrolls (`.topic-page-head.is-writing`, what is held of it
+  said as `--held-head` to the Contents column, the editor's headings
+  scrolled to, the editor's own scrolling and the bar over words chosen):
+  `views/topicheld.tsx`.
+- **A save** goes through `PATCH /api/pages/<id>` (`Topics::save`):
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another
   person, an agent's whole text through `record set`), the daemon puts the
@@ -276,7 +576,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   such document, what it says now (`there`) and its places
   (`kernel::merged::places`), and the page asks which each place says
   (`views/topicchoose.tsx`, Yours or Theirs), saving nothing till then, and
-  saves what was chosen from `there`. The editor writes back every block
+  saves what was chosen from `there`. What the same sitting saved itself
+  since its base is no change made elsewhere (card 847): the daemon keeps,
+  for the life of its rooms (`live::Rooms::own`), what each document reads
+  as after a sitting's save that was written as it was sent, and a later
+  save of that sitting finding it there writes what it sends as it is. A
+  page typed on while its save was on its way sends its next from what it
+  sent, so without this a library's document, which the daemon reads back
+  from its file in its own form, asked its one writer to choose between
+  what they typed and what they typed a moment before. A save put together
+  with a change made elsewhere is not taken so: the next is merged again,
+  and the change is kept. A library document's words keep the spaces of
+  their first and last lines (`pages::document::body_of`): a word and the
+  space after it, saved as they are typed, are read back as they were
+  saved. One save of a document is on its way at a time; `typedalone.mjs`
+  checks both with saves held both ways. The editor writes back every block
   nobody changed as the very text it was read from (`keptDoc` in
   `write/kept.ts`, `keepAs` once the room's steps come to what is kept),
   and a block written again marks a character only where it would read
@@ -309,7 +623,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `write/collab.ts`, `topics::live`). The daemon is the one authority over
   each document open, in memory alone: a room with the text it last saved
   (`base`, at version `based`) and every step sent since. A page joins
-  (`POST /api/topics/<id>/live`), sends its own steps at the version it has
+  (`POST /api/pages/<id>/live`), sends its own steps at the version it has
   (`/live/steps`: taken, or handed the steps it had not seen, which it puts
   under its own and sends again), and hears others' as they are taken
   (`topic.live.steps`, passed on, never kept). The steps are ProseMirror's,
@@ -380,6 +694,23 @@ member views. Channels themselves are in `docs/working/channels.md`.
   page's width, the Contents, how the page is read (`data-read-page`) or
   the column itself change; a phone's width keeps it at the head's left.
   `toolsline.mjs` checks it.
+- **The tools line never wraps** (`FoldedTools` in `views/toolsfolded.tsx`,
+  the order in `toolsfold.ts` with its cases): measured as it is laid out,
+  what does not fit goes under "…" at the row's end, the block of code first
+  and the rest from the row's end inward, Comment last of all; given more
+  room, all are tried again. "…" opens a menu of what dropped (the kind of
+  line as Text and each heading), taken by the keys as the side panel's
+  menus are (`menukeys.ts`). `toolsfolded.mjs` checks it.
+- **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
+  Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
+  neither (`write/tooled.ts`).
+- **A comment changed where it is drawn** (`views/changing.tsx` over `changed.ts`, its cases in `changed.test.ts`):
+  its menu (Edit on one's own; Redact and Delete for whoever holds `admin` and `elevated:erase`, offered as held once
+  elevated) and the box in place of its words, the one being changed kept in one signal so that a thread read again
+  keeps what is written. Drawn by `CommentLine` (the margin, a document's drawer, a pin, a mockup), `replies.tsx` (a
+  page's Comments) and `journey.tsx`'s `Line` (a card's and a record's Comments). One deleted says who deleted it, when
+  and why, and is in no count the client keeps. `useJourney`, a page and the inbox read again on `comment.*`.
+  `changedcomment.mjs` checks it.
 - **Comment on the tools line** under an article's title (`EditingTools`
   in `views/topicheld.tsx`), after a divider: with words chosen in the
   article it runs `comment.add`, as the bar over them and Ctrl or Cmd, Alt
@@ -427,6 +758,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the palette, or one bound in Settings › Keys) turns the thread that has
   the keyboard or the card being written in. A press on a fold does not
   make its card the one written in. `threadfold.mjs` checks it.
+- A thread seen open (whole for being short, or opened) is not folded by what is said in it next, by
+  anybody: it stays open until it is folded or the page is opened again (`sawOpen` in
+  `threadfoldkept.ts`; the owner, 2026-12-02). `threadfold.mjs` checks it.
 - **Naming somebody in a comment.** Every box a comment or a reply is
   written in (a new comment on words, a card's answer, a library
   document's, a record's in its drawer) is the composer's `TagBox`
@@ -439,11 +773,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   pages, code, emphasis and names as mentions. Groups are not offered, as
   the composer offers none. `commentnames.mjs` checks it.
 - **Visuals** (`views/topicvisual.tsx`, `visuals.ts`, `topics::visuals`,
-  `kernel::topics::visual`, the blueprint `std/visualise`). Visualise on the
+  `kernel::topics::visual`, the blueprint `std/visualise`). Simulate on the
   bar over words of an article (it costs one agent turn, which its tip
   says; nothing runs until it is pressed) asks one of the page's project's
   agents (the agent in the role `tutor`, or one named) for a moving picture
-  of them: `POST /api/topics/<id>/visuals` keeps the visual with the page,
+  of them: `POST /api/pages/<id>/visuals` keeps the visual with the page,
   in its `visuals` (a model field its keeper alone writes), as being made,
   its file named `visuals/<page>-<n>.html` in the project, and starts
   `std/visualise` as whoever asked. The blueprint asks the agent in the
@@ -468,14 +802,20 @@ member views. Channels themselves are in `docs/working/channels.md`.
   planning what to show, drawing, checking it plays), the plan its agent begins with (`Plan:`, one to
   three sentences, as `visualise.md` asks), a sketch of the page drawn with no script from what is
   written so far, or a skeleton of the plan, how long it has taken and, once the turn ends, what it
-  cost (a turn's events say no cost before its end); Stop (`POST /api/topics/<id>/visuals/<v>/stop`,
-  `mw topic visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
-  which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
+  cost (a turn's events say no cost before its end); Stop (`POST /api/pages/<id>/visuals/<v>/stop`,
+  `mw page visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
+  which ends the turn. However else its run fails (its agent's turn above all: a program out of what
+  its account may spend, or signed out), `std/visualise` 5 says it was not made, with the first line of
+  what failed (`on_fail`, `kernel::topics::visual::why_of`), and its instance stopped by its id
+  (`mw stop`), that it was stopped (`stops`); 4 said neither, and a page asked for one stood as
+  being made for ever (card 745). What was left so is said failed as the daemon starts, before
+  anything is taken up (`Topics::left_making`): a visual being made whose instance is over says
+  what that ended with, and one with none, that it was stopped; a second start finds none. Made while watched, it plays at once. What the turn prints says its conversation too
   (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
   thing it prints.
 - **Visuals picked as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s
   `kind: pick`, `write/visualmarks.ts`). There is no blueprint that writes a page: an agent writes one with
-  `mw topic make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
+  `mw page make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
   (`follow_writers`, one page after another) and, where the page's project says its writer picks visuals
   as it writes (on, three at most a page, unless it says otherwise), starts `std/visualise` to pick, as the
   factory, keyed by the page. The setting (a project setting since card 688) is the one row
@@ -485,19 +825,23 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`follow_boards`, `Topics::given_written`), mirrored in the project's `pages` settings file, and changed
   as any row is: a cell of the table (beside the board so as to be no line of its own, and no table of the
   board's Details either: `SETTINGS` in `ui/src/sits.ts`), the file, `GET`/`PUT
-  /api/projects/<p>/visuals` and `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual and
+  /api/projects/<p>/visuals` and `mw page visuals <project> [on|off] [--most N]`, the drawer's Visual and
   the palette's *Visuals picked as a page is written* (`views/visualsetting.tsx`, for the project in
   front), each saying beneath it that asking for one at will is never limited; Search finds its row by
   its name. `std/visualise` 4 reads the row (`rows.read`) as it picks, told how many the page has
   (`have`). A page written again meanwhile adds none. The writer is asked, after its text (its turn queued behind the
   one writing it), in `visualise/pick.md`, for as many passages as the page lacks of the most, two lines each
   (`PASSAGE:` its words as the page says them, `SHOWS:` what it shows and why that helps); each named is
-  asked for through `topic.visualise` as Visualise asks for one, anchored to its words as the page reads
+  asked for through `topic.visualise` as Simulate asks for one, anchored to its words as the page reads
   them (`read_as_shown`, `anchor_of`), under its heading (`placed`), with what it shows kept on the visual
-  (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). A person asks the
-  same of a page by `mw topic visualise <page> --pick` (`POST /api/topics/<id>/visuals/pick`). A passage
+  (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). Any blueprint asks
+  through the same action (card 748): `simulation: true` for a simulation, `heading` for a section, whose
+  words are the section to the next heading as great (`kernel::topics::visual::section`, as the client's
+  `partOf` hands them; a heading the page has not is refused, naming those it has), or `on` for words as a
+  comment keeps them; each then goes through `Topics::visualise` as a person's asking does. A person asks the
+  same of a page by `mw page visualise <page> --pick` (`POST /api/pages/<id>/visuals/pick`). A passage
   with a visual made has a play mark after its words in the editor (words asked for with no place, as
-  `mw topic visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
+  `mw page visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
   and is a stop of `] v`. Put in page stays the person's choice. A heading's or a diagram's menu asks
   for a simulation of its section (a real-world scenario its ideas are dials
   of) and, once one is made, See it in action opens it. Words chosen again,
@@ -533,7 +877,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   its own, pictures and a page's links were drawn in the editor already;
   footnotes are their marks and numbered notes there, and the References
   are drawn after the article. `tablesdrawn.mjs` checks it.
-- History reads `GET /api/topics/<id>/revisions` (each with `who`, named as
+- History reads `GET /api/pages/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain
   values with cases in `ui/src/revisions.ts` (`historyOf`: newest first,
@@ -569,7 +913,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the text, monochrome (the owner, 2026-11-30); an emoji is as it is. The
   picker offers the colours on its Icons tab. The daemon keeps
   what it is given and knows no set; `kernel::topics::icon_said` (with
-  cases) is what `mw topic icon <topic> <emoji|name|none>` holds a word to,
+  cases) is what `mw page icon <topic> <emoji|name|none>` holds a word to,
   and `pageIconOf` in `ui/src/pageicon.ts` reads the field the same way,
   drawing anything else as the plain page's. It is changed as any field is
   (`PATCH /api/records/<id>`, `record set <topic> icon=…`), a line of the
@@ -618,7 +962,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `checked` and the rows laid in) and refuses anything else; `checked`
   also asks that an attachment named is the topic's own
   (`Records::attached_own`). Nothing in it is ever an address to fetch.
-  `mw topic cover <topic> <gallery>|--file F|--library P|none [--position
+  `mw page cover <topic> <gallery>|--file F|--library P|none [--position
   N]` (a file is attached first). Drawn on the page only, never in the
   tree: `TopicCover` (`views/topiccover.tsx`, `pagecovers.css`) a band as
   wide as the page, 240px (160px on a phone), `object-fit: cover` at the
@@ -645,8 +989,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`), its subject, what opens it (`place`), who it is from, how
-  often it was told, and when it was read and put away.
+  `commented`, `followed`, `following`, `notice`), its subject, what opens it (`place`), who it is from, how
+  often it was told, when it was read and put away, and whether it is on the bell
+  (`bell`, *The bell and the inbox*, below).
 - It stores no message text: words are read from the message as the box's owner may
   read it now (`Channels::inbox_of`).
 - One method fills it: `Inbox::tell`, or `Inbox::tell_in` inside the caller's
@@ -718,7 +1063,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 - The box is the reader's own in every workspace (`ui/src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
-  with a count from events, hidden for somebody with no box; pressed, the side
+  with a grey dot while anything waits (no number: the owner's word, the one
+  orange being the bell's dot; its name says how many), from events, hidden for
+  somebody with no box; pressed, the side
   panel is the box (`side` is `'inbox'`; Alt and 3).
 - It is read one read at a time and again per line told; the list holds still
   while pointed at, counting arrivals at its head. A channel coming into view
@@ -768,23 +1115,184 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
-- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706) is another door to the same
-  box, at the top right of the window after Help (`client-panels.md`, *The foot and Help*), for
-  whoever reads an inbox. Its count is what waits unread (`waiting`), in the theme's text on its
-  ground, never the accent; with nothing waiting in the box, a dot says something waits in a
-  channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it drops a log
-  down under itself on the page's body (`placed`: right edge at the bell's, inside the window with
-  an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The log lists the
-  box's lines as it gives them, the latest first (`listedOf`: an archived conversation left to the
-  inbox, at most `LISTED`), each who it is from and what happened (`happened`), when, and its
-  words; under its head a line per other workspace where something waits, which shows it. It takes
-  the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one, Escape
-  puts it away and gives the keyboard back; a press outside puts it away. A line pressed is opened
-  and read as the inbox's (`openLine`); Mark all read reads all; Open the inbox shows the box in
-  the side panel. It holds still while pointed at (`heldStill`), and reads the box once as it
-  drops down; nothing else is read for it.
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`; routes by `inbox.rs` (API
+- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706; what it lists since card 741 is
+  the bell's lines, *The bell and the inbox* below, read by `ui/src/noticed.ts`) is at the top
+  right of the window after Help (`client-panels.md`, *The foot and Help*), for whoever reads an
+  inbox. While anything waits unread on the bell (`ringing`, from `notices` of `inbox.*`) an orange
+  dot lies over its corner (`bell-unread`), with no number (the owner's word, card 760: "don't show
+  the number just put an orange dot on it"), and its name says so (`bellCalled`: "Notifications,
+  unread"); the log's head still says how many. The orange is the theme's `--unread`, light and
+  dark, in each theme's list and in one somebody makes (`listOf`), and the client's one orange
+  besides a theme's own accent: nothing else wears it. With nothing ringing, a grey dot says
+  something waits in a channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it
+  drops a log down under itself on the page's body (`placed`: right edge at the bell's, inside the
+  window with an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The
+  log lists the bell's lines, the latest first, a window at a time (`WINDOW`, 40; Show more reads
+  the next, `moreOfNotices`): a notice as its own words (`bell-said`, two lines at most), and a
+  line of something said or followed as who it is from and what happened (`happened`), when, and
+  its words; under its head a line per other workspace where something waits, which shows it. It
+  takes the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one,
+  Escape puts it away and gives the keyboard back; a press outside puts it away. A line pressed is
+  read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`,
+  a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
+  environments, a channel, the notes of the releases; any other line as the inbox's, `openLine`); Mark all read reads the
+  bell (`POST /api/notices/read`); Choose what rings shows Settings at Notifications
+  (`settingsPart` `notices`); Open the inbox shows the box in the side panel. It holds still
+  while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
+  bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
+- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
+
+## The bell and the inbox
+
+The owner's word (card 741): the bell is "simple messages like 'new card added to mythwright
+board'", which open what they are of; the inbox is "for more complex workflows (like approving an
+environment deployment)". Nothing is in both.
+
+- **Which shelf.** A line is on the bell (`inbox.bell`, 1) or in the inbox (0), decided as it is
+  told (`notices::shelf_of`, in `Inbox::tell_in`): a notice (kind `notice`) is on the bell; so,
+  for a person, is a line of something said that names them (`named`), of a page they follow
+  (`followed`) and of anything else they follow (`following`, a digest too). Everything else is in
+  the inbox: a conversation (`message`), somebody named on a record (`commented`: a question put to
+  them on a card is told so), and every told line (an approval, a review asked, a card left for
+  them, what asks a choice). An agent has no bell: every line of an agent's is in its inbox, as it
+  always was, and `mw inbox --as <name>` reads what names it. A line raised is put where its
+  telling says. A line told before there was a bell is where it was, in the inbox: nothing of what
+  the bell listed before is lost or moved.
+- A telling may be a notice (`talk::telling::Telling::bell`, card 158): a person told is told on
+  their bell, with what reading what it opens takes (`noticing::Noticed`), passed over once they may
+  not read it; an agent is told in its inbox. A table's automation that rings a bell tells so.
+- **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is the inbox alone;
+  `GET /api/notices` (`Inbox::notices`, `Channels::notices_of`, `mw notices`) is the bell, a window
+  at a time (`limit`, at most `bell::WINDOW`, 100; `before` a line; `all` with what was put away),
+  each line shown as the inbox's are (`shown_to`), with how many wait unread there and whether
+  there are `more`. A line of either is read, made unread and put away by its id
+  (`/api/inbox/<id>/…`). `POST /api/inbox/read` with no place reads the inbox alone, with a place
+  every line of it on either (a channel come into view reads its mentions on the bell);
+  `POST /api/notices/read` reads the bell (`Inbox::read_notices`). What is said of a box
+  (`inbox.told`, `.read`, `.unread`, `.away`) says both counts, `unread` the inbox's and `notices`
+  the bell's, and `inbox.told` whether the line is on the bell (`bell`); a change of one line is
+  answered with both too, and `mw` says the count of the shelf the line is on.
+- **Kinds.** What rings the bell from an event is a kind of notice, a row of `notice_kinds`
+  (`talk::notices`): its event (`topic`), which of those it is of (`fits`, `field=value|value`, all
+  of them), whom it is told (`whom`: `members`, whoever is in a channel of the event's project,
+  people only; `followers`, whoever follows that project; `named`, whoever the event's `body` names;
+  `everybody`, every person of the factory, for the factory's own news, which is of no project),
+  its words (`says`: what the event carries as `{field}`, `{who}` for whoever did it and `{project}`
+  for what the project is called; nothing, the event's description), what it opens (`opens`:
+  `what:field`, alternatives with `|`; `card`, `record`, `page`, `run`, `project`, `environment`,
+  `channel`, `releases`, the notes of the releases), whether whoever did it is told too (`own`: what comes out of something, a deployment,
+  a train) and whether it is told where nobody chose otherwise (`told`). Checked as it is saved
+  against what the event is described to carry (`notices::checked`, with the spec of
+  `Engine::registry().own_events()`): a word, a field it fits on or opens by that the event does not
+  carry is refused with what it does carry, and an event nobody describes is refused. So an event
+  is given a notice by a row alone (`PUT /api/notices/kinds/<kind>`, `mw notices kind`, `admin`).
+- **Shipped, and which ring** (card 760; the owner, after 26 overnight: "make notifications opt in
+  too but by default include system level ones like 'new upgrade available'"). On as they ship, the
+  factory's own news, each to `everybody` (so to whoever may hear its event): `factory.upgraded`
+  (`system.upgraded`, opening `releases:version`, the notes that came with the program),
+  `parts.waiting` (`part.waiting`, a part of the factory's own changed here ships changed too and waits
+  on a word, opening its card; heard by `admin`), `parts.refused` (`part.refused`, a part changed here
+  could not be used; `admin`), `package.broken` (`package.broken`; `agents:read`); and
+  `deploy.failed` (`project.environment.failed`, `own`, opening the run or else the environments, to
+  `members`) and `named`. Off as they ship (`told` 0), rung only for whoever turns them on (Choose
+  what rings, `mw notices on <kind>`), or a project's managers for everybody of it: the work's news,
+  `card.added` (`board.item.created`), `card.review` and `card.done` (`board.item.moved` with
+  `to=review`, `to=done`), `deploy.ready` (`project.environment.ready`, `own`), `train.landed`
+  (`own`; described in `behaviours::events`, open, as an outside tool says it too), each to
+  `members`; and `followed`, `following`. `named`, `followed`, `following` have no event: they are
+  whether the inbox's own lines of news ring (their choices are asked in `shelf_of`; turned off, such
+  a line is told nowhere). Written as the factory opens (`notices::seed`), again as they ship, until
+  somebody changes one (`by` not empty), which is theirs from then; one that ships is turned off,
+  never taken away (`DELETE` answers it so). So a factory whose kinds were written on by a program
+  from before is carried to these as it opens, with no table step: a kind a person changed (`by` a
+  person; the owner's `card.blocked` is one of their own) and every person's and project's choice
+  (`notice_choices`) stay as they were said. A package that came with the installation and differs
+  from the copy in use rings nothing: nothing says which of the two is the newer, and a copy that
+  differs may be one its owner changed (`Agents::behind_by`).
+- **A new version running.** `served::ran`, asked by `Told::notices` before it tells anything: where
+  the program's version (`folders::place::version`) is not the one the factory last ran, kept in its
+  kv (`program`/`ran`), it says `system.upgraded` (`version`, `was`; anybody signed in hears it) in
+  the write that keeps the new one, so a start stopped anywhere says it once. A factory that never
+  kept one goes by the version its last `system.started` before this start said, so the first
+  start of a program with this on an old factory rings; one that never started says nothing.
+  Nothing asks anywhere whether a newer release is out (the `offline` gate): that would be a later,
+  opted-in feature of the paid services. Where the journal was as `Told::notices` was asked for (as
+  the node starts, before `system.started`) is where telling begins when it never heard anything
+  (`noticing::tell`'s `begun`), so what the node says of itself as it starts is heard.
+- **Choices.** A row of `notice_choices`: a person's own (`who` their actor; `project` one, or
+  empty for everywhere), or a project's for everybody of it (`who` empty), said by whoever manages
+  it (`projects:write`). What stands is the person's for the project, else theirs, else the
+  project's, else the kind's (`notices::chosen`, asked in the telling write). `PUT
+  /api/notices/chosen/<kind>` `{ told, project, whole }` (`told` null takes one back),
+  `GET /api/notices/kinds?project=` (each with `told_now`, `mine`, `project`), `mw notices
+  on|off|usual <kind> [--project P] [--everybody]`, Settings' Notifications. Every change of a kind
+  or a choice is one write with `inbox.kind` or `inbox.chosen` (a person's own taking their box,
+  `member:inbox:<owner>`).
+- **Telling.** `talk::noticing::tell`, started by the node for its life (`served::told::Told`,
+  which answers what is asked of the factory: who may hear, what people and projects are called, a
+  key's maker, and whether somebody may read a project's environment kept to its members, by
+  `environments::members::Looking`), follows every journal for the topics the kinds are said from
+  (`Journal::follow_every`); a kind changed wakes it (`Inbox::noticed`) and it follows again from
+  where it had heard to. An event no kind is of costs no reading. For one that is, whom each kind
+  says, but whoever did it (a key's maker) unless `own`, each where they may hear the event as the
+  stream would (`Told::may`: `Journal::may_tell_as` and `Engine::may_hear`, as they hold things in
+  the write) and did not choose otherwise, is told in one write that keeps where it has heard to
+  (`noticing`/`heard` in the factory's kv): told once whatever stops. A notice is a line about what
+  it opens (`card:shop-4`; its `place` the record's id for a card, a row or a page), `why` its kind,
+  `says` its words, `said_by` the event's number, `project`, and what hearing the event took
+  (`takes`, `hears`): one a person, kind and thing, raised by the next (a card come to Review
+  again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
+  (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
+  (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).
+- **Stored.** One step at the end of the inbox's list (`notices::STEP`, `contract/steps.txt`
+  `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
+  `inbox_bell`, and the tables `notice_kinds` and `notice_choices`, the factory's own (listed in
+  `folders::studio_copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten.
+- **Settings** (`views/noticespanel.tsx`, after Following): two lists, by whether a kind rings where
+  nobody chose (`told`): Rings unless you turn it off, then Choose what else rings ("Card moves,
+  merges, pages you follow: each is off until you turn it on."). Each kind, what it is said from, a
+  box that says whether it rings for whoever reads (Yours where they chose, As usual to take that
+  back), `In` a project or every project, and for whoever manages projects Everybody, the project's
+  own; re-read on `inbox.kind` and `inbox.chosen`. The bell's log with nothing in it says what rings
+  as it ships and that the rest rings once chosen, over Choose what rings at its foot.
+- Checked by the API suite's `notices.rs` (a card added by somebody else rings the bell of a member
+  who turned it on once and nobody else's, across a restart; the work's news rings only once turned
+  on, for a person, a project and everybody; a factory whose kinds shipped on is carried to these,
+  what a person said staying; a new version running rings everybody's bell once, opening what is
+  new, from what was kept or else the last start; a private table's row rings nobody who cannot read it, and
+  is passed over once they may not; a kind turned off rings nothing until on again, for a person,
+  a project and everybody, and changing a kind takes `admin`; a kind checked against its event,
+  one that ships never taken away; the bell read a window at a time, one by one and all at once, a
+  line named on it and not in the inbox), `asked.rs` (an approval in the inbox, nothing of it on
+  the bell), `inbox.rs`, `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads both
+  shelves for what every line shares); the CLI suite's `noticed.rs`; `ui/scripts/notices.mjs`.
+
+## Saved messages (card 707)
+
+- A person saves a message to come back to (Slack's Save): a row of `saved_messages` (`talk::saved`, a table step
+  at the end of the channels' list: who, the message, its channel, when), the factory's own, kept with its channel:
+  into the Trash and back with it (`trashed::HELD`), gone with it for good (`Channels::remove`), in a copy
+  (`folders::studio_copy::TABLES`, `studio::apart`). At most `saved::MOST` (1,000) a person.
+- Whose: always the asker's (`Principal::actor`; a key's is its maker's), a person's only. Saving takes
+  `inbox:write` and reading the message (`may_read_message`: one kept from them is no message); listing takes
+  `inbox:read`; unsaving takes `inbox:write` alone, so what is hidden can still be taken off.
+- **Never shown what is not read.** `Channels::saved` reads the list and passes over every message of a channel its
+  owner may not read now (`found` per channel, `channels:read`): left, or kept without them. Not listed, counted or
+  in `ids`; back when they read it again. The row stays meanwhile.
+- `GET /api/saved` (`limit` at most `saved::WINDOW`, 100; `before` a message), answered by `served::marked::saved`
+  with each line's message as it reads now (`seen_all`), `ids` of every one, and `more`; `PUT` and `DELETE
+  /api/saved/{message}`; `mw saved [--after <message>]`, `mw save <message>`, `mw unsave <message>` (printed by
+  `told::printed::saved`). Each change is one write with `inbox.saved` (`owner`, `message`, `channel`, `saved`),
+  taking `member:own:<owner>`: heard by its owner alone. Saved again or unsaved where it is not, nothing is written.
+- Client (`ui/src/savedmessages.ts`, read once something asks and again on `inbox.saved` and as channels are kept,
+  joined or left; pure parts in `marking.ts`): the bookmark on a message's actions (`views/marked.tsx`); a Saved line
+  at the head of the inbox (`SavedEntry`) and one over the bell's foot (`BellSaved`), each showing the inbox's
+  panel as the Saved list (`SavedSide` in `views/savedside.tsx`, `savedOpen`), with its way back. A line opens the
+  message where it was said, in its thread where it was said in one (`openMessage`), and its bookmark takes it off.
+  Checked by `ui/scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
+  reader's own and said to them alone, a message no longer readable hidden and back, with its channel in the Trash)
+  and the CLI suite's `savedpinned.rs`.
 
 ## Conversations
 
@@ -861,7 +1369,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - Details shows who they are where anybody is read about (`readAbout` in
   `views/seen.tsx`: the Tools panel beside the channel showing where relevant,
   else the drawer), one drawing for both (`AgentSeen`, `PersonSeen`,
-  `BotSeen`).
+  `BotSeen`). An agent's lines there are changed in place by whoever may
+  (`AgentFacts`, `docs/working/agents.md`).
 - A direct message is a conversation of exactly two; the daemon knows no such
   thing. Which conversation it is comes from the channels read (`directWith`:
   unarchived first, then most recent by its inbox line). With none,
@@ -916,6 +1425,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   in `table.ts`, `FLAG_COLUMN_MOST`). The showing tab is kept per record
   (`useKept`: `card-tab:`, `row-tab:`); both open on Details, so checks press
   Comments or History first.
+- The row of tabs stays where it is, as wide, whichever tab shows, for every
+  kind of record and every way it is opened (the owner, 2 Dec). The drawer's
+  body is a grid of auto rows, and the row over the tabs (`.row-acts`, the copy-link
+  mark) said `min-height: 0`, so it was squeezed to nothing whenever Details was
+  taller than the drawer: the mark lay over the tabs there and the tabs fell a
+  grid gap and more as a short tab was shown. It now keeps the height of what is
+  in it (`sits.css`); the drawer's rows stay auto, so that a viewer that scrolls
+  itself (a file's log) is still held to the drawer's height. Room for the drawer's
+  scroll bar is kept whether it scrolls (`scrollbar-gutter: stable`), so a short
+  tab is as wide as a long one. The row is as wide as the form
+  (`.view-tabs-list` grows), and each tab as wide shown as not: its words in
+  bold lie under it, taking room and no height (`::after` of `data-name` and
+  `data-count`, `cardtabs.css`). `tabsstay.mjs` holds the row's box, the
+  copy-link mark's and the content's on each tab, of a row of a table its
+  pipeline keeps opened from the table and from its chart, and of a note.
 - The comment box is `TagBox` (`views/tagbox.tsx`, `taggable` in
   `mentions.ts`). New ways to comment emit `record.commented` with `body`, or
   nobody named is told. Checked by `ui/scripts/tagged.mjs`.
@@ -951,6 +1475,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   queued again (`has_turn_for`), so a comment heard again after a stop is
   answered once (the simulation in the API suite's `talkedon.rs`, stopped
   at every comment, history line and turn event).
+- What such a turn took is counted in the card's cost, apart from its
+  rounds, as *answering* (`deciding::spent::ANSWERING`, which is
+  `carded::THREAD`; *What a card cost* in `board.md`).
 - **Who is asked** is `kernel::talked::talk`, a function of the card's
   comments in order (its history, and what the keeper has not come to yet,
   read from the journal: `Agents::comments`), with cases in the kernel
@@ -1090,7 +1617,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and a table by `OnRecords::takes`/`table_takes`, a channel by the one
   question every reading of one asks, a project by `projects:read`); an
   agent follows nothing. Routes: `GET`/`POST /api/following`, and
-  `POST /api/topics/<page>/follow`, which goes through the same
+  `POST /api/pages/<page>/follow`, which goes through the same
   (`api::routes::follows::followed`). `mw follow|unfollow|following`.
 - **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
@@ -1143,7 +1670,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `inbox.tell`), is kept with the line (`Line::agent`, the `inbox` table's
   fourth step) and raised with it: `std/told` 8 hands on `agent` of
   `tells.whom`, which is `agent` of a `card.left` (described in
-  `behaviours::events`; `std/working` 21 (18 to 20 kept) says it where why is its agent's
+  `behaviours::events`; `std/working` 21 and on (18 to 21 kept) says it where why is its agent's
   words, not where there was nobody or it is an external agent's) or who
   asked. A line told before says nobody's. Checked by `waited.rs` (a card
   given to another agent after it was left blocked) and `talk`'s

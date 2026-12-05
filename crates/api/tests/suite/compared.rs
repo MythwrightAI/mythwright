@@ -334,6 +334,14 @@ async fn a_comparison_is_started_by_whoever_may_apply_and_refused_with_what_is_w
     });
     let (status, answer) = ask(no_thing).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    // A version is said once: in the name it starts (`std/lane-round@15`), or beside it.
+    let twice = json!({
+        "name": "x", "project": "shop", "of": "std/lane-round",
+        "ways": [{ "name": "a", "blueprint": "std/lane-round@15", "version": "14" }],
+    });
+    let (status, answer) = ask(twice).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    assert!(answer.to_string().contains("say the version once"), "{answer}");
     // Nobody who is not signed in says how anything is started.
     let asked = json!({ "name": "x", "of": "std/lane-round", "ways": [{ "name": "a" }] });
     let (status, _) = rig.call(Method::POST, "/api/comparisons", None, Some(asked)).await;

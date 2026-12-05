@@ -30,9 +30,9 @@
 //! project that is there already ([`give_later`]), which is the same
 //! asking of the same behaviour as whoever asks.
 
-use conductor::{Apply, Engine, RunStatus};
 use deciding::setups::{self, Row};
 use kernel::{Error, Principal, Result};
+use runner::{Apply, Engine, RunStatus};
 use serde_json::{Value, json};
 use studio::Studio;
 use studio::projects::Project;
@@ -284,6 +284,7 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
     let request = Apply {
+        supervisor: None,
         behaviour: PROJECT.to_string(),
         source: None,
         params: params.as_object().cloned().unwrap_or_default(),

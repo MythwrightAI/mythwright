@@ -50,6 +50,16 @@ pub(crate) async fn person(rig: &Rig, name: &str) -> Person {
     }
 }
 
+/// Turns `kinds` of notice on for whoever `token` is: the work's news, and
+/// what one follows, ring only for whoever chooses them (card 760).
+pub(crate) async fn wants(rig: &Rig, token: &str, kinds: &[&str]) {
+    for kind in kinds {
+        let path = format!("/api/notices/chosen/{kind}");
+        let (status, said) = rig.call(Method::PUT, &path, Some(token), Some(json!({ "told": true }))).await;
+        assert_eq!(status, StatusCode::OK, "{kind}: {said}");
+    }
+}
+
 /// The rig's owner elevated, as they confirm it's them with their password:
 /// what reads a kept channel they are not in (`elevated:read`), for the
 /// rest of a test, which is far shorter than its minutes.
@@ -384,7 +394,7 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
             "/api/workspaces/front".into(),
             "/api/events/recent?limit=1000".into(),
             "/api/events/recent?limit=1000&topics=channel.*".into(),
-            "/api/instances".into(),
+            "/api/processes".into(),
             "/api/runs?limit=100".into(),
             "/api/fleet".into(),
             "/api/people".into(),
@@ -783,7 +793,9 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
     let database = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
     database
         .execute_batch(
-            "DROP TABLE channel_pins;
+            "ALTER TABLE messages DROP COLUMN offers;
+             DROP TABLE saved_messages;
+             DROP TABLE channel_pins;
              DROP TABLE discussions;
              DROP TABLE discussing;
              ALTER TABLE messages DROP COLUMN mark;

@@ -19,7 +19,7 @@ pub fn shipped(prompt: &Prompt, with: &[(&str, &str)]) -> String {
 
 /// The words as they are now for whatever `cx` was asked for: its
 /// project's own, else the factory's, else as they ship.
-pub fn now<'a>(cx: &'a conductor::ActionCx) -> impl Fn(&Prompt, &[(&str, &str)]) -> String + 'a {
+pub fn now<'a>(cx: &'a runner::ActionCx) -> impl Fn(&Prompt, &[(&str, &str)]) -> String + 'a {
     move |prompt, with| prompt.told(Some(cx.engine()), cx.project(), with)
 }
 

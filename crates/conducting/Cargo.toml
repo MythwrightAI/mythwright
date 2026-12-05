@@ -1,0 +1,33 @@
+[package]
+name = "conducting"
+description = "The conductors: what looks after what is applied at the top of each project and of nobody's, as the installed answer says, with the actions only an installed conductor may call, what a start takes up, and what is read of them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+behaviours = { workspace = true }
+brand = { workspace = true }
+runner = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+people = { workspace = true }
+projects = { workspace = true }
+runs = { workspace = true }
+serde_json = { workspace = true }
+talk = { workspace = true }
+tokio = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

@@ -2,15 +2,15 @@
 //! behaviour runs in, as a behaviour sets them.
 //!
 //! What the variables are and what an expression reads of them is the
-//! runner's (`conductor::profile`), and how they are kept is
+//! runner's (`runner::profile`), and how they are kept is
 //! `environments::factory`: they are the scope every expression is worked
 //! out in. This is the one way a
 //! behaviour changes them, which is the owner's to use: what it changes
 //! is what every behaviour in the factory reads.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::{ActionResult, Registry};
 use kernel::BoxFut;
+use runner::{ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// Adds `profile.set` to what a behaviour can do.

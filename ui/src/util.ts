@@ -22,6 +22,17 @@ export function duration(ms: number): string {
   return `${Math.floor(ms / 3_600_000)}h ${String(Math.floor((ms % 3_600_000) / 60_000)).padStart(2, '0')}m`;
 }
 
+/** A length of time as a card's times and a column of lengths say it: days and hours, hours and minutes, minutes, or under a minute. */
+export function took(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '-';
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return '<1m';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ${String(minutes % 60).padStart(2, '0')}m`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+}
+
 /** An amount of something that is not a length of time, as the daemon says what it is of: money with its sign, anything else its number; whole once it is large, and never fewer than two places below one. */
 export function amount(value: number, unit: string): string {
   if (!Number.isFinite(value)) return '-';
@@ -61,18 +72,46 @@ export function found(hits: number, asked: number): string {
   return hits === 1 ? '1 result' : `${hits} results`;
 }
 
+/** The letters a face shows for somebody, of their name before what is said after it: `conductor · Build times`, `Ada (with the key builder)`. */
 export function initials(name: string): string {
-  const words = name.trim().split(/[\s\-_]+/).filter(Boolean);
-  const letters = words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : name.trim().slice(0, 2);
+  const proper = name.split(/ · | \(/)[0]!.trim();
+  const words = proper.split(/[\s\-_]+/).filter(Boolean);
+  const letters = words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : proper.slice(0, 2);
   return letters.toUpperCase();
 }
 
-/** `agent`, `user` or `system`, from `agent:builder`, `user:acct_1`, `system`. */
-export function actorKind(actor: string): 'agent' | 'bot' | 'user' | 'system' {
+/** What kind of somebody an actor is (`actorKind`). */
+export type ActorKind = 'agent' | 'bot' | 'conductor' | 'council' | 'user' | 'system';
+
+/**
+ * `agent`, `bot`, `conductor`, `council`, `user` or `system`, from `agent:builder`, `conductor:shop`, `council:review`,
+ * `user:acct_1`, `system`; what the factory wrote for something (`system:Build times`) is its bot's.
+ */
+export function actorKind(actor: string): ActorKind {
   if (actor.startsWith('agent:')) return 'agent';
-  if (actor.startsWith('bot:')) return 'bot';
+  if (actor.startsWith('bot:') || (actor.startsWith('system:') && actor.length > 7)) return 'bot';
+  if (actor.startsWith('conductor:')) return 'conductor';
+  if (actor.startsWith('council:')) return 'council';
   if (actor.startsWith('user:')) return 'user';
   return 'system';
+}
+
+/**
+ * Whether somebody of `kind` is a bot: one a channel's blueprint runs, the factory's own, or a project's conductor,
+ * which is the factory's bot as it speaks in that project's channels. Each is shown, listed and asked as a bot is,
+ * and none is a person.
+ */
+export function isBot(kind: string): boolean {
+  return kind === 'bot' || kind === 'conductor';
+}
+
+/**
+ * What a project's conductor (`conductor:<project>`) is called where nothing says its name: the project's name and
+ * the factory's bot's (`Shop conductor`), as the daemon names it; the factory's own (`conductor:@`) is the bot.
+ */
+export function conductorName(actor: string, bot: string, projectName: (id: string) => string): string {
+  const project = actor.slice(actor.indexOf(':') + 1);
+  return project === '@' || project === '' ? bot : `${projectName(project) || project} ${bot}`;
 }
 
 /** The folder a path is in; the empty string for one at the top. */
@@ -147,3 +186,7 @@ export function agentState(working: boolean, slot: { active: boolean } | undefin
   return working ? 'working' : 'idle';
 }
 
+/** Several of what one thing is called: `cards`, `processes`. */
+export function many(what: string): string {
+  return /(s|x|ch|sh)$/.test(what) ? `${what}es` : `${what}s`;
+}

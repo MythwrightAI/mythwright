@@ -23,7 +23,7 @@ import { calledOf, mayLeave } from '../kept.ts';
 import { agents, attempt, channels, me, openTab, projects, toast } from '../store.ts';
 import { workspaces } from '../spaces.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { actorKind, classes } from '../util.ts';
+import { actorKind, classes, isBot } from '../util.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 
@@ -219,7 +219,7 @@ function AsChannel({ channel, onClose }: { channel: Channel; onClose: () => void
   const [wrong, setWrong] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useFocus<HTMLInputElement>();
-  const within = channel.members.filter((member) => actorKind(member.actor) !== 'bot');
+  const within = channel.members.filter((member) => !isBot(actorKind(member.actor)));
   const open = async (event: Event) => {
     event.preventDefault();
     setBusy(true);

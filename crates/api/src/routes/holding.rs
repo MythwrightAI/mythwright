@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use conductor::InstanceFilter;
+use runner::InstanceFilter;
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -41,9 +41,9 @@ async fn times(
     Ok(Json(app.agents.board_times(&project, asked.get("after").cloned(), limit, &who).await?))
 }
 
-/// The board's rules, as the column menu and `mw board rules` say them (`agents::rules`).
+/// The board's rules, as the column menu and `mw board rules` say them (`served::rules`).
 async fn rules(State(app): State<App>, Auth(who): Auth, Path(at): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(app.agents.rules(&at, &who).await?))
+    Ok(Json(served::rules::rules(&app.agents, &app.studio, &at, &who).await?))
 }
 
 /// What is done for a card that is no agent's turn: the behaviour that
@@ -88,6 +88,7 @@ async fn holding(
                 roots_only: false,
                 behaviour: Some(name.to_string()),
                 environment: None,
+                supervisor: None,
                 limit: 500,
             };
             for instance in app.engine.instances(filter).await? {

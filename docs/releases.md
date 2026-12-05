@@ -9,8 +9,177 @@ those headings.
 
 ## Unreleased
 
-What is on the line since 0.3.0 and in no release yet. It becomes the
+What is on the line since 0.4.0 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.4.0: conductors, resources and tables that fill themselves
+
+The fourth version, and still a preview. Every project, and the factory
+itself, has a conductor that looks after what runs there and says when
+something fails. Everything the factory keeps has an address, a
+workspace's projects can be arranged as a tree, and a table can be saved
+as a type to make again elsewhere. Tables can be filled by what happens
+and can act on their rows by themselves.
+
+**Conductors and processes.** What was called an instance is a process
+wherever you see it: `mw processes`, `mw process <id>`, and Processes
+under Activity, one table drawn as a tree from the factory's conductor
+down. A project's Pipelines page is its processes labelled `pipeline`,
+and you can add labels of your own (`mw process label`). Whatever is
+applied in a project is looked after by its conductor from the moment it
+is made, and what ran before is taken up as the daemon starts, with
+nothing stopped or begun again. When something that had been working
+fails, its conductor says so once in the project's channel and tells
+whoever applied it why, in their inbox; nothing is begun again by itself
+(`mw conductor <project>`). In a project's channels the factory's bot
+speaks as that project's conductor.
+
+**The conductor's channel.** The factory's conductor has a channel of
+its own, `#conductor`, kept to you and it, where it says what of the
+factory failed. On a new factory it greets you there once and offers a
+tour, a step at a time (`mw tour`), and to begin a project with a board,
+a library and a fleet (`mw begin a project`); on a factory from before,
+it leaves a note. Its words and offers are files of the factory's
+application project, yours to change.
+
+**Resources, addresses and types.** Everything the factory keeps
+has an address that names it whole (a page, a table, a record, a channel,
+a repository, a library, an agent, a process), whatever project it is
+in. `mw resource <address>` says what one names
+and `--open` opens its page, as `/resource/<address>` does in the
+client. A workspace's projects can be arranged as a tree in the side
+panel: folders of your own, projects dragged into them, and links to any
+resource (`mw tree <workspace>`). A table can be saved as a type (Save as
+type…, `mw type save`): its fields, views, buttons and the blueprint that
+keeps it, each version kept as a file of the application project. Table
+of a type… in another project's New… makes one there, and Update brings it
+to the type's newer version, each saying first what it comes to.
+
+**Tables that fill themselves.** A pipeline can fill a table: a contract
+(`mw pipeline set`) says which events your scripts send it (`mw emit`),
+the table it fills and what each field of a row is read from, and each
+round is kept with its diff. Smart connect makes a CSV or JSON file a
+table: an agent proposes the table and its fields, you approve, change
+or decline that, and it is made once or kept in sync, at Sync now, every
+so long, at a time of day or as the file changes
+([docs/connect.md](connect.md)). A table a pipeline or a blueprint keeps
+refuses rows written by hand, but for a wrong one mended deliberately
+(`mw record set --override`). A project can be set up with Insights, a
+page that adds tables of builds, deployments and merge trains. A table's
+Automations act when a row is added, changes or comes to match: a message
+in an inbox, a bell, a word in a channel, a field set or an agent asked
+([docs/automations.md](automations.md)).
+
+**Pages.** Topics are pages, kept in wikis under one another, each with
+a discussion or without (`mw page`). A project's library is a wiki in the
+same tree, each document a page that is still its Markdown file, written
+live as every page is. A block of code can keep hidden tests, which Run
+adds after it and counts. Visualise is called Simulate, and a comment
+that asks to see something can be answered with a visual.
+
+**Tables, boards and talk.** A view can be a chart over time or a graph,
+and its rows coloured by rules. A row can wait on others (Waits on, and
+Blocking back), and a board says whether a card that waits may be moved
+to doing. A column can be a button, a choice's options have colours, and
+dates are chosen from a calendar. A board's cards can be gathered into
+releases, and its Analytics shows card times and who did what as tables.
+A council is a member of a channel: several seats (agents, people or a
+command) asked one thing, answering each for itself or after talking it
+over ([docs/councils.md](councils.md)). A message can be saved for
+yourself (`mw save`) or pinned in its channel, and a comment edited by
+whoever said it, or redacted or deleted by somebody who manages the
+factory. News of the work rings the bell only once you choose it; the
+factory's own (a new version running, a failed deployment, a message
+that names you) rings as before.
+
+**Walls.** On Linux, a command run for anybody but you (a blueprint's
+step, a pipeline's, a service, a step a hub sends) runs behind the
+agents' wall, and where none can be held it is not run unless the factory
+is started with `mw up --walls off`. Your own commands (a fleet's
+`command`, `after` and `gates`, a pipeline's steps, a deploy's build, a
+service) are walled too, shown the toolchains found as the factory starts
+and whatever the project's `command-wall` setting adds (`mw help wall`).
+The program can be installed again, and the daemon started again, while
+agents work behind walls.
+
+**The client.** The Start tab closes, and a window with no tab shows a
+start screen. A quiet screen shows while the client loads, and over the
+page while the daemon is away. Tabs move aside for one dragged, a + opens
+a new one, Alt and W closes the one shown, and Alt, Shift and W chooses a
+workspace. A page's properties are in its Details, with the drawer
+beside it; a channel's Tools panel folds away, and the channel says in
+words which agents are at work. The accent colour is kept for few things,
+and the client at a phone's width and a tablet's was brought up to date.
+The daemon is ready in a tenth of a second, where it took nearly two.
+
+**Fixed.** 0.3.1's fix is here: a document opened and left before its
+text was read is never saved empty. A file written twice at the same
+size within one tick of the clock is no longer taken as unchanged; a
+settings file changed on the disk is read back once the factory has
+written it; a page no longer drops the factory's own style sheet when its
+read of it comes late; and a read the browser dropped is sent once more.
+
+**Still a preview.** Conductors, resources, the tree and types are
+the newest parts, and will change the most. A conductor tells you of a
+failure and begins nothing again; what failed before conductors first
+ran is listed by `mw conductor <project>` and told nowhere. A type is
+named for the table it makes. The names of the tables the factory's own
+blueprints declare cannot be types' names, but a name a later version
+comes to declare is not known yet: if a blueprint that ships later
+declares a table under the name of one of your types, that blueprint is
+refused it in any group where the type's table is.
+
+### Upgrading from 0.3
+
+It was played on a factory 0.3.1 itself made, with a fleet's five cards
+in hand: stopped, and started by 0.4.0 on its data, it finished every
+card and none failed. It was also played on a factory that a build
+between 0.3.0 and this one made, the last before the conductors: a project whose fleet had two
+workers and a reviewer on stand-ins for agents' programs, a card being
+worked and one in review with their turns in hand, automations with one
+due and its agent's turn in hand, a table filled by a pipeline, a file
+kept in sync, a package's blueprint, a blueprint of its own that had
+failed, a council, and a second project with a journal of its own. It
+was stopped with `mw down` and this version started on its data: every
+process that was running was taken up by its conductor, none was started,
+applied again or stopped, the turns in hand went on and each card came
+to done, and no conductor said anything in a channel, an inbox or on a
+bell.
+
+- **Copy the data folder first**, with the daemon stopped, or `mw apply
+  std/snapshot --param to=<folder>`. Once this version has started on a
+  factory, 0.3.0 and 0.3.1 refuse it (`the … tables are at version …,
+  newer than this build understands`), and that copy is the only way
+  back ([docs/upgrading.md](upgrading.md)).
+- **What carries**: everything, as it was. Every topic is a page with its
+  discussion on, a board is given its Releases table, empty, and the
+  kinds of notice you had not changed are carried to the new ones, news
+  of the work among them off until you choose it.
+- **Renamed, with no old name kept**: `mw instances` and `mw instance`
+  are `mw processes` and `mw process`, `--instance` is `--process`, `mw
+  topic` is `mw page`, and the API's `/api/instances` and `/api/topics`
+  are `/api/processes` and `/api/pages`. A script that says the old
+  words is to be changed; an address of the client that says `/topic/`
+  still opens.
+- **Your own commands are walled** on Linux. A build that needs more of
+  the machine than the wall shows it is given it by the project's
+  `command-wall` setting (`mw help wall`). A key of somebody who is not
+  the owner, and was not given `shell` by name, no longer holds it.
+- **A table kept by a pipeline or a blueprint** refuses a row a script
+  writes into it: have the script say what happened (`mw emit`), and let
+  a pipeline write the row ([docs/recording.md](recording.md)).
+- As before, nothing is promised yet about carrying data from this
+  version to the next.
+
+## 0.3.1: a document is never saved empty
+
+0.3.0 with one fix: a document of a library, or any Markdown file, that
+was opened and left before its text had been read (another tab, another
+address) could be saved empty. Nothing is written for a file that was
+not read. Windows that are open have to be loaded again to have the fix.
+If one of yours was emptied, what it said may be in its project's git
+history. Nothing else changed: a factory 0.3.0 ran is taken up by 0.3.1
+as it is.
 
 ## 0.3.0: design, pages and settings you change as it runs
 
@@ -49,8 +218,9 @@ factory* ([docs/recording.md](recording.md)) says how.
 **Tables and boards.** Any column can be filtered, dates by relative
 ranges; a view's filter, sort and search sit under its tab. A view's
 settings are one list in its Tools panel, as Notion's are: layout,
-properties shown, filter, sort, group, a load limit (rows a page at a
-time, or a window at a time as you scroll), and the table's own settings,
+properties shown, filter, sort, group, a load limit (a table's rows 50 to
+a page unless the view or your settings say another number, or off, read
+as you scroll), and the table's own settings,
 its properties, its automations and its archived rows. A relation is
 chosen by search and shown as links. A column can be marked as naming a
 file, and a log named so opens in a tab of its own, followed as it is
@@ -156,7 +326,7 @@ a package of its own, each bringing a blueprint, and start one of each.
   train of two cards was then set and landed.
 - **A `.bp` text you wrote is not run.** What you applied from a text of
   your own (`mw apply orders.bp`) is ended as the daemon starts: it is
-  listed as stopped (`mw instances --all`), and from then it hears
+  listed as stopped (`mw processes --all`), and from then it hears
   nothing and does nothing. Nothing says so in a channel. Its runs are
   still read (`mw runs`, `mw run <id>`, `mw logs <id>`), and applying a
   file is refused, saying what to do instead. Write the blueprint again in
@@ -950,7 +1120,7 @@ blueprints you write, from this version to the next.
   `mw events` and `mw metrics`, and Activity and Measurements in the
   client.
 - A list cut at so many says so: `mw events` asked for more than the
-  daemon hands at once (a thousand), and `mw instances` past its
+  daemon hands at once (a thousand), and `mw processes` past its
   `--limit` (two hundred where nothing is said).
 - A blueprint can host a service behind a stable address and roll a new
   version out a share of the traffic at a time, rolling back one that

@@ -66,9 +66,9 @@ try {
   await cli('apply', 'std/board', '--project', 'shop');
   // A topic that is a long list, its items long enough to wrap where the page is narrow.
   const list = Array.from({ length: ITEMS }, (_, nth) => `- An item of the list, number ${nth}, with a few words more so that it wraps where the page is narrow`);
-  await cli('topic', 'make', 'A long list', '--body', ['## What there is', ...list].join('\n'));
+  await cli('page', 'make', '--discussion', 'A long list', '--body', ['## What there is', ...list].join('\n'));
   // And topics enough that the side panel's own tree is long, each with a name long enough to be cut off at its end.
-  for (let at = 0; at < TOPICS; at += 10) await Promise.all(Array.from({ length: Math.min(10, TOPICS - at) }, (_, one) => cli('topic', 'make', `Another topic, number ${at + one}, with a name long enough to be cut off`)));
+  for (let at = 0; at < TOPICS; at += 10) await Promise.all(Array.from({ length: Math.min(10, TOPICS - at) }, (_, one) => cli('page', 'make', '--discussion', `Another topic, number ${at + one}, with a name long enough to be cut off`)));
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -295,9 +295,9 @@ try {
   // Read again, so that nothing the page learnt of the drag beside the board is carried to this one.
   await page.reload();
   await page.locator('.rail').waitFor();
-  const topics = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+  const topics = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
   if ((await topics.getAttribute('aria-pressed')) !== 'true') await topics.click();
-  await page.getByRole('navigation', { name: 'Topics', exact: true }).locator('.topic-line .nav-item', { hasText: 'A long list' }).click();
+  await page.getByRole('navigation', { name: 'Pages', exact: true }).locator('.topic-line .nav-item', { hasText: 'A long list' }).click();
   await page.waitForFunction((items) => document.querySelectorAll('.topic-post [role="listitem"]').length >= items, ITEMS);
   await sideSettled(page);
   await besideOf(`a topic of ${ITEMS} items`, '.topic-post');

@@ -3,29 +3,29 @@
 //   DAEMON=../target/debug/factory node scripts/inbox.mjs [out-dir]
 //
 // Two people: Ada, who owns the factory and says things from a terminal,
-// and Nell, on a page that is never read again. The inbox is a place of
-// the rail, directly below Resources, by the boxes, with nothing of it
-// left at the head of any side panel. With nothing addressed to her it
-// says no count and the box says that it is empty. Named in channels, in
-// a thread and in a channel of another workspace, she is told on the
-// rail how many wait, whichever panel shows, with nothing on the rail
-// moved by the count. Pressed, the side panel is the box, as the rail's
-// other places make it theirs, and another place pressed makes it that
-// place's; pressed again it puts the panel away, as they do; and a page
-// read again shows the box where it was left showing. The box lists
-// each with who said it, where and its words, the latest first, nothing
-// over anything else at three widths. The list holds still while it is
-// pointed at, with what came counted at its head. A line pressed shows
-// its channel at the message and reads every line that opens that
-// channel; one said in a thread opens the thread beside it; one of a
-// channel of another workspace opens as a tab where she is and moves
-// the panel to no other workspace. A line is put away, and all of them
-// read at once. A channel made private without her takes its line from
-// her list and her count, and gives it back when she is added. On a
-// phone the rail comes with the side panel, as it does for Resources and
-// Channels, the inbox is pressed there and the box has the screen as the
-// side panel does; what brings the panel says something waits. The owner's own
-// page shows nothing of any of it. The environment variables are those
+// and Nell, on a page that is never read again. The inbox is what waits
+// on her; what is only news (a message that names her) is on her bell,
+// and never in the box. The inbox is a place of the rail, directly below
+// Resources, by the boxes, with nothing of it left at the head of any
+// side panel. With nothing addressed to her it has no dot and the box
+// says that it is empty. Written to in conversations, one raised in a
+// thread, she is told on the rail that something waits (a grey dot, no
+// number, its name saying how many), whichever panel shows, with nothing
+// on the rail moved by the dot; named in a channel, her
+// bell counts it and the box does not. Pressed, the side panel is the
+// box, as the rail's other places make it theirs, and another place
+// pressed makes it that place's; pressed again it puts the panel away, as
+// they do; and a page read again shows the box where it was left
+// showing. The box lists each with who said it, what it is about and its
+// words, the latest first, nothing over anything else at three widths.
+// The list holds still while it is pointed at, with what came counted at
+// its head. A line pressed shows its conversation at the message and is
+// read by its coming into view; one raised in a thread opens the thread
+// beside it. A line is put away, and all of them read at once, which reads
+// nothing of the bell. On a phone the rail comes with the side panel, as
+// it does for Resources and Channels, the inbox is pressed there and the
+// box has the screen as the side panel does. The owner's own page shows
+// nothing of any of it. The environment variables are those
 // of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -64,10 +64,7 @@ try {
   await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
-  for (const name of ['general', 'lobby']) await cli('channel', 'create', name);
-  // A second workspace, with a channel of its own: the panel is of the first, which is the usual one.
-  await cli('workspace', 'create', 'Back', 'office');
-  await cli('channel', 'create', 'ops', '--workspace', 'back-office');
+  await cli('channel', 'create', 'general');
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
@@ -108,8 +105,17 @@ try {
       .catch(async () => {
         throw new Error(`expected the rail's inbox to say ${unread} unread ${why}, got "${await on.locator('.rail .rail-inbox').getAttribute('aria-label')}"`);
       });
-    const count = (await on.locator('.rail .rail-inbox .inbox-count').textContent()).trim();
-    expect(`the rail's count to be ${unread || 'nothing'} ${why}, got "${count}"`, count === (unread ? String(unread) : ''));
+    // No number on the rail: a grey dot while anything waits (its name says how many), never the accent.
+    const dot = await on.locator('.rail .rail-inbox .inbox-dot').evaluateAll((all) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--accent)';
+      document.body.append(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      return all.map((one) => ({ ground: getComputedStyle(one).backgroundColor, accent, words: one.textContent }));
+    });
+    expect(`the rail's grey dot ${unread ? 'there' : 'not there'} ${why}, got ${JSON.stringify(dot)}`, dot.length === (unread ? 1 : 0) && dot.every((one) => one.ground !== one.accent && one.words === ''));
+    expect('no count on the rail', (await on.locator('.rail .rail-inbox .inbox-count').count()) === 0);
     expect('nothing of the inbox at the head of a side panel', (await on.locator('.sidebar .brand .rail-inbox, .sidebar .brand .inbox-count, .sidebar .brand .inbox-tray').count()) === 0);
   };
   const rail = (on, name) => on.locator('.rail').getByRole('button', { name, exact: true });
@@ -119,15 +125,15 @@ try {
     const found = await on.evaluate(() => {
       const strip = document.querySelector('.rail').getBoundingClientRect();
       const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect() }));
-      const count = document.querySelector('.rail .rail-inbox .inbox-count');
-      const counted = count && count.textContent.trim() ? count.getBoundingClientRect() : null;
+      const count = document.querySelector('.rail .rail-inbox .inbox-dot');
+      const counted = count ? count.getBoundingClientRect() : null;
       return { strip: { left: strip.left, right: strip.right }, places, counted };
     });
     const names = found.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
     const at = (name) => found.places[names.indexOf(name)];
     expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
     // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
-    const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'];
+    const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Packages'];
     expect(`${what}: the rail's places to be ${order.join(', ')}, got ${JSON.stringify(names)}`, JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
@@ -138,12 +144,12 @@ try {
     expect(`${what}: the inbox to be inside the rail`, inbox.left >= found.strip.left - 0.5 && inbox.right <= found.strip.right + 0.5);
     if (found.counted) {
       const c = found.counted;
-      expect(`${what}: the count to be inside the rail, got ${JSON.stringify(c)}`, c.left >= found.strip.left - 0.5 && c.right <= found.strip.right + 0.5);
+      expect(`${what}: the dot to be inside the rail, got ${JSON.stringify(c)}`, c.left >= found.strip.left - 0.5 && c.right <= found.strip.right + 0.5);
       for (const other of found.places.filter((one) => !one.name.startsWith('Inbox'))) {
         const crosses = Math.min(c.right, other.box.right) - Math.max(c.left, other.box.left) > 0.5 && Math.min(c.bottom, other.box.bottom) - Math.max(c.top, other.box.top) > 0.5;
-        expect(`${what}: the count not to lie over ${other.name}`, !crosses);
+        expect(`${what}: the dot not to lie over ${other.name}`, !crosses);
       }
-      expect(`${what}: the count to be over the inbox's own corner`, c.left >= inbox.left - 0.5 && c.top >= inbox.top - 0.5 && c.top < inbox.top + inbox.height / 2);
+      expect(`${what}: the dot to be over the inbox's own corner`, c.left >= inbox.left - 0.5 && c.top >= inbox.top - 0.5 && c.top < inbox.top + inbox.height / 2);
     }
     return found.places.map((one) => one.box);
   };
@@ -217,33 +223,36 @@ try {
   await channels.waitFor();
   expect('Channels pressed to put the box away', (await box.count()) === 0);
 
-  // ── Named: told on the rail, whichever panel shows ──────────────────────
-  await cli('post', 'general', '@nell', 'the', 'quince', 'is', 'in');
-  await waits(page, 1, 'once something names her');
+  // ── Written to: told on the rail, whichever panel shows ─────────────────
+  // A conversation written to her waits on her, one line a conversation, raised by each thing Ada says there.
+  const written = async (subject, ...words) => JSON.parse((await cli('to', 'nell', '--subject', subject, ...words, '--json')).stdout).channel.id;
+  const quince = await written('Quince', 'the', 'quince', 'is', 'in');
+  await waits(page, 1, 'once something is written to her');
   const withOne = await railed(page, 'with one waiting');
-  expect(`nothing on the rail to move as the count comes, got ${JSON.stringify({ without, withOne })}`, JSON.stringify(without) === JSON.stringify(withOne));
+  expect(`nothing on the rail to move as the dot comes, got ${JSON.stringify({ without, withOne })}`, JSON.stringify(without) === JSON.stringify(withOne));
   await page.mouse.move(900, 500);
   await page.screenshot({ path: `${out}/inbox-2-rail.png` });
-  await cli('post', 'general', '--thread', await said('general', 'quince'), '@nell', 'and', 'the', 'greengage');
-  await cli('post', 'lobby', '@nell', 'a', 'damson', 'with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way');
-  await cli('post', 'ops', '@nell', 'the', 'sloe');
-  // What names nobody, and what names somebody else, puts nothing in her box.
+  await cli('post', quince, '--thread', await said(quince, 'quince'), 'and', 'the', 'greengage');
+  await written('Damson', 'a', 'damson', 'with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way');
+  await written('Sloe', 'the', 'sloe');
+  // What names her in a channel is news, on her bell, and not in her box; what names nobody puts nothing anywhere.
   await cli('post', 'general', 'nobody', 'is', 'named');
-  await cli('post', 'general', '@ada', 'herself');
-  await waits(page, 4, 'once four things name her');
+  await cli('post', 'general', '@nell', 'the', 'medlar', 'is', 'news');
+  await page.locator('button.bell[aria-label="Notifications, unread"] .bell-unread').waitFor();
+  await waits(page, 3, 'once three conversations wait');
   await rail(page, 'Resources').click();
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
-  await waits(page, 4, 'with Resources showing as with Channels');
+  await waits(page, 3, 'with Resources showing as with Channels');
   await rail(page, 'Packages').click();
   await page.getByRole('navigation', { name: 'Packages' }).waitFor();
-  await waits(page, 4, 'with Extensions showing');
+  await waits(page, 3, 'with Extensions showing');
   await rail(page, 'Channels').click();
   await channels.waitFor();
   // The side panel folded away, the rail stays, and says it still.
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.shell.side-closed').waitFor();
-  await waits(page, 4, 'with the side panel folded away');
+  await waits(page, 3, 'with the side panel folded away');
   await railed(page, 'with the side panel folded away');
   await page.screenshot({ path: `${out}/inbox-2-rail-folded.png` });
   await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
@@ -251,14 +260,14 @@ try {
   await channels.waitFor();
 
   // ── The box in the panel ────────────────────────────────────────────────
-  await tray(page, 4).click();
-  const all = '*@nell the sloe | *@nell a damson with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way | *@nell and the greengage | *@nell the quince is in';
-  await lists(page, all, 'the latest first');
+  await tray(page, 3).click();
+  const all = '*the sloe | *a damson with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way | *and the greengage';
+  await lists(page, all, 'the latest first, and nothing of what named her');
   const where = await box.locator('.inbox-where').allInnerTexts();
-  expect(`each line to say where it was said, got ${JSON.stringify(where)}`, JSON.stringify(where) === JSON.stringify(['#ops', '#lobby', '#general, in a thread', '#general']));
+  expect(`each line to say what it is about and who else is in it, got ${JSON.stringify(where)}`, JSON.stringify(where) === JSON.stringify(['Sloe · with Ada', 'Damson · with Ada', 'Quince · with Ada']));
   const from = await box.locator('.inbox-from').allInnerTexts();
   expect(`each line to say who said it, got ${JSON.stringify(from)}`, from.every((name) => name === 'Ada'));
-  expect(`its head to say how many wait, got "${await box.locator('.inbox-says').innerText()}"`, (await box.locator('.inbox-says').innerText()) === '4 unread');
+  expect(`its head to say how many wait, got "${await box.locator('.inbox-says').innerText()}"`, (await box.locator('.inbox-says').innerText()) === '3 unread');
   for (const width of [1280, 1000, 800]) {
     await page.setViewportSize({ width, height: 860 });
     await laidOut(page, `at ${width} wide`);
@@ -275,9 +284,9 @@ try {
   const first = line(box, 'the sloe');
   const before = await first.boundingBox();
   await first.hover();
-  await cli('post', 'lobby', '@nell', 'the', 'rowan');
-  await waits(page, 5, 'while the list is pointed at');
-  await box.locator('.inbox-says', { hasText: '5 unread · 1 new' }).waitFor();
+  const rowan = await written('Rowan', 'the', 'rowan');
+  await waits(page, 4, 'while the list is pointed at');
+  await box.locator('.inbox-says', { hasText: '4 unread · 1 new' }).waitFor();
   const cut = await box.locator('.inbox-says').evaluate((says) => says.scrollWidth - says.clientWidth);
   expect(`what the head says of what came to be read whole, ${cut}px of it is cut off`, cut <= 0);
   const held = await first.boundingBox();
@@ -285,60 +294,41 @@ try {
   await lists(page, all, 'while it is pointed at');
   await page.screenshot({ path: `${out}/inbox-4-held.png` });
   await page.mouse.move(900, 500);
-  await lists(page, `*@nell the rowan | ${all}`, 'once the pointer has left it');
-  expect(`its head to say what waits and no more, got "${await box.locator('.inbox-says').innerText()}"`, (await box.locator('.inbox-says').innerText()) === '5 unread');
+  await lists(page, `*the rowan | ${all}`, 'once the pointer has left it');
+  expect(`its head to say what waits and no more, got "${await box.locator('.inbox-says').innerText()}"`, (await box.locator('.inbox-says').innerText()) === '4 unread');
 
   // ── A line opened ───────────────────────────────────────────────────────
-  const space = () => page.locator('.space-said').first().innerText();
-  const shown = await space();
-  await line(box, 'the quince is in').locator('.inbox-open').click();
+  const shown = await page.locator('.space-said').first().innerText();
+  await line(box, 'the sloe').locator('.inbox-open').click();
   const view = page.locator('.view[data-focused="true"]');
-  await view.locator('.channel .view-head h1', { hasText: 'general' }).waitFor();
-  const flashed = view.locator(`.message[data-id="${await said('general', 'quince')}"]`);
-  await flashed.waitFor();
-  expect('the message to be marked where the channel is shown', ((await flashed.getAttribute('style')) ?? '').includes('accent-soft'));
-  // Every line that opens the channel is read by its coming into view: the one in its thread with it.
-  await waits(page, 3, 'once a channel two of them open came into view');
-  await lists(page, '*@nell the rowan | *@nell the sloe | *@nell a damson with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way | @nell and the greengage | @nell the quince is in', 'with the two read where they stood');
+  await view.locator('.channel .message', { hasText: 'the sloe' }).waitFor();
+  // The line that opens the conversation is read by its coming into view.
+  await waits(page, 3, 'once a conversation came into view');
+  await lists(page, '*the rowan | the sloe | *a damson with a good many words after it, so that what a line says of it is more than a line of the panel is wide and has to give way | *and the greengage', 'with the one read where it stood');
   expect('the panel to go on showing the box', (await box.count()) === 1);
+  expect(`the panel to stay of ${shown}`, (await page.locator('.space-said').first().innerText()) === shown);
   await page.mouse.move(900, 500);
   await page.screenshot({ path: `${out}/inbox-5-opened.png` });
-  // One said in a thread: the thread is open beside its channel.
+  // One last raised in a thread: the thread is open beside its conversation.
   await line(box, 'and the greengage').locator('.inbox-open').click();
   const thread = page.locator('.context-thread .thread');
-  await thread.locator('.message', { hasText: '@nell and the greengage' }).waitFor();
+  await thread.locator('.message', { hasText: 'and the greengage' }).waitFor();
+  await waits(page, 2, 'once the conversation of the thread came into view');
   await page.screenshot({ path: `${out}/inbox-6-thread.png` });
-  // One of a channel of another workspace: a tab where she is, and the panel is of the workspace it was of.
-  await line(box, 'the sloe').locator('.inbox-open').click();
-  await view.locator('.channel .view-head h1', { hasText: 'ops' }).waitFor();
-  await waits(page, 2, 'once the channel of another workspace came into view');
-  expect(`the panel to stay of ${shown}, got ${await space()}`, (await space()) === shown);
-  const tabs = await page.locator('.tab').allInnerTexts();
-  expect(`both channels to be tabs of the set she is in, got ${JSON.stringify(tabs)}`, tabs.some((tab) => tab.includes('general')) && tabs.some((tab) => tab.includes('ops')));
 
   // ── Put away, and all read ──────────────────────────────────────────────
   await line(box, 'a damson').getByRole('button', { name: /^Put away/ }).click();
   await waits(page, 1, 'once one that waited was put away');
-  await lists(page, '*@nell the rowan | @nell the sloe | @nell and the greengage | @nell the quince is in', 'with the one put away gone');
+  await lists(page, '*the rowan | the sloe | and the greengage', 'with the one put away gone');
   const kept = (await nell('inbox', '--all')).stdout;
-  expect(`what was put away to be hers still, got ${kept}`, /away\s+#lobby\s+\[Ada\] @nell a damson/.test(kept));
+  expect(`what was put away to be hers still, got ${kept}`, /away\s+conversation `Damson`.*\[Ada\] a damson/.test(kept));
   await box.getByRole('button', { name: 'Mark all as read' }).click();
   await waits(page, 0, 'once all of it was read');
-  await lists(page, '@nell the rowan | @nell the sloe | @nell and the greengage | @nell the quince is in', 'with nothing waiting');
+  await lists(page, 'the rowan | the sloe | and the greengage', 'with nothing waiting');
   expect('nothing to read once nothing waits', await box.getByRole('button', { name: 'Mark all as read' }).isDisabled());
-
-  // ── A channel made private without her ──────────────────────────────────
-  await cli('post', 'lobby', '@nell', 'the', 'medlar');
-  await waits(page, 1, 'once something names her again');
-  await cli('channel', 'keep', 'lobby');
-  await waits(page, 0, 'once the channel was kept from her');
-  await lists(page, '@nell the sloe | @nell and the greengage | @nell the quince is in', 'with nothing of a channel kept from her');
-  const lobby = JSON.parse((await cli('channel', 'list', '--json')).stdout).channels.find((channel) => channel.title === 'lobby').id;
-  await cli('channel', 'add', lobby, 'Nell');
-  await waits(page, 1, 'once she was added to it');
-  await lists(page, '*@nell the medlar | @nell the rowan | @nell the sloe | @nell and the greengage | @nell the quince is in', 'with its lines back');
-  expect(`a private channel to be said by what it is called, got ${JSON.stringify(await box.locator('.inbox-where').allInnerTexts())}`, (await line(box, 'the medlar').locator('.inbox-where').innerText()) === 'lobby');
-  await laidOut(page, 'with a private channel in it');
+  // Mark all as read read nothing of the bell: what named her is news, and waits there.
+  expect(`the bell's dot still to say what named her waits, got "${await page.locator('button.bell').getAttribute('aria-label')}"`, (await page.locator('button.bell .bell-unread').count()) === 1 && (await page.locator('button.bell').getAttribute('aria-label')) === 'Notifications, unread');
+  await laidOut(page, 'with everything read');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
   // The owner's page shows nothing of it: the box there is the owner's own, which nothing was put in.
@@ -349,11 +339,12 @@ try {
   await owners.reload();
   await owners.getByRole('navigation', { name: 'Inbox' }).locator('.inbox-none').waitFor();
   expect('the inbox to be the place pressed once the page was read again', (await tray(owners, 0).getAttribute('aria-pressed')) === 'true');
+  await cli('post', rowan, 'and', 'the', 'medlar');
 
   // ── A phone's width ─────────────────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  // The side panel starts put away there, and the rail with it: what waits in the inbox is counted on the bell, at the top right.
-  await phone.locator('button.bell .bell-count').filter({ hasText: /^[1-9]/ }).waitFor();
+  // The side panel starts put away there, and the rail with it: that news waits is the bell's dot, at the top right.
+  await phone.locator('button.bell .bell-unread').waitFor();
   expect('no rail while the panel is away on a phone', !(await phone.locator('.rail').isVisible()));
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
@@ -364,7 +355,7 @@ try {
   await tray(phone, 1).tap();
   const small = phone.getByRole('navigation', { name: 'Inbox' });
   await small.waitFor();
-  await lists(phone, '*@nell the medlar | @nell the rowan | @nell the sloe | @nell and the greengage | @nell the quince is in', 'on a phone');
+  await lists(phone, '*and the medlar | the sloe | and the greengage', 'on a phone');
   await laidOut(phone, 'on a phone');
   const edges = await small.evaluate((side) => {
     const [panel, lines] = [side.getBoundingClientRect(), side.querySelector('.inbox-lines').getBoundingClientRect()];
@@ -373,13 +364,12 @@ try {
   expect(`the box to have the screen as the side panel does, got ${JSON.stringify(edges)}`, edges.top <= 0.5 && edges.bottom <= 0.5 && edges.right >= 0 && edges.inside);
   await phone.screenshot({ path: `${out}/inbox-8-phone-list.png` });
   await line(small, 'the medlar').locator('.inbox-open').tap();
-  await phone.locator('.channel .view-head h1', { hasText: 'lobby' }).waitFor();
-  await phone.locator('.channel .message', { hasText: '@nell the medlar' }).waitFor();
+  await phone.locator('.channel .message', { hasText: 'and the medlar' }).waitFor();
   expect('the panel to be put away from over the page it opened', (await small.count()) === 0);
   await phone.screenshot({ path: `${out}/inbox-9-phone-opened.png` });
   // Read there, it waits nowhere: the page at the usual width says so with nothing read again.
   await waits(page, 0, 'once it was read on the phone');
-  await lists(page, '@nell the medlar | @nell the rowan | @nell the sloe | @nell and the greengage | @nell the quince is in', 'once it was read on the phone');
+  await lists(page, 'and the medlar | the sloe | and the greengage', 'once it was read on the phone');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
   await browser.close();

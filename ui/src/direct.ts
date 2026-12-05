@@ -19,7 +19,7 @@
 // bots are listed after them by `bots.ts`, apart: a bot is something a
 // blueprint says things as, and nobody to write to, so it has no menu.
 
-import { actorKind } from './util.ts';
+import { actorKind, isBot } from './util.ts';
 import { holdsProject } from './workspaces.ts';
 import type { Held, Workspace } from './workspaces.ts';
 import type { Line } from './inbox.ts';
@@ -90,7 +90,7 @@ export interface Talked {
 /** Whether a channel is a conversation of exactly `me` and `them`: no third, and no bot counted. */
 export function isDirect(channel: Talked, me: string, them: string): boolean {
   if (channel.conversation !== true || me === them) return false;
-  const within = new Set(channel.members.map((member) => member.actor).filter((actor) => actorKind(actor) !== 'bot'));
+  const within = new Set(channel.members.map((member) => member.actor).filter((actor) => !isBot(actorKind(actor))));
   return within.size === 2 && within.has(me) && within.has(them);
 }
 

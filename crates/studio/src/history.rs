@@ -20,10 +20,11 @@
 //! Every event of the journal is looked at as it happens. One that a
 //! collection counts as history, and that names one of its records, is
 //! written down against that record: when, who, and what was said of it
-//! then. That is all that is ever done to a history. A line is never
-//! changed and never taken away, not when the record is, and not when the
-//! behaviour later words the same event differently: what it said is what
-//! was true of the record then.
+//! then. That is all that is ever done to a history, but for the line of a
+//! comment, which its author edits and a person who manages the factory
+//! redacts (`topics::comments`). No other line is changed and none is ever
+//! taken away, not when the record is, and not when the behaviour later
+//! words the same event differently: what it said was true of the record then.
 
 use journal::{EventQuery, Journal, Places};
 use kernel::{Event, Result, Source};
@@ -34,6 +35,7 @@ use serde_json::{Value, json};
 // How a line is worded is a function of plain values, and the kernel's.
 pub use kernel::worded::{NAMES, Rule, as_called, rule_for, rules, said};
 
+use crate::Store;
 use crate::collections::{Collection, Collections, Record};
 use crate::identity::Identity;
 
@@ -70,25 +72,6 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
         .filter_map(|name| data.get(name).and_then(Value::as_str))
         .find(|id| collection.owns(id))
         .map(str::to_string)
-}
-
-/// Whether an event says only that something changed which is not news of
-/// the record: where it sits among the others, or a field its collection
-/// declared `quiet`, which is there to show what an event of its own has
-/// already said; but one the door that changed it said in words of its own
-/// (`crate::became::said_by_door`), which is the news.
-pub(crate) fn not_news(collection: &Collection, data: &Value) -> bool {
-    let Some(changed) = data.get("changed").and_then(Value::as_array) else {
-        return false;
-    };
-    !changed.is_empty()
-        && changed.iter().all(|name| {
-            name.as_str().is_some_and(|name| {
-                name == "position"
-                    || (collection.field(name).is_some_and(|field| field.quiet)
-                        && crate::became::said_by_door(data, name).is_none())
-            })
-        })
 }
 
 /// What is said of something said on a record that whoever said it marked
@@ -148,7 +131,20 @@ struct Noted {
     data: Value,
 }
 
+/// The project a table's place is, none for the factory's own (`@`).
+pub(crate) fn placed(place: Option<&str>) -> Option<&str> {
+    place.filter(|place| !kernel::place::is_factory(place))
+}
+
 impl Collections {
+    /// What the factory's bot is called in the place `project`: that
+    /// project's conductor, or itself for the factory's own. What it did
+    /// is credited so where it is read, and kept as it was written.
+    pub(crate) fn bot_in(&self, project: &str) -> String {
+        let named = |speaker: &talk::speaker::Speaker| speaker.name_in(placed(Some(project)));
+        self.bot.get().map(named).unwrap_or_else(|| talk::speaker::DEFAULT.into())
+    }
+
     /// The journals that may keep what is kept of a record called `id`:
     /// that of each project the id may be of, each once. An id begins
     /// with its project, and a project's own id may hold a dash, so
@@ -198,10 +194,19 @@ impl Collections {
             lines.extend(kept);
         }
         lines.sort_by_key(|line| line.seq);
-        // What a behaviour's step did is said as the bot is called now.
-        if let Some(bot) = self.bot.get().map(|speaker| speaker.name()) {
+        // What a behaviour's step did is said as the bot is called now, in the record's project: its conductor.
+        // The record's row says which (an id does not), and with no row, the bot is said as itself.
+        let project = self.record(record).await.ok().map(|(table, _)| table.project);
+        if let Some(speaker) = self.bot.get() {
+            // Taken away, by the projects there are.
+            let project = project.or_else(|| speaker.project_of(record));
+            let (bot, itself) = (speaker.name_in(placed(project.as_deref())), speaker.actors());
             for line in &mut lines {
                 (line.who, line.said) = as_called(&line.who, &line.said, &line.data, &bot);
+                // What it did by itself (a rule's move, an automation's act), under the name it had then.
+                if line.actor.as_ref().is_some_and(|actor| itself.contains(actor)) && line.who != bot {
+                    (line.said, line.who) = (line.said.replacen(&line.who, &bot, 1), bot.clone());
+                }
             }
         }
         Ok(lines)
@@ -213,7 +218,7 @@ impl Collections {
     async fn line(&self, collection: &Collection, event: &Event, identity: &Identity) -> Option<Noted> {
         let rule = rule_for(&collection.history, &event.topic)?;
         let record = about(collection, &event.data)?;
-        if not_news(collection, &event.data) {
+        if typed::changed::not_news(collection, &event.data) {
             return None;
         }
         // What a behaviour's step did is the factory's doing, said as its
@@ -221,6 +226,7 @@ impl Collections {
         // and whoever applied it only lent the authority. Where the step was
         // told whose work it did it from (an agent's, `wrote`), that is said
         // after the sentence (`as_called`).
+        // Kept as the bot is called, the project named nowhere: what reads it says it as the project's conductor.
         let bot =
             self.bot.get().map(|speaker| speaker.name()).unwrap_or_else(|| talk::speaker::DEFAULT.into());
         // What a step said for itself says no `through`: it is found from
@@ -270,6 +276,10 @@ impl Collections {
             let to = self.who_said(&collection.project, &record, parent).await;
             said = kernel::worded::replied(&said, &who, to.as_deref());
         }
+        // A row mended by hand, over what keeps its table, says so after whoever did it (`typed::kept`).
+        if event.data.get(typed::kept::MENDED).and_then(Value::as_bool) == Some(true) {
+            said.push_str(typed::kept::SAID);
+        }
         // A change somebody asked for and another approved says who approved it.
         if let Some(by) = event.data.get("approved_by").and_then(Value::as_str) {
             let by = self::who(identity, &Source::actor(by.to_string())).await;
@@ -286,6 +296,24 @@ impl Collections {
         // read the table, as the event was, and by nobody else.
         let source = Source::actor("system").taking(collection.reads.as_deref());
         Some(Noted { project: collection.project.clone(), record, who, said, told, source, data })
+    }
+
+    /// What the line of `event` says, in words, written now where `keep`
+    /// says and the keeper has not come to it: for whoever changes one
+    /// (`topics::comments`).
+    pub async fn line_said(
+        &self,
+        of: &Collection,
+        event: &Event,
+        by: &Identity,
+        keep: bool,
+    ) -> Result<Option<String>> {
+        let Some(noted) = self.line(of, event, by).await else { return Ok(None) };
+        let said = noted.said.clone();
+        if keep {
+            self.note(event, vec![noted], None).await?;
+        }
+        Ok(Some(said))
     }
 
     /// Who did what is the line of `record`'s history at `seq`, by name as
@@ -385,7 +413,7 @@ impl Collections {
         // Only a page of a wiki is followed, and only a card says who of it
         // is told what: no other record is read for it.
         let (mut follow, mut told) = (Default::default(), Default::default());
-        if collection.model.as_deref() == Some(kernel::topics::MODEL) {
+        if crate::named::paged(collection) {
             if let Ok((_, kept)) = self.record(record).await {
                 follow = self.following(collection, &kept, event.seq).await;
             }
@@ -412,12 +440,22 @@ impl Collections {
         // Of a page of a wiki, and of what is said of one as such, or of its
         // making: what else is said of any record tells no follower.
         let of_page = event.topic.starts_with("topic.") || event.topic == "record.created";
-        if collection.model.as_deref() != Some(kernel::topics::MODEL) || !of_page {
-            return None;
-        }
+        // A library's document is a page too (card 735): its being written, title or words, is its revision.
+        let written = |changed: &Value| {
+            changed.as_array().is_some_and(|all| all.iter().any(|one| one == "title" || one == "body"))
+        };
+        let topic = match collection.store {
+            Store::Documents if event.topic == "record.updated" && written(&event.data["changed"]) => {
+                "topic.revised"
+            }
+            Store::Documents if event.topic.starts_with("topic.") => event.topic.as_str(),
+            Store::Documents => return None,
+            _ if collection.model.as_deref() != Some(kernel::topics::MODEL) || !of_page => return None,
+            _ => event.topic.as_str(),
+        };
         let (_, kept) = self.record(&noted.record).await.ok()?;
         let under = kernel::following::parent_of(&kept.data).is_some();
-        let what = kernel::following::page_change(&event.topic, &event.data, under)?;
+        let what = kernel::following::page_change(topic, &event.data, under)?;
         let follow = self.following(collection, &kept, event.seq).await;
         let whose = self.whose(&noted.data, event, identity).await;
         crate::named::change(collection, &noted.record, event, whose, follow, what)
@@ -566,9 +604,17 @@ impl Collections {
                 if event.seq == 0 || event.topic == TOPIC {
                     continue;
                 }
-                let grown = event.topic == "collection.grown";
-                if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN || grown
+                // A library's document that moved has the lines said of it under its old id kept under its new
+                // (card 735): here, once every line said before the move is written.
+                if event.topic == "document.moved"
+                    && let (Some(was), Some(is)) = (event.data["was"].as_str(), event.data["record"].as_str())
                 {
+                    let _ = this.carry_lines(was, is).await;
+                }
+                let grown = event.topic == "collection.grown";
+                // Columns somebody added or changed are read too, so that a change of one is said with what it held.
+                let read_again = ["collection.ensured", crate::forgotten::FORGOTTEN, "collection.fields"];
+                if read_again.contains(&event.topic.as_str()) || grown {
                     let now = this.list(None).await.unwrap_or_default();
                     // One whose history was just declared, or declared differently, is given what already happened.
                     // Words a start gave a table that lacked them (`crate::grown`) speak from then on:

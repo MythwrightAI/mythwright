@@ -14,7 +14,17 @@ import { type Held, fileName, followed, held as merged, matches, opened, pieces,
 import { openTab, projects } from '../store.ts';
 import { addressOf } from '../tab.ts';
 import { classes } from '../util.ts';
-import { Titled } from './pagehead.tsx';
+import { Titled, copy } from './pagehead.tsx';
+import { ApiError } from '../api.ts';
+
+/** Whether long lines are wrapped, as the reader last said, for every file opened after while the page is open. */
+let wrapping = false;
+
+/** What is said where it is not read: plainly where it is gone, else the daemon's own sentence (where to add its folder). */
+function refusal(err: unknown, path: string): string {
+  if (err instanceof ApiError && err.status === 404) return `${fileName(path)} is gone: there is no file at ${path} any more. ${err.message}`;
+  return err instanceof Error ? err.message : String(err);
+}
 
 /** How much more is read at once when the part before is asked for. */
 const EARLIER = 256 * 1024;
@@ -26,8 +36,14 @@ function bytes(count: number): string {
   return `${(count / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function MachineFile({ path }: { path: string }) {
+/**
+ * A file of this machine, read raw. In the drawer (`drawn`, a button's press: `views/pressed.tsx`) its name is the
+ * drawer's title and is not said again.
+ */
+export function MachineFile({ path, drawn }: { path: string; drawn?: boolean }) {
   const [now, setNow] = useState<Held | null>(null);
+  // Long lines wrapped, or scrolled sideways: the reader's, kept for every file while the page is open.
+  const [wraps, setWraps] = useState(wrapping);
   const [refused, setRefused] = useState('');
   const [binary, setBinary] = useState<number | null>(null);
   const [follows, setFollows] = useState<'yes' | 'no' | 'gone'>('no');
@@ -39,6 +55,8 @@ export function MachineFile({ path }: { path: string }) {
   const hand = useRef<Held | null>(null);
   // Kept at its end while it is read there.
   const stuck = useRef(true);
+  // Where it was last scrolled to, which says whether a scroll went up.
+  const lastTop = useRef(0);
   const take = (next: Held) => {
     hand.current = next;
     setNow(next);
@@ -75,7 +93,7 @@ export function MachineFile({ path }: { path: string }) {
           wanted = Math.max(wanted, came.size);
         }
       } catch (err) {
-        if (!gone) setRefused(err instanceof Error ? err.message : String(err));
+        if (!gone) setRefused(refusal(err, path));
       } finally {
         reading = false;
       }
@@ -90,9 +108,15 @@ export function MachineFile({ path }: { path: string }) {
         void readTo(said.size);
       }
     };
-    // Refused (taken off the folders, the file gone): it is read no more, and says so.
+    // Refused (taken off the folders, the file gone): it is read no more, and says so; a file gone from the disk is
+    // said plainly, over what was read of it.
     stream.onerror = () => {
-      if (stream.readyState === EventSource.CLOSED && !gone) setFollows('gone');
+      if (stream.readyState !== EventSource.CLOSED || gone) return;
+      setFollows('gone');
+      readFile(path, { tail: 1 }).then(
+        () => undefined,
+        (err) => !gone && err instanceof ApiError && err.status === 404 && setRefused(refusal(err, path)),
+      );
     };
     return () => {
       gone = true;
@@ -101,12 +125,29 @@ export function MachineFile({ path }: { path: string }) {
   }, [path]);
 
   const found = useMemo(() => matches(now?.text ?? '', sought), [now?.text, sought]);
-  useEffect(() => setAt(-1), [sought]);
+  // Another word sought begins again from no match, said as it is written: an effect ran after the page was drawn, and
+  // under load after an Enter pressed at once, which it then undid.
+  const seek = (words: string) => {
+    setSought(words);
+    setAt(-1);
+  };
   // Where it is read: at its end while it is read there, else where it was left.
   useLayoutEffect(() => {
     const box = text.current;
     if (box && stuck.current) box.scrollTop = box.scrollHeight;
   }, [now]);
+  // And kept at its end as its box comes to another height while it is read there (the drawer it is in laid out
+  // again, the window made smaller): a box made shorter under the end would leave the end below it, unfollowed.
+  const shown = now !== null;
+  useEffect(() => {
+    const box = text.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (stuck.current) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [shown]);
   useLayoutEffect(() => {
     if (at < 0) return;
     text.current?.querySelector('.machinefile-match.now')?.scrollIntoView({ block: 'center' });
@@ -131,7 +172,7 @@ export function MachineFile({ path }: { path: string }) {
       stuck.current = false;
       take(merged(hand.current, came));
     } catch (err) {
-      setRefused(err instanceof Error ? err.message : String(err));
+      setRefused(refusal(err, path));
     }
   };
 
@@ -150,12 +191,16 @@ export function MachineFile({ path }: { path: string }) {
     body = (
       <pre
         ref={text}
-        class="machinefile-text"
+        class={classes('machinefile-text', wraps && 'wrapped')}
         tabIndex={0}
         aria-label={`What ${fileName(path)} says`}
         onScroll={(event) => {
+          // Read there until it is scrolled up from where it was: a box made shorter under its end (the drawer laid out
+          // again before the scroll that put it at its end is told) leaves it short of the end and is no reader's leaving.
           const box = event.currentTarget;
-          stuck.current = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+          const top = box.scrollTop;
+          stuck.current = box.scrollHeight - top - box.clientHeight < 24 || (stuck.current && top >= lastTop.current);
+          lastTop.current = top;
         }}
       >
         {now.from > 0 && (
@@ -187,11 +232,17 @@ export function MachineFile({ path }: { path: string }) {
         }
       }}
     >
-      <div class="view-head machinefile-head">
-        <Titled>
-          <h1 title={path}>{fileName(path)}</h1>
-          <span class="faint machinefile-path">{path}</span>
-        </Titled>
+      <div class={classes('view-head machinefile-head', drawn && 'drawn')}>
+        {drawn ? (
+          <span class="faint machinefile-path" title={path}>
+            {path}
+          </span>
+        ) : (
+          <Titled>
+            <h1 title={path}>{fileName(path)}</h1>
+            <span class="faint machinefile-path">{path}</span>
+          </Titled>
+        )}
         <span class="grow" />
         {now && (
           <span class="faint machinefile-said" role="status">
@@ -207,14 +258,14 @@ export function MachineFile({ path }: { path: string }) {
             aria-label={`Find in ${fileName(path)}`}
             placeholder="Find"
             value={sought}
-            onInput={(event) => setSought(event.currentTarget.value)}
+            onInput={(event) => seek(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === 'F3') {
                 event.preventDefault();
                 step(event.shiftKey ? -1 : 1);
               } else if (event.key === 'Escape' && sought) {
                 event.stopPropagation();
-                setSought('');
+                seek('');
               }
             }}
           />
@@ -229,6 +280,21 @@ export function MachineFile({ path }: { path: string }) {
           </button>
           <button type="button" class="machinefile-end" title="Go to the end and stay there as it is written" onClick={toEnd}>
             Jump to end
+          </button>
+          <button
+            type="button"
+            class="machinefile-wrap"
+            aria-pressed={wraps}
+            title={wraps ? 'Long lines are wrapped; pressed, they run on and scroll sideways' : 'Long lines run on and scroll sideways; pressed, they are wrapped'}
+            onClick={() => {
+              wrapping = !wraps;
+              setWraps(wrapping);
+            }}
+          >
+            Wrap
+          </button>
+          <button type="button" class="machinefile-copy" disabled={!now} title="Copy what is read of it here" onClick={() => now && void copy(now.text, now.from > 0 ? `Copied its last ${bytes(now.upto - now.from)}.` : 'Copied.')}>
+            Copy
           </button>
         </div>
       </div>

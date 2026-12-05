@@ -41,15 +41,15 @@ button.context-member:hover { background: var(--bg2); }
 .context-member-says > .row { min-width: 0; }
 .context-name { font-weight: 650; color: var(--agent); }
 .context-member.user .context-name { color: var(--text); }
-.context-member.bot .context-name { color: var(--info); }
-.context-member.system .context-name { color: var(--accent); }
+.context-member.bot .context-name, .context-member.conductor .context-name { color: var(--info); }
+.context-member.system .context-name { color: var(--text); }
 /* An agent's name there is pressed to read about it: words, and not a box. */
 button.context-name { height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; font: inherit; font-weight: 650; cursor: pointer; }
 button.context-name:hover { background: transparent; text-decoration: underline; }
 .context-doing { font-size: calc(12.5px * var(--size)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* What opens it, beside adding a member. Open, it is told from closed by
    its mark alone: the part at the right filled in, in the accent. */
-.context-fold[aria-pressed="true"] svg { color: var(--accent); }
+.context-fold[aria-pressed="true"] svg { color: var(--text); }
 /* The way back to what the panel or the drawer showed before something in it was pressed (`views/backline.tsx`): a line of its own
    under the panel's row of tabs or the drawer's head, the arrow and what it goes back to, cut short where it is narrow; the panel's
    rows make room for it. */
@@ -95,6 +95,8 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .context-pinned-board { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 12px; }
 .context-pinned-page { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
 .context-pinned-page > * { flex: 1 1 auto; min-height: 0; }
+/* The » that folds it away, at its row's start before its tabs (card 873): the drawer's own, grey. */
+.context-tabs > .context-fold-away { flex: none; align-self: center; margin-right: 2px; }
 /* Its tabs keep the panel's ground under the pointer: the one pointed at is told by its words alone. */
 .context-tabs .view-tab:hover { background: transparent; }
 /* What an agent was asked (`views/lastasked.tsx`): where, the words that asked it, and what it is at now. */
@@ -103,3 +105,17 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .context-turn-asked { font-size: calc(13px * var(--size)); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .context-turn-now { font-size: calc(12.5px * var(--size)); color: var(--agent); overflow-wrap: anywhere; }
 .context-turns-all { justify-self: start; height: auto; padding: 0; font-size: calc(12.5px * var(--size)); }
+/* An agent's line pressed to change it where it is (`views/agentfacts.tsx`): its words as they are, marked as
+   pressed only by a grey tint under the pointer or the keyboard, and in its place, while it is changed, what it
+   is to be with Cancel and Change… under it. */
+.context-facts button.fact-line {
+  display: inline; height: auto; padding: 1px 4px; margin: -1px -4px; border: 0; border-radius: calc(4px * var(--round));
+  background: none; color: inherit; font-weight: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+}
+.context-facts button.fact-line:hover, .context-facts button.fact-line:focus-visible { background: var(--bg3); color: inherit; outline: none; }
+.fact-edit { gap: 6px; min-width: 0; }
+.fact-edit label { display: grid; gap: 4px; min-width: 0; }
+.fact-edit select { width: 100%; min-width: 0; box-sizing: border-box; }
+.fact-edit-foot { justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.fact-asked-said, .agent-facts-row { margin: 0; overflow-wrap: anywhere; }
+.agent-facts-row button.fact-to-setup { display: inline; height: auto; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }

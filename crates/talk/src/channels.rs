@@ -9,8 +9,9 @@
 //! said by one bot, the factory's own ([`crate::speaker`]).
 //!
 //! The tables here (`channels`, `channel_members`, `messages`, the
-//! documents a channel keeps to hand, `channel_docs`, and the tabs it
-//! pins, `channel_pins`) are made
+//! documents a channel keeps to hand, `channel_docs`, the tabs and messages
+//! it pins, `channel_pins`, and what each person saved of what was said
+//! there, `saved_messages`) are made
 //! by this crate, and written by it, but for one column: which project a
 //! channel says (`channels.project`) is written after the channel is
 //! made by `studio::workspaces` and by nothing else, with statements of
@@ -35,11 +36,11 @@
 
 use std::sync::Arc;
 
-use journal::{Journal, optional};
+use journal::Journal;
 use kernel::{Error, Principal, Result, Source};
 
 use crate::attachments::{Attachment, Attachments};
-use crate::kept::{Memory, Reader, missing, no_message};
+use crate::kept::{Memory, Reader, missing};
 use crate::speaker::{SaidBy, Speaker};
 use rusqlite::params;
 use serde::Serialize;
@@ -48,7 +49,7 @@ use serde_json::json;
 pub(crate) use crate::schema::SCHEMA;
 
 /// The longest message that can be posted.
-const MAX_BODY: usize = 64 * 1024;
+pub(crate) const MAX_BODY: usize = 64 * 1024;
 /// The longest thing a kept channel can be called.
 pub(crate) const MAX_TITLE: usize = 200;
 
@@ -82,7 +83,7 @@ pub struct Channel {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Member {
-    /// `user:<id>`, `agent:<slot>` or `bot:<name>`.
+    /// `user:<id>`, `agent:<slot>`, `bot:<name>` or `council:<name>`.
     pub actor: String,
     pub name: String,
     /// Whether what is said there naming nobody may be for it: so of
@@ -113,8 +114,31 @@ pub fn bot_actor(name: &str) -> String {
     format!("bot:{}", kernel::text::slug(name))
 }
 
+/// The actor a project's conductor takes part as: the factory's bot in
+/// that project's channels (`conductor:<project>`).
+pub fn conductor_actor(project: &str) -> String {
+    format!("conductor:{project}")
+}
+
+/// The kinds of member a blueprint may take part in a channel as: a bot,
+/// or a council (several who are asked one thing and what they said
+/// counted, `std/council`). Each is addressed by its name after `@`.
+pub const TAKING_PART: &[&str] = &["bot", "council"];
+
+/// The actor what a blueprint takes part as is, of `kind` (one of
+/// [`TAKING_PART`]) and called `name`; refused for any other kind.
+pub fn taking_part(kind: &str, name: &str) -> std::result::Result<String, String> {
+    match kind {
+        "" | "bot" => Ok(bot_actor(name)),
+        "council" => Ok(format!("council:{}", kernel::text::slug(name))),
+        _ => {
+            Err(format!("a blueprint takes part in a channel as a `bot` or a `council`; `{kind}` is neither"))
+        }
+    }
+}
+
 /// What kind of actor one is: what stands before its `:` (`user`, `agent`,
-/// `bot`), or the whole of one that has none (`system`). An actor says its
+/// `bot`, `council`), or the whole of one that has none (`system`). An actor says its
 /// kind, and whatever asks who said a thing asks this and takes no name
 /// apart to know.
 pub fn kind_of(actor: &str) -> &str {
@@ -154,6 +178,11 @@ pub struct Message {
     /// what a program from before this kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub about: Option<String>,
+    /// What a conductor's message offers to begin, each a button that
+    /// applies a blueprint as whoever presses it (`conductor.say`):
+    /// `[{ key, title, says, blueprint, with }]`. Nothing on any other.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offers: Option<serde_json::Value>,
     pub created: i64,
 }
 
@@ -175,6 +204,13 @@ pub struct Place<'a> {
     pub mark: Option<&'a str>,
     /// The project it is about ([`Message::about`]).
     pub about: Option<&'a str>,
+    /// What it offers to begin ([`Message::offers`]): said only by a
+    /// conductor, through `conductor.say`, and by nothing a person posts.
+    pub offers: Option<&'a serde_json::Value>,
+    /// Said once ever, by this mark in the journal's `kv` (namespace and
+    /// key): written in the write that says it, and where it is there
+    /// already nothing is said ([`crate::said::ONCE`]).
+    pub once: Option<(&'a str, &'a str)>,
     /// For an agent's answer to what it was asked in this channel: in an
     /// open one it is there from what it answers, as a person is from
     /// what they say, to say what it is asked ([`Member::listens`]).
@@ -209,6 +245,9 @@ pub struct Channels {
     place: Option<String>,
     /// What is held of what people follow ([`crate::following`]).
     pub(crate) following: Arc<crate::following::Held>,
+    /// What puts a project's new channel where each person keeps its
+    /// siblings ([`crate::arranging`]).
+    pub(crate) arranging: Arc<std::sync::OnceLock<Arc<crate::arranging::Arranging>>>,
 }
 
 /// What gives a channel that is no project's its place, in the write
@@ -272,12 +311,13 @@ pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value
         "said_by": message.said_by,
         "mark": message.mark,
         "about": message.about,
+        "offers": message.offers,
     })
 }
 
 /// What is stored of a message.
 pub(crate) const STORED: &str =
-    "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about";
+    "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers";
 /// A channel's row, as it is read.
 const CHANNEL: &str = "id, name, project, topic, created, kept, title, alone, conversation, archived";
 
@@ -358,6 +398,7 @@ impl Channels {
         let following = Arc::new(crate::following::Held::open(&journal).await?);
         Ok(Channels {
             following,
+            arranging: Arc::default(),
             journal,
             attachments,
             speaker,
@@ -455,6 +496,7 @@ impl Channels {
     ) -> impl FnOnce(&mut journal::Writing<'_>) -> rusqlite::Result<()> + Send + 'static {
         let (row, maker) = (channel.clone(), maker.clone());
         let (placing, asked) = (self.placing.get().cloned(), self.place.clone());
+        let arranging = self.arranging.get().cloned();
         move |writing| {
             writing.transaction().execute(
                 &format!("INSERT INTO channels ({CHANNEL}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
@@ -488,6 +530,10 @@ impl Channels {
             // said of that: all of it or none.
             if let (None, Some(placing)) = (&row.project, placing) {
                 placing(writing, &row, asked.as_deref(), source(&maker.actor))?;
+            }
+            // A project's is put where each person keeps its siblings.
+            if let Some(arranging) = arranging {
+                crate::arranging::arranged(writing, &row, &*arranging, &maker.actor)?;
             }
             Ok(())
         }
@@ -561,6 +607,7 @@ impl Channels {
             transaction.execute("DELETE FROM channel_members WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_docs WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_pins WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM saved_messages WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;
@@ -646,7 +693,9 @@ impl Channels {
 
     /// Posts as the factory's bot, which is in the channel from the first
     /// thing it says there: what a behaviour's step says that names no bot
-    /// (`place.said_by` says which step), and what the bot answers.
+    /// (`place.said_by` says which step), and what the bot answers. The
+    /// channel decides who it is: in a project's, that project's conductor;
+    /// in one of no project, the factory's own.
     pub async fn post_speaker(
         &self,
         reader: &Reader,
@@ -654,15 +703,45 @@ impl Channels {
         body: &str,
         place: Place<'_>,
     ) -> Result<Message> {
-        let name = self.speaker.name();
         // Asked before the bot is put in it: nothing is said in an
         // archived channel, and the bot comes to one by what it says.
         let found = self.get(reader, channel).await?;
         if found.archived.is_some() {
             return Err(crate::archived::refused(&found));
         }
-        self.join(reader, channel, &bot_actor(&name), &name).await?;
-        self.insert(reader, channel, &bot_actor(&name), &name, body, place).await
+        let (actor, name) = self.speaking_in(found.project.as_deref());
+        self.join(reader, channel, &actor, &name).await?;
+        self.insert(reader, channel, &actor, &name, body, place).await
+    }
+
+    /// Who the factory's bot is in a channel of `project`, and what it is
+    /// called there: that project's conductor, or, of none, itself.
+    pub fn speaking_in(&self, project: Option<&str>) -> (String, String) {
+        let name = self.speaker.name_in(project);
+        match project {
+            Some(project) => (conductor_actor(project), name),
+            None => (bot_actor(&name), name),
+        }
+    }
+
+    /// Hands the factory's bot's place in each channel of `project` to
+    /// that project's conductor, under the membership turn and through the
+    /// daemon's own reader, as the bot's place follows its name: where the
+    /// bot is a member, the conductor is one in its place. The same done
+    /// twice does nothing. How many channels it was handed in.
+    pub async fn hand_over(&self, project: &str) -> Result<usize> {
+        let own =
+            Channels::daemon("the factory's bot hands its place in a project's channels to its conductor");
+        let (bot, (actor, name)) = (bot_actor(&self.speaker.name()), self.speaking_in(Some(project)));
+        let mut handed = 0;
+        for channel in self.list(&own).await? {
+            if channel.project.as_deref() == Some(project) && channel.has(&bot) {
+                self.leave(&own, &channel.id, &bot).await?;
+                self.join(&own, &channel.id, &actor, &name).await?;
+                handed += 1;
+            }
+        }
+        Ok(handed)
     }
 
     /// Calls the factory's bot something else. Where it was a member it is
@@ -676,6 +755,18 @@ impl Channels {
                 if channel.has(&bot_actor(&was)) {
                     self.leave(&own, &channel.id, &bot_actor(&was)).await?;
                     self.join(&own, &channel.id, &bot_actor(&name), &name).await?;
+                }
+                // Each project's conductor is named after the bot, and follows it.
+                let conductors: Vec<String> = channel
+                    .members
+                    .iter()
+                    .filter(|one| kind_of(&one.actor) == "conductor")
+                    .map(|one| one.actor.clone())
+                    .collect();
+                for actor in conductors {
+                    let project = actor.split_once(':').map_or("", |(_, project)| project);
+                    self.leave(&own, &channel.id, &actor).await?;
+                    self.join(&own, &channel.id, &actor, &self.speaker.name_in(Some(project))).await?;
                 }
             }
         }
@@ -717,174 +808,16 @@ impl Channels {
         self.insert(reader, channel, &bot_actor(name), name, body, place).await
     }
 
-    /// What a message of `channel` is said under, if it is under
-    /// anything: looked for in that channel and nowhere else, so that a
-    /// message of another channel is as much there as one that was never
-    /// said.
-    async fn within(&self, channel: &str, message: &str) -> Result<Option<String>> {
-        let (of, lookup) = (channel.to_string(), message.to_string());
-        let found: Option<Option<String>> = self
-            .journal
-            .db()
-            .call(move |connection| {
-                optional(connection.query_row(
-                    "SELECT thread FROM messages WHERE id = ?1 AND channel = ?2",
-                    [&lookup, &of],
-                    |row| row.get(0),
-                ))
-            })
-            .await?;
-        found.ok_or_else(|| no_message(message))
-    }
-
-    async fn insert(
+    /// Posts as what a behaviour takes part in the channel as, of any kind
+    /// ([`taking_part`]): `actor`, called `name`.
+    pub async fn post_as(
         &self,
         reader: &Reader,
         channel: &str,
-        author: &str,
-        author_name: &str,
+        (actor, name): (&str, &str),
         body: &str,
         place: Place<'_>,
     ) -> Result<Message> {
-        reader.writing()?;
-        let channel = self.get(reader, channel).await?;
-        let body = Channels::may_say(body, place.attachments)?;
-        // The message a thread hangs from, given any message of it: the
-        // one it is under, or itself when it is under none. And what it
-        // answers is a message of this channel too.
-        let thread = match place.thread {
-            Some(under) => Some(self.within(&channel.id, under).await?.unwrap_or_else(|| under.to_string())),
-            None => None,
-        };
-        if let Some(answers) = place.reply_to {
-            self.within(&channel.id, answers).await?;
-        }
-        let mark = crate::discussed::marked(place.mark)?;
-        let message = Message {
-            id: self.journal.new_id("msg"),
-            channel: channel.id.clone(),
-            author: author.to_string(),
-            author_name: author_name.to_string(),
-            body: body.to_string(),
-            reply_to: place.reply_to.map(str::to_string),
-            model: place.model.map(str::to_string),
-            thread,
-            replies: 0,
-            attachments: Vec::new(),
-            said_by: place.said_by.cloned(),
-            mark,
-            about: place.about.filter(|about| !about.is_empty()).map(str::to_string),
-            created: self.journal.now_ms(),
-        };
-        // Somebody who comes into the channel by what they say comes in
-        // under the turn at changing who is in anything, as anybody
-        // does: not as it is kept.
-        let _turn = match channel.has(author) {
-            false if kind_of(author) == "user" || place.answers => Some(self.memory.changing().await),
-            _ => None,
-        };
-        let said = self.saying(channel, message, place.attachments.to_vec(), place.answers);
-        self.journal.write(said).await?.0
-    }
-
-    /// What can be said: some words, or something attached, and no more
-    /// words than a message holds.
-    pub(crate) fn may_say<'a>(body: &'a str, attached: &[String]) -> Result<&'a str> {
-        let body = body.trim();
-        if body.is_empty() && attached.is_empty() {
-            return Err(Error::invalid("a message needs some text, or something attached"));
-        }
-        if body.len() > MAX_BODY {
-            return Err(Error::invalid("that message is too long; put it in a file and link to it"));
-        }
-        Attachments::may_carry(attached)?;
-        Ok(body)
-    }
-
-    /// What writes `message` in `channel` and says it, in a write: what
-    /// goes with it is made part of it, the message is written and it
-    /// is said, with the lines it puts in anybody's box, as one write.
-    /// If any of what goes with it cannot be part of it, or the channel
-    /// is archived as the write finds it, nothing is written and nothing
-    /// said, and the refusal is what the write gives; and stopped
-    /// anywhere, a message that is there was said.
-    ///
-    /// **Whoever says something is in the channel.** A person comes into
-    /// an open one by what they say, in this write; an agent says
-    /// something only in one it is in, and is refused otherwise, but for
-    /// its answer to what it was asked there (`answers`), by which it
-    /// comes into an open one as a person does, to say what it is asked
-    /// there. A bot, and what is said as the system, are as they were.
-    pub(crate) fn saying(
-        &self,
-        channel: Channel,
-        message: Message,
-        attached: Vec<String>,
-        answers: bool,
-    ) -> impl FnOnce(&mut journal::Writing<'_>) -> rusqlite::Result<Result<Message>> + Send + 'static {
-        let (naming, inbox) = (self.naming.get().cloned(), self.inbox.clone());
-        move |writing| {
-            // To whom it is said is read in this write, before anything is
-            // written: a channel kept, opened again or archived since it
-            // was read above is as it is now.
-            let channel = crate::door::as_it_is(writing.transaction(), channel)?;
-            if channel.archived.is_some() {
-                return Ok(Err(crate::archived::refused(&channel)));
-            }
-            let mut row = message;
-            let comes = match crate::joined::comes_in(writing.transaction(), &channel, &row.author, answers)?
-            {
-                Ok(comes) => comes,
-                Err(refused) => return Ok(Err(refused)),
-            };
-            let claimed =
-                Attachments::claim_in(writing.transaction(), &attached, &row.channel, &row.author, &row.id)?;
-            let Some(claimed) = claimed else { return Ok(Err(Attachments::not_theirs())) };
-            row.attachments = claimed;
-            // Last of what may refuse it: in from here, with what is said
-            // of that before what they said.
-            if let Some(listens) = comes {
-                let member = Member {
-                    actor: row.author.clone(),
-                    name: row.author_name.clone(),
-                    listens,
-                    manages: false,
-                };
-                writing.transaction().execute(
-                    "INSERT INTO channel_members (channel, member, name, joined, listens) VALUES (?1, ?2, ?3, ?4, ?5)",
-                    params![channel.id, member.actor, member.name, row.created, member.listens],
-                )?;
-                writing.say_here(
-                    "channel.joined",
-                    Source::actor(&member.actor),
-                    joined_of(&channel, &member),
-                )?;
-            }
-            writing.transaction().execute(
-                &format!(
-                    "INSERT INTO messages ({STORED}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
-                ),
-                params![
-                    row.id,
-                    row.channel,
-                    row.author,
-                    row.author_name,
-                    row.body,
-                    row.reply_to,
-                    row.created,
-                    row.model,
-                    row.thread,
-                    row.said_by.as_ref().map(|said| json!(said).to_string()),
-                    row.mark,
-                    row.about
-                ],
-            )?;
-            let source = Source::actor(&row.author).taking(channel.takes(&[]).as_deref());
-            writing.say_here("channel.message", source, said_of(&channel, &row))?;
-            // Whoever it is for is told in their box, in this write: each
-            // member of a conversation, and whoever it names.
-            crate::inboxed::tell_of(writing, &inbox, naming.as_deref(), &channel, &row)?;
-            Ok(Ok(row))
-        }
+        self.insert(reader, channel, actor, name, body, place).await
     }
 }

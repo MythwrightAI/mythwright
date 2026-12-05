@@ -27,7 +27,7 @@ async fn factory() -> Rig {
 }
 
 /// The package of `list` (`packages` installed, or `offered`) that says runners.
-async fn runners_package(rig: &Rig, list: &str) -> Option<String> {
+pub(crate) async fn runners_package(rig: &Rig, list: &str) -> Option<String> {
     let packages = rig.read("/api/packages").await;
     packages[list]
         .as_array()?
@@ -45,7 +45,7 @@ async fn turned_on(rig: &Rig) -> Value {
 
 /// A factory with running blocks on, where the wall is held and `languages` can each run; nothing,
 /// said, where they cannot.
-async fn ready(languages: &[&str]) -> Option<Rig> {
+pub(crate) async fn ready(languages: &[&str]) -> Option<Rig> {
     if let Err(why) = api::Walls::system().can() {
         println!("skipped: this system holds no wall ({why})");
         return None;
@@ -69,13 +69,13 @@ async fn ready(languages: &[&str]) -> Option<Rig> {
 }
 
 /// A topic whose article is `body`: its page.
-async fn page(rig: &Rig, title: &str, body: &str) -> String {
-    let made = rig.send("/api/topics", json!({ "title": title, "body": body })).await;
+pub(crate) async fn page(rig: &Rig, title: &str, body: &str) -> String {
+    let made = rig.send("/api/pages", json!({ "title": title, "body": body })).await;
     format!("topic:{}", made["id"].as_str().unwrap())
 }
 
 /// Runs a block as the owner: what the daemon answered.
-async fn run(rig: &Rig, body: Value) -> Value {
+pub(crate) async fn run(rig: &Rig, body: Value) -> Value {
     rig.send("/api/code/run", body).await
 }
 
@@ -171,7 +171,7 @@ async fn a_block_of_a_page_somebody_else_wrote_is_asked_of_once_before_it_runs()
     assert_eq!(status, StatusCode::OK, "{grace}");
     let token = grace["token"].as_str().unwrap();
     let body = json!({ "title": "Grace's", "body": "```python\nprint('from grace')\n```\n" });
-    let (status, made) = rig.call(Method::POST, "/api/topics", Some(token), Some(body)).await;
+    let (status, made) = rig.call(Method::POST, "/api/pages", Some(token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{made}");
     let page = format!("topic:{}", made["id"].as_str().unwrap());
 
@@ -232,4 +232,83 @@ async fn with_the_package_that_says_runners_not_installed_no_route_of_running_bl
         rig.call(Method::DELETE, &format!("/api/packages/{name}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{said}");
     refused(&rig).await;
+}
+
+/// A blueprint that runs a block where running blocks is on, and goes on without where it is not: `code.run` named
+/// as one it uses only where it is, with a case of its meta that holds it to that.
+const CHECKER: &str = r#"
+var NOT_HERE = "`code.run` is not here, and this blueprint uses it only where it is: it is off";
+var meta = {
+  name: "checker",
+  does: ["record.get", "code.run?"],
+  holds: ["extensions"],
+  ends: ["ran", "without"],
+  cases: [{
+    name: "with no code run here, it goes on without",
+    view: { done: [{ key: "run", do: "code.run", status: "failed", why: NOT_HERE }] },
+    answer: { end: "without", said: { why: NOT_HERE } },
+  }],
+};
+function next(view) {
+  var decided = [{ key: "run", do: "code.run", with: { page: "topic:nothing", block: 0 } }];
+  var one = (view.done || [])[0];
+  if (!one || one.status === "in hand") return { do: decided };
+  if (one.status === "failed") return { end: "without", said: { why: one.why } };
+  return { end: "ran" };
+}
+"#;
+
+/// What loading `source` answered, refused or not.
+async fn loading(rig: &Rig, source: String) -> (StatusCode, String) {
+    let (status, said) = rig.post("/api/blueprints", json!({ "source": source, "file": "checker.js" })).await;
+    (status, said.to_string())
+}
+
+#[tokio::test]
+async fn a_blueprint_loads_and_runs_without_an_action_it_uses_only_where_it_is_and_says_whether_it_is_here() {
+    let rig = factory().await;
+    // Named plainly, it is refused where running blocks is off; named twice, refused as any name said twice.
+    let (status, said) = loading(&rig, CHECKER.replace("\"code.run?\"", "\"code.run\"")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(said.contains("may decide `code.run`"), "{said}");
+    let (status, said) = loading(&rig, CHECKER.replace("\"record.get\"", "\"code.run\"")).await;
+    assert!(status == StatusCode::BAD_REQUEST && said.contains("names `code.run` twice"), "{said}");
+
+    // Named as one it uses only where it is, it loads, its case held, and says it is not here.
+    let (status, said) = loading(&rig, CHECKER.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let shown = rig.read("/api/blueprints/checker").await;
+    let meta = &shown["versions"][0]["meta"];
+    assert_eq!((meta["optional"].clone(), meta["here"].clone()), (json!(["code.run"]), json!([])), "{shown}");
+    assert!(meta["does"].as_array().unwrap().contains(&json!("code.run")), "{shown}");
+    // Deciding it fails that decision with why, which the blueprint answers.
+    let checked = json!({ "blueprint": "checker", "key": "off", "wait": true });
+    let applied = rig.send("/api/apply", checked).await;
+    assert_eq!(
+        applied["finished"]["outputs"]["why"]
+            .as_str()
+            .map(|why| why.contains("Running blocks of code is off")),
+        Some(true),
+        "{applied}"
+    );
+    let why = applied["finished"]["outputs"]["why"].as_str().unwrap_or_default();
+    assert!(
+        why.starts_with("`code.run` is not here, and this blueprint uses it only where it is: "),
+        "{why}"
+    );
+
+    // Turned on, it is here, and is decided as any action: what it says now is the run's, not that it is not here.
+    turned_on(&rig).await;
+    let shown = rig.read("/api/blueprints/checker").await;
+    assert_eq!(shown["versions"][0]["meta"]["here"], json!(["code.run"]), "{shown}");
+    let applied = rig.send("/api/apply", json!({ "blueprint": "checker", "key": "on", "wait": true })).await;
+    let why = applied["finished"]["outputs"]["why"].as_str().unwrap_or_default();
+    assert!(!why.is_empty() && !why.contains("is not here"), "{applied}");
+
+    // What it takes is held by what the blueprint holds, since nobody vouched for it as it was loaded where it was not.
+    let unheld =
+        CHECKER.replace("holds: [\"extensions\"],", "").replace("name: \"checker\"", "name: \"unheld\"");
+    let (status, said) = loading(&rig, unheld).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(said.contains("add `extensions:") && said.contains("to its `holds`"), "{said}");
 }

@@ -8,9 +8,9 @@
 use std::time::Duration;
 
 use agents::{EXTERNAL, Invite, Order, SlotSpec, TurnRequest};
-use conductor::{RunInfo, RunStatus};
 use kernel::principal::AGENT_SCOPES;
 use kernel::{ErrorKind, Principal, PrincipalKind};
+use runner::{RunInfo, RunStatus};
 use serde_json::{Value, json};
 use studio::CredentialKind;
 
@@ -51,7 +51,7 @@ async fn joined(rig: &Rig) -> String {
     rig.agents.join(&invitation).await.unwrap().token
 }
 
-fn step<'a>(run: &'a RunInfo, id: &str) -> &'a conductor::StepInfo {
+fn step<'a>(run: &'a RunInfo, id: &str) -> &'a runner::StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap()
 }
 

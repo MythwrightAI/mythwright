@@ -107,9 +107,45 @@ pub struct Spec {
     /// it): a table the project has that something else declared is not
     /// declared over.
     pub anew: bool,
+    /// The type it is declared of, and at which version: set by
+    /// [`Spec::typed`] alone, which nothing a behaviour writes reaches, so
+    /// no blueprint stamps a table with a type.
+    of_type: Option<(String, i64)>,
 }
 
 impl Spec {
+    /// A table of `fields` and `views`, kept in `store`, saying nothing else.
+    pub fn of(fields: Vec<Field>, views: Vec<View>, store: Store) -> Spec {
+        Spec {
+            fields,
+            views,
+            history: Vec::new(),
+            store,
+            at: None,
+            model: None,
+            takes: None,
+            reads: None,
+            steers: None,
+            fields_kept: Default::default(),
+            shown: Default::default(),
+            through: None,
+            anew: false,
+            of_type: None,
+        }
+    }
+
+    /// The same, declared of the type `name` at `version`: what the door
+    /// that uses a person's type says, and nothing else.
+    pub fn typed(mut self, name: &str, version: i64) -> Spec {
+        self.of_type = Some((name.to_string(), version));
+        self
+    }
+
+    /// The type it is declared of, and at which version, where it is.
+    pub fn of_type(&self) -> Option<(&str, i64)> {
+        self.of_type.as_ref().map(|(name, version)| (name.as_str(), *version))
+    }
+
     /// The same, made only where the project has no table of its name
     /// that something else declared: `anew`, as a behaviour writes it.
     pub fn anew(mut self, anew: bool) -> Spec {
@@ -255,6 +291,8 @@ impl Spec {
                 sort: None,
                 stamps,
                 pages: View::pages_read(&view_name, about.get("pages"))?,
+                chart: crate::charted::Chart::read(&view_name, about.get("chart"))?,
+                colours: crate::coloured::Colouring::read(&view_name, about.get("colours"))?,
                 ..View::default()
             };
             // Whether it goes by a field there is, is asked when the
@@ -264,20 +302,6 @@ impl Spec {
             view.laid_out()?;
             looked.push(view);
         }
-        Ok(Spec {
-            fields: read,
-            views: looked,
-            history: Vec::new(),
-            store,
-            at: None,
-            model: None,
-            takes: None,
-            reads: None,
-            steers: None,
-            fields_kept: Default::default(),
-            shown: Default::default(),
-            through: None,
-            anew: false,
-        })
+        Ok(Spec::of(read, looked, store))
     }
 }

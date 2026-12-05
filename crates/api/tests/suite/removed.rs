@@ -169,7 +169,7 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
     let (status, forced) =
         rig.call(Method::DELETE, "/api/channels/general?force=true", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{forced}");
-    assert_eq!(rig.read(&format!("/api/instances/{again}")).await["instance"]["status"], "active");
+    assert_eq!(rig.read(&format!("/api/processes/{again}")).await["instance"]["status"], "active");
     stop_instance(&rig, &again).await;
 }
 

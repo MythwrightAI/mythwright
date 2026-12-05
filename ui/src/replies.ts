@@ -6,6 +6,8 @@
 // cases can read it.
 
 import type { Anchor } from './anchors.ts';
+import { changesOf } from './changed.ts';
+import type { Change } from './changed.ts';
 
 /** The deepest a reply is drawn, as the daemon nests them (`kernel::topics::DEPTH`): one answering a reply there is drawn beside it. */
 export const DEPTH = 8;
@@ -24,6 +26,9 @@ export interface Reply {
   at: number;
   on?: Anchor;
   resolved?: boolean;
+  /** Changed after it was said (`changed.ts`). */
+  changes?: Change[];
+  deleted?: boolean;
 }
 
 /** A reply in the tree: how deep it is drawn (the topic's own replies at 1), and what answers it, oldest first. */
@@ -45,6 +50,8 @@ export function replyOf(handed: Record<string, unknown>): Reply {
     at: Number(handed.at) || 0,
     ...(isAnchor(handed.on) ? { on: handed.on } : {}),
     ...(typeof handed.resolved === 'boolean' ? { resolved: handed.resolved } : {}),
+    ...(Array.isArray(handed.changes) ? { changes: changesOf(handed.changes) } : {}),
+    ...(handed.deleted === true ? { deleted: true } : {}),
   };
 }
 
@@ -117,6 +124,18 @@ export function chainTo(replies: readonly Reply[], seq: number): number[] {
   return chain;
 }
 
+/**
+ * The replies of a page whose discussion is off that are still its own: each in a chain that began on a few of its
+ * words (a comment on them, and what answered it), as the daemon still takes them (`Records::on_words`).
+ */
+export function onWordsOnly(replies: readonly Reply[]): Reply[] {
+  const by = new Map(replies.map((reply) => [reply.seq, reply]));
+  return replies.filter((reply) => {
+    const top = chainTo(replies, reply.seq)[0];
+    return top !== undefined && by.get(top)?.on !== undefined;
+  });
+}
+
 /** How many replies the longest chain under a node holds, the node among them. */
 function longest(node: Node): number {
   return 1 + Math.max(0, ...node.under.map(longest));
@@ -159,5 +178,5 @@ export function counted(node: Node): number {
 
 /** The reply that answered the topic, to draw first under its summary; nothing where none is listed. */
 export function answerOf(replies: readonly Reply[], answer: number | null): Reply | null {
-  return answer === null ? null : (replies.find((reply) => reply.seq === answer) ?? null);
+  return answer === null ? null : (replies.find((reply) => reply.seq === answer && !reply.deleted) ?? null);
 }

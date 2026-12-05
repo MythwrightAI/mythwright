@@ -16,8 +16,11 @@ pub const STAMPS: &[&str] = &["created", "updated"];
 /// records in columns by one of their choices; a `list` is a line a
 /// record; a `gallery` is a card a record; a `calendar` is the records on
 /// the days one of their dates says; a `study` is a record at a time,
-/// asked by its title and answered by a text of it.
-pub const LAYOUTS: &[&str] = &["table", "board", "list", "gallery", "calendar", "order", "study"];
+/// asked by its title and answered by a text of it; a `chart` is the
+/// records drawn as bars, lines or points, as its `chart` says
+/// (`crate::charted`).
+pub const LAYOUTS: &[&str] =
+    &["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph"];
 
 /// Where a collection's records are kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,8 +131,16 @@ pub struct Collection {
     pub store: Store,
     /// For one kept by a store service: where that service answers.
     pub at: Option<String>,
-    /// The instance whose behaviour declared it.
+    /// The instance whose behaviour declared it, or the type a person made
+    /// it of (`type:<name>`), which alone declares it again.
     pub owner: Option<String>,
+    /// The type it is of, where one made it (`resources::types`), and the
+    /// version of it it was last declared at: set by the door that uses a
+    /// type alone ([`crate::Spec::typed`]).
+    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
+    pub of_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub type_version: Option<i64>,
     /// The scope changing its records takes, beside what changing any
     /// record does (`declared`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

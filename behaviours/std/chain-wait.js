@@ -21,6 +21,7 @@
 var meta = {
   name: "std/chain-wait",
   version: 6,
+  description: "Acts on the next rung of the chain for a card that waits on somebody, each time it is said to wait and each time a rung's time is over.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card." },

@@ -27,6 +27,7 @@
 var meta = {
   name: "std/plan",
   version: 6,
+  description: "Adds the tickets a plan ends with to the board as cards.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "path", kind: "text", sentence: "The plan, from the top of the project: `docs/plans/cart.md`." },

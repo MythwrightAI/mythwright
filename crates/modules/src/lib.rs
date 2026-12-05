@@ -35,7 +35,9 @@
 //! never the host's: the daemon goes on.
 
 pub mod abi;
+pub mod ahead;
 pub mod brought;
+mod configured;
 pub mod drawn;
 pub mod events;
 pub mod filed;
@@ -78,14 +80,14 @@ pub const TIME: Duration = Duration::from_secs(10);
 /// needs, and a moment of a processor.
 pub const FUEL: u64 = 20_000_000;
 
-/// The one engine of WebAssembly a program compiles and runs with: fuel
-/// spent by every instruction, and an epoch each call's time is held to.
+/// The one engine of WebAssembly a program compiles and runs with, set up
+/// as [`configured`] says: as the build's is, which compiles the
+/// JavaScript engine for it ahead of time ([`ahead`]).
 pub fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
         let mut config = Config::new();
-        config.consume_fuel(true);
-        config.epoch_interruption(true);
+        configured::configure(&mut config);
         Engine::new(&config).expect("an engine with fuel and epochs")
     })
 }

@@ -102,7 +102,7 @@ try {
   expect('nothing offered for the owner, who holds everything', (await line('ada@example.com').locator('select, button').count()) === 0);
   const offer = line('grace@example.com').getByLabel('A scope to give Grace');
   const offers = await offer.locator('option').allInnerTexts();
-  expect(`what Ada holds and Grace does not, and nothing she holds already, got ${offers}`, offers.includes(SCOPE) && offers.includes('admin') && offers.includes('private') && !offers.includes('board:read') && !offers.includes('shell'));
+  expect(`what Ada holds and Grace does not (shell among it: a member's role holds none since card 701), and nothing she holds already, got ${offers}`, offers.includes(SCOPE) && offers.includes('admin') && offers.includes('private') && !offers.includes('board:read') && offers.includes('shell'));
   expect('Give closed until something is chosen', await line('grace@example.com').getByRole('button', { name: 'Give', exact: true }).isDisabled());
   await page.locator('.people-panel').screenshot({ path: `${out}/given-0-offered.png` });
 

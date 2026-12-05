@@ -13,8 +13,8 @@
 //! a worktree of the item's own holding what was never committed, or a
 //! branch of its own with work the other's has not, is refused.
 
-use conductor::{ActionError, ActionResult};
 use kernel::Fields;
+use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::{Place, Said, UNDER, named};
@@ -41,7 +41,10 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
     }
     let (place, branch) = (it.place(), it.branch());
     let (theirs, their_branch) = (format!("{UNDER}/{from}"), it.named_branch(&from).await?);
-    let _turn = it.turn().await?;
+    // Both places are written, and nothing else is: each item's turn, in
+    // one order whichever item asks, so that two never wait for each other.
+    let (first, second) = if from < it.item { (&from, &it.item) } else { (&it.item, &from) };
+    let _turns = (it.turn_of(first).await?, it.turn_of(second).await?);
     let came = |how: &str, at: &Said| {
         Ok(json!({ "came": how, "dir": place, "branch": branch, "at": at.out.trim() }))
     };
@@ -69,7 +72,7 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
                      commit it or take it away first"
                 )));
             }
-            let removed = it.ask(project, &["worktree", "remove", &place]).await?;
+            let removed = it.listed(&["worktree", "remove", &place]).await?;
             if !removed.ok() {
                 return Err(ActionError::new(format!(
                     "{place} could not be taken away ({})",
@@ -93,16 +96,16 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
         }
         let theirs_there = it.ask(&project.join(&theirs), &["rev-parse", "--show-prefix"]).await?.ok();
         let moved = match theirs_there {
-            true => it.ask(project, &["worktree", "move", &theirs, &place]).await?,
+            true => it.listed(&["worktree", "move", &theirs, &place]).await?,
             // The other's work is on its branch alone: the item is given a
             // worktree on it.
-            false => it.ask(project, &["worktree", "add", "--quiet", &place, &their_branch]).await?,
+            false => it.add_worktree(&place, crate::turns::Onto::Branch(&their_branch)).await?,
         };
         if !moved.ok() {
             return Err(ActionError::new(format!("{theirs} could not be made {place} ({})", moved.words())));
         }
     }
-    let renamed = it.ask(project, &["branch", "-M", &their_branch, &branch]).await?;
+    let renamed = it.listed(&["branch", "-M", &their_branch, &branch]).await?;
     if !renamed.ok() {
         return Err(ActionError::new(format!(
             "{their_branch} could not be renamed {branch} ({})",

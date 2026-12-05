@@ -1,0 +1,59 @@
+# A row for each install of a release (`release.installed`).
+name = "Deployments"
+fills = "deployments"
+
+[source]
+kind = "event"
+topic = "release.installed"
+
+[sync]
+when = "each"
+approve = "shape"
+deletes = "trash"
+history = true
+
+[shape]
+blueprint = "insights-shaping"
+with = { shapes = "deployment" }
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "result"
+to = "result"
+kind = "choice"
+of = ["up", "failed"]
+colours = { up = "green", failed = "red" }
+
+[[fields]]
+from = "address"
+to = "address"
+kind = "text"
+
+[[fields]]
+from = "branch"
+to = "branch"
+kind = "text"
+
+[[fields]]
+from = "built"
+to = "built"
+kind = "text"
+
+[[fields]]
+from = "why"
+to = "why"
+kind = "text"
+
+[[fields]]
+from = "environment"
+to = "environment"
+kind = "text"
+
+[[fields]]
+from = "seconds"
+to = "seconds"
+kind = "number"

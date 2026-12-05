@@ -1,7 +1,7 @@
 //! Which records of a step are held until its run next writes, for every
 //! action there is: this program's, the language's own and what each
 //! package that ships describes, installed here or not
-//! (`conductor::holds`, `RunCx::hush` in `crates/conductor/src/run.rs`).
+//! (`runner::holds`, `RunCx::hush` in `crates/runner/src/run.rs`).
 //! One that only decides has its beginning and its ending held: stopped
 //! before they are written, it is done from its start as though it were
 //! new, which only something that says, writes and reaches nothing may
@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 
 use behaviour::ActionSpec;
-use conductor::{Quiet, holds};
+use runner::{Quiet, holds};
 
 use crate::Rig;
 

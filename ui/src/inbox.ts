@@ -79,7 +79,8 @@ export interface Line {
   id: string;
   owner: string;
   /** `following`: something else followed changed, said in words of its own, or a digest of what did (`why` `digest`). */
-  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following';
+  /** `notice`: news said from an event, in words of its own (`says`), on the bell (`noticed.ts`). */
+  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice';
   /** What it is about: for somebody named, the message. */
   about: string;
   /** What opens it: a channel's id, or for what a blueprint told the id it said. */
@@ -102,12 +103,16 @@ export interface Line {
   parts?: unknown[];
   /** Whose words a told line hands on, where they are an agent's, by its name, as it was when it was told. */
   agent?: string;
+  /** Whether it is news, on the bell, and not in the inbox; and of a notice, the project it is of. */
+  bell?: boolean;
+  project?: string;
 }
 
 /** What is said of a box as it changes, as far as these go by it. */
 export interface Changed {
   topic: string;
-  data: { owner?: string; line?: string; lines?: string[]; place?: string; unread?: number };
+  /** `unread`: how many wait in the inbox; `notices`: on the bell; `bell`: whether a line told is on the bell. */
+  data: { owner?: string; line?: string; lines?: string[]; place?: string; unread?: number; notices?: number; bell?: boolean };
 }
 
 /** The most a count is written as: more than that many is said to be more. */
@@ -312,7 +317,7 @@ export function isOf(id: string, event: Changed): boolean {
 }
 
 /** What a line a blueprint told opens. */
-export type Thing = { kind: 'channel'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string } | { kind: 'settings'; id: string };
+export type Thing = { kind: 'channel'; id: string } | { kind: 'connect'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string } | { kind: 'settings'; id: string };
 
 /**
  * What pressing a line a blueprint told opens, by the id it says:
@@ -326,6 +331,8 @@ export function thingOf(line: Line, channels: string[]): Thing | null {
   const id = line.kind === 'told' ? line.place.trim() : '';
   if (!id) return null;
   if (channels.includes(id)) return { kind: 'channel', id };
+  // A file being connected (`std/connect`), whose proposal and what came of it open in the drawer.
+  if (id.startsWith('connect:') && id.length > 8) return { kind: 'connect', id: id.slice(8) };
   // What the daemon offers that is answered in Settings (the workspace of the factory's own parts).
   if (id === 'settings') return { kind: 'settings', id };
   // As an id of something running is told wherever one is written (`running.ts`): long, with a figure in it.

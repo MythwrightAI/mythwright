@@ -1,17 +1,23 @@
 // The bell at the top right: in the desktop window at the end of the row
 // of tabs that reaches the window's right, after Split and before the
 // window's own buttons; in a browser at the end of the bar over what is
-// shown. A count on it says how many wait unread in the inbox, in the
-// theme's own text and ground; with none waiting there, a dot says that
+// shown. An orange dot on it (`--unread`, the one orange the owner wants,
+// card 760) says that something waits unread on it, with no number (the
+// log's head says how many); with none waiting there, a grey dot says that
 // something waits in a channel of another workspace.
 //
-// Pressed, it drops a log down under itself (`Log`): what was addressed to
-// whoever is signed in, the latest first (their inbox, `inboxed.ts`), and
-// a line for each other workspace where something waits unread. Opening
-// it takes nobody anywhere. A line pressed opens where it happened, as
-// the inbox's line does (`openLine`), has been read, and puts the log
-// away; Mark all read reads every line; Open the inbox at its foot shows
-// the whole box in the side panel.
+// Pressed, it drops a log down under itself (`Log`): what happened that
+// whoever is signed in may want to know of, the latest first, a window at
+// a time (their bell, `noticed.ts`), and a line for each other workspace
+// where something waits unread, after a line that leads to what they saved
+// (`savedside.tsx`). Not their inbox, which keeps what waits on
+// them. Opening it takes nobody anywhere. A line pressed opens what it is
+// of (`openNotice`: a card, a row, a page, a run, a project's
+// environments; a line of something said or followed as the inbox's line
+// does), has been read, and puts the log away; Mark all read reads every
+// line; Show more reads the next window; Open the inbox at its foot shows
+// the box in the side panel, and Choose what rings shows Settings at its
+// Notifications.
 //
 // The log lies over the page on the page's body, placed by the bell's box
 // (`placed` in `bell.ts`), so nothing that holds the bell clips it, and it
@@ -23,15 +29,19 @@
 import type { RefObject } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { badgeOf, bellCalled, bellOpen, elsewhereSays, happened, listedOf, placed, stepTo } from '../bell.ts';
+import { bellCalled, bellOpen, elsewhereSays, happened, listedOf, placed, stepTo } from '../bell.ts';
 import { elsewhere, hold, outOfSight } from '../chosen.ts';
 import { fromOf, headSays, heldStill, lineCalled, wordsOf } from '../inbox.ts';
-import { inbox, lines, readInbox, readsInbox, waiting } from '../inboxed.ts';
-import { attempt, showSide } from '../store.ts';
+import type { Line } from '../inbox.ts';
+import { inbox, readsInbox } from '../inboxed.ts';
+import { moreNotices, moreOfNotices, notices, noticesApi, opensNotice, readNotices, ringing } from '../noticed.ts';
+import { attempt, openTab, settingsPart, showCard, showSide } from '../store.ts';
 import { tabRound } from '../ui.tsx';
 import { ago, classes, when } from '../util.ts';
 import { openLine } from './inbox.tsx';
+import { openRow } from './records.tsx';
 import { signs } from './signs.tsx';
+import { BellSaved } from './savedside.tsx';
 
 /** What had the keyboard as the log opened, to be given it back as the log is put away by keys. */
 let before: HTMLElement | null = null;
@@ -42,8 +52,8 @@ export function toggleBell(from?: HTMLElement): boolean {
   if (bellOpen.peek()) return (putAway(true), true);
   before = from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
   bellOpen.value = true;
-  // What is shown is the box as it was last read and followed since; a reading that failed while the page could not ask is not.
-  void readInbox();
+  // What is shown is the bell as it was last read and followed since; a reading that failed while the page could not ask is not.
+  void readNotices();
   return true;
 }
 
@@ -61,7 +71,7 @@ function putAway(back: boolean): void {
 export function Bell() {
   const button = useRef<HTMLButtonElement>(null);
   if (!readsInbox()) return null;
-  const unread = waiting.value;
+  const unread = ringing.value;
   const away = outOfSight.value;
   const open = bellOpen.value;
   const called = bellCalled(unread, away);
@@ -78,10 +88,8 @@ export function Bell() {
         onClick={() => toggleBell(button.current ?? undefined)}
       >
         {signs.bell(open)}
-        {/* The count lies over the bell's corner: nothing in the row moves as one comes. */}
-        <span class="bell-count" aria-hidden="true">
-          {badgeOf(unread)}
-        </span>
+        {/* An orange dot over the bell's corner while anything waits unread on it, and no number: nothing in the row moves as one comes. */}
+        {unread > 0 && <span class="bell-unread" aria-hidden="true" />}
         {unread <= 0 && away > 0 && <span class="bell-dot" aria-hidden="true" />}
       </button>
       {open && createPortal(<Log bell={button} />, document.body)}
@@ -113,12 +121,12 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
   // While the pointer is on the list it holds still, as the inbox's does: a line told then would push what is under it down.
   const was = useRef<string[] | null>(null);
   const [pointed, setPointed] = useState(false);
-  const all = listedOf(lines.value);
+  const all = listedOf(notices.value);
   if (!pointed) was.current = null;
-  else was.current ??= all.lines.map((line) => line.id);
-  const held = was.current ? heldStill(was.current, all.lines) : { lines: all.lines, kept: 0 };
+  else was.current ??= all.map((line) => line.id);
+  const held = was.current ? heldStill(was.current, all) : { lines: all, kept: 0 };
   const others = elsewhere.value;
-  const unread = waiting.value;
+  const unread = ringing.value;
 
   // A press anywhere but on the log or the bell puts it away, and the press goes on to what it was on.
   useEffect(() => {
@@ -176,7 +184,7 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
         <span class="bell-says faint truncate" role="status">
           {headSays(unread, held.kept)}
         </span>
-        <button class="ghost bell-all" disabled={unread <= 0} onClick={() => void attempt(() => inbox.readIn())}>
+        <button class="ghost bell-all" disabled={unread <= 0} onClick={() => void attempt(() => noticesApi.readAll())}>
           Mark all read
         </button>
       </div>
@@ -207,21 +215,43 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
             title={when(line.raised)}
             onClick={() => {
               putAway(false);
-              openLine(line);
+              openNotice(line);
             }}
           >
             <span class="bell-mark" aria-hidden="true" />
-            <span class="bell-what truncate">
-              <strong>{fromOf(line)}</strong> {happened(line)}
-            </span>
+            {line.kind === 'notice' ? (
+              <span class="bell-what bell-said">{line.says}</span>
+            ) : (
+              <span class="bell-what truncate">
+                <strong>{fromOf(line)}</strong> {happened(line)}
+              </span>
+            )}
             <span class="bell-when faint">{ago(line.raised)}</span>
-            <span class="bell-words">{wordsOf(line)}</span>
+            {line.kind !== 'notice' && <span class="bell-words">{wordsOf(line)}</span>}
           </button>
         ))}
-        {held.lines.length === 0 && others.length === 0 && <p class="bell-none faint">Nothing yet. What names you, what is written to you, and what the factory tells you is listed here.</p>}
+        {moreNotices.value && (
+          <button class="ghost link bell-more" onClick={() => void attempt(() => moreOfNotices())}>
+            Show more
+          </button>
+        )}
+        {held.lines.length === 0 && others.length === 0 && (
+          <p class="bell-none faint">You’re all caught up. Messages that name you and news of the factory itself show up here; card moves, merges and pages you follow do too once you choose them.</p>
+        )}
       </div>
+      {/* What the reader saved of what was said: a line of its own over the foot, out of the arrows' way (`savedside.tsx`). */}
+      <BellSaved onGo={() => putAway(false)} />
       <div class="bell-foot">
-        {all.more > 0 && <span class="faint">{all.more} more in the inbox</span>}
+        <button
+          class="ghost link bell-choose"
+          onClick={() => {
+            putAway(false);
+            settingsPart.value = 'notices';
+            openTab({ kind: 'settings' });
+          }}
+        >
+          Choose what rings
+        </button>
         <button
           class="ghost link bell-inbox"
           onClick={() => {
@@ -234,4 +264,36 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
       </div>
     </div>
   );
+}
+
+/** Opens what a line of the bell is of, and says it was read: a notice by what it is about, any other line as the inbox opens it. */
+export function openNotice(line: Line): void {
+  const to = opensNotice(line);
+  if (!to) return openLine(line);
+  if (line.read === null) void noticesApi.read(line.id).catch(() => undefined);
+  switch (to.kind) {
+    case 'card':
+      return showCard(to.id, to.project);
+    case 'record':
+      void inbox.about(to.id).then(
+        (row) => {
+          openTab({ kind: 'table', project: row.project, name: row.collection });
+          openRow(row.project, row.collection, row);
+        },
+        () => undefined,
+      );
+      return;
+    case 'page':
+      return openTab({ kind: 'topic', id: to.id });
+    case 'run':
+      return openTab({ kind: 'run', id: to.id });
+    case 'project':
+      return openTab({ kind: 'project', id: to.id });
+    case 'environment':
+      return openTab({ kind: 'environments', project: to.project });
+    case 'channel':
+      return openTab({ kind: 'channel', id: to.id });
+    case 'releases':
+      return openTab({ kind: 'releases' });
+  }
 }

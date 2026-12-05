@@ -1,0 +1,89 @@
+/* The Library of a project's Design page (card 811): its components as a grid of small pictures
+   (`views/designcomponentgrid.tsx`) and its tokens read first, a line each, changed in an editor opened from a value
+   (`views/designtokens.tsx`, `views/designtokenedit.tsx`). Nothing in the accent: what is chosen is grey. */
+.design-library { display: grid; gap: 28px; width: 100%; max-width: 960px; margin: 0 auto; padding-top: 12px; min-width: 0; }
+.dt-heading { margin: 0; }
+.design-components > .dt-heading { margin-bottom: 6px; }
+.design-tokens { display: grid; gap: 22px; min-width: 0; }
+.dt-group { display: grid; min-width: 0; }
+.dt-row { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 17rem) minmax(0, 17rem) auto; align-items: center; gap: 0 8px; min-height: calc(32px * var(--tall)); min-width: 0; border-bottom: 1px solid var(--line); }
+.dt-head { min-height: 0; padding-bottom: 6px; }
+.dt-mode { padding-left: 6px; color: var(--faint); font-size: calc(11px * var(--size)); }
+.dt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--size)); color: var(--text); }
+.dt-value { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); padding: 2px 6px; border: 0; border-radius: calc(5px * var(--round)); background: transparent; color: var(--text); text-align: left; overflow: hidden; }
+button.dt-value:hover, .dt-value[aria-expanded="true"] { background: var(--bg2); }
+.dt-value:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -2px; }
+.dt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, ui-monospace, monospace); font-size: calc(12px * var(--size)); }
+.dt-ref { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 7px; border-radius: calc(4px * var(--round)); background: var(--bg3); font-size: calc(12px * var(--size)); }
+.dt-same { color: var(--faint); }
+.dt-swatch { flex: none; width: 16px; height: 16px; border-radius: calc(4px * var(--round)); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35); }
+.dt-bar { flex: none; height: 6px; min-width: 1px; border-radius: calc(2px * var(--round)); background: var(--faint); }
+.dt-corner { flex: none; width: 14px; height: 14px; box-sizing: border-box; border-top: 2px solid var(--faint); border-left: 2px solid var(--faint); }
+.dt-shadow { flex: none; width: 16px; height: 16px; border-radius: calc(3px * var(--round)); background: var(--bg0); }
+.dt-curve { flex: none; color: var(--dim); }
+.dt-type { display: grid; min-width: 0; padding: 4px 0; }
+.dt-type-sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.dt-type-says { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: calc(11px * var(--size)); }
+.dt-more { display: flex; justify-content: center; opacity: 0; }
+.dt-row:hover .dt-more, .dt-row:focus-within .dt-more { opacity: 1; }
+.dt-add { justify-self: start; height: calc(26px * var(--tall)); margin-top: 2px; padding: 0 6px; color: var(--faint); font-size: calc(12px * var(--size)); }
+.dt-naming { display: grid; gap: 2px; min-width: 0; padding: 2px 0; }
+.dt-name-field { height: calc(26px * var(--tall)); padding: 2px 6px; font-size: calc(13px * var(--size)); }
+.dt-adding { grid-template-columns: minmax(0, 1fr); border: 0; }
+.dt-refused { padding: 0; border: 0; font-size: calc(12px * var(--size)); }
+@media (hover: none) { .dt-more { opacity: 1; } }
+@container design (max-width: 600px) {
+  .dt-row { grid-template-columns: minmax(4.5rem, 0.8fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0 4px; }
+  .dt-value { padding: 2px 4px; gap: 5px; }
+}
+
+/* The components: small pictures, each opened in place of them all. */
+.design-components { display: grid; gap: 6px; min-width: 0; }
+.dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 14px 12px; }
+.dc-tile { display: grid; gap: 6px; height: auto; padding: 0; border: 0; background: transparent; text-align: left; white-space: normal; }
+.dc-tile:hover { background: transparent; }
+.dc-picture { position: relative; display: block; height: 96px; overflow: hidden; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg0); }
+.dc-tile:hover .dc-picture { border-color: var(--line-strong); }
+.dc-tile:focus-visible { outline: none; }
+.dc-tile:focus-visible .dc-picture { outline: 2px solid var(--line-strong); outline-offset: 1px; }
+.dc-drawn { position: absolute; left: 0; top: 0; width: 200%; height: 200%; border: 0; transform: scale(0.5); transform-origin: 0 0; pointer-events: none; }
+.dc-name { padding: 0 2px; font-size: calc(12px * var(--size)); color: var(--text); }
+.dc-wrong { display: grid; place-items: center; height: 100%; color: var(--bad); font-size: calc(12px * var(--size)); }
+.dc-back { justify-self: start; gap: 4px; padding: 0 8px 0 4px; }
+.dc-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dc-head h2 { margin: 0; font-size: calc(15px * var(--size)); }
+.design-component { display: grid; gap: 10px; min-width: 0; }
+.design-component .design-about { padding: 0; }
+.design-component .design-frames { padding: 0; }
+
+/* A token's editor. */
+.token-edit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; min-width: 0; }
+.token-edit-head code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); background: none; padding: 0; }
+.token-edit-about { margin: 0 0 8px; }
+.token-edit-same { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; color: var(--text); font-size: calc(12px * var(--size)); }
+.token-edit-same input { width: auto; }
+.token-edit-fields { display: grid; gap: 2px; }
+.token-pick { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: center; gap: 4px 6px; margin: 3px 0; }
+.token-pick-label { grid-row: span 2; align-self: start; padding-top: 6px; color: var(--dim); }
+.token-pick-value { display: flex; gap: 4px; min-width: 0; }
+.token-edit input, .token-edit select { height: calc(28px * var(--tall)); padding: 2px 6px; font-size: calc(12px * var(--size)); min-width: 0; }
+.token-edit select { padding-right: 20px; background-position: calc(100% - 11px) 50%, calc(100% - 7px) 50%; }
+.token-edit .token-pick-colour { flex: none; width: calc(32px * var(--tall)); padding: 2px; cursor: pointer; }
+.token-pick-colour::-webkit-color-swatch-wrapper { padding: 0; }
+.token-pick-colour::-webkit-color-swatch { border: 0; border-radius: calc(4px * var(--round)); }
+.token-edit .token-pick-unit { flex: none; width: 4.6em; }
+.token-edit-json { min-height: 90px; font-family: var(--mono, ui-monospace, monospace); font-size: calc(12px * var(--size)); }
+.token-edit-wrong { margin: 8px 0 0; padding: 0; border: 0; }
+.token-edit-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.token-edit-foot .faint { font-size: calc(11px * var(--size)); }
+.token-edit-save { font-weight: 600; }
+/* Touched: a token's values, its "…" and Add, and the fields and buttons of its editor, a finger's size. */
+@media (pointer: coarse) {
+  .dt-row { min-height: 44px; }
+  .dt-head { min-height: 0; }
+  .dt-value { min-height: 44px; }
+  .dt-row .dt-more button { width: 44px; height: 44px; }
+  .dt-add, .dt-name-field { height: 44px; }
+  .token-edit input, .token-edit select, .token-edit-foot button { height: 44px; }
+  .token-edit .token-pick-colour { width: 44px; }
+}

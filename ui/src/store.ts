@@ -5,10 +5,8 @@
 
 import { batch, computed, effect, signal } from '@preact/signals';
 import { reading } from './stamps.ts';
-import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
-import type { Paged } from './drawerpage.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
 import { NOTHING, type Choice } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
@@ -20,12 +18,13 @@ import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
 import { forgetAsking } from './waysasked.ts';
 import { titleOf } from './profiles.ts';
 import { coalesce, stream } from './events.ts';
-import { close, dock, fresh, group, groups, holding, move, resize, show } from './panes.ts';
+import { close, dock, fresh, group, groups, holding, move, resize, show, taking } from './panes.ts';
 import type { Layout, Zone } from './panes.ts';
 import type { Standing } from './standing.ts';
+import type { Drawer } from './drawershape.ts';
 import { frontOf, keptOf, MEMBERS, tabNow, tabsOf, widthOf } from './context.ts';
 import { toolsKeeper } from './toolsback.ts';
-import { tabKey } from './tab.ts';
+import { isNewTab, tabKey, trailOf } from './tab.ts';
 import type { Tab } from './tab.ts';
 import { loadedFrom, verdict } from './update.ts';
 import { gone } from './kept.ts';
@@ -34,7 +33,7 @@ import { sendsOn } from './senton.ts';
 import { isLibrary } from './library.ts';
 import { isUnder } from './related.ts';
 import { isMockups } from './mockups.ts';
-import { sitsBeside } from './sits.ts';
+import { sitsApart } from './sits.ts';
 import { switched } from './byhand.ts';
 import { reportedNow } from './modelsaid.ts';
 import { waiting, waitingAfter, waitingFrom, workingAfter, workingFrom, type Handed, type Working } from './athand.ts';
@@ -106,7 +105,7 @@ export function hasBoard(project: string): boolean {
  */
 export function listedOf(project: string): Collection[] {
   const all = collections.value[project] ?? [];
-  return all.filter((one) => isLibrary(one) || (one.name !== 'board' && !isMockups(one) && !sitsBeside(one, all)));
+  return all.filter((one) => isLibrary(one) || (one.name !== 'board' && !isMockups(one) && !sitsApart(one, all)));
 }
 /** A project's libraries, by name: the collections whose records are documents, but for one drawn under another in its tree (`related.ts`). None has one until a blueprint makes it one. */
 export function librariesOf(project: string): string[] {
@@ -178,7 +177,7 @@ if (browser) effect(() => keepContext('front', contextFront.value ?? ''));
 /** What was being written in channels, kept while the browser's tab is: it is gone with the tab, and when whoever wrote it leaves. */
 export const SAVED_WRITTEN = 'client.channel.written';
 /** What of Settings somebody asked to be shown (the workspace the panel is of; who is here, and inviting them), until that page has brought it into view. */
-export const settingsPart = signal<'workspace' | 'people' | 'keys' | null>(null);
+export const settingsPart = signal<'workspace' | 'people' | 'keys' | 'notices' | null>(null);
 /** Shows what there is to know about an agent: in the tools panel where the reader is in a channel, and anywhere else on the Members page's Agents tab. */
 export function showAgent(slot: string): void {
   if (!active.value.startsWith('channel:')) {
@@ -312,17 +311,7 @@ export const showing = computed(() => new Set(groups(layout.value).map((entry) =
 type Hint = { line?: number; item?: string; message?: string; comments?: boolean; at?: number; column?: string };
 export const hints = signal<Record<string, Hint>>({});
 
-export interface Drawer {
-  title: string;
-  body: () => ComponentChildren;
-  /** Where what it holds has a page of its own, which its head offers to open it on in a tab (`drawerpage.ts`). */
-  page?: Paged;
-  /**
-   * Of something that can be taken away (a record, something running): whether it is gone, asked as the drawer is
-   * given back to its tab, which then puts it away (`drawerkept.ts`).
-   */
-  gone?: () => Promise<boolean>;
-}
+export type { Drawer } from './drawershape.ts';
 export const drawer = signal<Drawer | null>(null);
 export const paletteOpen = signal(false);
 /**
@@ -427,7 +416,7 @@ export const placeKeeper = { opening: (_tab: Tab): void => {} };
 let behind: string[] = [];
 
 /** Lets go of what was kept for a thing while it was not shown (what it read, where it was scrolled, its drawer), but what is half written in it. */
-function letGoOf(key: string): void {
+export function letGoOf(key: string): void {
   keepSought(key, null);
   keepTools(key, null);
   forgetViews(key);
@@ -499,16 +488,20 @@ export function arriving(work: () => void): void {
   }
 }
 
-/** Opens a thing: as a tab beside the others in the desktop window, and in place in a browser (`inplace.ts`). */
-export function openTab(tab: Tab, hint?: Hint): void {
+/** Opens a thing: as a tab beside the others in the desktop window, or in the place of the tab showing of key `instead`, which keeps what it showed (`views/sametab.tsx`); and in place in a browser (`inplace.ts`). */
+export function openTab(tab: Tab, hint?: Hint, instead?: string): void {
   if (inPlace) return showInPlace(tab, hint, arrivingNow);
   const key = tabKey(tab);
+  // What is opened while a new tab shows takes its place, as a browser's new tab is navigated away from (`blanktab.ts`).
+  const shown = groups(layout.value).find((entry) => entry.id === focused.value)?.active;
+  const blank = shown && shown !== key && (isNewTab(shown) || shown === instead) ? shown : null;
+  if (blank) void (blank === instead || letGoOf(blank)), (tabs.value = tabs.value.filter((open) => tabKey(open) !== blank));
   if (!tabs.value.some((open) => tabKey(open) === key)) tabs.value = [...tabs.value, tab];
   for (const told of openers) told(tab);
   if (hint) hints.value = { ...hints.value, [key]: hint };
   drawerKeeper.away(key);
   clearSide();
-  const next = show(layout.value, key, focused.value);
+  const next = show(blank ? taking(layout.value, blank, key) : layout.value, key, focused.value);
   arrange(next, holding(next, key)?.id);
   drawerKeeper.back();
 }
@@ -572,14 +565,14 @@ export function closeTab(key: string, sure = false): void {
   }
   if (closing.value === key) closing.value = null;
   keepDraft(key, null);
-  // What it showed, kept for when it showed again, goes, drawer and all.
-  letGoOf(key);
+  // What it showed, kept for when it showed again, goes, drawer and all, with what it was shown in the place of (`views/sametab.tsx`).
+  for (const one of trailOf(tabs.value.find((tab) => tabKey(tab) === key)!).map(tabKey)) if (one === key || !tabs.value.some((tab) => tabKey(tab) === one)) letGoOf(one);
   forgetBehind(key);
   const rest = tabs.value.filter((tab) => tabKey(tab) !== key);
   if (rest.length === 0) {
-    // Nothing open is the start page, not an empty window.
-    tabs.value = [{ kind: 'home' }];
-    arrange(group(focused.value, ['home']));
+    // Nothing open is a window of no tab, which shows the start screen (`views/startscreen.tsx`); Start is closed as any tab is.
+    tabs.value = [];
+    arrange(group(focused.value, []));
     return;
   }
   tabs.value = rest;
@@ -689,12 +682,16 @@ export async function refreshChannels(): Promise<void> {
   lost.forEach(forgetChannel);
 }
 
+/** How many times a turn was heard to wait, begin or end. */
+let turnsHeard = 0;
 export async function refreshAgents(): Promise<void> {
+  const heard = turnsHeard;
   const answer = await api.agents();
   agents.value = answer.agents;
-  // Who is at work and what waits, as the list says: what the events said before this page heard them.
-  working.value = workingFrom(answer.agents as Handed[], working.value);
-  waiting.value = waitingFrom(answer.agents as Handed[]);
+  // Who is at work and what waits, as the list says: what the events said before this page heard them. One heard while it
+  // was on its way may be after it, and stands: it is read again.
+  if (heard === turnsHeard) [working.value, waiting.value] = [workingFrom(answer.agents as Handed[], working.value), waitingFrom(answer.agents as Handed[])];
+  else agentsChanged();
   adapters.value = { names: answer.adapters, fallback: answer.default_adapter };
   providers.value = answer.providers ?? [];
   permissionModes.value = answer.permissions ?? [];
@@ -772,8 +769,8 @@ stream.on(
 );
 
 // A blueprint has declared something for a project, or declared it again:
-// a board that was not there may be now.
-stream.on('collection.ensured', (event) => void refreshCollections(event.data.project));
+// a board that was not there may be now; or a table was removed into the Trash, or given back (`tableremoved.ts`).
+stream.on(['collection.ensured', 'collection.removed', 'collection.restored'], (event) => void refreshCollections(event.data.project));
 // Somebody chose the icon of a table's column or saved a view of a table, or the reader changed one for themselves, here or on another page.
 stream.on(['collection.icon', 'collection.views', 'collection.fields', 'drafted.kept'], (event) => void refreshCollections(event.data.project));
 
@@ -834,6 +831,7 @@ stream.on('channel.message', (event) => {
     attachments: data.attachments ?? [],
     said_by: data.said_by ?? null,
     mark: data.mark ?? null,
+    offers: data.offers ?? null,
     created: event.ts,
   });
   const archived = channels.value.find((channel) => channel.id === data.channel)?.archived;
@@ -858,6 +856,7 @@ stream.on(['agent.turn.queued', 'agent.turn.handed', 'agent.turn.started', 'agen
     if (working.value[slot]) working.value = { ...working.value, [slot]: { ...working.value[slot]!, plan: tasksOf(event.data.tasks) } };
     return;
   }
+  if (event.topic !== 'agent.output') turnsHeard += 1;
   working.value = workingAfter(working.value, event, Date.now());
   waiting.value = waitingAfter(waiting.value, event, Date.now());
 });
@@ -987,3 +986,4 @@ export async function signOut(everywhere = false): Promise<void> {
 export function projectName(id: string | null | undefined): string {
   return projects.value.find((project) => project.id === id)?.name ?? id ?? '';
 }
+

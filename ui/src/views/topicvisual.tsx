@@ -132,7 +132,7 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
         const made = ofSection(all, part.heading);
         if (made) return show(made.id);
         const page = linked(part.heading)[0];
-        if (page) openTab({ kind: 'page', project: page.project, path: page.path });
+        if (page) openTab({ kind: 'livepage', project: page.project, path: page.path });
       },
       simulate: (part) => void ask({ kind: 'simulation', heading: part.heading, passage: part.passage }),
     },
@@ -218,7 +218,7 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
   if (!visual) {
     return (
       <div class="visual-pane" role="tabpanel" id={`topic-visual-${topic.id}`}>
-        <p class="faint">Nothing on this page has been visualised yet: choose some of its words and press Visualise.</p>
+        <p class="faint">Nothing on this page has been simulated yet: choose some of its words and press Simulate.</p>
       </div>
     );
   }
@@ -244,7 +244,14 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
         <Making topic={topic.id} visual={visual} mayStop={of.mayChange} />
       ) : (
         <p class="visual-standing failed" role="status">
-          {standing(visual)}
+          {/* Said as not made first: the why after it is the agent's own words, which may not say so. */}
+          {visual.why ? (
+            <>
+              <strong class="visual-not-made">Not made:</strong> {visual.why}
+            </>
+          ) : (
+            standing(visual)
+          )}
         </p>
       )}
       <dl class="visual-strip">

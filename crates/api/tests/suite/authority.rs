@@ -64,7 +64,7 @@ async fn told(rig: &Rig, instance: &str, api: &str) -> Value {
 
 /// `who applied it: how it went`, for each version, the first first.
 async fn history(rig: &Rig, instance: &str) -> Vec<String> {
-    let versions = rig.read(&format!("/api/instances/{instance}/versions")).await;
+    let versions = rig.read(&format!("/api/processes/{instance}/versions")).await;
     let mut said: Vec<String> = versions["versions"]
         .as_array()
         .unwrap()
@@ -80,7 +80,7 @@ async fn history(rig: &Rig, instance: &str) -> Vec<String> {
 #[tokio::test]
 async fn a_key_without_admin_cannot_apply_over_the_owners_instance_to_do_what_only_the_owner_may() {
     let (rig, instance, key) = kept().await;
-    let before = rig.read(&format!("/api/instances/{instance}")).await["instance"].clone();
+    let before = rig.read(&format!("/api/processes/{instance}")).await["instance"].clone();
 
     // Its own text under the instance's name, saying it needs `admin`:
     // refused before anything is changed.
@@ -93,7 +93,7 @@ async fn a_key_without_admin_cannot_apply_over_the_owners_instance_to_do_what_on
         "ci may not use `admin`, which `keeper` lists under `permissions`, so ci cannot apply it over \
          `keeper`, which is running, and nothing was changed. Someone who holds `admin` can apply it."
     );
-    assert_eq!(rig.read(&format!("/api/instances/{instance}")).await["instance"], before);
+    assert_eq!(rig.read(&format!("/api/processes/{instance}")).await["instance"], before);
     assert_eq!(history(&rig, &instance).await, ["Ada: applied"]);
 
     // Saying nothing of what it needs is the same: what a behaviour may
@@ -106,7 +106,7 @@ async fn a_key_without_admin_cannot_apply_over_the_owners_instance_to_do_what_on
     assert_eq!(read(&rig).await["all"], json!({ "api": "https://api.example" }));
 
     // The owner's is still the one running, as the owner.
-    let after = rig.read(&format!("/api/instances/{instance}")).await["instance"].clone();
+    let after = rig.read(&format!("/api/processes/{instance}")).await["instance"].clone();
     assert_eq!((&after["status"], &after["revision"]), (&json!("active"), &before["revision"]));
     assert_eq!(history(&rig, &instance).await, ["Ada: applied"]);
     let run = told(&rig, &instance, "https://told.example").await;

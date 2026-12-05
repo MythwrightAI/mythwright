@@ -65,6 +65,21 @@ the simulation, stopped at each point and restarted.
   itself). The suite's `taken.rs` plays it, a stage's cell and a segment
   each, and a restart after. Tests may still wait for `fleet.arranged`
   after a write (`taken::by_fleet`); it has been said by then.
+- **What the fleet could never take is refused where it is written; what
+  it cannot take anyway leaves it as it was** (card 511). A row of
+  `agents` says its `count` is from 0 to `deciding::counted::MOST` (1,000,
+  the most of one name `agent.counted` brings up) with `least`, `most` and
+  `beyond` of its field (`data.md`), so more is refused from every door in
+  a sentence saying the most and that another row of the same role adds
+  to it. A row the fleet takes and then cannot arrange (a cell an agent's
+  slot refuses) fails the arrangement, which as an update goes back to
+  what it was running, as does each role and agent it was bringing there:
+  `std/fleet` says the row was not taken. A second change before it is
+  put right fails the same way and goes back the same way (the runner's
+  `stands`, `architecture.md`); before, the second failure took the
+  arrangement down with every role, stage and pool under it. A row the
+  arrangement fails at holds back the rows after it until it is put
+  right. `outnumbered.rs` in the API suite plays both.
 - `rows.read` returns only what the table's blueprint declares and what
   `fill` names, never a column somebody added (`added` of a field). Such a
   column says no `takes`, and a row is passed whole to what runs as
@@ -403,7 +418,12 @@ of a squash (what lets its branch be tidied away though it is no
 ancestor) and `Onto: <commit>` of a rebase (where its commits begin; a
 rebase's commits are taken back together, each file as it was before
 them). `into` and a train gather cards with merges whatever `merge_as`
-says.
+says. `place.follows` is handed where the branch was before the card's
+work went in (`was` of `place.merge`, of `place.forward`, and of
+`train.landed`, as `since`) and reads only what came after it, a few
+commits whatever the history; it looks through the branch's whole history
+only where the card's merge is not there (card 509). `place.clear` looks
+for a squash only where the branch is not merged.
 
 A behaviour's earlier versions run this code, and an instance begun before
 a cell was there is handed nothing of it and does what ships. None of them
@@ -412,7 +432,7 @@ changed a version: where a row says nothing, every decision is what it was.
 Beside the rows, what an agent asked on a card is shown is the board's
 `std/cards` (`history`, 30 lines of what happened to it; `comments`, 40 of
 what was said on it, the newest), read as each comment is heard, so
-applying that instance again with them changed (`mw apply --instance <id>
+applying that instance again with them changed (`mw apply --process <id>
 --param comments=80`) holds from the next comment; and a
 channel says what its agents are held to (`docs/working/channels.md`,
 *Limits a channel says*).
@@ -448,7 +468,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
   first).
 - A text may call itself only where the step says `when` (`recursion` in
   `blueprint::validate`), and the runner caps any tree at 128 deep
-  (`conductor::deepest`), failing the step with a sentence naming the
+  (`runner::deepest`), failing the step with a sentence naming the
   texts that looped. What bounds a round is a row cell, the most things a
   stage does in one pass over a card's list (`most`: 6 where cards are
   worked, 5 otherwise, filled by `std/arrangement`; 0 for the list's own
@@ -471,7 +491,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
   stage acts at a restart. Begun again, the round starts at the first of
   its list and finds done what was done: the agent gets the turn it had,
   what was committed is not committed again, a command is run again. What
-  it says of the card, and posts, it finds it said (`conductor::anew`;
+  it says of the card, and posts, it finds it said (`runner::anew`;
   *Taking up a step* in restarts.md). It goes through the list as it was
   when its turn came (`rows` of `work.turn`, kept in the step's record),
   not as the list was changed meanwhile: an A/B test that came to a
@@ -569,7 +589,16 @@ channel says what its agents are held to (`docs/working/channels.md`,
   move or a later one (`n` not less than it) began after it and is left:
   a card moved back to `ready` may be taken by a new round before `away`
   is asked, and the round it would stop by its key is then that new one
-  (card 690). The card keeps
+  (card 690). A round can also end, and a new one be begun for a later
+  move, after `away` read the card and before it acts (a round that fails
+  just as a person moves its card): so `std/working` 22 stops `round-<id>`
+  only `unless` the round it finds then says it was told of this move or a
+  later one (`heard` of its params, at least the move's count; the runner's
+  `stop` asks it of what it finds as it finds it), and writes the card's
+  `again` only where it is still what was read (`was` of `board.update`,
+  asked under the card's turn), so a new round's `[heard, n]` is not
+  written over (card 755; `spared.rs` in the runner's suite forces that
+  order). The card keeps
   `again: [away, <column>]`, written before the stop, and `work.turn`
   takes it up where it was left (`resumed`), or as sent back where a stage
   put it back in hand.
@@ -645,6 +674,11 @@ channel says what its agents are held to (`docs/working/channels.md`,
   what was decided, so the kept review waits for the same seats after a
   stop. A council anywhere else is that step (the agents' suite's
   `council.rs`, the simulation's `seated.rs`).
+- A council that is a member of a channel (`std/council`, asked by
+  `@<name>`) is not that step: its seats are steps of its session's own
+  run, one `agent.task` each, so that a seat may be of any kind and what
+  they come to may be a verdict, a score or a summary (`council.tally`).
+  `channels.md`, *Councils*.
 - **A card has one review under way at a time**, tracked by its stage
   (`reviewing` in `std/reviewing`) from when a review begins until it says
   how it came out, or the card leaves the column or board. A card said to
@@ -843,6 +877,12 @@ channel says what its agents are held to (`docs/working/channels.md`,
   checked against the row's writer at the write: `command` and `with` need
   `shell`, `with` also `secrets:use`, and `with` says only what is more
   than the row's own cells.
+- What a segment's `command` (and a stage's `after` and `gates`) runs is
+  walled whoever applied the fleet, its owner too: it runs code the card's
+  work wrote. What the wall shows besides the card's worktree (the
+  toolchains found, folders to read and change) is the project's
+  `command-wall` setting (`docs/working/security.md`, *Commands run for
+  somebody*).
 - Rows are changes to the usual list, not the list: a usual thing is at
   10, a row at 5 comes before it. A stage with no row, and a card no row is
   for, do the usual. What a card is owed says, in one call, which thing is
@@ -903,7 +943,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
 - Where its row gives a time (`warn_after`, refused by `fitted` where
   invalid: `segments::TIMES`), the command step is watched (`after:`
   computed as the step begins; an empty time is never timed,
-  `conductor::hooks::timed`) and past it the card is emitted as
+  `runner::hooks::timed`) and past it the card is emitted as
   `card.slow`, which `std/told` tells to whoever `tells` names for `slow`.
   Nothing is stopped. It is told once per arrival whichever run says it
   (`once` of `inbox.tell`, from `tells.whom`, kept as the inbox line's

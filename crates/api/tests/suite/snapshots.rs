@@ -195,7 +195,7 @@ pub(crate) fn titles(board: &Value) -> Vec<&str> {
 }
 
 pub(crate) async fn stop_instance(rig: &Rig, id: &str) {
-    rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
 }
 
 /// Something that goes on running until it is stopped: a service, and a
@@ -298,7 +298,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         "a session, an agent, a key, an invitation and a device's invitation: {kept_secrets:?}"
     );
 
-    let live = prod.read("/api/instances?live=true&limit=1000").await["instances"].as_array().unwrap().len();
+    let live = prod.read("/api/processes?live=true&limit=1000").await["instances"].as_array().unwrap().len();
 
     // The owner asks for a snapshot. It says what it is, and what is not in it.
     let to = shared.snapshot("prod-copy");
@@ -509,16 +509,16 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     // Nothing is running, and nothing was started: what was live is here
     // as stopped, in so many words, and the run it was in as cancelled.
     assert_eq!(
-        (&fleet["instances"], &fleet["services"], &fleet["routers"]),
+        (&crate::but_conductors(&fleet["instances"]), &fleet["services"], &fleet["routers"]),
         (&json!([]), &json!([]), &json!([]))
     );
-    let was = dev.read(&format!("/api/instances/{keeper}")).await;
+    let was = dev.read(&format!("/api/processes/{keeper}")).await;
     assert_eq!(was["instance"]["status"], "stopped");
     assert!(was["instance"]["error"].as_str().unwrap().contains("a copy starts nothing"), "{was}");
     assert_eq!(was["instance"]["holds"], json!([]));
     assert_eq!(was["runs"][0]["status"], "cancelled");
     // (The copy was being made as it was made, and says so of itself.)
-    let all = dev.read("/api/instances?limit=1000").await;
+    let all = dev.read("/api/processes?limit=1000").await;
     let making = all["instances"].as_array().unwrap().iter().find(|i| i["key"] == "std/snapshot").unwrap();
     assert_eq!(making["status"], "stopped");
     assert!(making["error"].as_str().unwrap().contains("it was making the copy"), "{making}");
@@ -529,7 +529,9 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         counted(&dev, "SELECT count(*) FROM metrics WHERE name IN ('step', 'run', 'snapshot')").await,
         0
     );
-    assert_eq!(counted(&dev, "SELECT count(*) FROM places").await, 0);
+    // Where handlers are in what they hear, but those of the conductors the arrived factory began.
+    let conductors = "SELECT count(*) FROM places WHERE instance NOT IN (SELECT id FROM instances WHERE key = 'conductor')";
+    assert_eq!(counted(&dev, conductors).await, 0);
     // Search is built again, from what is here.
     dev.node().app.studio.search.catch_up().await.unwrap();
     let found = dev.read("/api/search?q=thoughts").await;
@@ -539,7 +541,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     dev.board("web").await;
     dev.send("/api/board/web/items", json!({ "title": "Only in dev" })).await;
     assert_eq!(titles(&dev.read("/api/board/web").await).len(), 3);
-    for instance in dev.read("/api/instances?live=true&roots=true").await["instances"].as_array().unwrap() {
+    for instance in dev.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap() {
         stop_instance(&dev, instance["id"].as_str().unwrap()).await;
     }
 
@@ -561,7 +563,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     assert_eq!(prod.read("/api/credentials").await["credentials"].as_array().unwrap().len(), 2);
     assert_eq!(prod.read("/api/devices").await["devices"][0]["name"], "builder-1", "still invited there");
     assert!(!prod.dir.join("data").join(api::arrival::MARKER).exists());
-    for instance in prod.read("/api/instances?live=true&roots=true").await["instances"].as_array().unwrap() {
+    for instance in prod.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap() {
         stop_instance(&prod, instance["id"].as_str().unwrap()).await;
     }
 }

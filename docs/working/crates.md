@@ -11,12 +11,13 @@ ceilings, one test binary per crate) are at the end.
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
   `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
-  `manual`, `windowed` → `environments` → `conductor`, `projects` →
+  `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
-  `agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
-  `modules`, `requests` → `shaped` → `api` → `cli`.
+  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
+  `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+  `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
+  `resources` → `api`, `mcp` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -82,8 +83,8 @@ ceilings, one test binary per crate) are at the end.
   handed to whoever may or may not be told what set it off (`handed`),
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
-  kept beside the rows (`beside`). `conductor` re-exports it
-  (`conductor::InstanceInfo`, `conductor::copy`). Something new of the
+  kept beside the rows (`beside`). `runner` re-exports it
+  (`runner::InstanceInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
 - **`people`**: accounts and sessions, invitations to register,
@@ -93,7 +94,7 @@ ceilings, one test binary per crate) are at the end.
   clock, what they changed of a view and keep to themselves until saved:
   `drafted`), stored as text and never acted on. Knows no project, table or
   channel but by its name as text. Its tables migrate under the name `identity` and are still
-  listed with the studio's (`studio::copy`, `studio::apart`). Offered as
+  listed with the studio's (`folders::studio_copy`, `studio::apart`). Offered as
   `studio::Identity`. New account, session or key logic goes here.
 - **`manual`**: what the program says of itself: command-line help, the
   public guides of `docs/` built in (`manual::guides::GUIDES`, files whose
@@ -121,17 +122,17 @@ ceilings, one test binary per crate) are at the end.
   project's environments as plain values (`environments::project`),
   with rules, flags and what is held for every conductor (`held`), and
   what is asked of one over the API as plain values (`asked`). The
-  runner offers it as `conductor::profile`, `Engine::variables`,
+  runner offers it as `runner::profile`, `Engine::variables`,
   `Engine::set_variables`, and keeps each environment with its events
-  in `conductor::environs`.
-- **`conductor`**: the runner engine for one journal (`Engine`): apply,
+  in `runner::environs`.
+- **`runner`** (`conductor` until card 859's C9): the runner engine for one journal (`Engine`): apply,
   update, carry over, stop, runs a behaviour decides (`asked`), steps,
   handlers, hooks, where words are found (`words`, installed by the node:
   `Engine::set_words`), and what a start does with what a program that
   ran texts left (`upgraded`). It re-exports `runs` under the names it
   always gave and keeps the thin wrappers that first find which conductor
   keeps a thing. It calls the
-  comparisons through what is installed (`conductor::Compared`,
+  comparisons through what is installed (`runner::Compared`,
   `Engine::set_compared`) and knows nothing else of them.
 - **`projects`**: a project and its files: its row, its folder and the
   factory's place for its own files (`Roots`, `own`: a role's words, and
@@ -150,7 +151,12 @@ ceilings, one test binary per crate) are at the end.
   commands (`talk::bidden`, `asking`, `commanded`), and telling whoever
   follows something what changed and each digest as it is due
   (`talk::followers`, asking the factory what things are called through
-  `followers::Named`). Knows no project
+  `followers::Named`), and each person's bell: the kinds of notice and
+  the choices of them (`talk::notices`), what tells them from events
+  (`talk::noticing`, asking the factory through `noticing::Factory`) and
+  the bell read a window at a time (`talk::bell`), and the messages each
+  person saved (`talk::saved`, card 707). What both ask of the
+  node is `served::told`. Knows no project
   table or file. Its actions are added from `Studio::register`; its
   events are listed among the studio's (`put_before` in `studio`'s
   `events.rs`). Something new of a conversation, a bot block, or what
@@ -241,7 +247,8 @@ ceilings, one test binary per crate) are at the end.
   (`fields`: `Field`, `KINDS`, `check`, `may_set`), what giving a field
   a value takes (`takes`, `stood`), what is declared of a collection
   and what reading or changing one takes (`declared`: `Spec`,
-  `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), how it is shown
+  `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), a pipeline's
+  contract (`contract`: read, checked, written back and an event shaped by it), how it is shown
   (`shown`), the icon a field declares (`icons`), how a document or a
   mockup is known (`documents`, `mockups`), and the records this program
   itself reads, field by field (`models`). It came out of `studio` when
@@ -251,8 +258,8 @@ ceilings, one test binary per crate) are at the end.
   field or a view is, or whether a value fits one, goes here; what asks
   the rows or the other tables is the studio's.
 - **`comparisons`**: one behaviour started several ways
-  (`comparisons::Comparisons`). Stands on `conductor` and answers the
-  four questions the runner asks through `conductor::Compared`. The
+  (`comparisons::Comparisons`). Stands on `runner` and answers the
+  four questions the runner asks through `runner::Compared`. The
   shapes of a comparison and what is a function of them alone
   (`comparisons::shaped`, with the rule its shares grow by,
   `shaped::rolled`), and what a percentage flag started as one asks for
@@ -281,8 +288,10 @@ ceilings, one test binary per crate) are at the end.
 - **`places`**: a piece of work's place in a project's repository (the
   actions `place.make`, `place.keep`, `place.send`, `place.merge`,
   `place.clear`, `place.changed`, `place.take`, `place.follows`,
-  `place.gather`, `place.forward`), the per-repository turn and git calls
-  they share, the repository as the Git page reads and follows it
+  `place.gather`, `place.forward`), the turns they take among the
+  daemon's own gits (an item's, the repository's, the list of worktrees
+  and settings: `places::asking`, `places::turns`) and the git calls they
+  share, the repository as the Git page reads and follows it
   (`places::seen`), one commit of it as its view shows it, and which words
   are commits (`places::commit`), and its branches as Run reads them and
   what its remotes have, fetched when a person asks (`places::fetched`).
@@ -307,8 +316,30 @@ ceilings, one test binary per crate) are at the end.
   person's own (events `collection.viewed`, `system.views`,
   `identity.views`). Something new read from what history keeps of a
   whole table goes here.
-- **`topics`**: the keeper of a forum's topics (revisions, replies, the
-  context an agent is given), and a workspace's graph: its pages,
+- **`settings`**: a project's settings as TOML files beside its rows
+  (`file`, `kept`, `followed`), and its pipelines that fill a table
+  (`fills`: the actions `fill.contract`, `fill.contracts`, `fill.shape`
+  and the door `Fills`; `printed`, what `mw pipeline` prints). A
+  contract itself is read by `typed::contract`.
+- **`sources`**: where a table's rows come from beside an event: a
+  file of a project read as rows (`read`, `csv`: its letters, what it is,
+  what parts a line, whether it names its columns, each guessed; a reader
+  of CSV written here, not brought in), and smart connect's actions
+  (`source.read`, `connect.floor`, `connect.check`, `connect.shown`,
+  `connect.make`, `source.load`) and door (`Connects`), which `std/connect`
+  decides with (card 808); a round of a file kept in sync (`sync.*`,
+  `sync.rs`) and its door (Sync now, keep in sync: `synced.rs`, card 821);
+  a file synced by itself (`timed.rs`, card 822: `sync.begin`, and
+  `source.follow` with the file followed in memory, `hosting::Watch`).
+  What a column's kind is guessed to be, when a file is read again
+  (`typed::when`), and what
+  a contract for a file must be, are pure functions of `typed::guessed`.
+  Something new that brings rows from elsewhere (SQLite, an address, a
+  package's database) goes here.
+- **`topics`**: the keeper of the factory's pages (the code's topics: revisions, a page's discussion and its replies, the forum's views, the
+  context an agent is given), a project's library as a wiki of pages, titled by its project and its name (`shelf`: its folders and documents, read
+  from the files as they are, `inbox.md`; a document's revisions from its file's git history, `filed`; a document
+  moved with its file, `carried`), and a workspace's graph: its pages,
   documents, cards and records and what links them, as the reader may read
   them (`graph`; what it comes to as plain values is `kernel::graph`).
 - **`extensions`**: what a package says and how one turn of its program
@@ -381,17 +412,23 @@ ceilings, one test binary per crate) are at the end.
   ways in (`ways`, `Ways`) and mockups and a project's pages served under
   one (`mockups`, `pages`), where a node listens (`listening`), what may
   change anything held while the daemon takes up what it was doing
-  (`resuming`), a daemon asked to stop once what it has in hand is done
+  (`resuming`), a board's rules in sentences as the column menu shows
+  them (`rules`, out of `agents` at its ceiling), a daemon asked to stop once what it has in hand is done
   (`drain`, handed what of the daemon it waits on as a `drain::Daemon`),
   what the search index reads of the studio's tables, installed by `api`
   as the studio is opened (`indexed`), what a search finds by what it is
   called, as its asker may read it (`named`, which came out of `api` at its
-  ceiling), and the store program (`store`). Registers `system.answer_as`
+  ceiling), messages somebody saved or a channel pins as they are handed
+  out, each with what it says (`marked`, card 707), a guide made a page
+  (`documented::guide_page`, out of `api` at its ceiling), and the store
+  program (`store`). Registers `system.answer_as`
   (`served::register`). Offered as `api::ui`, `api::client_file`,
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.
 - **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
-  JavaScript engine in `engine/`): a script (`script`) or a module of its
+  JavaScript engine in `engine/`, had as the build compiled it through
+  `precompiled`, or compiled here, by `ahead`, with the settings that
+  crate's build script shares in `configured`): a script (`script`) or a module of its
   own (`module`, `abi`) loaded as a `behaviour::Behaviour`, each asking a
   fresh instance held to its fuel, its memory (`MEMORY`) and its time
   (`held`, with the one thread that moves the epoch while a call is in
@@ -401,6 +438,12 @@ ceilings, one test binary per crate) are at the end.
   `behaviour::Loads`) and the factory's keeper of the versions loaded
   (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
   `api` and `cli` link `wasmtime`.
+- **`precompiled`**: the JavaScript engine's file and its machine code,
+  made by the crate's build script as the program is built, and the one
+  function that loads it (`built`): the workspace's one `unsafe`. It
+  denies `unsafe_code` where every other crate forbids it, and is kept to
+  the build script, which never says the word, and one short file, which
+  says it on one line (the `unsafe` gate): nothing else goes here.
 - **`requests`**: a project's saved requests of the API, in folders, and
   each answer they were given: rows of `requests` and `responses` (models
   `request` and `response`), declared by `std/requests`, applied as the
@@ -418,13 +461,95 @@ ceilings, one test binary per crate) are at the end.
   blueprint can take are `actions`: `requests.run` and `http.request`,
   which find the keeper through `actions::Later`, handed by `api` once its
   routes are there. The API's routes are `routes/saved.rs`, thin.
+- **`automations`** (card 158): a table's automations, the keeper of the
+  rows of a project's `automations` (model `automation`, declared by
+  `std/automations`, applied as the first is made, as whoever makes it).
+  When one acts is `typed::automations` (pure, with its cases in the
+  studio suite's `automated.rs`), asked in the write of every row of a
+  table kept in the database (`studio::automated`, with the row as it was
+  read in that write, so "comes to match" is what that write did and
+  nothing is kept per row); that write keeps a ticket
+  (`windowed::acts`, `automation_acts`) and says `automation.due`, or
+  `automation.held` past its limit in an hour or at the end of a chain of
+  three. `std/automations` hears that and decides `automation.due` (what
+  is to be done, or why nothing), `automation.do` (one thing: a told line,
+  a bell's notice by `talk::telling::Telling::bell`, a message as the
+  factory's bot, a field set with the chain said in its event so that it
+  never sets itself off; or what `agent.task` is to ask) and
+  `automation.done` (`automation.acted`). Each is done as the writer of
+  `then` (`then_by`), and only where everybody who wrote a cell it goes
+  by (`table_by`, `when_by`, `if_by`, `then_by`, written by the factory)
+  may do it now (`Automations::wrong`); a table kept private or outside
+  the database has none. The routes are `api::routes::automated`, thin.
+- **`conducting`** (card 859): the conductors, each a `std/conductor`
+  (`behaviours::conducts`) under the key `conductor`, one for each project
+  and the factory's (`@`), running as a `Bot` of its own
+  (`kernel::Principal::conductor`). `answer` is what the runner asks who
+  looks after what it makes at the top (`runner::Supervisors`), kept by
+  place from the rows and from what is said as a conductor starts and
+  ends, and what refuses anybody else the conductors' key and blueprint.
+  `actions` are what a conductor does (`process.owed`, `process.adopt`,
+  `conductor.ensure`, `conductor.stop`), each refused all but the
+  installed conductor of the step's project, read from the rows.
+  `take_up` is last before the door opens: `conductor/born` and
+  `conductor/since` kept once in the factory's `kv`, the answer
+  installed, the factory's conductor applied. `told` (C5): what a
+  conductor owes deciding of what failed (reads 2 and 3), `process.decided`,
+  `conductor.say` (its project's channel, never why) and `conductor.tell`
+  (the applier's inbox, with why), the policy being
+  `behaviours::conducts::policy`; `answer::follow` rings the owner's bell
+  once as the factory's conductor fails. The routes
+  (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
+  (C8): the factory's conductor's own channel, `#conductor`, made by
+  `take_up` as the owner, and what it says there once ever
+  (`conductor.say` with `once`, marked in the factory's `kv` in the write
+  that posts). `offered`: what a conductor's message offers, and taking it
+  (`api::routes::offered`, through `apply`'s own door).
+- **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
+  §1): a resource's address, which says every part outright
+  (`page:<topic id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`,
+  `channel:<id>`, `repository:<group>`, `library:<group>/<name>`,
+  `agent:<name>`, `process:<instance id>`, `project:<id>`,
+  `type:<name>`; `addresses`),
+  and what one resolves to for whoever asks (`resolved`): the type's
+  scope first, before anything is looked up, then the thing and its own
+  check (`Collection::may_read`, `Channels::may_read`,
+  `Projects::may_read_path`), every refusal after the lookup answered as
+  "there is nothing at `<address>`". A record is found within its table
+  by `Collections::record_in` (`studio`). Its routes are a router of its
+  own state (`Handles`), merged by `api` under `/api/resources`
+  (`routes::resourced`) behind one layer that puts who is asking on the
+  request (`Caller`); a refusal is answered exactly as `api`'s are
+  (`Refused`, held to `api::ApiError` by `refused_alike.rs`).
+  A workspace's tree (G3, design §6; `tree`, `arranged`): its groups, own
+  pages and channels implied, folders of its own (`w1`, …) and links to
+  any resource by address, kept in the factory's small state
+  (`workspaces::TREE`, which `Workspaces::remove` forgets in its write and
+  `settle` sweeps) and changed one operation at a time in a write that
+  says `workspace.arranged` (`events`), read as the reader may follow
+  each node, its links to what is gone for good told to whoever arranges
+  it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
+  table with the client's (`ui/src/treecases.json`).
+  Resource types (G4, design §7; `types`, `typekept`, `typefile`, `used`,
+  `typeroutes`): kept types in the small state, mirrored as
+  `types/<name>.toml` of the application project (followed as `shaped`'s
+  files are), and the one door that uses one in a group; merged by `api`
+  under `/api/types`. *Typed tables* in `data.md` says the rules.
+- **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
+  door for an app with no terminal (`docs/architecture.md`, *The command
+  line, not MCP*), moved out of `cli` to leave it room. It depends on
+  `brand` alone: the agent it acts as, the factory's address, the version
+  it reports (`api::place::version`) and which commands it refuses
+  (`cli::offered::refused`) are handed in (`mcp::Asked`), and the check
+  on unused arguments stays in `cli`'s `main.rs`. Its tests run the
+  program, in the command line's suite (`mcp.rs`).
 - **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
   that a person may change (the blueprints that ship as JavaScript, the
   words agents are told, the packages' manifests, the client's themes and
   what the blueprints that ship in Rust are applied with), held as files
   of its application project (`catalog`), read from there first
   (`words::Found`, which the runner finds words through;
-  `conductor::words::Defaults`; `agents::Agents::came_with`), loaded as
+  `runner::words::Defaults`; `agents::Agents::came_with`), loaded as
   the factory's own blueprint as a file is saved (`followed`), and
   carried across an upgrade: what was not changed written again, what
   was offered as a card with a three-way merge (`merged`, `upgraded`,

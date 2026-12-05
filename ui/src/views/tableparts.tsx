@@ -6,12 +6,13 @@
 //   choice offers, what filling it takes, a copy beside it, and deleting
 //   it behind a question), with a line to add one. The same lines for the
 //   same people: `added.ts` says which.
-// - **Automations**: what acts on the table by itself. For a board, the
-//   rules of its columns as the daemon says them (`rules.ts`, what the
-//   factory's bot does with each column's cards) and the rows of the
-//   project's `triggers` that run a pipeline when a card comes to a column.
-//   Nothing acts on any other table's rows by itself, and that is said,
-//   with where what does act is.
+// - **Automations**: how the table's rows get here (the blueprint that
+//   declares it, what it hears and how its last run went, or people,
+//   `rowsource.tsx`), and what acts on them by itself: its automations, each made and changed here (`automations.tsx`). For a
+//   board, after them, the rules of its columns as the daemon says them
+//   (`rules.ts`, what the factory's bot does with each column's cards) and
+//   the rows of the project's `triggers` that run a pipeline when a card
+//   comes to a column.
 // - **Archived rows**: what of the table is in the Trash, each given back
 //   from here where whoever looks may, and the Trash.
 
@@ -37,9 +38,13 @@ import type { Choosing } from './iconpicker.tsx';
 import { FieldMark } from './mark.tsx';
 import { openRow } from './records.tsx';
 import { whatIs } from './running.tsx';
-import { AddColumn, duplicate, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
+import { typeOf } from '../typesof.ts';
+import { AddColumn, duplicate, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
+import { AutomationEditor, AutomationsList } from './automations.tsx';
+import { RowSource } from './rowsource.tsx';
 import { signs } from './signs.tsx';
 import { useBeside } from './sits.tsx';
+import type { Tuned } from './viewtune.tsx';
 
 /** A line of a part that opens another part, or does something, drawn as the list's lines are. */
 function Line({ mark, label, hint, opens, look, onPress }: { mark: ComponentChildren; label: string; hint?: string; opens?: string; look?: 'grave'; onPress: () => void }) {
@@ -90,8 +95,11 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
     if (step === 'delete') return <Gone of={of} field={field} rows={rows ?? []} bare onBack={back} onDone={() => open('edit')} />;
     const known = titleField(table.fields)?.name === field.name;
     const shaped = shapes({ may: may && changed, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
-    const owner = table.owner ? whatIs(table.owner) : undefined;
-    const its = whose(field, owner && owner !== 'gone' ? nameOf(owner.blueprint) : null);
+    // A choice's options are given colours by whoever may change the columns, of a table not written by hand too.
+    if (field.kind === 'choice' && !shaped.includes('options') && huesBy(of)) shaped.unshift('options');
+    const typed = typeOf(table.owner);
+    const owner = table.owner && !typed ? whatIs(table.owner) : undefined;
+    const its = whose(field, owner && owner !== 'gone' ? nameOf(owner.blueprint) : null, typed);
     return (
       <div class="tools-part-lines tools-column" aria-label={heading(field)}>
         <div class="tools-column-head">
@@ -139,8 +147,26 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
   );
 }
 
-/** What acts on the table by itself: a board's rules and the triggers of its columns; for any other table, where what acts is. */
-export function AutomationsPart({ table, board }: { table: Collection; board: boolean }) {
+/** What acts on the table by itself: its automations; and for a board its columns' rules and the triggers of its columns. One automation opened is its editor. */
+export function AutomationsPart({ at, table, board, tune, what, open }: { at: string; table: Collection; board: boolean; tune: Tuned; what: string; open: (at: string) => void }) {
+  const [, which] = at.split('/');
+  if (which !== undefined) return <AutomationEditor which={which} table={table} tune={tune} what={what} open={open} />;
+  return (
+    <div class="tools-part-lines automations-part">
+      <RowSource table={table} what={what} />
+      <div class="tools-group" role="group" aria-label={`What acts on its ${what === 'card' ? 'cards' : 'rows'}`} data-heading="What acts on its rows">
+        <div class="tools-heading" aria-hidden="true">
+          What acts on its {what === 'card' ? 'cards' : 'rows'}
+        </div>
+        <AutomationsList table={table} tune={tune} what={what} open={open} />
+      </div>
+      <RulesPart table={table} board={board} />
+    </div>
+  );
+}
+
+/** What else acts on a table's rows: of a board, its columns' rules and the pipelines its columns set off. */
+function RulesPart({ table, board }: { table: Collection; board: boolean }) {
   const project = table.project;
   const rules = useRules(project, board);
   const sat = useBeside(project, table.name);
@@ -149,16 +175,8 @@ export function AutomationsPart({ table, board }: { table: Collection; board: bo
   const read = () => void api.records(project, 'triggers').then(setTriggers, () => setTriggers([]));
   useEffect(read, [project]);
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === 'triggers' && read(), [project]);
+  if (!board) return null;
   const pipelines = <Line mark={signs.play()} label="Pipelines and their triggers" hint={triggers ? `${triggers.length} ${triggers.length === 1 ? 'trigger' : 'triggers'}` : undefined} onPress={() => openTab({ kind: 'pipelines', project })} />;
-  if (!board) {
-    return (
-      <div class="tools-part-lines">
-        <p class="faint tools-said">Nothing acts on the rows of this table by itself. What does act by itself is the factory’s bot, by the rules of a board’s columns, and a project’s pipelines, run by their triggers: somebody asking, a branch moving, a card coming to a column, or the clock.</p>
-        <Line mark={signs.bolt()} label="The board’s rules" onPress={() => openTab({ kind: 'board', project })} />
-        {pipelines}
-      </div>
-    );
-  }
   const ruled = rules.columns.filter((column) => column.rules.length > 0 || column.brings.length > 0);
   const columned = (triggers ?? []).filter((row) => row.data.on === 'column');
   return (

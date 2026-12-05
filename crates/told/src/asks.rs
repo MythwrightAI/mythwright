@@ -160,7 +160,7 @@ pub struct Asks {
     pub(crate) studio: Studio,
     /// The runner, for a run that waits to be let go on (`crate::goes`):
     /// the environment whose rule says who approves is its to read.
-    pub(crate) engine: Option<conductor::Engine>,
+    pub(crate) engine: Option<runner::Engine>,
 }
 
 /// The actor something done with `by` is said to be done by: the key,
@@ -223,7 +223,7 @@ impl Asks {
     }
 
     /// The same, reading the runner where a run that waits is decided.
-    pub fn reading(mut self, engine: &conductor::Engine) -> Asks {
+    pub fn reading(mut self, engine: &runner::Engine) -> Asks {
         self.engine = Some(engine.clone());
         self
     }
@@ -483,6 +483,7 @@ impl Asks {
                 said_by: Some(ask.id.clone()),
                 parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
                 agent: None,
+                noticed: None,
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
@@ -716,7 +717,7 @@ impl Asks {
             (Some(_), Some(_)) => true,
             // Asked by an agent while it answered on a card: said on that card, once.
             _ => match ask.place["card"].as_str() {
-                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name)).await,
+                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name), ask.at).await,
                 None => false,
             },
         };
@@ -732,6 +733,7 @@ impl Asks {
                 said_by: Some(format!("{}:{}", ask.id, ask.status)),
                 parts: None,
                 agent: None,
+                noticed: None,
             };
             channels.inbox.tell(tell).await?;
         }
@@ -739,13 +741,15 @@ impl Asks {
     }
 
     /// Says `words` on `card` as the factory, where it has not said them
-    /// there already: whether they are there now.
-    async fn told_on_card(&self, card: &str, words: &str) -> bool {
+    /// there already, `since` whatever they tell of was asked: whether they
+    /// are there now.
+    async fn told_on_card(&self, card: &str, words: &str, since: i64) -> bool {
         let lines = self.studio.collections.history(card).await.unwrap_or_default();
         let there = lines.iter().any(|line| {
             line.topic == studio::records::COMMENTED
                 && line.actor.as_deref() == Some("system")
-                && line.data["body"].as_str() == Some(words)
+                // One whose words were removed since it was said is there all the same.
+                && (line.data["body"].as_str() == Some(words) || (kernel::talked::removed(&line.data) && line.ts >= since))
         });
         there || self.studio.records.comment(card, words, false, &Principal::system(), None).await.is_ok()
     }

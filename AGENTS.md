@@ -64,7 +64,14 @@ The copy goes to `%LOCALAPPDATA%\Programs\mythwright` and `mw.exe` to
 there needs Git for Windows.
 
 What is installed is a copy: a change made in the checkout reaches it
-only once it is installed again and the daemon is started again.
+only once it is installed again and the daemon is started again. Both
+may be done while agents are at work, with no need to wait for a quiet
+factory: an agent mid-turn goes on with the program it was started
+with, one started after the install is given the new one, and the
+daemon started again takes up the runs it finds mid-way, and the turns:
+one whose agent outlives the daemon goes on where it is, any other is
+begun again or left as its stage says (`mw help outlives`). `cargo
+xtask reinstall` plays it.
 
 ## Start it
 
@@ -160,11 +167,12 @@ do the work, and what would.
 
 When the person asks you to track builds, deploys, releases or anything
 else that happens outside the factory, do not write rows from a script.
-Have the script say what happened (`mw emit <topic> --data '<json>'`,
-with a key made with `--scope emit:<topic>` and nothing else), and let a
-blueprint applied to the project hear it and keep the table, with
-`by_hand: false`. [docs/recording.md](docs/recording.md) says why and
-how, and [examples/insights](examples/insights/README.md) keeps builds,
+Have the script say what happened (`mw emit <topic> --data '<json>'
+--from <script>`, with a key made with `--scope emit:<topic>` and nothing
+else), and let a pipeline that fills a table hear it and write the row
+(`mw pipeline set <project> <contract.toml>`, `mw help pipeline`).
+[docs/recording.md](docs/recording.md) says why and how, and
+[examples/insights](examples/insights/README.md) keeps builds,
 deployments and merge trains so.
 
 ## When something fails
@@ -225,7 +233,7 @@ one thread per database). How work goes is **settings** and
 **behaviours**. Settings are rows of a project's tables, mirrored by TOML
 files of its folder (`mw settings`), for what exists and who does what.
 A behaviour is what decides what happens next: one pure function,
-`next(view)`, asked by the runner (the `conductor` crate) what is to be
+`next(view)`, asked by the runner (the `runner` crate) what is to be
 done, answering with decisions, each an *action* written in Rust, which
 the runner does and records. Behaviours are Rust for the core everyone
 uses (the card's round, merging, reviews, the stages) and JavaScript for
@@ -248,12 +256,12 @@ Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
 `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
-`manual`, `windowed` → `environments` → `conductor`, `projects` →
+`manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
-`agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
-`modules`, `requests` → `shaped` → `api` → `cli`.
+`told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
+`agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `api`, `mcp` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -267,7 +275,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `manual`: the command line's help, the public guides, pages written from them.
 - `windowed`: a table's rows read a window at a time.
 - `environments`: the factory's profile variables and a project's environments.
-- `conductor`: the runner: instances, runs a behaviour decides, steps, handlers, applying, restarts, where words are found.
+- `runner`: the runner: instances, runs a behaviour decides, steps, handlers, applying, restarts, where words are found.
 - `projects`: a project's row, folder, the factory's place for its own files, and Trash files.
 - `blocks`: built-in actions (`pool.turn`, `text.put`, `profile.set`, `environment.ensure`, `flag.set`) and what parts put together come to.
 - `talk`: channels, members, messages, attachments, the factory's bot, the inbox.
@@ -284,7 +292,8 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `places`: a piece of work's git worktree and branch; a repository as the Git page reads it.
 - `told`: what a told inbox line shows and does; approvals.
 - `outline`: how a project's things are arranged in the side panel.
-- `topics`: the forum's topics, and a workspace's graph of its pages, documents, cards and records.
+- `topics`: the factory's pages (the code's topics) and their discussions, a project's library as pages, and a workspace's graph of its pages, documents, cards and records.
+- `sources`: where a table's rows come from beside an event: a file of a project read as rows, and smart connect, which makes one a table from a contract an agent proposes and a person approves, once or kept in sync (a round by its key each Sync now, and by itself on a timer, at a time of day or as the file changes).
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
@@ -292,13 +301,18 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
+- `precompiled`: the JavaScript engine as the build compiled it, and the workspace's one `unsafe`, which loads it.
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, hosting, pipelines and bots as rows and TOML files.
 - `served`: what the daemon serves beside the API, and what every request is checked against first.
 - `requests`: a project's saved requests of the API, sent through the daemon's own routes, and each answer kept.
+- `automations`: a table's automations: what each may do, checked as it is made and as it acts, and each acting done once by the factory's bot.
+- `conducting`: the conductors (`std/conductor`), one for each project and the factory's: what the runner asks looks after what it makes, the actions only an installed conductor may call, and what a start takes up for them.
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
+- `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; its routes are merged by `api`.
 - `api`: the HTTP routes and the node.
+- `mcp`: the command line as one MCP tool over standard input and output, for an app with no terminal; it knows nothing of the workspace but `brand`.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.
 
 ## Commands
@@ -321,6 +335,12 @@ From the top of the repository:
   each step cost the daemon (*A day at 30,000 merges* in
   [docs/build-times.md](docs/build-times.md)). About an hour as it is;
   Linux only.
+- `cargo xtask reinstall`: a factory of its own (under
+  `target/xtask/reinstall/`) installed again and started again while
+  stand-in agents work behind walls and a card's round is mid-way; it
+  fails unless every turn is taken up and every agent's `mw` answers
+  throughout. A few minutes; Linux only. Run it after changing how the
+  program is installed, started or shown behind a wall.
 - `cargo xtask timings`: the slowest tests. `cargo xtask build-times`:
   measure the build and add a line to `docs/build-history.csv`.
 - `cargo xtask left`: list processes of this checkout that nobody waits for.
@@ -374,7 +394,23 @@ When a gate fails it says why it exists.
 - **No sleeping in tests** (`sleeps`). Time is a `kernel::Clock`; tests
   use `ManualClock` and wait on events.
 - **Formatting and lints** (`fmt`, `clippy`): `cargo fmt` and
-  `clippy -D warnings`, no exceptions and no `#[allow]`.
+  `clippy -D warnings`, no exceptions and no `#[allow]`, but the one
+  `#[expect(unsafe_code)]` said next.
+- **No `unsafe`, but in one crate** (`unsafe`). The workspace forbids
+  `unsafe_code`. The one exception is `crates/precompiled`, which denies
+  it instead: one `unsafe` block, with an `#[expect(unsafe_code)]` on it,
+  that loads the JavaScript engine as the build compiled it
+  (`Module::deserialize`); compiling it at every start was nearly two
+  seconds of every daemon's start. Its `// SAFETY:` comment says what
+  makes it sound. The gate reads that every other crate takes the
+  workspace's lints and says none of its own, that the word is on no line
+  of Rust outside that crate but in a comment (or as `unsafe-`, in a
+  page's policy), and that that crate is its build script, which says it
+  on no line, and one short file, which says it on one. It keeps `unsafe`
+  from coming in unnoticed, by accident or by an agent that did not know
+  the rule; it is not a wall against somebody who sets out to hide one,
+  whom review is for. What it does not stop is listed in
+  `xtask/src/unsafety.rs`.
 - **Build time, test time and what one card costs are measured and held
   to `build-budget.toml`** (`budget`; the card cost in
   `crates/api/tests/suite/costed.rs`). A figure is raised only for
@@ -395,7 +431,7 @@ When a gate fails it says why it exists.
 - **Running factories keep working across an upgrade.** An instance of
   a text a program from before ran is carried, as the daemon starts, to
   the behaviour of its name, from what its rows hold
-  (`crates/conductor/src/upgraded.rs`; the API suite's `upgraded.rs`
+  (`crates/runner/src/upgraded.rs`; the API suite's `upgraded.rs`
   plays a factory the installed build left). A behaviour's earlier
   versions stay registered for as long as instances may be on them: a
   change of meaning is a new version beside the old, never the old one

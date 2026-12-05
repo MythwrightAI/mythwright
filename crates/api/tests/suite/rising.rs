@@ -54,7 +54,7 @@ async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_w
     assert_eq!(fleet["taking_up"], meta["taking_up"], "{fleet}");
     let shown = fleet["instances"].as_array().unwrap();
     assert!(shown.iter().any(|one| one["id"] == instance.as_str()), "what is kept is read: {fleet}");
-    let (status, one) = asked(&rig, &at, Method::GET, &format!("/api/instances/{instance}")).await;
+    let (status, one) = asked(&rig, &at, Method::GET, &format!("/api/processes/{instance}")).await;
     // As written by the daemon that stopped: its steps had not settled.
     assert_eq!((status, &one["instance"]["status"]), (StatusCode::OK, &json!("starting")), "{one}");
 

@@ -1,15 +1,15 @@
 //! One test binary for the crate; add modules here.
 //!
 //! What the runner does with what is kept here is held by its own suite
-//! (`crates/conductor/tests/suite`), which plays behaviours and stops them
+//! (`crates/runner/tests/suite`), which plays behaviours and stops them
 //! anywhere. These hold what this crate promises by itself, with no engine
 //! in it: that a record and what is said of it are kept together or not at
 //! all, what a write leaves as it is, and what of the rows goes into a copy;
 //! whose each row is and what asking by project reads (`apart`), a
 //! handler's places journal by journal (`places`), the order a run's steps
 //! are read in (`ordered`), where the text an instance runs is kept
-//! (`texts`), and what becomes of a journal an earlier program made
-//! (`before`).
+//! (`texts`), what becomes of a journal an earlier program made
+//! (`before`), and what a stop by name leaves be (`unless`).
 
 mod addressed;
 mod apart;
@@ -18,7 +18,9 @@ mod holes;
 mod moved;
 mod ordered;
 mod places;
+mod supervised;
 mod texts;
+mod unless;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -59,6 +61,9 @@ fn instance(id: &str) -> InstanceInfo {
         previous: None,
         heard: None,
         environment: String::new(),
+        supervisor: None,
+        decided: None,
+        labelled: Default::default(),
     }
 }
 

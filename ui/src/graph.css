@@ -69,8 +69,18 @@
 .graph-via { flex: none; font-size: calc(11.5px * var(--size)); }
 .graph-link-open { flex: none; }
 
+/* A table's view laid out as a graph (`views/rowgraph.tsx`): its legend and zoom over the stage, the stage the rest. */
+.rowgraph { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.rowgraph-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 20px 8px; min-width: 0; }
+.rowgraph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; min-width: 0; font-size: calc(12.5px * var(--size)); }
+.rowgraph-legend li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 18em; }
+.rowgraph-acts { display: inline-flex; gap: 2px; }
+.rowgraph-acts button { min-width: calc(28px * var(--tall)); }
+.graph-stage.rowgraph-stage { min-height: 320px; }
+
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .graph-stage { margin: 0 8px 8px; min-height: 320px; }
+  .rowgraph-bar { padding: 0 8px 8px; }
   .graph-head .graph-seek { max-width: none; flex-basis: 100%; order: 9; }
   .graph-head .graph-project { max-width: 50%; }
 }

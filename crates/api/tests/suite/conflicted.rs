@@ -142,7 +142,7 @@ async fn a_card_sent_back_only_because_its_branch_no_longer_merges_is_not_counte
 async fn handed_a_row(rig: &Rig) {
     crate::soon("the stage that reviews to be handed the row of segments", async {
         loop {
-            let listed = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
+            let listed = rig.read("/api/processes?project=shop&live=true&limit=1000").await;
             let all = listed["instances"].as_array().cloned().unwrap_or_default();
             let reviewing = all.iter().find(|one| one["blueprint"] == "std/reviewing@20");
             if reviewing

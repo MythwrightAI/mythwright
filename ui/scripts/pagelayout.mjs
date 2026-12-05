@@ -93,12 +93,12 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Ponds');
   await cli('design', 'init', 'ponds');
-  const topic = JSON.parse((await cli('topic', 'make', 'About ponds', '--body', 'Ponds hold still water.', '--project', 'ponds', '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'About ponds', '--body', 'Ponds hold still water.', '--project', 'ponds', '--json')).stdout).id;
   const pictureFile = join(out, 'pagelayout-pond.svg');
   await writeFile(pictureFile, POND);
   const picture = /ratt_\w+/.exec((await cli('record', 'attach', topic, pictureFile)).stdout)?.[0];
   if (!picture) throw new Error('expected the picture attached, with its id said');
-  await cli('topic', 'cover', topic, 'sea');
+  await cli('page', 'cover', topic, 'sea');
   await write('design/site.json', `${JSON.stringify({ title: 'Ponds', lang: 'en', pages: [{ route: '/about', topic }], nav: [{ label: 'About', to: '/about' }] }, null, 2)}\n`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -126,7 +126,7 @@ try {
     return page;
   }
   /** The topic as the daemon keeps it now, read as the page reads it. */
-  const kept = (page) => page.evaluate(async (id) => (await (await fetch(`/api/topics/${id}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).topic.data, topic);
+  const kept = (page) => page.evaluate(async (id) => (await (await fetch(`/api/pages/${id}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).page.data, topic);
 
   // ---- Each layout block put in by `/`, and drawn in the editor as the page reads it.
   const page = await signedIn(`/topic/${encodeURIComponent('About ponds')}`);
@@ -146,7 +146,7 @@ try {
       throw new Error(`expected ${block.title} drawn in the editor (${block.drawn})`);
     });
   }
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 20000 });
   const body = (await kept(page)).body;
   for (const fence of ['```columns', '```section', '```cards', '```button', '```gallery', '```component', '```form']) expect(`the page keeps ${fence} as Markdown`, body.includes(fence));
   expect('three columns kept as three', /```columns\n### One\nWhat it says\.\n---\n### Two/.test(body));
@@ -163,8 +163,8 @@ try {
   await page.frameLocator('.topic-post .laid-form iframe.laid-embed-frame').locator('form input[name="email"]').waitFor();
   await page.screenshot({ path: shot(`editor-${scheme}`), fullPage: true });
 
-  // ---- The Page tab: the template that ships, the widest width, the title over the cover, the header's colour.
-  const pane = await openPane(page, 'page', 'the Page tab opened');
+  // ---- The Page group of Details: the template that ships, the widest width, the title over the cover, the header's colour.
+  const pane = (await openPane(page, 'details', 'Details opened')).getByRole('region', { name: 'Page', exact: true });
   await pane.getByLabel('Template', { exact: true }).selectOption('article-page');
   const settled = async (field, want) => {
     for (let tries = 0; tries < 200; tries += 1) if ((await kept(page))[field] === want) return;
@@ -175,7 +175,7 @@ try {
   await settled('page_width', 'width.wide');
   await pane.getByLabel('Cover', { exact: true }).selectOption('title');
   await settled('page_hero', 'title');
-  await pane.locator('.topic-page-colours').getByLabel('Header', { exact: true }).selectOption('color.accent');
+  await pane.getByLabel('Header colour', { exact: true }).selectOption('color.accent');
   await settled('page_backgrounds', 'header=color.accent');
   const offered = await pane.getByLabel('Width', { exact: true }).locator('option').allTextContents();
   expect(`the widths the library's tokens offer (${offered})`, offered.join('|') === "The template's|narrow (600px)|reading (760px)|wide (1040px)|The whole width");

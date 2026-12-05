@@ -168,7 +168,7 @@ async fn a_blueprint_changed_in_the_application_project_is_loaded_live_as_the_fa
     // What begins after runs it: a new project's library.
     let made = rig.send("/api/projects", json!({ "name": "Notes", "set_up": ["docs"] })).await;
     let docs = made["set_up"]["docs"].as_str().unwrap_or_else(|| panic!("{made}"));
-    let instance = rig.read(&format!("/api/instances/{docs}")).await;
+    let instance = rig.read(&format!("/api/processes/{docs}")).await;
     assert_eq!(instance["instance"]["blueprint"], format!("std/docs@{current}"), "{instance}");
 
     // Put back as it ships, what ships is found again.

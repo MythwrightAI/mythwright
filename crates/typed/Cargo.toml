@@ -17,9 +17,11 @@ test = false
 doctest = false
 
 [dependencies]
+behaviour = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 pages = { workspace = true }
 windowed = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+toml = { workspace = true }

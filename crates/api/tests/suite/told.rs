@@ -18,7 +18,7 @@
 //!
 //! And that question is asked in one place: three tests read the source
 //! for anything that reads what an event takes for itself, for a route
-//! that hands a run out without asking, and for something the runner
+//! that hands a run out without asking (`toldruns.rs`), and for something the runner
 //! says of a run as if no event had set it off.
 
 use std::path::Path;
@@ -117,7 +117,7 @@ async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_
     // The owner reads all of it, by each way a run is read.
     let listed = rig.read("/api/runs?limit=100").await;
     let alone = rig.read(&format!("/api/runs/{kept}")).await;
-    let with_its_instance = rig.read(&format!("/api/instances/{instance}")).await;
+    let with_its_instance = rig.read(&format!("/api/processes/{instance}")).await;
     for (way, answer) in [
         ("listed", of(&listed, &kept)),
         ("alone", &alone),
@@ -144,7 +144,7 @@ async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_
     assert_eq!(status, StatusCode::OK, "{of_instance}");
     let (status, alone) = ask(format!("/api/runs/{kept}")).await;
     assert_eq!(status, StatusCode::OK, "{alone}");
-    let (status, with_its_instance) = ask(format!("/api/instances/{instance}")).await;
+    let (status, with_its_instance) = ask(format!("/api/processes/{instance}")).await;
     assert_eq!(status, StatusCode::OK, "{with_its_instance}");
     for (way, answer) in [
         ("the runs there are", &listed),
@@ -543,8 +543,16 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
         "takes: event.source.takes.clone(),",
         1,
         "what tells whoever follows something keeping what a change took with it, so that the one question is \
-         asked of it as each follower is told, at once or in a digest later (`talk::followers`, by `api`'s `followers::may`, which asks \
+         asked of it as each follower is told, at once or in a digest later (`talk::followers`, by `served::told`'s `Told::may`, which asks \
          `Journal::may_tell_as`): it hands nothing over itself",
+    ),
+    (
+        "crates/talk/src/noticing.rs",
+        "let takes = event.source.takes.clone();",
+        1,
+        "what rings each person's bell keeping what an event took with the notice, so that the one question is asked \
+         of it as each is told (`served::told`'s `Told::may`, which asks `Journal::may_tell_as`) and again as the notice is \
+         read (`Journal::may_tell_as` of an event taking it): it hands nothing over itself",
     ),
     (
         "crates/journal/src/told.rs",
@@ -565,7 +573,7 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
         "saying what an event takes (`Source::taking`), which is not reading it",
     ),
     (
-        "crates/conductor/src/run.rs",
+        "crates/runner/src/run.rs",
         "Ok(source) => source.takes,",
         1,
         "the runner reading what the event that set a run off took, from the event as the run keeps it, to say \
@@ -593,235 +601,84 @@ fn what_an_event_takes_is_read_by_the_one_question_and_by_nothing_that_hands_an_
     );
 }
 
-/// What reads a run, or a step's log, from the runner.
-const READS_A_RUN: &[&str] = &[
-    "engine.run(",
-    "engine.runs(",
-    ".recent_runs(",
-    ".wait_run(",
-    ".step_log(",
-    "logs().tail(\"runs\"",
-    "RunInfo",
-    "StepInfo",
-];
-
-/// Where a run is read from the runner and not handed, on that line,
-/// through `handed::run` or `handed::runs`: and why nothing of it leaves
-/// the daemon unasked.
-const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
-    (
-        "crates/served/src/named.rs",
-        "let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;",
-        1,
-        "the latest runs, read for a search to find one by its id: only the id and what it is a run of are \
-         answered, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
-    ),
-    (
-        "crates/served/src/named.rs",
-        "runs.extend(app.engine.run(whole).await.ok());",
-        1,
-        "the run a search names whole, read as the latest are, for its id and what it is a run of alone",
-    ),
-    (
-        "crates/api/src/routes/begun.rs",
-        "let Ok(run) = app.engine.run(&run).await else { continue };",
-        1,
-        "the run an asking began, read to ask whether whoever asks may be told what set it off (`tells_of`), \
-         and handed to nobody: only its id is answered, which its page then reads through `handed::run`",
-    ),
-    (
-        "crates/api/src/routes/work.rs",
-        "(Some(instance), _) => app.engine.runs(&instance, limit).await?,",
-        1,
-        "the runs of one instance, handed over by `handed::runs` in the line that answers",
-    ),
-    (
-        "crates/api/src/routes/work.rs",
-        "(None, 0 | 1) => app.engine.recent_runs(limit, named.pop()).await?,",
-        1,
-        "the runs there are, or one project's, handed over by `handed::runs` in the line that answers",
-    ),
-    (
-        "crates/api/src/routes/work.rs",
-        "all.extend(app.engine.recent_runs(limit, Some(project)).await?);",
-        1,
-        "the runs of each of several projects, put together and handed over by `handed::runs` in the line \
-         that answers",
-    ),
-    (
-        "crates/api/src/routes/work.rs",
-        "let of = app.engine.run(&run).await.ok();",
-        1,
-        "read to ask whether its step's log may be read (`tells_of`), and whether its log was let go of after \
-         so many days (when it ended), and handed to nobody",
-    ),
-    (
-        "crates/api/src/routes/work.rs",
-        "app.engine.step_log(&run, &step,",
-        1,
-        "a step's log, read once `tells_of` has been asked of its run, in the lines before",
-    ),
-    (
-        "crates/api/src/routes/work.rs",
-        "Some(tail) => app.engine.logs().tail(\"runs\", &format!(\"{run}.{step}\"), tail.min(10_000)),",
-        1,
-        "a step's log read from its end, once `tells_of` has been asked of its run, in the lines before",
-    ),
-    (
-        "crates/setup/src/byhand.rs",
-        "let finished = engine.wait_run(&run).await?;",
-        1,
-        "an agent's text applied for whoever asked, read for how it ended: why it failed is said to whoever \
-         applied it, which is the run's own applier",
-    ),
-    (
-        "crates/setup/src/usual.rs",
-        "let finished = engine.wait_run(&run).await",
-        1,
-        "`std/project` applied as a project is set up: read for how it ended and what it gave out, which is said again in the answer to whoever applied it",
-    ),
-    (
-        "crates/setup/src/given.rs",
-        "let finished = engine.wait_run(run).await",
-        1,
-        "each row of what a project starts with being applied by `project.set_up`: read for how it ended, by the daemon itself",
-    ),
-    (
-        "crates/api/src/loaded.rs",
-        "let read = app.engine.wait_run(run).await?;",
-        1,
-        "how the run an environment was loaded by came out, said of the environment as whoever may read the \
-         project is told: its status, when it ended, what its blueprint gave out as `address` and `cards`, and \
-         why it failed, which `project.environment.ran` and the environment's page say already to them",
-    ),
-    (
-        "crates/api/src/routes/behaved.rs",
-        "let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;",
-        1,
-        "a project's latest runs, read to be shared out among the blueprints they are runs of on its \
-         Blueprints page: each a blueprint's is handed out through `handed::runs` where it is picked, and \
-         the rest are read no further",
-    ),
-    (
-        "crates/setup/src/followed.rs",
-        "Some(run) => engine.wait_run(&run).await.map(|run| run.status.as_str().to_string()),",
-        1,
-        "a slot set again by its own instance as the daemon starts: read for how that run ended, which \
-         `agent.slot.set_again` says as a word and nothing else of",
-    ),
-    (
-        "crates/gateway/src/actions.rs",
-        "finished = engine.wait_run(run) => finished?,",
-        1,
-        "a step that applies a blueprint and waits: the run of an instance's own steps, which no event set \
-         off, and what it gave is that step's to give",
-    ),
-];
-
-#[test]
-fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told_what_set_it_off() {
-    // Everything above the runner, but what hands a run out itself.
-    let above = ["api", "setup", "folders", "gateway", "agents", "deciding"];
-    let above = above.into_iter().chain(["studio", "hosting", "comparisons", "blocks", "served", "cli"]);
-    let folders: Vec<String> = above.map(|one| format!("crates/{one}/src")).collect();
-    let folders: Vec<&str> = folders.iter().map(String::as_str).chain(["desktop"]).collect();
-    let mut lines = lines_of(&folders);
-    lines.retain(|(file, ..)| file != "crates/api/src/handed.rs");
-    let handed = |says: &str| says.contains("handed::run(") || says.contains("handed::runs(");
-    let wrong = held_to(&lines, READS_A_RUN, handed, READ_AND_NOT_HANDED_THERE);
-    assert!(
-        wrong.is_empty(),
-        "these read a run, or a step's log, from the runner, and do not hand it over through `handed::run` or \
-         `handed::runs` (`crates/api/src/handed.rs`) on the same line. A run keeps the event that set it off \
-         and what its steps gave, which whoever may read runs may not be told: hand it out through one of \
-         those, read a step's log only where `tells_of` says so, and list what is read for the daemon's own \
-         use in `READ_AND_NOT_HANDED_THERE` with the reason.\n{}",
-        wrong.join("\n")
-    );
-    // And the routes that hand a run over are there to be held: a list
-    // that found nothing would hold nothing.
-    let asked = lines.iter().filter(|(_, _, says)| handed(says)).count();
-    assert!(asked >= 5, "only {asked} lines hand a run over through `handed`: is this still how it is done?");
-}
-
 /// Where the runner makes where an event came from as taking nothing,
 /// and why each is nothing the runner says, for itself, of a run that an
 /// event may have set off.
 const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/conductor/src/run.rs",
+        "crates/runner/src/run.rs",
         "takes: None,",
         1,
         "`RunCx::source` itself: where what a blueprint has a run say comes from",
     ),
     (
-        "crates/conductor/src/run.rs",
+        "crates/runner/src/run.rs",
         "self.source(step).taking(self.event.took.as_deref())",
         1,
         "`RunCx::about` itself: the same, made to take what the event that set the run off took, which was \
          read once as the run's context was made (`run::Fired`)",
     ),
     (
-        "crates/conductor/src/intrinsic.rs",
+        "crates/runner/src/intrinsic.rs",
         "let source = cx.source((!call.step.is_empty()).then_some(call.step));",
         1,
         "an `emit` step, and what a `wait` says once it is listening: what a text has its run say is its own to \
          say, as whoever applied it, who was let say that topic",
     ),
     (
-        "crates/conductor/src/child.rs",
+        "crates/runner/src/child.rs",
         "cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said)",
         1,
         "a step starting something: who asks, handed to whatever answers for comparisons, which says under it \
          only that a call went on with a kept text (`instance.call_kept`): the text's doing, and no word of a run",
     ),
     (
-        "crates/conductor/src/child.rs",
+        "crates/runner/src/child.rs",
         "Some((cx.source(Some(&step.id)), asker)),",
         1,
         "the same step applying what it starts: said under it is `instance.call_kept` and nothing else",
     ),
     (
-        "crates/conductor/src/action.rs",
+        "crates/runner/src/action.rs",
         "takes: None,",
         1,
         "`ActionCx::source` itself: where an action's own events come from, in every crate that has actions",
     ),
     (
-        "crates/conductor/src/action.rs",
+        "crates/runner/src/action.rs",
         "self.inner.engine.kept_in(&data).emit(topic, self.source(), data)",
         1,
         "an action saying an event of its own (`ActionCx::emit`), for the blueprint that asked it and as \
          whoever applied that",
     ),
     (
-        "crates/conductor/src/carry.rs",
+        "crates/runner/src/carry.rs",
         "Source { instance: Some(live.id.clone()), run: Some(run.to_string()), ..Source::default() };",
         1,
         "the end of a run that was to carry an instance over to a text and never came to: no event sets such \
          a run off",
     ),
     (
-        "crates/conductor/src/engine.rs",
+        "crates/runner/src/engine.rs",
         "..Source::default()",
         2,
         "an instance's own (`instance_source`, and that it started): what is said of an instance is not said \
          of one run",
     ),
     (
-        "crates/conductor/src/settle.rs",
+        "crates/runner/src/settle.rs",
         "..Source::default()",
         1,
         "that an instance taken down as a conductor starts is over: the instance's own",
     ),
     (
-        "crates/conductor/src/letgo.rs",
+        "crates/runner/src/letgo.rs",
         "self.emit(\"system.logs\", Source::default(), said).await;",
         2,
         "how long the detail of runs' steps is kept, or where it is written, being said: no instance's and no run's",
     ),
     (
-        "crates/conductor/src/letgo.rs",
+        "crates/runner/src/letgo.rs",
         "self.emit(\"system.logs.let_go\", Source::default(), json!(done)).await;",
         1,
         "that what was old of many runs was let go of: no one run's, and it says nothing a run kept",
@@ -838,7 +695,7 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
 
 #[test]
 fn what_the_runner_says_of_a_run_for_itself_is_said_as_taking_what_the_event_that_set_it_off_took() {
-    let lines = lines_of(&["crates/conductor/src", "crates/runs/src"]);
+    let lines = lines_of(&["crates/runner/src", "crates/runs/src"]);
     let plain = [".source(", "takes: None", "Source::default()"];
     let wrong = held_to(&lines, &plain, |_| false, SAID_AS_TAKING_NOTHING);
     assert!(

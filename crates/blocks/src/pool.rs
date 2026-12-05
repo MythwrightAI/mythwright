@@ -5,17 +5,17 @@
 //! what its two lists become when one of those things happens is done
 //! here: a function of what the pool keeps and what has just happened,
 //! which keeps nothing itself (`kernel::pool`, which the runner offers
-//! as `conductor::pool`). The behaviour says when, keeps the answer
+//! as `runner::pool`). The behaviour says when, keeps the answer
 //! and tells those it concerns. The one thing asked of anyone is whether
 //! each of those the pool names is still there: one that is gone holds
 //! nothing and waits for nothing, whether or not the pool was told.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::pool::{
+use kernel::{BoxFut, Fields};
+use runner::pool::{
     Abouts, Came, NAMED, Order, Priorities, kept_about, kept_priorities, ranked, told, turn_ranked, who,
 };
-use conductor::{ActionError, ActionResult, Registry};
-use kernel::{BoxFut, Fields};
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// Adds `pool.turn`, which is [`turn`] for a behaviour.

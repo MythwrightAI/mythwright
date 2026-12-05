@@ -31,6 +31,12 @@
 //!                              and the command on your PATH; with
 //!                              --desktop, the window too, and on Linux
 //!                              its entry in the desktop's menu
+//! cargo xtask reinstall [--at DIR] [--profile NAME] [--no-build]
+//!                              a factory of its own installed again and
+//!                              started again while agents work behind
+//!                              walls and a card's round is mid-way; fails
+//!                              unless every turn is taken up and every
+//!                              agent's client answers throughout (Linux)
 //! cargo xtask install --link   link the command to where it is built
 //!                              instead, so that it follows this checkout
 //! cargo xtask package          build it as it is released and make the
@@ -72,9 +78,12 @@ mod packing;
 mod rating;
 #[cfg(unix)]
 mod rating_repo;
+#[cfg(target_os = "linux")]
+mod reinstalling;
 mod rename;
 mod repo;
 mod suites;
+mod unsafety;
 mod waying;
 
 use std::process::ExitCode;
@@ -146,6 +155,15 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => fail(&message),
         },
+        #[cfg(target_os = "linux")]
+        Some("reinstall") => match reinstalling::run(&repo, &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => fail(&message),
+        },
+        #[cfg(not(target_os = "linux"))]
+        Some("reinstall") => fail(
+            "`cargo xtask reinstall` runs on Linux only: its agents are held behind walls, which bubblewrap holds",
+        ),
         #[cfg(not(unix))]
         Some("rate") => fail(
             "`cargo xtask rate` runs on Linux only: it starts the daemon in a process group of its own and counts a folder by the blocks its files hold",
@@ -156,7 +174,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }

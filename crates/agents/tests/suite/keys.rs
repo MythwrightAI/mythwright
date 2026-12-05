@@ -197,7 +197,7 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
     // The rig's project, `shop`, is there already, with an agent of its own.
     let said = || kernel::Source::actor("user:ada");
     rig.engine.make_environment("shop", "prod", &ada(), said()).await.unwrap();
-    let fill = |held: &mut conductor::environs::Environment| {
+    let fill = |held: &mut runner::environs::Environment| {
         held.set(
             &kernel::fields(serde_json::json!({ "api": "https://shop.example", "region": "eu" })),
             None,
@@ -253,7 +253,7 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
     assert!(why.contains("secret agents remote-bot VAR --project shop --environment prod"), "{why}");
     assert!(!walled.here.join("env").exists(), "its program was not started");
     // Marked, it is the environment's that is handed under the slot's variable.
-    let mark = |held: &mut conductor::environs::Environment| held.mark_secret("remote-bot", Some("BOT"));
+    let mark = |held: &mut runner::environs::Environment| held.mark_secret("remote-bot", Some("BOT"));
     rig.engine.change_environment("shop", "prod", mark, &ada(), said()).await.unwrap();
     let turn = walled.does("deployer", "echo \"$REMOTE_TOKEN\"", None).await;
     assert_eq!(turn.reply, "[the secret `remote-bot` of the `prod` environment]", "{:?}", turn.error);
@@ -262,7 +262,7 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
 
     // Kept to its members, and the agent not one: its program is handed
     // nothing of it, and its turn does not start; a member, it does.
-    let kept = |held: &mut conductor::environs::Environment| held.say_members(&["user:grace".to_string()]);
+    let kept = |held: &mut runner::environs::Environment| held.say_members(&["user:grace".to_string()]);
     rig.engine.change_environment("shop", "prod", kept, &ada(), said()).await.unwrap();
     std::fs::remove_file(walled.here.join("env")).unwrap();
     let turn = walled.does("deployer", "echo done", None).await;
@@ -270,7 +270,7 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
     let why = turn.error.unwrap();
     assert!(why.contains("which is kept to its members, and it is not one"), "{why}");
     assert!(!walled.here.join("env").exists(), "its program was not started");
-    let member = |held: &mut conductor::environs::Environment| {
+    let member = |held: &mut runner::environs::Environment| {
         held.say_members(&["user:grace".to_string(), "agent:deployer".to_string()])
     };
     rig.engine.change_environment("shop", "prod", member, &ada(), said()).await.unwrap();

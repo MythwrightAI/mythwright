@@ -27,7 +27,7 @@ async fn set(rig: &Rig, page: &str, fields: Value) {
 
 /// The pages that link to `page`, each its title and its wiki's title.
 async fn linking(rig: &Rig, page: &str) -> Vec<(String, Option<String>)> {
-    let read = rig.read(&format!("/api/topics/{page}/linked")).await;
+    let read = rig.read(&format!("/api/pages/{page}/linked")).await;
     read["linked"]
         .as_array()
         .unwrap()
@@ -41,19 +41,18 @@ async fn linking(rig: &Rig, page: &str) -> Vec<(String, Option<String>)> {
 #[tokio::test]
 async fn the_pages_that_link_to_a_page_are_said_with_their_wiki_and_follow_what_they_say_now() {
     let rig = Rig::new().await;
-    let amphibians = id(&rig.send("/api/topics", json!({ "title": "Amphibians" })).await);
-    let fungus =
-        id(&rig.send("/api/topics", json!({ "title": "Chytrid fungus", "under": amphibians })).await);
+    let amphibians = id(&rig.send("/api/pages", json!({ "title": "Amphibians" })).await);
+    let fungus = id(&rig.send("/api/pages", json!({ "title": "Chytrid fungus", "under": amphibians })).await);
     let link = format!("[the fungus](topic:{fungus})");
     rig.send(
-        "/api/topics",
+        "/api/pages",
         json!({ "title": "Frogs", "under": amphibians, "body": format!("Many died of {link}.") }),
     )
     .await;
-    let decline = id(&rig.send("/api/topics", json!({ "title": "Decline", "body": "" })).await);
+    let decline = id(&rig.send("/api/pages", json!({ "title": "Decline", "body": "" })).await);
     set(&rig, &decline, json!({ "summary": format!("Mostly {link}.") })).await;
     // Written as code, and the page's own link to itself, are no link to it from another.
-    rig.send("/api/topics", json!({ "title": "Writing links", "body": format!("Write `{link}`.") })).await;
+    rig.send("/api/pages", json!({ "title": "Writing links", "body": format!("Write `{link}`.") })).await;
     set(&rig, &fungus, json!({ "body": format!("This page: {link}.") })).await;
     assert_eq!(
         linking(&rig, &fungus).await,
@@ -71,43 +70,39 @@ async fn the_pages_that_link_to_a_page_are_said_with_their_wiki_and_follow_what_
         "a link to one of its replies is a link to the page"
     );
     assert!(linking(&rig, &decline).await.is_empty());
-    let (status, _) = rig.get("/api/topics/nothing-called-so/linked").await;
+    let (status, _) = rig.get("/api/pages/nothing-called-so/linked").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
 async fn a_link_leads_to_its_page_through_a_new_title_and_a_move() {
     let rig = Rig::new().await;
-    let handbook = id(&rig.send("/api/topics", json!({ "title": "Handbook" })).await);
-    let fungus = id(&rig.send("/api/topics", json!({ "title": "Chytrid fungus", "under": handbook })).await);
+    let handbook = id(&rig.send("/api/pages", json!({ "title": "Handbook" })).await);
+    let fungus = id(&rig.send("/api/pages", json!({ "title": "Chytrid fungus", "under": handbook })).await);
     let body = format!("Many died of [Chytrid fungus](topic:{fungus}).");
-    let frogs = id(&rig.send("/api/topics", json!({ "title": "Frogs", "body": body })).await);
+    let frogs = id(&rig.send("/api/pages", json!({ "title": "Frogs", "body": body })).await);
 
     set(&rig, &fungus, json!({ "title": "Batrachochytrium" })).await;
-    rig.send(&format!("/api/topics/{fungus}/move"), json!({ "under": null })).await;
+    rig.send(&format!("/api/pages/{fungus}/move"), json!({ "under": null })).await;
     set(&rig, &frogs, json!({ "title": "Frogs and toads" })).await;
 
-    let read = rig.read(&format!("/api/topics/{frogs}")).await;
-    assert_eq!(read["topic"]["data"]["body"], json!(body), "the link is written as it was");
-    let led = rig.read(&format!("/api/topics/{fungus}")).await;
-    assert_eq!(
-        led["topic"]["data"]["title"],
-        json!("Batrachochytrium"),
-        "and leads to the page as it is now"
-    );
+    let read = rig.read(&format!("/api/pages/{frogs}")).await;
+    assert_eq!(read["page"]["data"]["body"], json!(body), "the link is written as it was");
+    let led = rig.read(&format!("/api/pages/{fungus}")).await;
+    assert_eq!(led["page"]["data"]["title"], json!("Batrachochytrium"), "and leads to the page as it is now");
     assert_eq!(linking(&rig, &fungus).await, [("Frogs and toads".to_string(), None)]);
 }
 
 #[tokio::test]
 async fn nobody_who_may_not_read_topics_is_told_the_title_of_a_page_that_links() {
     let rig = Rig::new().await;
-    let fungus = id(&rig.send("/api/topics", json!({ "title": "Chytrid fungus" })).await);
+    let fungus = id(&rig.send("/api/pages", json!({ "title": "Chytrid fungus" })).await);
     let body = format!("Many died of [it](topic:{fungus}).");
-    rig.send("/api/topics", json!({ "title": "A secret study", "body": body })).await;
+    rig.send("/api/pages", json!({ "title": "A secret study", "body": body })).await;
 
     let talker = key(&rig, &["channels:read", "channels:write"]).await;
     for path in
-        [format!("/api/topics/{fungus}/linked"), format!("/api/topics/{fungus}"), "/api/topics".to_string()]
+        [format!("/api/pages/{fungus}/linked"), format!("/api/pages/{fungus}"), "/api/pages".to_string()]
     {
         let (status, said) = rig.call(Method::GET, &path, Some(&talker), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {said}");
@@ -115,7 +110,7 @@ async fn nobody_who_may_not_read_topics_is_told_the_title_of_a_page_that_links()
     }
     let reader = key(&rig, &["records:read"]).await;
     let (status, said) =
-        rig.call(Method::GET, &format!("/api/topics/{fungus}/linked"), Some(&reader), None).await;
+        rig.call(Method::GET, &format!("/api/pages/{fungus}/linked"), Some(&reader), None).await;
     assert_eq!(status, StatusCode::OK, "{said}");
     assert_eq!(said["linked"][0]["title"], json!("A secret study"));
 }
@@ -123,26 +118,26 @@ async fn nobody_who_may_not_read_topics_is_told_the_title_of_a_page_that_links()
 #[tokio::test]
 async fn a_page_that_links_only_through_a_series_box_says_which_series() {
     let rig = Rig::new().await;
-    let practice = id(&rig.send("/api/topics", json!({ "title": "Practice" })).await);
+    let practice = id(&rig.send("/api/pages", json!({ "title": "Practice" })).await);
     let series = |title: &str| {
         format!(
             "Words.\n\n```series\ntitle: {title}\n[Practice](topic:{practice})\n[Breath](topic:@-topics-90)\n```\n"
         )
     };
-    rig.send("/api/topics", json!({ "title": "Breath", "body": series("Meditation") })).await;
+    rig.send("/api/pages", json!({ "title": "Breath", "body": series("Meditation") })).await;
     rig.send(
-        "/api/topics",
+        "/api/pages",
         json!({ "title": "Body scan", "body": format!("{}\nSee [practice](topic:{practice}).", series("Meditation")) }),
     )
     .await;
-    let walking = id(&rig.send("/api/topics", json!({ "title": "Walking", "body": "Nothing yet." })).await);
+    let walking = id(&rig.send("/api/pages", json!({ "title": "Walking", "body": "Nothing yet." })).await);
     set(&rig, &walking, json!({ "summary": series("Moving") })).await;
     rig.send(
-        "/api/topics",
+        "/api/pages",
         json!({ "title": "Sitting", "body": format!("```infobox\ntitle: Sitting\nSee: [p](topic:{practice})\n```\n{}", series("Meditation")) }),
     )
     .await;
-    let read = rig.read(&format!("/api/topics/{practice}/linked")).await;
+    let read = rig.read(&format!("/api/pages/{practice}/linked")).await;
     let said: Vec<(String, Value)> = read["linked"]
         .as_array()
         .unwrap()

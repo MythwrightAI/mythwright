@@ -11,8 +11,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 pub use kernel::gathered::*;
@@ -75,7 +75,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("shown", "each of them in words: its id, where it is, what it is called and what is wanted, what it waits on and what it is part of")
     .output("fix", "whether the label brought any that were not named, so that what is named is to be written down")
     .idempotent();
-    registry.add_fn(spec, move |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let cells = cells(&args);
             let rows = things(&list(&args, "rows"), &cells);
@@ -118,7 +118,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("why", "what is wrong, a sentence for each thing")
     .output("new", "the tickets that are new, in order, each with its `title` and `body`: a row is to be made for each")
     .idempotent();
-    registry.add_fn(spec, move |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let cells = cells(&args);
             let of = text(&args, "of");
@@ -162,7 +162,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("ready", "those to be made ready: the new ones, and of those there already the ones that have not been begun")
     .output("told", "what changed for the rows there already, in sentences; empty where nothing did")
     .idempotent();
-    registry.add_fn(spec, move |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let cells = cells(&args);
             let of = text(&args, "of");

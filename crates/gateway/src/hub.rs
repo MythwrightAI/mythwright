@@ -10,9 +10,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use conductor::{ActionCx, ActionError, ActionResult, Remote};
 use journal::Journal;
 use kernel::{BoxFut, Error, Fields, Result, Source};
+use runner::{ActionCx, ActionError, ActionResult, Remote};
 use serde::Serialize;
 use serde_json::json;
 use tokio::sync::{Notify, mpsc, oneshot};
@@ -244,7 +244,7 @@ impl Hub {
                 "`{device}` was taken out of this fleet while this step was waiting on it: nothing it was doing \
                  for this hub is taken from it, and it stops when it is next told so"
             );
-            let _ = pending.reply.send(Err(conductor::ActionError::new(why)));
+            let _ = pending.reply.send(Err(runner::ActionError::new(why)));
         }
     }
 
@@ -333,7 +333,7 @@ impl Hub {
     pub(crate) fn refuse(&self, id: &str, why: &str) {
         let pending = self.state().pending.remove(id);
         if let Some(pending) = pending {
-            let _ = pending.reply.send(Err(conductor::ActionError::new(why)));
+            let _ = pending.reply.send(Err(runner::ActionError::new(why)));
         }
     }
 

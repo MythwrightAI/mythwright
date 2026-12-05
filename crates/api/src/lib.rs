@@ -19,29 +19,25 @@ mod followers;
 mod handed;
 mod http;
 mod letgo;
-mod loaded;
 mod mockups;
 pub mod opened;
-mod packaged;
 mod routes;
-mod spent;
 mod state;
 mod taken;
 mod through;
 mod trash;
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use agents::Agents;
-use conductor::{Engine, Registry};
 use folders::{DATABASE_FILE, LOCK_PATIENCE, own_url};
 use gateway::Gateway;
 use hosting::Hosting;
 use journal::{Db, Journal, Logs};
 use kernel::{Clock, Error, Result, Source, SystemClock};
+use runner::{Engine, Registry};
 use serde_json::json;
 use served::listening::{let_go_of, listen_at};
 use studio::Studio;
@@ -55,6 +51,8 @@ pub use folders::{
 };
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
+/// How a refusal is answered, which `resources` answers alike (`resources::Refused`, held so by the API suite's `refused_alike.rs`).
+pub use http::ApiError;
 pub use people::callers;
 pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
@@ -64,10 +62,10 @@ pub use pages::releases;
 pub use served::client as ui;
 pub use served::client::within as client_file;
 pub use served::{drain, plain, resuming, sent, store};
+// How a node is told to start came out of this crate when it was at its
+// ceiling (`served::config`), and is offered here under the name it had.
+pub use served::config::Config;
 
-/// How often measurements are written to disk, where any are worth a
-/// write (`Journal::flush_metrics_when_due`).
-const FLUSH_EVERY: Duration = Duration::from_secs(10);
 /// How long a node that stops waits for its databases' files to be free.
 /// Each thread ends what it was in the middle of, and then the database
 /// brings its log back and holds the file to the disk as it is closed:
@@ -82,173 +80,6 @@ const PUT_AWAY: Duration = Duration::from_secs(60);
 /// How long a daemon that was asked to stop waits for what git is in the
 /// middle of for a card's place: making a worktree, committing, merging.
 const GIT_PATIENCE: Duration = Duration::from_secs(10);
-/// Events older than this are dropped, though the newest are always kept.
-const KEEP_EVENTS_MS: i64 = 14 * 24 * 3600 * 1000;
-const KEEP_EVENTS_MIN: u64 = 50_000;
-/// How often what is too old to matter is taken out.
-const PRUNE_EVERY_MS: i64 = 3600 * 1000;
-/// Measurements older than this are dropped.
-const KEEP_METRICS_MS: i64 = 90 * 24 * 3600 * 1000;
-
-#[derive(Clone)]
-pub struct Config {
-    /// Everything this node keeps lives under here.
-    pub data_dir: PathBuf,
-    /// Where new projects are created. Defaults to `<data_dir>/projects`.
-    pub projects_dir: Option<PathBuf>,
-    /// The address to listen on. Port `0` picks a free one.
-    pub listen: SocketAddr,
-    /// This device's name. Defaults to its host name.
-    pub device: Option<String>,
-    /// The client's files, when they are not beside the binary.
-    pub ui_dir: Option<PathBuf>,
-    /// A folder of packages that can be installed from here by
-    /// name; in a development checkout, the repository's own.
-    pub packages_dir: Option<PathBuf>,
-    /// The adapter new agents get. Left unset, that is the first installed
-    /// extension whose program is here, else the built-in assistant.
-    pub default_adapter: Option<String>,
-    /// Other agent programs, as `(name, command line)`: anything that reads
-    /// a prompt on standard input and prints a reply can be an agent.
-    pub adapters: Vec<(String, Vec<String>)>,
-    /// What whoever started the daemon has to say about why, kept with its
-    /// start in the journal. A person at a terminal has nothing to say; a
-    /// window that found no daemon and started one does.
-    pub note: Option<String>,
-    /// Whether every step writes down what it was handed, at the head of
-    /// its log: for a factory to one side that somebody plays a behaviour
-    /// in to see what its steps are given.
-    pub handed: bool,
-    /// What every page says across its top in place of what it would
-    /// (`folders::across`), said as it was started and kept from then on.
-    pub banner: Option<String>,
-    /// Whether something keeps this daemon running that starts it again
-    /// when it ends saying it is to come back (`up`, which says so as it
-    /// starts it): what a step that has the factory started again asks
-    /// (`factory.restart`).
-    pub kept: bool,
-    /// The clock to run on; a manual one in tests.
-    pub clock: Option<Arc<dyn Clock>>,
-    /// What this factory's profile is called (`prod`, `dev1`). The
-    /// data folder keeps the first one it is given and refuses another;
-    /// left unset, the factory is whatever its data folder says, which for
-    /// a folder that was never given one is nothing.
-    pub profile: Option<String>,
-    /// For a factory with a profile: listen where its data folder says
-    /// it last did, or on a free port of this device the first time, and
-    /// not on `listen`. A named factory then has the same address every
-    /// time without being told it, and never lands on another's.
-    pub keep_address: bool,
-    /// The file that lists the factories on this device, by which they are
-    /// found by name and kept out of each other's directories. Left unset,
-    /// this factory is in no list and asks none.
-    pub registry: Option<PathBuf>,
-    /// A snapshot of another factory to start this one from: a folder that
-    /// factory wrote a copy of itself to. Only for a factory that does not
-    /// exist yet, and that has a profile of its own; see `arrival`.
-    pub from: Option<PathBuf>,
-    /// How walls are held on this device: by the system's own program,
-    /// if left unset. A factory told to hold none starts every agent's
-    /// program seeing the device as whoever runs the daemon does.
-    pub walls: Option<hosting::Walls>,
-    /// The factory is its own test: its program is a test's, and cannot
-    /// be started again as the wrapper of a program the factory starts.
-    /// A thread of the test's process then stands in for the wrapper
-    /// (`hosting::wrapped::Wraps::Here`). A factory inside a program that
-    /// is not its own which does not say this starts nothing, and says
-    /// so at once. Never said for a factory that is run.
-    pub stands_between: bool,
-    /// Where the order in which events are written is written down,
-    /// whichever journal keeps each (`journal::Order`): for a factory
-    /// that is its own test, whose test has to tell what came after
-    /// what across its journals. Never said for a factory that is run.
-    pub order: Option<Arc<journal::Order>>,
-    /// What is told, and waited for, as each project's journal is about
-    /// to be written into a snapshot of this factory
-    /// (`snapshot::Copying`): for a factory that is its own test, whose
-    /// test holds a copy there while the factory goes on writing. Never
-    /// said for a factory that is run.
-    pub copying: Option<snapshot::Copying>,
-    /// Whether what its databases write is waited for on the disk
-    /// (`journal::disk`): nowhere, for a factory that is its own test,
-    /// which no loss of power is meant to outlive and whose tests are
-    /// mostly that waiting otherwise. Never said for a factory that is
-    /// run, which always waits.
-    pub disk: journal::Disk,
-    /// How hard what is kept of a password is made to guess from
-    /// (`people::Hashing`): the least the hash takes, for a factory that
-    /// is its own test, whose passwords stand against nobody and which
-    /// registers its owner as each test begins. Never said for a factory
-    /// that is run, which hashes as hard as the hash makes it.
-    pub hashing: people::Hashing,
-    /// The home of whoever runs the daemon, where it is not the one
-    /// their profile says: for a factory that is its own test and
-    /// holds walls, whose agents' packages say what their programs keep
-    /// there. Never said for a factory that is run.
-    pub user_home: Option<PathBuf>,
-    /// Whether the factory makes its owner as it first starts, before it
-    /// answers anybody (`people::opened`): said by every program that runs
-    /// one. Unsaid, a factory with no owner is given one by whoever first
-    /// registers from this machine, which is how a test's own node is.
-    pub makes_owner: bool,
-    /// Whether the files a new project is started with are its first
-    /// commit (`projects::first`): said by every program that runs one.
-    /// Unsaid, a project the factory makes is a repository with no commit,
-    /// which is how a test's own node is: its tests make what a
-    /// repository holds themselves, and who git commits as there is
-    /// whoever runs them.
-    pub commits_first: bool,
-    /// Whether a new factory is given its workspace of its own parts, and
-    /// one from before offered it (`shaped`): said by every program that
-    /// runs one unless told not to. Unsaid, nothing is given or offered,
-    /// which is how a test's own node is.
-    pub gives_workspace: bool,
-    /// A start held as it is about to take up what it was doing, already
-    /// answering (`resuming::Held`): for a test that asks it things
-    /// meanwhile. Never said for a factory that is run.
-    pub held: Option<Arc<resuming::Held>>,
-    /// How long a way in to a page or a mockup lasts, in milliseconds,
-    /// where it is not an hour (`served::ways::LASTS_MS`): said by
-    /// whoever starts the factory (`--way-lasts`), to see what a page
-    /// left open past its way in does.
-    pub way_lasts_ms: Option<i64>,
-}
-
-impl Config {
-    pub fn new(data_dir: impl Into<PathBuf>) -> Self {
-        Self {
-            data_dir: data_dir.into(),
-            projects_dir: None,
-            listen: SocketAddr::from(([127, 0, 0, 1], 7700)),
-            device: None,
-            ui_dir: None,
-            packages_dir: None,
-            default_adapter: None,
-            adapters: Vec::new(),
-            note: None,
-            handed: false,
-            banner: None,
-            kept: false,
-            clock: None,
-            profile: None,
-            keep_address: false,
-            registry: None,
-            from: None,
-            walls: None,
-            stands_between: false,
-            order: None,
-            copying: None,
-            disk: journal::Disk::Waited,
-            hashing: people::Hashing::Hard,
-            user_home: None,
-            makes_owner: false,
-            commits_first: false,
-            gives_workspace: false,
-            held: None,
-            way_lasts_ms: None,
-        }
-    }
-}
 
 /// A running node.
 pub struct Node {
@@ -272,21 +103,6 @@ pub struct Node {
     /// The owner this start made, signed in for whoever started it: once,
     /// where the factory had nobody and was told to make its owner.
     pub made: Option<people::SignedIn>,
-}
-
-/// Makes the command-line client available to agents under the product's
-/// command name, whatever the binary itself is called.
-fn link_client(bin: &std::path::Path) {
-    let Ok(exe) = std::env::current_exe() else { return };
-    if std::fs::create_dir_all(bin).is_err() {
-        return;
-    }
-    let link = bin.join(brand::CLI);
-    let _ = std::fs::remove_file(&link);
-    #[cfg(unix)]
-    let _ = std::os::unix::fs::symlink(&exe, &link);
-    #[cfg(not(unix))]
-    let _ = std::fs::copy(&exe, link.with_extension("exe"));
 }
 
 impl Node {
@@ -431,6 +247,8 @@ impl Node {
         hosting.keeps_secrets_in(data.join(snapshot::SECRETS), own.at_rest());
         hosting.in_profile(name.clone().unwrap_or_default());
         hosting.holds_walls(config.walls.clone().unwrap_or_else(hosting::Walls::system));
+        // What anybody but the owner has run is run behind a wall (`hosting::fenced`).
+        setup::fenced::wall_commands(&hosting, &studio, data, config.user_home.as_deref());
         if config.stands_between {
             hosting.stands_between();
         }
@@ -438,6 +256,8 @@ impl Node {
             api_url: own_url(addr),
             home: data.join(snapshot::SLOTS),
             bin: data.join("bin"),
+            // Found as hosting began, before anything could replace it.
+            program: hosting::program().map(std::path::Path::to_path_buf),
             default_adapter: config.default_adapter.clone(),
             extensions: data.join(snapshot::EXTENSIONS),
             offered: config.packages_dir.clone(),
@@ -446,7 +266,6 @@ impl Node {
             data: data.clone(),
             user_home: config.user_home.clone(),
         };
-        link_client(&agent_config.bin);
         let agents = Agents::open(journal.clone(), studio.clone(), hosting.clone(), agent_config).await?;
         for (name, argv) in &config.adapters {
             agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));
@@ -474,15 +293,38 @@ impl Node {
         // Its steps find the keeper of saved requests once the routes it sends through are there (below).
         let requests_later = requests::actions::Later::default();
         requests::register(&mut registry, requests_later.clone());
+        automations::register(&mut registry, &studio);
+        let conducting = conducting::Conducting::new(
+            journal.clone(),
+            studio.projects.clone(),
+            studio.channels.clone(),
+            studio.identity.clone(),
+        );
+        conducting::register(&mut registry, &conducting);
+        if let Some(version) = &config.conductor_at {
+            conducting.at(version);
+        }
+        if config.greets {
+            conducting.greets();
+        }
+        if let Some((reached, go)) = &config.conductor_held {
+            conducting.holds_once(reached.clone(), go.clone());
+        }
+        // Boxed, as what the node's start awaits is held on whatever stack awaits the start.
+        Box::pin(conducting.named()).await?;
         analytics::register(&mut registry);
-        registry.emits(modules::events::events()).emits(shaped::events::events());
+        registry
+            .emits(modules::events::events())
+            .emits(shaped::events::events())
+            .emits(::trash::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
-        settings::register(&mut registry);
+        settings::register(&mut registry, &studio);
+        sources::register(&mut registry, &studio, (hosting.watch(), journal.now_ms()));
         design::actions::register(&mut registry, studio.projects.clone());
         // A page's blocks of code, run while a package that says runners is installed.
         let installed = agents.clone();
@@ -497,6 +339,10 @@ impl Node {
             ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())
                 .await?;
         ran::register(&mut registry, &ran);
+        // The JavaScript engine blueprints and a site's topics run on, had
+        // before anything the node starts asks for it, and measured: the
+        // engine the build compiled, or one compiled here (`modules::ahead`).
+        modules::ahead::ready(&journal).await;
         served::sites::register(&mut registry, studio.clone(), modules::drawn::topics());
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
@@ -505,6 +351,7 @@ impl Node {
         // topic of this program's that is not among them is a mistake,
         // and (where this is run to be tested) so is an event that is.
         registry.emits(behaviours::events::events());
+        registry.emits(resources::events::events());
         registry.emits(events::events()).emits_no_more();
         // What comes and goes with a package is asked of the engine's
         // registry as it is then, held weakly. The journal holds what
@@ -512,7 +359,7 @@ impl Node {
         // every action and, through them, the journal: nothing of a node
         // was given back, some two megabytes for every node the API
         // suite started, seven gigabytes by its end.
-        let described: Arc<std::sync::OnceLock<conductor::Downgraded>> = Arc::default();
+        let described: Arc<std::sync::OnceLock<runner::Downgraded>> = Arc::default();
         if cfg!(debug_assertions) {
             let own = behaviour::EventList::new(registry.own_events().to_vec());
             let engine = described.clone();
@@ -520,7 +367,7 @@ impl Node {
             // project, which is what whose it is, is read from.
             let whose = behaviour::whose::Whose::default();
             journal.hold(Arc::new(move |topic, data| {
-                let engine = engine.get().and_then(conductor::Downgraded::upgrade);
+                let engine = engine.get().and_then(runner::Downgraded::upgrade);
                 let described = match (own.get(topic), engine) {
                     // One that comes and goes with a package, or none at all.
                     (None, Some(engine)) => engine.registry().events().fault(topic, data),
@@ -535,6 +382,9 @@ impl Node {
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
         let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
+        if let Some(most) = config.most_decided {
+            engine.set_most_decided(most);
+        }
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
@@ -561,7 +411,7 @@ impl Node {
         // What the program has of its own to ask in place of a text's steps (Rust, then
         // JavaScript), what the packages installed bring, and then what the factory keeps,
         // loaded while it runs: found by the runner before it takes anything up.
-        let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
+        let brought = shaped::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
         // And where the words they read are found: what ships, what each
         // was loaded or brought with, and a project's own.
         // The factory's own parts first (`shaped`), read from its application project.
@@ -614,7 +464,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought, shaped, ran),
+            (behaviours, brought, shaped, ran, conducting.clone()),
         );
         app.ways.lasting(config.way_lasts_ms);
         // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.
@@ -631,11 +481,16 @@ impl Node {
         let mut serving = Serving(Some(tokio::spawn(async move {
             let _ = axum::serve(listener, router).await;
         })));
+        // Read before anything is taken up, and before a start held there is let go: what fails from here on
+        // is the conductors' to read.
+        let since = journal.now_ms();
         if let Some(held) = &config.held {
             app.resuming.tells(held.clone());
             held.here(addr).await;
         }
-        let taken = take_up(&app).await;
+        // Boxed, as what conducting names and takes up above is: what a start takes up awaits a great deal one
+        // after another, and held in this future it took a test's thread past its stack (card 859).
+        let taken = Box::pin(take_up(&app)).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
             Err(err) => {
@@ -647,6 +502,10 @@ impl Node {
         commands::listen(&app);
         // A new factory given its workspace, one from before offered it, and its parts brought to what ships.
         shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
+        // Last before the door opens: the conductors, who look after what is applied at the top from here.
+        let conducted =
+            Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
+                .await?;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.
@@ -656,12 +515,16 @@ impl Node {
         served::indexed::install(&studio);
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
-        tasks.push(tokio::spawn(housekeeping(journal.clone())).abort_handle());
+        tasks.push(conducted);
+        tasks.push(tokio::spawn(journal::housekept::keep(journal.clone())).abort_handle());
         tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(loaded::keep(app.clone())).abort_handle());
+        tasks.push(
+            tokio::spawn(setup::loaded::keep(app.engine.clone(), app.studio.clone(), app.journal.clone()))
+                .abort_handle(),
+        );
         let watching = app.clone();
         let watched = async move {
             served::client::watch(&watching.client, &watching.journal, watching.hosting.watch()).await
@@ -673,12 +536,24 @@ impl Node {
         tasks.push(tokio::spawn(followed).abort_handle());
         tasks.push(tokio::spawn(filed::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::resourced::follow_types(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::topics::follow_writers(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::topics::follow_boards(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(followers::digests(app.clone())).abort_handle());
+        let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+        tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
+        tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
+        tasks.push(tokio::spawn(pages.clone().follow_visuals()).abort_handle());
+        tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());
+        tasks.push(
+            tokio::spawn(setup::fenced::follow_boards(app.journal.clone(), app.studio.clone()))
+                .abort_handle(),
+        );
+        tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
+        tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
+        tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
+        let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, &app.engine);
+        if config.removes {
+            tasks.push(tokio::spawn(removed.keep()).abort_handle());
+        }
 
         // Said once everything is taken up, and before what waited for
         // that is let through: whatever hears it hears it first.
@@ -866,6 +741,9 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.now(Doing::Services);
     app.hosting.resume().await?;
     app.resuming.now(Doing::Instances);
+    // A visual whose blueprint is over and never said how it came out is said failed, before anything runs again.
+    let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+    let _ = topics.left_making().await;
     let resumed = app.engine.resume().await?;
     app.resuming.now(Doing::Agents);
     app.agents.start();
@@ -877,12 +755,14 @@ async fn take_up(app: &App) -> Result<usize> {
     setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     // A board made by an earlier version is given the table of its
-    // kinds ([`setup::kinds`]), and a project's features become cards of
+    // kinds ([`setup::kinds`]) and of its releases, empty
+    // ([`setup::released`]), and a project's features become cards of
     // its board ([`setup::featured`]), before the board is grown: a card's
     // kind names a row of that table, and the cards a feature made name
     // the card it became. Kinds from before a kind had a description are
     // given one, said as such ([`setup::kinds::described`]).
     setup::kinds::take_up(&app.engine, &app.studio).await;
+    setup::released::take_up(&app.engine, &app.studio).await;
     setup::featured::take_up(&app.engine, &app.studio).await;
     setup::kinds::described(&app.engine, &app.studio).await;
     // A project's fleet and board made by an earlier version are given
@@ -919,42 +799,6 @@ impl Drop for Node {
         self.app.engine.logs().close();
         for db in self.databases() {
             db.close();
-        }
-    }
-}
-
-/// Writes measurements out regularly and drops what is too old to matter.
-async fn housekeeping(journal: Journal) {
-    let clock = journal.clock().clone();
-    // By the clock, which is what says an hour has gone by.
-    let mut pruned = journal.now_ms();
-    let mut said = false;
-    loop {
-        clock.sleep(FLUSH_EVERY).await;
-        let _ = journal.flush_metrics_when_due().await;
-        let now = journal.now_ms();
-        if now - pruned >= PRUNE_EVERY_MS {
-            pruned = now;
-            // One that fails would fail every hour, with the journal
-            // growing and nobody told: it is said, once for a daemon.
-            // Each journal's own: a project's keeps its newest, however
-            // old, as the factory's does.
-            let mut taken = Ok(0);
-            for each in journal.every() {
-                let done = each.prune_events(now - KEEP_EVENTS_MS, KEEP_EVENTS_MIN).await;
-                taken = taken.and(done);
-            }
-            if let Err(err) = taken
-                && !said
-            {
-                said = true;
-                let effect = "events are kept however old they are, and the journal goes on growing";
-                let data = json!({
-                    "what": "taking old events out of the journal", "reason": err.message, "effect": effect,
-                });
-                let _ = journal.emit("system.degraded", Source::actor("system"), data).await;
-            }
-            let _ = journal.prune_metrics(now - KEEP_METRICS_MS).await;
         }
     }
 }

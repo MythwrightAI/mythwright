@@ -1,8 +1,11 @@
 // How a project's things are arranged in the side panel: its outline, as
 // plain values. A thing is one line the panel draws for a project, named
 // by a key (`board`, `table:<name>`, `library:<name>`, `mockups:<name>`,
-// `environments`, `pipelines`, `blueprints`, `git`, `repo`, and later
-// `entry:<path>`);
+// `environments`, `pipelines`, `insights` (drawn only where the outline
+// puts it, card 864), `blueprints`, `git`, `repo`, and later
+// `entry:<path>`), or a link to a channel or a page that is not the
+// project's (`link:channel:<id>`, `link:page:<id>`), shown by that one's
+// own name and taken out only by `unlink`;
 // a folder is the outline's own, an id the factory gives it, a name and
 // what is in it. A thing may be shown as something else for everybody
 // (`name` of a thing, set by the `name` change), while what everything
@@ -41,9 +44,14 @@ export const LONGEST_KEY = 2048;
 export const DEEPEST = 12;
 export const MOST_NODES = 2000;
 export const MOST_FOLDERS = 500;
+/** How a link's key begins: one to a channel, and one to a page of the factory's wikis, each followed by its id. */
+export const LINK_CHANNEL = 'link:channel:';
+export const LINK_PAGE = 'link:page:';
+/** Whether a thing's key is a link's. */
+export const isLink = (key: string): boolean => key.startsWith(LINK_CHANNEL) || key.startsWith(LINK_PAGE);
 // `behaviours` is where a project's blueprints were listed for a while before they were called blueprints again: still read, it names nothing drawn.
-const KEYS = ['board', 'design', 'environments', 'pipelines', 'blueprints', 'behaviours', 'git', 'repo'];
-const NAMED = ['table:', 'library:', 'mockups:', 'entry:'];
+const KEYS = ['board', 'design', 'environments', 'pipelines', 'insights', 'blueprints', 'behaviours', 'git', 'repo'];
+const NAMED = ['table:', 'library:', 'mockups:', 'entry:', LINK_CHANNEL, LINK_PAGE];
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 const letters = (text: string) => [...text].length;
@@ -63,7 +71,7 @@ export function unfitKey(key: unknown): string | null {
   if (CONTROL.test(key)) return "A thing's key is one line of text.";
   if (letters(key) > LONGEST_KEY) return `A thing's key is ${LONGEST_KEY} letters at most, and this one is ${letters(key)}.`;
   if (KEYS.includes(key) || NAMED.some((begins) => key.length > begins.length && key.startsWith(begins))) return null;
-  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`design\`, \`environments\`, \`pipelines\`, \`blueprints\`, \`git\`, \`repo\` or \`entry:<path>\`.`;
+  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`design\`, \`environments\`, \`pipelines\`, \`insights\`, \`blueprints\`, \`git\`, \`repo\`, \`entry:<path>\`, \`link:channel:<id>\` or \`link:page:<id>\`.`;
 }
 
 /** What a folder is called, trimmed, or why `name` is not that. */
@@ -198,6 +206,7 @@ export type Op =
   | { op: 'remove'; folder: string }
   | { op: 'restore'; removed: { folder: string; name: string; into?: string | null; before?: string | null; items: string[] } }
   | { op: 'name'; thing: string; name: string | null }
+  | { op: 'unlink'; thing: string }
   | { op: 'forget' };
 
 /** What a change came to. */
@@ -208,7 +217,8 @@ export interface Applied {
   done: Record<string, unknown>;
 }
 
-const NOT_AN_OP = 'An outline is changed by one of `make`, `put`, `rename`, `remove`, `restore`, `name` and `forget`, said as `op`.';
+const NOT_AN_OP = 'An outline is changed by one of `make`, `put`, `rename`, `remove`, `restore`, `name`, `unlink` and `forget`, said as `op`.';
+const UNLINKED = 'What is unlinked is a link, said as `thing` (`link:channel:<id>`, `link:page:<id>`): anything else of a project is moved, and is shown while the project has it.';
 const noFolder = (id: string) => `There is no folder \`${id}\` in the outline.`;
 
 function levelOf(items: Node[], into: string | null | undefined): Node[] | null {
@@ -284,16 +294,20 @@ function applying(kept: Outline | null, said: unknown, seen: string[]): Applied 
   if (!isObject(said)) return refuse(NOT_AN_OP);
   const op = said.op;
   if (op === 'forget') return { outline: null, changed: kept !== null, done: {} };
-  if (!['make', 'put', 'rename', 'remove', 'restore', 'name'].includes(op as string)) return refuse(NOT_AN_OP);
+  if (!['make', 'put', 'rename', 'remove', 'restore', 'name', 'unlink'].includes(op as string)) return refuse(NOT_AN_OP);
   if (op === 'name') {
     const wrong = unfitKey(said.thing ?? null);
     if (wrong) refuse(wrong);
     if ((said.thing as string).startsWith('table:')) {
       refuse(`\`${said.thing as string}\` is a table, which is called something else by its own title, so that every page calls it by one name: rename the table itself.`);
     }
+    if ((said.thing as string).startsWith('link:')) {
+      refuse(`\`${said.thing as string}\` is a link, which is shown by the name of what it links to: rename the channel or page itself.`);
+    }
     const named = shownName(said.name);
     if ('wrong' in named) refuse(named.wrong);
   }
+  if (op === 'unlink' && !(typeof said.thing === 'string' && said.thing.startsWith('link:') && unfitKey(said.thing) === null)) refuse(UNLINKED);
   // What the change says is read before anything is done, as the daemon reads it.
   const nameSaid = op === 'make' || op === 'rename' ? said.name : op === 'restore' && isObject(said.removed) ? said.removed.name : 'said';
   const asked = namedFolder(nameSaid);
@@ -362,6 +376,11 @@ function applying(kept: Outline | null, said: unknown, seen: string[]): Applied 
       // A thing the outline does not name yet is named at the end of the top, as it is put there.
       outline.items.push({ thing, name });
     }
+  } else if (op === 'unlink') {
+    const thing = said.thing as string;
+    const found = find(outline.items, thing);
+    if (!found || 'folder' in found) refuse(`There is no link \`${thing}\` in the outline.`);
+    take(outline.items, thing, null);
   } else if (op === 'remove') {
     const folder = text(said.folder) ?? '';
     const found = findFolder(outline.items, folder) ? take(outline.items, folder, null) : null;
@@ -426,10 +445,14 @@ export interface Listing {
   design?: boolean;
   environments: boolean;
   pipelines: boolean;
+  /** Whether its outline puts its Insights line anywhere (`std/insights`, card 864): drawn only where it is put. */
+  insights?: boolean;
   /** Whether the reader may read what runs, and so has a line for the blueprints the project runs. */
   blueprints: boolean;
   git: boolean;
   repo: boolean;
+  /** The links its outline names that are drawn (`drawnLinks` in `outlinelinks.ts`), by key, in the outline's order. */
+  links?: string[];
 }
 
 /** The keys of the lines a project lists today, in the order they have always been drawn. */
@@ -442,9 +465,12 @@ export function keysOf(listing: Listing): string[] {
     ...(listing.design ? ['design'] : []),
     ...(listing.environments ? ['environments'] : []),
     ...(listing.pipelines ? ['pipelines'] : []),
+    ...(listing.insights ? ['insights'] : []),
     ...(listing.blueprints ? ['blueprints'] : []),
     ...(listing.git ? ['git'] : []),
     ...(listing.repo ? ['repo'] : []),
+    // A link is only ever where its outline put it, so where it stands here is never drawn.
+    ...(listing.links ?? []),
   ];
 }
 
@@ -485,6 +511,7 @@ export function whatIs(key: string): string {
   const [kind, name] = key.includes(':') ? [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)] : [key, key];
   if (key === 'board' || kind === 'library' || kind === 'mockups') return `${titled(kind)} · table ${name}`;
   if (kind === 'entry') return `File · ${name}`;
+  if (kind === 'link') return `Link · ${name.slice(0, name.indexOf(':'))}`;
   return titled(kind);
 }
 

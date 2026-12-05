@@ -89,6 +89,30 @@ impl Board {
         self.changed(id, changes, by, None, Some(said)).await
     }
 
+    /// The same, only where what its board keeps of it is still `was`,
+    /// each field by its name, as it is when its turn comes: one that has
+    /// changed since whoever asks read it is left as it is (`None`), so
+    /// that what was decided from what was read is not written over what
+    /// somebody wrote meanwhile.
+    pub async fn update_if(
+        &self,
+        id: &str,
+        changes: Changes,
+        was: &Map<String, Value>,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<Option<Item>> {
+        by.require("board:write")?;
+        let _turn = self.collections.changing(id).await;
+        let (_, record) = self.card(id).await?;
+        let now = item(record).card.data();
+        if was.iter().any(|(name, value)| !same(now.get(name).unwrap_or(&Value::Null), value)) {
+            return Ok(None);
+        }
+        let doing = Doing { by, said_as: by, through, said: None, also: None, dry: false };
+        self.change(id, changes, doing).await
+    }
+
     async fn changed(
         &self,
         id: &str,
@@ -164,15 +188,8 @@ impl Board {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
                 return Err(Error::invalid(own_among(&name, "changed", how)));
             }
-            // Nothing written and nothing kept are the same nothing: no
-            // words, and a list of none, which a relation keeps as nothing.
-            let nothing = |value: &Value| {
-                value.is_null()
-                    || value.as_str().is_some_and(str::is_empty)
-                    || value.as_array().is_some_and(Vec::is_empty)
-            };
             let kept = if policy { had.get(&name) } else { card.more.get(&name) }.unwrap_or(&Value::Null);
-            if *kept != value && !(nothing(kept) && nothing(&value)) {
+            if !same(kept, &value) {
                 held.insert(name.clone(), kept.clone());
                 card.more.insert(name.clone(), value);
                 changed.push(name);
@@ -204,7 +221,7 @@ impl Board {
                 // through the names.
                 "reworded": changed.iter().any(|name| name == "title" || name == "body"),
             });
-            crate::became::carry(&board, &changed, &before, &record.data, &mut data);
+            typed::changed::carry(&board, &changed, &before, &record.data, &mut data);
             let (source, mut data) = told_as(said_as, through, said, data);
             for (key, value) in more.as_object().into_iter().flatten().chain(beside.iter()) {
                 data[key] = value.clone();
@@ -213,4 +230,16 @@ impl Board {
         };
         Ok(Some(item(self.collections.put_also(&board, record, updated, also).await?)))
     }
+}
+
+/// Whether a field holds what is said: nothing written and nothing kept
+/// are the same nothing, no words and a list of none, which a relation
+/// keeps as nothing.
+fn same(kept: &Value, said: &Value) -> bool {
+    let nothing = |value: &Value| {
+        value.is_null()
+            || value.as_str().is_some_and(str::is_empty)
+            || value.as_array().is_some_and(Vec::is_empty)
+    };
+    kept == said || (nothing(kept) && nothing(said))
 }

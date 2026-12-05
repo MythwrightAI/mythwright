@@ -23,6 +23,7 @@
 var meta = {
   name: "std/docs",
   version: 3,
+  description: "A project's library: its documents as the Markdown files of a folder.",
   takes: [
     { name: "folder", kind: "text", default: "docs", says: "The folder of the project the documents are in, from the top of the project; `.` for the project itself." },
     { name: "fields_kept", kind: "text", default: "file", says: "Where a document's tags and other fields are kept: `file`, a block of settings at the head of each file, or `beside`, the factory's own data, with nothing written into the files." },

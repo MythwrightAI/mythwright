@@ -20,7 +20,8 @@ import { begun, conditionSaid } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { heading } from '../table.ts';
 import type { Field, Row, Sort } from '../table.ts';
-import { classes } from '../util.ts';
+import type { Colouring } from '../tinting.ts';
+import { classes, many } from '../util.ts';
 import { Dropdown } from './dropdown.tsx';
 import { ColumnPick, FilterEditor } from './filtermenu.tsx';
 import { signs } from './signs.tsx';
@@ -46,6 +47,9 @@ export interface TuneProps {
   what: string;
   /** Why it is sorted by one column at most, where it is. */
   single?: string;
+  /** What colours its rows and cells, in order (`tinting.ts`), and what changes it: not given, the page colours nothing. */
+  colours?: Colouring[];
+  onColours?: (next: Colouring[]) => void;
 }
 
 /** What a view is sorted by, as its chip says it: one column and its way (`Points ↓`), or how many (`2 sorts`). */
@@ -69,18 +73,25 @@ type Open = { what: 'pick'; opener: HTMLElement } | { what: 'edit'; at: number; 
  * (`at`): one for every place that draws the view's Filter and Sort (the dropdowns under its tabs, the lines of its
  * Tools panel), so that they are one state and never two copies.
  */
-const chosen = signal<Record<string, { filter?: Condition[]; sorts?: Sort[] }>>({});
+const chosen = signal<Record<string, Chosen>>({});
+
+/** What was chosen of a view and is not yet said back by it. */
+interface Chosen {
+  filter?: Condition[];
+  sorts?: Sort[];
+  colours?: Colouring[];
+}
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Keeps what was chosen of the view at `at`, or lets it go where nothing is. */
-function choose(at: string, now: { filter?: Condition[]; sorts?: Sort[] }): void {
+function choose(at: string, now: Chosen): void {
   const { [at]: _, ...rest } = chosen.peek();
-  chosen.value = now.filter || now.sorts ? { ...rest, [at]: now } : rest;
+  chosen.value = now.filter || now.sorts || now.colours ? { ...rest, [at]: now } : rest;
 }
 
 /** A view's filter and sort as they are drawn, with the latest of them for a change made before the page is drawn again. */
-export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[] } };
+export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[]; colours: Colouring[] } };
 
 /**
  * A view's filter and sort as whatever draws them has them: what was chosen stands until the view comes back saying it
@@ -90,23 +101,28 @@ export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[
  */
 export function useTuned(given: TuneProps): Tuned {
   const own = chosen.value[given.at] ?? {};
-  const caughtUp = `${given.at}${JSON.stringify(given.filter)}${JSON.stringify(given.sorts)}`;
+  const caughtUp = `${given.at}${JSON.stringify(given.filter)}${JSON.stringify(given.sorts)}${JSON.stringify(given.colours ?? [])}`;
   useEffect(() => {
     const was = chosen.peek()[given.at];
     if (!was) return;
-    const next = { filter: was.filter && !same(was.filter, given.filter) ? was.filter : undefined, sorts: was.sorts && !same(was.sorts, given.sorts) ? was.sorts : undefined };
+    const next = {
+      filter: was.filter && !same(was.filter, given.filter) ? was.filter : undefined,
+      sorts: was.sorts && !same(was.sorts, given.sorts) ? was.sorts : undefined,
+      colours: was.colours && !same(was.colours, given.colours ?? []) ? was.colours : undefined,
+    };
     if (!same(next, was)) choose(given.at, next);
   }, [caughtUp]);
   const latest = useRef(given);
   latest.current = given;
   const now = () => {
     const was = chosen.peek()[latest.current.at] ?? {};
-    return { filter: was.filter ?? latest.current.filter, sorts: was.sorts ?? latest.current.sorts };
+    return { filter: was.filter ?? latest.current.filter, sorts: was.sorts ?? latest.current.sorts, colours: was.colours ?? latest.current.colours ?? [] };
   };
   return {
     ...given,
     filter: own.filter ?? given.filter,
     sorts: own.sorts ?? given.sorts,
+    colours: own.colours ?? given.colours,
     now,
     // What comes to the view as it is said now is nothing chosen: nothing would say it back.
     onFilter: (filter) => {
@@ -117,6 +133,12 @@ export function useTuned(given: TuneProps): Tuned {
       choose(latest.current.at, { ...chosen.peek()[latest.current.at], sorts: same(sorts, latest.current.sorts) ? undefined : sorts });
       latest.current.onSorts(sorts);
     },
+    onColours: given.onColours
+      ? (colours) => {
+          choose(latest.current.at, { ...chosen.peek()[latest.current.at], colours: same(colours, latest.current.colours ?? []) ? undefined : colours });
+          latest.current.onColours?.(colours);
+        }
+      : undefined,
   };
 }
 
@@ -203,26 +225,26 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
       <button
         ref={filterButton}
         type="button"
-        class={classes('ghost board-act view-whole view-filter-open', filtered && 'on')}
+        aria-label="Filter"
+        class={classes('ghost board-act view-whole view-tune-icon view-filter-open', filtered && 'on')}
         aria-haspopup="dialog"
         aria-expanded={open?.what === 'pick'}
-        title={`Show only the ${props.what}s that meet some conditions`}
+        title={`Filter: show only the ${many(props.what)} that meet some conditions`}
         onClick={(event) => toggle({ what: 'pick', opener: event.currentTarget })}
       >
         {signs.filter()}
-        Filter
       </button>
       <button
         ref={sortButton}
         type="button"
-        class={classes('ghost board-act view-whole view-sort-open', sorted && 'on')}
+        aria-label="Sort"
+        class={classes('ghost board-act view-whole view-tune-icon view-sort-open', sorted && 'on')}
         aria-haspopup="dialog"
         aria-expanded={open?.what === 'sort' || open?.what === 'sortpick'}
-        title={`The order this view shows its ${props.what}s in`}
+        title={`Sort: the order this view shows its ${many(props.what)} in`}
         onClick={(event) => toggle({ what: sorted ? 'sort' : 'sortpick', opener: event.currentTarget })}
       >
         {signs.sort()}
-        Sort
       </button>
       {panel}
     </>
@@ -247,7 +269,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
               <button type="button" class="ghost view-chip-said" aria-haspopup="dialog" aria-label={`${named(one.field)}: ${said}`} title={`${named(one.field)}: ${said}`} onClick={(event) => setOpen({ what: 'edit', at, opener: event.currentTarget })}>
                 <span class="view-chip-label">{named(one.field)}:</span>
                 {one.is === 'any' && worded(props.fields.find((field) => field.name === one.field)) && Array.isArray(one.value) ? (
-                  one.value.map((thing) => <Tag key={String(thing)} of={thing} small />)
+                  one.value.map((thing) => <Tag key={String(thing)} of={thing} field={props.fields.find((field) => field.name === one.field)} small />)
                 ) : (
                   <span class="truncate">{said}</span>
                 )}
@@ -280,7 +302,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
 }
 
 /**
- * The row of a view's tools (its search, the page's own, as `children`), with Filter and Sort after it, and under it the
+ * The row of a view's tools: Filter and Sort, with its search (the page's own, as `children`) after them, and under it the
  * chips of what is in force. What stands at the row's right end (`end`: the draft note, `drafted.tsx`) is drawn over the
  * row's own room, so that it comes and goes without moving the chips or the table under them.
  */
@@ -289,8 +311,8 @@ export function TuneRow({ children, end, ...props }: TuneProps & { children: Com
   return (
     <>
       <ViewTools>
-        {children}
         {tune.buttons}
+        {children}
         {end}
       </ViewTools>
       {tune.chips}

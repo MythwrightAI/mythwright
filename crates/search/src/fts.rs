@@ -83,6 +83,13 @@ pub(crate) const SCHEMA: &[&str] = &[
             SELECT 'delete', old.rowid, old.title, old.body WHERE EXISTS (SELECT 1 FROM analysis WHERE name = 'parts');
     END;
 ",
+    "
+    -- What is taken out of the index is taken out of it, and not left in
+    -- its pages until they are put together: words removed from what they
+    -- were said in are in no file.
+    INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
+    INSERT INTO parts (parts, rank) VALUES ('secure-delete', 1);
+",
 ];
 
 /// Entries written in one transaction: few, so the index's thread is
@@ -225,9 +232,9 @@ fn filtered(filters: &Filters, clauses: &mut Vec<String>, values: &mut Vec<Sql>)
     }
 }
 
-/// The columns every finding reads, after the passage and the score.
-const READ: &str =
-    "e.ref, e.kind, e.project, e.title, e.link, e.updated, CASE WHEN e.kind = 'document' THEN e.body END";
+/// The columns every finding reads, after the passage and the score: of a document and of a page of a wiki, what it
+/// says, to say which heading what matched is under (a page's is read as a document's is, card 735).
+const READ: &str = "e.ref, e.kind, e.project, e.title, e.link, e.updated, CASE WHEN e.kind IN ('document', 'topic') THEN e.body END";
 
 fn found_of(row: &rusqlite::Row<'_>, snippet: String, score: f64) -> rusqlite::Result<Found> {
     let link: Value = serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or(Value::Null);
@@ -441,6 +448,7 @@ fn analyse(connection: &mut Connection, analysis: &[String]) -> rusqlite::Result
                  title, body, content = 'entries', content_rowid = 'rowid', tokenize = '{splits}'
              );
              CREATE VIRTUAL TABLE vocab USING fts5vocab(words, row);
+             INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
              INSERT INTO words (words) VALUES ('rebuild');
              DELETE FROM analysis WHERE name IN ('{WORDS}', '{STEMS}');"
         ))?;

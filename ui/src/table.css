@@ -11,9 +11,13 @@
 .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
 .grid th, .grid td { position: relative; height: calc(34px * var(--tall)); padding: 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); min-width: 130px; max-width: 280px; }
 .grid th { position: sticky; top: 0; z-index: 3; background: var(--bg0); }
-/* The page's ground a little above the head too: where the density or the zoom puts the head a part of a pixel down,
-   the rows scrolling under it would show through that sliver. */
-.grid thead tr:first-child th::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: var(--bg0); pointer-events: none; }
+/* Where what scrolls begins a part of a pixel down, it is clipped at the pixel line that part is in and its head drawn from
+   the next: the rows scrolled under it would show in that line. The page's ground lies over it from outside what scrolls,
+   where no clip takes it away, and a pixel over the head, which may be drawn over a part of that line only. The table
+   is a stacking of its own (`z-index: 0`), so that the line, its sticky heads and the buttons held at its right edge
+   are over its rows and never over the drawer, which a button's press opens over it. */
+.table-body:has(> .grid-scroll) { position: relative; z-index: 0; }
+.table-body:has(> .grid-scroll)::before { content: ""; position: absolute; z-index: 7; top: -2px; left: 0; right: 0; height: 3px; background: var(--bg0); pointer-events: none; }
 /* Each cell after the first, said as not the first (`:not(:first-child)`) and not as one after another (`td + td`): a
    rule of one cell after another had every row drawn worked out again each time a row was put in or taken out, which a
    table drawn a window at a time does at each step of the wheel (`boardrows.mjs`). So has every rule of the kind that a
@@ -44,10 +48,15 @@
 .cell-who > .avatar.face { width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); font-size: calc(7.5px * var(--size)); }
 /* What a cell names, when the record it named has been taken away. */
 .cell-names.gone { color: var(--faint); }
+/* A page a relation names, its icon before its title; one whoever looks may not read in the faint tone (`pagenamed.tsx`). */
+.page-named { display: inline-flex; align-items: center; gap: 5px; min-width: 0; vertical-align: bottom; }
+.page-named > .page-icon { flex: none; }
+.page-named-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-named.hidden { color: var(--faint); font-style: italic; }
 /* The cell being changed is drawn over its neighbours, not cut off by them. */
 .grid td.editing { z-index: 4; }
 .cell-edit { padding: 2px; }
-.cell-edit > input, .cell-edit > select { width: 100%; height: calc(29px * var(--tall)); border: 0; background: transparent; box-shadow: none !important; }
+.cell-edit > input, .cell-edit > select { width: 100%; height: calc(29px * var(--tall)); border: 0; background-color: transparent; box-shadow: none !important; }
 .cell-edit .select-field { border: 0; background: transparent; box-shadow: none; min-height: calc(29px * var(--tall)); }
 /* A cell being filled in has no frame: it is told from the rest by its
    ground. Where its value is chosen, what is chosen and what there is to
@@ -72,8 +81,13 @@
 /* What opens a record, at the end of what it is known by, when its row is pointed at. It is always laid out and only
    shown then (`visibility`): shown by `display` instead, the pointer moving down the rows laid the whole table out again
    at each row it crossed. */
-.grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
+.grid .cell-opens { cursor: pointer; }
+/* A row's Open, as the row's other actions read: its word as it is written, at the size of what is beside it, never in
+   capitals (card 872). */
+.grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 8px; font-size: calc(12px * var(--size)); font-weight: normal; color: var(--dim); background: var(--bg2); }
+.grid-open:hover { color: var(--text); }
 .grid tr:hover .grid-open, .grid-open:focus-visible { visibility: visible; }
+.grid-open-mark { display: none; }
 /* A relation's own way to what it names (`views/relation.tsx`): drawn as a row's, shown only while its cell is pointed at. */
 /* A relation's cell: its words underlined as a link to what they name, and beside them a boxed arrow that says the press
    goes elsewhere, never the row's own Open, which opens the row. */
@@ -86,6 +100,9 @@
 .grid-turn { position: absolute; left: 3px; top: 5px; z-index: 1; width: 22px; height: calc(23px * var(--tall)); padding: 0; border: 0; background: transparent; color: var(--dim); font-size: calc(11px * var(--size)); }
 .grid-turn:hover { background: var(--bg2); color: var(--text); }
 .grid td.grid-turns .cell, .grid td.grid-turns .cell-edit { padding-left: 29px; }
+/* A row of a tree, set in under the row it is under (`rowtree.ts`), with a mark of where it hangs from. */
+.grid td.grid-nested .cell { padding-left: calc(9px + var(--depth) * 18px); }
+.grid td.grid-nested .cell-words::before { content: '\2514\00a0'; color: var(--faint); font-weight: 400; }
 /* What it is opened into, under it: not a row of the table, and as wide as the table. */
 .grid tr.grid-within td, .grid tbody tr.grid-within:hover td { height: auto; max-width: none; padding: 4px 9px 8px 26px; background: var(--bg1); }
 .within { display: grid; gap: 1px; min-width: 0; }
@@ -120,7 +137,9 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .grid-live-said { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0 4px; background: var(--bg1); font-size: calc(11px * var(--size)); font-weight: 400; white-space: nowrap; pointer-events: none; }
 .grid tr:hover .grid-live-said { visibility: hidden; }
 /* The row gone to. */
-.grid tr.grid-gone-to td { background: var(--accent-soft); }
+.grid tr.grid-gone-to td { background: var(--bg3); }
+/* The row a page was asked to show (a pipeline a table's Fed by opened): the client's grey of a thing chosen. */
+.grid tr[aria-current="true"] td { background: var(--bg3); }
 /* What changed, counted at the top of the rows: it lies over them and moves nothing, as tall as nothing where it is. */
 .grid-live { position: sticky; left: 0; z-index: 6; height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
 .grid-live-line { margin-top: 6px; display: inline-flex; align-items: center; gap: 10px; padding: calc(4px * var(--density)) 6px calc(4px * var(--density)) 12px; border: 1px solid var(--line-strong); border-radius: calc(16px * var(--round)); background: var(--bg2); font-size: calc(12px * var(--size)); white-space: nowrap; pointer-events: auto; box-shadow: var(--shadow); }
@@ -142,6 +161,8 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .library-shelf h2 { margin: 14px 0 0; padding: 0 9px; font: 600 calc(12px * var(--size)) var(--mono); color: var(--dim); }
 .library-line { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
 .library-line .rows-line { flex: 1; min-width: 0; border-bottom: 0; }
+/* The document peeked at in the drawer beside the library (`docpeek.tsx`): its line in grey, as a row of a table is. */
+.library-line.peeked { background: var(--bg3); }
 .rows-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .rows-card { display: grid; align-content: start; gap: 7px; height: auto; min-height: 96px; padding: 12px; text-align: left; white-space: normal; border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg1); }
 .rows-card:hover { background: var(--bg2); }
@@ -155,7 +176,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .layout-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
 .layout-tile { display: grid; justify-items: center; gap: 5px; height: auto; padding: 10px 4px 8px; font-size: calc(12px * var(--size)); color: var(--dim); background: transparent; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); }
 .layout-tile:hover { background: var(--bg3); color: var(--text); }
-.layout-tile[aria-checked="true"] { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.layout-tile[aria-checked="true"] { color: var(--text); border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .layout-option { display: flex; align-items: center; gap: 10px; min-height: calc(30px * var(--tall)); padding: 0 2px; font-weight: 600; }
 /* A flag of a record's form: its name, and its switch a little past it. Every flag's name is a column as
    wide as the form says (`--flag-column`, `flagColumn` in `table.ts`: one letter past the longest flag's name), so that
@@ -166,13 +187,15 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 /* On or off, as a switch. */
 .switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 30px; height: calc(18px * var(--tall)); padding: 0; border: 0; border-radius: calc(9px * var(--round)); background: var(--bg3); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: pointer; transition: background 0.12s; }
 .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.12s; }
-.switch:checked { background: var(--accent); box-shadow: none; }
-.switch:checked::after { transform: translateX(12px); background: var(--accent-ink); }
+/* On is said by the words' own colour, as a tick is, never the accent: orange is the bell's dot, the rail's mark and a
+   chosen tab's line alone (the owner, 2026-12-03). */
+.switch:checked { background: var(--text); box-shadow: none; }
+.switch:checked::after { transform: translateX(12px); background: var(--bg0); }
 
 /* The views saved of a table: a tab each, under what the table is called. */
 /* No line under the tabs: the one that is showing is marked by its own, and a rule across the page under them and another over the heads boxed the table in twice. */
 .view-tabs { flex-basis: 100%; display: flex; align-items: center; gap: 2px; margin-top: 2px; }
-.view-tabs-list { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.view-tabs-list { position: relative; display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 /* A board's views and what can be done to the board, on one row of its head: the views on the left, the actions on the
    right. The row wraps upward: with more views than fit beside the actions, the actions are on a line above, still at
    its right, and the views have the whole of the line under them, where the row of tabs scrolls sideways and the button
@@ -186,13 +209,33 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-bar .view-tab, .view-bar .view-tabs > .menu-anchor { flex: none; }
 .board-acts { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .board-act { flex: none; gap: 6px; height: calc(30px * var(--tall)); padding: 0 10px; white-space: nowrap; }
+/* A view's Filter and Sort as their marks alone, square, named by their tip and to a screen reader (the owner, 2026-12-03). */
+.view-tune-icon { width: calc(30px * var(--tall)); padding: 0; justify-content: center; }
 .view-tab { gap: 6px; height: calc(30px * var(--tall)); padding: 0 10px; border: 0; border-radius: calc(6px * var(--round)) calc(6px * var(--round)) 0 0; background: transparent; color: var(--dim); box-shadow: inset 0 -2px 0 transparent; }
-.view-tab:hover { background: var(--bg2); color: var(--text); }
-.view-tab[aria-selected="true"] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.view-tab:hover { background: transparent; color: var(--text); }
+/* A tab pointed at, not the one chosen: a rounded pill inside it, behind its words and marks, and no tab's shape (card
+   868, as the window's row of tabs draws one). Behind them by its own stacking (`isolation`), what it holds being words
+   as often as elements. A drawer's tabs and a Tools panel's draw nothing behind them as they are pointed at, only their
+   words brightening (the owner, 2026-12-03): the pill is the window's row's and a table's views'. */
+.view-tab:not([aria-selected="true"]) { position: relative; isolation: isolate; }
+.view-tab:not([aria-selected="true"])::before { content: ""; position: absolute; inset: 3px 1px 4px; z-index: -1; border-radius: calc(6px * var(--round)); background: transparent; pointer-events: none; transition: background 0.12s; }
+.view-tab:not([aria-selected="true"]):hover::before { background: var(--tab-pill, var(--bg2)); }
+:is(.drawer, .context, .table-tools) .view-tab:not([aria-selected="true"])::before { content: none; }
+/* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
+.view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+/* A view renamed in its tab (card 839): the tab as it was, its box, its words where they were and its line under it, the
+   name a field with no edge of its own on the pointer's grey, as wide as what is written in it (the field and its words,
+   unseen, in one cell). A span is no button: what a button is given by the page (`style.css`) is given it here. */
+.view-tab-naming { display: inline-flex; align-items: center; flex: none; white-space: nowrap; background: var(--bg2); }
+.view-tab-naming[aria-selected="true"] { background: var(--bg2); }
+.view-tab-sized { display: inline-grid; min-width: 0; }
+.view-tab-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 1px; }
+.view-tab-name, .view-tab-name:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; outline: none; box-shadow: none; }
 /* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
 .view-add { left: 0; right: auto; }
+.view-add.view-add-leftward { left: auto; right: 0; }
 .layout-name { width: 100%; margin-bottom: 8px; font-weight: 600; }
 /* The columns a view shows, under what else is said of a table: a switch each, and no taller than leaves the rest in reach, in a short window too. */
 .layout-columns { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
@@ -212,10 +255,14 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .cal-day { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 4px 5px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .cal-day.other { background: var(--bg1); }
 .cal-day.other .cal-date { color: var(--faint); }
-.cal-day.over { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.over { box-shadow: inset 0 0 0 2px var(--dim); }
 .cal-date { justify-self: end; min-width: 20px; height: calc(20px * var(--tall)); display: grid; place-items: center; font-size: calc(11.5px * var(--size)); color: var(--dim); border-radius: 50%; }
-.cal-day.today .cal-date { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+/* Today is ringed in the words' colour, never filled with the accent (the owner, 2026-12-03). */
+.cal-day.today .cal-date { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); font-weight: 700; }
 .cal-card { min-width: 0; height: calc(22px * var(--tall)); padding: 0 7px; justify-content: flex-start; font-size: calc(12px * var(--size)); border: 1px solid var(--line-strong); border-left: 3px solid var(--card); border-radius: calc(5px * var(--round)); background: var(--bg2); }
+/* The day's first entry a few pixels further from its number than the entries are from each other, the same in every
+   density (the owner, card 838: it sat close under the circle of today). */
+.cal-date + .cal-card { margin-top: 4px; }
 .cal-card.dragging { opacity: 0.4; }
 .cal-nowhere { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cal-nowhere .cal-card { max-width: 240px; }
@@ -259,11 +306,18 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    field and the next, as a card's form has between its own (`.stack`), by
    the density as the rest of a form's room is, so that a label is not read
    as said of the box over it. */
-.form > :is(label, .field-many, .field-closed) + :is(label, .field-many, .field-closed) { margin-top: calc(20px * var(--density)); }
+.form > :is(label, .field-many, .field-closed, .field-read) + :is(label, .field-many, .field-closed, .field-read) { margin-top: calc(20px * var(--density)); }
+/* A field of a row nobody writes here (`views/readfield.tsx`): its name as a field's label is, and its value as words,
+   wrapped however long, in no box. */
+.field-read { display: grid; gap: 4px; min-width: 0; }
+.field-read-name { font-size: calc(12px * var(--size)); color: var(--dim); }
+.field-read-value { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.field-read-long { white-space: pre-wrap; }
+.field-read-file { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 
 /* What a table read a window at a time is searched by and gone about by (`views/rowsfind.tsx`), in its head. */
 .rows-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.rows-find input { width: calc(150px * var(--size)); min-width: 0; max-width: 100%; }
+.rows-find input { width: calc(170px * var(--size)); min-width: 0; max-width: 100%; }
 .rows-find-said { font-size: calc(12px * var(--size)); }
 .rows-find-said .link { margin-left: 6px; }
 /* A view read a page at a time (`views/pagedrows.tsx`): Previous, which page of how many, Next. Under a table, beside a
@@ -272,7 +326,11 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .pager > .ghost.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; color: var(--dim); }
 .pager > .ghost.icon:disabled { opacity: 0.4; }
 .pager-said { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+.pager-size { height: calc(26px * var(--tall)); padding: 0 6px; gap: 4px; color: var(--dim); font-size: calc(12px * var(--size)); }
 .band-paged { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .band-paged > .pager { margin-left: auto; }
 .cards-pages { display: flex; justify-content: center; padding: 4px 0; }
-.cards-pages > .pager { margin-left: 0; }
+/* In a narrow column its size goes under its pages. */
+.cards-pages > .pager { margin-left: 0; max-width: 100%; flex-wrap: wrap; justify-content: center; }
+/* A length of time a list's column holds (`duration`: how long a card was in a column), as a card's times say one. */
+.cell-length { font-variant-numeric: tabular-nums; white-space: nowrap; }

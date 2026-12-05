@@ -17,6 +17,15 @@ pub fn heading(field: &Field) -> String {
     field.label_chosen.clone().unwrap_or_else(|| plain::reads(&field.name))
 }
 
+/// The relations shown on a row of `table` (card 851): of each table of
+/// `tables`, a project's, each column that names rows of `table` and is
+/// turned on to show there (`shown_on`), in the order the tables and their
+/// columns are in.
+pub fn shown_on<'a>(tables: &'a [Collection], table: &str) -> Vec<(&'a Collection, &'a Field)> {
+    let shown = |field: &&Field| field.shown_on && field.points_at() == Some(table);
+    tables.iter().flat_map(|one| one.fields.iter().filter(shown).map(move |field| (one, field))).collect()
+}
+
 /// The fields a table is declared with, beside what somebody added to
 /// the table there already is: what is declared is nobody's addition,
 /// and each added column whose name the declaration does not take
@@ -61,7 +70,9 @@ pub fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
     }
 }
 
-/// A declared field given back what somebody chose of what it offers,
+/// A declared field given back what somebody chose of it (its icon,
+/// label, colours, whether its words name a file, what moving a blocked
+/// card does) and of what it offers,
 /// from `was`, the field as its table keeps it. Where the declaration
 /// says an order itself (a board's columns arranged, which the board
 /// declares), that stands and is held to what it offers. Otherwise what
@@ -70,6 +81,13 @@ pub fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
 /// has given it back already), and what they added is kept with it, so
 /// that the next declaration tells the two apart.
 pub fn given_back(field: &mut Field, was: Option<&Field>) {
+    // How somebody chose it be drawn and called is theirs, whatever the declaration says.
+    field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
+    field.label_chosen = was.and_then(|was| was.label_chosen.clone());
+    field.shown_on = was.is_some_and(|was| was.shown_on) && field.points_at().is_some();
+    field.file_chosen = was.and_then(|was| was.file_chosen);
+    field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
+    field.colours_chosen = was.map(|was| was.colours_chosen.clone()).unwrap_or_default();
     if field.kind != "choice" {
         field.of_chosen.clear();
         field.of_added = None;
@@ -119,4 +137,31 @@ pub fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
         )));
     }
     Ok(of)
+}
+
+/// What is said where a table has no field called `field`.
+pub fn no_field(table: &Collection, field: &str) -> Error {
+    Error::not_found(format!("`{}` in `{}` has no field called `{field}`", table.name, table.project))
+}
+
+/// What is said where the column is no longer as it was when the change was asked.
+pub fn moved_on(table: &Collection) -> Error {
+    Error::conflict(format!(
+        "the columns of `{}` were changed by somebody else as this was asked: look at them as they are now, and ask again",
+        table.name
+    ))
+}
+
+/// Refuses a label that another column of the table is already headed by.
+pub fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
+    let other = table.fields.iter().filter(|field| Some(field.name.as_str()) != but);
+    match other.into_iter().find(|field| heading(field).eq_ignore_ascii_case(label)) {
+        None => Ok(()),
+        Some(field) => Err(Error::conflict(format!(
+            "`{}` has a column called {} already (`{}`); call this one something else",
+            table.name,
+            heading(field),
+            field.name
+        ))),
+    }
 }

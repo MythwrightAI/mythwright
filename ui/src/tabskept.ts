@@ -71,13 +71,20 @@ function renamed(layout: unknown): unknown {
  * used to be several can be kept twice), a kind there is no longer left
  * out (`TAKEN_OUT`), one that became a tab of another page that tab
  * where it is (`BECAME`), the arrangement made to fit the tabs there are, and
- * the group last used one of its groups. Nothing where nothing was kept
- * or what was kept is no set.
+ * the group last used one of its groups. A set of no tab is one: every
+ * tab was closed. Nothing where nothing was kept, what was kept is no
+ * set, or every tab of it is of a kind there is no longer.
  */
 export function setOf(saved: unknown): TabSet | null {
   if (!saved || typeof saved !== 'object') return null;
   const read = saved as { tabs?: unknown; layout?: unknown; focused?: unknown; active?: unknown };
   if (!Array.isArray(read.tabs)) return null;
+  // Every tab closed, Start among them, is kept so: a window of no tab, which shows the start screen, and stays one.
+  if (read.tabs.length === 0) {
+    const layout = mend(renamed(read.layout), []);
+    const id = groups(layout)[0]!.id;
+    return { tabs: [], layout, focused: id };
+  }
   const once = new Map<string, Tab>();
   for (const tab of read.tabs) {
     const kind = tab && typeof tab === 'object' ? (tab as { kind?: unknown }).kind : undefined;
@@ -149,12 +156,11 @@ export function isGone(tab: Tab, known: Known): boolean {
   return project !== undefined && known.projects !== null && !known.projects.includes(project);
 }
 
-/** A set without some of its tabs, as closing each would leave it, and which they were, by key. With none left it is the start page alone. */
+/** A set without some of its tabs, as closing each would leave it, and which they were, by key. With none left it is a window of no tab, as closing the last leaves it. */
 function less(set: TabSet, goes: (tab: Tab) => boolean): { set: TabSet; lost: string[] } {
   const lost = set.tabs.filter(goes).map(tabKey);
   if (lost.length === 0) return { set, lost };
   const tabs = set.tabs.filter((tab) => !goes(tab));
-  if (tabs.length === 0) return { set: start(), lost };
   const layout = lost.reduce(close, set.layout);
   const all = groups(layout);
   return { set: { tabs, layout, focused: all.some((entry) => entry.id === set.focused) ? set.focused : all[0]!.id }, lost };

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentLine, agentsFound, beginsAs, invitedSaid, inviting, kindsOffered, lastLine, lineCalled, listPlaced, marking, nobodySaid } from './memberadded.ts';
+import { agentLine, agentsFound, beginsAs, lineOfKey, linesOffered, opensOn, invitedSaid, inviting, kindsOffered, lastLine, lineCalled, listPlaced, marking, nobodySaid } from './memberadded.ts';
 
 const open = { id: 'general', name: 'general', members: [{ actor: 'user:ada', name: 'Ada' }] };
 const kept = { id: 'ch_porch', name: 'ch_porch', kept: true, title: 'porch', members: [{ actor: 'user:ada', name: 'Ada' }] };
@@ -9,18 +9,18 @@ const MEMBER = ['projects', 'channels', 'board', 'records', 'blueprints', 'agent
 
 test('who is offered what beside a channel goes by what the daemon would refuse', () => {
   const cases: [string, Parameters<typeof kindsOffered>, string][] = [
-    ['the owner, on a plan for one', [open, as(['*']), false], 'agent,person,bot'],
-    ['the owner, inviting', [open, as(['*']), true], 'agent,person,bot'],
+    ['the owner, on a plan for one', [open, as(['*']), false], 'agent,person,bot,council'],
+    ['the owner, inviting', [open, as(['*']), true], 'agent,person,bot,council'],
     // A member holds no shell, which std/bot lists under its permissions.
-    ['a member', [open, as(MEMBER), false], 'agent,person'],
-    ['one who may not change agents', [open, as(['channels', 'blueprints', 'agents:read']), false], 'person'],
+    ['a member', [open, as(MEMBER), false], 'agent,person,council'],
+    ['one who may not change agents', [open, as(['channels', 'blueprints', 'agents:read']), false], 'person,council'],
     ['one who may only read channels', [open, as(['channels:read', 'agents', 'blueprints', 'shell']), false], ''],
-    // A bot takes applying, the channels and shell, each of them.
-    ['one who may apply and has shell', [open, as(['channels', 'blueprints:run', 'shell']), false], 'person,bot'],
-    ['one who may apply and has no shell', [open, as(['channels', 'blueprints:run']), false], 'person'],
+    // A bot takes applying, the channels and shell, each of them; a council the first two.
+    ['one who may apply and has shell', [open, as(['channels', 'blueprints:run', 'shell']), false], 'person,bot,council'],
+    ['one who may apply and has no shell', [open, as(['channels', 'blueprints:run']), false], 'person,council'],
     // Of a private channel, only somebody in it adds to it.
     ['somebody outside a private channel', [kept, as(MEMBER, 'user:grace'), false], ''],
-    ['somebody in a private channel', [kept, as(MEMBER), false], 'agent,person'],
+    ['somebody in a private channel', [kept, as(MEMBER), false], 'agent,person,council'],
     // Whoever may invite is offered a person, to invite, though they may not add here.
     ['whoever may invite, outside a private channel', [kept, as(['admin', 'channels'], 'user:grace'), true], 'person'],
   ];
@@ -128,7 +128,33 @@ test('the line that adds somebody names only what may be added, and is none wher
     [['person'], 'Add a person'],
     [['agent'], 'Add an agent'],
     [['bot'], 'Add a bot'],
+    [['agent', 'person', 'bot', 'council'], 'Add a person, agent, bot or council'],
+    [['council'], 'Add a council'],
     [[], null],
   ];
   for (const [offered, said] of cases) assert.equal(lineCalled(offered), said, offered.join() || 'nothing');
+});
+
+test('the first step lists an agent run here and one from outside as the ways offered say, then a person, a bot and a council as offered', () => {
+  assert.deepEqual(linesOffered(['agent', 'person', 'bot', 'council'], ['runs', 'outside']), ['runs', 'outside', 'person', 'bot', 'council']);
+  assert.deepEqual(linesOffered(['agent', 'person'], ['outside']), ['outside', 'person']);
+  assert.deepEqual(linesOffered(['person', 'bot'], ['runs', 'outside']), ['person', 'bot']);
+  assert.deepEqual(linesOffered([], ['runs']), []);
+});
+
+test("the dialog opens on a line's form where there is one line, or the kind asked for is offered, and else lists them", () => {
+  assert.equal(opensOn(['person']), 'person');
+  assert.equal(opensOn(['runs', 'outside', 'person']), null);
+  assert.equal(opensOn(['runs', 'outside', 'person'], 'agent'), 'runs');
+  assert.equal(opensOn(['outside', 'person'], 'agent'), 'outside');
+  assert.equal(opensOn(['person', 'bot'], 'agent'), null);
+  assert.equal(opensOn(['runs', 'bot'], 'bot'), 'bot');
+});
+
+test('the figure keys pick the lines listed, 1 the first, and nothing past the last or for another key', () => {
+  const lines = ['runs', 'outside', 'person', 'bot', 'council'] as const;
+  assert.equal(lineOfKey([...lines], '1'), 'runs');
+  assert.equal(lineOfKey([...lines], '5'), 'council');
+  assert.equal(lineOfKey(['person', 'bot'], '3'), null);
+  for (const key of ['0', 'a', 'Enter', '10']) assert.equal(lineOfKey([...lines], key), null);
 });

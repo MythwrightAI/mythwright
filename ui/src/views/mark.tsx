@@ -23,6 +23,14 @@ const Mark = ({ children }: { children: ComponentChildren }) => (
 
 /** What kind of thing a column holds, as a mark before its name. */
 export function KindMark({ kind }: { kind: string }) {
+  if (kind === 'button') {
+    return (
+      <Mark>
+        <rect x="2.5" y="4.5" width="11" height="7" rx="2" />
+        <path d="M6 8h4" />
+      </Mark>
+    );
+  }
   if (kind === 'choice') {
     return (
       <Mark>
@@ -58,6 +66,14 @@ export function KindMark({ kind }: { kind: string }) {
       <Mark>
         <rect x="2.5" y="3.5" width="11" height="10" rx="2" />
         <path d="M2.5 6.8h11M5.5 2v3M10.5 2v3" />
+      </Mark>
+    );
+  }
+  // A length of time a list's column holds (how long a card was in a column): an hourglass.
+  if (kind === 'duration') {
+    return (
+      <Mark>
+        <path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5c0 3 5 3 5 5.5s-5 2.5-5 5.5M10.5 2.5c0 3-5 3-5 5.5s5 2.5 5 5.5" />
       </Mark>
     );
   }

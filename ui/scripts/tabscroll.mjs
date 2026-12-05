@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { unpaged } from './unpaged.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -57,6 +58,7 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await unpaged(url, cli);
   await cli('project', 'create', 'Shop', '--without', 'fleet');
   await loaded(cli, home, PLAN, '--project', 'shop');
   await cli('apply', 'notes', '--project', 'shop');
@@ -69,7 +71,7 @@ try {
   const long = ['# A long page', '', ...Array.from({ length: 120 }, (_, at) => `Line ${at + 1} of a page that is longer than the window.\n`)].join('\n');
   await writeFile(join(data, 'projects/shop/docs/long.md'), long);
   await cli('project', 'scan', 'shop');
-  const topicMade = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+  const topicMade = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
   // One long article with its Contents, and one without, each read in a tab of its own.
   const sections = Array.from({ length: 8 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH} Part ${at + 1}, first.\n\n${PARAGRAPH} Part ${at + 1}, second.`).join('\n\n');
   const ledger = await topicMade('The quince ledger', '--body', sections);

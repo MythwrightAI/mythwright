@@ -3,12 +3,13 @@
 import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { Notes } from './cited.ts';
 import type { Heading } from './contents.ts';
 import type { Handler } from './events.ts';
 import { stream } from './events.ts';
 import { usePeople } from './peopleknown.ts';
 import { phone } from './phone.ts';
-import { cardsIn } from './prose.ts';
+import { cardsIn, saidOf } from './prose.ts';
 import { proseDrawn } from './prosedrawn.ts';
 import type { Own } from './prosedrawn.ts';
 import { MADE } from './views/prosemade.tsx';
@@ -20,6 +21,8 @@ import { CodeBlock } from './views/codeblock.tsx';
 import { withMentions } from './views/mentioned.tsx';
 import { PageLink } from './views/pagelink.tsx';
 import { ProseTable } from './views/prosetable.tsx';
+import { HeldApart } from './views/heldapart.tsx';
+import { tableWritten } from './tables.ts';
 import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
@@ -219,9 +222,11 @@ export const Headed = createContext<((heading: Heading) => ComponentChildren) | 
  * are its article's References); and its boxes are left out where the
  * article draws them apart from it (`BoxesApart`, `views/boxes.tsx`).
  * Inside `Headed` (an article read) each heading is known by its slug and
- * has what the page hands beside it.
+ * has what the page hands beside it. A piece of a page drawn apart from it
+ * (a table in the editor) is given the page's sources, `noted`, numbered
+ * there, and lists none of its own.
  */
-export function Prose({ text, attached, notes = 'here', pages }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string }) {
+export function Prose({ text, attached, notes = 'here', pages, noted }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string; noted?: Notes }) {
   const own = useContext(WordsOf);
   const beside = useContext(Headed);
   const apart = useContext(BoxesApart);
@@ -231,7 +236,7 @@ export function Prose({ text, attached, notes = 'here', pages }: { text: string;
   const record = attached ?? null;
   // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
   const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
-  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes })}</>;
+  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes, noted })}</>;
 }
 
 /** A card's id, pressed to see the card. */
@@ -274,8 +279,17 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     ],
     cite: (note, source) => [<Cite note={note} source={source} />],
     picture: (picture, figure) => <Pictured picture={picture} record={record} figure={figure} />,
-    codeBlock: (text, lang) => <CodeBlock text={text} lang={lang} record={record} />,
-    table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
+    // Each block drawn as something other than its text is held apart: one that throws is its text and a line saying why, and the article goes on.
+    codeBlock: (text, lang) => (
+      <HeldApart text={text} lang={lang ?? ''}>
+        <CodeBlock text={text} lang={lang} record={record} />
+      </HeldApart>
+    ),
+    table: (block, drawn) => (
+      <HeldApart text={tableWritten(block.head.map(saidOf), block.rows.map((row) => row.map(saidOf)))} lang="table">
+        <ProseTable block={block} drawn={drawn} />
+      </HeldApart>
+    ),
     among: (page, nth) => <PageAmong key={nth} project={page.project} path={page.path} height={page.height} where={where} />,
     notes: (noted, drawn) => <NotesList notes={noted} drawn={drawn} />,
     token: tokenDrawn,

@@ -1,0 +1,171 @@
+//! `help pipeline`: a project's pipelines that fill a table.
+
+pub fn pipeline() -> String {
+    let (cli, folder) = (brand::CLI, brand::ID);
+    format!(
+        "{cli} pipeline list <project>
+{cli} pipeline show <project> <name>
+{cli} pipeline set <project> <file | ->
+{cli} pipeline on <project> <name>
+{cli} pipeline pause <project> <name>
+{cli} pipeline sync <project> <name>
+{cli} pipeline keep <project> <name> <field>
+{cli} pipeline remove <project> <name>
+{cli} pipeline round <run>
+
+A pipeline that fills a table says where its rows come from, and the
+factory fills them: a build wrapper, a CI job or a deploy script says what
+happened (`{cli} emit build.ran --from build.sh ...`, with a key that may say
+it) and the pipeline makes it a row. Its contract is one TOML text:
+
+  name = \"Build times\"
+  fills = \"build-times\"          # the table, made if the project has none
+
+  [source]
+  kind = \"event\"
+  topic = \"build.ran\"            # who may say it is the key's scope
+
+  [sync]
+  when = \"each\"                  # as each event comes; a file: once, asked (Sync
+                                 # now), every 1h, at 02:00 Europe/Zagreb, or watch
+  key = \"release\"                # a field a row is known by: said again, the row
+                                 # is changed; none, and a row is added each time
+  approve = \"shape\"              # a file kept in sync: asked only where its shape
+                                 # changes (and past the guard), or every round
+  deletes = \"trash\"              # a file kept in sync: rows it has not got go to the
+                                 # Trash (guarded), or `keep` them
+  history = true                 # each round keeps its diff
+  makes = false                  # optional: only changes rows another pipeline
+                                 # made, found by the key; makes none
+
+  [shape]                        # optional: a blueprint of the project's own,
+  blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives
+  with = {{ shapes = \"build\" }}    # back `data` or `none` (why nothing is written)
+
+  [[fields]]                     # one for each field of a row
+  from = \"seconds\"               # what came, by name (`a.b` for one inside another)
+  to = \"took\"                    # the table's field
+  kind = \"text\"                  # text, number, flag, date, list, choice, record, records
+  change = \"duration\"            # optional, one of: trim, duration, waited, hours,
+                                 # seconds-from-ms, first:<n>, lines, split:<sep>, date:<format>
+
+A choice says what it may be (`of = [\"passed\", \"failed\"]`), and may say the
+colour each is drawn in where the pipeline declares its table (`colours = {{
+passed = \"green\", failed = \"red\" }}`: default, grey, brown, orange, yellow, green,
+blue, purple, pink or red); a record or records the table it names (`of = \"board\"`). A field that the event does not say is
+not written, so a later event keeps what an earlier one said. A value that does
+not fit its field, or that the table refuses (a choice it does not offer, a
+record that is not there), is left out and said with why; the rest of the row
+is written, and a round fails only where the row cannot be. A source of another
+kind than an event or a file, and a time other than each (for an event) or
+once, asked, every, at and watch (for a file), are refused for now (\"not
+yet\"), so a contract written today is read the same later.
+
+A file's pipeline is made by smart connect ({cli} help connect): `when =
+\"once\"` made its table once, and nothing runs it again; `when = \"asked\"`
+keeps the table in sync with the file, by its `key` (one with none only adds
+rows, and is read once). `sync` begins a round of it, as you: the file read
+again (the same file writes nothing, and says so); a changed shape (a column
+new, gone, or of another kind) writes nothing and asks you to approve the
+contract's next version; then each row found among the table's by its key,
+added or changed (a row somebody changed in the table since the last round
+made what the file says, and named); then the rows the file has not got taken
+away into the Trash, which waits for you first where they are more than a
+fifth of the table or the file has none. A round that waits says so in your
+inbox, and is approved or declined with `{cli} connect accept|refuse <id>`.
+`keep` keeps one connected once in sync from then on, each row known by
+`field`, which no two of its rows may share; `pause` stops `sync` until `on`.
+
+A file kept in sync is also synced by itself where its `when` says so, each
+round as Sync now begins one, as whoever last set the pipeline (and asks
+them where it waits): `every 1h` (so long after the round its timer last
+began, a minute at the least), `at 02:00 Europe/Zagreb` (once a day at that
+time in that zone, the days before it where not every day: `mon,thu 09:30
+UTC`), or `watch` (as the file changes, once it has been quiet two seconds,
+so a file written in bursts is read once). A round due while one is under
+way is not begun; a file that changes while one is under way has one more
+after it, however often it changed. A time that came while the factory was
+stopped is one round as it starts again, and a file that changed meanwhile
+too; the round says so. `pause` stops them until `on`; `show` says when the
+next one begins.
+
+`set` adds a pipeline, or makes its next version where one of its name is
+there; it is refused, a sentence for each thing wrong, where the contract is
+wrong or does not fit the table it fills: a field the table lacks or holds
+as another kind, a choice that may be what the table's column does not offer
+(take those out of the contract, or add them to the column first), or a
+column the table needs that no field writes (add a field for it, or make the
+column not required). A contract that makes no rows (`makes = false`) has a
+key, is not held to the columns a table needs, and writes nothing where no row
+of its key is kept, saying so.
+Each version is a line of the row's
+history, with who made it, its text before kept (Earlier text). Contracts are
+rows of the project's `fills`, written in its pipelines settings file beside
+its triggers (`{folder}/pipelines/<project>.toml`, `{cli} help settings`).
+`pause` fills nothing while it is paused, and what is said meanwhile is not
+filled after; `remove` puts it in the Trash, its table and rows staying.
+
+`list` shows each with its steps, and what each came to in the last day:
+1 Source (the event, who said it, what it called itself with `--from` and on
+which device), 2 Reads (how many, and the values refused), 3 Shapes (the
+contract's version and fields), 4 Writes (rows added, changed and removed, and
+the rounds that failed). A round is one run of the pipeline's `std/fill`:
+`round <run>` (or `{cli} run <run>`) shows its rows added with their fields,
+changed with each field's was and now, and removed.
+
+The Pipelines page of the project shows the same, beside the pipelines that
+run, and a table a pipeline fills says first in its Automations: Fed by."
+    )
+}
+
+/// `help connect`: smart connect, a file of a project made a table, once or kept in sync.
+pub fn connect() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} connect <project> <file> [--sync [--when <when>]] [--names-only] [--agent <name>]
+{cli} connect list <project>
+{cli} connect show <id>
+{cli} connect accept <id> [<contract file | ->]
+{cli} connect refuse <id> [<why>]
+
+Makes a file of a project a table, once (or with --sync, kept in sync with
+it: read again by its key each time somebody asks, `{cli} pipeline sync`,
+its rows the file's; and by itself where --when says so: `every 1h`, `at
+02:00 Europe/Zagreb` or `watch`, as it changes): CSV or TSV, JSON (a list of objects,
+or an object holding one) or JSON Lines, of 50,000 rows and 16 MB at most,
+from the top of the project's folder. Its letters (UTF-8, UTF-16, Latin-1),
+what parts a line and whether its first line names the columns are guessed.
+
+1 Read      the file, its columns, and the kind of each guessed from its values
+            (a number, a flag, a date and how it is written, a choice of a few
+            values, or text)
+2 Propose   one of the project's agents (the one --agent names, else whichever
+            is free) is asked for a contract, as a pipeline that fills a table
+            is written ({cli} help pipeline): shown the column names, their
+            kinds and counts and the first 20 rows cut to 200 letters a value;
+            with --names-only, or where a table keeps the file private, the
+            names alone. Never the file, nor where it is: its program is not
+            shown the file where its wall holds. An answer that does not check
+            is asked about once more with what was wrong; with no agent, or no
+            answer that checks, the factory's own guess is offered, and said so.
+3 Approve   you are told in your inbox. `show` prints the contract and what the
+            agent changed of the guess; `accept` approves it and makes it (a
+            contract file of your own instead, checked as the agent's was,
+            refused in a sentence where it is wrong); `refuse` declines it and
+            makes nothing. It waits seven days.
+4 Make      the table is made, and its rows are yours to change afterwards
+            (kept in sync, they are the file's: what is written there is made
+            what the file says by the next round, and named in its report).
+            Where a table keeps the file private, the new table is kept so too.
+5 Load      its rows are laid down 1,000 at a time; a value that does not fit
+            its field is left out and said, with its row; a row whose key is
+            said by one before it is left out whole. A daemon stopped anywhere
+            goes on where it was, and lays no row twice.
+6 Report    a line in your inbox; the contract is kept as the pipeline the table
+            came from (`{cli} pipeline show <project> <name>`): connected once,
+            nothing runs it again; kept in sync, `{cli} pipeline sync` does.
+
+Asking takes blueprints:run, records:write and projects:write, and reading the
+file; only whoever asked decides (or an owner), never an agent."
+    )
+}

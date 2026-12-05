@@ -67,7 +67,7 @@ export function environmentHeld(one: Environment, ago: (at: number) => string): 
   return of('not run', 'quiet');
 }
 
-/** A blueprint the project runs, as its page's row says whether it runs and on how many instances. */
+/** A blueprint the project runs, as its page's row says whether it runs and as how many processes. */
 export function blueprintHeld(one: Listed): Held {
   const state = stateOf(one);
   const says = !state.running ? 'not running' : one.live === 1 ? 'running' : `running on ${one.live}`;

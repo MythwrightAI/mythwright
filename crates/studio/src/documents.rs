@@ -26,62 +26,13 @@ use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
 use crate::collections::{Collection, Collections, Record, Store};
-use crate::fields::Field;
 use crate::projects::resolve;
 
 pub use ::pages::document::{ENDING, folders, head, setting};
-// How a document is known and where its file is are plain values (`typed`).
-pub(crate) use ::pages::document::{
-    MARK, MARKED, Parts, is_document, line_of, marking, named, nothing, parts, path_for, stamps, stem, texts,
-};
-pub use ::typed::documents::{folder, path_of};
-
-/// What a line of the block says, as `field` keeps it ([`::pages::document::held`]).
-pub(crate) fn held(field: &Field, written: &str) -> Value {
-    ::pages::document::held(&field.kind, written)
-}
-
-/// What a line of the block says, as `field` keeps it.
-fn held_line(field: &Field, line: &str) -> Value {
-    line.split_once(':').map_or(Value::Null, |(_, written)| held(field, written))
-}
-
-/// The fields that are the file itself and not a line at its head.
-const OF_THE_FILE: &[&str] = &["title", "body", "path"];
-
-/// Whether `field` is the flag the mark at a file's head says
-/// ([`MARK`]): where nothing in the file's block says it, it is the mark,
-/// in a file whatever its library keeps beside it.
-fn is_marked(field: &Field) -> bool {
-    field.name == MARKED && field.kind == "flag"
-}
-
-/// Whether the library keeps `field` of a document in its file, which
-/// says `parts`: its title, text and place, its mark, anything its block
-/// says, and, for a library that keeps its fields in its files, all of
-/// them. The rest is kept beside the file (`alongside`).
-fn in_file(collection: &Collection, field: &Field, parts: Option<&Parts>) -> bool {
-    collection.fields_kept.in_file()
-        || OF_THE_FILE.contains(&field.name.as_str())
-        || is_marked(field)
-        || parts.is_some_and(|parts| parts.said(&field.name).is_some())
-}
-
-/// What of `record` is kept beside its file, which now says `text`: each
-/// field its file does not keep, that says something.
-pub(crate) fn beside_of(collection: &Collection, record: &Record, text: &str) -> Map<String, Value> {
-    let parts = parts(text);
-    let mut kept = Map::new();
-    for field in collection.fields.iter().filter(|field| !in_file(collection, field, Some(&parts))) {
-        match record.data.get(&field.name) {
-            Some(value) if !nothing(value) => {
-                kept.insert(field.name.clone(), value.clone());
-            }
-            _ => {}
-        }
-    }
-    kept
-}
+pub(crate) use ::pages::document::{is_document, path_for, stamps, texts};
+// How a document is known, where its file is and what its record is as its file says it are plain values (`typed`).
+pub(crate) use ::typed::documents::{beside_of, changed, read, read_with, rewritten, text_of};
+pub use ::typed::documents::{folder, id_of, path_of};
 
 /// The folder a library called `name` is to be the documents of: the one
 /// `written` for it, else the one it had, else the one called what it is.
@@ -117,130 +68,6 @@ pub fn file_of(collection: &Collection, path: &str) -> String {
         "" => path.to_string(),
         folder => format!("{folder}/{path}"),
     }
-}
-
-/// What a document is known by, from where it is in its library.
-pub fn id_of(collection: &Collection, path: &str) -> String {
-    let named = path.strip_suffix(ENDING).unwrap_or(path).replace('/', ":");
-    format!("{}-{}:{named}", collection.project, collection.name)
-}
-
-/// A document as its file says it is: `path` is where it is in its
-/// library, `nth` where it comes among the others when they are listed.
-pub(crate) fn read(collection: &Collection, path: &str, text: &str, at: (i64, i64), nth: usize) -> Record {
-    read_with(collection, path, text, at, nth, None)
-}
-
-/// The same, with what is kept beside its file (`beside`), where its
-/// library keeps its fields there: what its file's own block says of a
-/// field stands over that.
-pub(crate) fn read_with(
-    collection: &Collection,
-    path: &str,
-    text: &str,
-    at: (i64, i64),
-    nth: usize,
-    beside: Option<&Map<String, Value>>,
-) -> Record {
-    let parts = parts(text);
-    let mut data = Map::new();
-    for field in &collection.fields {
-        let said = parts.said(&field.name);
-        let value = match field.name.as_str() {
-            "title" => json!(parts.heading.clone().unwrap_or_else(|| stem(path).to_string())),
-            "body" => json!(parts.body),
-            "path" => json!(path),
-            _ if said.is_some() => said.map_or(Value::Null, |written| held(field, written)),
-            _ if is_marked(field) && parts.marked() => json!(true),
-            name => beside.and_then(|beside| beside.get(name)).cloned().unwrap_or(Value::Null),
-        };
-        data.insert(field.name.clone(), value);
-    }
-    Record {
-        id: id_of(collection, path),
-        project: collection.project.clone(),
-        collection: collection.name.clone(),
-        number: nth as i64,
-        data,
-        position: nth as f64,
-        // A file does not say who wrote it.
-        created_by: "system".to_string(),
-        created: at.0,
-        updated: at.1,
-        // Nor who last changed it: the file says when.
-        edited: at.1,
-        edited_by: None,
-    }
-}
-
-/// The text of a document's file. `was` is what the file holds now, for
-/// one that is there: the lines at its head that are nobody's field here
-/// are kept, and a document that began with no heading is given none for
-/// being called what its file is.
-pub(crate) fn text_of(collection: &Collection, record: &Record, path: &str, was: Option<&str>) -> String {
-    let before = was.map(parts);
-    let mut head: Vec<String> = before.as_ref().map(|before| before.head.clone()).unwrap_or_default();
-    let mut lead: Vec<String> = before.as_ref().map(|before| before.lead.clone()).unwrap_or_default();
-    let had_block = !head.is_empty();
-    for field in collection.fields.iter().filter(|field| !OF_THE_FILE.contains(&field.name.as_str())) {
-        let value = record.data.get(&field.name).cloned().unwrap_or(Value::Null);
-        let at = head.iter().position(|line| named(line) == Some(field.name.as_str()));
-        // Said by the mark where the block says nothing of it, and a block of a library that keeps its
-        // fields in its files says it where there is a block already.
-        if is_marked(field) && at.is_none() && !(had_block && collection.fields_kept.in_file()) {
-            let on = value == json!(true);
-            lead.retain(|line| line.trim() != MARK);
-            if on {
-                lead.insert(0, MARK.to_string());
-            }
-            continue;
-        }
-        if is_marked(field) && value != json!(true) {
-            lead.retain(|line| line.trim() != MARK);
-        }
-        // Kept beside the file, it is written into it only where the file's own block says it.
-        if at.is_none() && !in_file(collection, field, before.as_ref()) {
-            continue;
-        }
-        match (nothing(&value), at) {
-            (true, Some(at)) => {
-                head.remove(at);
-            }
-            (true, None) => {}
-            // A line that says what the record does is left as it was written.
-            (false, Some(at)) if held_line(field, &head[at]) == value => {}
-            (false, Some(at)) => head[at] = line_of(&field.name, &value),
-            (false, None) => head.push(line_of(&field.name, &value)),
-        }
-    }
-    let said = |name: &str| record.data.get(name).and_then(Value::as_str).unwrap_or_default().trim();
-    let title = if said("title").is_empty() { stem(path) } else { said("title") };
-    let headed = match &before {
-        Some(before) => before.heading.is_some() || title != stem(path),
-        None => true,
-    };
-    let mut text = String::new();
-    if !lead.is_empty() {
-        text.push_str(&format!("{}\n\n", lead.join("\n")));
-    }
-    if !head.is_empty() {
-        text.push_str(&format!("---\n{}\n---\n\n", head.join("\n")));
-    }
-    let between = before.as_ref().map(|before| before.between.clone()).unwrap_or_default();
-    if !between.is_empty() && !head.is_empty() {
-        text.push_str(&format!("{}\n\n", between.join("\n")));
-    }
-    if headed {
-        text.push_str(&format!("# {title}\n"));
-    }
-    if !said("body").is_empty() {
-        if headed {
-            text.push('\n');
-        }
-        text.push_str(said("body"));
-        text.push('\n');
-    }
-    text
 }
 
 impl Collections {
@@ -397,47 +224,4 @@ impl Collections {
         }
         Ok(None)
     }
-}
-
-/// What a document's file is to say once `record` is written over it,
-/// where it says `was`: as it is where nothing it keeps is to say anything
-/// else; with its mark put on or taken off and nothing else where that is
-/// all; and written as the record says otherwise.
-fn rewritten(collection: &Collection, record: &Record, path: &str, was: &str) -> String {
-    let (before, now) = (parts(was), read(collection, path, was, (0, 0), 0));
-    let same = |a: Option<&Value>, b: Option<&Value>| {
-        let (a, b) = (a.unwrap_or(&Value::Null), b.unwrap_or(&Value::Null));
-        a == b
-            || (nothing(a) && nothing(b))
-            || (a.is_null() && *b == json!(false))
-            || (b.is_null() && *a == json!(false))
-    };
-    let changed: Vec<&Field> = collection
-        .fields
-        .iter()
-        .filter(|field| in_file(collection, field, Some(&before)))
-        .filter(|field| !same(record.data.get(&field.name), now.data.get(&field.name)))
-        .collect();
-    match changed.as_slice() {
-        [] => was.to_string(),
-        [field]
-            if is_marked(field)
-                && before.said(&field.name).is_none()
-                && !(collection.fields_kept.in_file() && !before.head.is_empty()) =>
-        {
-            marking(was, record.data.get(&field.name) == Some(&json!(true)))
-        }
-        _ => text_of(collection, record, path, Some(was)),
-    }
-}
-
-/// Which of a document's fields differ between two texts of its file.
-pub(crate) fn changed(collection: &Collection, path: &str, was: &str, now: &str) -> Vec<String> {
-    let (was, now) = (read(collection, path, was, (0, 0), 0), read(collection, path, now, (0, 0), 0));
-    collection
-        .fields
-        .iter()
-        .map(|field| field.name.clone())
-        .filter(|name| was.data.get(name) != now.data.get(name))
-        .collect()
 }

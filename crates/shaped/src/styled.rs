@@ -7,7 +7,7 @@
 //! client's `?nocss` leaves it out of one window.
 //!
 //! What it names beside it (a picture, a font), by a path from where it is,
-//! is reached through the daemon (`kernel::sheet`): a file of the
+//! is reached through the daemon (`crate::sheet`): a file of the
 //! application project, and only a picture or a font. What it names
 //! elsewhere is refused by the client's own policy
 //! (`served::client::CLIENT_POLICY`), so nothing leaves the machine.
@@ -43,7 +43,7 @@ impl Shaped {
         if self.state().style_off {
             return None;
         }
-        Some(kernel::sheet::reached(&self.file(SHEET)?, FOLDER, to))
+        Some(crate::sheet::reached(&self.file(SHEET)?, FOLDER, to))
     }
 
     /// A picture or a font of the application project at `path`, which the

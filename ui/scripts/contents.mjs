@@ -48,7 +48,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const made = async (title, ...more) => JSON.parse((await cli('topic', 'make', title, ...more, '--json')).stdout).id;
+const made = async (title, ...more) => JSON.parse((await cli('page', 'make', '--discussion', title, ...more, '--json')).stdout).id;
 
 // Paragraphs long enough that each section is most of a window.
 const words = (what, lines = 9) => Array.from({ length: lines }, (_, nth) => `${what} line ${nth + 1}: what is known of it is written here at some length, so that the page scrolls.`).join(' ');
@@ -130,7 +130,7 @@ try {
     const sideways = await on.evaluate(() => [document.documentElement, document.querySelector('.topic-page')].map((one) => one.scrollWidth - one.clientWidth));
     expect(`nothing to scroll sideways ${what}, got ${sideways.join(', ')}px`, sideways.every((one) => one <= 0));
   };
-  const at = (title, after = '') => `${url}/topic/${encodeURIComponent(title)}${after}`;
+  const at = (title, after = '') => `${url}/page/${encodeURIComponent(title)}${after}`;
   /** Reaches by Tab, from the page's title, what is to be pressed. */
   const tabTo = async (on, locator, what) => {
     await on.locator('.topic-page-title').first().focus();
@@ -219,24 +219,34 @@ try {
   await atTop(page, 'first-run', 'the same address read again');
   // ── Written at a section ────────────────────────────────────────────────
   // Whoever may change it has the article written in place: an entry of the Contents takes it to the heading there.
-  const writer = article.locator('.topic-post .ProseMirror');
+  // The room's editor is waited for, since keys go nowhere in the one drawn while it is joined (`topicdoc.tsx`); and the
+  // article is first taken elsewhere, so that First run at the top is what its entry did, not where it already was.
+  const writer = article.locator('.topic-post .ProseMirror[contenteditable="true"]');
   await shown(writer.locator('h2', { hasText: 'First run' }), 'the article as the editor it always is');
   expect('no link marks or Edit beside its headings: they are the editor’s', (await article.locator('.prose-heading-acts').count()) === 0);
+  await contents.locator('.contents-entry', { hasText: 'Rolling back' }).click();
+  await atTop(page, 'rolling-back', 'Rolling back pressed with the article written');
   await contents.locator('.contents-entry', { hasText: 'First run' }).click();
   await atTop(page, 'first-run', 'First run pressed with the article written');
-  // The cursor put at the start of the section's first line, and words typed there.
-  await page.evaluate(() => {
-    const line = [...document.querySelectorAll('.topic-post .ProseMirror p')].find((one) => one.textContent.startsWith('First run line 1'));
-    document.querySelector('.topic-post .ProseMirror').focus();
-    const range = document.createRange();
-    range.setStart(line.firstChild, 0);
-    range.collapse(true);
-    document.getSelection().removeAllRanges();
-    document.getSelection().addRange(range);
+  // The cursor put at the start of the section's first line by a press there, as a person puts it, and words typed
+  // there. (Given the keyboard by `focus()`, a long editor is brought into view by the browser, from its top.)
+  const lineStart = await writer.locator('p', { hasText: /^First run line 1/ }).evaluate((line) => {
+    const first = document.createRange();
+    first.setStart(line.firstChild, 0);
+    first.setEnd(line.firstChild, 1);
+    const at = first.getBoundingClientRect();
+    return { x: at.left + 1, y: at.top + at.height / 2 };
+  });
+  await page.mouse.click(lineStart.x, lineStart.y);
+  await page.waitForFunction(() => {
+    const chosen = document.getSelection();
+    return document.activeElement?.matches('.topic-post .ProseMirror') && chosen?.isCollapsed && chosen.anchorOffset === 0 && chosen.anchorNode?.textContent?.startsWith('First run line 1');
+  }, null, { timeout: 10000 }).catch(() => {
+    throw new Error('expected the cursor at the start of First run line 1 once it is pressed there');
   });
   await page.keyboard.type('Typed in this section. ');
   await page.screenshot({ path: `${out}/contents-04-editing${looked}.png` });
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 }).catch(() => {
     throw new Error('expected what was typed saved by itself');
   });
   await atTop(page, 'first-run', 'the article still at First run once saved');

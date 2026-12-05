@@ -44,6 +44,9 @@ pub struct Source {
     /// wherever an event is handed to somebody.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes: Option<String>,
+    /// What said it from outside called itself (`mw emit --from build.sh`): its own word.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
 }
 
 impl Source {

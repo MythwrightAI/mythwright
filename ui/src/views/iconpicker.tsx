@@ -34,17 +34,20 @@ import { heading } from '../table.ts';
 import type { Field } from '../table.ts';
 import { classes } from '../util.ts';
 import { IconDrawing } from './mark.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /** A table whose columns' icons can be chosen, and what is done once one has been, where the page keeps the table itself. */
 export interface Choosing {
   project: string;
   name: string;
   then?: () => void;
+  /** A list that is no table (`listviews.ts`): nothing of its columns is chosen or changed. */
+  list?: boolean;
 }
 
 /** The table, where whoever is signed in may choose its columns' icons; nothing, where they may not or no table was said. */
 export function useChoosing(of: Choosing | undefined): Choosing | null {
-  if (!of) return null;
+  if (!of || of.list) return null;
   const table = (collections.value[of.project] ?? []).find((one) => one.name === of.name);
   return mayChoose(me.value?.principal.scopes ?? [], table ?? { name: of.name }) ? of : null;
 }
@@ -230,6 +233,7 @@ export function IconPicker({ opener, called, chosen, removeSays, emoji = false, 
               Remove
             </button>
           )}
+          <SlideMark />
         </div>
       )}
       <input

@@ -18,7 +18,7 @@ async fn every_table_kept_here_says_how_its_rows_are_told_apart() {
         .unwrap()
         .into_iter()
         .filter(|table| !journal::copy::TABLES.contains(&table.as_str()))
-        .filter(|table| !conductor::copy::TABLES.contains(&table.as_str()))
+        .filter(|table| !runner::copy::TABLES.contains(&table.as_str()))
         .collect();
     made.sort();
     let mut told: Vec<&str> = hosting::apart::TABLES.iter().map(|(table, _)| *table).collect();

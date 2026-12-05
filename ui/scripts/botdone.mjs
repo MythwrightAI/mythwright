@@ -12,8 +12,14 @@
 // in the place of `it` and the blueprint after it, faint (`moved shop-1
 // from backlog to ready · via does`); a line pressed opens the card, and one
 // of what it said opens the channel at the message. Nell is shown nothing
-// of the private table or of the channel kept from her. Called something
-// else, the bot is said by its new name where it is read about. Nothing of
+// of the private table or of the channel kept from her. In Shop's
+// #counter the bot is Shop's conductor (`conductor:shop`, `Shop
+// conductor`): what it said there is said so, drawn as a bot is and
+// marked conductor; pressed by its picture, it is read about as the
+// factory's bot, said to be Shop's conductor, its commands written to
+// @shop-conductor, and what it did lately is the bot's, the card's lines
+// among them. Called
+// something else, the bot is said by its new name where it is read about. Nothing of
 // it lies over anything else or leaves the panel at three widths and a
 // phone's.
 //
@@ -66,6 +72,7 @@ const DOES = blueprint({
     { key: 'note', do: 'record.add', with: { collection: 'notes', fields: { title: 'Quietly' } } },
     { key: 'open', do: 'channel.post', with: { channel: 'general', body: 'The ledger is ready.' } },
     { key: 'among', do: 'channel.post', with: ({ about }) => ({ channel: about.kept, body: 'Between us.' }) },
+    { key: 'there', do: 'channel.post', with: { channel: 'counter', body: 'The till is open.' } },
   ],
 });
 const SAYS = blueprint({ name: 'says', holds: ['channels'], steps: [{ key: 'say', do: 'channel.post', with: { channel: 'general', body: 'Under another name.' } }] });
@@ -79,6 +86,7 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('channel', 'create', 'general');
+  await cli('channel', 'create', 'counter', '--project', 'shop');
   await cli('channel', 'create', 'Pay review', '--kept');
   const kept = JSON.parse((await cli('channel', 'list', '--json')).stdout).channels.find((one) => one.title === 'Pay review').id;
   await loaded(cli, home, DOES);
@@ -185,6 +193,27 @@ try {
   await card.getByRole('tab', { name: /^History/ }).click();
   await card.locator('.journey li', { hasText: 'conductor moved it from backlog to ready' }).waitFor();
   await page.screenshot({ path: `${out}/botdone-4-opened.png` });
+  await card.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+
+  // In Shop's #counter the bot is Shop's conductor: what it said there is said so, and it is read about as the bot.
+  const nav = page.getByRole('navigation', { name: 'Channels' });
+  const unfold = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
+  if ((await unfold.count()) > 0) await unfold.click();
+  await nav.locator('.nav-item .truncate', { hasText: /^counter$/ }).first().click();
+  const till = page.locator('.message', { hasText: 'The till is open.' });
+  await till.waitFor();
+  const head = (await till.locator('.who').first().innerText()).trim();
+  expect(`what it said in #counter to be Shop's conductor's, got "${head}"`, head === 'Shop conductor');
+  expect('its face drawn as a bot is, and marked conductor', (await till.locator('.avatar.conductor').count()) === 1 && (await till.locator('.when', { hasText: /^conductor$/ }).count()) === 1);
+  await till.locator('.avatar').first().click();
+  const conducting = toolsAtRest(page);
+  const about = conducting.locator('.context-about');
+  await about.getByText("It is Shop's conductor, the factory's bot in that project's channels", { exact: false }).waitFor();
+  expect('it to be said a conductor', (await about.locator('.row .faint').first().innerText()).trim() === 'conductor');
+  expect('its commands written to it by its name', (await about.locator('.context-command code').first().innerText()).trim().startsWith('@shop-conductor '));
+  await conducting.locator('.bot-done .bot-done-line', { hasText: 'moved shop-1 from backlog to ready' }).waitFor();
+  await page.screenshot({ path: `${out}/botdone-5-conductor.png` });
 
   // Nell reads neither the private table nor the channel kept to Ada: nothing of either.
   const theirs = await signedIn('nell@example.com');
@@ -193,7 +222,7 @@ try {
   expect(`Nell to be shown the card and general, got ${nells}`, nells.includes('moved shop-1 from backlog to ready') && nells.includes('said in #general'));
   expect(`Nell to be shown nothing of what is kept from her, got ${nells}`, !nells.includes('Between us') && !nells.includes('Pay review') && !nells.includes('shop-notes'));
   expect('Nell to be offered nothing to change of what it may ask', (await theirPanel.locator('.holds-table select').count()) === 0 && (await theirPanel.locator('.holds-where').innerText()).includes('Whoever manages the factory changes it.'));
-  await theirs.screenshot({ path: `${out}/botdone-5-nell.png` });
+  await theirs.screenshot({ path: `${out}/botdone-6-nell.png` });
 
   // Called something else, it is read about under its new name, its lines the same.
   await cli('channel', 'speaker', 'foreman');
@@ -203,13 +232,13 @@ try {
   await again.getByRole('navigation', { name: 'Where this is' }).getByText('foreman', { exact: true }).waitFor();
   const now = (await linesOf(again)).join(' | ');
   expect(`its lines to be what it did, under any name, and what it said since, got ${now}`, now.includes('moved shop-1 from backlog to ready') && now.includes('said in #general: Under another name.'));
-  await renamed.screenshot({ path: `${out}/botdone-6-renamed.png` });
+  await renamed.screenshot({ path: `${out}/botdone-7-renamed.png` });
 
   // A phone's width, by touch.
   const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const small = await readAbout(phone, true, 'Under another name.');
   await apart(small, "at a phone's width");
-  await phone.screenshot({ path: `${out}/botdone-7-phone.png` });
+  await phone.screenshot({ path: `${out}/botdone-8-phone.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

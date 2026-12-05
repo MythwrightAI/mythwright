@@ -8,10 +8,10 @@
 // and F opens the search over the page, in the middle of it across, with
 // the caret in its box, and leaves it open pressed again; Escape closes
 // it. What is typed finds, each with its kind and where it is: a page of
-// the wiki under the wiki, which opens its page; the reply, which opens its
+// the wiki under the wiki, which opens its page at what matched, in view far down it; the reply, which opens its
 // page with its drawer at Comments, the reply marked there and in view; a row of a table, which opens in its
 // form in the drawer; a document of the library, under its library and
-// folder, which opens its file; the channel, which opens it; and Nell, who
+// folder, which opens its page at the line that matched; the channel, which opens it; and Nell, who
 // opens in the drawer. The arrows go through what was found and Enter
 // opens the one marked; narrowing to one kind finds only that kind. Both
 // keys are in the list of keyboard shortcuts. At a phone's width the
@@ -84,9 +84,9 @@ try {
     return answer.json();
   };
   const row = await send('/collections/life/bugs/records', { fields: { title: 'Pantry door', notes: 'the hinge squeaks' } });
-  const wiki = await send('/topics', { title: 'Handbook', body: 'Everything we do.' });
-  const page = await send('/topics', { title: 'Rolling back', body: 'Restore the quince snapshot.', under: wiki.id });
-  const reply = await send(`/topics/${page.id}/replies`, { body: 'the medlar way is faster' });
+  const wiki = await send('/pages', { title: 'Handbook', body: 'Everything we do.' });
+  const page = await send('/pages', { title: 'Rolling back', body: `${'Take the tools out.\n\n'.repeat(40)}## Restoring\n\nRestore the quince snapshot.`, under: wiki.id, discussion: true });
+  const reply = await send(`/pages/${page.id}/replies`, { body: 'the medlar way is faster' });
   await cli('project', 'scan', 'life');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -171,8 +171,11 @@ try {
   await modal.waitFor({ state: 'detached' });
 
   // A page of the wiki, under the wiki, opens its page.
-  await choose('quince', 'topic | Rolling back | Handbook');
+  await choose('quince', 'page | Rolling back | Handbook');
   await until(() => decodeURIComponent(location.pathname).includes('Rolling back'), 'the page of the wiki to be opened', () => desk.evaluate(() => decodeURIComponent(location.pathname)));
+  // At what matched, under its heading, in view far down the page.
+  const inView = (words) => `(() => { const one = [...document.querySelectorAll('.view[data-focused="true"] p')].find((each) => each.textContent.includes(${JSON.stringify(words)})); if (!one) return 'none'; const { top, bottom } = one.getBoundingClientRect(); return top >= 0 && bottom <= window.innerHeight ? 'in view' : 'at ' + Math.round(top); })()`;
+  await until(`${inView('quince snapshot')} === 'in view'`, 'what matched on the page of the wiki to be in view', () => desk.evaluate(inView('quince snapshot')));
   // The reply opens its page with its drawer at Comments, at it.
   await open();
   await finds('medlar', 'reply | Rolling back | Handbook');
@@ -209,6 +212,7 @@ try {
     const box = one?.getBoundingClientRect();
     return box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight;
   }, 'the heading nearest what matched to be in view', () => desk.evaluate(heading));
+  await until(`${inView('greengage snapshot')} === 'in view'`, 'the line that matched in the document to be in view', () => desk.evaluate(inView('greengage snapshot')));
   await desk.screenshot({ path: `${out}/searched-2-document${looked}.png` });
   // The channel, by what it is called.
   await choose('quarry', 'channel | #quarry-talk');

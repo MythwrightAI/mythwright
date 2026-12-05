@@ -34,19 +34,22 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
         said_by: said_by.and_then(|said| serde_json::from_str(&said).ok()),
         mark: row.get(skip + 10)?,
         about: row.get(skip + 11)?,
-        replies: row.get::<_, i64>(skip + 12)? as u32,
+        offers: row
+            .get::<_, Option<String>>(skip + 12)?
+            .and_then(|offers| serde_json::from_str(&offers).ok()),
+        replies: row.get::<_, i64>(skip + 13)? as u32,
         // Read separately, for all the messages asked for at once.
         attachments: Vec::new(),
     })
 }
 
 /// The same, read back, with how many messages are under it.
-const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, \
+pub(crate) const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers, \
                        (SELECT COUNT(*) FROM messages AS under WHERE under.thread = messages.id)";
 
 impl Channels {
     /// Gives each of these messages what is attached to it.
-    async fn with_attached(&self, mut messages: Vec<Message>) -> Result<Vec<Message>> {
+    pub(crate) async fn with_attached(&self, mut messages: Vec<Message>) -> Result<Vec<Message>> {
         let ids: Vec<String> = messages.iter().map(|message| message.id.clone()).collect();
         let mut found = self.attachments.of(&ids).await?;
         for message in &mut messages {
@@ -111,7 +114,7 @@ impl Channels {
 
     /// The message the same step said before, where the run it is said
     /// in keeps nothing as it goes and was begun again in the place of
-    /// one a stop cut (`conductor::ActionCx::anew_since`): said in the
+    /// one a stop cut (`runner::ActionCx::anew_since`): said in the
     /// channel since the kept step that asked for both began, by the same
     /// step and the same of what is done under its name, in a run of the
     /// same asking (`ActionCx::alike`). A round of a card begun again
@@ -121,7 +124,7 @@ impl Channels {
         reader: &Reader,
         by: &SaidBy,
         since: i64,
-        cx: &conductor::ActionCx,
+        cx: &runner::ActionCx,
     ) -> Result<Option<Message>> {
         let Some(channel) = reader.channel().map(str::to_string) else { return Ok(None) };
         // A little before, for a clock the two were not read from alike.
@@ -172,10 +175,12 @@ impl Channels {
                 .db()
                 .call(move |connection| {
                     let mut statement = connection.prepare(&format!(
-                        "SELECT rowid, {MESSAGE} FROM messages WHERE author IN (SELECT value FROM json_each(?1)) \
+                        "SELECT rowid, {MESSAGE} FROM messages \
+                         WHERE (author IN (SELECT value FROM json_each(?1)) OR author LIKE 'conductor:%') \
                          AND rowid < ?2 ORDER BY rowid DESC LIMIT 200"
                     ))?;
-                    let rows = statement.query_map(params![authors, before], |row| Ok((row.get(0)?, read_from(row, 1)?)));
+                    let rows = statement
+                        .query_map(params![authors, before], |row| Ok((row.get(0)?, read_from(row, 1)?)));
                     rows?.collect()
                 })
                 .await?;
@@ -185,7 +190,11 @@ impl Channels {
                 page.into_iter()
                     .map(|(_, message)| message)
                     .filter(|message| reads.contains(&message.channel))
-                    .filter(|message| self.speaker.said_as(&message.author, message.created)),
+                    // Or as a project's conductor, which it is in that project's channels.
+                    .filter(|message| {
+                        crate::channels::kind_of(&message.author) == "conductor"
+                            || self.speaker.said_as(&message.author, message.created)
+                    }),
             );
         }
         said.truncate(most);

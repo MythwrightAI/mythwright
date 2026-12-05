@@ -1,273 +1,244 @@
-// A project's Pipelines page (`pipelines.ts`): each of its pipelines (a
-// blueprint of its own that has run there, or one its triggers name) a
-// row, with its latest runs as a strip of marks (each
-// opening that run's page) and Run; under them, folded, everything else
-// that has run for the project with its latest runs, so that the fleet's
-// rounds and a deploy are seen as pipeline runs too, each opening its
-// latest instance.
+// A project's Pipelines page: what runs for the project as one table of
+// its processes (`pipelineprocesses.ts`, card 858), laid out, filtered,
+// sorted, gathered and saved under names by the one table view
+// (`laid.tsx`) as any table is, its views kept in this browser
+// (`listviews.ts`). Its first views are Pipelines, held to the label
+// `pipeline`, and All processes. A pipeline (`pipelinerows.ts`) is said on
+// the row of the process that runs it: its name, whether it runs or fills
+// a table, its source, the table it fills, whether it is on, when it last
+// ran, how often today, what was refused and failed today, and its
+// contract's version. Laid out as a graph, its sources, pipelines and
+// tables are drawn as things, each source linked to what it feeds and
+// each pipeline to what it fills (`rowgraph.tsx`). A pipeline's row, or its
+// thing in the graph, opens it in the drawer (`pipelinedrawer.tsx`): its
+// steps, Pause or Resume, Edit, Runs and Run; any other process opens as
+// Activity's Processes opens it.
 //
-// Run applies the pipeline by its name as whoever presses it, through the
-// apply route, with `force` so that it runs again: asked first in the
-// drawer where it takes settings or the project runs under an environment
-// (`Applying`, the form of a blueprint's settings), and its run's page
-// opened once it began. Where the project's triggers are kept
-// (`std/pipeline`), Run asks them instead (`pipeline.asked`, said as
-// whoever presses): they run it as a row that runs it by hand says, under
-// its key and environment, once they have asked what whoever pressed
-// holds, and tell them in their inbox where they do not; the page says so
-// too, and opens the run's page once one begins.
-//
-// It reads once and reads again when a run of the project ends or begins
-// (`run.*`, read again too where the stream says it fell behind).
+// It reads once and again as a run of the project ends or begins (`run.*`,
+// read again too where the stream says it fell behind), as a process is
+// said to change, and as a row of its triggers or its `fills` changes,
+// never on a timer. Which pipeline it was asked to show (its line in the
+// side panel, a table's Fed by) is marked in the table and chosen in the
+// graph.
 
-import { hrefOf } from '../address.ts';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api, call } from '../api.ts';
-import type { Fields } from '../api.ts';
-import { paramsOf } from '../behaving.ts';
-import { metaOf } from '../blueprintread.ts';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { actorNamed } from '../actornamed.ts';
+import { api } from '../api.ts';
+import type { Instance } from '../api.ts';
+import { tableCalled } from '../called.ts';
+import { worn } from '../clock.ts';
+import { coalesce } from '../events.ts';
+import { keptInSync, midnight, once, switchFill, syncNow } from '../fills.ts';
+import type { Fill } from '../fills.ts';
 import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
-import { asked as environmentsAsked } from '../projectenvs.ts';
-import { coalesce } from '../events.ts';
-import { askedOf, asksFirst, asksTriggers, othersOf, pipelinesOf, refusedOf, shortName } from '../pipelines.ts';
-import type { Mark } from '../pipelines.ts';
-import { TRIGGERS_TABLE, marksOf, pipelineAsked, pipelineNames } from '../pipelinesheld.ts';
-import type { Marks } from '../pipelinesheld.ts';
-import { attempt, drawer, learnUsed, me, openTab, projects, toast, used } from '../store.ts';
-import type { Drawer } from '../store.ts';
-import { Badge, Empty, Twist, useEvents } from '../ui.tsx';
-import { ago, classes } from '../util.ts';
-import { Applying } from './applying.tsx';
+import { KEPT_HERE, listTable } from '../listviews.ts';
+import { pipelinesOf } from '../pipelines.ts';
+import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows } from '../pipelineprocesses.ts';
+import { calledList, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
+import type { Connecting, Tally } from '../pipelinerows.ts';
+import { TRIGGERS_TABLE, connectsOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
+import { drawnFields, labelsAmong, processRows, underRow } from '../processrows.ts';
+import { attempt, collections, me, projectName, projects, toast } from '../store.ts';
+import { Empty, useEvents } from '../ui.tsx';
+import { showConnect, smartConnect } from './connect.tsx';
+import { editContract, useFills } from './fills.tsx';
+import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { PageActs } from './pagehead.tsx';
+import { showDetails } from './instance.tsx';
+import { openPipeline, pipelinesNow } from './pipelinedrawer.tsx';
+import { openProcess } from './processes.tsx';
 import { useKept } from './returned.tsx';
 import { whatIs } from './running.tsx';
+import { listPressed } from './pressed.tsx';
+import { signs } from './signs.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
 
-/** How many of what else runs for a project are read, when that is unfolded. */
-const OTHERS = 40;
+/** The steps a connect, or a round of a file kept in sync, waits at for whoever asked (`sources::door`'s `WAITS`). */
+const WAITING_AT = ['decided', 'allowed', 'guarded'];
+
+/** How many of a project's processes are read. */
+const PROCESSES = 300;
 
 const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope);
 
-export function PipelinesView({ project }: { project: string }) {
+export function PipelinesView({ project, at }: { project: string; at?: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
   // The names of what has run here, read as runs begin: what is listed is what has run.
   const [ran, setRan] = useKept<string[]>('pipelines.ran', []);
   // What its triggers name, and its own blueprints: its pipelines whatever they are called.
   const [own, setOwn] = useKept<string[]>('pipelines.own', []);
-  const pipelines = pipelinesOf(ran, own);
-  const others = othersOf(ran, own);
-  const [marks, setMarks] = useKept<Marks>('pipelines.marks', {});
-  const [elsewise, setElsewise] = useKept<Marks>('pipelines.others', {});
-  const [othersOpen, setOthersOpen] = useKept('pipelines.othersOpen', false);
-  const names = pipelines.map((one) => one.name).join('\n');
-  const read = useMemo(
-    () =>
-      coalesce(() => {
-        void marksOf(project, names ? names.split('\n') : []).then(setMarks);
-      }, 120),
-    [project, names],
-  );
-  const readOthers = useMemo(() => coalesce(() => void marksOf(project, others.slice(0, OTHERS)).then(setElsewise), 120), [project, others.join('\n')]);
+  // What starts each of those, and whether every row of its triggers is paused, as its triggers' rows say.
+  const [starts, setStarts] = useKept<Record<string, string>>('pipelines.starts', {});
+  const [paused, setPaused] = useKept<Record<string, boolean | null>>('pipelines.paused', {});
+  const [tallies, setTallies] = useKept<Record<string, Tally>>('pipelines.tallies', {});
+  const [named, setNamed] = useState(false);
+  // Files being connected: a row each until each is a pipeline that filled its table.
+  const [connects, setConnects] = useKept<Connecting[]>('pipelines.connects', []);
+  const readConnects = useMemo(() => coalesce(() => void connectsOf(project).then(setConnects, () => {}), 120), [project]);
+  useEffect(readConnects, [readConnects]);
+  useEvents(['project.connect.*'], (event) => event.data?.project === project && readConnects(), [readConnects, project]);
+  // A connect, or a round of a file kept in sync, begins to wait for whoever asked: its row and drawer say so.
+  useEvents(['step.started'], (event) => WAITING_AT.includes(event.source?.step ?? '') && readConnects(), [readConnects], readConnects);
+  const fills = useFills(project);
+  const names = pipelinesOf(ran, own).map((one) => one.name);
+  const asking = names.join('\n');
+  const readTallies = useMemo(() => coalesce(() => void talliesOf(project, asking ? asking.split('\n') : [], midnight(Date.now())).then(setTallies, () => {}), 120), [project, asking]);
+  // Its processes: what runs each pipeline, and everything else that runs here.
+  const [instances, setInstances] = useKept<Instance[] | null>('pipelines.processes', null);
+  const readProcesses = useMemo(() => coalesce(() => void api.instances({ project, limit: PROCESSES }).then(setInstances, () => {}), 120), [project]);
+  useEffect(readProcesses, [readProcesses]);
+  useEvents(['instance.*', 'process.*'], (event) => (event.data?.project ?? project) === project && readProcesses(), [readProcesses, project], readProcesses);
   const readNames = useMemo(
     () =>
       coalesce(() => {
         // What has run there, and what its triggers name, which is listed before it has run.
         void pipelineNames(project)
-          .then(({ ran, own }) => {
-            setRan(ran);
-            setOwn(own);
+          .then((read) => {
+            setRan(read.ran);
+            setOwn(read.own);
+            setStarts(read.starts);
+            setPaused(read.paused);
+            setNamed(true);
           })
-          .catch(() => {});
+          .catch(() => setNamed(true));
       }, 120),
     [project],
   );
   useEffect(readNames, [readNames]);
-  useEffect(read, [read]);
-  useEffect(() => {
-    if (othersOpen) readOthers();
-  }, [othersOpen, readOthers]);
+  useEffect(readTallies, [readTallies]);
   const again = () => {
+    readConnects();
     readNames();
-    read();
-    if (othersOpen) readOthers();
+    readTallies();
+    readProcesses();
   };
   // A run of something of another project's is nothing of this page's; one of something not read yet may be.
   const ours = (instance: string | undefined) => {
     const what = instance ? whatIs(instance) : 'gone';
     return what === undefined || (what !== 'gone' && what.project === project);
   };
-  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [read, readNames, readOthers, othersOpen, project], again);
-  // A row of its triggers added or changed may name a pipeline not listed yet.
+  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [readTallies, readNames, readConnects, readProcesses, project], again);
+  // A row of its triggers added or changed may name a pipeline not listed yet, or pause one.
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === TRIGGERS_TABLE && readNames(), [readNames, project]);
+
+  const tables = collections.value[project] ?? [];
+  const called = (table: string) => {
+    const found = tables.find((one) => one.name === table);
+    return found ? tableCalled(found) : table;
+  };
+  const running = useMemo(() => runningOf(names, starts, paused), [asking, starts, paused]);
+  const zone = worn.value.zone;
+  const piped = useMemo(() => pipelineRows(fills ?? [], running, tallies, called, connects, zone), [fills, running, tallies, tables, connects, zone]);
+  const all = instances ?? [];
+  const listed = useMemo(() => {
+    const processes = processRows(all, { project: projectName, conductor: (actor) => actorNamed(actor) ?? actor, hasEnvironments: (one) => namesOf(one).length > 0 });
+    const run = Object.fromEntries((fills ?? []).map((fill) => [rowIdOf('fill', fill.name), fill.instance]));
+    return pageRows(processes, piped, all, { fills: run });
+  }, [instances, piped, fills]);
+  const labels = labelsAmong(all);
+  const fields = useMemo(() => pageFields(labels), [labels.join('\n')]);
+  const drawn = useMemo(() => drawnFields(fields, listed.rows), [fields, listed]);
+  const byId = useMemo(() => new Map(all.map((one) => [one.id, one])), [instances]);
+  // The process a row is, where it is one: a pipeline's row is known by the pipeline.
+  const processAt = (row: { id: string }) => byId.get(listed.processes[row.id] ?? '');
   const applies = holds('blueprints:run');
-  // The pipeline somebody asked to see (its line in the side panel pressed): marked, and brought into view once listed.
-  const asked = pipelineAsked.value?.project === project ? pipelineAsked.value : null;
-  const list = useRef<HTMLUListElement>(null);
-  const listed = asked !== null && pipelines.some((one) => one.name === asked.name);
+  // What the drawer draws a pipeline of: what was read last.
+  useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies, connects }), [project, fills, running, tallies, tables, applies, connects]);
+  // A row's Sync now, and its Pause or resume: as the drawer's, for the pipeline the row is; its Details…, the process's.
   useEffect(() => {
-    if (listed) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [asked?.asked, listed]);
+    const at = `${project}/${PIPELINES_LIST}`;
+    listPressed.set(at, async (field, row) => {
+      const one = processAt(row);
+      if (field.name === 'details') return one ? showDetails(one) : toast(`${String(row.data.title ?? '')} has not run yet: there is no process to say more of.`, true);
+      return pressedRow(project, fills ?? [], field.name, String(row.data.title ?? ''), row.id);
+    });
+    return () => void listPressed.delete(at);
+  }, [project, fills, byId, listed]);
+
+  const [first = { name: 'Pipelines', kind: 'table' }, ...also] = PAGE_VIEWS;
+  const table = useMemo(() => listTable(project, PIPELINES_LIST, fields, first, also), [project, fields]);
+  const views = useViews(project, table, PIPELINES_LIST, 'table', KEPT_HERE);
+  // The pipeline somebody asked to see (its line in the side panel, a table's Fed by): marked, and brought into view once
+  // listed; where nothing was asked on this page, the one its tab was opened at (a tab the window put back).
+  const asked = pipelineAsked.value?.project === project ? pipelineAsked.value : at ? { project, name: at, asked: 0 } : null;
+  const wanted = asked === null ? [] : [rowIdOf('fill', asked.name), rowIdOf('runs', asked.name)];
+  const current = listed.rows.find((row) => wanted.includes(row.id))?.id ?? null;
+  const reading = fills === null || !named || instances === null;
+  // Its Pipelines view with none: said so, its views still there to see everything else that runs here.
+  // A view held to pipelines, as its filter stands now, is handed them alone: it counts pipelines, not 3 of 9 processes.
+  const held = heldToPipelines({ filter: views.filter });
+  const shown = held ? pipelinesAmong(listed.rows) : listed.rows;
+  const none = !reading && noPipelines({ filter: views.filter }, listed.rows);
+  const what = held ? 'pipeline' : 'process';
 
   return (
-    <div class="pipelines-page">
+    <div class="pipelines-page split">
       <div class="view-head">
-        <h1 class="grow truncate">
+        <h1 class="grow truncate pipelines-title">
+          <span class="glyph pipelines-mark" aria-hidden="true">
+            {signs.pipeline(16)}
+          </span>
           {name} {headWord(project, 'pipelines', 'pipelines')}
           <ThingWas project={project} thing="pipelines" />
         </h1>
-        <PageActs tab={{ kind: 'pipelines', project }} last />
-      </div>
-      <div class="view-body stack pipelines-body">
-        <div class="panel pipelines-panel">
-          {pipelines.length === 0 ? (
-            <Empty title="No pipelines yet">
-              <p class="muted">
-                A pipeline is a blueprint of the project's own that has run here, or one a row of the project's triggers names. Each of its runs has a page of its own, and the triggers say what starts one.
-              </p>
-            </Empty>
-          ) : (
-            <ul class="pipelines-list" ref={list}>
-              {pipelines.map((one) => (
-                <li key={one.name} class={classes('pipeline-row', asked?.name === one.name && 'current')} data-pipeline={one.name} aria-current={asked?.name === one.name || undefined}>
-                  <div class="pipeline-what">
-                    <span class="pipeline-name">{shortName(one.name)}</span>
-                  </div>
-                  {/* What sets it off by itself is said here, once the triggers say any. */}
-                  <Strip marks={marks[one.name]} />
-                  {applies && <RunButton project={project} name={one.name} />}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {others.length > 0 && (
-          <div class="panel pipelines-others">
-            <button type="button" class="pipelines-fold" aria-expanded={othersOpen} onClick={() => setOthersOpen(!othersOpen)}>
-              <Twist open={othersOpen} /> Everything else that runs here <span class="faint">({others.length})</span>
-            </button>
-            {othersOpen && (
-              <ul class="pipelines-list">
-                {others.slice(0, OTHERS).map((other) => (
-                  <li key={other} class="pipeline-row" data-blueprint={other}>
-                    <div class="pipeline-what">
-                      <span class="pipeline-name">{other}</span>
-                    </div>
-                    <Strip marks={elsewise[other]} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        {applies && (
+          <button type="button" class="ghost" onClick={() => editContract(project, null)}>
+            New pipeline that fills a table
+          </button>
         )}
+        {applies && (
+          <button type="button" class="ghost" onClick={() => smartConnect(project)}>
+            Smart connect…
+          </button>
+        )}
+        <PageActs tab={{ kind: 'pipelines', project }} last />
+        <ViewsHead views={views} rows={reading ? null : shown} what={what} />
       </div>
+      {none ? (
+        <div class="view-body">
+          <Empty title="No pipelines yet">
+            <p class="muted">
+              A pipeline runs something (a blueprint of the project's own, started as a row of its triggers says) or fills a table (from what a script or a pipeline says happened, as its contract says). Each run has a page of its own.
+            </p>
+          </Empty>
+        </div>
+      ) : (
+        <div class="table-body">
+          <Laid
+            views={views}
+            fields={drawn}
+            rows={shown}
+            named={listed.named}
+            people={[]}
+            what={what}
+            byHand={false}
+            current={current}
+            under={underRow}
+            called={calledList}
+            // A file being connected opens where it is followed and approved; a pipeline, in its own drawer; any other process as Activity opens it.
+            onOpen={(row) => {
+              const pipeline = listed.pipelines[row.id];
+              const one = processAt(row);
+              if (pipeline?.startsWith('connect:')) return showConnect(pipeline.slice('connect:'.length));
+              if (pipeline) return openPipeline(project, pipeline, String(row.data.title ?? pipeline));
+              if (one) openProcess(one);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-/** A pipeline's latest runs, the newest first, each a mark that opens its page. */
-function Strip({ marks }: { marks: Mark[] | undefined }) {
-  if (!marks) return <span class="pipeline-strip faint">reading its runs</span>;
-  if (marks.length === 0) return <span class="pipeline-strip faint">never run</span>;
-  return (
-    <span class="pipeline-strip">
-      {marks.map((mark) => (
-        <a key={mark.run} class={classes('run-mark', mark.status)} href={hrefOf({ kind: 'run', id: mark.run })} title={`${mark.status}, ${ago(mark.started)}`} aria-label={`A run, ${mark.status}, ${ago(mark.started)}`}>
-          <Badge status={mark.status}>{mark.status === 'ok' ? '✓' : mark.status === 'failed' ? '✕' : mark.status === 'running' ? '…' : '–'}</Badge>
-        </a>
-      ))}
-      <span class="faint pipeline-last">{ago(marks[0]!.started)}</span>
-    </span>
-  );
-}
-
-/**
- * Applies a pipeline as whoever presses, asking first where it is handed
- * something or runs under an environment, and opens its run; or, where the
- * project's triggers are kept, asks them for it and opens its run once one
- * begins, saying why where they refuse.
- */
-function RunButton({ project, name }: { project: string; name: string }) {
-  const [busy, setBusy] = useState(false);
-  // What this press named its asking of the triggers, while the run they
-  // begin for it is waited for: named before it is asked, so that what the
-  // triggers say of it at once is heard as its own.
-  const waiting = useRef<string | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
-  const triggered = asksTriggers(used.value[project]);
-  const done = () => ((waiting.current = null), setAsking(null));
-  const look = async () => {
-    const asked = waiting.current;
-    if (asked === null) return;
-    const begun = await call<{ run: string | null }>('GET', `/pipelines/begun?project=${encodeURIComponent(project)}&asked=${encodeURIComponent(asked)}`).catch(() => null);
-    if (begun?.run && waiting.current === asked) {
-      done();
-      openTab({ kind: 'run', id: begun.run });
-    }
-  };
-  useEvents(
-    // A run begun by a conductor that started again is kept as asked for once the step that asked for it is taken up.
-    ['run.started', 'step.started', 'pipeline.refused'],
-    (event) => {
-      if (waiting.current === null) return;
-      if (event.topic !== 'pipeline.refused') return void look();
-      if (refusedOf(event.data, waiting.current)) {
-        done();
-        toast(String(event.data?.says ?? `${name} was not run.`).replaceAll('`', ''), true);
-      }
-    },
-    [name, project],
-    () => void look(),
-  );
-  // Begun before the asking was answered, it is there already.
-  useEffect(() => void look(), [asking]);
-  const run = async (values: Fields = {}, under?: string): Promise<boolean> => {
-    setBusy(true);
-    if (triggered) {
-      const named = crypto.randomUUID();
-      waiting.current = named;
-      const asked = await attempt(() => call('POST', '/emit/pipeline.asked', askedOf(project, name, values, named)));
-      setBusy(false);
-      if (asked === undefined) return (done(), false);
-      setAsking(named);
-      toast(`Asked for a run of ${shortName(name)}; its page opens once it begins.`);
-      return true;
-    }
-    const applied = await attempt(() => api.apply({ project, blueprint: name, params: values, environment: under, force: true }));
-    setBusy(false);
-    if (!applied) return false;
-    for (const line of applied.said ?? []) toast(line, true);
-    if (applied.run) openTab({ kind: 'run', id: applied.run });
-    else toast(`${name} began no run.`, true);
-    void learnUsed();
-    return true;
-  };
-  const press = async () => {
-    // What the triggers run a pipeline under is the row's to say: they are asked for none.
-    const environments = triggered ? [] : namesOf(project);
-    // What it takes is what it says of itself now; a text from before says nothing here.
-    const params = paramsOf((await metaOf(name))?.takes ?? []);
-    if (!asksFirst(params.length, environments)) return void run();
-    const kept = `pipeline:${project}:${name}`;
-    const mine: Drawer = {
-      title: `Run ${name}`,
-      body: () => (
-        <Applying
-          key={kept}
-          kept={kept}
-          params={params}
-          known={{}}
-          environments={() => environmentsAsked(environments, null)}
-          onClose={() => drawer.value === mine && (drawer.value = null)}
-          onApply={(values, _where, under) => run(values, under)}
-        />
-      ),
-    };
-    drawer.value = mine;
-  };
-  return (
-    <button type="button" class="pipeline-run-button" disabled={busy} title={`Run ${name} as you`} onClick={() => void press()}>
-      {busy ? 'Starting' : 'Run'}
-    </button>
-  );
+/** What a row's button does: Sync now for a file kept in sync, Pause or resume for one that fills; else why not, in a toast. */
+async function pressedRow(project: string, fills: readonly Fill[], button: string, title: string, id: string): Promise<void> {
+  const fill = fills.find((one) => rowIdOf('fill', one.name) === id);
+  if (button === 'sync') {
+    if (!fill || !keptInSync(fill)) return toast(`${title} is not kept in sync with a file: there is nothing to sync now.`, true);
+    if (await attempt(() => syncNow(project, fill.name))) toast(`A round of ${fill.name} began: what it wrote is under Runs once it ends.`);
+    return;
+  }
+  if (!fill || once(fill)) return toast(`${title} is not paused or resumed here: ${fill ? 'it was connected once' : 'its triggers say when it runs'}.`, true);
+  if (await attempt(() => switchFill(project, fill.name, !fill.on))) toast(`${fill.name} is ${fill.on ? 'paused' : 'on'}.`);
 }

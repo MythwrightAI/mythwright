@@ -10,8 +10,8 @@
 //! one thing (`shell`, a wall; `secrets:use`, a key named) would let it
 //! hand itself what it was never shown.
 
-use conductor::{Downgraded, InstanceFilter};
 use kernel::{Error, Principal, PrincipalKind, Result};
+use runner::{Downgraded, InstanceFilter};
 use studio::Studio;
 
 /// Refuses `by` changing the slot `name` where `by` is that agent.
@@ -42,7 +42,7 @@ pub(crate) fn install(studio: &Studio, engine: Downgraded) {
             let (hold, after) = (format!("agent:{agent}"), format!("-{record}"));
             // Held by its own text under what counts it (a role, by its
             // row: `crate::removed::Brought`), or by that itself.
-            let counting = |one: &conductor::InstanceInfo| match (&one.parent, one.key == agent) {
+            let counting = |one: &runner::InstanceInfo| match (&one.parent, one.key == agent) {
                 (Some(parent), true) => live.iter().find(|above| &above.id == parent).cloned(),
                 _ => Some(one.clone()),
             };

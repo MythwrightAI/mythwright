@@ -8,7 +8,8 @@
 //! whose folder holds each part as a file ([`catalog`]: the blueprints
 //! that ship as JavaScript, the words agents are told, the packages'
 //! manifests, the client's themes, and what the behaviours that ship in
-//! Rust are applied with), and an internal project, a library and a board
+//! Rust are applied with, and the start screen a window shows with no tab
+//! open), and an internal project, a library and a board
 //! for the person's own notes ([`given`]). A factory from before is offered
 //! the same once, and given it only where somebody says yes ([`offered`]).
 //!
@@ -18,11 +19,11 @@
 //! a part whose file says other than that is the factory's own from then
 //! on, and is what is read in place of what ships ([`Shaped::own`]),
 //! wherever the program reads a part: the words an agent is asked in
-//! (`conductor::words`), a blueprint (loaded as the factory's own as its
+//! (`runner::words`), a blueprint (loaded as the factory's own as its
 //! file is saved, [`followed`]), what the packages that came with this
 //! installation say (`agents::Agents::came_with`), the themes offered to
 //! everybody, and what a behaviour is applied with unless told
-//! (`conductor::words::Defaults`). A file that still holds a place both
+//! (`runner::words::Defaults`). A file that still holds a place both
 //! sides changed, as a merge marks one, is not read.
 //!
 //! **An upgrade** ([`upgraded`]): as the daemon starts, each part whose
@@ -39,7 +40,10 @@ pub mod events;
 pub mod given;
 pub mod merged;
 pub mod offered;
+pub mod packaged;
 pub mod settled;
+pub mod sheet;
+pub mod started;
 pub mod styled;
 pub mod themes;
 pub mod upgraded;
@@ -52,9 +56,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use conductor::Engine;
 use journal::Journal;
 use kernel::{Principal, Result, Source};
+use runner::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use studio::Studio;
@@ -137,6 +141,10 @@ pub struct State {
     /// Whether that stylesheet is switched off for everybody.
     #[serde(default)]
     pub style_off: bool,
+    /// The hash of the start screen's file last said (`started`), nothing
+    /// where there was none.
+    #[serde(default)]
+    pub start: Option<String>,
 }
 
 /// The factory's keeper of its own parts.

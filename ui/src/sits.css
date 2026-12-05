@@ -31,12 +31,12 @@
 .rule-words { display: flex; flex-direction: column; gap: 2px; white-space: normal; line-height: 1.35; }
 .rule-under { font-size: calc(12px * var(--size)); }
 /* Something there holds the column's cards until it is pressed. */
-.column-set-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--bg1); }
+.column-set-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 1.5px var(--bg1); }
 
 /* A table in the drawer has all of it: its head under the drawer's own,
    and its rows in a place of their own that scrolls both ways, so that
    the drawer itself never scrolls sideways. */
-.drawer-body:has(> .sits-table) { display: block; padding: 0; overflow: hidden; }
+.drawer-body:has(> .sits-table) { display: block; padding: 0; overflow: hidden; scrollbar-gutter: auto; }
 .sits-table .view-head { padding: 10px 14px 8px; gap: 8px; }
 .sits-table .grid-scroll, .sits-table .rows-page { --side: 14px; --foot: 14px; padding: 0 14px 14px; }
 .sits-table .board { padding: 4px 14px 14px; }
@@ -51,7 +51,8 @@
 }
 /* The way back from a row's form to the table it was opened from. */
 .sits-back { justify-self: start; padding: 0; }
-/* Over a row's form: the way back to its table where there is one, and its address to copy at the right. */
-.row-acts { display: flex; align-items: center; gap: calc(8px * var(--density)); min-height: 0; }
+/* Over a row's form: the way back to its table where there is one, and its address to copy at the right. Never
+   shorter than what is in it, so that a long form does not squeeze it under the row of tabs (`.drawer-body`). */
+.row-acts { display: flex; align-items: center; gap: calc(8px * var(--density)); }
 .row-acts .row-link { margin-left: auto; }
 .rule-said .avatar.face { display: inline-grid; place-items: center; width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); font-size: calc(8.5px * var(--size)); }

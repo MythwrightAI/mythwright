@@ -11,6 +11,7 @@
 // `data-node`, which is how a page (and a check) finds it again.
 
 import type { Breakpoint } from './designbreakpoints.ts';
+import { drawnOrder } from './designborder.ts';
 import { breakpointsOf, queryOf, widestFirst } from './designbreakpoints.ts';
 import { resolve } from './designinstance.ts';
 import type { Component, Node, Prop, Style } from './designtree.ts';
@@ -18,7 +19,7 @@ import { DEEPEST_INSTANCE, PROPERTIES, variantProps } from './designtree.ts';
 import type { Tokens } from './designtokens.ts';
 import { cssName, tokensCss, TYPOGRAPHY_CSS } from './designtokens.ts';
 import type { Json } from './designvalues.ts';
-import { reference, sortedKeys } from './designvalues.ts';
+import { reference } from './designvalues.ts';
 
 /** What a draw comes to: the markup, and the rules its nodes' classes are given. */
 export interface Drawn {
@@ -49,13 +50,14 @@ export function cssValue(property: string, value: string | number): string {
 
 /**
  * A node's style, with what of `when` its props match laid over it, as
- * declarations: in the order of the properties' names, as the daemon's
+ * declarations: in the order of the properties' names, but that a side's
+ * border comes after the whole box's (`drawnOrder`), as the daemon's
  * renderer has them (`design::render`), so that a shorthand comes before
  * what it is short for, and a published page is drawn as the canvas is.
  */
 export function declarations(style: Style): string[] {
   const said: string[] = [];
-  for (const property of sortedKeys(style)) {
+  for (const property of drawnOrder(Object.keys(style))) {
     const value = style[property]!;
     if (property === 'typography') {
       const to = typeof value === 'string' ? reference(value) : null;

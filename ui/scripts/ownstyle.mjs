@@ -98,7 +98,11 @@ try {
       return route.continue();
     });
     await one.goto(url);
-    if (await one.getByLabel('Email').isVisible().catch(() => false)) {
+    // The form to sign in, or the client signed in already: whichever is drawn, once it is. Asked at once, before the
+    // client had drawn either, the form was taken for not there, nobody signed in, and the rail never came (seven of
+    // twenty five at once on two processors; `waysrenewed.mjs` waits the same way).
+    await one.getByLabel('Email').or(one.locator('.rail')).first().waitFor();
+    if (await one.getByLabel('Email').isVisible()) {
       await one.getByLabel('Email').fill('ada@example.com');
       await one.getByLabel('Password').fill('correct horse');
       await one.getByRole('button', { name: 'Sign in', exact: true }).last().click();
@@ -137,6 +141,9 @@ try {
   expect(`the sheet to be the page's last, got ${last}`, last === 'own-style');
 
   // ---- what the browser makes of it, printed
+  // A scroll-driven animation is drawn from its first frame after the sheet is taken up: under load that frame comes
+  // after the sheet, so what is read is read once a row is bent (where the browser ties animations to scrolling).
+  await page.waitForFunction(() => !CSS.supports('animation-timeline: view()') || [...document.querySelectorAll('.sidebar :is(.nav-row, .nav-line)')].some((row) => getComputedStyle(row).transform !== 'none'));
   const made = await page.evaluate(() => {
     const scroller = document.querySelector('.sidebar .nav');
     const rows = [...document.querySelectorAll('.sidebar :is(.nav-row, .nav-line):not(:has(.nav-row, .nav-line))')].filter((row) => row.getBoundingClientRect().height > 0);

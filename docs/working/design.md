@@ -80,6 +80,33 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
   sets the font's five properties. A number is pixels where the property
   is a measure. A literal never holds `;`, `{`, `}`, `<`, `>` or `\`, so
   that what is drawn stays one value of one declaration.
+- A border (card 812) is said as CSS says it: the whole box's
+  `border-width`, `border-style` and `border-color`; each side's own
+  longhands (`border-bottom-width`, `border-bottom-style`,
+  `border-bottom-color`, and the same of `top`, `right`, `left`); and
+  CSS's shorthand, `border` or a side's `border-bottom`, a width, a style
+  and a colour in one value (`"1px solid {color.border}"`). Each corner's
+  radius is its own too (`border-top-left-radius` and the three others).
+  Both forms, because each is best at something: the shorthand is what a
+  person or an agent writes for a separator and reads at a glance (it is
+  what the designer wrote in the storefront test, refused then); the
+  longhands are one value each, so each is checked as its type and edited
+  as one field, which is what the inspector writes. A shorthand
+  (`design::border`, `designborder.ts`) is read as parts split at spaces
+  outside brackets, each a width (a dimension, `thin`, `medium`,
+  `thick`, or a `dimension` token), a style (`none`, `solid`, `dashed`,
+  `dotted`, `double`) or a colour (a colour, a name of one, or a `color`
+  token), each at most once and in any order, and a style always, since
+  a border with none is not drawn: `1px {color.accent}` is refused in
+  that sentence, `1px 2px solid` as saying its width twice. A token of
+  another type, or one that is none, is refused as anywhere else.
+  Nothing in the form says a version: a program from before reads a
+  file that says a side's border as it reads any style property it does
+  not know, refusing a write of it through the file route and drawing
+  the frame on its canvas as the sentence (`` `line` sets
+  `border-bottom`, which is no style property here. ``); what it
+  publishes of such a file draws the side's declarations, but in plain
+  name order, where `border-color` would come after `border-bottom`.
 - `when`: a list of `{ "if": { <prop>: <value> }, "style": { … } }`,
   laid over the style in order where the component's props match: how a
   button's tone, size and disabled state are said.
@@ -160,7 +187,11 @@ The daemon draws too, for a site published or served live
 (`design::render`): the same marks and rules, held to this renderer by the
 cases of `designsitecases.json` (`drawn`, and the tokens' CSS). A node's
 declarations are written in the order of the properties' names on both
-sides, a shorthand before what it is short for.
+sides, but that a side's or a corner's border comes after the whole box's
+(`design::border::order`, `drawnOrder`: `border`, `border-color`,
+`border-radius`, `border-width`, then `border-bottom`,
+`border-bottom-color` …), so that a shorthand comes before what it is
+short for and `border-color` never undoes `border-bottom`.
 
 ## The library, and the page
 
@@ -174,29 +205,95 @@ there: the action `design.init` (`design::actions`), decided by the
 blueprint `std/design-library`. The agents' is `std/design` (*Agents*, below).
 
 The Design page (`ui/src/views/design.tsx`, a project's line `design` in
-the side panel where it has `design/tokens.json`; address `/<project>/design`):
+the side panel where it has `design/tokens.json`; address `/<project>/design`)
+has one bar across its top (`views/designbar.tsx`, card 811; Figma's top
+bar is the model): what the page is called at its left, the switch between
+**Canvas**, **Library** and **Site** in its middle (a row of tabs to the
+keys, `role=tablist`, the arrows moving along it and choosing; drawn as
+pills in one rounded holder, the chosen one filled grey), and the page's
+own buttons (its address, its pin, its menu) at its right. The switch is
+in the bar's middle while both its sides have the room; where one side
+needs more than its half it takes it and the switch gives way, so nothing
+is ever drawn over anything (`minmax(max-content, 1fr)`). The page is a
+CSS container: at its width (not the window's), under 1,100 pixels the
+canvas's tools used less go into the bar's "…", and under 600 the bar is
+three lines (what it is called and its buttons; the switch; the tools).
 
-- the Tokens panel (`views/designtokens.tsx`): each token under Colours,
-  Type, Spacing and radii, Shadows or Breakpoints, light and dark side by
-  side, each a field (and a picker for a colour), each drawn as what it is;
-- every component, drawn in every variant in light and in dark by
-  `variantsPage` in frames with `sandbox="allow-same-origin"` and no
-  scripts (the page measures them; nothing in them runs), with its props
-  and notes.
+**The Library** is the project's components and its tokens:
 
-A field changed is checked as it is typed and everything is drawn again at
-once; a sentence says what does not check, and the frames keep what last
-did. Save writes the file. Every page with the library open reads it again
-as it hears it changed (`project.file.changed`, the store's
-`fileVersions`), whoever changed it.
+- the components as a grid of small pictures (`views/designcomponentgrid.tsx`),
+  each a component drawn with its props' defaults in the client's look and
+  its name under it; one pressed opens it in place of the grid, with its
+  notes, its props and every variant drawn in light and in dark by
+  `variantsPage`, and a way back to them all. Every frame has
+  `sandbox="allow-same-origin"` and no scripts (the page measures them;
+  nothing in them runs).
+- the tokens (`views/designtokens.tsx`), **read first and changed on
+  demand**, as Figma's variables are: each group the file has at its top
+  (`color`, `space`, `font`, `type`, …, `groupsOf` in `designedits.ts`)
+  a section with a small heading (Colours, Spacing, Fonts, Type styles,
+  …), each token one line of its name within its group (`accent`; its
+  whole name in its tip and in what Copy reference copies), its value in
+  light and its value in dark, the modes headed once. A value is drawn as
+  what it is, not as a field: a swatch and its hex, a bar or a corner and
+  its length, a family in itself, a type style's sample in itself with its
+  few words (`typeSummary`: "Sans · 16 / 1.5 · Regular"), a shadow, a
+  curve; a reference is a chip naming the token it points at; dark is said
+  only where it differs from light (a faint dash otherwise). Sections are
+  chosen over Figma's list of collections at the left: they read as one
+  page at a desk's width and a phone's alike, with nothing hidden behind a
+  choice, and the Library has few enough groups for that.
+- A value pressed (each is a button: Tab reaches it, Enter opens it)
+  opens its editor over the page (`views/designtokenedit.tsx` in
+  `views/popover.tsx`): the value a token's, chosen by name, or one of
+  its own in the form its type takes (a colour by the browser's picker
+  beside its hex, its alpha kept; a length or a duration as a number and
+  its unit; a weight from its names; a family as names with commas; a
+  Bézier as four numbers); a type style or a shadow field by field, each
+  again a token or a value (an optional one may be None); in dark, Same
+  as light, which writes nothing for dark. Each change is drawn at once
+  everywhere and checked as the daemon checks it (`designtokens.ts`, and
+  `leaves` for what it would leave wrong in a component); what does not
+  check is said in its sentence in the editor and nothing is drawn with
+  it. **Enter** (or Save) writes the file, which the daemon checks again;
+  its refusal is said there too, and the editor stays. **Escape** (or
+  Cancel, or a press outside) puts back what is written.
+- A group ends in a quiet **+ Add**: a name in place (`new`, or within
+  the group the last token is in, `weight.new`), the token made as its
+  group's last one is to be changed. Each line's ⋯ offers **Rename** (in
+  place; every token that referred to it refers to it by its new name,
+  `renamed`), **Copy reference** and **Remove**. A rename or a removal a
+  component would be left wrong by is refused, its sentence by the name or
+  in a toast; a removal is put back by the toast's Undo (a token is part of
+  a file, not a thing the Trash keeps: the file's versions keep it too).
+  Every one of these is the whole file written, through the same checked
+  route.
+
+Every page with the library open reads it again as it hears it changed
+(`project.file.changed`, the store's `fileVersions`), whoever changed it.
+Nothing of the Library is in the accent: what is chosen is grey.
 
 ## The canvas
 
-The Design page has two parts as tabs, Canvas (first where the project has
-a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
-`views/designlayers.tsx`, `canvasview.ts`, `canvascommands.ts`):
+The Canvas is shown first where the project has a canvas
+(`views/designcanvas.tsx`, `views/designlayers.tsx`, `canvasview.ts`,
+`canvascommands.ts`). It is the whole of the page under the bar, edge to
+edge, the layers at its left and the inspector at its right flush with its
+edges (card 811); at a phone's width the board, the layers and the
+inspector are one under another. Its tools are quiet drawings in the bar
+with no box, each saying its name and its keys when pointed at: at the
+left, add a frame (one menu: Phone, Tablet, Desktop, At every breakpoint,
+Page), Prototype, the minimap, and the theme drawn; at the right, Comment,
+Comments, Versions, the designer's pill and Ask designer (which, with
+nodes selected, asks whether for something new or a change to them), Play,
+and the zoom (− and +, the percentage a menu of Fit, Selection and 100%).
+What is chosen on the board is the editor's blue (`--pick`), a main
+component the component purple, and nothing is in the accent.
 
-- The pages are tabs; the board shows the page's frames, each its screen
+- The pages are chosen at the top of the layers (`views/designpages.tsx`):
+  a button saying the page shown, opening the list of them with New page
+  at its end, each renamed in place or removed (put back by the toast's
+  Undo; its screens are kept). The board shows the page's frames, each its screen
   drawn by `screenPage` in a frame of its own (`sandbox="allow-same-origin"`,
   no scripts, no pointer: the board takes every press), at its device's
   size, under a label of its title and size that stays one size whatever
@@ -241,7 +338,8 @@ a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
 ## The visual editor
 
 What is selected on a frame and what is done to it (`views/designedit.tsx`,
-`views/designinspector.tsx`, `designedit.ts`, `snapping.ts`):
+`views/designinspector.tsx` with its fields in `views/designfields.tsx`,
+`designedit.ts`, `snapping.ts`):
 
 - **Selecting.** A press on what a frame shows selects the node under the
   pointer at the level of what is selected: the root's children first,
@@ -271,10 +369,40 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   offers the tokens of its type (a `datalist` of `{path}`), and a value is
   checked by `styleWrong` before anything is written: refused, the field
   says the daemon's sentence. A colour of its own is let through with a
-  word that a token would keep it the same everywhere.
+  word that a token would keep it the same everywhere. Every field is one
+  height and one look, its label a plain word in a column of one width
+  (Width, Radius, Style and Colour under Border; Shadow and Opacity under
+  Effects; the CSS property's name only in `data-property`), its whole
+  name what is read out and what its Reset says (Border width, Text
+  colour, Fill); two side by side where Figma has them (Gap and Columns,
+  Padding and Margin, X and Y, Size and Weight, Width and Radius); a
+  colour's swatch inside its field; an opacity shown and typed as a
+  percentage and written as the number from 0 to 1 it is (card 811).
+  Design and Prototype are pills in a holder, as the page's switch is.
+- **Border** (`views/designborderpart.tsx`) edits every side or one, as
+  Figma's per-side stroke: beside its title a row of five small marks,
+  All, Top, Right, Bottom and Left (a radio group: a press or the arrows
+  choose; each a square with its side drawn strong; a dot under each that
+  says something of its own). All edits `border-width`, `border-style`
+  and `border-color`; a side its own longhands, its fields read out whole
+  (Bottom border width), each showing what every side is where the side
+  says nothing itself (a placeholder, `solid (all sides)`). Width sits
+  beside Radius, which is the whole box's, and after them Figma's
+  independent corners: a small toggle that, pressed, shows the four
+  corners' radii two by two in the rows every field has
+  (`border-top-left-radius` and the rest, a corner's mark where a label's
+  word is, each read out whole, Top left corner radius), each showing the
+  Radius as its placeholder where it says nothing itself. It is pressed
+  already where a corner says something of its own; pressed again, every
+  corner's own radius is taken away in one edit, and a Radius typed in is
+  every corner's (the corners' own taken away with it; Mixed where they
+  say something and the Radius nothing). A side said in its shorthand is
+  shown in its three fields, and the first edit of one says the side as
+  its three longhands (`sideWrites`), so the file then says each.
 - **Insert** puts a frame, a text, an image or any component of the
   library (as an instance) into what is selected where it holds others,
-  else after it.
+  else after it: a grid of small tiles, a mark and the name under it,
+  wrapping within the panel.
 - **Every edit is the screen's file changed** (`designedit.ts`: `withStyle`,
   `withProp`, `moved`, `inserted`, `removed`, each with its cases), checked
   as the daemon checks it (`checkedScreen`), drawn at once and saved at
@@ -617,11 +745,45 @@ card's buttons and `mw design accept|changes|reject` do:
   first asked, so a person's edit since is still theirs as it lands.
 - `reject`: nothing is written.
 
+**What is long is passed on, never carried** (version 2, card 813). The
+answer of a designer asked for a whole shop is hundreds of kilobytes, and
+`next` is asked again after every step. Version 1 read the answer's files
+itself and wrote them back for the card on every asking, and an answer of
+some 79,000 tokens ran it out of fuel after a ten-minute turn (the
+storefront, 2 December 2026). Now every big text goes from the step that
+gave it to the action that takes it by name (`{ $output: "turn-1", at:
+"reply" }`, `behaviour::passed`): `design.check` reads the answer whole
+(`reply`, `design::answered`) and gives the files as the card holds them
+(`held`), which the card's `files` is given; `design.land` takes the
+card's `files` as they are (`held`); `design.brief` shows the files asked
+to be changed again (`earlier`, `again`); the agent's prompt is the
+`text.put` step's text. Measured with an answer of 16 screens (550 kB
+as the view holds it), version 1's asking after the turn spent 850
+million instructions (the files read out of the answer in JavaScript and
+written back once a call); version 2's costliest asking spends 356
+million, of 30 screens 718 million, all but some 5 million of it reading
+a view of 1.9 and 3.9 MB, which the engine gives fuel for beside a
+call's own (*Errors, fuel, time and
+memory* in behaviours.md). An instance version 1 began is answered by
+version 2 under its version, and takes a check that gave a list of files
+as version 1 did.
+
+**Taken up again.** Applied with `ask` and `turn` and no verdict (`mw
+design recover <card> --turn <turn>`), a card still making (or failed)
+is taken up from a turn of its designer's that ended: `agent.answer` reads
+what that turn answered, and it is checked and held as if it had just
+come. The designer is asked again only for a file refused.
+
 **On the canvas** (`views/designagent.tsx`, `designagent.ts` with its
 cases): the cards being made mark their frames (`.canvas-making`: who is
 making it and where it stands), and a request for new screens has a frame
 of its own after the last until it is answered; the latest cards are listed
-over the board's corner, a refusal in its sentence, each opening the card.
+in a pill in the canvas's bar beside Ask designer (`views/designasks.tsx`:
+"Designing… turn 2" with a spinner while one is made, "1 to review", "Not
+made"), which opens a small panel of them: each one's request whole, where
+it stands, a refusal it is being asked again over as a plain sentence (red
+only once it failed for good), and Open card. Nothing of it lies over the
+board or the inspector.
 A card of `designs` in the drawer (`DesignReview`, above its fields) draws
 each screen or component changed before and after by `screenPage`, the
 nodes changed outlined (`changedNodes`, `outlined`: a node new or saying
@@ -747,7 +909,10 @@ of a screen (card 713, the first of "publish a topic as a web page"):
 
 - **Checked** as the rest of the site is (`design::site`, `designsite.ts`,
   the cases of `designsitecases.json`): a page says one of `screen`,
-  `topic` and `wiki`; a topic or a wiki by its id (`@-topics-<n>`); a
+  `topic` and `wiki`; a topic or a wiki by its id (`@-topics-<n>`), or a
+  library's page by its documents' ids (`shop-docs`, `shop-docs:guides:install`;
+  card 735: a library is a wiki and its documents pages, `served::sitetopics`
+  reading its tree from its files as `topics::shelf` does); a
   `template` only on a page of words, naming a component of the library
   that has a slot (refused as the file is written, the components known);
   no `data` and no param on such a route.
@@ -994,7 +1159,11 @@ where on the node (`x`, `y`), and where on the frame that was (`px`,
 the first is pinned, `POST /api/projects/<id>/design/pins`), its first
 comment what was said; its thread is the record's comments, drawn by the
 comments of the rest of the factory (`comments.tsx`: @ names, replies,
-Markdown), with Resolve (`resolved`). A pin is drawn with how many comments
+Markdown), with Resolve (`resolved`). The table's rows are written by what
+keeps it (`by_hand: false`, `typed::kept`): the same route, the page's own
+door (`Records::keeping`), puts a pin, resolves or opens one again (`pin`
+with `resolved`) and keeps where one was last seen (`pin` with `px`,
+`py`), and every other door is refused. A pin is drawn with how many comments
 it has on its node at its offset, held inside the node where it grew
 smaller (`placedOn`), so that it follows the node wherever it moves; a
 pin whose node is gone (`pinned`: `Gone`) stays where it was last seen

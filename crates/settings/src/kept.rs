@@ -95,7 +95,7 @@ pub struct Settings {
     /// What says whether a cell that names a behaviour or a behaviour
     /// names one there is ([`crate::named`]); nothing is checked so
     /// without it.
-    pub(crate) engine: Option<conductor::Engine>,
+    pub(crate) engine: Option<runner::Engine>,
     /// One turn for each project: a look, an export and an apply of one
     /// project's files never meet.
     turns: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
@@ -115,7 +115,7 @@ impl Settings {
     }
 
     /// The same, checking with `engine` that what a file names is there.
-    pub fn naming(mut self, engine: &conductor::Engine) -> Settings {
+    pub fn naming(mut self, engine: &runner::Engine) -> Settings {
         self.engine = Some(engine.clone());
         self
     }
@@ -158,7 +158,7 @@ impl Settings {
 
     fn said(tables: &[(Collection, Vec<Record>)], columns: Option<Vec<String>>) -> Rows {
         let tables = tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect();
-        Rows { columns, tables, channel: None }
+        Rows { columns, tables, channel: None, blocked_start: None }
     }
 
     /// What a file of `kind` says of `project`'s rows now: the tables, the
@@ -169,7 +169,26 @@ impl Settings {
         if kind.channel {
             said.channel = self.channel_said(project).await;
         }
+        if kind.columns {
+            said.blocked_start = self.blocked_start(project).await;
+        }
         said
+    }
+
+    /// The board's dependency, by its field's name, and what moving a card
+    /// it says is blocked to where cards are begun does; nothing where the
+    /// board has none.
+    async fn dependency(&self, project: &str) -> Option<(String, typed::depends::Start)> {
+        let board = self.studio.collections.find(project, typed::BOARD).await.ok()??;
+        let pair = typed::depends::pair(&board.fields)?;
+        Some((pair.by.clone(), board.field(&pair.by).map(typed::depends::Start::of).unwrap_or_default()))
+    }
+
+    /// What the board's file says of a blocked card's start: nothing for
+    /// the usual (`allow`), as a file says nothing of what is as it always was.
+    async fn blocked_start(&self, project: &str) -> Option<String> {
+        let (_, start) = self.dependency(project).await?;
+        (start != typed::depends::Start::Allow).then(|| start.word().to_string())
     }
 
     /// The board's columns, where a file of `kind` says them and the
@@ -368,6 +387,21 @@ impl Settings {
         if moves {
             self.may_move(project, channel.as_deref(), by).await?;
         }
+        // And what a blocked card's start is, of a board that has dependencies.
+        // Said nothing of, it is the usual.
+        let start = (kind.columns && read.rows.blocked_start != said_now.blocked_start)
+            .then(|| read.rows.blocked_start.clone().unwrap_or_else(|| "allow".into()));
+        if start.is_some() {
+            if self.dependency(project).await.is_none() {
+                return Err(not_applied(
+                    &path,
+                    &[format!(
+                        "`blocked_start` is what moving a blocked card does, and `{project}`'s board has no dependencies"
+                    )],
+                ));
+            }
+            by.require(kernel::added::SCOPE)?;
+        }
         let mut changes: Vec<Change> = Vec::new();
         for (collection, records) in &tables {
             let empty = Table { name: collection.name.clone(), ..Table::default() };
@@ -397,7 +431,7 @@ impl Settings {
             writing.say("settings.applied", Source::actor(by_actor), data)?;
             Ok(())
         });
-        let laid = self.studio.records.lay(project, wanted, by, Some(also)).await;
+        let laid = self.studio.records.lay(project, wanted, (by, None), Some(also)).await;
         let laid = laid.map_err(|refused| refused_row(&path, &changes, refused))?;
         // The board's columns are its declaration, written by the board as
         // a write of their own after the rows: a column that still has
@@ -406,6 +440,13 @@ impl Settings {
         let mut after = after;
         if let Some(columns) = columns {
             after.columns = Some(self.studio.board.set_columns(project, columns, by).await?);
+        }
+        // A blocked card's start is said of the board's dependency, after
+        // the rows, as the columns are.
+        if let (Some(start), Some((field, _))) = (start, self.dependency(project).await) {
+            let change = studio::added::Change::BlockedStart(start);
+            self.studio.collections.change_column(project, typed::BOARD, &field, change, by).await?;
+            after.blocked_start = self.blocked_start(project).await;
         }
         // Where the fleet reports is its own setting: it is applied again
         // with the channel, after the rows, as the columns are written.
@@ -601,6 +642,8 @@ impl Settings {
                             .map(|(kind, _)| kind),
                         // The board declared again is its columns, which the board's file says.
                         ("collection.ensured", Some(typed::BOARD)) => file::kind("board"),
+                        // And so is what moving a blocked card does, said on its dependency.
+                        ("collection.fields", Some(typed::BOARD)) => file::kind("board"),
                         ("collection.ensured", name) => name.and_then(file::of_table),
                         // The fleet applied again, perhaps to report elsewhere, which the team's file says.
                         ("fleet.arranged", _) => file::kind("team"),
@@ -666,7 +709,9 @@ fn with_unnamed(read: Said, now: &Rows) -> Rows {
             said
         })
         .collect();
-    Rows { columns, tables, channel }
+    // And a blocked card's start, the usual where it says nothing.
+    let blocked_start = read.rows.blocked_start.clone();
+    Rows { columns, tables, channel, blocked_start }
 }
 
 fn wanted_of(change: &Change) -> Wanted {

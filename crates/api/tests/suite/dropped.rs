@@ -235,6 +235,8 @@ async fn a_file_brought_in_is_kept_under_a_safe_name_of_its_own_and_never_over_a
     let (_, notes) =
         bring(&rig, &rig.token, "docs", "Release notes.md", None, b"# Release notes\n\nThe first.\n").await;
     assert_eq!(notes["path"], "docs/Release-notes.md", "{notes}");
+    // A history is written by its keeper as it reads the journal, after the answer: its line is waited for.
+    rig.event("collection.history", |event| event.data["record"] == "shop-docs:Release-notes").await;
     let history = rig.read("/api/records/shop-docs:Release-notes/history").await;
     assert!(history.to_string().contains("wrote it"), "{history}");
 

@@ -61,7 +61,7 @@ async fn keys_worked_with(rig: &Rig) -> Vec<Value> {
     let mut keys = Vec::new();
     for event in rig.said(query).await.iter().filter(|event| event.data["blueprint"] == "std/work@13") {
         let id = event.source.instance.clone().unwrap();
-        keys.push(rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["key"].clone());
+        keys.push(rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["key"].clone());
     }
     keys
 }

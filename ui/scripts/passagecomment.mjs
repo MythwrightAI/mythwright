@@ -76,7 +76,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Learn');
   await cli('agent', 'add', 'tutor', '--adapter', 'answerer', '--project', 'learn', '--role', 'tutor');
-  await cli('topic', 'make', 'Weighing', '--body', ARTICLE, '--project', 'learn');
+  await cli('page', 'make', '--discussion', 'Weighing', '--body', ARTICLE, '--project', 'learn');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -222,7 +222,7 @@ try {
   await page.keyboard.press('Enter');
   await page.keyboard.type('A line written above it.');
   await shown(page.locator('.topic-post .ProseMirror p', { hasText: 'A line written above it.' }), 'the line written above it');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   await page.waitForFunction((top) => {
     const marks = [...document.querySelectorAll('.topic-post .ProseMirror .commented')];
     return marks.length > 0 && Math.min(...marks.map((one) => one.getBoundingClientRect().top)) > top;

@@ -3,6 +3,7 @@
 // it). Each answers with the table as it then is.
 
 import type { Place } from './added.ts';
+import type { Button } from './buttons.ts';
 import { call } from './api.ts';
 import type { Collection } from './api.ts';
 
@@ -16,6 +17,8 @@ export interface Asked {
   of?: string[];
   like?: string;
   place?: Place;
+  /** Of a button, what a press does (`buttons.ts`). */
+  button?: Button;
 }
 
 /** Adds a column. What it is called by everything that reads it comes back with the table. */
@@ -43,6 +46,11 @@ export function renameOption(project: string, table: string, field: string, from
   return call('PATCH', at(project, table, field), { rename: { from, to } });
 }
 
+/** Gives options of a choice the colours they are drawn in, by the option, or with `null` the one declared again (`hues.ts`). */
+export function colourOptions(project: string, table: string, field: string, colours: Record<string, string | null>): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { colours });
+}
+
 /** Takes a column somebody added away, with what the rows hold there. */
 export function removeColumn(project: string, table: string, field: string): Promise<Collection> {
   return call('DELETE', at(project, table, field));
@@ -51,4 +59,24 @@ export function removeColumn(project: string, table: string, field: string): Pro
 /** Says whether a column's words name a file (`true`, `false`), or with nothing what its declaration says again. */
 export function markFile(project: string, table: string, field: string, file: boolean | null): Promise<Collection> {
   return call('PATCH', at(project, table, field), { file });
+}
+
+/** Says whether the rows a relation names show the rows that name them (`shown_on`, card 851). */
+export function showOn(project: string, table: string, field: string, on: boolean): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { shown_on: on });
+}
+
+/** Turns a table's dependencies on: two columns, Blocked by and Blocking, each the other's reverse (`blocked.ts`). */
+export function turnOnDependencies(project: string, table: string): Promise<{ table: Collection; field: string }> {
+  return call('POST', at(project, table), { kind: 'dependencies' });
+}
+
+/** Says what moving a blocked card to Doing does, of a board's dependency `field`. */
+export function startBlocked(project: string, table: string, field: string, start: string): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { blocked_start: start });
+}
+
+/** Says what a press of a button somebody added does. */
+export function pressButton(project: string, table: string, field: string, button: Button): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { button });
 }

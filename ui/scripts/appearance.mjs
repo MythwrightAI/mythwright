@@ -68,7 +68,7 @@ try {
   await mkdir(docs, { recursive: true });
   await writeFile(join(docs, 'welcome.md'), `# Welcome\n\n${PARAGRAPH}\n\n${PARAGRAPH}\n`);
   await cli('apply', 'std/docs', '--project', 'shop');
-  await cli('topic', 'make', 'The quince ledger', '--body', BODY);
+  await cli('page', 'make', '--discussion', 'The quince ledger', '--body', BODY);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -100,8 +100,8 @@ try {
     await on.getByRole('navigation', { name, exact: true }).waitFor();
   };
   const openTopic = async (on, tap = false) => {
-    await toPanel(on, 'Topics', tap);
-    const item = on.getByRole('navigation', { name: 'Topics', exact: true }).locator('.topic-line .nav-item', { hasText: 'The quince ledger' });
+    await toPanel(on, 'Pages', tap);
+    const item = on.getByRole('navigation', { name: 'Pages', exact: true }).locator('.topic-line .nav-item', { hasText: 'The quince ledger' });
     await (tap ? item.tap() : item.click());
     await on.locator('.topic-page.reading-column .topic-post').waitFor();
   };
@@ -136,10 +136,11 @@ try {
     const view = on.viewportSize();
     if (menu) expect(`the menu wholly in the window ${what}, at ${JSON.stringify(menu)}`, menu.x >= 0 && menu.y >= 0 && menu.x + menu.width <= view.width + 0.5 && menu.y + menu.height <= view.height + 0.5);
   };
-  // Where two pictures differ, decoded by the page itself: 'the same', or how many pixels differ and where.
-  const differing = (on, a, b) =>
+  // Where two pictures differ, decoded by the page itself: 'the same', or how many pixels differ and where; within
+  // `[left, top, right, bottom]` (the window's pixels) where that is said, else the whole window.
+  const differing = (on, a, b, within = null) =>
     on.evaluate(
-      async ([a, b]) => {
+      async ([a, b, within]) => {
         const pixels = async (said) => {
           // Made from its bytes here, as the page may fetch nothing that is not the daemon's.
           const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(said), (one) => one.charCodeAt(0))], { type: 'image/png' }));
@@ -155,14 +156,15 @@ try {
         let most = 0;
         for (let at = 0; at < one.data.length; at += 4) {
           if (one.data[at] === other.data[at] && one.data[at + 1] === other.data[at + 1] && one.data[at + 2] === other.data[at + 2] && one.data[at + 3] === other.data[at + 3]) continue;
+          const [x, y] = [(at / 4) % one.width, Math.floor(at / 4 / one.width)];
+          if (within && (x < within[0] || y < within[1] || x > within[2] || y > within[3])) continue;
           count += 1;
           for (let part = 0; part < 4; part += 1) most = Math.max(most, Math.abs(one.data[at + part] - other.data[at + part]));
-          const [x, y] = [(at / 4) % one.width, Math.floor(at / 4 / one.width)];
           box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
         }
         return count === 0 ? 'the same' : `${count} pixels differ, by ${most} at most, within ${JSON.stringify(box)}`;
       },
-      [a.toString('base64'), b.toString('base64')],
+      [a.toString('base64'), b.toString('base64'), within],
     );
   const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Appearance', exact: true });
   const line = (on, name) => on.getByRole('menuitemradio', { name, exact: true });
@@ -203,10 +205,13 @@ try {
   const paintedWhole = () =>
     page.evaluate(async () => {
       const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const whole = document.querySelector('.topic-page');
-      whole.style.backgroundColor = 'rgb(1, 2, 3)';
+      // The whole window, not the topic alone: the side panel's title stands in the picture too, its first letter's
+      // edge painted or not by what was painted before it (its title became Pages, 2026-12-02), over a ground of its
+      // own that a colour given to the page's would not paint again. Hidden and shown, everything is painted again.
+      const whole = document.documentElement;
+      whole.style.visibility = 'hidden';
       await drawn();
-      whole.style.backgroundColor = '';
+      whole.style.visibility = '';
       await drawn();
     });
   // Taken once the page is still.
@@ -227,7 +232,13 @@ try {
   const after = await shot();
   const moved = laidWithout.map((line, at) => (line === laidBefore[at] ? null : `${laidBefore[at]} became ${line}`)).filter(Boolean);
   expect(`the post's text laid out the same with and without the reading column, got ${moved.join('; ')}`, moved.length === 0 && laidWithout.length === laidBefore.length);
-  const apart = [await differing(page, before, without), await differing(page, after, without)];
+  // Of the post and a little round it, whole pixels: what else is in the window (the rail with its sliding mark, the
+  // side panel, the bell's count) is painted again for reasons of its own, and is not what the reading column touches.
+  const post = await page.evaluate(() => {
+    const box = document.querySelector('.topic-page').getBoundingClientRect();
+    return [Math.floor(box.left) - 4, Math.floor(box.top) - 4, Math.ceil(box.right) + 4, Math.ceil(box.bottom) + 4];
+  });
+  const apart = [await differing(page, before, without, post), await differing(page, after, without, post)];
   expect(`the post drawn the same, pixel for pixel, with and without the reading column: ${apart.join('; ')}`, apart.every((one) => one === 'the same'));
   await page.screenshot({ path: `${out}/appearance-0-standard${looked}.png` });
 
@@ -302,11 +313,15 @@ try {
   await toPanel(page, 'Resources');
   await unfoldAll(page);
   await page.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
-  await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
-  const DOC = '.doc-body.reading-column .writer .ProseMirror';
+  // In a tab of its own, as Ctrl opens it: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+  await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click({ modifiers: ['Control'] });
+  // A library's document is a page as every page is (card 735).
+  const DOC = '.topic-page.reading-column[data-file] .topic-post .ProseMirror[contenteditable="true"]';
   await page.locator(DOC, { hasText: 'quinces' }).waitFor();
+  // Wide is the room whole: nothing stands beside the text, the document's properties being in its drawer (card 840).
+  expect('nothing of the properties beside the text', (await page.locator('.topic-page[data-file] .doc-prop').count()) === 0);
   const docWide = await widthOf(page, DOC);
-  expect(`the document wide too, got ${docWide}`, docWide > 800);
+  expect(`the document wide, got ${docWide}`, docWide > 800);
   await laid(page, 'on a document, wide');
   await page.screenshot({ path: `${out}/appearance-3-document-wide${looked}.png` });
   await button(page).click();

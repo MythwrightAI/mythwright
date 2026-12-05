@@ -1,5 +1,5 @@
 // What runs in each project, from the instances alive in the factory
-// (`GET /api/instances?live=true`): each blueprint or blueprint with an
+// (`GET /api/processes?live=true`): each blueprint or blueprint with an
 // instance alive there, by its name whatever version it runs. A project
 // that runs nothing has no Blueprints line in the side panel
 // (`blueprintlist.ts`, `listsRuns`).

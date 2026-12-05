@@ -137,8 +137,11 @@ function DiagramWhole({ svg, name, onClose }: { svg: string; name: string; onClo
   );
 }
 
-/** A diagram from its text; `code` is the block as its code, shown until it is drawn, where it cannot be, and by Code. */
-export function Diagram({ text, code }: { text: string; code: ComponentChildren }) {
+/**
+ * A diagram from its text; `code` is the block as its code, shown where it cannot be drawn and by Code, and until it is
+ * drawn unless something else is to be shown meanwhile (`waiting`).
+ */
+export function Diagram({ text, code, waiting = code }: { text: string; code: ComponentChildren; waiting?: ComponentChildren }) {
   const [light, setLight] = useState(isLight);
   const [drawnAs, setDrawnAs] = useState<Drawn>(null);
   const [showCode, setShowCode] = useState(false);
@@ -208,7 +211,7 @@ export function Diagram({ text, code }: { text: string; code: ComponentChildren 
   if (!drawnAs) {
     return (
       <div class="diagram" data-drawn="not-yet" ref={shown}>
-        {code}
+        {waiting}
       </div>
     );
   }

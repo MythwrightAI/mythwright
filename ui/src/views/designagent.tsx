@@ -134,25 +134,6 @@ export function MakingMarks({ asks, frames, onOpen }: { asks: readonly Ask[]; fr
   );
 }
 
-/** The latest cards of the designer, how each stands, a refusal in its sentence: over the board's corner. */
-export function AsksStrip({ asks, onOpen }: { asks: readonly Ask[]; onOpen: (ask: Ask) => void }) {
-  const shown = asks.filter((ask) => ask.status === 'making' || ask.status === 'review' || ask.status === 'failed').slice(0, 4);
-  if (!shown.length) return null;
-  return (
-    <ul class="canvas-asks" aria-label="The designer's cards" onPointerDown={(event) => event.stopPropagation()}>
-      {shown.map((ask) => (
-        <li key={ask.id} data-ask={ask.id} data-status={ask.status}>
-          <button type="button" class="link" onClick={() => onOpen(ask)}>
-            {ask.title}
-          </button>
-          <span class="faint"> {standing(ask)}</span>
-          {ask.why && <p class="design-why">{ask.why}</p>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** The library as the files of the project are, with `held` laid over it: what a file before and after is drawn with. */
 function useLibrary(project: string, held: readonly Held[]): { before: Library; after: Library } | null {
   const names = componentsIn(trees.value[project] ?? []);

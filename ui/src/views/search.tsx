@@ -29,7 +29,7 @@ const KINDS: Record<Hit['kind'], string> = {
   card: 'card',
   document: 'document',
   record: 'row',
-  topic: 'topic',
+  topic: 'page',
   project: 'project',
   channel: 'channel',
   person: 'person',
@@ -39,7 +39,7 @@ const KINDS: Record<Hit['kind'], string> = {
 /** What a search can be narrowed to, as it is offered: everything, or one kind of thing. */
 export const NARROWED: [Hit['kind'] | null, string][] = [
   [null, 'All'],
-  ['topic', 'Topics'],
+  ['topic', 'Pages'],
   ['document', 'Documents'],
   ['record', 'Rows'],
   ['file', 'Files'],
@@ -257,13 +257,13 @@ export function Palette() {
       <div class="palette-foot">
         {busy ? (
           <>
-            <span>{progress.phase === 'scanning' ? 'Looking for what changed' : `Indexing ${progress.done} of ${progress.total}`}</span>
+            <span>{progress.phase === 'scanning' ? 'Looking for what changed' : progress.total === undefined ? 'Indexing' : `Indexing ${progress.done ?? 0} of ${progress.total}`}</span>
             <div class="bar grow" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
-              <i style={`width:${progress.total ? Math.round((progress.done / progress.total) * 100) : 5}%`} />
+              <i style={`width:${progress.total ? Math.round(((progress.done ?? 0) / progress.total) * 100) : 5}%`} />
             </div>
           </>
         ) : (
-          <span class="grow">{progress ? `${count(progress.docs)} documents indexed` : ''}</span>
+          <span class="grow">{progress?.docs !== undefined ? `${count(progress.docs)} documents indexed` : ''}</span>
         )}
         <span class="kbd">Esc</span>
       </div>
@@ -279,13 +279,16 @@ export function openHit(hit: Hit): void {
   // A document at the heading nearest what matched: its line, as text, and the heading itself, as blocks or a page.
   else if (hit.kind === 'document' && hit.project && link.path) {
     openTab({ kind: 'file', project: hit.project, path: link.path }, link.line ? { line: link.line } : undefined);
-    if (link.heading) toHeading(link.heading);
+    toPlace(link.heading, matchedIn(hit.snippet));
   }
   else if (hit.kind === 'record' && link.at && link.table && link.id) showRow(link.at, link.table, link.id);
   // Something said on a topic opens its talk there; the topic itself, its page.
   else if (hit.kind === 'topic' && link.id) {
     if (link.reply !== undefined) showReply(link.id, link.reply);
-    else openTab({ kind: 'topic', id: link.id });
+    else {
+      openTab({ kind: 'topic', id: link.id });
+      toPlace(link.heading, matchedIn(hit.snippet));
+    }
   } else if (hit.kind === 'project' && link.id) openTab({ kind: 'project', id: link.id });
   else if (hit.kind === 'channel' && link.channel) openTab({ kind: 'channel', id: link.channel });
   else if ((hit.kind === 'person' || hit.kind === 'agent') && link.actor) readAbout(link.actor, link.name ?? hit.title);
@@ -294,18 +297,36 @@ export function openHit(hit: Hit): void {
   else if (hit.project && link.path) openTab({ kind: 'file', project: hit.project, path: link.path });
 }
 
+/** The words of a snippet that matched, as the index marked them: the first run of them. */
+export function matchedIn(snippet: string): string | undefined {
+  const start = snippet.indexOf(MARK_START);
+  const end = snippet.indexOf(MARK_END, start + 1);
+  return start < 0 || end < 0 ? undefined : snippet.slice(start + 1, end).trim() || undefined;
+}
+
 /**
- * Brings the heading that says `words` into view in the page that has the
- * keyboard, as the document opened is drawn: watched for until it is
- * there, for as long as a document takes to be read, and not after.
+ * Brings what matched into view in the page that has the keyboard, as the page or document opened is drawn: the first
+ * block that says `words` after the heading that says `heading` (where it has one), in the middle of the window, or the
+ * heading itself where no block says them. Watched for until it is there, for as long as a page takes to be read, and
+ * not after. A document seen as its source is taken to its line by its tab (`line`).
  */
-function toHeading(words: string): void {
-  const find = () =>
-    [...document.querySelectorAll<HTMLElement>('.view[data-focused="true"] :is(h1, h2, h3, h4, h5, h6)')].find((one) => one.textContent?.trim() === words);
+function toPlace(heading: string | null | undefined, words: string | undefined): void {
+  if (!heading && !words) return;
+  const sought = words?.toLowerCase();
+  const find = (): HTMLElement | null => {
+    const view = document.querySelector('.view[data-focused="true"]');
+    if (!view) return null;
+    const under = heading ? [...view.querySelectorAll<HTMLElement>(':is(h1, h2, h3, h4, h5, h6)')].find((one) => one.textContent?.trim() === heading) : undefined;
+    // A library's document's own heading is its page's title, no heading of its text: what matched is sought from its top.
+    if (!sought) return under ?? null;
+    const blocks = [...view.querySelectorAll<HTMLElement>(':is(p, li, td, th, blockquote, pre, h1, h2, h3, h4, h5, h6)')];
+    const after = (one: HTMLElement) => !under || under === one || Boolean(under.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return blocks.find((one) => after(one) && (one.textContent ?? '').toLowerCase().includes(sought)) ?? under ?? null;
+  };
   const bring = () => {
-    const heading = find();
-    if (!heading) return false;
-    heading.scrollIntoView({ block: 'start' });
+    const found = find();
+    if (!found) return false;
+    found.scrollIntoView({ block: 'center' });
     return true;
   };
   if (bring()) return;

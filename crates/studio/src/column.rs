@@ -14,6 +14,7 @@
 use journal::optional;
 use kernel::Result;
 use rusqlite::params;
+use serde_json::Value;
 
 use crate::collections::{Collection, Collections, RECORD, Record, Store, read_record};
 
@@ -180,21 +181,29 @@ impl Collections {
     }
 
     /// The records of a collection whose field `field`, which names one
-    /// record (`record`), names `id`, in the order they were made: a
-    /// card's parts. Of a table kept in the journal's database it is asked
+    /// record (`record`) or several (`records`), names `id`, in the order
+    /// they were made: a card's parts, a week's days. Of a table kept in the journal's database it is asked
     /// of its rows alone, with nothing read into memory but what names it;
     /// of one kept anywhere else the table is read as it always was.
     pub(crate) async fn naming(&self, collection: &Collection, field: &str, id: &str) -> Result<Vec<Record>> {
+        let many = collection.field(field).is_some_and(|one| one.kind == "records");
         if collection.store != Store::Local {
             let records = self.records(collection).await?;
-            let names = |record: &Record| record.data.get(field).and_then(|said| said.as_str()) == Some(id);
+            let names = |record: &Record| match record.data.get(field) {
+                Some(Value::Array(all)) => all.iter().any(|one| one.as_str() == Some(id)),
+                said => said.and_then(Value::as_str) == Some(id),
+            };
             return Ok(records.into_iter().filter(names).collect());
         }
         let (project, name) = (collection.project.clone(), collection.name.clone());
         let (cell, id) = (format!("$.{field}"), id.to_string());
+        let names = if many {
+            "EXISTS (SELECT 1 FROM json_each(data, ?3) WHERE value = ?4)"
+        } else {
+            "json_extract(data, ?3) = ?4"
+        };
         let asked = format!(
-            "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 AND json_extract(data, ?3) = ?4 \
-             ORDER BY number"
+            "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 AND {names} ORDER BY number"
         );
         let found = self
             .rows(&project)

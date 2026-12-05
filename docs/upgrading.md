@@ -86,13 +86,57 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.3 to 0.4
+
+A factory 0.3.0 or 0.3.1 made is taken up by 0.4.0 as it starts, with its
+work in hand. It was played on a factory 0.3.1 itself made, with a
+fleet's five cards in hand: stopped, and started by 0.4.0 on its data, it
+finished every card and none failed. It was also played on a factory a
+build between 0.3.0 and 0.4.0 made, the last before the conductors: a project whose fleet had two
+workers and a reviewer on stand-ins for agents' programs, a card being
+worked and one in review with their turns in hand, automations with one
+due, a table filled by a pipeline, a file kept in sync, a package's
+blueprint, a blueprint of its own that had failed, a council, and a
+second project with a journal of its own. Stopped with `mw down` and
+started by 0.4.0 on the same data, every process that was running was
+taken up by its project's conductor, or the factory's, with none started,
+applied again or stopped; the turns went on, each card came to done, and
+no conductor said anything.
+
+- **Before anything, copy the data folder** with the daemon stopped, or
+  `mw apply std/snapshot --param to=<folder>`. Once 0.4.0 has started on
+  it, 0.3.0 and 0.3.1 refuse it, saying its tables are at a version newer
+  than that build understands, and the copy is the way back.
+- Nothing is to be applied, and no setting is to be changed. Each
+  project is given its conductor, and the factory its own with its
+  channel, `#conductor`, where it leaves a note; a board is given its
+  Releases table, empty; every topic is a page with its discussion on;
+  and the kinds of notice you had not changed are carried to the new
+  ones, news of the work among them off until you choose it.
+- What failed before the upgrade is not told by any conductor: `mw
+  conductor <project>` lists it.
+- **Words renamed, with no old one kept**: `mw instances`, `mw instance`
+  and `--instance` are `mw processes`, `mw process` and `--process`; `mw
+  topic` is `mw page`; `/api/instances` and `/api/topics` are
+  `/api/processes` and `/api/pages`. A script that says the old ones is
+  to be changed. An address of the client under `/topic/` still opens.
+- **Your own commands are walled on Linux** (a fleet's `command`, `after`
+  and `gates`, a pipeline's steps, a deploy's build, a service). A build
+  that needs more of the machine than the wall shows it is given it by the
+  project's `command-wall` setting (`mw help wall`). A key of an account
+  that is not the owner's and was not given `shell` by name loses it.
+- **A table a pipeline or a blueprint keeps** refuses a row a script
+  writes into it. Have the script say what happened (`mw emit`) and let a
+  pipeline write the row ([recording.md](recording.md)).
+- The release notes ([releases.md](releases.md), *0.4.0*) say what is new.
+
 ## From 0.2 to 0.3
 
 A factory 0.2.0 or 0.2.1 made is taken up by 0.3.0 as it starts, with its
 work in hand. This was played: a factory 0.2.0 made, with a project whose
 fleet had two workers and two reviewers on stand-ins for agents'
 programs and five cards (one done, two being worked, one in review and
-one waiting its turn), was stopped with the daemon is stopping; what it runs is left running, and `mw up` picks it up again and started by 0.3.0 on
+one waiting its turn), was stopped with `mw down` and started by 0.3.0 on
 the same data, and all five cards came to done with nothing failed.
 
 - **Before anything, copy the data folder** with the daemon stopped. Once
@@ -143,7 +187,7 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
   instances --all` lists it as stopped, the event it heard does nothing
   any more, and nothing says so in a channel. Its runs are still read
-  (`mw runs --instance <id>`, `mw run <id>`), and `mw apply <file>` is
+  (`mw runs --process <id>`, `mw run <id>`), and `mw apply <file>` is
   refused, saying to load a blueprint. Write the blueprint again in
   JavaScript: a `.js` file with a `meta` and a `next(view)`, loaded with `mw
   blueprint load <file>` and started with `mw apply <name> --project

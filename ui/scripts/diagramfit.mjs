@@ -50,7 +50,7 @@ let failed = null;
 let browser = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', TITLE, '--body', ARTICLE);
+  await cli('page', 'make', '--discussion', TITLE, '--body', ARTICLE);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

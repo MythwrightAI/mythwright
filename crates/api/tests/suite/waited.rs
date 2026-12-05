@@ -200,7 +200,7 @@ async fn a_card_whose_review_is_stopped_with_nothing_said_waits_for_a_person_who
         event.seq > before && event.data["slot"] == "shop-reviewer-1"
     })
     .await;
-    let live = rig.read("/api/instances?project=shop&live=true").await;
+    let live = rig.read("/api/processes?project=shop&live=true").await;
     let review = live["instances"]
         .as_array()
         .unwrap()
@@ -213,7 +213,7 @@ async fn a_card_whose_review_is_stopped_with_nothing_said_waits_for_a_person_who
 
     // Stopped by somebody, the review says nothing of how it came out:
     // its card is said to wait for a person, and the owner is told.
-    rig.send(&format!("/api/instances/{review}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{review}/stop"), json!({})).await;
     let its = id.clone();
     let waits = rig.event("card.waits", move |event| event.data["card"] == its.as_str()).await;
     let sentence = format!(

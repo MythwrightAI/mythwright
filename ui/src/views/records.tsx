@@ -5,7 +5,7 @@
 // It is the table and nothing more: a row a record, a cell changed where
 // it is, a row added by what it is called, and one opened to be read
 // whole or taken away (where its rows are written only by what keeps it,
-// `byhand.ts`, a row is read and taken away and nothing else); and the same records as a list, a gallery, on a
+// `byhand.ts`, a row is read, as words, and nothing else); and the same records as a list, a gallery, on a
 // calendar or in columns by a choice, where somebody saved such a view. What changing a row does is whoever hears of it
 // to say (`record.updated`): this page writes the field and draws what is
 // then there.
@@ -16,6 +16,7 @@
 // of any table is opened into its form from wherever it is named.
 
 import { StampsDetails } from './stamped.tsx';
+import { NamedLines } from './namedhere.tsx';
 import { tableLines } from './outline.tsx';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -28,8 +29,9 @@ import { coalesce } from '../events.ts';
 import { banded } from '../groups.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, openTab, projectName } from '../store.ts';
-import { columns as columnsOf, filled, flagColumn, keptIn, knownBy, titleField } from '../table.ts';
+import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
+import { TypeBehind } from './typeused.tsx';
 import { Empty, useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useJourney } from './journey.tsx';
@@ -41,6 +43,7 @@ import { Titled, copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { rowLink } from '../address.ts';
 import { FieldInput } from './table.tsx';
+import { ReadField } from './readfield.tsx';
 import type { Person } from './table.tsx';
 import { opensInto, rowsOf, Within } from './within.tsx';
 import { useNamed } from './others.ts';
@@ -51,10 +54,13 @@ import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
+import { ButtonCell } from './pressed.tsx';
 import { RowsChart } from './rowschart.tsx';
 import { sayViewed } from '../analytics.ts';
 import { DESIGNS } from '../designagent.ts';
 import { DesignReview } from './designagent.tsx';
+import { releasesOf } from '../releasing.ts';
+import { ReleaseCards } from './releasecards.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -121,6 +127,8 @@ function RowLink({ project, name, id }: { project: string; name: string; id: str
  */
 export function One({ project, name, row, back, closed, closedFor, at }: { project: string; name: string; row: Row; back?: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; at?: number }) {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
+  // A row of the table the board keeps its releases in is a release, whose page lists its cards (`releasecards.tsx`).
+  const releasing = releasesOf((collections.value[project] ?? []).find((each) => each.name === 'board')?.fields ?? []);
   const others = useNamed(project, table?.fields ?? [], name);
   // A field that names a record of this table is chosen from its own rows, as they were last read.
   const rows = rowsOf(project, name).rows.value;
@@ -138,7 +146,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
         {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
         {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
       </div>
-      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : undefined} />
+      <Whole project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }
@@ -250,8 +258,10 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const kept = keptSaid(table);
   const change = async (row: Row, field: Field, value: unknown) => {
     // The reader's own change is drawn where the row is as the daemon says it, and is counted as nothing that changed under them.
+    // And drawn as it was changed until what is read of the row has caught up with it (`rowsheld.ts`).
     reading.mine(row.id);
-    await attempt(() => api.setRecord(row.id, { [field.name]: value }));
+    const answered = reading.changing(row.id, { [field.name]: value });
+    answered(await attempt(() => api.setRecord(row.id, { [field.name]: value })));
     if (whole) reload();
   };
   const called = titleField(table.fields);
@@ -270,6 +280,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           <Whole
             key={row.id}
             project={project}
+            name={name}
             row={row}
             fields={fields}
             groups={table.groups}
@@ -313,8 +324,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       <div class="view-head">
         <Titled>
           {/* In the drawer its name is the drawer's own head. */}
+          {/* What it is for, as its blueprint says, is said where its name is pointed at, and takes no line of the head. */}
           {!aside && (
-            <h1>
+            <h1 title={table.description || undefined}>
               {projectName(project)} {table.title_chosen || table.title || name}
             </h1>
           )}
@@ -333,6 +345,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
               {kept.words}
             </span>
           )}
+          {!aside && <TypeBehind table={table} />}
         </Titled>
         <span class="grow" />
         {!aside && (
@@ -364,16 +377,14 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           onTool={aside ? undefined : (at) => tools.show(at, true)}
           search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
         />
-        {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
-        {table.description && <p class="table-said">{table.description}</p>}
       </div>
       <div class="table-body">
-      {views.layout !== 'table' && counted !== null && !whole ? (
+      {views.layout !== 'table' && views.layout !== 'chart' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">
           This table has {counted.of.toLocaleString()} {words.many}: laid out as a {views.layout} it would read every one of them. Lay this view out as a table, which reads them a window at a time.
         </div>
-      ) : (views.layout === 'table' ? counted === null && rows === null : rows === null) ? (
+      ) : (views.layout === 'table' || (views.layout === 'chart' && counted !== null && !whole) ? counted === null && rows === null : rows === null) ? (
         <div class="empty">Reading the table</div>
       ) : (
         <Laid
@@ -382,6 +393,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           groups={table.groups}
           rows={rows ?? []}
           reads={{ reading, sort, setSort, large: (counted?.of ?? 0) > SMALL }}
+          // Too large to be read whole, a chart of it reads its own rows, at most so many (`chartlayout.tsx`).
+          unheld={counted !== null && !whole ? counted.of : null}
           people={people}
           named={named}
           what={what}
@@ -394,9 +407,10 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             hand.adds
               ? async (title) => {
                   setAdding(false);
-                  if (title) await attempt(() => api.addRecord(project, name, { [called?.name ?? 'title']: title }));
+                  const made = title ? await attempt(() => api.addRecord(project, name, { [called?.name ?? 'title']: title })) : undefined;
                   if (whole) reload();
                   reading.again();
+                  return made?.id;
                 }
               : undefined
           }
@@ -413,12 +427,14 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * record taken away. What is changed is written when it is saved, as one
  * change and not a letter at a time: something may be following this
  * table, and would follow every letter. What is shown once it is saved
- * or taken away is whoever opened it to say (`onDone`).
+ * or taken away is whoever opened it to say (`onDone`). A row of a table
+ * what keeps it writes is read, each field as words, and neither.
  */
-function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
+function Whole(props: { project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
   const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
-  // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read and none is changed
-  // here, and it is still taken away by whoever may: that is tidying, not writing.
+  // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read as words and none is
+  // changed here, nor is the row taken away: it is what happened. What was said on it, its history and what is
+  // attached to it are as any row's.
   const kept = props.kept ?? null;
   // What is changed in the form is kept by the tab it was opened beside, with the drawer: given back, it is as it was left.
   const [changed, setChanged] = useKept<Record<string, unknown>>(`row.changed:${row.id}`, {});
@@ -467,7 +483,18 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
           <Fragment key={band.name ?? ''}>
             {band.name && <h3 class="form-band">{band.name}</h3>}
             {band.fields.map((field) => {
-              const why = closed ?? kept ?? closedFor?.(field) ?? null;
+              // A button is pressed from the form as from its cell: opening reads, and what one does is asked as it is pressed.
+              if (field.kind === 'button') {
+                return (
+                  <div key={field.name} class="field-button">
+                    <span>{heading(field)}</span>
+                    <ButtonCell field={field} row={row} at={{ project, name: props.name, fields }} />
+                  </div>
+                );
+              }
+              // A row of a table what keeps it writes is what happened: read as words, never in a box (`readfield.tsx`).
+              if (kept && !closed) return <ReadField key={field.name} project={project} field={field} value={row.data[field.name]} people={people} others={named} />;
+              const why = closed ?? closedFor?.(field) ?? null;
               const input = (
                 <FieldInput
                   key={field.name}
@@ -491,12 +518,14 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
             })}
           </Fragment>
         ))}
+        {/* What names it, of each relation turned on to show on its table (card 851). */}
+        <NamedLines record={row.id} project={project} />
         <StampsDetails row={row} fields={fields} people={people} />
         <p class="faint">{row.id}</p>
         {kept && !closed && <p class="faint row-closed">{kept}</p>}
         {closed ? (
           <p class="faint row-closed">{closed}</p>
-        ) : (
+        ) : kept ? null : (
           <div class="row">
             <button
               type="button"
@@ -512,11 +541,9 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
               Remove this {what}
             </button>
             <span class="grow" />
-            {!kept && (
-              <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
-                Save
-              </button>
-            )}
+            <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
+              Save
+            </button>
           </div>
         )}
       </div>

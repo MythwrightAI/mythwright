@@ -38,6 +38,11 @@ use crate::plan::{Plan, end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/merge-train";
 pub const KEEPER: &str = "std/merge-train-keeper";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "Gathers a stage's approved cards into a train, gates it once, and lands them together.";
+/// What the keeper is for, in a sentence.
+pub const KEEPER_DESCRIPTION: &str = "Keeps a stage's merge train: the cards waiting gathered, gated once and landed together, those that broke it sent back.";
 pub const VERSION: &str = "1";
 
 /// How many things a card's own instance hears at most while it waits on
@@ -55,6 +60,7 @@ impl Default for MergeTrain {
         let meta = Meta {
             name: NAME.into(),
             version: VERSION.into(),
+            description: DESCRIPTION.into(),
             takes: merge_each::takes(),
             does,
             ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
@@ -191,7 +197,8 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
         }
         _ => Came { came: "left".into(), merged: String::new(), says: said, behind: false, to: None },
     };
-    if came.merged == "merged" && !merge_each::follows(plan, &item, merging.into.as_deref())? {
+    let since = text_at(&data, "/was").to_string();
+    if came.merged == "merged" && !merge_each::follows(plan, &item, merging.into.as_deref(), &since)? {
         return None;
     }
     // Routed by somebody while it rode: there, and no router is asked.
@@ -283,6 +290,7 @@ impl Default for Keeper {
         let meta = Meta {
             name: KEEPER.into(),
             version: VERSION.into(),
+            description: KEEPER_DESCRIPTION.into(),
             takes: vec![
                 setting("project", "text", None, "The project it works in."),
                 text("here", "The column of the stage whose train it is."),
@@ -546,12 +554,18 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
     let project = plan.text("project").to_string();
     let train = plan.text("train").to_string();
     let into = merging.into.clone().unwrap_or_default();
-    let say = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str| {
-        let event = json!({
+    let tell = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str, was: &str| {
+        let mut event = json!({
             "topic": topic, "project": project, "train": train, "card": card, "into": into,
             "why": why, "said": said, "with": first,
         });
+        if !was.is_empty() {
+            event["was"] = json!(was);
+        }
         plan.decide(&format!("{}-{card}", topic.trim_start_matches("train.")), "emit", event).map(|_| ())
+    };
+    let say = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str| {
+        tell(plan, topic, card, why, said, "")
     };
     // Gathered in one order whatever order they came in: a train lands
     // whole, so what is merged first is the same however they arrived.
@@ -654,7 +668,8 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                     "diverged" => continue,
                     "forwarded" | "nothing" => {
                         for card in std::mem::take(&mut group) {
-                            say(plan, "train.landed", &card, "", text_at(&forwarded, "/at"))?;
+                            let (at, was) = (text_at(&forwarded, "/at"), text_at(&forwarded, "/was"));
+                            tell(plan, "train.landed", &card, "", at, was)?;
                         }
                     }
                     _ => {

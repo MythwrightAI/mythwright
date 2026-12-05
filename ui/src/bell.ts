@@ -1,11 +1,15 @@
 // The bell at the top right of the window: whoever is signed in told,
-// from wherever they are, that something was addressed to them, and a
-// log of it that drops down under the bell without taking them anywhere.
+// from wherever they are, what happened that they may want to know of,
+// and a log of it that drops down under the bell without taking them
+// anywhere.
 //
-// What it lists is their inbox (`inbox.ts`, read and followed by
-// `inboxed.ts`): the bell is another door to the same box, as the inbox's
-// place on the rail is. Each line says who, what happened, where and
-// when; pressing one opens where it happened, as the inbox's line does.
+// What it lists is news, one short line each (`noticed.ts`): a card
+// added to a board of a project they work in, a card come to Review or
+// Done, a deployment ready or failed, a card a train landed, a page they
+// follow changed, a message that names them. Not the inbox's lines again:
+// the inbox keeps what waits on them (an approval, a review asked, a
+// question put to them), and its place on the rail counts that. Each line
+// says what happened and when; pressing one opens what it is of.
 // Beside what the box holds it says how many wait unread in channels of
 // another workspace than the one the side panel is of, which the foot of
 // the side panel used to say: a line for each such workspace, which shows
@@ -16,33 +20,27 @@
 // the keyboard goes in it. What draws it is `views/bell.tsx`.
 
 import { signal } from '@preact/signals';
-import { asListed, counted, ofConversation, whereOf } from './inbox.ts';
+import { asListed, ofConversation, whereOf } from './inbox.ts';
 import type { Line } from './inbox.ts';
 
 /** Whether the log under the bell is down. */
 export const bellOpen = signal(false);
 
-/** How many lines the log lists at most: the rest are in the inbox, which its foot opens. */
-export const LISTED = 40;
 
-/** What the bell's badge says: how many wait unread in the box, nothing for none, no more than two digits. */
-export const badgeOf = (unread: number): string => counted(unread);
-
-/** What the bell is called, for whoever hears it read out or points at it: what waits in the box, and in channels of other workspaces. */
+/** What the bell is called, for whoever hears it read out or points at it: that something waits unread on it, as its dot says (no number), and how many in channels of other workspaces. */
 export function bellCalled(unread: number, elsewhere: number): string {
-  const box = unread > 0 ? `, ${unread} unread` : '';
+  const box = unread > 0 ? ', unread' : '';
   const away = elsewhere > 0 ? `, and ${elsewhere} unread in ${elsewhere === 1 ? 'a channel' : 'channels'} of another workspace` : '';
   return `Notifications${box}${away}`;
 }
 
 /**
- * The lines the log lists, the latest told first, as the box gives them: a
- * conversation that is archived waits unread for nobody and is left to the
- * inbox's own Archived part. At most `LISTED`, and how many more there are.
+ * The lines the log lists, the latest told first, as the bell gives them, a
+ * window at a time (`noticed.ts`): a conversation that is archived waits
+ * unread for nobody and is left to the inbox's own Archived part.
  */
-export function listedOf(lines: Line[]): { lines: Line[]; more: number } {
-  const live = asListed(lines).live;
-  return { lines: live.slice(0, LISTED), more: Math.max(0, live.length - LISTED) };
+export function listedOf(lines: Line[]): Line[] {
+  return asListed(lines).live;
 }
 
 /** What happened, in a few words after who it was from: what a line is said to be in the log. */
@@ -66,6 +64,9 @@ export function happened(line: Line): string {
       return line.why === 'digest' ? 'what you follow changed' : 'something you follow changed';
     case 'told':
       return 'told you';
+    case 'notice':
+      // A notice says who did what in its own words.
+      return line.says ?? '';
     default:
       return where;
   }

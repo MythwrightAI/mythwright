@@ -92,6 +92,8 @@ export interface Drawing<N> {
   pageOf?: ((href: string) => Named | null) | null;
   /** Whether the text's sources are listed at its end (`here`), or drawn apart from it by what draws it. */
   notes?: 'here' | 'apart';
+  /** The sources of the page the text is a piece of, numbered there, where it is drawn apart from that page (a table in the editor); else its own. */
+  noted?: Notes | null;
 }
 
 /** The class a cell of a column is drawn with, by where its words stand. */
@@ -201,10 +203,10 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
   // around it, and do not close up to the gap between blocks that were written together.
   const gapped = new Set<Block>();
   if (apart?.size) all.forEach((block, at) => !apart.has(at) && at > 0 && apart.has(at - 1) && blocks[0] !== block && gapped.add(block));
-  const noted = notesOf(blocks);
+  const noted = d.noted ?? notesOf(blocks);
   const drawn = (spans: Span[]) => spansDrawn(spans, m, own, noted);
   // What a layout block holds is a text of its own, drawn as this one is, but for the article's headings and boxes.
-  const held = (text: string) => proseDrawn(text, { ...d, apart: false, beside: null, notes: 'here' });
+  const held = (text: string) => proseDrawn(text, { ...d, apart: false, beside: null, notes: 'here', noted: null });
   const among = (block: Block) => (d.pageOf && block.is === 'text' ? pagesIn(block.spans, d.pageOf) : null);
   const only = blocks.length === 1 ? blocks[0] : undefined;
   if (only?.is === 'text' && noted.list.length === 0 && !among(only)) return m.el('span', null, drawn(only.spans));

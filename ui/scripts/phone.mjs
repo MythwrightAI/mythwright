@@ -253,20 +253,9 @@ async function walk(browser, url, width, whole, problems) {
   await onScreen(page.locator('.composer-box').first(), 'the box to write in');
   await touchable(send, 'what sends a message');
   await touchable(channel.getByRole('button', { name: 'Attach a file' }), 'what attaches a file');
-  // The pill of the channel's agents over the box lists those at work: on the screen, and with nobody at work just
-  // now its sentence that none is, the way to everybody in the channel in it big enough to touch.
-  const asking = channel.locator('.agents-pill');
-  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await touchable(asking, 'what lists the agents at work');
-  await channel.locator('.agents-pill:not(.busy)').waitFor({ timeout: 30000 });
-  await asking.tap();
-  await onScreen(atWork, 'the list of the agents at work');
-  expect(`no line for an idle agent nor for a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
-  await onScreen(atWork.locator('.agents-none'), 'the sentence that none of them is at work');
-  await touchable(atWork.getByRole('button', { name: 'Everyone in the channel' }), 'the way to everybody in the channel');
+  // With nobody at work just now, nothing is said of the channel's agents over the box (card 876).
+  await channel.locator('.agents-pill').waitFor({ state: 'detached', timeout: 30000 });
   await seen('channel-asking');
-  await asking.tap();
-  await atWork.waitFor({ state: 'detached' });
   expect('the box not to have the caret before it is touched, which would bring the keyboard up', await page.evaluate(() => document.activeElement?.tagName !== 'TEXTAREA'));
   // Who can be asked is offered behind an @ typed in the box: every agent, and after them the factory's own bot,
   // which is asked as they are, each big enough to touch.
@@ -445,16 +434,15 @@ async function walk(browser, url, width, whole, problems) {
   await beside.waitFor();
   await covers(beside, 'the tools panel');
   // Its tabs are one row that scrolls within itself: the last of them is reached by scrolling it, as a finger does.
-  for (const tab of ['Media', 'Channel', 'Board', 'Docs']) {
+  for (const tab of ['Docs', 'Channel', 'Board']) {
     await beside.getByRole('tab', { name: tab }).scrollIntoViewIfNeeded();
     await touchable(beside.getByRole('tab', { name: tab }), `the ${tab} tab of the tools panel`, 36);
     // Touched on its name, as a finger does: the cross that takes a tab away is at its end, a finger's size too, and
     // the middle of a short tab is near it.
     await beside.getByRole('tab', { name: tab }).tap({ position: { x: 20, y: 18 } });
-    if (tab === 'Media') await beside.locator('.context-pictures img').first().waitFor();
     if (tab === 'Channel') await beside.locator('.context-agent').first().waitFor();
     if (tab === 'Board') await beside.getByText('Choose a payment provider').waitFor();
-    if (tab === 'Docs') await beside.locator('.channel-docs').waitFor();
+    if (tab === 'Docs') await beside.locator('.channel-docs .context-pictures img').first().waitFor();
     await seen(`context-${tab.toLowerCase().replace(' ', '-')}`);
   }
   // A card is read there, and left by its own way back: on the Board tab, which is not the last of the usual tabs.
@@ -504,7 +492,11 @@ async function walk(browser, url, width, whole, problems) {
   await people.locator('.people-add').tap();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
-  await dialog.getByRole('radio', { name: /^An agent/ }).tap();
+  // What is added is picked first (card 829): its lines reached by a finger, then an agent run here.
+  await onScreen(dialog, 'the lines of what is added');
+  await touchable(dialog.locator('.pick-line[data-line="runs"]'), 'a line of what is added');
+  await dialog.locator('.pick-line[data-line="runs"]').tap();
+  await dialog.locator('form.add-agent').waitFor();
   await onScreen(dialog, 'the dialog that adds an agent');
   await seen('dialog-add-agent');
   // Its buttons are reached, by scrolling the dialog where it is taller than the screen.
@@ -711,7 +703,8 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('table tbody tr').first().waitFor();
     await seen('activity');
     // What is running, and one run of it, are read from there.
-    await page.locator('tr.clickable', { hasText: 'std/board' }).first().tap();
+    // A process is opened by its name, as a row of any table nobody writes is.
+    await page.locator('.processes-body tr[data-row]', { hasText: 'std/board' }).first().locator('td.grid-title .cell').tap();
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');

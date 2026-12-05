@@ -21,11 +21,14 @@ import { only } from '../narrowing.ts';
 import { shown } from '../narrowed.ts';
 import { agents, me, openTab, projects, speaker } from '../store.ts';
 import { Empty, useEvents } from '../ui.tsx';
+import { folded, sittingSaid } from '../sittings.ts';
+import type { Folded } from '../sittings.ts';
 import { ago, when } from '../util.ts';
 import { Face } from './participants.tsx';
 import { openRow } from './records.tsx';
 import { useKept } from './returned.tsx';
 import { openToldCard } from './toldcard.tsx';
+import { SittingSaves } from './sitting.tsx';
 
 /** What was read, and for which asking: kept with the tab, and drawn at once as it is shown again. */
 interface Read {
@@ -204,8 +207,9 @@ export function HistoryTab() {
           </Empty>
         ) : (
           <ol class="history-lines" aria-label="What happened, newest first">
-            {shownRead.lines.map((line) => (
-              <Line key={keyOf(line)} line={line} />
+            {/* One person's saves of one thing in one sitting are one line (card 853). */}
+            {folded(shownRead.lines, (line) => `${line.record}\u0000${line.actor}`).map((one) => (
+              <Line key={keyOf(one.line)} line={one.line} one={one} />
             ))}
           </ol>
         )}
@@ -221,7 +225,7 @@ export function HistoryTab() {
   );
 }
 
-function Line({ line }: { line: HistoryLine }) {
+function Line({ line, one }: { line: HistoryLine; one: Folded<HistoryLine> }) {
   const { actor, word } = faceOf(line.actor, line.who);
   const project = line.project === '@' ? null : (projects.value.find((one) => one.id === line.project)?.name ?? line.project);
   const table = tableTabOf(line);
@@ -235,7 +239,17 @@ function Line({ line }: { line: HistoryLine }) {
         <Face actor={actor} name={line.who} />
         <span class="analytics-name">{line.who}</span>
       </span>
-      <span class="history-said">{line.said}</span>
+      <span class="history-said">
+        {sittingSaid(one)}
+        <SittingSaves one={one} record={line.record}>
+          {(save) => (
+            <li key={keyOf(save)} class="sitting-save" data-seq={save.seq}>
+              <time dateTime={new Date(save.ts).toISOString()}>{when(save.ts)}</time>
+              <span>{save.said}</span>
+            </li>
+          )}
+        </SittingSaves>
+      </span>
       <span class="history-where">
         {project && (
           <button type="button" class="ghost link history-project history-step" title={`Open ${project}`} onClick={() => openTab({ kind: 'project', id: line.project })}>

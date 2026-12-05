@@ -5,6 +5,7 @@ mod archived;
 mod channels;
 mod commented;
 mod conversed;
+mod councilled;
 mod door;
 mod inbox;
 mod kept;
@@ -12,6 +13,7 @@ mod managed;
 mod members;
 mod taken;
 mod telling;
+mod whole;
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -171,7 +171,7 @@ try {
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
   expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|More for this page)/.test(one)));
   const offered = await detailTables(page);
-  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
   // as wide as the window allows, and under the one before it.
   const all = (await detailGroups(page)).map((group) => group.heading);
@@ -317,12 +317,12 @@ try {
   expect(`the cards of every column to begin at one height, got ${stood.join(', ')}`, new Set(stood).size === 1);
   // What ready's mark opens, whole: the stage under its table's heading, with what the factory's bot does there in a
   // sentence, and a line to add one for ready.
-  const RULE = 'When a worker is free, conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
+  const RULE = 'When a worker is free, Shop conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
   const readySet = upToFilter(await setOf(page, 'ready'));
   expect(`ready's menu to say its stage as the bot's rule and offer to add one, got ${JSON.stringify(readySet)}`, JSON.stringify(readySet) === JSON.stringify(['[Rules]', `"${RULE}"`, 'Pause the rule for Ready (work)', 'Change this rule (work)…', 'Add a rule for Ready…']));
   // And review's, where cards are reviewed: where a card goes on to, and where one sent back goes.
   const reviewSet = upToFilter(await setOf(page, 'review'));
-  expect(`review's menu to say its stage's rule, got ${JSON.stringify(reviewSet)}`, reviewSet[0] === '[Rules]' && reviewSet[1].startsWith('"When a card comes to Review, conductor asks') && reviewSet[1].includes('back to Doing') && reviewSet.includes('Change this rule (review)…'));
+  expect(`review's menu to say its stage's rule, got ${JSON.stringify(reviewSet)}`, reviewSet[0] === '[Rules]' && reviewSet[1].startsWith('"When a card comes to Review, Shop conductor asks') && reviewSet[1].includes('back to Doing') && reviewSet.includes('Change this rule (review)…'));
   await shut(page);
   expect('a button with nothing holding the column\'s cards to have no dot', (await columnOf(page, 'ready').locator('.column-set-dot').count()) === 0);
   for (const width of [1280, 1000, 820]) {
@@ -475,7 +475,7 @@ try {
   }
   const withLimits = await detailTables(page);
   await closeTools(page);
-  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
   // Something that holds ready's cards until it is pressed is a dot on its button, and its row is under its table's
   // heading in the menu, after the rules and before what else is about ready, saying that it holds them.
@@ -539,7 +539,7 @@ try {
   await laid("in an action's form, its tabs at its top", '.drawer-body', '.record-tabs > .view-tabs, label, .form > .row > button');
   const tabRow = await drawer.locator('.record-tabs .view-tabs-list').evaluate((row) => {
     const [box, chosen] = [row.getBoundingClientRect(), row.querySelector('[aria-selected="true"]').getBoundingClientRect()];
-    return { rows: new Set([...row.children].map((one) => Math.round(one.getBoundingClientRect().top))).size, scrolls: getComputedStyle(row).overflowX, seen: chosen.left >= box.left - 0.5 && chosen.right <= box.right + 0.5 };
+    return { rows: new Set([...row.querySelectorAll(':scope > [role="tab"]')].map((one) => Math.round(one.getBoundingClientRect().top))).size, scrolls: getComputedStyle(row).overflowX, seen: chosen.left >= box.left - 0.5 && chosen.right <= box.right + 0.5 };
   });
   expect(`the tabs on one row that scrolls sideways in itself, the one showing in sight, got ${JSON.stringify(tabRow)}`, tabRow.rows === 1 && tabRow.scrolls === 'auto' && tabRow.seen);
   await page.screenshot({ path: `${out}/beside-5c-row-tabs.png` });
@@ -726,9 +726,11 @@ try {
   await grid.locator('tr[data-row="shop-agents-1"]').hover();
   const ground = await byArea.locator('.holds-table').evaluate((table) => {
     const cells = [...table.querySelectorAll('th, td')];
-    return { grounds: [...new Set(cells.map((cell) => getComputedStyle(cell).backgroundColor))], stays: [...new Set(cells.map((cell) => getComputedStyle(cell).position))], tallest: Math.round(Math.max(...[...table.rows].map((row) => row.getBoundingClientRect().height))) };
+    // What a line says is at most a select, as tall as a field is (card 854): a line is that and its padding, and no more.
+    const field = Math.max(...[...table.querySelectorAll('select')].map((one) => one.getBoundingClientRect().height));
+    return { grounds: [...new Set(cells.map((cell) => getComputedStyle(cell).backgroundColor))], stays: [...new Set(cells.map((cell) => getComputedStyle(cell).position))], tallest: Math.round(Math.max(...[...table.rows].map((row) => row.getBoundingClientRect().height))), field: Math.round(field) };
   });
-  expect(`the panel's lines to have no ground of their own, pointed at or not, and to stay nowhere, got ${JSON.stringify(ground)}`, ground.grounds.join() === 'rgba(0, 0, 0, 0)' && ground.stays.join() === 'static' && ground.tallest <= 33);
+  expect(`the panel's lines to have no ground of their own, pointed at or not, to stay nowhere, and to be as tall as what they say, got ${JSON.stringify(ground)}`, ground.grounds.join() === 'rgba(0, 0, 0, 0)' && ground.stays.join() === 'static' && ground.tallest <= ground.field + 8);
   await page.screenshot({ path: `${out}/beside-14-holds.png` });
 
   // A line is changed where it is: the row says the whole list, the fleet follows, and the panel stays.
@@ -818,7 +820,7 @@ try {
   const hers = other.getByRole('dialog', { name: 'Holds of worker' });
   await hers.getByLabel('What it may do with board').waitFor();
   const closed = await hers.locator('.holds-table tr').evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.querySelector('th').textContent.trim(), [...row.querySelectorAll('option:disabled')].map((one) => one.textContent.trim())])));
-  expect(`a member not to be offered what they do not hold, and to be offered what they do, got ${JSON.stringify(closed)}`, closed.admin.join() === 'yes' && closed.board.length === 0 && closed.shell.length === 0);
+  expect(`a member not to be offered what they do not hold, and to be offered what they do, got ${JSON.stringify(closed)}`, closed.admin.join() === 'yes' && closed.board.length === 0 && closed.shell.join() === 'yes');
   expect(`what is not offered to say why, where it is pointed at, got ${await hers.getByLabel('What it may do with admin').locator('option:disabled').getAttribute('title')}`, /You do not hold this yourself/.test((await hers.getByLabel('What it may do with admin').locator('option:disabled').getAttribute('title')) ?? ''));
   await other.screenshot({ path: `${out}/beside-17-member.png` });
   // The owner has the row give more than she holds: it is hers to read and not to change, and says so.
@@ -842,15 +844,15 @@ try {
   await comes('the cell to say the usual once the row says nothing', async () => (await cellSays('worker')) === 'the usual' || (await cellSays('worker')));
 
   // A board with no fleet, and tables that say nothing of what they sit beside, are as they always were: no table in
-  // the board's Details but its kinds, and nothing in any column's head.
+  // the board's Details but its kinds and its releases, and nothing in any column's head.
   for (const project of ['plain', 'old']) {
     await line(project, 'Board').click();
     await page.locator('.view-head h1', { hasText: new RegExp(`^${project} board$`, 'i') }).waitFor();
     await page.locator('.board .column', { hasText: 'backlog' }).first().waitFor();
-    // Every board keeps the kinds of its cards beside it, so that is the one table its Details name.
+    // Every board keeps the kinds of its cards and its releases beside it, so those are the tables its Details name.
     const besideIt = (await detailTables(page)).map((one) => one.split(' ')[0]);
     const theirs = await detailLines(page);
-    expect(`the Details of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog'));
+    expect(`the Details of the board of ${project} to name no table beside it but its kinds and its releases and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds,Releases' && theirs.includes('Add a card to backlog'));
     await closeTools(page);
     expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
     // Each column has its one button all the same, and its menu says no rule: the bot does nothing there by itself.

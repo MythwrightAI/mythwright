@@ -86,7 +86,7 @@ export function Making({ topic, visual, mayStop }: { topic: string; visual: Visu
 /** What the setting is called, wherever it is shown (`kernel::topics::visual::ROW`). */
 export const PICKED_SAID = 'Visuals picked as a page is written';
 /** What is said beneath it: the most is of what a writer picks by itself. */
-export const NEVER_LIMITED = 'Asking for a visual at will is never limited: Visualise, Ask for a simulation, Make again and Ask for changes each make one whatever this says.';
+export const NEVER_LIMITED = 'Asking for a visual at will is never limited: Simulate, Ask for a simulation, Make again and Ask for changes each make one whatever this says.';
 /** The table of the project's settings that holds it, beside its board. */
 export const PICKED_TABLE = 'page-visuals';
 
@@ -94,7 +94,7 @@ export const PICKED_TABLE = 'page-visuals';
  * Whether a page's writer picks the passages a moving picture would help most as it writes or revises a page of the
  * project, each made a visual (`topics::picked`), and how many at most a page: the one row of the project's
  * `page-visuals` table, read once and followed as that row is written, from here or anywhere else (a cell, the settings
- * file, `topic visuals`).
+ * file, `page visuals`).
  */
 export function AsWritten({ project }: { project: string }) {
   const [now, setNow] = useState<{ on: boolean; most: number } | null>(null);

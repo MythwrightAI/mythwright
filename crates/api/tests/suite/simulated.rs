@@ -87,7 +87,7 @@ pub(crate) fn waits(event: &Event, card: &str) -> bool {
 /// card, so no instance ends when one is finished: the last thing done for
 /// it is its place being tidied, by the stage that worked it.
 pub(crate) fn tidied(play: &Play) -> usize {
-    play.times(|place| {
+    play.tally(|place| {
         place.topic == "run.finished" && place.within("std/working") && place.flow == "on.tidied"
     })
 }
@@ -429,7 +429,7 @@ impl Scenario for ReviewedAndMerged {
 /// its approval and what came of it, and with its having been left.
 fn left_in_review(usual: &Value) -> Value {
     let merged = |said: &str| {
-        said.starts_with("conductor moved it from review to done")
+        said.starts_with("Shop conductor moved it from review to done")
             || said == "it reached done"
             || said.contains(" approved it")
     };

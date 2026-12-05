@@ -9,11 +9,13 @@
 
 import { fromOnly, sortsOf } from './viewfilter.ts';
 import type { Condition } from './viewfilter.ts';
+import type { Colouring } from './tinting.ts';
+import type { Button } from './buttons.ts';
 
 /** A field as its collection declares it. */
 export interface Field {
   name: string;
-  /** `text`, `choice`, `actor`, `list`, `number`, `flag`, `date`, `record` or `records`. */
+  /** `text`, `choice`, `actor`, `list`, `number`, `flag`, `date`, `record`, `records`, `document` or `button`, which holds nothing. */
   kind: string;
   /** For a choice: what can be chosen, in order. For a record, or records: the one collection whose records it names. */
   of: string[];
@@ -40,6 +42,11 @@ export interface Field {
   added?: boolean;
   /** What somebody called its column, which stands over its name where the column is headed and nowhere else. */
   label_chosen?: string | null;
+  /** Of a relation: the rows it names show the rows that name them, as a property of theirs (card 851, `namedhere.ts`). */
+  shown_on?: boolean;
+  /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
+  colours?: Record<string, string>;
+  colours_chosen?: Record<string, string>;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
@@ -47,6 +54,14 @@ export interface Field {
   /** Its words say where a file is, as its table declared and as somebody chose, which stands over that (`machinefile.ts`). */
   file?: boolean;
   file_chosen?: boolean | null;
+  /** The field of the same table that names each row back, kept in step by the daemon (`blocked.ts`). */
+  reverse?: string;
+  /** It names the rows this one waits on: the table's dependencies, with `reverse` what each blocks. */
+  depends?: boolean;
+  /** Of a board's dependency, what moving a blocked card to Doing does: `warn` or `refuse`; nothing for `allow`. */
+  blocked_start?: string;
+  /** Of a button, what a press of it does (`buttons.ts`); a button with nothing said opens its row in the drawer. */
+  button?: Button | null;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */
@@ -124,7 +139,7 @@ export interface Row {
 }
 
 export interface Layout {
-  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study';
+  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study' | 'chart' | 'graph';
   name: string;
   says: string;
 }
@@ -156,13 +171,22 @@ export const LAYOUTS: Layout[] = [
   { kind: 'list', name: 'List', says: 'A line a record.' },
   { kind: 'gallery', name: 'Gallery', says: 'A card a record.' },
   { kind: 'calendar', name: 'Calendar', says: 'On the days one of their dates says.' },
+  { kind: 'chart', name: 'Chart', says: 'Drawn as bars, lines or points: over time where a date is along it.' },
+  { kind: 'graph', name: 'Graph', says: 'A thing a row, and a line for each row or thing it names.' },
   { kind: 'study', name: 'Study', says: 'The ones due, one at a time, as flashcards: asked, answered and graded.' },
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
 ];
 
-/** The field a record is known by: the one called `title`, else its first text. */
+/**
+ * The field a record is known by: a text its table says calls a row first
+ * (`calls: 1`, as a table made from a file says of its first column), else
+ * the one called `title`, else its first text.
+ */
 export function titleField(fields: Field[]): Field | undefined {
-  return fields.find((field) => field.name === 'title') ?? fields.find((field) => field.kind === 'text');
+  // A text field a row is called by alone (a table made from a file, card 818) is its title; a row called by several
+  // fields together (an attempt by its card and contender) keeps the title it had.
+  const alone = fields.filter((field) => field.calls).length === 1;
+  return (alone ? fields.find((field) => field.calls === 1 && field.kind === 'text') : undefined) ?? fields.find((field) => field.name === 'title') ?? fields.find((field) => field.kind === 'text');
 }
 
 // What is glanced at comes before what is read: a choice, who, what it
@@ -188,12 +212,15 @@ export function columns(fields: Field[]): Field[] {
  * for a view moved it to the front under the pointer.) A board needs a
  * choice to make columns of, and an order a field in which a record says
  * which others come before it: one that names records of some table, or
- * the one a view of the table already goes by. The rest can be drawn of
- * anything.
+ * the one a view of the table already goes by. A graph needs a field that
+ * names records, or a view laid out as one already. The rest can be drawn
+ * of anything.
  */
 export function layouts(fields: Field[], views: { kind: string }[] = [], order: boolean = orderOffered()): Layout[] {
   const ordered = order && (views.some((view) => view.kind === 'order') || fields.some((field) => field.kind === 'records'));
-  return LAYOUTS.filter((layout) => (layout.kind !== 'board' || fields.some((field) => field.kind === 'choice')) && (layout.kind !== 'order' || ordered));
+  // A graph draws rows and what they name: offered where a row can name something, or where a view is one already.
+  const linked = fields.some((field) => field.kind === 'record' || field.kind === 'records') || views.some((view) => view.kind === 'graph');
+  return LAYOUTS.filter((layout) => (layout.kind !== 'board' || fields.some((field) => field.kind === 'choice')) && (layout.kind !== 'order' || ordered) && (layout.kind !== 'graph' || linked));
 }
 
 /**
@@ -347,7 +374,15 @@ export function said(value: unknown): string {
  * that collection's fields, and the records it has. One that has not been
  * read yet is not here.
  */
-export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: string) => void; gone?: ReadonlySet<string> }>;
+/** What a page that whoever looks may not read is called where a relation names it (`pagerelation.ts`). */
+export const HIDDEN_PAGE = 'Hidden page';
+
+/**
+ * The rows the fields of a table name, by what each names: rows read so far, what asks for one not read yet (`want`),
+ * those said not to be there (`gone`). Where `hidden`, every row whoever looks may read is there already and any
+ * other is one they may not read (pages, `pagerelation.ts`): said as hidden, never by what it is called.
+ */
+export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: string) => void; gone?: ReadonlySet<string>; hidden?: boolean }>;
 
 /**
  * What a record is known by where it is named: what the fields its table
@@ -372,13 +407,15 @@ export function knownBy(row: Row, fields: Field[]): string {
  * one not read yet is asked for and is its id meanwhile, and gone once the
  * daemon says there is no such row (`gone`).
  */
-export function named(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean } | null {
+export function named(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean; hidden?: boolean; icon?: string | null } | null {
   const id = said(value);
   if (id === '') return null;
   const of = others[field.of[0] ?? ''];
   if (!of) return { id, words: id, gone: false };
   const row = of.rows.find((one) => one.id === id);
-  if (row) return { id, words: knownBy(row, of.fields), gone: false };
+  // A page is drawn with its icon (`pagerelation.ts`).
+  if (row) return of.hidden ? { id, words: knownBy(row, of.fields), gone: false, icon: said(row.data.icon) || null } : { id, words: knownBy(row, of.fields), gone: false };
+  if (of.hidden) return { id, words: HIDDEN_PAGE, gone: false, hidden: true };
   if (!of.want || of.gone?.has(id)) return { id, words: id, gone: true };
   of.want(id);
   return { id, words: id, gone: false };
@@ -397,7 +434,7 @@ export function idsOf(value: unknown): string[] {
 }
 
 /** What a field that names several records holds, each as [`named`] says one. */
-export function namedAll(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean }[] {
+export function namedAll(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean; hidden?: boolean; icon?: string | null }[] {
   return idsOf(value).flatMap((id) => named(field, id, others) ?? []);
 }
 
@@ -455,7 +492,7 @@ function sortKey(row: Row, field: Field): [number, number | string] {
   const words = said(value) || (field.kind === 'choice' ? (field.unsaid?.[0] ?? '') : '');
   if (words === '') return [1, ''];
   if (field.kind === 'choice') return [0, field.of.indexOf(words)];
-  if (field.kind === 'number' || field.kind === 'time') return [0, Number(value)];
+  if (field.kind === 'number' || field.kind === 'time' || field.kind === 'duration') return [0, Number(value)];
   return [0, words.toLowerCase()];
 }
 
@@ -522,12 +559,31 @@ export interface View {
   lanes?: Record<string, Lane> | null;
   /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
   sort?: Lane['sort'];
-  /** How many rows a page of it shows, read a page at a time (`paging.ts`); nothing said, read as it is scrolled. */
+  /** How many rows a page of it shows, read a page at a time (`paging.ts`): nought is Off, and nothing said is as its reader has it. */
   pages?: number | null;
+  /** What it draws laid out as a chart (`chartviews.ts`), kept however it is laid out so that it is the same chart laid out as one again. */
+  chart?: ChartSaid | null;
+  /** What colours its rows and cells, in order, the first a row meets colouring it (`tinting.ts`), kept however it is laid out. */
+  colours?: Colouring[] | null;
   /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
   visibility?: 'shared' | 'private';
   /** Who made it, as an actor, where somebody did. */
   owner?: string | null;
+}
+
+/**
+ * What a view laid out as a chart draws, by its fields' names, as the daemon keeps it (`typed::charted`): the kind of
+ * chart, the column along the x axis and, where that is a date, the text column of the time of day on it, the columns
+ * up the y axis, the column whose values colour its points, whether its rows are counted, and a log scale.
+ */
+export interface ChartSaid {
+  kind?: 'bars' | 'lines' | 'scatter' | 'stacked' | null;
+  x?: string | null;
+  time?: string | null;
+  y?: string[] | null;
+  colour?: string | null;
+  count?: boolean;
+  log?: boolean;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */
@@ -617,7 +673,7 @@ export function goesBy(kind: string, fields: Field[], asked?: string | null): st
  */
 export function goes(kind: string, fields: Field[], view: View, all: View[] = []): Carried {
   const has = (name: string | null | undefined, ...kinds: string[]) => fields.find((field) => field.name === name && kinds.includes(field.kind))?.name ?? null;
-  const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list';
+  const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list' || kind === 'graph';
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
   const stampHeld = (name: string) => STAMPED.includes(name) && !fields.some((field) => field.name === name);
@@ -638,7 +694,10 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
   // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
   // How many rows a page shows goes with it however it is laid out: a table's rows and a board's columns are paged alike.
-  const shown = { ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by; and what colours
+  // its rows, less the rules of a column that is gone.
+  const colours = (view.colours ?? []).filter((rule) => there(rule.field) && (!rule.cell || there(rule.cell)));
+  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages !== null && view.pages !== undefined ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -664,6 +723,8 @@ export interface Carried {
   widths: Record<string, number> | null;
   stamps: string[] | null;
   pages?: number | null;
+  chart?: ChartSaid | null;
+  colours?: Colouring[] | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -687,6 +748,8 @@ export interface Saved {
   sort?: Lane['sort'];
   stamps?: string[] | null;
   pages?: number | null;
+  chart?: ChartSaid | null;
+  colours?: Colouring[] | null;
 }
 
 /**

@@ -2,7 +2,7 @@
 //! behaviour, as `mw project environment add` makes one.
 //!
 //! What an environment is and how it is kept with what is said of it is
-//! the runner's (`conductor::environs`, over `environments::project`).
+//! the runner's (`runner::environs`, over `environments::project`).
 //! This is only the asking, for the project the instance is applied for
 //! and no other: each name it has not got is made, with no variables, and
 //! one it has is left as it is, so that it is the same done twice. What
@@ -12,8 +12,8 @@
 //! whatever is applied under it), asked of whoever applied the text.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Error};
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// What making an environment takes, beside writing the project, which the action says it needs.

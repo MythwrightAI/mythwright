@@ -15,8 +15,11 @@ mod bot;
 mod bots;
 mod called;
 mod cardtalk;
+mod columned;
 mod committed;
 mod compared;
+mod conducted;
+mod connected;
 mod conversed;
 mod copies;
 mod cut;
@@ -38,12 +41,14 @@ mod histories;
 mod inbox;
 mod kept;
 mod kept_logs;
+mod keptrows;
 mod keyed;
 mod keys;
 mod kinds;
 mod library;
 mod mcp;
 mod mirrored;
+mod noticed;
 mod opened;
 mod outlined;
 mod outliving;
@@ -51,6 +56,7 @@ mod packaged;
 mod packages;
 mod pathed;
 mod pinnedtabs;
+mod piped;
 mod places;
 mod played;
 mod pressed;
@@ -60,8 +66,10 @@ mod records;
 mod renamed;
 mod reporting;
 mod researched;
+mod resource;
 mod restarted;
 mod ruled;
+mod savedpinned;
 mod session_kept;
 mod shifted;
 mod signins;
@@ -79,10 +87,13 @@ mod texted;
 mod threads;
 mod topics;
 mod trashed;
+mod tree;
+mod typecmd;
 mod unsaid;
 mod updated;
 mod usage;
 mod variables;
+mod visualised;
 mod wrapped;
 mod written;
 
@@ -292,6 +303,21 @@ pub fn scratch(name: &str) -> PathBuf {
         .join(format!("cli-{name}-{}", &kernel::id::secret()[..12]));
     std::fs::create_dir_all(&dir).unwrap();
     dir
+}
+
+/// Git as a test asks it, in `dir`: the one place this suite starts it.
+/// Who commits is what the repository there says and never what the
+/// environment the suite is run from names (`kernel::git::WHO`). It is
+/// here and not in a module of one system's, so that every module reaches
+/// it wherever the suite is compiled (`keyed.rs` is Unix's, and
+/// `committed.rs` that used it from there did not compile for Windows).
+pub fn asking(dir: &std::path::Path) -> std::process::Command {
+    let mut git = std::process::Command::new("git");
+    git.current_dir(dir);
+    for name in kernel::git::WHO {
+        git.env_remove(name);
+    }
+    git
 }
 
 /// What a program started with an emptied environment still has to be

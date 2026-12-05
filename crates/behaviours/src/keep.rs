@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Did, Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/keep";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Keeps what an agent changed on a card's branch once the agent has finished.";
 pub const VERSION: &str = "3";
 
 pub fn behaviour() -> Stands {
@@ -29,7 +31,10 @@ pub fn behaviour() -> Stands {
         ("most", "int", Some(json!(2)), "How many times it is given again for that, before a person has it."),
     ]);
     let does = ["place.changed", "place.keep", "place.unkept", "channel.post"];
-    Stands { meta: meta(NAME, VERSION, takes, &does, &["board", "channels", "shell", "projects"]), next }
+    Stands {
+        meta: meta(NAME, VERSION, DESCRIPTION, takes, &does, &["board", "channels", "shell", "projects"]),
+        next,
+    }
 }
 
 /// What is next for `view`.
@@ -43,7 +48,7 @@ pub fn next(view: &View) -> Value {
 
 fn kept(steps: &mut Steps) -> Option<Value> {
     let (item, project, channel) = (steps.text("item"), steps.text("project"), steps.text("channel"));
-    let place = steps.step("where", "place.changed", json!({ "item": item }))?;
+    let place = steps.step("where", "place.changed", json!({ "item": item, "stat": false }))?;
     let keep = steps.step(
         "keep",
         "place.keep",

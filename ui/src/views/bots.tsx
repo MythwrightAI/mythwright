@@ -4,7 +4,12 @@
 // whoever manages the factory (`POST /system/speaker`, as `mw channel
 // speaker <name>`), what it may ask by area (`botholds.tsx`) and what it
 // did lately (`botdone.tsx`), as its page under the Tools panel's members
-// has them. Then every other bot of a channel whoever reads this reads
+// has them. Then the conductors, in a panel of their own: the factory's
+// (`conductor:@`, read from `GET /conductors`), and each project's, which
+// is that bot as it speaks in the project's channels (`conductor:<project>`,
+// `Shop conductor`), each with its channel, what it answers to, what runs
+// it (the project's `std/conductor`) and how much it looks after, first as
+// the daemon hands them; pressed, each opens its page (`conductor.tsx`). Then every other bot of a channel whoever reads this reads
 // (`std/bot`, or a blueprint of somebody's own that joins a channel as a
 // name), each with its channel and project, what it answers to, whether
 // what runs it runs and its blueprint; pressed, a channel's bot opens its
@@ -17,12 +22,18 @@
 // the side panel lists the same (`direct.tsx`).
 
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
-import { call } from '../api.ts';
-import { type Bot, type Bots, HEARD, pressOf, runsSaid, whereSaid } from '../bots.ts';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { api, call } from '../api.ts';
+import { actorNamed } from '../actornamed.ts';
+import { FACTORY } from '../conductors.ts';
+import type { Conducting } from '../conductors.ts';
+import { type Bot, type Bots, conducts, HEARD, pressOf, runsSaid, whereSaid } from '../bots.ts';
 import { coalesce, stream } from '../events.ts';
 import { attempt, channels, me, openTab, projectName, refreshSpeaker, toast } from '../store.ts';
-import { Empty, useFocus } from '../ui.tsx';
+import { Empty, useEvents, useFocus } from '../ui.tsx';
+import { tablesOf } from '../council.ts';
+import { CouncilTablesOpen } from './addcouncil.tsx';
+import { BotAutomations } from './botautomations.tsx';
 import { BotDone } from './botdone.tsx';
 import { BotHolds } from './botholds.tsx';
 import { Face } from './participants.tsx';
@@ -59,6 +70,8 @@ stream.on(HEARD, () => soon());
 
 /** Opens what a bot is read about by: a channel's bot its settings, or what runs it, or its page; the factory's own its page. */
 export function openBot(bot: Bot | null, actor: string, name: string): void {
+  // A conductor is read about on its own page: what it looks after, and what of its project failed (`conductor.tsx`).
+  if (bot && conducts(bot)) return readAbout(actor, name);
   const scopes = me.value?.principal.scopes ?? [];
   const press = bot ? pressOf(bot, scopes) : 'page';
   const channel = bot ? channels.value.find((one) => one.id === bot.channel) : undefined;
@@ -67,24 +80,47 @@ export function openBot(bot: Bot | null, actor: string, name: string): void {
   readAbout(actor, name);
 }
 
-/** The Bots tab: the factory's own, then every bot of a channel. */
+/** The Bots tab: the factory's own, then each project's conductor, then every bot of a channel. */
 export function BotsTab() {
   useEffect(() => void readBots(), []);
+  // Each conductor's process, and how much it looks after (`GET /conductors`), for whoever may read what is applied.
+  const [running, setRunning] = useState<Conducting[] | null>(null);
+  const readRunning = useMemo(() => coalesce(() => void api.conductors().then(setRunning, () => setRunning(null)), 300), []);
+  useEffect(readRunning, [readRunning]);
+  useEvents(['process.*', 'instance.started', 'instance.finished'], readRunning, [readRunning], readRunning);
   const all = bots.value;
   if (!all) return <Empty title="Reading the bots" />;
+  const conductors = all.bots.filter(conducts);
+  const others = all.bots.filter((bot) => !conducts(bot));
+  const factory = running?.find((one) => one.project === FACTORY) ?? null;
+  const looks = (project: string | null) => running?.find((one) => one.project === project)?.looks_after;
   return (
     <div class="view-body stack bots-page" style="gap:20px">
       <OwnBot speaker={all.speaker} />
-      <div class="panel bots-listed">
+      {(conductors.length > 0 || factory) && (
+        <div class="panel bots-listed bots-conductors">
+          <div class="panel-head">
+            <h2 class="grow">Conductors</h2>
+            <span class="muted">The factory's, and each project's: the factory's bot as it speaks in that project's channels, in those you read. Each opens what it looks after.</span>
+          </div>
+          <ul>
+            {factory && <FactoryConductor conducting={factory} called={all.speaker.name} />}
+            {conductors.map((bot) => (
+              <BotRow key={`${bot.actor}@${bot.channel}`} bot={bot} looks={looks(bot.project)} />
+            ))}
+          </ul>
+        </div>
+      )}
+      <div class="panel bots-listed bots-others">
         <div class="panel-head">
           <h2 class="grow">In channels</h2>
           <span class="muted">Every bot a project or a channel runs, in the channels you read.</span>
         </div>
-        {all.bots.length === 0 ? (
+        {others.length === 0 ? (
           <p class="faint bots-none">No other bot is in a channel you read. One is added from who is in a channel, at its head.</p>
         ) : (
           <ul>
-            {all.bots.map((bot) => (
+            {others.map((bot) => (
               <BotRow key={`${bot.actor}@${bot.channel}`} bot={bot} />
             ))}
           </ul>
@@ -115,8 +151,9 @@ function OwnBot({ speaker }: { speaker: Bots['speaker'] }) {
       {renaming && <Renaming was={speaker.name} done={() => setRenaming(false)} />}
       <div class="bots-own-body">
         <p class="muted bots-own-about">
-          What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. It is in {within}.
+          What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. In a project's channels it is that project's conductor, under Conductors. It is in {within}.
         </p>
+        <BotAutomations />
         {/* Side by side where there is room, so that the bots of channels are not pushed far under its ceiling. */}
         <div class="bots-own-holds">
           <BotHolds />
@@ -161,11 +198,31 @@ function Renaming({ was, done }: { was: string; done: () => void }) {
   );
 }
 
-/** One bot of a channel: who, where, what it answers to, whether it runs and its blueprint, pressed to open it. */
-function BotRow({ bot }: { bot: Bot }) {
-  const runs = runsSaid(bot);
+/** The factory's own conductor, which no channel has: pressed, its page. */
+function FactoryConductor({ conducting, called }: { conducting: Conducting; called: string }) {
+  const name = actorNamed(conducting.actor) ?? called;
   return (
-    <li class="bot-line" data-actor={bot.actor} data-channel={bot.channel}>
+    <li class="bot-line" data-actor={conducting.actor} data-kind="conductor">
+      <button type="button" class="bot-open" title={`Open ${name}'s page`} onClick={() => readAbout(conducting.actor, name)}>
+        <Face actor={conducting.actor} name={name} />
+        <strong class="bot-name truncate">{name}</strong>
+        <span class="faint bot-where truncate">the factory's conductor</span>
+        <span class="faint bot-looks">{looksSaid(conducting.looks_after)}</span>
+      </button>
+    </li>
+  );
+}
+
+/** How much a conductor looks after, in words. */
+const looksSaid = (count: number): string => (count === 1 ? 'looks after 1' : `looks after ${count}`);
+
+/** One bot of a channel: who, where, what it answers to, whether it runs and its blueprint, pressed to open it; of a conductor, how much it looks after. */
+function BotRow({ bot, looks }: { bot: Bot; looks?: number }) {
+  const runs = runsSaid(bot);
+  // A council's sessions and seats, each a table of its channel's project, beside it.
+  const tables = bot.kind === 'council' ? tablesOf(bot) : null;
+  return (
+    <li class="bot-line" data-actor={bot.actor} data-channel={bot.channel} data-kind={bot.kind ?? 'bot'}>
       <button type="button" class="bot-open" title={`Open ${bot.name}`} onClick={() => openBot(bot, bot.actor, bot.name)}>
         <Face actor={bot.actor} name={bot.name} />
         <strong class="bot-name truncate">{bot.name}</strong>
@@ -173,7 +230,9 @@ function BotRow({ bot }: { bot: Bot }) {
         <code class="bot-answers">{bot.answers}</code>
         {runs && <span class={`bot-runs ${bot.running ? 'running' : 'still'}`}>{runs}</span>}
         {bot.blueprint && <span class="faint bot-blueprint truncate">{bot.blueprint}</span>}
+        {looks !== undefined && <span class="faint bot-looks">{looksSaid(looks)}</span>}
       </button>
+      {tables && <CouncilTablesOpen tables={tables} />}
     </li>
   );
 }

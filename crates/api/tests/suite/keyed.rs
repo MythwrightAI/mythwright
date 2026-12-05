@@ -13,7 +13,7 @@ use crate::reapplied::{WORKER, began, stand_ins};
 
 /// Everything alive that is the project's: its behaviour and the key it runs as.
 async fn alive_in_shop(rig: &crate::Rig) -> Vec<(String, Option<String>)> {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: Some("shop".into()),
         limit: 1000,
@@ -44,7 +44,11 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
     let columns = ["draft", "ready", "doing", "review", "done"];
     let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
-    let key: Value = rig.send("/api/credentials", json!({ "name": "deploys" })).await;
+    // Holding what its maker does, and the commands a fleet runs, asked for by name.
+    let unsaid: Value = rig.send("/api/credentials", json!({ "name": "deploys" })).await;
+    let mut scopes = unsaid["scopes"].as_array().unwrap().clone();
+    scopes.push(json!("shell"));
+    let key: Value = rig.send("/api/credentials", json!({ "name": "deploys", "scopes": scopes })).await;
     let (id, token) = (key["id"].as_str().unwrap(), key["token"].as_str().unwrap());
     let fleet =
         json!({ "blueprint": "std/fleet", "project": "shop", "params": params(json!({})), "wait": true });
@@ -77,7 +81,7 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
     // called off, which is no failure of the agent's.
     let left = alive_in_shop(&rig).await;
     assert!(left.iter().all(|(_, key)| key.as_deref() != Some(id)), "{left:?}");
-    assert!(left.iter().any(|(behaviour, _)| behaviour == "std/board@20"), "{left:?}");
+    assert!(left.iter().any(|(behaviour, _)| behaviour == "std/board@22"), "{left:?}");
     let ended =
         rig.event("agent.turn.finished", |event| event.seq > from && event.data["slot"] == WORKER).await;
     assert_eq!(ended.data["called_off"], true, "{:?}", ended.data);

@@ -25,11 +25,11 @@
 //! nothing (`kernel::go::until`); past that it stands as expired wherever
 //! it is read, is written so where it is acted on, and nobody approves it.
 
-use conductor::Engine;
 use journal::Journal;
 use kernel::approvals::{self, Status};
 use kernel::go::{self, Asking, Deciding};
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
+use runner::Engine;
 use rusqlite::params;
 use serde_json::{Value, json};
 use talk::inbox::{Kind, Tell};
@@ -235,6 +235,7 @@ impl Asks {
                 said_by: Some(ask.id.clone()),
                 parts: Some(json!([{ "kind": "go", "project": project, "ask": ask.id }])),
                 agent: None,
+                noticed: None,
             };
             self.studio.channels.inbox.tell(tell).await?;
         }

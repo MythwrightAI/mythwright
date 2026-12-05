@@ -1,0 +1,55 @@
+/* The colours an option of a choice is drawn in (`hues.ts`), as Notion's option colours: each a token of the theme's,
+   stepped for dark and for light as a chart's palette is (`--chart-<n>` in `charts.css`), with grey and default the
+   page's quiet ones and brown a step of its own. A chip mixes its colour into its ground and ring (`.tag`), so its
+   words read as on the plain ground in light and in dark. One of them may be orange: it is the person's choice, and
+   says nothing the page asks. */
+:root {
+  --hue-default: color-mix(in srgb, var(--faint) 55%, transparent);
+  --hue-grey: var(--faint);
+  --hue-brown: #b07b52;
+  --hue-orange: var(--chart-2);
+  --hue-yellow: var(--chart-4);
+  --hue-green: var(--chart-6);
+  --hue-blue: var(--chart-1);
+  --hue-purple: var(--chart-7);
+  --hue-pink: var(--chart-5);
+  --hue-red: var(--chart-8);
+}
+:root[data-light] { --hue-brown: #93603a; }
+.hue-default { --tag: var(--hue-default); }
+.hue-grey { --tag: var(--hue-grey); }
+.hue-brown { --tag: var(--hue-brown); }
+.hue-orange { --tag: var(--hue-orange); }
+.hue-yellow { --tag: var(--hue-yellow); }
+.hue-green { --tag: var(--hue-green); }
+.hue-blue { --tag: var(--hue-blue); }
+.hue-purple { --tag: var(--hue-purple); }
+.hue-pink { --tag: var(--hue-pink); }
+.hue-red { --tag: var(--hue-red); }
+
+/* A swatch of a colour, where one is chosen: in an option's menu and in a column's options. */
+.hue-swatch { flex: none; display: inline-block; width: 14px; height: 14px; border-radius: calc(4px * var(--round)); background: color-mix(in srgb, var(--tag, var(--faint)) 30%, var(--bg0)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--faint)) 70%, transparent); }
+/* The colours of an option, each a line with its swatch and its name, in the option's place; the one it is drawn in ticked. */
+.hue-pick { display: grid; gap: 1px; padding: 2px 0 4px; }
+.hue-pick-head { padding: 4px 8px 2px; font-size: calc(11px * var(--size)); letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
+.hue-choice { display: flex; align-items: center; gap: 8px; justify-content: flex-start; height: calc(28px * var(--tall)); padding: 0 8px; border: 0; background: transparent; color: var(--text); }
+.hue-choice:hover, .hue-choice:focus-visible { background: var(--bg3); }
+/* Back to the colour the table declares, first and apart from the colours, where somebody chose another. */
+.hue-declared { margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+.hue-choice[aria-checked="true"]::after { content: "✓" / ""; margin-left: auto; color: var(--dim); }
+/* Where an option's colour is chosen from: a button with its swatch, beside the option, at the end of its line. */
+.hue-open { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin-left: auto; }
+/* A row's form shows the option chosen in its colour, at the select's left edge. */
+select.hue-said { box-shadow: inset 3px 0 0 var(--tag); }
+/* The way back from an option's colours to what the column offers. */
+.options-back { justify-self: start; height: auto; padding: 2px 6px; margin-bottom: 2px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+/* In a dropdown, whose buttons are each a whole line (`.select-menu button` in `inks.css`): the button beside an option
+   is its own size, and the colour an option is drawn in is ticked, never grounded in the accent. */
+.select-menu .hue-open { flex: none; width: calc(24px * var(--tall)); justify-content: center; }
+.select-menu .hue-choice[aria-checked="true"] { background: transparent; }
+.select-menu .hue-choice:hover, .select-menu .hue-choice:focus-visible { background: var(--bg3); }
+/* Pressed by a finger, each colour is a line as tall as an option's, and its button as wide as an option's acts. */
+@media (pointer: coarse) {
+  .hue-choice { height: calc(40px * var(--tall)); }
+  .hue-open, .select-menu .hue-open { width: calc(36px * var(--tall)); height: calc(36px * var(--tall)); }
+}

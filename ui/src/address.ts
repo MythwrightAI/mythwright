@@ -35,6 +35,9 @@
 // middle button opens it in a tab of the browser's own (`openApart`), as a
 // link does.
 //
+// An address of a resource (`/resource/<address>`, card 865) is asked of
+// the daemon first, and opens the page it says opens it (`resourced.ts`).
+//
 // An address lets nobody in: it names a thing, and what is shown is what
 // whoever opens it may read. One that names something that is not there
 // shows that thing's own page saying so.
@@ -44,7 +47,11 @@ import { aboutShowing, showAbout } from './aboutshown.ts';
 import { gitShowing, showGit } from './gitshown.ts';
 import { askMembers, membersShowing, membersTabOf } from './membersshown.ts';
 import { inPlace, named, opensApart } from './inplace.ts';
-import { active, arriving, collections, edited, entered, leaving, openTab, placeKeeper, refreshCollections, showCard, tabs } from './store.ts';
+import { askPipeline, pipelineAsked } from './pipelinesheld.ts';
+import { shown as narrowedNow } from './narrowed.ts';
+import { call } from './api.ts';
+import { addressIn, routeOf } from './resourced.ts';
+import { active, arriving, collections, edited, entered, leaving, narrowTo, openTab, placeKeeper, refreshCollections, showCard, tabs, toast } from './store.ts';
 import { addressOf, tabAt, tabKey, thingOfLink } from './tab.ts';
 import type { Asked, Known, Shown, Tab } from './tab.ts';
 import { showView, viewShown } from './viewshown.ts';
@@ -81,6 +88,17 @@ function shownNow(tab: Tab): Shown {
     case 'members':
       // The tab that shows, where the page is drawn; and where it is not yet, the one it was kept at.
       return { part: active.value === 'members' ? membersShowing.value : tab.at };
+    case 'pipelines': {
+      // The pipeline it is at: the one asked for last on this page, and else the one it was opened at.
+      const asked = pipelineAsked.value;
+      return { part: (asked?.project === tab.project ? asked.name : undefined) ?? tab.at };
+    }
+    case 'activity':
+    case 'metrics': {
+      // The project they are narrowed to, so that the address opens them so in a tab of the browser's own, and again.
+      const now = narrowedNow.value;
+      return now.kind === 'projects' && now.project ? { project: now.project } : {};
+    }
     case 'topic': {
       const showing = topicShowing.value[tab.id];
       if (showing?.section) return { section: showing.section };
@@ -137,8 +155,12 @@ function show(asked: Extract<Asked, { tab: Tab }>): void {
   const { tab, shown } = asked;
   if (tab.kind === 'git' && shown.part) return showGit(tab.project, shown.part);
   if (tab.kind === 'about' && shown.part) return showAbout(shown.part);
+  // A project's Pipelines page at the pipeline the address says, brought into view and marked.
+  if (tab.kind === 'pipelines' && shown.part) askPipeline(tab.project, shown.part);
   // The Members page is asked for the tab the address says, its people where it says none: Back from the agents is the people.
   if (tab.kind === 'members') askMembers(membersTabOf(shown.part ?? tab.at));
+  // Activity and Measurements narrowed to the project the address says, as a press on `Activity of Shop` narrows them.
+  if ((tab.kind === 'activity' || tab.kind === 'metrics') && shown.project) narrowTo(shown.project);
   if (tab.kind === 'board' && shown.card) return showCard(shown.card, tab.project, shown.at);
   if (tab.kind === 'table' && shown.row) return showRow(tab.project, tab.name, shown.row);
   // A topic is asked for its drawer at the tab the address says, the page alone where it says none, at the reply, revision
@@ -178,6 +200,16 @@ async function take(address = location.pathname + location.search + location.has
   if (!entered.peek()) return;
   opening.value = true;
   try {
+    // An address of a resource (`/resource/table:shop/notes`, `resourced.ts`) opens the page the daemon says opens it.
+    const resource = addressIn(address);
+    if (resource !== null) {
+      const resolved = await call<{ open: string }>('GET', routeOf(resource)).catch((refused: unknown) => {
+        toast(refused instanceof Error ? refused.message : String(refused), true);
+        return null;
+      });
+      address = resolved?.open ?? '/';
+      history.replaceState(history.state, '', address);
+    }
     const found = await asked(address, tabAt);
     // What the bar names is where the browser is already: nothing is made in its history for it.
     if (found && entered.peek()) arriving(() => show(found));
@@ -199,10 +231,17 @@ function follow(): void {
   if (address !== now) history.replaceState(history.state, '', address);
 }
 
-/** Opens a thing in a tab of the browser's own, at its address: nothing where it has none. */
-export function openApart(tab: Tab): void {
-  const link = linkTo(tab) ?? `${location.origin}/`;
-  window.open(link, '_blank', 'noopener');
+/**
+ * Opens a thing in a tab of the browser's own, at its address: nothing where it has none. Activity and Measurements are
+ * narrowed there to `narrowed` where it is said (`data-narrowed`: `Activity of Shop`), and else as they are here.
+ */
+export function openApart(tab: Tab, narrowed?: string | null): void {
+  const named = tab.kind === 'topic' ? topicAsNamed(tab) : tab;
+  // A Pipelines page opened at a pipeline (a table's Fed by) is at that one there, whatever this page was last asked.
+  const now = named.kind === 'pipelines' && named.at ? { part: named.at } : shownNow(named);
+  const shown = narrowed ? { ...now, project: narrowed } : now;
+  const after = addressOf(named, known, shown);
+  window.open(after === null ? `${location.origin}/` : `${location.origin}${after}`, '_blank', 'noopener');
 }
 
 /**
@@ -252,10 +291,11 @@ if (typeof window !== 'undefined') {
     void take(to.pathname + to.search + to.hash);
   });
   if (inPlace) {
-    // A thing opened in place is given an entry of the history of its own, said before it shows.
+    // A thing opened in place is given an entry of the history of its own, said before it shows, with what showed
+    // before it: the way back from a thing shown in a table's place is then the browser's Back (`views/sametab.tsx`).
     placeKeeper.opening = (tab) => {
       if (!entered.peek()) return;
-      history.pushState(null, '', here(tab) ?? '/');
+      history.pushState({ came: active.peek() }, '', here(tab) ?? '/');
     };
     // Back and Forward show what the bar names then, as it was left; a question about leaving goes, as the page it was about did.
     window.addEventListener('popstate', () => {
@@ -270,7 +310,7 @@ if (typeof window !== 'undefined') {
       if (!tab) return;
       event.preventDefault();
       event.stopPropagation();
-      openApart(tab);
+      openApart(tab, line?.getAttribute('data-narrowed'));
     };
     document.addEventListener('click', apart, true);
     document.addEventListener('auxclick', apart, true);

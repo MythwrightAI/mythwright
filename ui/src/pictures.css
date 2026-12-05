@@ -55,7 +55,7 @@
 
 .writer-picture { position: relative; display: block; max-width: 100%; margin: 4px 0; border-radius: calc(8px * var(--round)); outline: 2px solid transparent; outline-offset: 2px; }
 .writer-picture[data-place="side"] { float: right; clear: right; width: min(42%, 340px); margin: 4px 0 8px 18px; }
-.writer-picture.chosen { outline-color: var(--accent); }
+.writer-picture.chosen { outline-color: var(--dim); }
 .writer-picture .prose-figure { margin: 0; float: none; width: auto; }
 .writer-picture-bar { display: none; position: absolute; top: 6px; left: 6px; right: 6px; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg2, var(--bg1)); box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); font-size: calc(12.5px * var(--size)); }
 .writer-picture.chosen .writer-picture-bar, .writer-picture:focus-within .writer-picture-bar { display: flex; }
@@ -75,6 +75,8 @@
 .full-box.diagram-full:fullscreen .diagram-frame { height: 100%; }
 .full-box.diagram-full:fullscreen .diagram-box { height: 100%; box-sizing: border-box; padding: 52px 24px 24px; overflow: auto; cursor: auto; }
 .full-box.diagram-full:fullscreen .diagram-box svg { width: 100%; height: 100%; max-width: none; }
-/* The way out, small, over the corner of what fills the screen. */
+/* The way out, small, over the corner of what fills the screen: always in the box, shown only
+ * while the box is the full screen, so that it comes and goes with it in the same frame. */
+.full-box:not(:fullscreen) > .full-exit { display: none; }
 .full-exit { position: absolute; top: 12px; right: 12px; z-index: 1; height: calc(28px * var(--tall)); padding: 0 10px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); opacity: 0.85; }
 .full-exit:hover, .full-exit:focus-visible { opacity: 1; }

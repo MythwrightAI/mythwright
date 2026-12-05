@@ -41,9 +41,9 @@ pub(crate) async fn run(
     let within = here.within;
     let word = |name: &str, what: &str| part(said.word(name), what).map(str::to_string);
     Ok(match key {
-        "instance" => {
-            let id = word("id", "an instance")?;
-            let found = get(format!("/api/instances/{id}")).await?;
+        "process" => {
+            let id = word("id", "a process")?;
+            let found = get(format!("/api/processes/{id}")).await?;
             let one = &found["instance"];
             held(within, one, &format!("`{id}` is another project's"))?;
             let children = list(&found["children"]).len();
@@ -54,17 +54,17 @@ pub(crate) async fn run(
                 text(one, "status"),
                 match children {
                     0 => String::new(),
-                    many => format!(", with {}", count(many, "instance under it", "instances under it")),
+                    many => format!(", with {}", count(many, "process under it", "processes under it")),
                 }
             )
         }
         "stop" => {
-            let id = word("id", "an instance")?;
+            let id = word("id", "a process")?;
             if within.is_some() {
-                let found = get(format!("/api/instances/{id}")).await?;
+                let found = get(format!("/api/processes/{id}")).await?;
                 held(within, &found["instance"], &format!("`{id}` is another project's"))?;
             }
-            ask(routes, who, Verb::Post, format!("/api/instances/{id}/stop"), Some(json!({}))).await?;
+            ask(routes, who, Verb::Post, format!("/api/processes/{id}/stop"), Some(json!({}))).await?;
             format!("`{id}` is stopped, and what it holds with it.")
         }
         "apply" => {
@@ -96,6 +96,18 @@ pub(crate) async fn run(
                 text(&applied, "instance"),
                 ended.unwrap_or_default()
             )
+        }
+        // What the factory's conductor offered as it first spoke, taken as whoever asks, by its key.
+        "tour" | "begin a project" => {
+            let offer = if key == "tour" { "tutorial" } else { "template" };
+            let path = format!("/api/messages/@/offers/{offer}");
+            let taken = ask(routes, who, Verb::Post, path, Some(json!({}))).await?;
+            match taken["found"] == true {
+                true => format!("It is begun for you already: `{}`.", text(&taken, "instance")),
+                false => {
+                    format!("Begun, as you: `{}` ({}).", text(&taken, "instance"), text(&taken, "blueprint"))
+                }
+            }
         }
         "board columns" => {
             let project = named_project(said, within)?;

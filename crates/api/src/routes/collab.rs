@@ -8,6 +8,7 @@ use kernel::Error;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::Changes;
+use studio::kept::Over;
 
 use super::{required, text};
 use crate::http::ApiResult;
@@ -22,7 +23,9 @@ pub fn routes() -> Router<App> {
         .route("/records/{id}", get(record).patch(record_change).delete(record_remove))
         .route("/records/{id}/history", get(record_history))
         .route("/records/{id}/earlier/{seq}", get(record_earlier))
+        .route("/records/{id}/named", get(record_named))
         .route("/records/{id}/comments", post(record_comment))
+        .route("/records/{id}/comments/{seq}", patch(comment_change).delete(comment_change))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
         .route("/collections/{project}/{name}/title", put(title_choose).delete(title_remove))
         .route("/collections/{project}/{name}/fields", post(column_add))
@@ -137,14 +140,17 @@ fn fields_of(body: &Value) -> Result<serde_json::Map<String, Value>, Error> {
 }
 
 /// Adds a record to a collection. A board's cards are added to the board.
+/// `?override=true` here, of a change and of a removal, mends a row of a
+/// table written by what keeps it, by hand (`typed::kept`).
 async fn record_add(
     State(app): State<App>,
     Auth(who): Auth,
     Path((project, name)): Path<(String, String)>,
+    Query(over): Query<Over>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let before = crate::taken::mark(&app, &project);
-    let added = app.studio.records.add(&project, &name, fields_of(&body)?, &who, None).await;
+    let added = app.studio.records.mending(over.on).add(&project, &name, fields_of(&body)?, &who, None).await;
     // A table the project has not got, which a project may start with:
     // whoever asked is told how it is given.
     let added = added.map_err(|refused| {
@@ -166,12 +172,13 @@ async fn record_change(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    Query(over): Query<Over>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let fields = fields_of(&body)?;
     let (collection, _) = app.studio.collections.record(&id).await?;
     let before = crate::taken::mark(&app, &collection.project);
-    let mut answer = json!(app.studio.records.update(&id, fields, &who, None).await?);
+    let mut answer = json!(app.studio.records.mending(over.on).update(&id, fields, &who, None).await?);
     crate::taken::said(&app, (&collection.project, &collection.name), before, &mut answer).await;
     Ok(Json(answer))
 }
@@ -180,12 +187,13 @@ async fn record_remove(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    Query(over): Query<Over>,
 ) -> ApiResult<Json<Value>> {
     // What it is in the Trash, where it is kept to be given back, and how
     // many records went with it there (the pages under a page).
     let (collection, _) = app.studio.collections.record(&id).await?;
     let before = crate::taken::mark(&app, &collection.project);
-    let gone = app.studio.records.removing(&id, &who, None).await?;
+    let gone = app.studio.records.mending(over.on).removing(&id, &who, None).await?;
     let mut answer = crate::trash::moved(&app, gone.trash).await;
     if gone.with > 0 {
         answer["with"] = json!(gone.with);
@@ -208,46 +216,24 @@ async fn record_comment(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let public = match body.get("public") {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(public)) => *public,
-        Some(other) => {
-            return Err(Error::invalid(format!(
-                "`public` says whether what is said is marked public, and is `true` or `false`; it is {other}.                  Left out, it is private."
-            ))
-            .into());
-        }
-    };
-    // What it is about, where it is a few words of a document: each part checked here, before anything is kept.
-    let anchor = kernel::anchor::read(body.get("anchor"))?;
-    // What it answers, where it is a reply: the number that was said at (`seq` of its line of the history).
-    let parent = match body.get("parent") {
-        None | Some(Value::Null) => None,
-        Some(parent) => Some(parent.as_u64().or_else(|| parent.as_str().and_then(|said| said.parse().ok())).ok_or_else(
-            || Error::invalid("`parent` is the number what the reply answers was said at, its `seq` in the record's history"),
-        )?),
-    };
-    // Whether it marks what was said on its words resolved, or open again; it may then say nothing else.
-    let resolved = match body.get("resolved") {
-        None | Some(Value::Null) => None,
-        Some(Value::Bool(resolved)) => Some(*resolved),
-        Some(other) => {
-            return Err(Error::invalid(format!(
-                "`resolved` says whether it marks what was said on its words resolved (`true`) or open again \
-                 (`false`); it is {other}"
-            ))
-            .into());
-        }
-    };
-    let words = match (text(&body, "body").filter(|said| !said.trim().is_empty()), resolved) {
-        (Some(said), _) => said,
-        (None, Some(true)) => "Resolved.",
-        (None, Some(false)) => "Opened again.",
-        (None, None) => required(&body, "body")?,
-    };
-    let marked = (public, anchor.as_ref(), resolved);
-    let said = app.studio.records.comment_under(&id, words, marked, parent, &who, None);
+    let said = topics::comments::Saying::read(&body)?;
+    let marked = (said.public, said.anchor.as_ref(), said.resolved);
+    let said = app.studio.records.comment_under(&id, &said.body, marked, said.parent, &who, None);
     Ok(Json(json!(said.await?.0)))
+}
+
+/// Edits, redacts or deletes what was said on a record at that number, as
+/// whoever asks may (`topics::comments`): with words, and with none, deletes.
+async fn comment_change(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, seq)): Path<(String, u64)>,
+    method: axum::http::Method,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let asked = topics::comments::Asked::read(&body, method == axum::http::Method::DELETE)?;
+    let comments = topics::comments::Comments::new(app.journal.clone(), app.studio.clone());
+    Ok(Json(comments.change(&id, seq, asked, &who).await?))
 }
 
 /// What has happened to a record, oldest first. It is there whether or not the record still is.
@@ -269,6 +255,16 @@ async fn record_earlier(
 ) -> ApiResult<Json<Value>> {
     reads_history(&app, &who, &id).await?;
     Ok(Json(json!({ "record": id, "seq": seq, "fields": app.studio.collections.earlier(&id, seq).await? })))
+}
+
+/// What names a record (`topics::named`, card 851): `?table=&field=` for one relation, else those shown on its table.
+async fn record_named(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(asked): Query<std::collections::BTreeMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(topics::named::of(&app.studio, &id, asked.get("table"), asked.get("field"), &who).await?))
 }
 
 /// Whether `who` may read the history of the record `id`.
@@ -393,6 +389,7 @@ async fn column_add(
         of: strings(&body, "of").unwrap_or_default(),
         like: text(&body, "like").filter(|like| !like.is_empty()).map(str::to_string),
         place,
+        button: body.get("button").cloned(),
     };
     let (table, field) = app.studio.collections.add_column(&project, &name, new, &who).await?;
     Ok(Json(json!({ "table": super::views::one(&app, table, &who).await?, "field": field })))
@@ -402,7 +399,11 @@ async fn column_add(
 /// or `null` for its name again), what kind of thing it holds (`kind`,
 /// with `of`), what a choice offers and in what order (`of` alone), or
 /// one thing it offers called something else (`rename`: `from`, `to`),
-/// or whether its words name a file (`file`, or `null` for as declared).
+/// whether its words name a file (`file`, or `null` for as declared), what
+/// a press of a button does (`button`), the colour of each option of a
+/// choice (`colours`: `{"failed": "red"}`, `null` for as declared), or of
+/// a board's dependency what moving a blocked card does (`blocked_start`), or of a relation whether the
+/// rows it names show the rows that name them (`shown_on`, card 851).
 async fn column_change(
     State(app): State<App>,
     Auth(who): Auth,
@@ -413,6 +414,12 @@ async fn column_change(
     let of = || strings(&body, "of").unwrap_or_default();
     let change = match (body.get("label"), text(&body, "kind"), body.get("rename")) {
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
+        _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
+        _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
+        _ if body.get("shown_on").is_some() => Change::ShownOn(body["shown_on"].as_bool().unwrap_or(false)),
+        _ if body.get("blocked_start").is_some() => {
+            Change::BlockedStart(text(&body, "blocked_start").unwrap_or("").into())
+        }
         (Some(Value::Null), None, None) => Change::Label(None),
         (Some(Value::String(label)), None, None) => Change::Label(Some(label.clone())),
         (None, Some(kind), None) => Change::Kind { kind: kind.to_string(), of: of() },
@@ -425,7 +432,9 @@ async fn column_change(
             return Err(Error::invalid(
                 "say one thing of the column: `label` (what it is called, or null for its name again), `kind` (what it \
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
-                 thing it offers called something else: `from` and `to`) or `file` (whether its words name a file)",
+                 thing it offers called something else: `from` and `to`), `file` (whether its words name a file), `button` (what \
+                 a press of a button does), `colours` (the colour of each option of a choice) or `shown_on` (whether \
+                 the rows a relation names show the rows that name them)",
             )
             .into());
         }
@@ -530,7 +539,7 @@ async fn item_cost(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(crate::spent::of(&app, &id, &who).await?))
+    Ok(Json(served::spent::of(&app.studio, &app.agents, &id, &who).await?))
 }
 
 async fn item_change(
@@ -774,7 +783,7 @@ async fn extension_add(
 ) -> ApiResult<Json<Value>> {
     let extension = match text(&body, "name") {
         Some(name) => {
-            crate::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
+            shaped::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
         }
         None => {
             // The files of the package's folder beside its manifest, by
@@ -783,7 +792,7 @@ async fn extension_add(
                 serde_json::from_value(body.get("files").cloned().unwrap_or_else(|| json!({}))).map_err(
                     |_| kernel::Error::invalid("`files` is each file's place in the package and its text"),
                 )?;
-            crate::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
+            shaped::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
                 .await?
         }
     };
@@ -800,7 +809,7 @@ async fn extension_update(
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
-    crate::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
+    shaped::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
     let mut info = taken.extension.listed();
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {

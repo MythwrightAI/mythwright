@@ -3,8 +3,8 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use conductor::{Apply, InstanceFilter};
 use kernel::Error;
+use runner::{Apply, InstanceFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -23,14 +23,15 @@ pub fn routes() -> Router<App> {
         .route("/projects/{id}/starts", post(project_starts))
         .route("/starts", get(starts_settings))
         .route("/projects/{id}/scan", post(scan))
-        .route("/pages/preview", post(page_preview))
+        .route("/preview", post(page_preview))
         .route("/actions", get(actions))
         .route("/apply", post(apply))
-        .route("/instances", get(instances))
-        .route("/instances/{id}", get(instance))
-        .route("/instances/{id}/versions", get(instance_versions))
-        .route("/instances/{id}/apply", post(instance_apply))
-        .route("/instances/{id}/stop", post(instance_stop))
+        .route("/processes", get(instances))
+        .route("/processes/{id}", get(instance))
+        .route("/processes/{id}/versions", get(instance_versions))
+        .route("/processes/{id}/apply", post(instance_apply))
+        .route("/processes/{id}/stop", post(instance_stop))
+        .route("/processes/{id}/labels", axum::routing::put(instance_labels))
         .route("/runs", get(runs))
         .route("/runs/{id}", get(run))
         .route("/runs/{id}/steps/{step}/log", get(step_log))
@@ -236,8 +237,11 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
             ..InstanceFilter::default()
         };
         let applied = app.engine.instances(filter).await.unwrap_or_default();
-        let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
-        still["instances"] = json!(applied.iter().map(one).collect::<Vec<_>>());
+        let one =
+            |one: &runner::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
+        // But its conductor, which nobody applied and which the factory's stops as the project goes.
+        let applied = applied.iter().filter(|one| one.key != behaviours::conducts::KEY);
+        still["instances"] = json!(applied.map(one).collect::<Vec<_>>());
     }
     if who.can("agents:read") {
         let slots = app.agents.slots().await.unwrap_or_default();
@@ -325,9 +329,16 @@ async fn actions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Valu
 }
 
 async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    Ok(Json(applying(&app, who, &body).await?))
+}
+
+/// Applies a blueprint as `who`, as `body` asks: `mw apply`'s door, and
+/// the one an offer of a conductor's message is taken through
+/// ([`super::offered`]), so a person's apply is one thing however it is asked.
+pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) -> kernel::Result<Value> {
     // Before anything is read or said: applying takes this.
     who.require("blueprints:run")?;
-    let project = text(&body, "project").map(str::to_string);
+    let project = text(body, "project").map(str::to_string);
     // A project that is not there is said so now. Applied all the same,
     // the instance was started under a name nothing answers to: a
     // misspelt project ran, and what it did went nowhere anybody looks.
@@ -337,22 +348,20 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         return Err(Error::not_found(format!(
             "there is no project `{project}`, so nothing was applied; `{} project list` says which there are",
             brand::CLI
-        ))
-        .into());
+        )));
     }
     let asks = who.clone();
     // A behaviour, by its name. What a program from before was handed as a
     // text, or a file of a project's, is refused as one this runs no more.
-    if text(&body, "path").is_some() || body.get("source").is_some_and(|source| !source.is_null()) {
+    if text(body, "path").is_some() || body.get("source").is_some_and(|source| !source.is_null()) {
         return Err(Error::invalid(format!(
             "a text or a file is not applied: this program runs blueprints only. Give the name of one \
              (`{} blueprint list`), or load your own as JavaScript (`blueprint load`)",
             brand::CLI
-        ))
-        .into());
+        )));
     }
-    let name = text(&body, "blueprint")
-        .ok_or_else(|| Error::invalid("give `blueprint`, the name of a blueprint"))?;
+    let name =
+        text(body, "blueprint").ok_or_else(|| Error::invalid("give `blueprint`, the name of a blueprint"))?;
     // Said by whoever applies it, of everything measured under it: what a
     // behaviour that called this one would say with `labels:`.
     let labels = match body.get("labels") {
@@ -361,17 +370,17 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         Some(_) => {
             return Err(Error::invalid(
                 "`labels` must be a mapping from a label's name to its value, such as { \"experiment\": \"cart\" }",
-            )
-            .into());
+            ));
         }
     };
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let name = setup::given::named(name.to_string(), project.as_deref(), &mut params);
     let request = Apply {
+        supervisor: None,
         behaviour: name,
         source: None,
         params,
-        key: text(&body, "key").map(str::to_string),
+        key: text(body, "key").map(str::to_string),
         parent: None,
         target: None,
         project,
@@ -379,7 +388,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         force: body.get("force").and_then(Value::as_bool).unwrap_or(false),
         labels,
         // The empty name is the daemon's own none on purpose, and no request's.
-        environment: text(&body, "environment").filter(|name| !name.is_empty()).map(str::to_string),
+        environment: text(body, "environment").filter(|name| !name.is_empty()).map(str::to_string),
     };
     let applied = app.engine.apply(request).await?;
     let mut answer = json!(applied);
@@ -401,9 +410,9 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     if body.get("wait").and_then(Value::as_bool).unwrap_or(false)
         && let Some(run) = &applied.run
     {
-        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?);
+        answer["finished"] = handed::run(app, &asks, app.engine.wait_run(run).await?).await;
     }
-    Ok(Json(answer))
+    Ok(answer)
 }
 
 /// What a list is asked for beside `project`, which is read apart
@@ -419,6 +428,10 @@ struct InstancesQuery {
     behaviour: Option<String>,
     environment: Option<String>,
     limit: Option<usize>,
+    /// Only those this one looks after (a conductor, by its instance's id).
+    supervisor: Option<String>,
+    /// Only those with this label (`pipeline`, `conductor`).
+    label: Option<String>,
 }
 
 /// The projects a query names: `project` said once, as it always was, or
@@ -455,6 +468,7 @@ async fn instances(
         roots_only: query.roots.unwrap_or(false),
         behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),
+        supervisor: query.supervisor.clone(),
         // One more than is handed, so that whether there are more is said and not guessed.
         limit: listed + 1,
     };
@@ -478,8 +492,13 @@ async fn instances(
     let mut found = found;
     found.truncate(listed);
     // Each with the version its text says, and whether the text now there
-    // for its behaviour is another: worked out now, from the texts.
-    Ok(Json(json!({ "instances": app.engine.shown(found), "more": more })))
+    // for its behaviour is another: worked out now, from the texts; and its
+    // labels, by which those with one are kept.
+    let mut shown = app.engine.shown(found);
+    if let Some(label) = &query.label {
+        shown.retain(|one| one.labels.contains(label));
+    }
+    Ok(Json(json!({ "instances": shown, "more": more })))
 }
 
 /// One instance with what is needed to show it: its recent runs, its
@@ -498,7 +517,7 @@ async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String
         "blueprint": behaviour.flatten().as_ref().map(super::behaved::shown),
         "source": info.source,
         "instance": app.engine.shown(vec![info]).pop(),
-        "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?),
+        "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?).await,
         "children": app.engine.shown(children),
     })))
 }
@@ -537,7 +556,7 @@ async fn instance_apply(
     if flag("wait")
         && let Some(run) = &applied.run
     {
-        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?);
+        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?).await;
     }
     Ok(Json(answer))
 }
@@ -550,6 +569,24 @@ async fn instance_stop(
     who.require("blueprints:run")?;
     app.engine.stop(&id).await?;
     Ok(Json(json!({ "ok": true })))
+}
+
+/// Adds to the labels of a process and takes from them (`{ "add": [...],
+/// "remove": [...] }`): its labels now. Its blueprint's labels are taken
+/// from it for this one alone, and given back by adding them.
+async fn instance_labels(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require("blueprints:run")?;
+    let words = |key: &str| -> Vec<String> {
+        let all = body.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+        all.iter().filter_map(|one| one.as_str().map(str::to_string)).collect()
+    };
+    let labels = app.engine.label(&id, &words("add"), &words("remove"), &who).await?;
+    Ok(Json(json!({ "id": id, "labels": labels })))
 }
 
 /// `project` beside these is only the runs of what was applied for that
@@ -584,12 +621,12 @@ async fn runs(
             all
         }
     };
-    Ok(Json(json!({ "runs": handed::runs(&app, &who, runs) })))
+    Ok(Json(json!({ "runs": handed::runs(&app, &who, runs).await })))
 }
 
 async fn run(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    Ok(Json(handed::run(&app, &who, app.engine.run(&id).await?)))
+    Ok(Json(handed::run(&app, &who, app.engine.run(&id).await?).await))
 }
 
 /// `tail` is the last so many lines, for a page that draws a long output
@@ -612,7 +649,9 @@ async fn step_log(
     // is: kept from whoever may not be told that, in the words for a run
     // that is not there. A log with no run to ask is read as it was.
     let of = app.engine.run(&run).await.ok();
-    if of.as_ref().is_some_and(|of| !app.tells_of(&who, of)) {
+    if let Some(of) = &of
+        && !app.tells_of(&who, of).await
+    {
         return Err(Error::not_found(format!("there is no run `{run}`")).into());
     }
     let (after, limit) = (query.after.unwrap_or(0), query.limit.unwrap_or(2000).min(10_000));

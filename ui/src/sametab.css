@@ -1,0 +1,13 @@
+/* The path over what a table's line showed in its place (views/sametab.tsx): the table and each thing shown in its place,
+   each pressed to go back to it, what shows last. Quiet, at the top of the page, where its head begins: it scrolls with
+   the page, as a page's path does. */
+.sametab-trail { display: flex; align-items: center; gap: 2px; min-width: 0; padding: calc(10px * var(--density)) 20px 0; color: var(--dim); font-size: calc(13px * var(--size)); }
+.sametab-trail + * > .view-head:first-child, .sametab-trail + .view-head { padding-top: calc(4px * var(--density)); }
+.sametab-crumb { flex: 0 1 auto; min-width: 2.4em; max-width: 16em; height: calc(24px * var(--tall)); padding: 0 5px; color: var(--dim); font-weight: 400; }
+.sametab-crumb:hover { color: var(--text); }
+.sametab-here { flex: 0 1 auto; min-width: 0; padding: 0 5px; color: var(--text); }
+.sametab-sep { flex: none; color: var(--faint); }
+@media (max-width: 760px) {
+  .sametab-trail { padding: calc(8px * var(--density)) 12px 0; }
+  .sametab-crumb { height: calc(36px * var(--tall)); }
+}

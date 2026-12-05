@@ -1,9 +1,10 @@
 //! Something kept in two places brought together, asked as actions:
 //! `sides.cross` and `sides.owed`.
 //!
-//! What each works out is a function of plain values and is the kernel's
-//! ([`kernel::sides`]), offered here under the names it always had; this
-//! is how a behaviour asks it.
+//! What each works out is a function of plain values (`sided`, beside
+//! this: it was the kernel's, and came here, its only user, when the
+//! kernel reached its ceiling of size), offered here under the names it
+//! always had; this is how a behaviour asks it.
 //!
 //! It was the studio's (`studio::sides`), and came here with nothing of a
 //! table in it: a fleet's behaviours ask it as they ask the rest here.
@@ -11,11 +12,11 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
-pub use kernel::sides::*;
+pub use crate::sided::*;
 
 pub(crate) fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
@@ -43,7 +44,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("holds", "what `held` is once that is done: `waiting`, or nothing")
     .output("newly", "whether a change came to be held just now, so that it is said once")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let crossing = told(&args).map_err(ActionError::new)?;
             let names = |fields: &Map<String, Value>| fields.keys().cloned().collect::<Vec<_>>();
@@ -78,7 +79,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("ids", "their names, in order")
     .output("kept", "the names of all that have crossed once each of those has")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let owed = owed_told(&args).map_err(ActionError::new)?;
             Ok(json!({ "came": owed.word(), "those": owed.those, "ids": owed.names, "kept": owed.kept }))

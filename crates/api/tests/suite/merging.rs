@@ -129,7 +129,7 @@ async fn a_train_of_four_lands_on_the_projects_branch_at_once_and_each_card_is_d
         assert_eq!(said, ["train.landed train-review"], "{card}");
     }
     // Each card's own merge was the train's, and the train stands for the next.
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let keepers: Vec<&Value> = instances["instances"]
         .as_array()
         .unwrap()
@@ -239,7 +239,7 @@ async fn a_router_the_team_wrote_in_javascript_sends_each_card_where_it_says_and
     assert_eq!(holds(&dir, "main-line"), [hotfix.clone(), plain.clone()]);
     assert_eq!(holds(&dir, "train/b"), std::slice::from_ref(&plain));
     // Asked once for each card, and only where the row names it.
-    let routes: Vec<Value> = rig.read("/api/instances?limit=500").await["instances"]
+    let routes: Vec<Value> = rig.read("/api/processes?limit=500").await["instances"]
         .as_array()
         .unwrap()
         .iter()
@@ -326,7 +326,7 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
     go(&rig, "review").await;
     moved(&rig, &first, "done", 0).await;
     assert_eq!(holds(&dir, &branch), [first.clone(), second.clone()]);
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let ran = |id: &str| {
         instances["instances"]
             .as_array()
@@ -392,7 +392,7 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
         })
         .await;
     }
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let way_of = |id: &str| {
         instances["instances"]
             .as_array()
@@ -417,6 +417,9 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
     eprintln!("RACE came by way: {}", json!(came));
     eprintln!("RACE comparison: {}", shown);
     assert_eq!(came.values().flat_map(|by| by.values()).sum::<u64>(), 6);
+    // Each way named with its version (`std/merge-train@1`) started that one: half went each way.
+    let given: Vec<(&str, u64)> = came.iter().map(|(way, by)| (way.as_str(), by.values().sum())).collect();
+    assert_eq!(given, [("each", 3), ("train", 3)], "{came:?}");
 }
 
 #[tokio::test]
@@ -537,6 +540,12 @@ async fn a_card_routed_by_hand_while_it_waits_for_a_train_is_moved_at_once_out_o
     assert!(holds(&dir, "train/c").is_empty(), "{:?}", holds(&dir, "train/c"));
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
     assert_eq!(holds(&dir, &branch), std::slice::from_ref(&id));
+    // The keeper of histories writes the route's line as it reads the journal: it is waited for.
+    rig.event("collection.history", |event| {
+        event.data["record"] == id.as_str()
+            && event.data["said"].as_str().is_some_and(|said| said.contains("routed to a: the till is down"))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&str> =
         history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();
@@ -574,7 +583,7 @@ async fn a_card_routed_by_hand_while_its_train_is_gated_is_not_moved_until_the_t
     assert_eq!(holds(&dir, "train/c"), std::slice::from_ref(&id), "it landed with its train first");
     assert!(holds(&dir, "train/b").is_empty());
     // No router was asked for it: it went where it was sent.
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let routes = instances["instances"]
         .as_array()
         .unwrap()
@@ -639,7 +648,7 @@ async fn a_card_merged_onto_a_branch_of_its_own_says_which_card_it_is_and_what_i
             .unwrap_or_else(|| panic!("{branch} has no merge that says {id}: {said}"));
         let commit = merge.split_whitespace().next().unwrap().to_string();
         // Each stage's merge of it found its own merge on its own branch.
-        let instances = rig.read("/api/instances?limit=500").await;
+        let instances = rig.read("/api/processes?limit=500").await;
         let mut found = Vec::new();
         for one in instances["instances"].as_array().unwrap() {
             if one["key"].as_str().unwrap_or_default().starts_with(&prefix) {

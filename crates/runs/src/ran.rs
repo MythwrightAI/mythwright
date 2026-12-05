@@ -183,10 +183,16 @@ pub fn heard_by(shape: &Shape, topic: &str) -> (bool, bool) {
         })
     }
     let own = [&shape.on_success, &shape.on_fail, &shape.on_finish, &shape.on_stop];
-    let handlers = shape
-        .triggers
-        .iter()
-        .any(|trigger| matches!(&trigger.source, TriggerSource::Event(pattern) if named(pattern)));
+    // A hole in what an outside handler hears is filled with a topic that
+    // may be said from outside, never one of the runner's own: the handler
+    // hears nothing otherwise (`conductor`'s `Handler::heard`).
+    let handlers = shape.triggers.iter().any(|trigger| match &trigger.source {
+        TriggerSource::Event(pattern) if trigger.outside && pattern.contains("${") => {
+            !behaviour::topics::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default())
+        }
+        TriggerSource::Event(pattern) => named(pattern),
+        _ => false,
+    });
     let waited = shape.triggers.iter().any(|trigger| within(&trigger.flow, &waits))
         || within(&shape.flow, &waits)
         || own.into_iter().flatten().any(hook)
@@ -228,7 +234,7 @@ pub fn checked(spec: &ActionSpec, args: &Fields) -> std::result::Result<(), Stri
 }
 
 /// How many instances there are whose text could be owed each of the
-/// topics the runner says of its own steps and runs (`conductor::PASSED_ON`,
+/// topics the runner says of its own steps and runs (`runner::PASSED_ON`,
 /// which it is made with), and whether everything is being taken up
 /// again. It came out of the runner, which offers it under the names it
 /// always gave (`crate::owed` there) and says what it keeps by it.

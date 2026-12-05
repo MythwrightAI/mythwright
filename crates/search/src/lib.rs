@@ -360,4 +360,19 @@ impl Search {
         }
         progress
     }
+
+    /// How the index stands as `who` is told it. Its counts take in
+    /// everything there is, whoever may read it, and move as something is
+    /// written where `who` may not look (a kept channel they are not in),
+    /// so they are said only to whoever manages the factory; anybody else
+    /// is told the phase alone, which is what says the index is still being
+    /// built. A count of what `who` may read would ask every entry of the
+    /// index whether they may, at every search (card 781).
+    pub async fn status_to(&self, who: &Principal) -> Value {
+        let progress = self.status().await;
+        match who.can("admin") {
+            true => json!(progress),
+            false => json!({ "phase": progress.phase }),
+        }
+    }
 }

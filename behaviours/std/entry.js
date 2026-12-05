@@ -16,6 +16,7 @@
 var meta = {
   name: "std/entry",
   version: "5",
+  description: "One contender of a card's A/B test at work: the card worked in a place of its own, and what it did written on its row.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card." },

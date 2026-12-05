@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
 import { phone } from './phone.ts';
+import { pageOfDrawer } from './views/pagetop.tsx';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
 import { back, drawerOwner } from './drawerkept.ts';
@@ -16,6 +17,7 @@ import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
 import { SideEdge } from './views/sideedge.tsx';
 import { Draining } from './views/draining.tsx';
+import { Restarting } from './views/restarting.tsx';
 import { ElevationAsk } from './views/elevated.tsx';
 import { SIDE_COMING, useSideSlid } from './views/sideslide.ts';
 import {
@@ -54,6 +56,10 @@ import { AskGroup, channelItemsNow, GroupedChannels, grouping, madeInto, NewGrou
 import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
+import { TypeAsked } from './views/typeused.tsx';
+import { TableRemoveAsked } from './views/tableremoved.tsx';
+import { TrustAsked } from './views/trusted.tsx';
+import { LinkAsked } from './views/outlinelinks.tsx';
 import { NewProject } from './views/newproject.tsx';
 import { AskSpace, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
 import { AskDoor, PrivateChoice } from './views/keptdoor.tsx';
@@ -82,7 +88,9 @@ import { CHANNELS_CALLED } from './sidepanel.ts';
 import { workspaces } from './spaces.ts';
 import { listed as listedIn } from './workspaces.ts';
 import { held } from './chosen.ts';
-import { actorKind, classes, initials } from './util.ts';
+import { covers } from './holds.ts';
+import { NewFolderAsk, newFolderFor } from './views/treeview.tsx';
+import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
 import { AskUpdate } from './views/came.tsx';
@@ -91,6 +99,7 @@ import { Palette } from './views/search.tsx';
 import { SearchSide } from './views/searchside.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
 import { VimLine } from './views/vimline.tsx';
+import { BlockedAsk } from './views/blockedask.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
@@ -102,6 +111,7 @@ import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
 import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
+import { SlideMark } from './views/slidemark.tsx';
 
 // The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
 // between widgets with them), and turns the tabs by this.
@@ -164,6 +174,7 @@ export function App() {
         />
       )}
       <AskGroup />
+      <NewFolderAsk />
       <AskSpace />
       <AskToMake />
       <AskDoor />
@@ -174,6 +185,10 @@ export function App() {
       <AskUpdate />
       <RowMenu />
       <OutlineAsked />
+      <TypeAsked />
+      <TableRemoveAsked />
+      <TrustAsked />
+      <LinkAsked />
       {/* On a phone the side panel lies over the page, and the page under it is pressed to put it away. */}
       {phone.value && side.value !== null && <div class="side-under" onClick={foldSide} />}
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}
@@ -182,13 +197,15 @@ export function App() {
         {/* One element for as long as a drawer is open, whatever it is handed meanwhile: it slides in when it opens, and not when its contents change. */}
         {drawer.value && (
           // Given back to its tab, it is simply there: it does not come in again.
-          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn}>
+          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title}>
             {!phone.value && <DrawerEdge />}
             <div class="drawer-head">
-              <h2 class="grow truncate">{drawer.value.title}</h2>
+              {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
+                  Title. On a phone it lies over the whole page, and says what it is of. */}
+              {(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? <span class="grow" /> : <h2 class="grow truncate">{drawer.value.title}</h2>}
               {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
               {opensOut(drawer.value.page, active.value) && (
-                <button class="ghost icon drawer-out" aria-label="Open in a tab" title="Open in a tab of its own" onClick={() => openedOut(drawer.value?.page)}>
+                <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
                   {signs.openOut()}
                 </button>
               )}
@@ -216,6 +233,7 @@ export function App() {
       {shortcutsOpen.value && <Shortcuts />}
       {commandsOpen.value && <Commands />}
       <VimLine />
+      <BlockedAsk />
       <div class="toasts" role="status">
         <Notices />
         <Arriving />
@@ -269,6 +287,7 @@ function Notices() {
         </div>
       )}
       <Draining />
+      <Restarting />
       <ElevationAsk />
       {daemonBehind.value && (
         <div class="toast notice">
@@ -327,8 +346,8 @@ function Rail() {
   return (
     <div class="rail">
       {view('channels', CHANNELS_CALLED, icon('M2.5 3.5h13v8.5H8.2L5 14.8V12H2.5z'))}
-      {/* Just after the channels: a forum's topics, a place of their own, drawn as the panel's own signs are. */}
-      {view('topics', 'Topics', signs.topic(20))}
+      {/* Just after the channels: the pages (the code's topics), a place of their own, drawn as the panel's own signs are. */}
+      {view('topics', 'Pages', signs.topic(20))}
       {view('resources', 'Resources', icon('M2.5 4.5h4.5l1.5 1.5h7v8.5h-13z'))}
       {/* Directly below Resources: the reader's box, with how many lines wait on it. */}
       <InboxRail icon={icon(INBOX)} />
@@ -350,6 +369,8 @@ function Rail() {
       <button class="rail-button" aria-label="Settings" data-tip="Settings" onClick={() => openTab({ kind: 'settings' })}>
         {icon(COG)}
       </button>
+      {/* The mark beside the place pressed, which slides to the one pressed next. */}
+      <SlideMark axis="y" chosen='.rail-button[aria-pressed="true"]' />
     </div>
   );
 }
@@ -367,15 +388,16 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
   const current = active.value === tabKey(tab);
   const count = unread.value[channel.id];
   const called = calledOf(channel);
-  const of = (kind: string) => channel.members.filter((member) => actorKind(member.actor) === kind);
+  // A project's conductor, the factory's bot in this project's channels, is among the bots.
+  const of = (kind: string) => channel.members.filter((member) => (isBot(actorKind(member.actor)) ? 'bot' : actorKind(member.actor)) === kind);
   const group = (label: string, kind: string) => {
     const members = of(kind);
-    if (members.length === 0 && kind === 'bot') return null;
+    if (members.length === 0 && (kind === 'bot' || kind === 'council')) return null;
     return (
       <Fold at={`${key}:${kind}`} label={label} unfolded>
         {members.map((member) => (
           <Who key={member.actor} member={member} class={classes('nav-who', kind)}>
-            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kind === 'bot' ? '◇' : '·'}</span>}
+            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kind === 'bot' ? '◇' : kind === 'council' ? '⁂' : '·'}</span>}
             <span class="truncate">{member.name}</span>
             {member.actor === me.value?.actor && <span class="faint">you</span>}
           </Who>
@@ -409,6 +431,7 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
           {group('People', 'user')}
           {group('Agents', 'agent')}
           {group('Bots', 'bot')}
+          {group('Councils', 'council')}
         </div>
       )}
     </div>
@@ -474,9 +497,9 @@ function TopicsSide() {
   const text = typedIn('topics');
   const found = topicsFound(text);
   return (
-    <nav class="sidebar" aria-label="Topics">
+    <nav class="sidebar" aria-label="Pages">
       <div class="brand" onMouseDown={grab}>
-        <span>Topics</span>
+        <span>Pages</span>
         <span class="brand-acts">
           <StreamLost />
           <FoldAll of="topics" />
@@ -533,9 +556,17 @@ function ResourcesSide() {
               label="Projects"
               held={searching}
               act={
-                <button class="ghost icon" aria-label="New project" title="New project" onClick={() => (asking.value = 'project')}>
-                  +
-                </button>
+                <>
+                  {/* A folder of the workspace's own tree (card 865, G3), where the panel is of one and its reader may arrange it. */}
+                  {held.value.kind === 'space' && covers(me.value?.principal.scopes ?? [], 'projects:write') && (
+                    <button class="ghost icon" aria-label="New folder" title="New folder in this workspace" onClick={() => (newFolderFor.value = held.value.kind === 'space' ? held.value.id : null)}>
+                      {signs.folder()}
+                    </button>
+                  )}
+                  <button class="ghost icon" aria-label="New project" title="New project" onClick={() => (asking.value = 'project')}>
+                    +
+                  </button>
+                </>
               }
             >
               {/* Those of the workspace the panel is of, where there is any; and all of them, as they always were, where there is none. */}
@@ -565,6 +596,8 @@ function ResourcesSide() {
           {!any && <NothingFound text={text} files />}
         </Sought.Provider>
       </div>
+      {/* What a library's page in a project's tree asks (its title, as a page is made under it), as the Pages panel draws it. */}
+      <WikiAsked />
       {/* Which workspace the panel is of, where the factory has any: the same choice under Channels and under Resources (`chosen.tsx`). */}
       <SpaceFoot />
     </nav>

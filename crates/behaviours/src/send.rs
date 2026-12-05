@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/send";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Sends a card's branch to the repository's remote once its work is kept.";
 pub const VERSION: &str = "3";
 
 pub fn behaviour() -> Stands {
@@ -31,6 +33,7 @@ pub fn behaviour() -> Stands {
     let meta = meta(
         NAME,
         VERSION,
+        DESCRIPTION,
         takes,
         &["place.changed", "place.send", "channel.post"],
         &["board", "channels", "shell", "projects", "secrets"],
@@ -50,7 +53,7 @@ pub fn next(view: &View) -> Value {
 fn sent(steps: &mut Steps) -> Option<()> {
     let (item, project, channel) = (steps.text("item"), steps.text("project"), steps.text("channel"));
     let (remote, key) = (steps.text("remote"), steps.text("key"));
-    let place = steps.step("where", "place.changed", json!({ "item": item }))?;
+    let place = steps.step("where", "place.changed", json!({ "item": item, "stat": false }))?;
     let publish = steps.step_with(
         "publish",
         "place.send",

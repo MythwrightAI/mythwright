@@ -17,7 +17,11 @@ steps:
 async fn an_apply_to_a_project_that_is_not_there_is_refused_and_starts_nothing() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let before = rig.read("/api/instances").await["instances"].as_array().unwrap().len();
+    // What runs but the conductors, which come as a project does.
+    let counted = || async {
+        crate::but_conductors(&rig.read("/api/processes").await["instances"]).as_array().unwrap().len()
+    };
+    let before = counted().await;
     // A project's name misspelt: applied all the same, it ran under a
     // name nothing answers to.
     for asked in [
@@ -34,7 +38,7 @@ async fn an_apply_to_a_project_that_is_not_there_is_refused_and_starts_nothing()
             )
         );
     }
-    assert_eq!(rig.read("/api/instances").await["instances"].as_array().unwrap().len(), before);
+    assert_eq!(counted().await, before);
     // The one that is there is applied to, and so is no project at all.
     for asked in [json!({ "source": HELLO, "project": "shop", "wait": true }), json!({ "source": HELLO })] {
         let applied = rig.send("/api/apply", asked).await;

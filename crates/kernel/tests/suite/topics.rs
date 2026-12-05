@@ -3,8 +3,9 @@
 
 use kernel::topics::{
     DEPTH, Latest, Line, Link, MOST_SITTING, PARENT, Place, SITTING_MS, Tree, between, chain, change_said,
-    folds, followed_then, icon_said, landing, link_of, linking_of, links_in, links_to, made_status,
-    placed_under, revised, sitting_said, status_of, status_said, tells_followers, title_key, titled,
+    discussion_of, discussion_said, folds, followed_then, icon_said, landing, link_of, linking_of, links_in,
+    links_to, made_status, placed_under, revised, sitting_said, status_of, status_said, tells_followers,
+    title_key, titled,
 };
 use serde_json::{Map, Value, json};
 
@@ -93,6 +94,48 @@ fn a_topic_whose_row_says_no_status_has_none() {
     for (data, status) in cases {
         assert_eq!(status_of(&row(data.clone())), *status, "{data}");
     }
+}
+
+#[test]
+fn a_page_has_its_discussion_unless_its_row_says_false_and_with_it_off_no_status() {
+    let cases: &[(Value, bool, Option<&str>)] = &[
+        // A topic of a program from before pages, or given back from the Trash as it was then.
+        (json!({ "status": "open" }), true, Some("open")),
+        (json!({ "discussion": null, "status": "answered" }), true, Some("answered")),
+        (json!({ "discussion": true, "status": "closed" }), true, Some("closed")),
+        (json!({ "discussion": "false", "status": "open" }), true, Some("open")),
+        (json!({ "discussion": false, "status": "open" }), false, None),
+        (json!({ "discussion": false }), false, None),
+        // As a cell read by the database alone says them.
+        (json!({ "discussion": 0, "status": "open" }), false, None),
+        (json!({ "discussion": 1, "status": "open" }), true, Some("open")),
+    ];
+    for (data, on, status) in cases {
+        assert_eq!(discussion_of(&row(data.clone())), *on, "{data}");
+        assert_eq!(status_of(&row(data.clone())), *status, "{data}");
+    }
+}
+
+#[test]
+fn a_discussion_switched_is_said_as_on_or_off_and_never_as_a_status_taken_away() {
+    let cases: &[(Option<Value>, Value, Option<&str>)] = &[
+        (None, json!({ "discussion": false }), None),
+        (None, json!({ "discussion": true }), None),
+        (Some(json!({})), json!({ "discussion": true }), None),
+        (Some(json!({ "discussion": true })), json!({ "discussion": false }), Some("topic.discussion.off")),
+        (Some(json!({ "discussion": false })), json!({ "discussion": true }), Some("topic.discussion.on")),
+        (Some(json!({ "discussion": false })), json!({}), Some("topic.discussion.on")),
+    ];
+    for (before, after, said) in cases {
+        let before = before.as_ref().map(|before| row(before.clone()));
+        assert_eq!(discussion_said(before.as_ref(), &row(after.clone())), *said, "{before:?} to {after}");
+    }
+    let open = row(json!({ "status": "open", "discussion": true }));
+    let off = row(json!({ "status": "open", "discussion": false }));
+    assert_eq!(status_said(Some(&open), &off), None);
+    assert_eq!(status_said(Some(&off), &open), None);
+    assert_eq!(change_said("topic.discussion.off"), Some("Switched its discussion off"));
+    assert!(tells_followers("topic.discussion.off", &json!({}), false));
 }
 
 #[test]

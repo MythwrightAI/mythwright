@@ -7,7 +7,8 @@ import { LEAST_WIDTH, threadsOf, writtenOf } from '../context.ts';
 import { newline, toolFor } from '../format.ts';
 import { countDrawn } from '../drawn.ts';
 import { PANEL_WIDTH } from './edge.tsx';
-import { command, commanding, complete, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
+import { Offers } from './offers.tsx';
+import { command, commanding, complete, handleOfMember, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { phone, touched } from '../phone.ts';
 import { recall, sentHere } from '../recalled.ts';
@@ -20,7 +21,7 @@ import { agents, attempt, channels, contextFront, contextOpen, contextWidth, con
 import { Empty, Prose } from '../ui.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
-import { actorKind, agentState, classes, initials, when } from '../util.ts';
+import { actorKind, agentState, classes, initials, isBot, when } from '../util.ts';
 import { AgentsPill } from './agentspill.tsx';
 import { AddChannelMember, Participants } from './participants.tsx';
 import { Context } from './context.tsx';
@@ -44,6 +45,7 @@ import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+import { MessageActs, PinnedHead, PinnedMark } from './marked.tsx';
 
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
 const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
@@ -171,8 +173,8 @@ export function ChannelView({ id }: { id: string }) {
   // A bot's repeated updates folded under the latest of each (`folded.ts`), one asked for never hidden.
   const drawn = folded(list ?? [], unfolded, flash);
   const keys = drawn.flatMap((one) => (one.earlier ? [one.earlier.key] : []));
-  // Those that answer by themselves when asked: agents and bots.
-  const answering = members.filter((member) => ['agent', 'bot'].includes(actorKind(member.actor)));
+  // Those that answer by themselves when asked: agents, bots (a project's conductor among them) and councils.
+  const answering = members.filter((member) => ['agent', 'bot', 'conductor', 'council'].includes(actorKind(member.actor)));
   // Those that answer here: one the factory does not start is asked nothing by what is said.
   const agentsHere = members.filter((member) => actorKind(member.actor) === 'agent' && !isExternal(agents.value.find((slot) => slot.name === member.name)));
 
@@ -257,6 +259,7 @@ export function ChannelView({ id }: { id: string }) {
         {channel.topic && <Topic topic={channel.topic} />}
         <ArchivedHead channel={channel} />
         <span class="grow" />
+        <PinnedHead channel={channel} />
         {!channel.conversation && <FollowButton thing={{ kind: 'channel', thing: channel.id }} />}
         <Participants members={members} channel={channel} />
         {/* The panel on the right, folded away or brought back. It says what it is: a
@@ -306,6 +309,7 @@ export function ChannelView({ id }: { id: string }) {
             message={message}
             follows={follows}
             far={index < drawn.length - NEAR}
+            stop={index === drawn.length - 1}
             earlier={
               earlier && {
                 count: earlier.count,
@@ -330,7 +334,7 @@ export function ChannelView({ id }: { id: string }) {
         <div class="members" aria-label="Agents and bots in this channel">
           {answering.map((member) => (
             // Pressing one begins asking it: its name goes where the caret is.
-            <Participant key={member.actor} member={member} onAsk={() => ask.current?.(member.actor.slice(member.actor.indexOf(':') + 1))} />
+            <Participant key={member.actor} member={member} onAsk={() => ask.current?.(handleOfMember(member))} />
           ))}
         </div>
       )}
@@ -399,7 +403,7 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
         <MessageRow message={root} flash={false} />
         <div class="thread-count faint">{said ? (said.length === 1 ? '1 reply' : `${said.length} replies`) : 'Reading the thread'}</div>
         {said?.map((message, index) => (
-          <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} />
+          <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} stop={index === said.length - 1} />
         ))}
       </div>
       {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
@@ -439,7 +443,7 @@ function Participant({ member, onAsk }: { member: Member; onAsk?: () => void }) 
  */
 const NEAR = 50;
 
-function MessageRow(props: { message: Message; follows?: Message; flash: boolean; onThread?: () => void; inThread?: boolean; far?: boolean; earlier?: { count: number; open: boolean; onToggle: (event: Event) => void } }) {
+function MessageRow(props: { message: Message; follows?: Message; flash: boolean; onThread?: () => void; inThread?: boolean; far?: boolean; stop?: boolean; earlier?: { count: number; open: boolean; onToggle: (event: Event) => void } }) {
   const { message, follows, flash, onThread } = props;
   const replies = message.replies ?? 0;
   const kind = actorKind(message.author);
@@ -460,38 +464,19 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   // Of which project, where the channel is not that project's own (`fleetchannel.ts`).
   const channelProject = channels.value.find((one) => one.id === message.channel)?.project ?? null;
   const about = aboutShown(message, channelProject, (id) => projects.value.find((one) => one.id === id)?.name);
-  // What can be done with the message, shown while it is pointed at. One
-  // that has replies already has the way into its thread: their count.
-  const threads = onThread && replies === 0;
-  const actions = threads && (
-    <span class={classes('message-actions', continued && 'unnamed')}>
-      {threads && (
-      <button
-        class="ghost icon"
-        aria-label="Reply in thread"
-        title="Reply in thread"
-        onClick={() => {
-          // What a touch brought up has been used: it is not still there when the thread is left.
-          picked.value = null;
-          onThread();
-        }}
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2.5 3.5h11v7H8.2L5 13.2v-2.7H2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-          <path d="M5.5 6.2h5M5.5 8.2h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-        </svg>
-      </button>
-      )}
-    </span>
-  );
+  // What can be done with the message, shown while it is pointed at or has the keyboard (`marked.tsx`). One that has
+  // replies already has the way into its thread: their count.
+  const actions = <MessageActs message={message} continued={!!continued} onThread={onThread} used={() => (picked.value = null)} />;
   return (
     <div
-      class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', onThread && picked.value === message.id && 'picked')}
+      class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', picked.value === message.id && 'picked')}
       data-id={message.id}
+      // The keyboard goes from message to message by the keys of a message (`messagekeys.ts`); Tab comes to the newest.
+      tabIndex={props.stop ? 0 : -1}
       // Out of sight it is not laid out, and stands as tall as it was last laid out (`inview.ts`).
       style={`${standsBy(message.id, 60)}${flash ? ';background:var(--accent-soft)' : ''}`}
       onClick={
-        touched && onThread
+        touched
           ? (event) => {
               // A touch on something in the message that does something of its own is not a touch on the message.
               if ((event.target as Element).closest('a, button, .who-anchor, .attached')) return;
@@ -525,7 +510,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
                 )}
               </span>
             )}
-            {kind === 'bot' && <span class="when">bot</span>}
+            {(isBot(kind) || kind === 'council') && <span class="when">{kind}</span>}
             {about && (
               <span class="when about-project" title={`Of the project ${about}`}>
                 {about}
@@ -536,6 +521,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             {actions}
           </div>
         )}
+        <PinnedMark message={message} />
         <MarkTag mark={message.mark} />
         {message.body && (
           <div class="body">
@@ -548,6 +534,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
           </div>
         )}
         {(message.attachments?.length ?? 0) > 0 && <Attached attachments={message.attachments!} channel={message.channel} />}
+        {(message.offers?.length ?? 0) > 0 && <Offers message={message} />}
         <Receipts message={message.id} />
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
         {more && (
@@ -584,7 +571,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   );
 }
 
-const KIND_GLYPH = { agent: '◈', bot: '⚙', user: '●', system: '◆' };
+const KIND_GLYPH = { agent: '◈', bot: '⚙', conductor: '⚙', council: '⁂', user: '●', system: '◆' };
 
 type Ask = { current: ((handle: string) => void) | null };
 
@@ -649,10 +636,11 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   };
 
   // Everyone in the channel but whoever is typing; and the factory's bot, which can be written to in any channel
-  // and is of it from the first thing said to it there.
+  // and is of it from the first thing said to it there, unless it is here as the project's conductor already.
   const bot = speaker.value;
   const here = members.filter((member) => member.actor !== me.value?.actor);
-  const others = bot && !here.some((member) => member.actor === `bot:${bot.name}`) ? [...here, { actor: `bot:${bot.name}`, name: bot.name }] : here;
+  const conductor = here.find((member) => actorKind(member.actor) === 'conductor');
+  const others = bot && !conductor && !here.some((member) => member.actor === `bot:${bot.name}`) ? [...here, { actor: `bot:${bot.name}`, name: bot.name }] : here;
   const offered: Mentionable[] = at ? matching(mentionable(others), at.typed) : [];
   // What it takes that what was typed could still become. Offered and never taken for the reader: Enter sends, as it does.
   const taken = !at && toBot && bot ? taking(bot.commands, toBot.typed) : [];
@@ -665,7 +653,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   const look = (area: HTMLTextAreaElement) => {
     const one = area.selectionStart === area.selectionEnd;
     const now = one ? typing(area.value, area.selectionStart) : null;
-    const said = one && !now ? commanding(area.value, area.selectionStart, speaker.value?.name) : null;
+    const said = one && !now ? (commanding(area.value, area.selectionStart, speaker.value?.name) ?? commanding(area.value, area.selectionStart, conductor && handleOfMember(conductor))) : null;
     if (now?.typed !== at?.typed || now?.from !== at?.from || said?.typed !== toBot?.typed) setMarked(0);
     setAt(now);
     setToBot(said);
@@ -834,13 +822,13 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           }}
         />
         {/* Which people are writing in the channel just now: a small line at the top of the box, over its tools, its room
-            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, the pill of the channel's
-            agents, which says how many there are and how many are at work, and opens to each (`agentspill.tsx`). An
+            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, while any of the channel's
+            agents is at work, words saying how many are, which open to each (`agentspill.tsx`). An
             agent is never said to be typing. Whoever writes in a thread is said in the thread's line, above. */}
         {!thread && (
           <div class="composer-status">
             <Typing names={writingIn(writing.value, channel)} />
-            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || one.kind === 'bot')} onAsk={name} />
+            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || isBot(one.kind) || one.kind === 'council')} onAsk={name} />
           </div>
         )}
         <textarea

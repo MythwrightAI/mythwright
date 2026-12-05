@@ -22,7 +22,7 @@ brand = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 people = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 projects = { workspace = true }
 pages = { workspace = true }
 windowed = { workspace = true }

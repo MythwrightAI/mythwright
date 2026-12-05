@@ -21,8 +21,8 @@ fn unversioned(named: &str) -> String {
 }
 
 async fn running(rig: &Rig, project: &str) -> Vec<String> {
-    let live = rig.read(&format!("/api/instances?live=true&project={project}")).await;
-    let mut names: Vec<String> = live["instances"]
+    let live = rig.read(&format!("/api/processes?live=true&project={project}")).await;
+    let mut names: Vec<String> = crate::but_conductors(&live["instances"])
         .as_array()
         .unwrap()
         .iter()
@@ -173,7 +173,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
     let names: Vec<&str> = starts.iter().map(|start| start["name"].as_str().unwrap()).collect();
     assert_eq!(
         names,
-        ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags", "design"],
+        ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags", "design", "insights"],
         "{meta}"
     );
     for start in &starts {
@@ -183,8 +183,8 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
         for word in ["title", "said", "says", "blueprint"] {
             assert!(start[word].as_str().is_some_and(|said| !said.is_empty()), "{word} of {start}");
         }
-        let asked_for =
-            ["ab", "pipelines", "environments", "flags", "design"].contains(&start["name"].as_str().unwrap());
+        let asked_for = ["ab", "pipelines", "environments", "flags", "design", "insights"]
+            .contains(&start["name"].as_str().unwrap());
         assert_eq!(start["on"], !asked_for, "{start}");
         let on_the_board = start["name"] == "ab";
         // What it needs is something of the list, and it says why it needs it.
@@ -208,7 +208,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
     let yes = rig.send("/api/projects", json!({ "name": "Yes", "set_up": true })).await;
     for name in &names {
         assert!(all["set_up"][name].is_string(), "{all}");
-        let asked_for = ["ab", "pipelines", "environments", "flags", "design"].contains(name);
+        let asked_for = ["ab", "pipelines", "environments", "flags", "design", "insights"].contains(name);
         assert_eq!(yes["set_up"][name].is_string(), !asked_for, "{yes}");
     }
     assert!(all["set_up"]["left"].is_null(), "{all}");
@@ -236,7 +236,7 @@ async fn ab_testing_is_given_where_it_is_asked_for_and_whoever_asks_for_a_test_w
     let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board", "fleet", "ab"] })).await;
     assert!(made["set_up"]["ab"].is_string() && made["set_up"]["left"].is_null(), "{made}");
     assert!(tables(&rig, "shop").await.contains(&"contests".to_string()));
-    let instance = rig.read(&format!("/api/instances/{}", made["set_up"]["ab"].as_str().unwrap())).await;
+    let instance = rig.read(&format!("/api/processes/{}", made["set_up"]["ab"].as_str().unwrap())).await;
     assert_eq!(instance["instance"]["params"]["project"], "shop", "{instance}");
     // Without a fleet they are left out, saying why and how they are given.
     let made = rig.send("/api/projects", json!({ "name": "Ledger", "set_up": ["board", "ab"] })).await;
@@ -406,7 +406,7 @@ async fn a_request_that_names_something_no_project_starts_with_adds_nothing() {
 
 /// The instances there ever were of a behaviour for a project, alive or not.
 async fn ever(rig: &Rig, project: &str, behaviour: &str) -> Vec<String> {
-    let all = rig.read(&format!("/api/instances?project={project}&limit=500")).await;
+    let all = rig.read(&format!("/api/processes?project={project}&limit=500")).await;
     all["instances"]
         .as_array()
         .unwrap()
@@ -420,7 +420,7 @@ async fn ever(rig: &Rig, project: &str, behaviour: &str) -> Vec<String> {
 /// time it was applied: told from what its handlers ran by what each run
 /// is of, since a handler's run comes when what it hears does.
 async fn steps_run(rig: &Rig, instance: &str) -> usize {
-    let shown = rig.read(&format!("/api/instances/{instance}")).await;
+    let shown = rig.read(&format!("/api/processes/{instance}")).await;
     shown["runs"].as_array().unwrap().iter().filter(|run| run["flow"] == "main").count()
 }
 
@@ -436,7 +436,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert!(given["left"].is_null() && given["there"].is_null(), "{given}");
     assert!(tables(&rig, "shop").await.contains(&"contests".to_string()));
     // It is told what it is told when a project is added with it: its project.
-    let told = rig.read(&format!("/api/instances/{instance}")).await;
+    let told = rig.read(&format!("/api/processes/{instance}")).await;
     assert_eq!(told["instance"]["params"]["project"], "shop", "{told}");
 
     // Asked again, nothing is applied: it is said to be there, by the instance that is it.
@@ -446,7 +446,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert_eq!(again["there"], json!(["board", "ab"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
     assert_eq!(ever(&rig, "shop", "std/ab@6").await, [instance.as_str()]);
-    assert_eq!(ever(&rig, "shop", "std/board@20").await.len(), 1);
+    assert_eq!(ever(&rig, "shop", "std/board@22").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
     // What looks after the tests is stopped where what runs is: the table and what is in it stay,
@@ -454,7 +454,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     let card = rig.send("/api/board/shop/items", json!({ "title": "Open the shop" })).await["id"].clone();
     let test = json!({ "fields": { "card": card, "contenders": ["worker", "reviewer"] } });
     let kept = rig.send("/api/collections/shop/contests/records", test).await["id"].clone();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     assert!(!running(&rig, "shop").await.contains(&"std/ab".to_string()));
     let records = rig.read("/api/collections/shop/contests/records").await;
     assert_eq!(records["records"][0]["id"], kept, "{records}");
@@ -599,7 +599,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
     assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
     assert_eq!(
         wrong["error"]["message"],
-        "`names` names \"garden\", which is nothing a project starts with. It may name: board, fleet, docs, ab, pipelines, environments, flags, design"
+        "`names` names \"garden\", which is nothing a project starts with. It may name: board, fleet, docs, ab, pipelines, environments, flags, design, insights"
     );
     // Said some other way than as a list of names, it is told what is asked.
     for body in [json!({}), json!({ "names": "board" }), json!({ "names": true })] {
@@ -607,7 +607,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
         assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
         assert_eq!(
             wrong["error"]["message"],
-            "`names` is needed: a list of what the project is to be given (`board`, `fleet`, `docs`, `ab`, `pipelines`, `environments`, `flags`, `design`)"
+            "`names` is needed: a list of what the project is to be given (`board`, `fleet`, `docs`, `ab`, `pipelines`, `environments`, `flags`, `design`, `insights`)"
         );
     }
     // Nothing was given it, the board named before what was wrong included.
@@ -711,7 +711,7 @@ async fn a_project_let_go_of_and_taken_up_again_has_its_fleet_back() {
 
     // Let go of: what ran for it is stopped, and the project forgotten. Its folder is as it was.
     for instance in [first["set_up"]["fleet"].as_str().unwrap(), first["set_up"]["board"].as_str().unwrap()] {
-        rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+        rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     }
     let (status, gone) = rig.call(Method::DELETE, "/api/projects/theirs", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
@@ -765,12 +765,13 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     // One that reads what is running, and no agent or channel, is told that and no more.
     let running = forget("depot", key(&["projects", "blueprints:read"]).await).await;
     assert!(running["agents"].is_null() && running["channels"].is_null(), "{running}");
-    assert_eq!(running["instances"].as_array().map(Vec::len), Some(3), "{running}");
+    assert_eq!(crate::but_conductors(&running["instances"]).as_array().map(Vec::len), Some(3), "{running}");
 
     // The owner is told all of it, and only this project's: what was
     // applied for it, by its id, its agents and its channel.
     let running = forget("shop", rig.token.clone()).await;
-    let applied = running["instances"].as_array().expect("what was applied for it");
+    let applied = crate::but_conductors(&running["instances"]);
+    let applied = applied.as_array().expect("what was applied for it");
     let mut blueprints: Vec<String> =
         applied.iter().map(|one| unversioned(one["blueprint"].as_str().unwrap())).collect();
     blueprints.sort_unstable();
@@ -784,7 +785,7 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
 
     // Stopped as it says, nothing of the project is left running, and its agents are up no longer.
     for one in applied {
-        rig.send(&format!("/api/instances/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
+        rig.send(&format!("/api/processes/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
     }
     assert!(running_at_all(&rig, "shop").await.is_empty());
     let agents = rig.read("/api/agents").await;
@@ -796,7 +797,7 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
 
 /// The id of everything alive for a project.
 async fn running_at_all(rig: &Rig, project: &str) -> Vec<String> {
-    let live = rig.read(&format!("/api/instances?live=true&project={project}")).await;
+    let live = rig.read(&format!("/api/processes?live=true&project={project}")).await;
     live["instances"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
 }
 
@@ -843,7 +844,7 @@ async fn a_project_given_its_environments_has_each_empty_and_what_else_it_starts
         assert!(one["vars"].as_object().is_none_or(|vars| vars.is_empty()), "{one}");
     }
     // What else it starts with was applied under none, as it always is: its board and its fleet run.
-    let instances = rig.read("/api/instances?project=shop&live=true").await;
+    let instances = rig.read("/api/processes?project=shop&live=true").await;
     for one in instances["instances"].as_array().unwrap() {
         assert_eq!(one["environment"].as_str().unwrap_or_default(), "", "{one}");
     }
@@ -924,7 +925,7 @@ async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_bluepr
     let columns: Vec<&str> =
         board["columns"].as_array().unwrap().iter().map(|one| one.as_str().unwrap()).collect();
     assert_eq!(columns, ["todo", "ready", "doing", "review", "done"], "{board}");
-    let fleet = rig.read(&format!("/api/instances/{}", made["set_up"]["fleet"].as_str().unwrap())).await;
+    let fleet = rig.read(&format!("/api/processes/{}", made["set_up"]["fleet"].as_str().unwrap())).await;
     assert_eq!(fleet["instance"]["params"]["planned"], "ready", "{fleet}");
     assert_eq!(fleet["instance"]["params"]["project"], "shop", "{fleet}");
     let read = rig.read("/api/projects/shop/environments").await;
@@ -954,6 +955,6 @@ async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_bluepr
             json!({ "names": [{ "name": "docs", "with": { "folder": "notes" } }] }),
         )
         .await;
-    let docs = rig.read(&format!("/api/instances/{}", later["docs"].as_str().unwrap())).await;
+    let docs = rig.read(&format!("/api/processes/{}", later["docs"].as_str().unwrap())).await;
     assert_eq!(docs["instance"]["params"]["folder"], "notes", "{docs}");
 }

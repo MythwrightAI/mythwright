@@ -89,6 +89,8 @@ pub const TABLES: &[(&str, Told)] = &[
     // What a channel keeps to hand: the channel's, whatever project it names.
     ("channel_docs", Told::Factory),
     ("channel_pins", Told::Factory),
+    // What somebody saved of what was said: theirs, kept with the channel.
+    ("saved_messages", Told::Factory),
     // What a channel offers of discussions, and each one: the channel's.
     ("discussing", Told::Factory),
     ("discussions", Told::Factory),
@@ -99,6 +101,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("inbox", Told::Factory),
     ("follows", Told::Factory),
     ("follow_changes", Told::Factory),
+    ("notice_kinds", Told::Factory),
+    ("notice_choices", Told::Factory),
     // A table and its records each say.
     ("collections", Told::Says("project")),
     ("records", Told::Says("project")),
@@ -122,6 +126,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("record_attachments", Told::Says("project")),
     // Who looked at a table or its records: the table's project's.
     ("page_views", Told::Says("project")),
+    // What the automations of a project's tables did: its project's.
+    ("automation_acts", Told::Says("project")),
 ];
 
 /// The tables of [`TABLES`] whose rows a project's own journal keeps,
@@ -144,6 +150,7 @@ pub const KEPT_APART: &[(&str, i64)] = &[
     ("asked", journal::keeps::RECORDS),
     ("record_attachments", journal::keeps::RECORDS),
     ("page_views", journal::keeps::RECORDS),
+    ("automation_acts", journal::keeps::RECORDS),
 ];
 
 /// Says to the factory's own journal what a project's journal that keeps
@@ -154,10 +161,10 @@ pub const KEPT_APART: &[(&str, i64)] = &[
 /// before it asks for the journal.
 pub async fn makes(factory: &Journal) -> Result<()> {
     // A project whose tables the factory's own journal holds is given a
-    // journal that keeps none of them (`crate::tables::held_here`).
-    let held = Some(crate::tables::held_here as journal::Held);
-    factory.makes(keeps::RECORDS, "collections", crate::tables::COLLECTIONS, held).await?;
-    factory.makes(keeps::RECORDS, "files", crate::tables::FILES, None).await
+    // journal that keeps none of them (`::windowed::tables::held_here`).
+    let held = Some(::windowed::tables::held_here as journal::Held);
+    factory.makes(keeps::RECORDS, "collections", ::windowed::tables::COLLECTIONS, held).await?;
+    factory.makes(keeps::RECORDS, "files", ::windowed::tables::FILES, None).await
 }
 
 /// Makes the tables of [`KEPT_APART`] in a database, or brings them up
@@ -165,6 +172,6 @@ pub async fn makes(factory: &Journal) -> Result<()> {
 /// made by in a project's file ([`makes`]): for whatever writes such a
 /// file with no daemon, before any journal is said to keep it.
 pub async fn make(db: &journal::Db) -> Result<()> {
-    db.migrate("collections", crate::tables::COLLECTIONS).await?;
-    db.migrate("files", crate::tables::FILES).await
+    db.migrate("collections", ::windowed::tables::COLLECTIONS).await?;
+    db.migrate("files", ::windowed::tables::FILES).await
 }

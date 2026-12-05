@@ -5,7 +5,8 @@
 //
 // A line is who it is from, where it was said and its words; one of a
 // conversation, what that is about and who else is in it, with the
-// latest thing said there. At the head is what writes one. Pressed,
+// latest thing said there. At the head is what writes one, and the way to
+// what the reader saved of what was said (`savedside.tsx`). Pressed,
 // it shows its channel at the message, in the thread where it was said
 // in one, and has been read; beside it is what puts it away. A tab it
 // opens is opened where the reader is, as anything opened from a search
@@ -33,7 +34,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { TIP_MORE, asListed, counted, fromOf, headSays, heldStill, inboxCalled, lineCalled, ofConversation, opens, opensItsPage, opensRecord, tipOf, whereOf, wordsOf } from '../inbox.ts';
+import { TIP_MORE, asListed, fromOf, headSays, heldStill, inboxCalled, lineCalled, ofConversation, opens, opensItsPage, opensRecord, tipOf, whereOf, wordsOf } from '../inbox.ts';
 import type { Line } from '../inbox.ts';
 import { inbox, lines, readsInbox, waiting } from '../inboxed.ts';
 import { api } from '../api.ts';
@@ -53,9 +54,11 @@ import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
 import { addressesIn, shortOf } from '../linked.ts';
 import { RowActs } from './rowacts.tsx';
+import { savedOpen } from '../savedmessages.ts';
+import { SavedEntry, SavedSide } from './savedside.tsx';
 
 /**
- * The inbox's place on the rail: how many wait, and, pressed, the box in
+ * The inbox's place on the rail: whether anything waits, and, pressed, the box in
  * the side panel; pressed again, the panel put away, as the rail's other
  * places do. Not drawn for whoever has no box, since it would open nothing.
  */
@@ -66,10 +69,9 @@ export function InboxRail({ icon }: { icon: ComponentChildren }) {
   return (
     <button class="rail-button rail-inbox" aria-label={label} aria-pressed={on} data-tip={on ? `${label} (click to hide)` : label} onClick={() => showSide('inbox')}>
       {icon}
-      {/* The count lies over the place's corner: nothing on the rail moves as one comes. */}
-      <span class="inbox-count" aria-hidden="true">
-        {counted(unread)}
-      </span>
+      {/* Something waits: a grey dot over the place's corner, no number (the owner's word: the one orange is the bell's dot,
+          which says the same); its name says how many. Nothing on the rail moves as one comes. */}
+      {unread > 0 && <span class="inbox-dot" aria-hidden="true" />}
     </button>
   );
 }
@@ -202,6 +204,12 @@ const pointed = signal(false);
 
 /** The side panel showing the box: its head with what writes a conversation, the lines, and the foot every side panel has. */
 export function InboxSide() {
+  // What was saved is shown in the box's place, from the line at its head or the bell's (`savedside.tsx`).
+  if (savedOpen.value) return <SavedSide />;
+  return <TheBox />;
+}
+
+function TheBox() {
   const all = lines.value;
   const [within, setWithin] = useState(false);
   // A panel that is put away while it is pointed at is pointed at no longer.
@@ -227,6 +235,7 @@ export function InboxSide() {
         </span>
       </div>
       <PanelSeek panel="inbox" />
+      <SavedEntry />
       {/* Always there, at one height: what waits, what came while the list was held still, and reading all of it. */}
       <div class="inbox-head">
         <span class="inbox-says truncate" role="status" title={headSays(waiting.value, shown.kept)}>

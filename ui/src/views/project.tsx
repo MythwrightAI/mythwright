@@ -26,6 +26,7 @@ import { Badge, Empty, NotTrusted, useEvents } from '../ui.tsx';
 import { duration, parentOf, when } from '../util.ts';
 import { PagePreview } from './file.tsx';
 import { glyph, Titled } from './pagehead.tsx';
+import { signs } from './signs.tsx';
 import { README } from './repo.tsx';
 import { hashed } from '../kept.ts';
 import { marked, openHit } from './search.tsx';
@@ -33,6 +34,7 @@ import { Running } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { ProjectActs } from './trusted.tsx';
 import { headWord } from './thingwas.tsx';
+import { LinkedHere } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 
 /** How many cards of a column are shown before the rest are counted. */
@@ -112,6 +114,8 @@ export function ProjectHome({ id }: { id: string }) {
       <div class="view-head">
         <Titled>
           <h1>{project.name}</h1>
+          {/* What it is, as people read it (card 865): a resource group, which the code and the commands call a project. */}
+          <span class="faint project-kind">Resource group</span>
           <NotTrusted project={id} />
           <code class="faint truncate">{project.path}</code>
         </Titled>
@@ -122,7 +126,7 @@ export function ProjectHome({ id }: { id: string }) {
           more={() => [
             { label: headWord(id, 'environments', 'Environments'), hint: environmentsHint(id), mark: glyph('◇'), act: () => openTab({ kind: 'environments', project: id }) },
             // Its pipelines are a line of the side panel once one runs: here they are reached before then.
-            { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: glyph('▶'), act: () => openTab({ kind: 'pipelines', project: id }) },
+            { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: <span class="glyph">{signs.pipeline(14)}</span>, act: () => openTab({ kind: 'pipelines', project: id }) },
             // Called something else, for whoever may arrange it (`outline.tsx`): its id stays as it is.
             ...projectRename(project),
           ]}
@@ -154,13 +158,16 @@ export function ProjectHome({ id }: { id: string }) {
           />
         </div>
 
+        {/* The channels and pages linked under it, which belong elsewhere (`outlinelinks.tsx`). */}
+        <LinkedHere project={id} />
+
         <Glance project={id} name={project.name} board={board} />
 
         {said.length > 0 && (
           <div class="panel">
             <div class="panel-head">
               <h2>Said lately</h2>
-              <span class="muted">where the project is talked about</span>
+              <span class="muted">where the resource group is talked about</span>
             </div>
             <table class="said">
               <tbody>
@@ -184,7 +191,7 @@ export function ProjectHome({ id }: { id: string }) {
         <div class="panel">
           <div class="panel-head">
             <h2>Recent runs</h2>
-            <span class="muted">of what was applied for this project</span>
+            <span class="muted">of what was applied for this resource group</span>
             <span class="grow" />
             <button class="ghost link" onClick={narrowed({ kind: 'activity' })}>
               All its activity
@@ -218,7 +225,7 @@ export function ProjectHome({ id }: { id: string }) {
         <div class="panel">
           <div class="panel-head">
             <h2>{about?.name ?? 'README.md'}</h2>
-            <span class="muted">what the project says it is</span>
+            <span class="muted">what the resource group says it is</span>
             <span class="grow" />
             <button class="ghost link" onClick={() => openTab({ kind: 'repo', project: id })}>
               Its repo
@@ -237,7 +244,7 @@ export function ProjectHome({ id }: { id: string }) {
           </div>
           {!about ? (
             <Empty title="This project has no README.md">
-              <span>What a project is for is best said in one. Ask an agent to write it, or add the file to the project's folder.</span>
+              <span>What a resource group is for is best said in one. Ask an agent to write it, or add the file to its folder.</span>
             </Empty>
           ) : readme == null ? (
             <div class="empty">Reading {about.name}</div>

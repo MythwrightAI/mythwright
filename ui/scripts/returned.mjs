@@ -98,16 +98,16 @@ try {
   await cli('apply', 'told', '--project', 'shop', '--param', `says=${words}`);
   const told = JSON.parse((await cli('inbox', '--json')).stdout).lines[0].id;
   // A page of a wiki with a page above it and one under it, and a chain of replies longer than the window.
-  const topicMade = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+  const topicMade = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
   const handbook = await topicMade('Handbook');
   const deploying = await topicMade('Deploying', '--under', handbook, '--body', 'How a build goes out.');
   await topicMade('Rolling back', '--under', deploying);
   let saidUnder = null;
   for (let nth = 1; nth <= 14; nth += 1) {
     const words = `Step ${nth} of going out, said at length so that the chain is longer than the window is tall.`;
-    saidUnder = (await cli('topic', 'reply', deploying, words, ...(saidUnder ? ['--to', saidUnder] : []))).stdout.trim().replace('said at ', '');
+    saidUnder = (await cli('page', 'reply', deploying, words, ...(saidUnder ? ['--to', saidUnder] : []))).stdout.trim().replace('said at ', '');
   }
-  const instances = JSON.parse((await cli('instances', '--json')).stdout);
+  const instances = JSON.parse((await cli('processes', '--json')).stdout);
   const instance = (instances.instances ?? instances).find((one) => one.key === 'notes');
   if (!instance) throw new Error(`expected the notes blueprint to be running, got ${JSON.stringify(instances).slice(0, 300)}`);
 
@@ -319,16 +319,16 @@ try {
       folds: () => view.locator('.stage-band[aria-expanded="false"]').count(),
     },
     {
-      kind: 'pipelines, what else runs unfolded',
+      kind: 'pipelines, at its view of every process',
       key: 'pipelines:shop',
       open: () => at('#/pipelines/shop'),
-      // The long run is the project's own, so one of its pipelines; what else runs here is under it.
-      ready: '.pipeline-row[data-pipeline="long"] a.run-mark',
+      // The long run is the project's own, so one of its pipelines; what else runs here is in All processes (card 858).
+      ready: '.pipelines-page tr[data-row="runs:long"]',
       make: async () => {
-        await view.getByRole('button', { name: /Everything else that runs here/ }).click();
-        await view.locator('.pipelines-others .pipeline-row').first().waitFor();
+        await view.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'All processes', exact: true }).click();
+        await view.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'All processes', exact: true, selected: true }).waitFor();
       },
-      folds: () => view.locator('.pipelines-fold[aria-expanded="true"]').count(),
+      folds: () => view.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'All processes', exact: true, selected: true }).count(),
     },
     { kind: 'inbox message', key: `inbox:${told}`, open: () => at(`#/inbox/${told}`), ready: '.inbox-page-words' },
     {
@@ -343,10 +343,10 @@ try {
         await comments.locator('.topic-reply-more').waitFor({ state: 'detached' });
         // Replies nest eight deep and no deeper: the last of the chain is beside the eighth.
         await comments.locator('.topic-reply[data-depth="8"]').last().waitFor({ state: 'attached' });
-        await comments.getByLabel('Reply to the topic', { exact: true }).fill('half written');
+        await comments.getByLabel('Reply to the page', { exact: true }).fill('half written');
       },
       folds: () => page.locator('.main > .drawer .topic-reply-more').count(),
-      typed: () => page.locator('.main > .drawer').getByLabel('Reply to the topic', { exact: true }).inputValue(),
+      typed: () => page.locator('.main > .drawer').getByLabel('Reply to the page', { exact: true }).inputValue(),
       drawer: true,
     },
     {
@@ -373,7 +373,7 @@ try {
     const scrolled = await scrollDown('.view');
     if (scrolled?.sign.includes('cm-scroller')) scrolled.line = await topLine();
     else if (scrolled) scrolled.seen = await atTop('.view', scrolled);
-    const drawerWas = one.drawer ? { title: await page.locator('.drawer-head h2').innerText(), scrolled: await scrollDown('.main > .drawer .drawer-body') } : null;
+    const drawerWas = one.drawer ? { title: await page.locator('.main > .drawer').getAttribute('aria-label'), scrolled: await scrollDown('.main > .drawer .drawer-body') } : null;
     const sub = await one.sub?.();
     const folds = await one.folds?.();
     const typed = await one.typed?.();
@@ -428,7 +428,7 @@ try {
       const there = await page.locator('.main > .drawer').count();
       if (!there) row.lost.push('the drawer');
       else {
-        const title = await page.locator('.drawer-head h2').innerText();
+        const title = await page.locator('.main > .drawer').getAttribute('aria-label');
         if (title !== drawerWas.title) row.lost.push(`the drawer's contents (${drawerWas.title} then ${title})`);
         if (seen.some((frame) => frame.drawer?.moving)) row.lost.push('the drawer came in again');
         if (seen.some((frame) => frame.drawer && !frame.drawer.rest && !frame.drawer.moving)) row.lost.push('the drawer did not say it was at rest');
@@ -471,7 +471,7 @@ try {
   // ---- a drawer of something taken away while its tab was away is put away, and kept for nobody
   await view.getByText('Card 4', { exact: true }).first().click();
   await page.locator(DRAWER_AT_REST).waitFor();
-  const card = await page.locator('.drawer-head h2').innerText();
+  const card = await page.locator('.main > .drawer').getAttribute('aria-label');
   await away();
   // Taken away by somebody else meanwhile: by the route the board's page takes one away by, as its owner.
   await page.evaluate(async (id) => {

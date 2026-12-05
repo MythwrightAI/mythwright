@@ -239,7 +239,7 @@ with) and on what its runs decided, a step a decision. Like
 its head narrows it to one project, or widens it to **All workspaces**,
 which adds what was started for no project and the factory's own log. A
 project's **Blueprints** page lists what runs in that project alone.
-`mw instances` says the same.
+`mw processes` says the same.
 
 ## 9. An experiment: two ways of asking
 
@@ -343,7 +343,7 @@ restarted for either.
 
 What works a card is a blueprint (`std/lane-round`, which a stage starts
 for each card that is made ready: what it decided for each card is kept,
-`mw instances`, then `mw instance <id>`), and who works it
+`mw processes`, then `mw process <id>`), and who works it
 is a row, so two ways of working the board's own cards are set side by
 side the same way, on the cards you would have added anyway. A way may
 also name a blueprint of your own that takes what the round takes
@@ -431,22 +431,48 @@ cards that are part of it and wait on one another, each said in its
 history as the agent's. On the built-in assistant, which needs no model,
 nothing is planned: that takes an agent package (step 2).
 
+## 11. Releases
+
+A board's cards can be gathered into the releases they go out in, as
+GitHub's projects and Linear keep them. A board starts with none, and
+nothing on it changes until somebody makes one: they are rows of
+**Releases**, a table beside the board (in the Tools panel's Details,
+under *Its tables*), each with a name ("0.3.0"), a target date and where
+it stands (planned, in staging, released). Once there is one, every
+card's form has a **Release**, chosen by its name, at most one a card and
+its own whatever the card it is part of goes out in, and a card's face
+says the release it goes out in. A release's own page lists its cards by
+the column each is in ("1 of 2 done") and marks it released: the day it
+went out, and the git tag it went out as, if any.
+
+```sh
+mw record add shop releases title=0.3.0 target=2026-12-20
+mw board set shop-2 release=0.3.0             # by the release's name, or its id
+mw board set shop-3 release=0.3.0
+mw board move shop-2 done
+mw record list shop releases                  # the board's releases
+mw record set shop-releases-1 state=released released=2026-12-19 tag=v0.3.0
+```
+
+On the board's page the cards can be held to a release (**Filter**) and
+gathered into a band for each (**Group by** Release).
+
 ## Things to try next
 
 Search everything: Ctrl-K, or Ctrl-Shift-F as an editor searches its
 files (⌘ on a Mac), opens one search over the page. It finds what is
 written in files, the library's documents (opened at the heading nearest
-what matched), every table's rows, topics and their replies (a reply
-opens the topic's talk at it), messages and cards, and projects,
+what matched), every table's rows, pages and their replies (a reply
+opens the page's comments at it), messages and cards, and projects,
 channels, people, agents and runs by what they are called: each with
 what it is and where, and only what you may read. The pills under the
 box narrow it to one kind; the arrows and Enter open one. `mw search
 <words> [--kind topic]` is the same from the command line.
 
 ```sh
-# A forum's topic beside the channels: one question, asked once, answered
-# in replies and marked answered, found again by its title (topics.md).
-mw topic make "Which database for the shop" --project shop
+# A page with a discussion beside the channels: one question, asked once,
+# answered in replies and marked answered, found again by its title (pages.md).
+mw page make "Which database for the shop" --project shop --status open
 
 # A project's folder of documents as a library: listed under Docs, spoken
 # on, and served as pages to whoever is signed in (library.md).

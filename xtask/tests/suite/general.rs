@@ -15,8 +15,14 @@ const XTASK: &str = env!("CARGO_BIN_EXE_xtask");
 /// What the gate says of a repository that holds these files: whether it
 /// passed, and its lines.
 fn said(files: &[(&str, &str)]) -> (bool, String) {
+    gate_said("general", files)
+}
+
+/// What the static gate `gate` says of a repository that holds these
+/// files: whether it passed, and its lines.
+pub(crate) fn gate_said(gate: &str, files: &[(&str, &str)]) -> (bool, String) {
     static NEXT: AtomicU32 = AtomicU32::new(0);
-    let unique = format!("xtask-general-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
+    let unique = format!("xtask-{gate}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique);
     let put = |path: &str, text: &str| {
         let path = root.join(path);
@@ -46,7 +52,8 @@ fn said(files: &[(&str, &str)]) -> (bool, String) {
     let all = String::from_utf8_lossy(&done.stdout).into_owned();
     let _ = fs::remove_dir_all(&root);
     // The gate's own line, and what is said under it until the next gate's.
-    let mut lines = all.lines().skip_while(|line| !line.contains(" general "));
+    let named = format!(" {gate} ");
+    let mut lines = all.lines().skip_while(|line| !line.contains(&named));
     let first = lines.next().unwrap_or_else(|| panic!("the gate said nothing:\n{all}")).to_string();
     let under: Vec<&str> = lines.take_while(|line| line.starts_with("     ")).collect();
     (first.trim_start().starts_with("ok"), format!("{first}\n{}", under.join("\n")))
@@ -55,15 +62,15 @@ fn said(files: &[(&str, &str)]) -> (bool, String) {
 #[test]
 fn the_runner_may_speak_of_a_card_in_its_notes_and_never_in_its_code() {
     let notes = "//! A lane's steps claim its card.\npub fn runs() {} // as a stage's card would\n";
-    let (passed, told) = said(&[("crates/conductor/src/lib.rs", notes)]);
+    let (passed, told) = said(&[("crates/runner/src/lib.rs", notes)]);
     assert!(passed, "{told}");
 
     for code in
         ["pub fn card_of(id: &str) {}\n", "pub struct StageKind;\n", "pub const LANES: &str = \"x\";\n"]
     {
-        let (passed, told) = said(&[("crates/conductor/src/lib.rs", code)]);
+        let (passed, told) = said(&[("crates/runner/src/lib.rs", code)]);
         assert!(!passed, "{code}: {told}");
-        assert!(told.contains("crates/conductor/src/lib.rs:1: the runner names a"), "{told}");
+        assert!(told.contains("crates/runner/src/lib.rs:1: the runner names a"), "{told}");
     }
     // What the runner keeps on disk is the runner's code as much.
     let (passed, told) = said(&[("crates/runs/src/lib.rs", "pub fn card_of(id: &str) {}\n")]);

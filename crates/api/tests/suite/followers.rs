@@ -10,9 +10,17 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::found::Grain;
-use crate::kept::{Person, person};
+use crate::kept::{self, Person};
 use crate::observed::node_with_stand_ins;
 use crate::simulation::{Came, Place, Play, Scenario, simulate};
+
+/// Somebody of the factory who chose to be told of what they follow,
+/// which rings only once chosen (card 760).
+async fn person(rig: &Rig, name: &str) -> Person {
+    let one = kept::person(rig, name).await;
+    kept::wants(rig, &one.token, &["followed", "following"]).await;
+    one
+}
 
 fn id(page: &Value) -> String {
     page["id"].as_str().unwrap().to_string()
@@ -20,16 +28,21 @@ fn id(page: &Value) -> String {
 
 /// `who` follows the page `page`.
 async fn follows(rig: &Rig, who: &Person, page: &str) {
-    let path = format!("/api/topics/{page}/follow");
+    let path = format!("/api/pages/{page}/follow");
     let (status, followed) = rig.call(Method::POST, &path, Some(&who.token), Some(json!({}))).await;
     assert_eq!(status, StatusCode::OK, "{followed}");
 }
 
-/// The lines of `token`'s box, every one, of `kind`.
+/// The lines of `token`'s box, every one, of `kind`: in the inbox (what names them on a page) and on
+/// the bell (a page they follow), where each kind is.
 async fn lines(rig: &Rig, token: &str, kind: &str) -> Vec<Value> {
-    let (status, found) = rig.call(Method::GET, "/api/inbox?all=true", Some(token), None).await;
-    assert_eq!(status, StatusCode::OK, "{found}");
-    found["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == kind).cloned().collect()
+    let mut all = Vec::new();
+    for path in ["/api/inbox?all=true", "/api/notices?all=true"] {
+        let (status, found) = rig.call(Method::GET, path, Some(token), None).await;
+        assert_eq!(status, StatusCode::OK, "{found}");
+        all.extend(found["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == kind).cloned());
+    }
+    all
 }
 
 /// Waits until `owner`'s line of `page` is raised the `count`th time, after `mark`.
@@ -54,7 +67,7 @@ async fn set(rig: &Rig, token: &str, page: &str, fields: Value) {
 
 /// Replies `body` on `page` as `token`: the number it was said at.
 async fn reply(rig: &Rig, token: &str, page: &str, body: &str) -> u64 {
-    let path = format!("/api/topics/{page}/replies");
+    let path = format!("/api/pages/{page}/replies");
     let (status, said) = rig.call(Method::POST, &path, Some(token), Some(json!({ "body": body }))).await;
     assert_eq!(status, StatusCode::OK, "{said}");
     said["seq"].as_u64().unwrap()
@@ -72,9 +85,11 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
-    let handbook = id(&rig.send("/api/topics", json!({ "title": "Handbook" })).await);
-    let page = id(&rig.send("/api/topics", json!({ "title": "Deploying", "under": handbook })).await);
-    let other = id(&rig.send("/api/topics", json!({ "title": "Releases" })).await);
+    let handbook = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Handbook" })).await);
+    let page = id(&rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Deploying", "under": handbook }))
+        .await);
+    let other = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Releases" })).await);
     follows(&rig, &nell, &page).await;
 
     // A reply: one line, about the page, opening it at the reply.
@@ -120,7 +135,7 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
     let line = lines(&rig, &nell.token, "followed").await[0].clone();
     assert_eq!(line["on_record"]["did"], json!("Marked it open"), "{line}");
     let answer = json!({ "reply": first });
-    rig.send(&format!("/api/topics/{page}/answer"), answer).await;
+    rig.send(&format!("/api/pages/{page}/answer"), answer).await;
     raised(&rig, &nell.actor, &page, 4).await;
     set(&rig, &rig.token, &page, json!({ "status": "closed" })).await;
     raised(&rig, &nell.actor, &page, 5).await;
@@ -134,7 +149,7 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
         (json!("topic.untracked"), json!("Removed its status")),
         "{line}"
     );
-    rig.send(&format!("/api/topics/{page}/move"), json!({ "under": other })).await;
+    rig.send(&format!("/api/pages/{page}/move"), json!({ "under": other })).await;
     raised(&rig, &nell.actor, &page, 8).await;
     let told = lines(&rig, &nell.token, "followed").await;
     assert_eq!(told.len(), 1, "{told:?}");
@@ -144,7 +159,9 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
 
     // Following a page follows none above or under it: the wiki it was in, changed, tells her nothing,
     // and a page under hers neither; hers changed after them is the next she hears of.
-    let under = id(&rig.send("/api/topics", json!({ "title": "Rolling back", "under": page })).await);
+    let under = id(&rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Rolling back", "under": page }))
+        .await);
     set(&rig, &rig.token, &handbook, json!({ "body": "All of it." })).await;
     set(&rig, &rig.token, &under, json!({ "body": "Revert the tag." })).await;
     set(&rig, &rig.token, &page, json!({ "summary": "Tag, then push." })).await;
@@ -161,7 +178,7 @@ async fn a_follower_is_not_told_of_their_own_change_and_a_flurry_of_revisions_is
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Deploying" })).await);
+    let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
     follows(&rig, &nell, &page).await;
 
     // Her own reply and revisions, and a key of hers, tell her nothing.
@@ -180,7 +197,7 @@ async fn a_follower_is_not_told_of_their_own_change_and_a_flurry_of_revisions_is
     let from = told[0]["from"].as_str().unwrap();
     assert!(from.starts_with("user:") && from != nell.actor, "{from}");
     // Once she follows no longer, nothing more.
-    let path = format!("/api/topics/{page}/follow");
+    let path = format!("/api/pages/{page}/follow");
     rig.call(Method::POST, &path, Some(&nell.token), Some(json!({ "follows": false }))).await;
     set(&rig, &rig.token, &page, json!({ "body": "Four." })).await;
     reply(&rig, &rig.token, &page, "@nell is this right?").await;
@@ -198,14 +215,14 @@ async fn a_follower_named_in_a_reply_is_told_by_one_line_and_somebody_named_who_
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (nell, mira) = (person(&rig, "Nell").await, person(&rig, "Mira").await);
-    let page = id(&rig.send("/api/topics", json!({ "title": "Deploying" })).await);
+    let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
     follows(&rig, &nell, &page).await;
     reply(&rig, &rig.token, &page, "@nell and @mira, which tag?").await;
     let told = mira.actor.clone();
     rig.event("inbox.told", move |event| event.data["owner"] == told.as_str()).await;
     raised(&rig, &nell.actor, &page, 1).await;
-    // Nell follows the page: her line of it, saying the words that name her, and nothing more.
-    let (status, all) = rig.call(Method::GET, "/api/inbox?all=true", Some(&nell.token), None).await;
+    // Nell follows the page: her line of it on her bell, saying the words that name her, and nothing more.
+    let (status, all) = rig.call(Method::GET, "/api/notices?all=true", Some(&nell.token), None).await;
     assert_eq!(status, StatusCode::OK);
     let kinds: Vec<&Value> = all["lines"].as_array().unwrap().iter().map(|line| &line["kind"]).collect();
     assert_eq!(kinds, [&json!("followed")], "{all}");
@@ -251,7 +268,7 @@ async fn a_follower_who_may_no_longer_read_the_pages_is_told_nothing_and_their_l
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (nell, ola) = (person(&rig, "Nell").await, person(&rig, "Ola").await);
-    let page = id(&rig.send("/api/topics", json!({ "title": "Deploying" })).await);
+    let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
     follows(&rig, &nell, &page).await;
     follows(&rig, &ola, &page).await;
     reply(&rig, &rig.token, &page, "Tag, then push.").await;
@@ -265,15 +282,17 @@ async fn a_follower_who_may_no_longer_read_the_pages_is_told_nothing_and_their_l
     assert_eq!(status, StatusCode::OK, "{answer}");
     let applied = rig.send("/api/apply", json!({ "source": KEPT, "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    let (status, _) = rig.call(Method::GET, &format!("/api/topics/{page}"), Some(&nell.token), None).await;
+    let (status, _) = rig.call(Method::GET, &format!("/api/pages/{page}"), Some(&nell.token), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "she may not read it now");
 
     // Changed, it tells Ola, and nothing of it is Nell's: no line told, and the one she had passed over.
     reply(&rig, &rig.token, &page, "The secret tag is v9.").await;
     raised(&rig, &ola.actor, &page, 2).await;
-    let (status, all) = rig.call(Method::GET, "/api/inbox?all=true", Some(&nell.token), None).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!((all["lines"].clone(), all["unread"].clone()), (json!([]), json!(0)), "{all}");
+    for path in ["/api/inbox?all=true", "/api/notices?all=true"] {
+        let (status, all) = rig.call(Method::GET, path, Some(&nell.token), None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!((all["lines"].clone(), all["unread"].clone()), (json!([]), json!(0)), "{path}: {all}");
+    }
     let ola_line = &lines(&rig, &ola.token, "followed").await[0];
     assert_eq!(ola_line["on_record"]["body"], json!("The secret tag is v9."));
     // Told once, before; her line and Ola's are told in one write, so nothing of hers is still to come.
@@ -297,7 +316,7 @@ impl Scenario for Followed {
         let (rig, at) = node_with_stand_ins("api-followers").await;
         rig.send("/api/tier", json!({ "tier": "premium" })).await;
         let nell = person(&rig, "Nell").await;
-        let page = id(&rig.send("/api/topics", json!({ "title": "Deploying" })).await);
+        let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
         follows(&rig, &nell, &page).await;
         let mut play = Play::on(rig, &at).await;
         play.notes.insert("page", page);
@@ -311,7 +330,7 @@ impl Scenario for Followed {
     async fn act(&self, _: usize, play: &mut Play) {
         let page = play.note("page").to_string();
         if replies(play, &page).await.is_empty() {
-            play.rig.send(&format!("/api/topics/{page}/replies"), json!({ "body": SAID })).await;
+            play.rig.send(&format!("/api/pages/{page}/replies"), json!({ "body": SAID })).await;
         }
     }
 
@@ -324,7 +343,7 @@ impl Scenario for Followed {
     async fn came_to(&self, play: &Play) -> Came {
         let page = play.note("page").to_string();
         let (_, found) =
-            play.rig.call(Method::GET, "/api/inbox?all=true", Some(play.note("nell")), None).await;
+            play.rig.call(Method::GET, "/api/notices?all=true", Some(play.note("nell")), None).await;
         let lines = found["lines"].as_array().into_iter().flatten();
         let boxed: Value = lines
             .map(|line| {

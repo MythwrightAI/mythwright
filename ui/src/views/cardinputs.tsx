@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { assignedTo } from '../assigned.ts';
 import { asShown, inFormOrder, placeholderOf, saysOf } from '../cardfields.ts';
 import type { CardReview } from '../cardreview.ts';
+import { releaseUnmade } from '../releasing.ts';
 import { back } from '../drawerkept.ts';
 import { givable } from '../givable.ts';
 import { covers } from '../holds.ts';
@@ -25,6 +26,7 @@ import type { About } from './cardform.tsx';
 import { attachingOf } from './picturein.tsx';
 import { FieldInput } from './table.tsx';
 import { WriteBox } from './writebox.tsx';
+import { DayPick } from './daypick.tsx';
 
 /**
  * A card's inputs. `stands` and `has` are where the card stands and who has it as its form opens (the board's
@@ -119,7 +121,7 @@ export function CardInputs({
       {about.dated && (
         <label>
           Due
-          <input type="date" value={filled.due} onInput={(event) => onFill({ due: event.currentTarget.value })} />
+          <DayPick value={filled.due} label="Due" onChange={(day) => onFill({ due: day ?? '' })} />
         </label>
       )}
       {/* What else this board keeps of a card, as its blueprint declared it: but what says how it is worked, where
@@ -137,15 +139,18 @@ export function CardInputs({
 export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: Parameters<typeof placeholderOf>[1]; fields: Field[] }) {
   const held = me.value?.principal.scopes ?? [];
   const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
+  const valueOf = (field: Field) => (field.name in filled.more ? filled.more[field.name] : kept?.(field.name));
+  // A board's Release is left out until somebody makes a release (`releasing.ts`).
+  const shown = inFormOrder(fields).filter((field) => !releaseUnmade(field, about.others[field.of[0] ?? '']?.rows, valueOf(field)));
   return (
     <>
-      {inFormOrder(fields).map((field) => (
+      {shown.map((field) => (
         <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
           <FieldInput
             key={field.name}
             project={project}
             field={asShown(field)}
-            value={field.name in filled.more ? filled.more[field.name] : kept?.(field.name)}
+            value={valueOf(field)}
             people={about.people}
             others={about.others}
             self={self}

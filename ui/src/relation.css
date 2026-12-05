@@ -1,5 +1,5 @@
 /* A relation as Notion draws one (`views/relation.tsx`): what it names, each a link to it by what it is called, and
-   among a document's properties at the top of its page (`views/docprops.tsx`). */
+   among a document's properties in its Details (`views/docprops.tsx`). */
 .relation-links { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .relation-link { max-width: 100%; height: calc(22px * var(--tall)); padding: 0 6px; overflow: hidden; border: 0; border-radius: calc(4px * var(--round)); background: var(--bg3); color: var(--text); font-size: calc(13px * var(--size)); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; white-space: nowrap; text-overflow: ellipsis; }
 .relation-link:hover { background: var(--bg2); text-decoration-color: currentColor; }
@@ -26,9 +26,7 @@
 /* Under a field in a form, what it does, in a line of its own (a card's Waits on and Fixes). */
 .field-many > .field-says { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 
-/* Over the document's text, in the same column as its blocks (`page.css`), and as wide wherever that is. */
-.page.doc-props-band { flex: none; padding: 20px 28px 0; overflow: hidden; scrollbar-gutter: stable both-edges; }
-.doc-props { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: calc(4px * var(--density)) 16px; margin: 0 auto; padding-bottom: calc(10px * var(--density)); border-bottom: 1px solid var(--line); }
+/* A document's properties, each its name and its value, rows of its Details' list (`views/topicdrawer.tsx`). */
 .doc-prop { display: contents; }
 .doc-prop > dt { align-self: center; font-size: calc(13px * var(--size)); }
 .doc-prop > dd { display: flex; align-items: center; min-width: 0; min-height: calc(28px * var(--tall)); margin: 0; }
@@ -37,7 +35,7 @@
 .doc-prop-change:hover:not(:disabled) { color: var(--text); }
 .doc-prop-pick { position: relative; flex: 1; min-width: 0; max-width: 420px; }
 /* A property's value is pressed to change it there, as a page's property is in Notion. */
-.doc-prop-value { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: calc(26px * var(--tall)); padding: 0 6px; margin-left: -6px; text-align: left; font-weight: normal; }
+.doc-prop-value { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: calc(26px * var(--tall)); padding: 0 6px; margin-left: -6px; text-align: left; font-weight: normal; color: var(--text); }
 .doc-prop-value.closed:hover { background: none; }
 .doc-prop-value.closed { cursor: default; }
 .doc-prop-empty { color: var(--faint); }
@@ -47,3 +45,18 @@
 /* The side panel's tree of tables that name each other (`views/relatedtree.tsx`): a line's `+` is there only while
    the line is pointed at or has the keyboard, over its name's end as every row's buttons are (`rowacts.css`). */
 .related-tree .nav-row:not(:hover, :focus-within) > .nav-acts > .wiki-add { display: none; }
+
+/* A page's Linked entries block (card 851, `views/namedhere.tsx`): the rows of a table that name the page, as a small
+   table in the page's own greys, its head saying which table and by which column, Columns at its right. */
+.linked { display: grid; gap: calc(6px * var(--density)); margin: 4px 0; padding: calc(8px * var(--density)) 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg0); font-size: calc(13.5px * var(--size)); }
+.linked-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.linked-head > strong { font-weight: 600; }
+.linked-columns { height: calc(24px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+.linked-choose { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 8px; border-radius: calc(6px * var(--round)); background: var(--bg2); }
+.linked-choice { display: inline-flex; align-items: center; gap: 6px; font-size: calc(12.5px * var(--size)); }
+.linked-scroll { max-width: 100%; overflow-x: auto; }
+.linked-table { width: 100%; border-collapse: collapse; }
+.linked-table :is(th, td) { padding: calc(4px * var(--density)) 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.linked-table th { color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 500; border-top: 0; }
+.linked-open { padding: 0; height: auto; text-align: left; }
+.linked-none, .linked-wrong { margin: 0; }

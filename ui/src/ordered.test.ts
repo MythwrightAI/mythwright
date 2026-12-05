@@ -141,7 +141,7 @@ test('an order is offered where a field names records, or a view of the table al
   const kinds = (fields: Field[], views?: { kind: string }[]) => layouts(fields, views, true).map((one) => one.kind);
   assert.ok(!kinds(card, []).includes('order'));
   assert.ok(kinds(card, [{ kind: 'board' }, { kind: 'order' }]).includes('order'));
-  assert.deepEqual(kinds(card, [{ kind: 'order' }]), ['table', 'board', 'list', 'gallery', 'calendar', 'study', 'order'], 'offered last');
+  assert.deepEqual(kinds(card, [{ kind: 'order' }]), ['table', 'board', 'list', 'gallery', 'calendar', 'chart', 'graph', 'study', 'order'], 'offered last');
   assert.ok(kinds([field('title', 'text'), field('before', 'records', ['steps'])]).includes('order'));
 });
 
@@ -159,7 +159,7 @@ test('what a view is saved with goes with it where its kind still has a use for 
   const view = (kind: string, more: Partial<View> = {}): View => ({ name: 'v', kind, by: null, ...more });
   const order = view('order', { by: 'after', done: 'status', group: 'part_of' });
   // Nothing was said of its columns, so nothing of them goes anywhere.
-  const columns = { filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null };
+  const columns = { filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null, chart: null, colours: null };
   assert.deepEqual(goes('order', card, order), { by: 'after', group: 'part_of', done: 'status', only: null, ...columns });
   // Laid out as a board it keeps its bands, and goes by a choice; as a table or a list its rows are gathered by the
   // same. A table, a list and a gallery go by nothing, and keep what it went by for when it is laid out so again.
@@ -272,6 +272,11 @@ test('what a band the daemon counted is called: a record by what it is known by,
   assert.deepEqual(bandCalled('f-1', rec, others), { name: 'Checkout', gone: false });
   assert.deepEqual(bandCalled('f-9', rec, others), { name: 'f-9', gone: true });
   assert.deepEqual(bandCalled('agent:shop-worker-1', { name: 'who', kind: 'actor', of: [], required: false }, {}), { name: 'shop-worker-1', gone: false });
+  // A project's conductor's band by what the page calls it, not by its project's id.
+  const who: Parameters<typeof bandCalled>[1] = { name: 'who', kind: 'actor', of: [], required: false };
+  const named = (actor: string) => (actor === 'conductor:shop' ? 'Shop conductor' : undefined);
+  assert.deepEqual(bandCalled('conductor:shop', who, {}, {}, named), { name: 'Shop conductor', gone: false });
+  assert.deepEqual(bandCalled('agent:shop-worker-1', who, {}, {}, named), { name: 'shop-worker-1', gone: false });
   assert.deepEqual(bandCalled('ab-3', { name: 'note', kind: 'text', of: [], required: false }, {}, { 'ab-3': 'Looked up' }), { name: 'Looked up', gone: false });
   assert.deepEqual(bandCalled('ready', { name: 'status', kind: 'choice', of: ['ready'], required: false }, {}), { name: 'ready', gone: false });
   assert.deepEqual(bandCalled('', { name: 'status', kind: 'choice', of: ['ready'], required: false }, {}), { name: UNGROUPED, gone: false });

@@ -175,7 +175,9 @@ export type Line = 'filter' | 'unshared' | 'up' | 'down' | 'group' | 'figure' | 
  * leaving it out, and moving it a place where there is one. What a
  * record is `known` by is never left out and never moved.
  */
-export function lines(of: { may: boolean; known: boolean; holds: 'things' | 'unshared' | 'never'; gathers: boolean; left: boolean; right: boolean }): Line[] {
+export function lines(of: { may: boolean; known: boolean; holds: 'things' | 'unshared' | 'never'; gathers: boolean; left: boolean; right: boolean; button?: boolean }): Line[] {
+  // A button holds nothing to sort, hold or count, and stands at the right edge: it is only left out or shown.
+  if (of.button) return of.may ? ['hide'] : [];
   const sort: Line[] = ['up', 'down'];
   if (!of.may) return sort;
   return [...(of.holds === 'never' ? [] : ([of.holds === 'things' ? 'filter' : 'unshared'] as Line[])), ...sort, ...(of.gathers ? (['group'] as Line[]) : []), 'figure', 'freeze', ...(of.known ? [] : (['hide'] as Line[])), ...(of.left ? (['left'] as Line[]) : []), ...(of.right ? (['right'] as Line[]) : [])];

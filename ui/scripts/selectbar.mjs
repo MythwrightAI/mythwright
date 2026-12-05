@@ -55,8 +55,8 @@ const PALETTE = [
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const palette = JSON.parse((await cli('topic', 'make', 'Palette', '--body', PALETTE, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', palette, '--json')).stdout).topic?.data?.body ?? '';
+  const palette = JSON.parse((await cli('page', 'make', '--discussion', 'Palette', '--body', PALETTE, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', palette, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -171,7 +171,7 @@ try {
   const head = article.locator('.topic-page-head');
   const writer = article.locator('.topic-post .ProseMirror');
   const bar = page.locator('.select-bar:not([hidden])');
-  const savedHere = (on) => on.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  const savedHere = (on) => on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
 
   // ── Written in place: a word chosen has the bar above it ────────────────
   await shown(writer.locator('p', { hasText: 'The first paragraph' }), 'the article, written in place');

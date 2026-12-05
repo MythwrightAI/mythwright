@@ -296,6 +296,21 @@ test("a page of a wiki is found by its own words and by the title of a page abov
   assert.deepEqual([...narrowed(topicItems(wikis), 'closed')!.shown].sort(), [ofTopics.topic('d'), ofTopics.topic('h'), ofTopics.topic('r')].sort());
 });
 
+test("a project's documents are found by the project and the library, held open under Project documents, which is found by nothing of its own", () => {
+  const documents = [
+    { project: 'shop', name: 'Shop', libraries: [{ id: 'shop-docs', title: 'Shop Docs', status: null, summary: null, where: 'Shop', pages: [{ id: 'shop-docs:welcome', title: 'Welcome', status: null, summary: null }] }] },
+    { project: 'life', name: 'Life', libraries: ['Days', 'Weeks'].map((name) => ({ id: `life-${name.toLowerCase()}`, title: `Life ${name}`, status: null, summary: null, where: 'Life', pages: [] })) },
+  ];
+  const items = topicItems({ listed: [], closed: [], documents });
+  const found = (typed: string) => [...narrowed(items, typed)!.shown].sort();
+  assert.deepEqual(found('shop'), [ofTopics.documents, ofTopics.topic('shop-docs'), ofTopics.topic('shop-docs:welcome')].sort());
+  assert.deepEqual(found('shop welcome'), [ofTopics.documents, ofTopics.topic('shop-docs'), ofTopics.topic('shop-docs:welcome')].sort());
+  assert.deepEqual(found('weeks'), [ofTopics.documents, ofTopics.project('life'), ofTopics.topic('life-weeks')].sort());
+  assert.deepEqual(found('life'), [ofTopics.documents, ofTopics.project('life'), ofTopics.topic('life-days'), ofTopics.topic('life-weeks')].sort());
+  assert.ok(holds(narrowed(items, 'weeks'), ofTopics.documents) && holds(narrowed(items, 'weeks'), ofTopics.project('life')));
+  assert.deepEqual(found('documents'), []);
+});
+
 test('the Topics panel finds nothing by being called Topics, and with nothing typed is the whole of it', () => {
   const items = topicItems(topics);
   assert.equal(narrowed(items, 'topics')!.shown.size, 0);

@@ -1,10 +1,11 @@
 //! `behaviour`, from the terminal: one loaded from a file, listed, shown
-//! with its versions, asked once with a view from a file, and refused.
+//! with its versions and whether what it uses only where it is is here,
+//! asked once with a view from a file, and refused.
 
 use crate::{Rig, scratch};
 
 const GATE: &str = r#"
-var meta = { name: "gate", does: ["board.get"], ends: ["passed"] };
+var meta = { name: "gate", does: ["board.get", "elsewhere.thing?"], ends: ["passed"] };
 function next(view) {
   if (view.kept && view.kept.go) return { end: "passed" };
   return { do: [{ key: "card", do: "board.get" }] };
@@ -26,6 +27,8 @@ async fn the_terminal_loads_a_behaviour_from_a_file_lists_it_and_asks_it_with_a_
     assert!(listed.starts_with("gate  ") && listed.contains("script  ends passed"), "{listed}");
     let shown = rig.run(&["blueprint", "show", "gate"]).await.ok();
     assert!(shown.contains("(current)"), "{shown}");
+    // What it uses only where it is is said with whether it is here.
+    assert!(shown.contains("may do only where it is here elsewhere.thing (not here)"), "{shown}");
 
     let view = dir.join("view.json");
     std::fs::write(&view, r#"{ "kept": { "go": true } }"#).unwrap();
@@ -90,7 +93,7 @@ async fn the_terminal_makes_a_behaviour_that_ships_a_projects_own_says_which_run
     let listed = rig.run(&["blueprint", "list", "--project", "shop"]).await.ok();
     let own = listed.lines().find(|line| line.starts_with("std/lane-round  ")).unwrap_or_default();
     assert!(own.starts_with("std/lane-round  its own "), "{listed}");
-    assert!(listed.lines().any(|line| line == "std/working  as it ships 21"), "{listed}");
+    assert!(listed.lines().any(|line| line == "std/working  as it ships 22"), "{listed}");
     let shown = rig.run(&["blueprint", "show", "std/lane-round", "--project", "shop"]).await.ok();
     assert!(shown.contains("what begins in shop runs its own version"), "{shown}");
     let called =
@@ -103,7 +106,7 @@ async fn the_terminal_makes_a_behaviour_that_ships_a_projects_own_says_which_run
 
     // What stands there runs what it ran, and taking it changes nothing.
     let took = rig.run(&["blueprint", "take", "std/working", "--project", "shop"]).await.ok();
-    assert_eq!(took.trim_end(), "everything of `std/working` that stands in shop runs version 21 already");
+    assert_eq!(took.trim_end(), "everything of `std/working` that stands in shop runs version 22 already");
 
     let removed = rig.run(&["blueprint", "remove", "std/lane-round", "--project", "shop"]).await.ok();
     assert!(removed.contains("what begins there from now on runs as it ships version 17"), "{removed}");

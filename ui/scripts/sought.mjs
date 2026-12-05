@@ -6,7 +6,7 @@
 // Three projects of folders that were said, Shop with a board and files a
 // few folders down, Depot with one file, and Bulk with more files that say
 // one word than a search draws at once; channels open, private and a
-// project's; and two lines in the inbox, said by somebody else. In each
+// project's; and two lines in the inbox, conversations somebody else wrote to her. In each
 // panel the box stands between the head and what is listed, and what is
 // typed there narrows everything the panel lists to what says every word
 // of it, nothing more being asked of the daemon for it: in Resources a
@@ -93,11 +93,14 @@ try {
   await cli('channel', 'create', 'Pay rises', '--kept');
   await nell('post', 'general', '@ada', 'the', 'quince', 'is', 'in');
   await nell('post', 'ops', '@ada', 'the', 'sloe', 'is', 'ripe');
+  // What names her is on her bell; what waits on her in the inbox is written to her: two conversations, in the same words.
+  await nell('to', 'ada', '--subject', 'Quince', '@ada', 'the', 'quince', 'is', 'in');
+  await nell('to', 'ada', '--subject', 'Sloe', '@ada', 'the', 'sloe', 'is', 'ripe');
   // Two topics, for the Topics panel's box.
-  await cli('topic', 'make', 'The quince harvest');
-  await cli('topic', 'make', 'Where the sloes grow');
+  await cli('page', 'make', '--discussion', 'The quince harvest');
+  await cli('page', 'make', '--discussion', 'Where the sloes grow');
   // A page of a wiki, found by its title and the wiki it is under.
-  await cli('topic', 'make', 'Picking', '--under', 'The quince harvest');
+  await cli('page', 'make', '--discussion', 'Picking', '--under', 'The quince harvest');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -219,7 +222,7 @@ try {
   expect('the keys that search everything said at the right of the empty box of Resources', (await resources.locator(':scope > .panel-seek .panel-seek-keys').innerText()).trim() === 'Ctrl K');
   // Something lately opened, and Shop folded away, as somebody leaves them.
   // Its page reads what it shows as it opens; that is in before anything is typed.
-  const read = Promise.all(['/api/collections?project=depot', '/api/instances?project=depot', '/api/runs?project=depot'].map((part) => page.waitForResponse((response) => response.url().includes(part))));
+  const read = Promise.all(['/api/collections?project=depot', '/api/processes?project=depot', '/api/runs?project=depot'].map((part) => page.waitForResponse((response) => response.url().includes(part))));
   await resources.locator('[data-project="depot"] > .nav-row .nav-item').click();
   await read;
   await page.getByRole('button', { name: 'Fold Shop', exact: true }).click();
@@ -296,7 +299,7 @@ try {
   const offeredOf = (name) => navOf(name).locator(':scope > .panel-seek .panel-everywhere');
   const palette = page.locator('.palette-input');
   // Resources' box holds words just now, and said the keys before anything was typed in it.
-  for (const name of ['Channels', 'Topics', 'Inbox']) {
+  for (const name of ['Channels', 'Pages', 'Inbox']) {
     await side(name);
     expect(`the keys that search everything said at the right of the empty box of ${name}`, (await keysOf(name).innerText()).trim() === 'Ctrl K' && (await offeredOf(name).count()) === 0);
   }
@@ -370,8 +373,8 @@ try {
   await until(() => inbox.locator('.inbox-line').count(), 2, 'both lines in the inbox');
   await type('Inbox', 'sloe');
   await until(() => linesOf('Inbox'), '@ada the sloe is ripe', 'a line found by its words');
-  await type('Inbox', 'nell #general');
-  await until(() => linesOf('Inbox'), '@ada the quince is in', 'a line found by who said it and where');
+  await type('Inbox', 'nell quince');
+  await until(() => linesOf('Inbox'), '@ada the quince is in', 'a line found by who said it and what it is about');
   await laid('Inbox', 'with a line looked for');
   await page.screenshot({ path: `${out}/sought-4-inbox.png` });
   await type('Inbox', 'damson');
@@ -384,31 +387,31 @@ try {
   await page.keyboard.press('Escape');
   await palette.waitFor({ state: 'detached' });
   // ---- the Topics panel: its box narrows its topics as the others' do
-  await side('Topics');
+  await side('Pages');
   const topicsBefore = 'The quince harvest | Where the sloes grow';
-  await until(() => linesOf('Topics'), topicsBefore, 'the wikis, in the order they were made, the page under one folded');
+  await until(() => linesOf('Pages'), topicsBefore, 'the wikis, in the order they were made, the page under one folded');
   asked = [];
-  await type('Topics', 'sloes');
-  await until(() => linesOf('Topics'), 'Where the sloes grow', 'a topic found by its title');
-  await laid('Topics', 'with a topic looked for');
-  await type('Topics', 'harvest picking');
-  await until(() => linesOf('Topics'), 'The quince harvest | Picking', 'a page found by its title and the wiki it is under, which is held open for it');
-  await laid('Topics', 'with a page under a wiki looked for');
-  await type('Topics', 'damson');
-  await until(() => linesOf('Topics'), 'Nothing listed here says “damson”.', 'one line where no topic is found');
-  await until(async () => (await offeredOf('Topics').locator('.panel-everywhere-says').innerText()).trim(), 'Search everything for “damson”', 'the Topics panel offering the same line');
-  await boxOf('Topics').press('Escape');
-  await until(() => linesOf('Topics'), topicsBefore, 'the topics as they were once the box is emptied');
+  await type('Pages', 'sloes');
+  await until(() => linesOf('Pages'), 'Where the sloes grow', 'a topic found by its title');
+  await laid('Pages', 'with a topic looked for');
+  await type('Pages', 'harvest picking');
+  await until(() => linesOf('Pages'), 'The quince harvest | Picking', 'a page found by its title and the wiki it is under, which is held open for it');
+  await laid('Pages', 'with a page under a wiki looked for');
+  await type('Pages', 'damson');
+  await until(() => linesOf('Pages'), 'Nothing listed here says “damson”.', 'one line where no topic is found');
+  await until(async () => (await offeredOf('Pages').locator('.panel-everywhere-says').innerText()).trim(), 'Search everything for “damson”', 'the Topics panel offering the same line');
+  await boxOf('Pages').press('Escape');
+  await until(() => linesOf('Pages'), topicsBefore, 'the topics as they were once the box is emptied');
   expect(`nothing to have been asked of the daemon by the Topics panel's box, got ${asked.join(', ')}`, asked.length === 0);
-  await type('Topics', 'quince');
+  await type('Pages', 'quince');
   // Each panel's own is there when it comes back.
   await side('Resources');
   expect('what was typed in Resources to be there when it comes back', (await boxOf('Resources').inputValue()) === 'pricing');
   await side('Channels');
   expect('what was typed in Channels to be there when it comes back', (await boxOf('Channels').inputValue()) === 'sloe');
-  await side('Topics');
-  expect('what was typed in Topics to be there when it comes back', (await boxOf('Topics').inputValue()) === 'quince');
-  await until(() => linesOf('Topics'), 'The quince harvest', 'and the topic it found');
+  await side('Pages');
+  expect('what was typed in Topics to be there when it comes back', (await boxOf('Pages').inputValue()) === 'quince');
+  await until(() => linesOf('Pages'), 'The quince harvest', 'and the topic it found');
   await side('Channels');
   await until(() => linesOf('Channels'), 'Nothing listed here says “sloe”.', 'no channel says what was said in one');
   // And nothing of it is kept when the page is read again.
@@ -421,7 +424,7 @@ try {
   // ---- by the boxes, at three widths and with the panel dragged narrow ------------
   for (const width of [1350, 1024, 800]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const [name, words] of [['Resources', 'pricing'], ['Channels', 'general'], ['Topics', 'quince'], ['Inbox', 'quince']]) {
+    for (const [name, words] of [['Resources', 'pricing'], ['Channels', 'general'], ['Pages', 'quince'], ['Inbox', 'quince']]) {
       await side(name);
       await type(name, '');
       await page.mouse.move(width - 40, 700);
@@ -440,7 +443,7 @@ try {
   await page.mouse.move(60, grip.y + 300, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 180);
-  for (const name of ['Resources', 'Channels', 'Topics', 'Inbox']) {
+  for (const name of ['Resources', 'Channels', 'Pages', 'Inbox']) {
     await side(name);
     await page.mouse.move(700, 700);
     await laid(name, 'with the panel as narrow as it goes');
@@ -482,7 +485,7 @@ try {
     for (const [name, words, wanted, before] of [
       ['Resources', 'pricing', 'pricing.md', '[data-project="bulk"]'],
       ['Channels', 'pay rises', 'Pay rises', '.grouped-channel'],
-      ['Topics', 'sloes', 'Where the sloes grow', '.topic-line'],
+      ['Pages', 'sloes', 'Where the sloes grow', '.topic-line'],
       ['Inbox', 'sloe', '@ada the sloe is ripe', '.inbox-line'],
     ]) {
       const button = name === 'Inbox' ? phone.locator('.rail .rail-inbox') : phone.locator('.rail').getByRole('button', { name, exact: true });

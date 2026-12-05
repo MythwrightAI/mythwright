@@ -40,7 +40,7 @@ async fn a_table_made_from_the_side_panel_is_applied_as_whoever_asked_and_refuse
     assert_eq!(status, StatusCode::OK, "{applied}");
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let instance = applied["instance"].as_str().unwrap().to_string();
-    let read = rig.read(&format!("/api/instances/{instance}")).await;
+    let read = rig.read(&format!("/api/processes/{instance}")).await;
     assert_eq!(read["instance"]["key"], "table-reading", "{read}");
     assert_eq!(read["instance"]["blueprint"], "std/table@2", "{read}");
     let ensured = rig.event("collection.ensured", |event| event.data["name"] == "reading").await;

@@ -8,7 +8,8 @@
 //! project is there, a board or a table as its table lets them read it
 //! (a private one only with what it is kept under), a file where its
 //! folder is not kept from them, what runs with `blueprints:read`; a
-//! wiki's page as the forum lets them read it. A pin that shows what
+//! wiki's page as the forum lets them read it; a message as its channel
+//! is read, and pinned only in that channel. A pin that shows what
 //! somebody may not read, or what is gone, is left out of what they are
 //! shown, and nothing of it is said. Whoever pins one is held to reading
 //! it, there and then ([`Agents::pin_for_everyone`]).
@@ -30,6 +31,11 @@ impl Agents {
             "api" => return Ok(()),
             "activity" | "run" => return by.require("blueprints:read"),
             "metrics" => return by.require("fleet:read"),
+            // A message as its channel is read: one gone, or of a channel kept from them, is not there.
+            "message" => {
+                let id = tab.id.as_deref().unwrap_or_default();
+                return studio.channels.may_read_message(id, by).await.map(|_| ());
+            }
             "topic" => {
                 let keeper = topics::Topics::new(self.inner.journal.clone(), studio.clone(), None);
                 return keeper.find(tab.id.as_deref().unwrap_or_default(), by).await.map(|_| ());
@@ -74,6 +80,15 @@ impl Agents {
         studio::managed::may_manage(&channels.get(&reader, channel).await?, by)?;
         let tab = checked(said).map_err(Error::invalid)?;
         self.may_open(&tab, by).await?;
+        // A message is pinned in the channel it was said in, and nowhere else.
+        if tab.kind == "message" {
+            let said_in = channels.may_read_message(tab.id.as_deref().unwrap_or_default(), by).await?;
+            if said_in.channel() != reader.channel() {
+                return Err(Error::invalid(
+                    "a message is pinned in the channel it was said in, and in no other",
+                ));
+            }
+        }
         channels.pin(&reader, channel, &tab, by).await.map(|_| ())
     }
 

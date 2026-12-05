@@ -24,12 +24,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use conductor::{ActionError, ActionResult, Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use gateway::wire::{HELLO_PATH, REPORT_PATH};
 use gateway::{Carrier, Gateway, LinkError, Shut};
 use hosting::Hosting;
 use journal::{Db, Journal, Logs};
 use kernel::{BoxFut, ManualClock, Principal, PrincipalKind};
+use runner::{ActionError, ActionResult, Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use serde_json::{Value, json};
 use studio::Studio;
 use tokio::sync::{Notify, Semaphore, mpsc, watch};
@@ -225,6 +225,9 @@ async fn assemble(
 ) -> (Hosting, Gateway, Engine) {
     let hosting = Hosting::new(journal.clone(), logs.clone(), dir.join(".run")).await.unwrap();
     hosting.stands_between();
+    // No walls, as in every suite but those about walls: what a hub sends
+    // runs here as it would on any system.
+    hosting.holds_walls(hosting::Walls::Open);
     let wired = shared.clone();
     let gateway = Gateway::carried_by(
         journal.clone(),

@@ -4,6 +4,7 @@
 //! the versions loaded, on a journal in memory.
 
 mod brought;
+mod costs;
 mod councils;
 mod kept;
 mod modules_own;

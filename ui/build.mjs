@@ -116,6 +116,8 @@ const options = {
   target: 'es2022',
   jsx: 'automatic',
   jsxImportSource: 'preact',
+  // The insights example's contracts, each its text: what a project's Insights starts a table from (card 864).
+  loader: { '.toml': 'text' },
   logLevel: 'info',
   metafile: true,
   // The files are written here, not by esbuild: when it rebuilds, esbuild

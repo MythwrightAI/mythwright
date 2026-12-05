@@ -409,6 +409,17 @@ pub fn said_of(meta: &Value) -> Vec<String> {
             lines.push(format!("  {said} {}", words.join(", ")));
         }
     }
+    let here = list(&meta["here"]);
+    let only = list(&meta["optional"]).iter().filter_map(Value::as_str).map(|name| {
+        match here.contains(&json!(name)) {
+            true => format!("{name} (here)"),
+            false => format!("{name} (not here)"),
+        }
+    });
+    let only: Vec<String> = only.collect();
+    if !only.is_empty() {
+        lines.push(format!("  may do only where it is here {}", only.join(", ")));
+    }
     if meta["one_at_a_time"] == json!(true) {
         lines.push("  its runs take turns, one after another".to_string());
     }

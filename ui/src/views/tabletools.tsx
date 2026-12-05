@@ -206,7 +206,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
     ) : first === 'edit' ? (
       <EditPart at={at} table={details.table} view={view} rows={details.rows} open={go} then={then} />
     ) : first === 'automations' ? (
-      <AutomationsPart table={details.table} board={details.tab.kind === 'board'} />
+      <AutomationsPart at={at} table={details.table} board={details.tab.kind === 'board'} tune={tuned} what={details.what ?? 'record'} open={go} />
     ) : first === 'archived' ? (
       <ArchivedPart table={details.table} what={details.what ?? 'record'} />
     ) : (
@@ -248,13 +248,15 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
  * The panel of a table's page that is not a board (`laid.tsx`): its view's settings as its popover and the row under
  * its tabs have them, its chart where the page hands one (`rowschart.tsx`), and its Details.
  */
-export function ViewsTools({ tools, views, rows, what, chart, details, counted }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details: DetailsOf; counted?: { count: number; of: number } | null }) {
+export function ViewsTools({ tools, views, rows, what, chart, details, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details: DetailsOf; counted?: { count: number; of: number } | null; own?: string[] }) {
+  const tune = tuneOf(views, rows, counted ?? null, what);
   return (
     <TableTools
       tools={tools}
       // A list is drawn from every row in hand, so what two of them share is offered to gather it by, as the popover does.
-      layout={{ ...views.menu, groups: rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups }}
-      tune={tuneOf(views, rows, counted ?? null, what)}
+      layout={{ ...views.menu, groups: rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups }}
+      // A layout the page draws itself (a library's list by folder) colours nothing by rules, and offers none.
+      tune={own.includes(views.layout) ? { ...tune, onColours: undefined } : tune}
       view={views.view}
       of={views.of}
       chart={chart}

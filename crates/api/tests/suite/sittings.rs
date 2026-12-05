@@ -1,4 +1,4 @@
-//! A topic's page saving itself as it is written (`PATCH /api/topics/{id}`):
+//! A topic's page saving itself as it is written (`PATCH /api/pages/{id}`):
 //! what is saved again in one sitting is one revision, a new sitting or
 //! ten minutes of quiet another, and a save by any other door its own; a
 //! document changed elsewhere meanwhile is put together with what the page
@@ -23,7 +23,7 @@ async fn saved(rig: &Rig, topic: &str, body: &str, base: &str, sitting: &str) ->
     let (status, answer) = rig
         .call(
             Method::PATCH,
-            &format!("/api/topics/{topic}"),
+            &format!("/api/pages/{topic}"),
             Some(&rig.token),
             Some(json!({ "fields": { "body": body }, "base": { "body": base }, "sitting": sitting })),
         )
@@ -34,7 +34,7 @@ async fn saved(rig: &Rig, topic: &str, body: &str, base: &str, sitting: &str) ->
 
 /// Each revision's number and what its body says.
 async fn revisions(rig: &Rig, topic: &str) -> Vec<(i64, String)> {
-    let read = rig.read(&format!("/api/topics/{topic}/revisions")).await;
+    let read = rig.read(&format!("/api/pages/{topic}/revisions")).await;
     read["revisions"]
         .as_array()
         .unwrap()
@@ -46,13 +46,13 @@ async fn revisions(rig: &Rig, topic: &str) -> Vec<(i64, String)> {
 #[tokio::test]
 async fn what_is_saved_again_in_one_sitting_is_one_revision_and_a_new_sitting_or_another_door_another() {
     let rig = Rig::new().await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Rolling back", "body": "Made." })).await);
+    let page = id(&rig.send("/api/pages", json!({ "title": "Rolling back", "body": "Made." })).await);
     let revised = rig.count_of("topic.revised").await;
 
     saved(&rig, &page, "Made. Roll", "Made.", "s-one").await;
     saved(&rig, &page, "Made. Roll back", "Made. Roll", "s-one").await;
     let answer = saved(&rig, &page, "Made. Roll back by the tag.", "Made. Roll back", "s-one").await;
-    assert_eq!(answer["topic"]["data"]["body"], "Made. Roll back by the tag.");
+    assert_eq!(answer["page"]["data"]["body"], "Made. Roll back by the tag.");
     assert!(answer.get("conflicts").is_none(), "{answer}");
     assert_eq!(
         revisions(&rig, &page).await,
@@ -90,7 +90,7 @@ async fn ten_minutes_of_quiet_ends_a_sitting() {
     let rig =
         Rig::owned(Rig::with("api-sittings", move |config, _| config.clock = Some(Arc::new(ticking))).await)
             .await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Quiet", "body": "a" })).await);
+    let page = id(&rig.send("/api/pages", json!({ "title": "Quiet", "body": "a" })).await);
     saved(&rig, &page, "ab", "a", "s-one").await;
     clock.advance(Duration::from_secs(9 * 60));
     saved(&rig, &page, "abc", "ab", "s-one").await;
@@ -109,7 +109,7 @@ async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_c
  {
     let rig = Rig::new().await;
     let began = "One.\n\nTwo.\n\nThree.\n";
-    let page = id(&rig.send("/api/topics", json!({ "title": "Together", "body": began })).await);
+    let page = id(&rig.send("/api/pages", json!({ "title": "Together", "body": began })).await);
     // An agent's whole text, saved meanwhile.
     let (status, _) = rig
         .call(
@@ -122,7 +122,7 @@ async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_c
     assert_eq!(status, StatusCode::OK);
     // The page saves what it typed at the end, from what it began from.
     let answer = saved(&rig, &page, "One.\n\nTwo.\n\nThree.\n\nFour.\n", began, "s-page").await;
-    assert_eq!(answer["topic"]["data"]["body"], "One.\n\nTwo, said again.\n\nThree.\n\nFour.\n");
+    assert_eq!(answer["page"]["data"]["body"], "One.\n\nTwo, said again.\n\nThree.\n\nFour.\n");
     assert!(answer.get("conflicts").is_none(), "{answer}");
 
     // Both change the same line: nothing is written, and each side of it is handed back to choose between.
@@ -139,7 +139,7 @@ async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_c
     assert_eq!(status, StatusCode::OK);
     let mine = "One.\n\nTwo, said again.\n\nThree, by the page.\n\nFour.\n";
     let answer = saved(&rig, &page, mine, now, "s-page").await;
-    assert_eq!(answer["topic"]["data"]["body"], theirs, "nothing written, both never kept: {answer}");
+    assert_eq!(answer["page"]["data"]["body"], theirs, "nothing written, both never kept: {answer}");
     assert_eq!(
         answer["conflicts"],
         json!({ "body": {
@@ -155,13 +155,70 @@ async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_c
     // What was chosen, saved from what is there now, is written as it is.
     let answer = saved(&rig, &page, mine, theirs, "s-page").await;
     assert!(answer.get("conflicts").is_none(), "{answer}");
-    assert_eq!(answer["topic"]["data"]["body"], mine);
+    assert_eq!(answer["page"]["data"]["body"], mine);
+}
+
+#[tokio::test]
+async fn two_saves_of_one_sitting_from_one_base_are_its_own_and_another_sittings_or_another_doors_change_is_still_chosen_between()
+ {
+    let rig = Rig::new().await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Typed on", "body": "Line one." })).await);
+    // The page typed on while its first save was on its way: the second is sent from the same base, the line changed again.
+    saved(&rig, &page, "Line one, and", "Line one.", "s-one").await;
+    let answer = saved(&rig, &page, "Line one, and more.", "Line one.", "s-one").await;
+    assert!(
+        answer.get("conflicts").is_none(),
+        "what the sitting saved itself is no change made elsewhere: {answer}"
+    );
+    assert_eq!(answer["page"]["data"]["body"], "Line one, and more.");
+
+    // Another sitting (another page, or the same person's other window) that changed the same line from that base is asked.
+    let answer = saved(&rig, &page, "Line one, or less.", "Line one.", "s-two").await;
+    assert_eq!(answer["page"]["data"]["body"], "Line one, and more.", "nothing written: {answer}");
+    assert_eq!(answer["conflicts"]["body"]["there"], "Line one, and more.", "{answer}");
+    // Which leaves the first sitting's text its own still.
+    let answer = saved(&rig, &page, "Line one, and more still.", "Line one.", "s-one").await;
+    assert!(answer.get("conflicts").is_none(), "{answer}");
+
+    // A change by any other door (an agent's whole text) is somebody else's, though the sitting saved last.
+    let (status, _) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/records/{page}"),
+            Some(&rig.token),
+            Some(json!({ "fields": { "body": "Line one, by the agent." } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let answer =
+        saved(&rig, &page, "Line one, and more still, and on.", "Line one, and more still.", "s-one").await;
+    assert_eq!(answer["conflicts"]["body"]["there"], "Line one, by the agent.", "{answer}");
+    // And a save put together with a change made elsewhere is merged with again, so that the change is not lost.
+    let began = "One.\n\nTwo.\n";
+    let other = id(&rig.send("/api/pages", json!({ "title": "Put together", "body": began })).await);
+    let (status, _) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/records/{other}"),
+            Some(&rig.token),
+            Some(json!({ "fields": { "body": "One, by the agent.\n\nTwo.\n" } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let answer = saved(&rig, &other, "One.\n\nTwo, typed.\n", began, "s-one").await;
+    assert_eq!(answer["page"]["data"]["body"], "One, by the agent.\n\nTwo, typed.\n");
+    let answer = saved(&rig, &other, "One.\n\nTwo, typed on.\n", "One.\n\nTwo, typed.\n", "s-one").await;
+    assert!(answer.get("conflicts").is_none(), "{answer}");
+    assert_eq!(
+        answer["page"]["data"]["body"], "One, by the agent.\n\nTwo, typed on.\n",
+        "the agent's line kept"
+    );
 }
 
 #[tokio::test]
 async fn a_save_saying_a_sitting_or_a_base_it_cannot_is_refused_and_one_that_may_only_read_saves_nothing() {
     let rig = Rig::new().await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Refused", "body": "a" })).await);
+    let page = id(&rig.send("/api/pages", json!({ "title": "Refused", "body": "a" })).await);
     for (body, says) in [
         (json!({ "fields": { "body": "b" }, "sitting": "not one!" }), "sitting"),
         (json!({ "fields": { "body": "b" }, "sitting": 3 }), "sitting"),
@@ -169,7 +226,7 @@ async fn a_save_saying_a_sitting_or_a_base_it_cannot_is_refused_and_one_that_may
         (json!({ "body": "b" }), "fields"),
     ] {
         let (status, answer) =
-            rig.call(Method::PATCH, &format!("/api/topics/{page}"), Some(&rig.token), Some(body)).await;
+            rig.call(Method::PATCH, &format!("/api/pages/{page}"), Some(&rig.token), Some(body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
         assert!(answer.to_string().contains(says), "{answer}");
     }
@@ -178,7 +235,7 @@ async fn a_save_saying_a_sitting_or_a_base_it_cannot_is_refused_and_one_that_may
     let (status, answer) = rig
         .call(
             Method::PATCH,
-            &format!("/api/topics/{page}"),
+            &format!("/api/pages/{page}"),
             Some(reader),
             Some(json!({ "fields": { "body": "b" }, "sitting": "s-one" })),
         )

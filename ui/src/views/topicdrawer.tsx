@@ -2,12 +2,13 @@
 // head (and from its status, by its title, at Details): what is of the
 // topic beside what it says, a tab each, as a card's drawer has them.
 //
-// - **Details**: how it stands, chosen here by whoever may change it among
+// - **Details**: a document's properties first, each changed here
+//   (`docprops.tsx`, card 840); how it stands, chosen here by whoever may change it among
 //   the four or none (Not tracked); where it is (its project, or the
 //   workspace it is the own of); where it is in its wiki (the page it is
 //   under, or none), moved by Move to… as the Topics panel moves it; who
 //   made it and when; who follows it.
-// - **Page**: how its page is drawn where a site of its project shows it
+// - **Page** (in Details now): how its page is drawn where a site of its project shows it
 //   (`topicpagetab.tsx`): its template, width, cover and colours.
 // - **Comments**, with how many replies it has: its talk (`topictalk.tsx`),
 //   what answered it and its replies as a tree, with the box a reply is
@@ -24,7 +25,7 @@
 
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { projects } from '../store.ts';
+import { projectName, projects, speaker } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { goneBy } from '../drawerkept.ts';
 import { peopleKnown, usePeople } from '../peopleknown.ts';
@@ -37,18 +38,25 @@ import type { TopicPane } from '../topicdrawer.ts';
 import { statusChoices } from '../topicpage.ts';
 import type { Status, TopicWhole } from '../topicpage.ts';
 import { topics, topicsApi } from '../topicsread.ts';
-import { classes, when } from '../util.ts';
+import { actorKind, classes, conductorName, when } from '../util.ts';
 import type { Named } from '../wikipage.ts';
 import { useKept } from './returned.tsx';
 import { offer } from './rowmenu.tsx';
+import { onWordsOnly } from '../replies.ts';
 import { History } from './topichistory.tsx';
 import { Talk } from './topictalk.tsx';
 import { ThreadCard } from './anchored.tsx';
 import type { WordsAside } from './topicwords.tsx';
 import { VisualPane } from './topicvisual.tsx';
 import type { Visuals } from './topicvisual.tsx';
+import { Details as FileDetails } from './doctools.tsx';
+import { DocProps } from './docprops.tsx';
+import { NamedLines } from './namedhere.tsx';
+import { propsOf } from '../docprops.ts';
+import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
-import { PageTab } from './topicpagetab.tsx';
+import { PageGroup } from './topicpagetab.tsx';
+import { TitleLine } from './titleline.tsx';
 import { pageHref } from './topicarticle.tsx';
 import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
 
@@ -77,6 +85,8 @@ export interface TopicLive {
   words?: WordsAside | null;
   /** The moving pictures agents made of it (`topicvisual.tsx`). */
   visuals?: Visuals;
+  /** What its file is and what can be done with it, where it is a library's document (`pagefile.tsx`). */
+  document?: DocLive;
 }
 
 /** What each topic's page said last of its topic, by the topic's id. */
@@ -135,17 +145,18 @@ function TopicDrawer({ id }: { id: string }) {
       })
       .catch((error) => mine === reading.current && setFailed(error instanceof Error ? error.message : String(error)));
   }, [id, updated]);
-  if (!now) return <p class="faint">Reading the topic</p>;
+  if (!now) return <p class="faint">Reading the page</p>;
   const { topic, article } = now;
   const visual = (now.visuals?.all.length ?? 0) > 0;
   const shown = paneShown(now.pane, article, visual);
-  const counts: Record<TopicPane, number | null> = { details: null, page: null, comments: now.replies.length, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
+  // With its discussion off, Comments holds what was said on its words alone, and counts that.
+  const comments = (topic.discussion === false ? onWordsOnly(now.replies) : now.replies).filter((reply) => !reply.deleted).length;
+  const counts: Record<TopicPane, number | null> = { details: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
   const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
-      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, page, comments and history' : 'Details, page and history'} kind="topic" of={id} onChoose={now.choose} />
+      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, comments and history' : 'Details and history'} kind="topic" of={id} onChoose={now.choose} />
       {shown === 'details' && <Details now={now} />}
-      {shown === 'page' && <PageTab topic={topic} mayChange={now.mayChange} set={now.set} />}
       {shown === 'comments' && now.words && (
         <div class="topic-words-aside">
           <ThreadCard key={JSON.stringify(now.words.thread.anchor)} record={topic.id} thread={now.words.thread} asked={now.words.asked} onClose={now.words.close} aside />
@@ -196,10 +207,11 @@ export function placeSaid(topic: Pick<TopicWhole, 'project' | 'workspace'>): str
   return workspaces.value.find((one) => one.id === topic.workspace)?.name ?? '';
 }
 
-/** Somebody by their actor, as the people read name them; an agent by its name; anybody else as somebody. */
+/** Somebody by their actor, as the people read name them; an agent by its name, a project's conductor by its; anybody else as somebody. */
 function nameOf(actor: string): string {
   const known = peopleKnown.value.find((one) => one.actor === actor)?.name;
   if (known) return known;
+  if (actorKind(actor) === 'conductor') return conductorName(actor, speaker.value?.name ?? 'conductor', projectName);
   return actor.startsWith('agent:') ? actor.slice('agent:'.length) : 'somebody no longer here';
 }
 
@@ -212,20 +224,59 @@ function Details({ now }: { now: TopicLive }) {
   const line = topics.value.find((one) => one.id === topic.id);
   const followers = topic.followers.map(nameOf);
   const place = placeSaid(topic);
+  // A page's discussion (`kernel::topics::discussion_of`): its status and followers are said only while it is on.
+  const on = topic.discussion !== false;
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
+      {/* Its properties first, a group of their own: its Title (the drawer beside its page says no name of its own), then a
+          document's, changed here (card 840, `docprops.tsx`), and what names it, of each relation turned on to show here
+          (card 851). */}
+      <section class="details-group details-props" aria-label="Properties">
+        <h3 class="details-group-head">Properties</h3>
+        <dl class="topic-details-list">
+          <TitleLine title={topic.title} set={mayChange ? (title) => now.set({ title }) : undefined} />
+          {now.document?.of && propsOf(now.document.of.library.fields).length > 0 && (
+            <>
+              <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />
+              <NamedLines project={now.document.project} record={now.document.of.record} inList />
+            </>
+          )}
+        </dl>
+      </section>
+      {/* How its page is drawn where a site shows it, what the Page tab held (the owner: in Details too). */}
+      <PageGroup topic={topic} mayChange={mayChange} set={now.set} />
+      <section class="details-group details-about" aria-label="About it">
       <dl class="topic-details-list">
-        <dt>Status</dt>
-        <dd class="topic-details-status">
-          <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void now.set({ status })} />
+        <dt title="Discussion">Discussion</dt>
+        <dd class="topic-details-discussion">
+          <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch"
+              aria-label="Discussion"
+              checked={on}
+              disabled={!mayChange}
+              onChange={(event) => void now.set({ discussion: event.currentTarget.checked })}
+            />
+            <span>{on ? 'On' : 'Off'}</span>
+          </label>
         </dd>
+        {on && (
+          <>
+            <dt title="Status">Status</dt>
+            <dd class="topic-details-status">
+              <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void now.set({ status })} />
+            </dd>
+          </>
+        )}
         {place && (
           <>
-            <dt>In</dt>
+            <dt title="In">In</dt>
             <dd class="topic-details-where">{place}</dd>
           </>
         )}
-        <dt>Under</dt>
+        <dt title="Under">Under</dt>
         <dd class="topic-details-under">
           {above ? (
             <a class="topic-details-page" href={pageHref(above)}>
@@ -240,16 +291,23 @@ function Details({ now }: { now: TopicLive }) {
             </button>
           )}
         </dd>
-        <dt>Made</dt>
+        <dt title="Made">Made</dt>
         <dd class="topic-details-made">
           <span>
-            {topic.createdBy ? `By ${nameOf(topic.createdBy)}, ` : ''}
+            {/* A file says nobody who wrote it: a library's document was made by whoever wrote its file. */}
+            {topic.createdBy && topic.createdBy !== 'system' ? `By ${nameOf(topic.createdBy)}, ` : ''}
             <time dateTime={new Date(topic.created).toISOString()}>{when(topic.created)}</time>
           </span>
         </dd>
-        <dt>Followers</dt>
-        <dd class="topic-details-followers">{followers.length ? followers.join(', ') : <span class="faint">Nobody follows it yet</span>}</dd>
+        {on && (
+          <>
+            <dt title="Followers">Followers</dt>
+            <dd class="topic-details-followers">{followers.length ? followers.join(', ') : <span class="faint">Nobody follows it yet</span>}</dd>
+          </>
+        )}
       </dl>
+      {now.document && <FileDetails now={now.document} publicAbove={now.document.of !== null && propsOf(now.document.of.library.fields).some((one) => one.name === 'public')} />}
+      </section>
       {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
     </div>
   );

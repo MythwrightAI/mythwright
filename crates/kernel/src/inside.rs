@@ -35,11 +35,17 @@ pub const FIELDS: &[Row] = &[
     ("*.type.record", "word", "a record of the collection `of` names, by its id"),
     ("*.type.records", "word", "several records of the one collection `of` names, by their ids"),
     ("*.type.document", "word", "a document: its Markdown, kept in the row, as a topic's body is"),
+    (
+        "*.type.button",
+        "word",
+        "nothing: a button pressed from each row, which opens something or does something as whoever presses it",
+    ),
     ("*.required", "bool", "a record cannot be without it"),
     (
         "*.of",
         "any",
-        "for a choice what can be chosen, in order; for a record or records the collection whose records it names",
+        "for a choice what can be chosen, in order; for a record or records the collection whose records it names, \
+         or `@pages` for pages: a wiki's or a library's documents, any its writer may read",
     ),
     (
         "*.quiet",
@@ -65,6 +71,14 @@ pub const FIELDS: &[Row] = &[
         "*.suggests",
         "list",
         "for a text that takes any word, the usual ones, which are offered to whoever fills it",
+    ),
+    ("*.least", "number", "for a number, the least it may be: a write of less is refused, saying so"),
+    ("*.most", "number", "for a number, the most it may be: a write of more is refused, saying so"),
+    (
+        "*.beyond",
+        "string",
+        "with `most`, what to do for more, in words said after the refusal of more: `add another row of the same \
+         role`",
     ),
     (
         "*.zoned",
@@ -96,6 +110,12 @@ pub const FIELDS: &[Row] = &[
         "the name of the icon its column is drawn with, until somebody who looks at the table chooses another",
     ),
     (
+        "*.colours",
+        "object",
+        "for a choice the colour each option is drawn in, by the option (`failed: red`): default, grey, brown, \
+         orange, yellow, green, blue, purple, pink or red, until somebody who may change its columns chooses another",
+    ),
+    (
         "*.takes",
         "any",
         "what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one \
@@ -118,10 +138,42 @@ pub const FIELDS: &[Row] = &[
          more, beside cells that say what that does",
     ),
     (
+        "*.button",
+        "object",
+        "of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in \
+         the drawer",
+    ),
+    (
         "*.takes.*",
         "each",
         "a value of the field as it is written, with the scope, or the list of scopes, giving the field that value \
          takes",
+    ),
+    ("*.button.label", "string", "the words on it: its column's heading where none"),
+    (
+        "*.button.open",
+        "string",
+        "what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` \
+         names), `link` (the web address `link` makes) or `row` (the row itself)",
+    ),
+    ("*.button.field", "string", "for `file` and `record`, the column of the row that says what it opens"),
+    (
+        "*.button.link",
+        "string",
+        "for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings \
+         in braces: `https://ci.example/runs/{Run}`",
+    ),
+    (
+        "*.button.in",
+        "string",
+        "where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a \
+         web address opens in a tab, `new` where nothing is said",
+    ),
+    (
+        "*.button.do",
+        "object",
+        "in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, \
+         `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do",
     ),
 ];
 
@@ -143,6 +195,12 @@ pub const VIEWS: &[Row] = &[
         "*.kind.order",
         "word",
         "its records by what comes first: what can be begun now, what waits only on those, and so on",
+    ),
+    ("*.kind.chart", "word", "its records drawn as bars, lines or points, as `chart` says"),
+    (
+        "*.kind.graph",
+        "word",
+        "its records as nodes, and what their record fields name as the lines between them",
     ),
     (
         "*.by",
@@ -185,7 +243,13 @@ pub const VIEWS: &[Row] = &[
     (
         "*.pages",
         "number",
-        "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled",
+        "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200), or 0 for no pages, read as they are scrolled; nothing said, a table shows as many as each reader's own setting says (50 as it usually is) and a board's columns are read as they are scrolled",
+    ),
+    ("*.chart", "object", "what it draws laid out as a chart, kept however it is laid out"),
+    (
+        "*.colours",
+        "list",
+        "what colours its rows and cells, in order, the first a row meets colouring it: each a condition as a filter has (`field`, `is`, `value`), a `colour` (grey, amber, green, blue, red, purple, rose or olive) and, to colour one cell and not the row, the column of that cell (`cell`), as in `colours: [{ field: result, is: any, value: [failed], colour: red }]`",
     ),
     ("*.only.*", "each", "a field, with the things a record has to hold one of there: a list, or one alone"),
     ("*.figures.*", "each", "a column, with the figure at its foot"),
@@ -206,6 +270,25 @@ pub const VIEWS: &[Row] = &[
         "each",
         "a column, with how wide it is: whole pixels at the usual size of text, from 60 to 2000",
     ),
+    ("*.chart.kind", "string", "`bars`, `lines`, `scatter` or `stacked`; a first guess where none is said"),
+    (
+        "*.chart.x",
+        "string",
+        "the column along the x axis: a date or `created` is drawn as time, its ticks hours, days, weeks or months as the span asks",
+    ),
+    (
+        "*.chart.time",
+        "string",
+        "where `x` is a date, the text column that says the time of day on it (`6:05 PM`, `18:05:12`), the two read as one time",
+    ),
+    ("*.chart.y", "list", "the columns of numbers drawn up the y axis, at most eight"),
+    (
+        "*.chart.colour",
+        "string",
+        "the column whose values colour its points: a choice, a text, somebody or a flag, a line of the legend for each",
+    ),
+    ("*.chart.count", "bool", "its rows counted by the value of the x axis, a bar for each"),
+    ("*.chart.log", "bool", "its y axis by powers of ten"),
 ];
 
 /// What a cell is given where rows are read: by cell, a value or a form.

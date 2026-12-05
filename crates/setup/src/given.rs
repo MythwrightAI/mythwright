@@ -20,9 +20,9 @@ use std::collections::BTreeMap;
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Apply, Engine, InstanceFilter, Registry, RunStatus};
 use deciding::setups::{self, Came, FLEET, FLEET_SHIPS, Reached, Row};
 use kernel::{BoxFut, Fields, Principal};
+use runner::{ActionCx, ActionError, ActionResult, Apply, Engine, InstanceFilter, Registry, RunStatus};
 use serde_json::{Value, json};
 use studio::Studio;
 use studio::projects::Project;
@@ -31,6 +31,7 @@ use studio::projects::Project;
 /// can do here.
 pub fn register(registry: &mut Registry, studio: Studio) {
     registry.emits(crate::events::events());
+    crate::begun::register(registry, studio.clone());
     let spec = ActionSpec::new(
         "project.set_up",
         "Set the project up with each of these rows that is on: each a blueprint applied for it as whoever applied this, saying what each came to.",
@@ -228,6 +229,7 @@ async fn apply(
         params.insert(param.clone(), json!(project));
     }
     let request = Apply {
+        supervisor: None,
         behaviour: behaviour.clone(),
         source: None,
         params,

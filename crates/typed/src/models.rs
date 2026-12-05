@@ -214,10 +214,12 @@ pub const TOPIC: Model = Model {
         Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
         // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
         Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
+        // Whether it has a discussion: replies, an answer, a status, followers (`kernel::topics::discussion_of`).
+        Has { name: kernel::topics::DISCUSSION, kind: "flag", required: false, own: false },
     ],
     home: None,
-    doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
-            `topic make --under`, `topic move` and `topic follow`)",
+    doors: "the page's own commands (New page, Move to… and Follow in the Pages panel and on its page, \
+            `page make --under`, `page move` and `page follow`; `page.make` in a blueprint)",
     // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
     // to begin with.
     aside: &[
@@ -229,6 +231,7 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::HERO,
         kernel::topics::page::BACKGROUNDS,
         kernel::topics::visual::VISUALS,
+        kernel::topics::DISCUSSION,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
     fits: Some(kernel::topics::fits),
@@ -293,7 +296,7 @@ pub const RESPONSE: Model = Model {
 
 /// What a project's setting of visuals picked as its pages are written is (`kernel::topics::visual::TABLE`): the one
 /// row the keeper of topics reads before a writer is asked for passages, and `std/visualise` reads after, checked
-/// at every door that writes it (a cell, a settings file, `topic visuals`).
+/// at every door that writes it (a cell, a settings file, `page visuals`).
 pub const PAGE_VISUALS: Model = Model {
     name: kernel::topics::visual::MODEL,
     fields: &[
@@ -308,8 +311,66 @@ pub const PAGE_VISUALS: Model = Model {
     fits: Some(kernel::topics::visual::fits),
 };
 
+/// What a project's setting of what its commands are shown is (`kernel::fenced::TABLE`): the one row the factory reads
+/// as a step's command is started (`setup::shown`), checked at every door that writes it.
+pub const COMMAND_WALL: Model = Model {
+    name: kernel::fenced::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "wall", kind: "choice", required: false, own: false },
+        Has { name: kernel::fenced::WALL_BY, kind: "text", required: false, own: false },
+        Has { name: "toolchains", kind: "flag", required: false, own: false },
+        Has { name: "reads", kind: "list", required: false, own: false },
+        Has { name: "changes", kind: "list", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    // Each folder written from the top or from `~`, none that climbs.
+    fits: Some(kernel::fenced::fits),
+};
+
+/// What an automation of a table is (`crate::automations`): the table, when it acts and on which rows, and what is
+/// done, read in the write of every row of that table and checked at every door that writes one.
+pub const AUTOMATION: Model = Model {
+    name: crate::automations::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: crate::automations::ON_TABLE, kind: "text", required: true, own: false },
+        Has { name: crate::automations::WHEN, kind: "choice", required: false, own: false },
+        Has { name: crate::automations::IF, kind: "text", required: false, own: false },
+        Has { name: crate::automations::THEN, kind: "text", required: true, own: false },
+        Has { name: crate::automations::ON, kind: "flag", required: false, own: false },
+        Has { name: crate::automations::LIMIT, kind: "number", required: false, own: false },
+        Has { name: crate::automations::WRITERS[0].0, kind: "text", required: false, own: false },
+        Has { name: crate::automations::WRITERS[1].0, kind: "text", required: false, own: false },
+        Has { name: crate::automations::WRITERS[2].0, kind: "text", required: false, own: false },
+        Has { name: crate::automations::WRITERS[3].0, kind: "text", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::automations::fits),
+};
+
+/// What a pipeline that fills a table is (`crate::contract`): its name, its contract as TOML and whether it is on,
+/// read by what runs it and checked at every door that writes one.
+pub const FILL: Model = Model {
+    name: crate::contract::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: crate::contract::CONTRACT, kind: "text", required: true, own: false },
+        Has { name: crate::contract::ON, kind: "flag", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::contract::fits),
+};
+
 /// Every model there is.
-pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS];
+pub const MODELS: &[Model] =
+    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, AUTOMATION, FILL];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.
@@ -317,17 +378,27 @@ pub fn own_refused<'a>(
     collection: &crate::Collection,
     mut named: impl Iterator<Item = &'a String>,
 ) -> Result<()> {
-    let Some(model) =
-        collection.model.as_deref().and_then(|model| MODELS.iter().find(|one| one.name == model))
-    else {
+    let Some(model) = model_of(collection) else {
         return Ok(());
     };
-    match named.find(|name| model.fields.iter().any(|has| has.own && has.name == name.as_str())) {
+    match named.find(|name| {
+        model.fields.iter().any(|has| has.own && has.name == name.as_str()) && held_as_model(collection, name)
+    }) {
         None => Ok(()),
         Some(name) => Err(Error::invalid(format!(
             "`{name}` of a `{}` is written by {} and by nothing else",
             model.name, model.doors
         ))),
+    }
+}
+
+/// The model a collection's records are held to: the one it names, and for a library what its documents have of a
+/// page ([`crate::documents::PAGE`]), so that a document's own and checked fields are held at every door as a page's.
+fn model_of(collection: &crate::Collection) -> Option<&'static Model> {
+    match collection.model.as_deref() {
+        Some(model) => MODELS.iter().find(|one| one.name == model),
+        None if collection.store == crate::Store::Documents => Some(&crate::documents::PAGE),
+        None => None,
     }
 }
 
@@ -339,16 +410,19 @@ pub fn values_refused<'a>(
     named: impl Iterator<Item = &'a String>,
     data: &Map<String, Value>,
 ) -> Result<()> {
-    let fits = collection
-        .model
-        .as_deref()
-        .and_then(|model| MODELS.iter().find(|one| one.name == model))
-        .and_then(|model| model.fits);
+    let fits = model_of(collection).and_then(|model| model.fits);
     let Some(fits) = fits else { return Ok(()) };
-    for name in named {
+    for name in named.filter(|name| held_as_model(collection, name)) {
         fits(data, name).map_err(Error::invalid)?;
     }
     Ok(())
+}
+
+/// Whether `name` of a record of `collection` is held to its model: always, but in a library, where a field of its own
+/// called what a page's is (a `status` of its tickets, say) is its own and held to nothing of a page's.
+fn held_as_model(collection: &crate::Collection, name: &str) -> bool {
+    collection.model.is_some()
+        || collection.fields.iter().any(|field| field.name == name && crate::documents::of_the_page(field))
 }
 
 /// The model of the collection called `collection`: the one its behaviour
@@ -676,6 +750,9 @@ pub struct Topic {
     /// (`kernel::topics::visual::visuals_of` reads them).
     #[serde(default, deserialize_with = "kept")]
     pub visuals: Vec<String>,
+    /// Whether it has a discussion; nothing, for a topic of a program from before, is that it has.
+    #[serde(default, deserialize_with = "kept")]
+    pub discussion: Option<bool>,
 }
 
 impl Topic {

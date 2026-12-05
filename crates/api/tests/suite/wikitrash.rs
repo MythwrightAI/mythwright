@@ -26,17 +26,17 @@ fn id(page: &Value) -> String {
 async fn handbook(rig: &Rig, place: Value) -> (String, String, String) {
     let mut asked = json!({ "title": "Handbook" });
     asked.as_object_mut().unwrap().extend(place.as_object().cloned().unwrap_or_default());
-    let handbook = id(&rig.send("/api/topics", asked).await);
-    let deploying = id(&rig.send("/api/topics", json!({ "title": "Deploying", "under": handbook })).await);
-    let staging = id(&rig.send("/api/topics", json!({ "title": "To staging", "under": deploying })).await);
-    let back = id(&rig.send("/api/topics", json!({ "title": "Rolling back", "under": staging })).await);
+    let handbook = id(&rig.send("/api/pages", asked).await);
+    let deploying = id(&rig.send("/api/pages", json!({ "title": "Deploying", "under": handbook })).await);
+    let staging = id(&rig.send("/api/pages", json!({ "title": "To staging", "under": deploying })).await);
+    let back = id(&rig.send("/api/pages", json!({ "title": "Rolling back", "under": staging })).await);
     (deploying, staging, back)
 }
 
 /// The titles of the topics there are, each with the title of the page it is under.
 async fn tree(rig: &Rig) -> Vec<(String, Option<String>)> {
-    let listed = rig.read("/api/topics").await;
-    let topics = listed["topics"].as_array().unwrap();
+    let listed = rig.read("/api/pages").await;
+    let topics = listed["pages"].as_array().unwrap();
     let title = |id: &str| -> Option<String> {
         let found = topics.iter().find(|topic| topic["id"] == json!(id))?;
         Some(found["data"]["title"].as_str()?.to_string())
@@ -91,7 +91,7 @@ async fn attach(rig: &Rig, record: &str) -> String {
 async fn a_page_deleted_by_the_route_takes_every_page_under_it_into_one_entry_and_comes_back_with_them() {
     let rig = Rig::new().await;
     let (deploying, staging, back) = handbook(&rig, json!({})).await;
-    let started = rig.send("/api/topics", json!({ "title": "Getting started", "under": "Handbook" })).await;
+    let started = rig.send("/api/pages", json!({ "title": "Getting started", "under": "Handbook" })).await;
     let reads = key(&rig, &["records:read"]).await;
     let path = format!("/api/records/{deploying}");
     let (status, refused) = rig.call(Method::DELETE, &path, Some(&reads), None).await;
@@ -104,7 +104,7 @@ async fn a_page_deleted_by_the_route_takes_every_page_under_it_into_one_entry_an
     assert!(gone["trash"].as_str().is_some_and(|trash| trash.starts_with("trash_")), "{gone}");
     assert_eq!(tree(&rig).await, [pair("Getting started", Some("Handbook")), pair("Handbook", None)]);
     for page in [&deploying, &staging, &back] {
-        let (status, _) = rig.get(&format!("/api/topics/{page}")).await;
+        let (status, _) = rig.get(&format!("/api/pages/{page}")).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{page} is no topic while it is in the Trash");
     }
     let said = rig.event("record.removed", |event| event.seq > mark && event.data["id"] == json!(back)).await;
@@ -144,11 +144,11 @@ async fn a_page_deleted_by_the_route_takes_every_page_under_it_into_one_entry_an
     );
     let restored = rig.event("trash.restored", |event| event.seq > mark).await;
     assert_eq!(restored.data["with"], json!(2));
-    let read = rig.read(&format!("/api/topics/{deploying}")).await;
+    let read = rig.read(&format!("/api/pages/{deploying}")).await;
     assert_eq!(read["pages"][0]["title"], json!("To staging"), "{read}");
     assert_eq!(read["path"][0]["title"], json!("Handbook"));
     assert!(
-        read["topic"]["position"].as_f64() < started["position"].as_f64(),
+        read["page"]["position"].as_f64() < started["position"].as_f64(),
         "before the page made after it, where it stood"
     );
 }
@@ -167,8 +167,8 @@ async fn a_page_deleted_by_a_blueprint_takes_its_pages_and_given_back_after_its_
     assert_eq!(entry["with"], json!(2), "{entry}");
 
     // Its page deleted after it: it comes back as a wiki of its own, with its pages under it.
-    let handbook = rig.read("/api/topics/Handbook").await;
-    let path = format!("/api/records/{}", handbook["topic"]["id"].as_str().unwrap());
+    let handbook = rig.read("/api/pages/Handbook").await;
+    let path = format!("/api/records/{}", handbook["page"]["id"].as_str().unwrap());
     let (status, _) = rig.call(Method::DELETE, &path, Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
     let back = rig.send(&format!("/api/trash/{}/restore", entry["id"].as_str().unwrap()), json!({})).await;
@@ -265,7 +265,7 @@ async fn a_copy_of_the_factory_keeps_a_page_in_the_trash_with_the_pages_under_it
     let entry = trash(&dev, &dev.token).await.remove(0);
     assert_eq!((entry["called"].clone(), entry["with"].clone()), (json!("Deploying"), json!(2)), "{entry}");
     // A page made in the copy is numbered after them all, so that they come back under the ids they had.
-    let next = dev.send("/api/topics", json!({ "title": "Next" })).await;
+    let next = dev.send("/api/pages", json!({ "title": "Next" })).await;
     assert!(id(&next) != back && id(&next) != deploying, "{next}");
     dev.send(&format!("/api/trash/{}/restore", entry["id"].as_str().unwrap()), json!({})).await;
     assert_eq!(tree(&dev).await.len(), 5);
@@ -299,6 +299,6 @@ async fn a_page_in_the_trash_with_pages_under_it_is_kept_by_a_project_moved_apar
     );
     rig.send(&format!("/api/trash/{}/restore", entry["id"].as_str().unwrap()), json!({})).await;
     assert_eq!(tree(&rig).await.len(), 4);
-    let read = rig.read("/api/topics/Rolling%20back").await;
-    assert_eq!(read["topic"]["data"]["project"], json!("shop"), "{read}");
+    let read = rig.read("/api/pages/Rolling%20back").await;
+    assert_eq!(read["page"]["data"]["project"], json!("shop"), "{read}");
 }

@@ -31,7 +31,7 @@ use crate::{FACTORY, Topics, revised, said_place, shown};
 pub(crate) const ARRANGING: &str = "the tree of the factory's topics";
 
 /// The cells of a topic the tree is read from, and nothing of what it says.
-const CELLS: &[&str] = &["title", "status", PARENT, "workspace", "project"];
+const CELLS: &[&str] = &["title", "status", kernel::topics::DISCUSSION, PARENT, "workspace", "project"];
 
 /// A page as the tree reads it.
 pub(crate) struct Page {
@@ -100,7 +100,7 @@ impl Topics {
         by.require("records:write")?;
         let table = self.studio.collections.get(FACTORY, TOPICS).await.map_err(|_| {
             Error::not_found(format!(
-                "this factory has no topics yet: `{} topic make` makes the first",
+                "this factory has no pages yet: `{} page make` makes the first",
                 brand::CLI
             ))
         })?;
@@ -110,15 +110,32 @@ impl Topics {
 
     /// Makes a page called `title`, with `body`, under the page `under`
     /// names: of that page's wiki's place, after every page there is. It
-    /// has the `status` said, and none where none is.
+    /// has a discussion, and the `status` said, as [`Topics::make`] says.
     pub async fn make_under(
         &self,
         title: &str,
         body: &str,
         under: &str,
-        status: Option<&str>,
+        made: (Option<&str>, bool),
         by: &Principal,
     ) -> Result<Value> {
+        self.make_under_with(title, body, under, made, Map::new(), by).await
+    }
+
+    /// The same, with `more` of what a page holds (its icon) written as it is made.
+    pub(crate) async fn make_under_with(
+        &self,
+        title: &str,
+        body: &str,
+        under: &str,
+        (status, discussion): (Option<&str>, bool),
+        more: Map<String, Value>,
+        by: &Principal,
+    ) -> Result<Value> {
+        // Under a library's page it is a document of the library.
+        if let Some(shelved) = self.shelved(under, by).await? {
+            return self.make_shelved((title, body), shelved, (status, discussion), more, by).await;
+        }
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
         let status = kernel::topics::made_status(status).map_err(Error::invalid)?;
         let table = self.changed_by(by).await?;
@@ -131,7 +148,8 @@ impl Topics {
                 studio::models::Topic::read(&above.data).title
             ))
         })?;
-        crate::make_in(self, &table, (title, body, status), place, Some(&above.id), by).await
+        crate::make_in(self, &table, (title, body, status, discussion), (place, Some(&above.id)), more, by)
+            .await
     }
 
     /// Moves the page `named` names under the page `under` names, or to the
@@ -147,6 +165,15 @@ impl Topics {
         before: Option<&str>,
         by: &Principal,
     ) -> Result<Value> {
+        // A library's document is moved as its file is (`carried`); nothing else of a library is carried, nor into one.
+        if let Some(crate::shelf::Shelved::Document(library, record)) = self.shelved(named, by).await? {
+            return self.move_shelved((library, record), under, by).await;
+        }
+        for one in [Some(named), under, before].into_iter().flatten() {
+            if let Some(shelved) = self.shelved(one, by).await? {
+                return Err(shelved.refused("carried elsewhere in the tree, nor is anything carried into it"));
+            }
+        }
         let table = self.changed_by(by).await?;
         let page = self.find(named, by).await?.id;
         let under = match under {
@@ -198,6 +225,9 @@ impl Topics {
         (workspace, project): (Option<&str>, Option<&str>),
         by: &Principal,
     ) -> Result<Value> {
+        if let Some(shelved) = self.shelved(named, by).await? {
+            return Err(shelved.refused("put in another place: it is its project's"));
+        }
         let to = self.place_said(workspace, project).await?;
         let table = self.changed_by(by).await?;
         let wiki = self.find(named, by).await?.id;
@@ -209,7 +239,7 @@ impl Topics {
                 |id: &str| pages.iter().find(|page| page.id == id).map(Page::title).unwrap_or_default();
             return Err(Error::invalid(format!(
                 "`{}` is a page of the wiki `{}`, and is where its wiki is: the wiki is put somewhere else (`{cli} \
-                 topic move <wiki> --workspace W`), or the page is moved to the top first (`{cli} topic move \
+                 page move <wiki> --workspace W`), or the page is moved to the top first (`{cli} page move \
                  <page> --top`)",
                 title(&wiki),
                 title(of),
@@ -361,7 +391,7 @@ impl Topics {
             }
             Refused::Elsewhere => Error::invalid(format!(
                 "`{}` is a page of a wiki of another workspace: a page moves among the wikis of its own workspace, \
-                 and a whole wiki is put in another with `{} topic move <wiki> --workspace W`",
+                 and a whole wiki is put in another with `{} page move <wiki> --workspace W`",
                 under.map(title).unwrap_or_default(),
                 brand::CLI
             )),

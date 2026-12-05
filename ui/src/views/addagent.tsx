@@ -33,7 +33,7 @@ import type { Way } from '../agentadded.ts';
 import { held } from '../chosen.ts';
 import { namesOf } from '../envsheld.ts';
 import { nameOf } from '../external.ts';
-import { TYPED, choices, offered } from '../models.ts';
+import { MORE, TYPED, choices, offered, seeMore, shortened } from '../models.ts';
 import { shown } from '../narrowed.ts';
 import { workspaces } from '../spaces.ts';
 import { hashed } from '../kept.ts';
@@ -44,6 +44,10 @@ import { Modal } from '../ui.tsx';
 import { listed } from '../workspaces.ts';
 import { AgentPick } from './agentpick.tsx';
 import { CalledSaid, InviteFields, InviteForm, Invitation, OUTSIDE_SAID, firstAsking, invite } from './external.tsx';
+import { FillHead, Kept, PickLines } from './picklines.tsx';
+import type { Pickable } from './picklines.tsx';
+import { signs } from './signs.tsx';
+import { classes } from '../util.ts';
 import { MemberSettings, useSet } from './membersettings.tsx';
 import type { Asking, Invited } from './external.tsx';
 
@@ -69,52 +73,53 @@ const PAGE_SAID: Record<Way, string> = {
   outside: OUTSIDE_SAID,
 };
 
-/** The choice at a dialog's head of which an agent is, as cards: one each of `ways`, by a few words. */
-function WayChoice({ ways, way, onChoose }: { ways: readonly Way[]; way: Way; onChoose: (way: Way) => void }) {
-  return (
-    <div class="add-agent-ways" role="radiogroup" aria-label="Which agent it is">
-      {WAYS.filter(([one]) => ways.includes(one)).map(([one, title, means]) => (
-        <label key={one} class={`add-agent-way${way === one ? ' chosen' : ''}`} data-way={one}>
-          <input type="radio" name="add-agent-way" value={one} checked={way === one} onChange={() => onChoose(one)} />
-          <span class="add-agent-way-words">
-            <strong>{title}</strong>
-            <span class="muted">{means}</span>
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
+/** Each way as a line of the first step (`picklines.tsx`): its mark, title and a line under it, as the channel's dialog lists them. */
+export const WAY_LINES: Record<Way, Pickable<Way>> = {
+  runs: { key: 'runs', mark: signs.robot(), title: 'An agent run here', says: 'One this factory runs, on a model of your choosing.' },
+  outside: { key: 'outside', mark: signs.globe(), title: 'An agent from outside', says: 'Somebody runs it themselves, and it joins with an invitation.' },
+};
 
 /**
- * The Agents tab's one dialog for an agent: added, where this factory
- * runs it (`AddAgent` with no channel), or invited, where it is from
- * outside (`InviteForm`), with its invitation shown once. Each way is
- * offered only to whoever may take it, and with one there is no choice.
+ * The Agents tab's one dialog for an agent, picked then filled (card 829): which it is first, a line each, where both
+ * ways are offered (`waysOffered`); then added, where this factory runs it (`AddAgent` with no channel), or invited,
+ * where it is from outside (`InviteForm`), with its invitation shown once. With one way its form is shown at once.
  */
 export function AddOrInviteAgent({ onClose }: { onClose: () => void }) {
   const ways = waysOffered(me.value?.principal.scopes ?? []);
-  const [way, setWay] = useState<Way>(ways[0] ?? 'runs');
-  // The caret begins in the name, and stays on the choice once somebody has made one.
-  const [chose, setChose] = useState(false);
+  const [way, setWay] = useState<Way | null>(ways.length === 1 ? ways[0]! : null);
+  const [seen, setSeen] = useState<Way[]>(() => (way ? [way] : []));
+  const [was, setWas] = useState<Way | null>(null);
   const [made, setMade] = useState<Invited | null>(null);
   if (made) return <Invitation made={made} onClose={onClose} />;
+  const pick = (one: Way) => {
+    setSeen((had) => (had.includes(one) ? had : [...had, one]));
+    setWay(one);
+  };
   return (
-    <Modal onClose={onClose}>
-      <div class="stack add-or-invite-agent" data-way={way}>
-        <h2>Add or invite an agent</h2>
-        {ways.length > 1 && (
-          <WayChoice
-            ways={ways}
-            way={way}
-            onChoose={(one) => {
-              setChose(true);
-              setWay(one);
-            }}
-          />
+    <Modal onClose={onClose} class={classes('add-or-invite', way && 'filling')}>
+      <div class="stack add-or-invite-agent" data-way={way ?? undefined}>
+        {way === null ? (
+          <>
+            <h2>Add or invite an agent</h2>
+            <PickLines lines={ways.map((one) => WAY_LINES[one])} label="Which agent it is" onPick={pick} first={was} />
+          </>
+        ) : (
+          <>
+            <FillHead
+              title={WAY_LINES[way].title}
+              onBack={
+                ways.length > 1
+                  ? () => {
+                      setWas(way);
+                      setWay(null);
+                    }
+                  : undefined
+              }
+            />
+            <p class="muted add-agent-said">{PAGE_SAID[way]}</p>
+          </>
         )}
-        <p class="muted add-agent-said">{PAGE_SAID[way]}</p>
-        {way === 'runs' ? <AddAgent key="runs" onClose={onClose} focus={!chose} /> : <InviteForm key="outside" onMade={setMade} onClose={onClose} focus={!chose} />}
+        <Kept seen={seen} at={way} form={(one) => (one === 'runs' ? <AddAgent onClose={onClose} /> : <InviteForm onMade={setMade} onClose={onClose} focus />)} />
       </div>
     </Modal>
   );
@@ -136,14 +141,15 @@ export interface InvitedHere {
  * (`onInvited`). `focus` is whether the caret begins in its name, which it
  * does only where the dialog began on it.
  */
-export function AddAgent({ channel, onClose, focus = true, onInvited }: { channel?: string; onClose: () => void; focus?: boolean; onInvited?: (made: InvitedHere) => void }) {
+export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited }: { channel?: string; way?: Way; onClose: () => void; focus?: boolean; onInvited?: (made: InvitedHere) => void }) {
   const page = channel === undefined;
   const known = agents.value.filter((slot) => slot.active);
   // Beside a channel, each way is offered only to whoever the daemon would let take it (`waysOffered`), as on the page.
   const mine = me.value?.principal.scopes ?? [];
   const ways = page ? (['runs'] as Way[]) : waysOffered(mine);
   const applies = ways.includes('runs');
-  const [way, setWay] = useState<Way>(ways[0] ?? 'runs');
+  // Beside a channel it is of the way the line picked says (card 829), which does not change while it is shown.
+  const way: Way = page ? 'runs' : (asked ?? ways[0] ?? 'runs');
   // The name a first agent is offered is one the factory runs: it is not offered to one from outside.
   const [name, setName] = useState(known.length === 0 && way === 'runs' ? 'builder' : '');
   const [program, setProgram] = useState<Program>({ adapter: adapters.value.fallback, model: '', mode: '', instructions: '' });
@@ -167,12 +173,6 @@ export function AddAgent({ channel, onClose, focus = true, onInvited }: { channe
   const holding = sections.find((section) => section.section === 'holds');
   const [scopes, setScopes] = useSet(sectionKey(of), holding?.section === 'holds' ? holding.scopes : []);
   const sends = holding?.section === 'holds' && holding.sent;
-  // The name a first agent is offered is one the factory runs: it is not offered to one from outside.
-  const choose = (one: Way) => {
-    if (one === 'outside' && known.length === 0 && name === 'builder') setName('');
-    setWay(one);
-    setError('');
-  };
 
   // From the page: the projects of the workspace the panel is of, beginning on the one the page is narrowed to.
   const offeredProjects = listed(projects.value, workspaces.value, held.value);
@@ -242,8 +242,6 @@ export function AddAgent({ channel, onClose, focus = true, onInvited }: { channe
 
   const form = (
     <form class={`stack add-agent${asks.invitation ? ' invite-agent' : ''}`} onSubmit={(event) => void submit(event)}>
-      {!page && ways.length > 1 && <WayChoice ways={ways} way={way} onChoose={choose} />}
-      {!page && <p class="muted add-agent-said">{WAYS.find(([one]) => one === way)![3]}</p>}
       {page ? (
         <label>
           Name
@@ -253,6 +251,8 @@ export function AddAgent({ channel, onClose, focus = true, onInvited }: { channe
         <AgentPick value={name} onInput={setName} here={new Set(here?.members.map((member) => member.actor) ?? [])} outside={way === 'outside'} field={input} />
       )}
       {!page && coming.kind === 'invited' && <CalledSaid typed={name} />}
+      {/* What the way picked means, under the name: the line's title said what it is. */}
+      {!page && <p class="muted add-agent-said">{WAYS.find(([one]) => one === way)![3]}</p>}
       {page && (
         <WhereFields
           project={project}
@@ -268,8 +268,14 @@ export function AddAgent({ channel, onClose, focus = true, onInvited }: { channe
       )}
       {existing && <p class="muted add-agent-there">{thereSaid(existing, Date.now())}</p>}
       {asks.invitation && <InviteFields asking={asking} onChange={setAsking} holds={false} />}
-      {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} />}
-      {!page && <MemberSettings sections={sections} scopes={scopes} onScopes={setScopes} />}
+      {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} paired fresh />}
+      {/* What it may do in the channel, folded until opened (card 829). */}
+      {!page && sections.length > 0 && (
+        <details class="add-folded add-agent-may">
+          <summary>What it may do in the channel</summary>
+          <MemberSettings sections={sections} scopes={scopes} onScopes={setScopes} />
+        </details>
+      )}
       {error && <p class="error-text">{error}</p>}
       {closed && !error && <p class="faint add-agent-closed">{closed}</p>}
       <div class="row modal-foot">
@@ -301,7 +307,8 @@ export function modeOf(adapter: string, asked: string): string {
   return (modes.find((mode) => mode.name === 'edit') ?? modes[0])?.name ?? '';
 }
 
-const modesOf = (adapter: string) => {
+/** How much an agent on `adapter` may be let do unasked: what its program can be held to. */
+export const modesOf = (adapter: string) => {
   const chosen = providers.value.find((provider) => provider.name === adapter);
   return permissionModes.value.filter((mode) => chosen?.permissions?.includes(mode.name) ?? true);
 };
@@ -310,9 +317,10 @@ const modesOf = (adapter: string) => {
  * The fields of what runs an agent, as the dialog that adds one asks them
  * and an agent's setup in the drawer changes them (`agentedit.tsx`).
  * `closed` says why none of it may be changed, and `fullClosed` why it may
- * not be let do anything unasked.
+ * not be let do anything unasked. `fresh` is where no model is chosen yet
+ * (`ModelPicker`).
  */
-export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: { value: Program; onChange: (next: Program) => void; onClose?: () => void; closed?: string | null; fullClosed?: string | null }) {
+export function ProgramFields({ value, onChange, onClose, closed, fullClosed, paired = false, fresh }: { value: Program; onChange: (next: Program) => void; onClose?: () => void; closed?: string | null; fullClosed?: string | null; paired?: boolean; fresh?: boolean }) {
   const { adapter, model, instructions } = value;
   const chosen = providers.value.find((provider) => provider.name === adapter);
   const modes = modesOf(adapter);
@@ -320,7 +328,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: 
   const shut = !!closed;
   // A model belongs to what offers it; another provider starts from its own default.
   const pick = (name: string) => onChange({ ...value, adapter: name, model: '', mode: '' });
-  return (
+  const runs = (
     <>
       <label>
         Runs on
@@ -349,7 +357,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: 
           </button>
         </p>
       )}
-      {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} />}
+      {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} fresh={fresh} />}
       {chosen && chosen.kind !== 'builtin' && modes.length > 0 && (
         <label>
           May do, unasked
@@ -365,10 +373,29 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: 
           )}
         </label>
       )}
-      <label>
-        Standing instructions (optional)
-        <textarea value={instructions} disabled={shut} title={closed ?? undefined} onInput={(event) => onChange({ ...value, instructions: event.currentTarget.value })} />
-      </label>
+    </>
+  );
+  const told = (
+    <label>
+      Standing instructions (optional)
+      <textarea value={instructions} disabled={shut} title={closed ?? undefined} onInput={(event) => onChange({ ...value, instructions: event.currentTarget.value })} />
+    </label>
+  );
+  // In the dialog that adds one (card 829): what runs it two to a row, and its standing instructions folded until opened.
+  if (paired)
+    return (
+      <>
+        <div class="program-pair">{runs}</div>
+        <details class="add-folded add-agent-told">
+          <summary>Standing instructions</summary>
+          {told}
+        </details>
+      </>
+    );
+  return (
+    <>
+      {runs}
+      {told}
     </>
   );
 }
@@ -427,12 +454,20 @@ export function InvitedInto({ made, channel }: { made: InvitedHere; channel: str
  * Choosing a model the way the provider's own tool offers them: its list,
  * with its usual one first. Typing a name stays possible, for a model the
  * list does not have yet, and is all there is for a provider that lists none.
+ * `fresh` is where nothing is chosen yet (an agent being added, or put on
+ * another program): its list's first line is then what is chosen, as it is
+ * what the closed list shows, and it names the model it shows (`choices`).
+ * Elsewhere an empty value is an agent given no model, shown as Default.
+ * A long list shows its first lines and See more, which shows the rest in
+ * place (`shortened`).
  */
-function ModelPicker({ provider, value, onChange, closed }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null }) {
+export function ModelPicker({ provider, value, onChange, closed, fresh }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null; fresh?: boolean }) {
   const shut = !!closed;
   const [models, setModels] = useState<Model[] | null>(null);
   const [trouble, setTrouble] = useState('');
   const [typing, setTyping] = useState(false);
+  // Whether the rest of a long list was asked for (`shortened`).
+  const [whole, setWhole] = useState(false);
   const lists = provider.models !== 'none' && provider.available;
 
   const ask = (fresh: boolean) => {
@@ -445,8 +480,14 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
   };
   useEffect(() => {
     setTyping(false);
+    setWhole(false);
     if (lists) ask(false);
   }, [provider.name, lists]);
+  // Once its list is read: chosen again after, Default stays chosen.
+  useEffect(() => {
+    const first = models && choices(models)[0];
+    if (fresh && value === '' && first && first.value !== '') onChange(first.value);
+  }, [models]);
 
   if (!lists || trouble || typing) {
     return (
@@ -479,8 +520,9 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
       </label>
     );
   }
-  const options = choices(models, value);
+  const options = choices(models);
   const note = options.find((option) => option.value === value)?.note;
+  const { shown, more } = shortened(options, value, whole);
   return (
     <label>
       Model
@@ -489,15 +531,18 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
         title={closed ?? undefined}
         value={offered(models, value) ? value : TYPED}
         onChange={(event) => {
-          if (event.currentTarget.value === TYPED) setTyping(true);
-          else onChange(event.currentTarget.value);
+          const select = event.currentTarget;
+          if (select.value === TYPED) setTyping(true);
+          else if (select.value === MORE) seeMore(select, () => setWhole(true));
+          else onChange(select.value);
         }}
       >
-        {options.map((option) => (
+        {shown.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
+        {more && <option value={MORE}>See more</option>}
         <option value={TYPED}>Another model</option>
       </select>
       {note && <span class="muted">{note}</span>}

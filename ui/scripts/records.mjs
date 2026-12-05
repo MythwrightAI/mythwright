@@ -138,9 +138,10 @@ try {
   };
   await addView('Table');
   const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
+  // No Release column while the board has no releases: it comes with the first one (below).
   expect(
-    `the columns to be Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited, got ${heads.join()}`,
-    heads.join() === 'Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited',
+    `the columns to be Title,Status,Assignee,After,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited, got ${heads.join()}`,
+    heads.join() === 'Title,Status,Assignee,After,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited',
   );
   const line = page.locator('.grid tbody tr', { hasText: 'Checkout' });
   const cell = (name) => line.getByRole('button', { name: new RegExp(`^${name} of`) });
@@ -174,6 +175,7 @@ try {
   // What a cell names is opened from the cell, as a row is from its title: a card on its board.
   const after = line.locator('td').filter({ has: page.getByRole('button', { name: /^After of/ }) });
   await after.hover();
+  expect('the way to it saying what it does', (await after.getByRole('button', { name: 'Go to Basket', exact: true }).getAttribute('title')) === 'Open new tab to this page');
   await after.getByRole('button', { name: 'Go to Basket', exact: true }).click();
   await drawerAtRest(page).getByText('shop-1', { exact: true }).waitFor();
   expect('the card it names to be the one opened', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Basket');

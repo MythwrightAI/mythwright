@@ -29,7 +29,7 @@
 /* The page it is drawn on, among its pages: where the reader is, in the text's colour; at the side with a bar before it. */
 .series-pages li.here { font-weight: 650; }
 .series-pages li.here a { color: var(--text); }
-.series-box.place-side .series-pages li.here { padding-left: 7px; margin-left: -10px; border-left: 3px solid var(--accent); }
+.series-box.place-side .series-pages li.here { padding-left: 7px; margin-left: -10px; border-left: 3px solid var(--text); }
 .series-box.place-end .series-pages { display: flex; flex-wrap: wrap; gap: 2px 16px; }
 
 /* A note pointing elsewhere: in italics, further in than the text; on an article, over everything of it, a line of its

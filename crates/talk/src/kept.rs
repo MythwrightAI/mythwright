@@ -277,6 +277,11 @@ pub struct Memory {
     /// keeps records said it ([`crate::Inbox::records_with`]): asked where
     /// a line is asked whether it is passed over, which this is handed.
     pub(crate) records: std::sync::OnceLock<Arc<dyn crate::commented::OnRecords>>,
+    /// The journal these channels are kept in, for whether a notice's
+    /// event may still be heard by its owner: the one question it asks
+    /// ([`crate::noticing`]). Held weakly: the journal holds this memory
+    /// (what answers for `member:`), and is let go of whole.
+    pub(crate) journal: std::sync::OnceLock<journal::Downgraded>,
     /// Held while who is in a channel is changed, the memory and the
     /// write together.
     changing: Arc<tokio::sync::Mutex<()>>,

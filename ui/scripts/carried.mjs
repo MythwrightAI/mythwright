@@ -1,5 +1,5 @@
 // A channel while its fleet's agents are at work, and while a person
-// writes there: who is said to be typing, and the pill of the agents.
+// writes there: who is said to be typing, and the words that count the agents at work.
 //
 //   DAEMON=../target/debug/factory node scripts/carried.mjs [out-dir]
 //
@@ -123,16 +123,15 @@ try {
   expect(`nobody to be said to be writing yet, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
   // An agent working a card that its fleet reports in this channel is at work and not writing here: nobody
-  // is said to be typing, and the pill of the channel's agents, at the other end of that line's room, says one is
-  // at work, moving nothing; opened, its line says it works on the card, and pressed, the card is opened beside the
-  // channel, where the agent's card says the same.
+  // is said to be typing, and the words that count the channel's agents at work, at the other end of that line's
+  // room and nothing while none is (card 876), say one is, moving nothing; opened, its line says it works on the card,
+  // and pressed, the card is opened beside the channel, where the agent's card says the same.
   const pill = page.locator('.channel > .split .agents-pill');
-  await pill.waitFor();
-  expect(`the pill to say how many agents there are and nothing at work, got "${await pill.innerText()}"`, /^\d+ agents$/.test((await pill.innerText()).trim()));
+  expect('nothing said of the agents while none is at work', (await pill.count()) === 0);
   await cli('board', 'move', 'shop-2', 'ready');
   const atWork = page.locator('.channel > .split .agents-pill.busy');
   await atWork.waitFor({ timeout: 15000 });
-  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, /^\d+ agents · 1 working$/.test((await atWork.innerText()).trim()));
+  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, (await atWork.innerText()).trim() === '1 agent at work');
   expect(`nobody to be said to be typing while a card is worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   const working = await placed();
   const quietly = await atWork.boundingBox();
@@ -177,14 +176,14 @@ try {
   expect(`nobody to be typing still, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
   await tools.waitFor({ state: 'detached' });
-  await page.locator('.channel > .split .agents-pill:not(.busy)').waitFor({ timeout: 30000 });
+  await page.locator('.channel > .split .agents-pill').waitFor({ state: 'detached', timeout: 30000 });
   expect(`nobody to have been typing as the card was worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
   // While an agent answers what was said in the channel it is at work, and still not said to be typing.
   await cli('post', 'shop', '@shop-architect-1 what goes in the cart?');
   await atWork.waitFor({ timeout: 15000 });
   expect(`an agent answering not to be said to be typing, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
-  await page.locator('.channel > .split .agents-pill:not(.busy)').waitFor({ timeout: 30000 });
+  await page.locator('.channel > .split .agents-pill').waitFor({ state: 'detached', timeout: 30000 });
   // While a person writes in the channel, they are said to be writing there.
   const quiet = await placed();
   // Sixteen pixels as the usual height of things goes, and as tall as that is where a theme says otherwise.
@@ -231,18 +230,20 @@ try {
   await page.getByRole('button', { name: /^Remove pasted-/ }).click();
   await page.locator('.composer-over .attaching').waitFor({ state: 'detached' });
   // Beside the words three dots move, so that the line is seen: inside
-  // the line's own room, before its words, in a colour of the theme; and
+  // the line's own room, before its words, in the theme's grey of its words (`--dim`), never the accent; and
   // they are seen to move while everything else stays where it is.
   const dots = () =>
     page.evaluate(() => {
       const line = document.querySelector('.channel > .split .typing-line');
       const all = [...line.querySelectorAll('.typing-dots i')];
       const within = line.getBoundingClientRect();
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
       const probe = document.createElement('span');
-      probe.style.color = accent;
       line.append(probe);
-      const theme = getComputedStyle(probe).color;
+      const colour = (said) => {
+        probe.style.color = said;
+        return getComputedStyle(probe).color;
+      };
+      const [theme, accent] = [colour('var(--dim)'), colour('var(--accent)')];
       probe.remove();
       return {
         count: all.length,
@@ -252,7 +253,7 @@ try {
         }),
         moving: all.map((dot) => getComputedStyle(dot).animationName),
         running: all.every((dot) => dot.getAnimations().some((one) => one.playState === 'running')),
-        themed: all.every((dot) => getComputedStyle(dot).backgroundColor === theme),
+        themed: theme !== accent && all.every((dot) => getComputedStyle(dot).backgroundColor === theme),
         looks: all.map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|'),
         said: line.textContent,
       };
@@ -261,7 +262,7 @@ try {
   expect(`three dots beside the words while somebody is writing, got ${first.count}`, first.count === 3);
   expect('the dots to be inside the line\'s own room', first.inside);
   expect(`the dots to move, got ${first.moving.join()}`, first.running && first.moving.every((name) => name === 'typing-dot'));
-  expect('the dots to be in the theme\'s own colour', first.themed);
+  expect('the dots to be in the theme\'s grey, never the accent', first.themed);
   expect(`the dots to say nothing of their own, got "${first.said}"`, first.said.trim() === 'Nell is typing…');
   await page.waitForFunction((was) => [...document.querySelectorAll('.channel > .split .typing-line .typing-dots i')].map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|') !== was, first.looks, { timeout: 3000 });
   const moved = await placed();

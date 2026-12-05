@@ -25,7 +25,7 @@
 //! with nobody told (twenty-nine of thirty plays, six at once on two
 //! processors). Everything under what is stopped is now called off
 //! before any of it is taken down, which is the runner's
-//! (`conductor::meets`, `Engine::call_off`): the round is cut before
+//! (`runner::meets`, `Engine::call_off`): the round is cut before
 //! its agent's turn is called off.
 //!
 //! An agent that somebody stops by itself, under a card in hand, is the
@@ -113,7 +113,7 @@ async fn held(later: bool) -> Held {
 
 /// The fleet of `shop`, which is alive: its id.
 async fn the_fleet(rig: &Rig) -> String {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: Some("shop".into()),
         behaviour: Some("std/fleet".into()),
@@ -175,7 +175,7 @@ async fn play(stops: bool, later: bool) -> (Came, Vec<String>, String) {
         // Somebody stops the fleet, which is answered when it is stopped
         // with everything under it, and applies it again.
         let id = the_fleet(&rig).await;
-        rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+        rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
         assert_eq!(card(&rig, &second).await["status"], "doing", "stopped in hand");
         fleet(&rig, rows).await;
     } else {
@@ -254,7 +254,7 @@ async fn an_agent_stopped_under_a_card_in_hand_leaves_the_card_for_a_person_and_
         rig.call(Method::DELETE, &format!("/api/agents/{WORKER}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     // The stage's run for the card takes that in, and the fleet says it.
-    for (of, flow) in [("std/working@21", "on.go"), ("std/fleet@35", "on.let_be")] {
+    for (of, flow) in [("std/working@22", "on.go"), ("std/fleet@35", "on.let_be")] {
         rig.event("run.finished", move |event| {
             event.seq > from && event.data["blueprint"] == of && event.data["flow"] == flow
         })

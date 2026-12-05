@@ -5,13 +5,12 @@ use std::sync::Arc;
 
 use agents::Agents;
 use axum::extract::FromRequestParts;
-use axum::http::header::{AUTHORIZATION, COOKIE};
 use axum::http::request::Parts;
-use conductor::Engine;
 use gateway::Gateway;
 use hosting::Hosting;
 use journal::Journal;
 use kernel::{Error, Principal};
+use runner::Engine;
 use studio::Studio;
 
 use crate::http::ApiError;
@@ -60,6 +59,9 @@ pub struct Inner {
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
     pub seen: tokio::sync::Mutex<crate::callers::Seen>,
+    /// Each file being connected, held while a decision of it is checked
+    /// and said, so that two sent at once are said once (`sources::Deciding`).
+    pub deciding: sources::Deciding,
     /// Told when the owner asks the daemon to stop.
     pub stop: tokio::sync::Notify,
     /// Its drain, once it was asked to stop when what is in hand is done.
@@ -72,7 +74,7 @@ pub struct Inner {
     /// (`routes::behaved`).
     pub behaviours: Arc<modules::Kept>,
     /// The behaviours the packages installed bring, each version kept
-    /// (`crate::packaged`).
+    /// (`shaped::packaged`).
     pub brought: Arc<modules::Brought>,
     /// Each project's settings files, kept with its rows (`settings`).
     pub settings: settings::Settings,
@@ -84,6 +86,8 @@ pub struct Inner {
     pub live: topics::live::Rooms,
     /// A page's blocks of code, run behind the wall (`ran`).
     pub ran: ran::Ran,
+    /// The conductors: what the runner asks who looks after what it makes, and their actions.
+    pub conducting: conducting::Conducting,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -141,11 +145,12 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought, shaped, ran): (
+        (behaviours, brought, shaped, ran, conducting): (
             Arc<modules::Kept>,
             Arc<modules::Brought>,
             shaped::Shaped,
             ran::Ran,
+            conducting::Conducting,
         ),
     ) -> App {
         let stop = tokio::sync::Notify::new();
@@ -164,6 +169,7 @@ impl App {
             names,
             ways: served::ways::Ways::default(),
             seen: Default::default(),
+            deciding: Default::default(),
             stop,
             drain: Default::default(),
             resuming: Default::default(),
@@ -175,6 +181,7 @@ impl App {
             analytics,
             live: Default::default(),
             ran,
+            conducting,
         };
         App { inner: Arc::new(inner) }
     }
@@ -204,75 +211,8 @@ impl Inner {
     }
 }
 
-/// The header a page of this daemon's own sends its key in, beside the
-/// browser's cookie (`studio::Came`).
-pub const PAGE_KEY: &str = "x-page-key";
-
-/// The token a request carries and whether it came in a browser's cookie:
-/// a bearer token, or the cookie called `cookie` and no other the browser
-/// sent.
-fn carried(parts: &Parts, cookie: &str) -> Option<(String, bool)> {
-    if let Some(value) = parts.headers.get(AUTHORIZATION).and_then(|value| value.to_str().ok())
-        && let Some(token) = value.strip_prefix("Bearer ")
-    {
-        return Some((token.trim().to_string(), false));
-    }
-    let cookies = parts.headers.get(COOKIE)?.to_str().ok()?;
-    cookies.split(';').find_map(|pair| {
-        let (name, value) = pair.trim().split_once('=')?;
-        (name == cookie).then(|| (value.to_string(), true))
-    })
-}
-
-/// The token a request carries, however it came.
-pub fn token_of(parts: &Parts, cookie: &str) -> Option<String> {
-    carried(parts, cookie).map(|(token, _)| token)
-}
-
-/// The address of a request, without where the API begins.
-fn asked_at(parts: &Parts) -> &str {
-    let path = parts.uri.path();
-    path.strip_prefix("/api").unwrap_or(path)
-}
-
-/// What says, in the address, which page asks: `by`.
-pub const SHOWN: &str = "by";
-
-/// What a request the client's page has its browser make says in its
-/// address beside the cookie (`by`), where it is one that only reads and
-/// cannot carry the page's key: a file or a picture shown, something
-/// attached, the stream of events, a page of a library and what its links
-/// lead to, a mockup's or a page's own address. Said anywhere else, it is not heard:
-/// an address is no way to ask for anything that changes something.
-fn shown(parts: &Parts) -> Option<String> {
-    // The kinds of address, each exactly: a project's file as it is,
-    // something attached, the stream, a library's pages, a mockup's
-    // address, a page's address, a picture or font the factory's own
-    // stylesheet names, a file of this machine followed as it grows. Not anything that begins or ends as one of them
-    // does (a project that is called `raw`, an attachment shown as a page,
-    // which the page asks for with its key). What is under a way
-    // in asks for no one at all (`served::ways`).
-    let parts_of: Vec<&str> = asked_at(parts).split('/').filter(|part| !part.is_empty()).collect();
-    let fetched = matches!(
-        parts_of.as_slice(),
-        ["projects", _, "raw"]
-            | ["attachments", _]
-            | ["events"]
-            | ["library", _, _, ..]
-            | ["mockups", _]
-            | ["pages", _, _, ..]
-            | ["parts", "style", "file"]
-            | ["machine", "follow"]
-    );
-    if parts.method != axum::http::Method::GET || !fetched {
-        return None;
-    }
-    let query = parts.uri.query()?;
-    query.split('&').find_map(|pair| {
-        let (name, said) = pair.split_once('=')?;
-        (name == SHOWN).then(|| said.to_string())
-    })
-}
+pub use served::carried::{PAGE_KEY, SHOWN, token_of};
+use served::carried::{carried, shown};
 
 /// How a request said who it is: its token, and how the token came. Kept
 /// by what goes on answering after the request was let in (the stream of

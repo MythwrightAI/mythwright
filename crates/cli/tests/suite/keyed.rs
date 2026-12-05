@@ -29,7 +29,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::process::Child;
 
-use crate::{BINARY, Ran, command_in, run_in, scratch, soon};
+use crate::{BINARY, Ran, asking, command_in, run_in, scratch, soon};
 
 /// A project's own fleet, written from the fleet that ships: one who works,
 /// run by the stand-in, and a person to review. What it may send where is
@@ -227,18 +227,6 @@ async fn answer(
     );
     let _ = stream.write_all(reply.as_bytes()).await;
     let _ = stream.write_all(rest).await;
-}
-
-/// Git as a test asks it, in `dir`: the one place this suite starts it.
-/// Who commits is what the repository there says and never what the
-/// environment the suite is run from names (`kernel::git::WHO`).
-pub(crate) fn asking(dir: &Path) -> std::process::Command {
-    let mut git = std::process::Command::new("git");
-    git.current_dir(dir);
-    for name in kernel::git::WHO {
-        git.env_remove(name);
-    }
-    git
 }
 
 /// Runs `git` in `dir` and gives what it printed; a failure is the test's.

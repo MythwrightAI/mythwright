@@ -26,12 +26,20 @@ import type { Place } from '../added.ts';
 import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
-import { addColumn, callColumn, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { addColumn, callColumn, colourOptions, markFile, offerOptions, removeColumn, renameOption, retypeColumn, showOn } from '../shaped.ts';
+import { tableCalled } from '../called.ts';
+import { declaredUnder, hueOf } from '../hues.ts';
+import type { Hue } from '../hues.ts';
+import { HueOpen, HuePick } from './huepick.tsx';
 import { opensFile } from '../machinefile.ts';
 import { attempt, collections, me, refreshCollections, tablesChangedHere } from '../store.ts';
 import { heading } from '../table.ts';
 import type { Field, Group, Row } from '../table.ts';
 import { classes } from '../util.ts';
+import { PAGES } from '../pagerelation.ts';
+import { USUAL } from '../buttons.ts';
+import type { Button } from '../buttons.ts';
+import { ButtonSettings } from './buttonform.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { KindMark, stroke } from './mark.tsx';
 
@@ -40,14 +48,32 @@ const tableOf = (of: Choosing) => (collections.value[of.project] ?? []).find((on
 
 /** Whether whoever is signed in may add a column to the table, retype one and take one away: never of a table whose rows are not written by hand (`byhand.ts`). */
 export function useShaping(of: Choosing | undefined): boolean {
-  if (!of) return false;
+  if (!of || of.list) return false;
   const table = tableOf(of);
   return useColumnsChanged(of) && mayShape(me.value?.principal.scopes ?? [], table ?? { name: of.name });
+}
+
+/**
+ * Whether whoever is signed in may add a button to the table and no other column: of a table whose rows are not written
+ * by hand (`byhand.ts`), since a button changes no row by being there, by whoever may change the table's columns.
+ */
+export function useButtonsAdded(of: Choosing | undefined): boolean {
+  if (!of || of.list) return false;
+  return !useColumnsChanged(of) && mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name });
 }
 
 /** Whether the table's columns are changed here at all, by anybody: called something else, what a choice offers, added and taken away. Not of a table whose rows are not written by hand. */
 export function useColumnsChanged(of: Choosing | undefined): boolean {
   return !of || offered(tableOf(of)).columns;
+}
+
+/**
+ * How whoever is signed in gives an option of one of the table's choices a colour (`hues.ts`): where they may change the
+ * table's columns, of a table whose rows are not written by hand too, since a colour gives nothing; nothing where not.
+ */
+export function huesBy(of: Choosing | undefined): ((field: string, option: string, hue: Hue | null) => void) | undefined {
+  if (!of || !mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name })) return undefined;
+  return (field, option, hue) => void asked(of, () => colourOptions(of.project, of.name, field, { [option]: hue }));
 }
 
 /** Asks the daemon something of a table's columns, and has every page that shows the table draw it as it then is. */
@@ -73,7 +99,10 @@ const MARKS: Record<string, string> = {
   on: 'm3.5 8.5 3 3 6-7',
   off: 'M4 4l8 8M12 4l-8 8',
   rename: 'M3 13l.6-2.6L10.8 3.2l2 2L5.6 12.4zM9.6 4.4l2 2',
+  // An arrow back to where it came from: the rows named list the rows that name them.
+  shown: 'M13.5 5.5h-8a3 3 0 0 0 0 6h5M11 3l2.5 2.5L11 8',
   file: 'M4 2.5h5.5L12.5 5.5v8h-8.5zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
+  button: 'M2.5 4.5h11v7h-11zM6 8h4',
 };
 export const ShapeMark = ({ of }: { of: string }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -168,14 +197,43 @@ export function FileLine({ of, field }: { of: Choosing; field: Field }) {
 }
 
 /**
+ * Whether the rows a relation names show the rows that name them, among their properties (card 851): a switch of the
+ * column's menu, for whoever may save a view, of any relation to a table (a day's Week, Show on Weeks: each week lists
+ * its days).
+ */
+export function ShownOnLine({ of, field }: { of: Choosing; field: Field }) {
+  const on = field.shown_on === true;
+  const table = (collections.value[of.project] ?? []).find((one) => one.name === field.of[0]);
+  const there = table ? tableCalled(table) : (field.of[0] ?? '');
+  return (
+    <button
+      type="button"
+      class="headmenu-line headmenu-shown-on"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      title={on ? `Each row of ${there} lists the rows that name it here; pressed, it lists them no more` : `Each row of ${there} lists the rows that name it here, among its properties`}
+      onClick={() => void asked(of, () => showOn(of.project, of.name, field.name, !on))}
+    >
+      <ShapeMark of="shown" />
+      <span class="grow">Show on {there}</span>
+      {on && <ShapeMark of="on" />}
+    </button>
+  );
+}
+
+/**
  * What a choice offers, as a list that is carried: each thing is a tag
  * on a row, taken by its grip to another place or moved with Alt and an
  * arrow. Where `edits`, one is called something else in place, taken
- * away, and added at the foot. It keeps nothing: each change is handed
- * over whole, and it draws what it is handed.
+ * away, and added at the foot. Each is drawn in its colour as `hued`
+ * says, and where `onHue`, its colour is chosen from the button beside it
+ * (`huepick.tsx`). It keeps nothing: each change is handed over whole,
+ * and it draws what it is handed.
  */
-export function OptionsList({ label, options, edits, onOffer, onRename }: { label: string; options: string[]; edits: boolean; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void }) {
+export function OptionsList({ label, options, edits, hued, onOffer, onRename, onHue }: { label: string; options: string[]; edits: boolean; hued?: Field; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void; onHue?: (option: string, hue: Hue | null) => void }) {
   const list = useRef<HTMLDivElement>(null);
+  // The option whose colours are shown in the list's place, while they are.
+  const [huing, setHuing] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
   // While one is carried: the order as it would be, drawn here and told to nobody until it is let go.
@@ -230,6 +288,24 @@ export function OptionsList({ label, options, edits, onOffer, onRename }: { labe
     setRenaming(null);
     if (to !== '' && to !== renaming.from && !options.includes(to)) onRename(renaming.from, to);
   };
+  if (huing !== null && onHue) {
+    return (
+      <div class="options-edit">
+        <button type="button" class="ghost options-back" onClick={() => setHuing(null)}>
+          ‹ All options
+        </button>
+        <HuePick
+          option={huing}
+          hue={hueOf(hued, huing)}
+          declared={declaredUnder(hued, huing)}
+          onPick={(hue) => {
+            onHue(huing, hue);
+            setHuing(null);
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <div class="options-edit">
       <div ref={list} role="list" aria-label={`What ${label} offers`}>
@@ -268,11 +344,12 @@ export function OptionsList({ label, options, edits, onOffer, onRename }: { labe
               />
             ) : (
               <span class="grow options-tag">
-                <span class={`tag tag-${colour(one)}`}>
+                <span class={hueOf(hued, one) ? `tag hue-${hueOf(hued, one)}` : `tag tag-${colour(one)}`}>
                   <span class="truncate">{one}</span>
                 </span>
               </span>
             )}
+            {onHue && renaming?.from !== one && <HueOpen option={one} hue={hueOf(hued, one)} onOpen={() => setHuing(one)} />}
             {edits && renaming?.from !== one && (
               <>
                 <button type="button" class="options-act" aria-label={`Rename ${one}`} title="Call it something else; rows that chose it say the new word" onClick={() => ((answered.current = false), setRenaming({ from: one, to: one }))}>
@@ -312,6 +389,7 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
   // The table as it is now, which is a moment ahead of the menu's own once something was asked.
   const now = tableOf(of)?.fields.find((one) => one.name === field.name) ?? field;
   const edits = shapes && now.added === true;
+  const hues = huesBy(of);
   return (
     <>
       {!bare && <Back words={`What ${heading(field)} offers`} onBack={onBack} />}
@@ -319,6 +397,8 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
         label={heading(field)}
         options={now.of}
         edits={edits}
+        hued={now}
+        onHue={hues && ((option, hue) => hues(field.name, option, hue))}
         onOffer={(next) => void asked(of, () => offerOptions(of.project, of.name, field.name, next))}
         onRename={(from, to) => void asked(of, () => renameOption(of.project, of.name, field.name, from, to))}
       />
@@ -327,7 +407,7 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
   );
 }
 
-/** What a kind needs said beside itself: what a choice offers, or the table a relation is of. */
+/** What a kind needs said beside itself: what a choice offers, or the table a relation is of (or pages). */
 function KindNeeds({ label, kind, said, tables, onSay }: { label: string; kind: string; said: string[]; tables: string[]; onSay: (next: string[]) => void }) {
   if (kind === 'choice') {
     return <OptionsList label={label} options={said} edits onOffer={onSay} onRename={(from, to) => onSay(said.map((one) => (one === from ? to : one)))} />;
@@ -338,6 +418,8 @@ function KindNeeds({ label, kind, said, tables, onSay }: { label: string; kind: 
         <span class="faint">Rows of</span>
         <select aria-label="The table whose rows it names" value={said[0] ?? ''} onChange={(event) => onSay(event.currentTarget.value ? [event.currentTarget.value] : [])}>
           <option value="">a table…</option>
+          {/* Pages anywhere whoever names one may read it: a wiki's, or a library's documents (`pagerelation.ts`). */}
+          <option value={PAGES}>Pages</option>
           {tables.map((one) => (
             <option key={one} value={one}>
               {one}
@@ -353,11 +435,11 @@ function KindNeeds({ label, kind, said, tables, onSay }: { label: string; kind: 
 /** Whether a kind has been told what it needs. */
 const told = (kind: string, said: string[]) => (kind === 'choice' || kind === 'record' || kind === 'records' ? said.length > 0 : true);
 
-/** The kinds to choose from, one line each. */
-function KindLines({ chosen, onChoose }: { chosen: string; onChoose: (kind: string) => void }) {
+/** The kinds to choose from, one line each: every kind somebody may add, or only those `only` says. */
+function KindLines({ chosen, onChoose, only }: { chosen: string; onChoose: (kind: string) => void; only?: string[] }) {
   return (
     <div class="headmenu-list" role="radiogroup" aria-label="What it holds">
-      {KINDS.map((one) => (
+      {KINDS.filter((one) => !only || only.includes(one.kind)).map((one) => (
         <button key={one.kind} type="button" class="headmenu-line" role="menuitemradio" aria-checked={chosen === one.kind} title={one.says} onClick={() => onChoose(one.kind)}>
           <KindMark kind={one.kind} />
           <span class="grow">{one.name}</span>
@@ -484,6 +566,8 @@ interface AddProps {
   /** What opened it, which it is put under and gives the caret back to. */
   opener: { current: HTMLElement | null };
   onClose: () => void;
+  /** The kinds it offers, where not every kind: a kept table is given buttons only. */
+  only?: string[];
 }
 
 /**
@@ -493,13 +577,14 @@ interface AddProps {
  * as a column's menu is; it moves nothing, and is put away by Escape and
  * by a press outside it.
  */
-export function AddColumn({ of, fields, groups, view, beside, side, opener, onClose }: AddProps) {
+export function AddColumn({ of, fields, groups, view, beside, side, opener, onClose, only }: AddProps) {
   const panel = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLInputElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const [label, setLabel] = useState('');
-  const [kind, setKind] = useState('text');
+  const [kind, setKind] = useState(only?.[0] ?? 'text');
   const [said, setSaid] = useState<string[]>([]);
+  const [button, setButton] = useState<Button>(USUAL);
   const [asking, setAsking] = useState(false);
   const refused = label.trim() === '' ? null : refusedLabel(fields, label);
   const ready = labelled(label) !== null && refused === null && told(kind, said) && !asking;
@@ -512,7 +597,7 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
     const at = opener.current?.getBoundingClientRect() ?? { left: 8, top: 8, bottom: 8 };
     return placed(at, { width: box?.offsetWidth ?? 252, height: box?.offsetHeight ?? 0 }, { width: window.innerWidth, height: window.innerHeight });
   };
-  useLayoutEffect(() => setPlace(where()), [kind, said.length, refused]);
+  useLayoutEffect(() => setPlace(where()), [kind, said.length, refused, JSON.stringify(button)]);
   useEffect(() => name.current?.focus({ preventScroll: true }), [place === null]);
   useEffect(() => {
     const away = (event: Event) => {
@@ -541,7 +626,8 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
     const called = labelled(label);
     if (!ready || !called) return;
     setAsking(true);
-    const done = await asked(of, () => addColumn(of.project, of.name, { label: called, kind, of: said, place: placing({ fields, groups }, view, beside, side) }));
+    const pressing = kind === 'button' ? { button } : {};
+    const done = await asked(of, () => addColumn(of.project, of.name, { label: called, kind, of: said, place: placing({ fields, groups }, view, beside, side), ...pressing }));
     setAsking(false);
     if (done !== undefined) close(true);
   };
@@ -565,12 +651,14 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
       <div class="headmenu-rule" role="separator" />
       <KindLines
         chosen={kind}
+        only={only}
         onChoose={(next) => {
           setKind(next);
           setSaid([]);
         }}
       />
       <KindNeeds label={label.trim() || 'it'} kind={kind} said={said} tables={tablesOf(of)} onSay={setSaid} />
+      {kind === 'button' && <ButtonSettings of={of} value={button} onChange={setButton} />}
       <div class="colform-foot">
         <span class="grow faint">For everybody who opens this table.</span>
         <button type="button" class="primary" disabled={!ready} onClick={() => void add()}>
@@ -583,7 +671,7 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
 }
 
 /** The `+` after a table's last head, for whoever may add a column: pressed, the form is under it. */
-export function AddHead({ of, fields, groups, view }: Omit<AddProps, 'beside' | 'side' | 'opener' | 'onClose'>) {
+export function AddHead({ of, fields, groups, view, only }: Omit<AddProps, 'beside' | 'side' | 'opener' | 'onClose'>) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -591,7 +679,7 @@ export function AddHead({ of, fields, groups, view }: Omit<AddProps, 'beside' | 
       <button ref={button} type="button" class="grid-add" aria-label="Add a column" aria-haspopup="dialog" aria-expanded={open} title="Add a column to this table, for everybody who opens it" onClick={() => setOpen(!open)}>
         +
       </button>
-      {open && <AddColumn of={of} fields={fields} groups={groups} view={view} beside={null} side={1} opener={button} onClose={() => setOpen(false)} />}
+      {open && <AddColumn of={of} fields={fields} groups={groups} view={view} beside={null} side={1} opener={button} only={only} onClose={() => setOpen(false)} />}
     </>
   );
 }

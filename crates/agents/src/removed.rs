@@ -65,8 +65,8 @@
 
 use std::collections::BTreeMap;
 
-use conductor::{Engine, InstanceFilter, InstanceInfo};
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
+use runner::{Engine, InstanceFilter, InstanceInfo};
 use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;

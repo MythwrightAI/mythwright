@@ -40,7 +40,9 @@ const called = (line: TopicLine, key: string) => titleKey(line.title) === key;
  * its wiki's where it is under one, each only where it says which it is;
  * nothing where it is said by its id.
  */
-export function addressNames(lines: readonly TopicLine[], id: string): { title?: string; wiki?: string } {
+export function addressNames(every: readonly TopicLine[], id: string): { title?: string; wiki?: string } {
+  // A library's page is said by its id, and takes no title from a wiki called the same (`namedIn`).
+  const lines = every.filter((one) => one.kind === undefined);
   const line = lines.find((one) => one.id === id);
   if (!line) return {};
   const tree = treeOfLines(lines);
@@ -75,8 +77,10 @@ const ofThese = (these: TopicLine[]): Found => (these.length === 1 ? { found: th
  * page of any wiki called so; where several are, which they are. An id is
  * that page, wherever it is.
  */
-export function namedIn(lines: readonly TopicLine[], wiki: string | null, name: string): Found {
-  if (isTopicId(name)) return ofThese(lines.filter((line) => line.id === name));
+export function namedIn(every: readonly TopicLine[], wiki: string | null, name: string): Found {
+  if (isTopicId(name)) return ofThese(every.filter((line) => line.id === name));
+  // A library's page is named by its file's address, never by its title (`shelf.ts`).
+  const lines = every.filter((line) => line.kind === undefined);
   const key = titleKey(name);
   if (wiki !== null) {
     const tree = treeOfLines(lines);

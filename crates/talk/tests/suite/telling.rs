@@ -37,6 +37,7 @@ fn telling(to: &[&str], says: &str, about: &str, said_by: &str) -> Telling {
         said_by: said_by.into(),
         parts: Vec::new(),
         agent: String::new(),
+        bell: None,
     }
 }
 

@@ -17,6 +17,7 @@
 // phone's width.
 import { blueprint, loaded } from './behaved.mjs';
 import { browser, expect, factory, frames, out, pressUntil, ringed, signedIn, step, vim, where } from './keysrig.mjs';
+import { unpaged } from './unpaged.mjs';
 
 const ROWS = 300;
 const { cli, url, home, stop } = await factory('keysgrid');
@@ -35,6 +36,7 @@ try {
     }),
   );
   await cli('apply', 'runs', '--project', 'shop');
+  await unpaged(url, cli);
   const key = JSON.parse((await cli('key', 'filler', '--json')).stdout).token;
   const pad = (n) => String(n).padStart(3, '0');
   const made = Array.from({ length: ROWS }, (_, nth) => ({ title: `Run ${pad(nth + 1)}`, result: nth % 7 === 6 ? 'failed' : 'passed', seconds: nth * 3, commit: `c${pad(nth + 1)}` }));

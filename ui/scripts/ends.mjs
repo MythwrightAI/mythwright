@@ -98,7 +98,7 @@ export function endsWithThis(child, first) {
 export function stopsAll(binary, url, options) {
   const ask = (...args) => spawnSync(binary, [...args, '--url', url], { ...options, encoding: 'utf8', timeout: 10_000 });
   return () => {
-    const listed = ask('instances', '--json');
+    const listed = ask('processes', '--json');
     for (const instance of JSON.parse(listed.stdout || '{}').instances ?? []) {
       if (!instance.parent) ask('stop', instance.id);
     }

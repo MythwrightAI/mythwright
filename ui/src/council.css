@@ -1,0 +1,15 @@
+/* A council added to a channel (`views/addcouncil.tsx`): who sits on it is
+   a list of the agents, each a line to check, drawn as the dialog's other
+   fields are, with no frame of its own. */
+.add-council .council-seats { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.add-council .council-seats legend { padding: 0; margin-bottom: 4px; }
+.add-council .council-seats label.row { gap: 8px; align-items: center; min-height: 28px; }
+.council-seen .council-settings { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+/* A council's sessions and its seats' answers, each a table of its channel's project (`std/council` 2), opened from its
+   card in the Tools panel and beside its line of the Bots. */
+.council-tables { gap: 4px; margin: 8px 0 0; flex-wrap: wrap; }
+.bots-listed .bot-line:has(> .council-tables) { display: flex; align-items: center; min-width: 0; }
+.bots-listed .bot-line > .bot-open { flex: 1 1 auto; }
+.bots-listed .bot-line > .council-tables { flex: none; margin: 0 10px 0 0; flex-wrap: nowrap; }
+.bots-listed .bot-line > .council-tables .council-tables-said { display: none; }
+.council-tables-said { margin-right: 4px; font-size: calc(12px * var(--size)); }

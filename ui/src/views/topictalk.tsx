@@ -8,7 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { aboutOf, blocksOfMarkdown, found } from '../anchors.ts';
-import { answerOf, resolvedChains } from '../replies.ts';
+import { answerOf, onWordsOnly, resolvedChains } from '../replies.ts';
 import type { Reply } from '../replies.ts';
 import { mayAnswer } from '../topicpage.ts';
 import type { TopicWhole } from '../topicpage.ts';
@@ -38,7 +38,10 @@ interface Props {
 export const repliesSaid = (count: number): string => (count === 1 ? '1 reply' : `${count} replies`);
 
 export function Talk(props: Props) {
-  const { topic, replies, mayChange } = props;
+  const { topic, mayChange } = props;
+  // A page whose discussion is off keeps what was said on its words, and nothing said of it as a whole is drawn or taken.
+  const quiet = topic.discussion === false;
+  const replies = quiet ? onWordsOnly(props.replies) : props.replies;
   // What answered it is drawn while it stands answered: one opened again or closed since keeps the reply named, and says nothing of it.
   const answered = topic.status === 'answered' ? topic.answer : null;
   const answer = answerOf(replies, answered);
@@ -67,8 +70,13 @@ export function Talk(props: Props) {
       )}
       {props.between}
       <section class="topic-replies-part" aria-label="Replies">
-        <h2 class="topic-part-label">{repliesSaid(replies.length)}</h2>
-        {mayChange && <ReplyBox topic={topic.id} parent={null} label="Reply to the topic" onDone={props.onChanged} asked={props.boxAsked} />}
+        <h2 class="topic-part-label">{repliesSaid(replies.filter((reply) => !reply.deleted).length)}</h2>
+        {quiet && (
+          <p class="faint topic-discussion-off" role="note">
+            Its discussion is off: comments on its words are here, and it takes no reply as a whole until the discussion is switched on in Details.
+          </p>
+        )}
+        {mayChange && !quiet && <ReplyBox topic={topic.id} parent={null} label="Reply to the page" onDone={props.onChanged} asked={props.boxAsked} />}
         <Replies topic={topic.id} replies={replies} answer={answered} asked={props.asked} mayReply={mayChange} mayMark={mayChange && mayAnswer(topic.status)} onChanged={props.onChanged} words={words} />
       </section>
     </>

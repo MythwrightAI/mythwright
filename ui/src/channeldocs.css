@@ -11,10 +11,26 @@
 .channel-doc-words .faint { font-size: calc(12px * var(--size)); }
 .channel-doc.gone .channel-doc-words > :first-child, .channel-doc.kept .channel-doc-words > :first-child { color: var(--dim); font-style: italic; }
 .channel-doc > .icon { flex: none; }
-.channel-docs-adding { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
-.channel-docs-adding > .row { min-width: 0; }
-.channel-docs-adding input { min-width: 0; }
-.channel-docs-of { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.channel-docs-of h4 { margin: 6px 0 2px; font-size: calc(11px * var(--size)); font-weight: 500; }
-.channel-docs-of .context-row { min-width: 0; }
 .channel-doc-text { margin: 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(12px * var(--size)); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+/* Its groups (card 850): a head each, pressed to fold or open it, its name and how many it holds, and Add a document at
+   the Documents' end; the groups a little apart. */
+.channel-docs { gap: calc(10px * var(--density)); }
+.docs-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+/* Where the panel is narrow, Add a document goes under its group's name rather than over it. */
+.docs-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.docs-group-fold { flex: 1 0 auto; justify-content: flex-start; gap: 6px; min-width: 0; height: calc(26px * var(--tall)); padding: 0 6px; margin-left: -6px; color: var(--dim); font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+.docs-group-fold:hover { color: var(--text); }
+.docs-group-fold > .faint { font-weight: 400; letter-spacing: 0; }
+.docs-add { flex: none; height: calc(26px * var(--tall)); padding: 0 8px; }
+.docs-group-says { margin: 0; font-size: calc(12px * var(--size)); }
+.context-played { width: 100%; border-radius: calc(8px * var(--round)); }
+/* Add a document's menu (`views/docadd.tsx`, card 835): its search box, then its lines, one lit grey by the keys or the
+   pointer alike, the menu scrolling only as far as shows it whole and never sideways. */
+.doc-add-menu { display: grid; gap: 6px; min-width: 0; }
+.doc-add-find { width: 100%; }
+.doc-add-said { margin: 0; padding: 0 4px; font-size: calc(12px * var(--size)); }
+.doc-add-lines { display: grid; gap: 2px; max-height: min(320px, 50vh); overflow: hidden auto; min-width: 0; }
+.doc-add-line { width: 100%; min-width: 0; height: auto; padding: 4px 8px; border: 0; background: transparent; text-align: left; }
+.doc-add-line:hover:not([data-lit]) { background: transparent; }
+.doc-add-line[data-lit] { background: var(--bg3); }
+.doc-add-make .channel-doc-words > .truncate:first-child { font-weight: 600; }

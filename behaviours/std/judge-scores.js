@@ -15,6 +15,7 @@
 var meta = {
   name: "std/judge-scores",
   version: "3",
+  description: "Judges a card's A/B test by scores: each judge scores every entry, and the test's rule says what the scores come to.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card." },

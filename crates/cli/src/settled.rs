@@ -19,7 +19,7 @@ use crate::client::{Client, encode};
 use crate::work::{list, show, text};
 
 /// The kinds of file there are, as the daemon calls them.
-const KINDS: &[&str] = &["team", "board", "pipelines", "pages", "hosting"];
+const KINDS: &[&str] = &["team", "board", "pipelines", "pages", "automations", "hosting"];
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let what = args.need(1, "what to do: list, show, versions, export, apply or follow")?;
@@ -149,7 +149,7 @@ async fn listed_kinds(client: &Client, base: &str) -> Result<Vec<String>, String
     }
 }
 
-fn read_stdin() -> Result<String, String> {
+pub(crate) fn read_stdin() -> Result<String, String> {
     let mut text = String::new();
     std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)
         .map_err(|err| format!("cannot read standard input: {err}"))?;

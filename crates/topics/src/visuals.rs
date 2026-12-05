@@ -10,15 +10,18 @@
 //! or asked for again and answered by the newer turn, is left as it is.
 //! Taken away, its file goes to the Trash.
 
+use std::collections::{BTreeSet, HashMap};
+
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, InstanceFilter, Registry};
 use kernel::BoxFut;
-use kernel::topics::visual::{self, MAKING, Outcome, VISUALS, Visual};
+use kernel::topics::TOPICS;
+use kernel::topics::visual::{self, MAKING, Maker, Outcome, VISUALS, Visual};
 use kernel::{Error, Principal, Result};
+use runner::{ActionError, Apply, InstanceFilter, Registry};
 use serde_json::{Map, Value, json};
-use studio::Record;
 use studio::models::Topic;
+use studio::{Collection, Record};
 
 use crate::Topics;
 
@@ -27,6 +30,9 @@ pub const BEHAVIOUR: &str = "std/visualise";
 
 /// The most pages a page is looked for its project above, through the pages it is under.
 const DEEPEST: usize = 64;
+
+/// As many instances as a project has of the blueprint, however many it has made visuals.
+const EVERY: usize = 1 << 40;
 
 /// What asking for a visual says.
 #[derive(Clone, Debug, Default)]
@@ -47,11 +53,19 @@ pub struct Asking {
     pub asked: String,
     /// What it is to show and why that helps, where the page's writer named its passage.
     pub shows: String,
+    /// The page and the reply on it that the agent asking answers just now, where it is one answering on a page: on
+    /// this page, how the visual came out is said under that reply, and the agent is let ask for it
+    /// (`crate::asked::GRANTED`).
+    pub answering: Option<(String, u64)>,
 }
 
 impl Topics {
     /// The project a page is of: its own, or that of the nearest page it is under that is one's.
     pub(crate) async fn project_of(&self, record: &Record) -> Result<String> {
+        // A library's document is its project's.
+        if record.project != kernel::place::FACTORY {
+            return Ok(record.project.clone());
+        }
         let mut at = record.clone();
         for _ in 0..DEEPEST {
             let topic = Topic::read(&at.data);
@@ -70,8 +84,12 @@ impl Topics {
     /// Asks for a visual of a page, or for one of its visuals again: kept as being made, and the agent asked. What
     /// the page's visual is now.
     pub async fn visualise(&self, named: &str, asking: Asking, by: &Principal) -> Result<Value> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let project = self.project_of(&found).await?;
+        let reply = asking.answering.as_ref().filter(|(page, _)| *page == found.id).map(|(_, reply)| *reply);
+        // Refused before anything is kept, where whoever asks may not have it made: no visual is said not made.
+        let asker = crate::asked::granted(by, reply.is_some());
+        asker.for_later().require("blueprints:run")?;
         let Some(engine) = &self.engine else {
             return Err(Error::unavailable(
                 "this factory runs no blueprints, and no agent can be asked for a visual",
@@ -107,7 +125,7 @@ impl Topics {
                         file: visual::file_of(&named_as, &id),
                         id,
                         kind: made_of.kind.clone(),
-                        // Words said with no place (`mw topic visualise <page> <words>`) are found where the page says them.
+                        // Words said with no place (`mw page visualise <page> <words>`) are found where the page says them.
                         on: made_of.on.clone().or_else(|| {
                             (made_of.kind == "passage").then(|| visual::anchor_of(&made_of.passage)).flatten()
                         }),
@@ -118,6 +136,7 @@ impl Topics {
                         at,
                         status: MAKING.to_string(),
                         shows: made_of.shows.trim().to_string(),
+                        asked: made_of.asked.trim().to_string(),
                         ..Visual::default()
                     };
                     let mut now = visuals;
@@ -126,9 +145,10 @@ impl Topics {
                 }
             };
             let (mut now, mut one) = (now, one);
-            one.project = in_project.clone();
+            // Asked for again where no agent answers on the page, it is said nowhere it was asked before.
+            (one.project, one.reply) = (in_project.clone(), reply);
             if let Some(kept) = now.iter_mut().find(|kept| kept.id == one.id) {
-                kept.project = in_project.clone();
+                (kept.project, kept.reply) = (in_project.clone(), reply);
             }
             data.insert(VISUALS.into(), visual::kept(&now));
             let said = json!({ "visual": one.id, "status": MAKING, "kind": one.kind, "file": one.file });
@@ -138,9 +158,9 @@ impl Topics {
         .await?;
         let one = kept.ok_or_else(|| Error::internal("the visual asked for was not kept"))?;
         // Asked of its agent as whoever asked for it, in the page's project; each asking a key of its own.
-        let mut apply = Apply::new(BEHAVIOUR, by.clone());
+        let mut apply = Apply::new(BEHAVIOUR, asker);
         apply.project = Some(project.clone());
-        apply.key = Some(format!("visual-{}-{}-{at}", found.id, one.id));
+        apply.key = Some(visual::key_of(&found.id, &one));
         let mut params = Map::new();
         for (key, value) in [
             ("project", json!(project)),
@@ -193,7 +213,7 @@ impl Topics {
     /// Stops a visual being made, as whoever may change its page: the page says it was stopped and by whom, and the
     /// blueprint that asked its agent is stopped, which ends the agent's turn where it is.
     pub async fn stop(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let one = visual::visuals_of(found.data.get(VISUALS))
             .into_iter()
             .find(|one| one.id == id)
@@ -212,7 +232,7 @@ impl Topics {
         // Said first, as whoever may change the page: a turn ended by the stop says nothing over it.
         let shown = self.came_out(&found.id, id, outcome, by).await?;
         if let Some(engine) = &self.engine {
-            let key = format!("visual-{}-{}-{}", found.id, one.id, one.at);
+            let key = visual::key_of(&found.id, &one);
             let filter = InstanceFilter {
                 live_only: true,
                 project: Some(one.project.clone()).filter(|project| !project.is_empty()),
@@ -226,9 +246,71 @@ impl Topics {
         Ok(shown)
     }
 
+    /// Writes failed each visual still said to be made whose blueprint will never say how it came out: its instance
+    /// is over (failed, stopped, or ended by a restart that did not take it up) or was never begun, the daemon
+    /// stopping between the two. Why is what its instance ended with, its first line, or that it was stopped. Asked as
+    /// the daemon starts, before anything is taken up, so that nothing begins a visual meanwhile; a second start
+    /// finds none left. How many were written so; what cannot be read is tried again at the next start.
+    pub async fn left_making(&self) -> Result<usize> {
+        let Some(engine) = &self.engine else { return Ok(0) };
+        // The pages of wikis, and the documents of every library, which are pages as much (card 735).
+        let mut tables: Vec<Collection> =
+            self.studio.collections.get(kernel::place::FACTORY, TOPICS).await.into_iter().collect();
+        tables.extend(self.libraries(&Principal::system()).await?);
+        let mut making: Vec<(String, Visual)> = Vec::new();
+        for (page, _, cells) in self.cells_of(&tables).await? {
+            let visuals =
+                visual::visuals_of(cells.get(VISUALS)).into_iter().filter(|one| one.status == MAKING);
+            making.extend(visuals.map(|one| (page.clone(), one)));
+        }
+        // Their makers, by the key each was applied with, from the conductor of each project they are of, as written:
+        // whether one is live, and what it ended with where it is over. A key applied twice is live where either is.
+        let mut makers: HashMap<String, (bool, Option<String>)> = HashMap::new();
+        let projects: BTreeSet<&str> = making.iter().map(|(_, one)| one.project.as_str()).collect();
+        for project in projects {
+            let filter = InstanceFilter {
+                project: Some(project.to_string()).filter(|project| !project.is_empty()),
+                behaviour: Some(BEHAVIOUR.into()),
+                limit: EVERY,
+                ..InstanceFilter::default()
+            };
+            for one in engine.instances_written(filter).await? {
+                let live = one.status.is_live();
+                let known = makers.entry(one.key).or_insert((live, one.error.clone()));
+                known.0 |= live;
+            }
+        }
+        let mut written = 0;
+        for (page, one) in making {
+            let key = visual::key_of(&page, &one);
+            let maker = match makers.get(&key) {
+                None => Maker::None,
+                Some((true, _)) => Maker::Live,
+                Some((false, error)) => Maker::Over(error.as_deref()),
+            };
+            let Some(why) = visual::left(&one, maker) else { continue };
+            let outcome =
+                Outcome { status: visual::FAILED.into(), why, asked_at: Some(one.at), ..Outcome::default() };
+            // One page that cannot be written leaves the rest to be.
+            if self.came_out(&page, &one.id, outcome, &Principal::system()).await.is_ok() {
+                written += 1;
+            }
+        }
+        Ok(written)
+    }
+
+    /// The visuals of every page of `tables`, each by its page.
+    async fn cells_of(&self, tables: &[Collection]) -> Result<Vec<(String, f64, Map<String, Value>)>> {
+        let mut all = Vec::new();
+        for table in tables {
+            all.extend(self.studio.collections.cells(table, &[VISUALS]).await?);
+        }
+        Ok(all)
+    }
+
     /// Takes one of a page's visuals away: what the page keeps of it, and its file, into the Trash.
     pub async fn unvisualise(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let visuals = visual::visuals_of(found.data.get(VISUALS));
         let one = visuals
             .iter()
@@ -280,7 +362,7 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
     )
     .capability("records:write")
     .output("visual", "the page's visual as it stands now, or nothing where it was no longer being made");
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let topics = topics.clone();
         Box::pin(async move {
             let said = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();

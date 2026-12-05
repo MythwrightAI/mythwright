@@ -13,20 +13,21 @@
 // and files dropped on a folder go in it.
 
 import { Fragment } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { galleryIn, isGalleryFile, shownOf } from '../brought.ts';
 import type { Shown } from '../brought.ts';
 import { CHANGES, changes, fileOf, folderOf, isLibrary, pathOf, placeFor, placeOf, shelves, titleOf } from '../library.ts';
 import type { Kept, Shelf } from '../library.ts';
-import { agents, attempt, collections, openTab, projectName, trees } from '../store.ts';
+import { agents, attempt, collections, drawer, openTab, projectName, trees } from '../store.ts';
 import type { Field as Column, Row } from '../table.ts';
 import { columns as columnsOf, titled } from '../table.ts';
 import { Empty, Field, Modal, Pills, useEvents, useFocus } from '../ui.tsx';
 import { ago, classes, fileSize } from '../util.ts';
 import { dropped, useDropping } from './bringing.tsx';
 import { Gallery } from './gallery.tsx';
+import { FieldIcon } from './pageicon.tsx';
 import { CommentMark, useCommented } from './comments.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
@@ -39,6 +40,7 @@ import { opensInto, Within } from './within.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { openDocument, peekOf, usePeekKeys } from './docpeek.tsx';
 
 /** How a folder of a library is looked at alone: its documents and files, or its pictures. */
 type Look = 'files' | 'gallery';
@@ -75,6 +77,12 @@ export function LibraryView({ project, name }: { project: string; name: string }
   const views = useViews(project, library, name, 'list');
   // How it is laid out, filtered and sorted, in a panel beside it that its tab keeps.
   const tools = useTableTools();
+  // The document peeked at in the drawer, where it is one of this library's: marked among the rows, and the arrows go
+  // from it to the next (`docpeek.tsx`).
+  const body = useRef<HTMLDivElement>(null);
+  const peekedNow = peekOf(drawer.value);
+  const peeked = peekedNow && peekedNow.project === project && peekedNow.library === name ? peekedNow.record : null;
+  usePeekKeys(project, library, rows, () => body.current);
   if (!library) {
     return (
       <Empty title="There is no library here">
@@ -83,7 +91,8 @@ export function LibraryView({ project, name }: { project: string; name: string }
     );
   }
   const folder = folderOf(library);
-  const open = (row: Row) => openTab({ kind: 'file', project, path: fileOf(library, row) });
+  // Peeked at in the drawer beside the library, or in a tab of its own where that is asked (`docpeek.tsx`, card 872).
+  const open = (row: Row, apart = false) => openDocument(project, library, row, apart);
   // The same, with what was said on it asked for: all of it shown, and the cursor where a comment is added.
   const comment = (row: Row) => openTab({ kind: 'file', project, path: fileOf(library, row) }, { comments: true });
   // A document named in a table of them is a file where its title says, as one made with the button is.
@@ -119,7 +128,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <div class="rows-list">
           {shelf.rows.map((row) => (
             <Fragment key={row.id}>
-              <div class="library-line">
+              <div class={classes('library-line', peeked === row.id && 'peeked')} data-row={row.id}>
                 {deeper && (
                   <Turn
                     open={opened.includes(row.id)}
@@ -127,7 +136,18 @@ export function LibraryView({ project, name }: { project: string; name: string }
                     onTurn={() => setOpened(opened.includes(row.id) ? opened.filter((one) => one !== row.id) : [...opened, row.id])}
                   />
                 )}
-                <button class="rows-line" title={`Open ${fileOf(library, row)}`} onClick={() => open(row)}>
+                <button
+                  class="rows-line"
+                  title={`Open ${fileOf(library, row)}`}
+                  onClick={(event) => open(row, event.ctrlKey || event.metaKey)}
+                  onAuxClick={(event) => event.button === 1 && open(row, true)}
+                >
+                  {/* A document is a page (card 734): its icon, where it was given one, stands before its title here too. */}
+                  {typeof row.data.icon === 'string' && row.data.icon !== '' && (
+                    <span class="glyph library-icon">
+                      <FieldIcon said={row.data.icon} size={14} />
+                    </span>
+                  )}
                   <span class="truncate">{titleOf(row)}</span>
                   <span class="id faint truncate">{pathOf(row).split('/').pop()}</span>
                   <span class="grow" />
@@ -206,6 +226,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
       tools={tools}
       panel={() => (
         <ViewsTools
+          own={['list']}
           tools={tools}
           views={views}
           rows={rows}
@@ -238,7 +259,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         </button>
         <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout', true)} onTool={(at) => tools.show(at, true)} />
       </div>
-      <div class="table-body">
+      <div class="table-body" ref={body}>
       {rows === null ? (
         <div class="rows-page">
           <p class="faint">Reading</p>
@@ -254,6 +275,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
           named={{ ...others, [name]: { fields: library.fields, rows } }}
           what="document"
           onOpen={open}
+          current={peeked}
           within={opensInto(project, name) ? (row) => <Within project={project} name={name} id={row.id} /> : undefined}
           onChange={async (row: Row, field: Column, value: unknown) => {
             await attempt(() => api.setRecord(row.id, { [field.name]: value }));

@@ -1,7 +1,7 @@
 //! How long the detail of runs' steps is kept, and where their output is
 //! written: two settings of the factory, said by its owner here and kept
 //! by the journal (`journal::letgo`); and what is older than that let go
-//! of, by the runner (`conductor::letgo`), as the daemon starts, once an
+//! of, by the runner (`runner::letgo`), as the daemon starts, once an
 //! hour, and when the owner says how long. What comparisons count from
 //! is asked of them and handed in, since the runner knows none.
 
@@ -38,8 +38,8 @@ pub(crate) async fn keep(app: App) {
     }
 }
 
-async fn pass(app: &App) -> Result<Option<conductor::letgo::LetGo>> {
-    let counted = app.comparisons.counted_from(conductor::letgo::TOPICS).await;
+async fn pass(app: &App) -> Result<Option<runner::letgo::LetGo>> {
+    let counted = app.comparisons.counted_from(runner::letgo::TOPICS).await;
     app.engine.let_logs_go(&counted).await
 }
 

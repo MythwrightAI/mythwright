@@ -47,7 +47,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { closeTools, detailLine, openProperties } from './gear.mjs';
-import { pageErrors } from './networked.mjs';
+import { pageErrors, sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -259,12 +259,14 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const { page, counted } = await opened(context);
 
-  // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways.
+  // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways; each sent
+  // once more where the browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   const added = await page.evaluate(async () => {
     const statuses = ['todo', 'doing', 'done'];
     for (let nth = 1; nth <= 30; nth++) {
       const fields = { title: `Item ${String(nth).padStart(2, '0')}`, status: nth === 30 ? null : statuses[nth % 3], labels: nth % 2 ? ['urgent'] : ['soon', 'later'], points: nth, packed: nth % 4 === 0, due: `2026-12-${String((nth % 28) + 1).padStart(2, '0')}`, shelf: `S${nth % 5}`, note: `Note ${nth}`, aisle: `A${nth}`, bin: `B${nth}`, maker: `Maker ${nth}`, zone: `Z${nth}` };
-      const answer = await fetch('/api/collections/shop/stock/records', { method: 'POST', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+      const answer = await window.sentAgain('/api/collections/shop/stock/records', { method: 'POST', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
       if (!answer.ok) return `${answer.status} ${await answer.text()}`;
     }
     return 'ok';
@@ -373,6 +375,17 @@ try {
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
   expect('the menu to stay as the pointer crosses to it', (await menu(page).count()) === 1);
   expect('the line in force to be marked as on', (await line(page, 'Sort descending').getAttribute('aria-checked')) === 'true' && (await line(page, 'Sort ascending').getAttribute('aria-checked')) === 'false');
+  // Its tick in grey, never the accent.
+  const ticked = await line(page, 'Sort descending').evaluate((one) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const tick = one.querySelector(':scope > svg:last-child, .headmenu-tick svg');
+    return { tick: tick ? getComputedStyle(tick).color : null, accent };
+  });
+  expect(`the tick of the line in force in grey, got ${JSON.stringify(ticked)}`, ticked.tick !== null && ticked.tick !== ticked.accent);
   await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
   await menu(page).waitFor({ state: 'detached' });
   await open(page, 'Points');

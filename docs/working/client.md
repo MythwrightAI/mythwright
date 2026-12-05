@@ -23,9 +23,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   itself where it does not arrive, because a browser drops every request in flight when the
   system reports a network change (`net::ERR_NETWORK_CHANGED`), loopback included. Where the
   retry fails too, the page says so (`couldNotStart`, which `main.tsx` also calls where the
-  daemon could not be reached as the page opened). Requests made later are not retried; one
-  dropped is reported as any failure is. `update.mjs` checks it by dropping what the page opens
-  with.
+  daemon could not be reached as the page opened). `update.mjs` checks it by dropping what the
+  page opens with. A read made later (`GET` through `call`) that the browser dropped before any
+  answer came is sent once more (`sentOnce` in `sent.ts`): a dropped read nobody caught was a page
+  error, 1 in 100 runs of a check here (card 817). Nothing else is sent again, since the daemon
+  may have done it; that, and a read dropped twice, is reported as any failure is.
 
 ## Global names and editors
 
@@ -72,6 +74,17 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 - A check that goes back a match presses `Control+Shift+G` (the capital letter): asked for the
   small letter, the editor reads it as the key without Shift. `ui/scripts/find.mjs` checks all
   of it.
+
+## Where a dialog sits
+
+- **In the middle of the window** (card 828; the owner, 2026-12-03: "move the modal higher + centered"). A dialog is as
+  far from the window's left as from its right, and kept within the window by an equal margin above and below
+  (`--dialog-margin`, 24 px): one as tall as that allows scrolls inside, its foot (`.modal-foot`) sticky and in reach.
+  A short one is no lower than it was, its top at the least of 12% of the window's height and where it would be
+  centred, a little above the middle where a lone dialog reads as centred. The scrim lays it out between two spacers
+  that share the room left equally, the upper one held to that most (`.scrim:not(.plain)` in `style.css`); what fills
+  the window (a file's viewer, the gallery, a diagram whole) is as tall as the margins allow. On a phone a dialog is in
+  the middle as it was (`phone.css`), and signing in is a page (`plain`). `centred.mjs` checks the boxes.
 
 ## Things that float, and drags
 
@@ -123,7 +136,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   registered lengths, so a width that does not change them restyles nothing in the tree. The
   Tools panel's edge (`views/edge.tsx`) is still laid out live: the channel beside it lays out
   only what is in sight, and slowed eight times its panel is at the pointer at every frame
-  (`tools.mjs`); the drawer lies over the workbench, so its edge lays out only the drawer.
+  (`tools.mjs`); the drawer's edge lays out the page beside it too, which narrows as it widens.
   `sideslow.mjs` checks the side panel's, frame by frame, beside a board and a long topic.
 - The side panel's edge is a `separator` that says its width (`aria-valuenow`, with the least
   and most): its line is lit a moment after the pointer rests on it and not while it is held;
@@ -188,6 +201,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   composer, a document's editor (`write/formatbar.ts`, whose bar's buttons run the same commands)
   and a box written as a document (`write/boxed.ts`). A command finds the box by walking up from the
   element that had the keyboard.
+- **Workspaces by the keyboard** (card 783; the owner, 2026-12-02: "do we have a hotkey for switching workspaces?").
+  `workspace.choose` (Choose a workspace, Alt, Shift and W) opens the menu of workspaces at the side panel's foot as pressing
+  it does, the keyboard in it (`askSpace` in `views/chosen.tsx`): with the panel folded away it is brought back first, and
+  with a panel that has no foot showing (the inbox, the search) the menu lies over the page. Each workspace is a command of
+  its own, Switch to workspace <name> (`workspace.to-<id>`), made of the workspaces read (`spacecommands.ts`, `madeCommands`
+  in `commandlist.ts`), listed in the palette and in Settings › Keys where it can be given keys; it does what choosing in
+  that menu does (`switchTo`, `hold`), and the one showing is not offered. `start.open` is Alt, Shift and H. Both keys
+  are beside the client's other Alt and Shift keys, bound in no other context (a canvas's and the player's included), not
+  heard by Vim mode (which passes Alt by), and taken by no browser or the desktop window. `spacekeys.mjs` checks it.
 - **The palette** (`views/commands.tsx`): Ctrl, Shift and P, or F1. It lists the commands whose context
   applied where the keyboard was as it opened, found by name and id (`filtered`), those run from it
   lately first (kept in the browser), each with its keys; Enter gives the keyboard back to what had
@@ -241,6 +263,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   presses; `o` opens beside (a split in the window, a tab of the browser's own in one); Home, End, `g g`, G; Shift and
   F10 the line's menu. Letters no key of the tree is bound to begin a name and go to the line it begins; while one is
   typed every letter goes on with it as long as a name does (`treeTyped`, heard in `keyed.ts` before the keymap).
+- **Messages** of a channel or a thread (`messagekeys.ts`, `message`): Tab comes to the newest; j, k and the arrows
+  go between them, Home and End (`g g`, G) to either end; r replies in its thread, s saves it, p pins it for whoever
+  manages the channel, each pressing the message's own action (`channels.md`, *A message's actions*).
 - **Boards** (`views/boardkeys.tsx`, `board`): the arrows and h, j, k, l card by card, past a column's last card read to
   its Show more, which pressed by keys leaves the keyboard on the first card it read; `m` then a column's letter or
   place (each column shows its letter meanwhile, `takeNextKey`); `a` gives through a menu of whom the card's drawer
@@ -257,6 +282,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   to a line it begins, and Escape gives the keyboard back to what opened it (or to what had it, where that cannot).
   Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
   none of the page's contexts apply in it (`contextsAt`).
+- **A long page's editor keeps the reader's place** (`ui/src/write/placed.ts`, with cases; card 758):
+  given the keyboard by anything but a press inside it (Tab, F6 back to the page, `focus()`), the
+  page does not move, and a caret out of sight that was not put anywhere meanwhile goes to the first
+  block that begins in sight; below a topic's head, which is held over the page only once a document
+  has the keyboard and says so as it is (`HELD_HEAD`). What gives an editor the keyboard and means it
+  to be somewhere puts the caret there first and scrolls itself (`toSection`). Checked by
+  `focusplace.mjs`.
 - **Vim mode** keeps the same words: its `vim` context is the page's (j and k move it), and a tree, a board and a table,
   narrower, answer j, k, h, l, `g g` and G as theirs. With it off the letters are bound only where nothing is typed.
 - **Visuals and simulations** (`simframes.ts`, `simcommands.ts`, the `visual` context): `] v` and `[ v` go between a
@@ -313,13 +345,120 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
   folded away.
+- **What a table's lines open is shown in the table's place** (card 799, `ui/src/views/sametab.tsx`;
+  the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
+  make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
+  get here, Its blueprint), its Analytics (a board's head button too), the Activity and
+  Measurements of its project, and the project's Pipelines page from the table's Fed by (card 805:
+  at that pipeline, its row marked, as `showPipeline` opens it), pressed in a table's, a library's or a
+  board's page, are opened by `placeFrom`: shown in the same tab, under a path back (`Trail`,
+  `Build-times › insights › Run`, `Build times › Pipelines › Run`, drawn by `workbench.tsx` over
+  the view). What is pressed in one of them of the same kinds (a run of the blueprint, a process
+  or a run in Activity, a round's Run › in a pipeline's Runs) goes on along the path: a press in a
+  drawer, which is outside every page, says the page it was opened over (`placeFrom(tab, within)`,
+  the `.view` the pipeline's drawer was opened over). Which pipeline the Pipelines page is at is its tab's `at`, no part of
+  its key, said after the `#` of its address (`/shop/pipelines?from=/shop/build-times#Build%20times`)
+  and of a tab opened apart, and set as it opens (`onOpened` in `pipelinesheld.ts`, `show` in
+  `address.ts`, the tab's `at` where the window put the tab back); pressed anywhere else
+  (the side panel, search, the palette, a page of its own) each opens as it always did, and so does
+  anything else a table opens (another table, a card, a page, a channel). What an automation last
+  acted on is a row of the same table, opened in the drawer over it, which leaves the table as it
+  is. The thing says what it was shown in the place of (`from`, `ShownFrom` in `tab.ts`), which
+  is part of its key (`instance:in_4 ‹ table:shop:build-times`), so that it is a tab apart from
+  the same thing opened as itself and the table is kept by its own key as it was left (view,
+  filter, search, page, scroll, the Tools panel and its part: `Returned`, `toolsKept`), and part of
+  its address (`/instance/in_4?from=/shop/build-times`, each place in turn, `fromsOf` and `fromIn`):
+  a reload, or a tab the window puts back, shows it under the same path. A part of the path, Alt
+  and the left arrow (where the drawer is closed and the keyboard is in no panel with a way back of
+  its own), or the palette's `tools.back` (`.sametab-back`) goes back. **In the window** the thing
+  takes the table's tab (`openTab(tab, hint, instead)`, which keeps what `instead` kept); going back
+  puts the table in its place again and lets go of what was between (`letGoOf`); closing the tab
+  lets go of the whole path (`closeTab`). **In a browser** it is shown in place as anything is, with
+  an entry of the history that says what showed before it (`{ came }`, `placeKeeper.opening`);
+  going back to that is `history.back()`, so the browser's Back and the path agree, and to anything
+  else is opening it in place. Ctrl, Cmd or the middle button opens the thing as itself in a tab
+  of its own: the window's (`placeFrom`, and an `auxclick` on `[data-placed]`) or the browser's
+  (`data-names`). Activity and Measurements opened so are of the table's project in a browser's tab
+  too: the line says the project (`data-narrowed`) and the address carries it
+  (`/measurements?project=shop`, *Activity, Measurements and Agents narrowed* in `client-panels.md`).
+  The side panel keeps the table's line marked while anything shows in its place (`panelcurrent.ts`).
+  Alt and the left arrow are heard from the moment the path is drawn (`useLayoutEffect` in
+  `WithinKeys`): an effect after the paint missed keys pressed as the path came, which crowding
+  `sametab.mjs` found in the window now and then. A table's Analytics has an address now: `/<project>/analytics/<table>`
+  (`analytics` is one of the words under a project, so a table called so is `tables/analytics`).
+  In a browser a page shown again is shown as it was left, drawer and all: the Pipelines page
+  gone back to, or opened again from Fed by, has the Runs drawer open where a run was opened from it.
+  `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
   (`.tabs-tail`) holds Help and the bell (`client-panels.md`, *The foot and Help*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
+- **A new tab, as a browser's** (card 746, `ui/src/blanktab.ts`): the + right after the last tab of each row
+  (`.tabs-new`) and the command `tab.new` (New tab; Ctrl or ⌘ and T, bound in the desktop window alone, a browser keeping
+  those keys) open a tab at the end of that group's row at the start page, its search taking the keyboard (`searchAsked`,
+  heard by `views/startsearch.tsx`, the box at the start page's top that searches as the dialog does). A new tab is a
+  start page of its own, `{ kind: 'home', n }` known as `home:<n>` and called New tab, and not the one start page brought
+  forward: that would take it out of the row or group it was in (a group of it alone going with it), which a browser's +
+  never does. What is opened while a new tab shows in the group in use takes its place (`taking` in `panes.ts`, asked in
+  `openTab`), as a browser's new tab page is navigated away from; one already open is shown where it is and the new tab
+  goes, as "Switch to this tab" does; so a + and something opened leaves no start page behind. The start page there always
+  was (`home`) opens things beside it, as before. Asked while a new tab shows in that group, it opens no other and gives
+  that one's search the keyboard. In a browser there is no row and no +: the command opens the start page in a tab of the
+  browser's own (`openApart`).
+- **Start closes, and a window with no tab shows the start screen** (card 776; the owner, 2026-12-02: "we should be able
+  to close this page, and then show something similar to vscode / make it customizable like neovim"). The start page
+  (`home`) closes as any tab does: closing the last tab leaves the window with no tab (`closeTab`, a set of no tab kept so
+  by `tabskept.ts` and read back so, `setOf`), not the start page again; a set whose tabs all went with what they were of is
+  one too (`less`). A workspace with nothing kept still begins at the start page alone. Where no tab is open the one group
+  there is shows the start screen (`views/startscreen.tsx`, drawn by `workbench.tsx` as a `.view-bare` in the group's box), as
+  an editor's empty window does. What it holds is the factory's own: `start/screen.toml` of the application project, a part
+  as the themes are (`shaped::started`), served by `GET /api/parts/start` and followed by `part.start` as it is saved
+  (`startscreenkept.ts`): a header (the product's mark in grey, a title that is the product's name from `/api/meta` where the
+  file says none, a line under it) and sections, each `buttons` (each runs a command by its id, `runCommand`, with the keys it
+  is bound to, `keysOf`; one naming a command the client has not is drawn saying so), `recent` or `pinned` (what the side
+  panel's lists hold, `lately.ts`) or `setup` (the Setup Guide, `views/setupguide.tsx`, drawn quietly: no accent). A file
+  that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
+  palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
+  page), so there is no window of no tab there. `startscreen.mjs` checks it.
+- The + is sticky at the row's end, against Help and the bell where the row has them (`right: var(--tail)`, the row
+  telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
+  scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
+  brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
+- **The + sits snug beside the last tab, on the row's middle** (card 831; the owner, 2026-12-03: "move the + button to the
+  left and up a bit"). Right against the last tab whether it is shown or not, so that choosing another tab lays out
+  nothing anew; the tab shown is drawn over it (`z-index`), so its right foot is whole. 30 px wide by the look's height,
+  standing over the whole row, the room over the tabs too (`--tabs-over`), so that its + is on the row's middle, a
+  little above the tabs' names. `tabplus.mjs` checks it by boxes, plainly and with looks.
+- **A tab is carried as a browser's is** (card 772, `ui/src/tabdrag.ts` with its cases, `ui/src/tabheld.ts`, `Held` and
+  `Strip` in `workbench.tsx`). Pressed and moved past `SLACK`, the tab is held under the pointer where it was taken
+  (`.tab-held`, drawn apart from its row, which would cut it off; the tab itself is left in its row, not drawn): along a
+  row it stays in the row, anywhere else it hangs under the pointer. The other tabs slide aside (a `transform`, 150 ms)
+  to open the place it would go, so the row shows the order it will have: in its own row they close the room it left and
+  open the gap, over another group's row that row opens a gap while its own closes up behind it, and over a group's page
+  its own row closes up and the shaded box (`.landing`) shows the half it would take, as before. Where it would go is
+  worked out from where the held tab is among the row's places (`slotAt`: the nearest, a neighbour's once it is more
+  than half over it), read from where the tabs are laid out (`offsetLeft`), which moving them does not change; never from
+  what is under the pointer, which the tabs move away from. The order is changed only when it is let go (`placeTab`,
+  `dockTab`), so no pane is drawn again while it is carried: the workbench reads only whether a tab is carried
+  (`carried`), a row the place it would go (`target`), and the held tab the pointer. A row it is carried over and is not
+  in is given room laid out as a tab is (`.tabs-gap`), so its tabs are as wide as they will be, and the held tab is as
+  wide as they are. Let go, every tab is in its place at once, and takes a press there; only the one let go is drawn going to
+  its place from where it was held (`settling`, `settle`: the held picture, over the row, taking no pointer), and a press
+  where it is still drawn is a press on it (`pressedSettling`). Slid there themselves, the tabs took a press on one that
+  was passing: straight after a quick drop it came down on a cross, and nothing was taken up. Escape puts it back, the order unchanged, and that
+  press is heard by nothing else (no drawer goes). The tab left in its row is made clear and not hidden, which would
+  take the keyboard from it. A row that scrolls is scrolled while the pointer is held near one of its ends (`rolled`, a frame at a
+  time, only while it is). Where less motion is asked for the tabs are put where they go at once and nothing settles.
+  Nothing says what a tab is while one is carried: tabs have no `title` then and the client's tips are hushed
+  (`hushTips` in `tips.ts`), since in the desktop window a tab's name showed over the row it was carried along. Nothing
+  of it is in the accent: greys, the shown tab's ground and the theme's shadow (the owner does not want orange in a
+  drag). A phone has no drag: a finger moved along the row scrolls it. `tabheld.mjs` checks it by element boxes.
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.
+- Pointed at, every tab says what it is called whole (`tabTip`): a tab is cut to its room, and a
+  narrow one shows a few letters. A file's tab says its path, so two files of one name are told
+  apart; an inbox line's, its first sentence (`newtab.mjs`).
 - The checks run as the window unless they say otherwise (`ui/scripts/windowed.ts`, read through
   `where.ts`), since they press tabs; `inplace.mjs` checks the browser's way.
 
@@ -436,15 +575,22 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
   page forgets them six seconds after they were last said to be, or when their message comes
   (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
-- Beside that line, the pill of the channel's agents (`views/agentspill.tsx`): how many agents
-  there are (or bots, where there are none) and how many are at work, with a dot that breathes
-  while any is. Pressed, or Enter, it opens over the box a list of each agent and bot: its name
-  and what it runs on, as the names offered after an `@` are said, how it stands (answering, or
-  at work on a card, which is pressed to open it) with its bar, Ask (its name put in the box, as
-  the `@` button among the tools did, which it replaced) and Details (it, read about in the
-  Tools panel). The keyboard opens it at its first line, the arrows go from line to line, Escape
-  puts it away and gives the pill the keyboard back. Checked by `planbar.mjs`, `carried.mjs`,
-  `channel.mjs`, `tools.mjs`, `participants.mjs`, `phone.mjs` and `external.mjs`.
+- Beside that line, words that count the channel's agents at work (`views/agentspill.tsx`): those
+  with a turn in hand and no others (card 770), and nothing at all while none is (card 876). With
+  one or more they are words, not a pill (`1 agent at work`, `3 agents at work`), underlined as the
+  app's links are, the app's own mark on their left in the faint grey, breathing (still where less
+  movement is asked for); read out and pointed at the same. It follows `working`, which the
+  events of turns beginning and ending keep, and asks nothing; a reading of the agents that a turn's
+  event overtook is not drawn over it (`refreshAgents` reads again). Pressed, or Enter, it opens over the
+  box a list of the agents doing something (at work first, then those with something waiting for
+  them): its name and what it runs on, as the names offered after an `@` are said, how it stands
+  (answering, or at work on a card, which is pressed to open it) with its bar, Ask (its name put in
+  the box) and Details (it, read about in the Tools panel). With none at work the list says so, over
+  any with something waiting, with the way to everybody in the channel. Opened by the keyboard or a
+  press, the keyboard is at its first line as it is drawn (a layout effect: given a frame later, an
+  Escape pressed at once went to what held the keyboard before, and the list stayed), the arrows go
+  from line to line, Escape puts it away and gives the words the keyboard back. Checked by `planbar.mjs`, `carried.mjs`, `channel.mjs`, `tools.mjs`, `phone.mjs` and
+  `external.mjs`.
 
 ## Changes made in turn
 
@@ -457,6 +603,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A reading asked before a change was answered and arriving after it shows the old state and is
   not kept (`InTurn::read`); it is read again.
 - Something new that saves a whole from switches that each change a part of it does the same.
+- A change drawn at once, before it is answered, stays drawn while it is on its way: whatever is
+  said of the thing meanwhile is drawn with the changes not yet answered made over it (the side
+  panel's arrangement: `drawnOver` in `ui/src/arranged.ts`).
 
 ## Running things and step output
 
@@ -466,7 +615,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   words (`plain`). What an id refers to never changes, so it is read once and kept; one the
   daemon says is missing is shown as gone. A tab of something running is titled the same way
   (`tabTitle`).
-- Something new that shows what a step gave, or names an instance, passes the text to
+- Something new that shows what a step gave, or names a process, passes the text to
   `WithRunning` or the id to `Running`, never writes the id itself. A word that only starts like
   an id (`in_place`) is not one (`parts`, with cases).
 - A step's output is shown from what the daemon sent with the run (`Step.output`), as a line
@@ -494,13 +643,22 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   daemon it changed, and the tab reads from where it had read to (`from`), one reading at a
   time; a size smaller than what it read means it was begun again, and its last part is read
   again. Nothing is looked at on a timer. The tab is kept at the end while it is read there, and
-  stays where it was scrolled back to until **Jump to end**.
+  stays where it was scrolled back to until **Jump to end**. Only a scroll up leaves the end: a box
+  made shorter under its end (the drawer laid out again before the scroll that put it there is told)
+  is followed back to it (a `ResizeObserver`, and `lastTop` in its scroll), which `buttons.mjs` held
+  one run in ten to otherwise under a crowd.
 - Finding is its own, not the code editor's: a box in its head (Ctrl+F in the tab), Enter and
   Shift+Enter or the arrows for the match after and before, round from one end to the other,
   how many and which is shown said beside it; matches are marked in greys of the theme, at most
   `MOST_MARKED` near the one shown.
 - A path the daemon refuses shows the daemon's sentence (in no folder: where to add it); a file
-  that is no text says so, and nothing of it is shown.
+  that is no text says so, and nothing of it is shown. A file gone from the disk is said plainly (`refusal`), and so is
+  one taken away while it is read: its follow ends, and a reading of it is answered as not there.
+- **Wrap** has long lines wrapped (`white-space: pre-wrap`), for every file opened after while the page is open;
+  **Copy** copies what is read of it. The same view is drawn in the drawer by a button's press (`drawn`: the path in
+  place of the title, which is the drawer's; *Buttons* in `client-tables.md`).
+- Another word sought begins again from no match as it is typed (`seek`), never by an effect after the page is drawn:
+  under load such an effect ran after an Enter pressed at once, and undid it.
 
 ## Pages, code blocks and path links
 
@@ -549,11 +707,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   goes through `asOpened`.
 - A page run is in a frame with `sandbox="allow-scripts allow-forms allow-modals"` and never
   `allow-same-origin` (`LiveFrame` in `ui/src/views/livepage.tsx`), from a way in asked for as it is
-  drawn (`api.pageWay`), and asked for again, the page drawn anew under it, before that runs out
-  (`renewIn` of what the daemon says is `left`) and whenever the daemon has started again
-  (`system.started`, or the stream saying it may have missed something): a way in lasts an hour
-  and the daemon keeps none across a start, and a page drawn again under one that was gone came
-  without its scripts and styles (`useWayIn`, which a mockup's frame uses too). Among words (`PageAmong`) it is drawn for a line that is nothing but a link
+  drawn (`api.pageWay`). Before it runs out (`renewIn` of what the daemon says is `left`) the frame
+  asks for the one it holds to be kept on (`holds`, `Ways::kept_on`): the same way in, lasting
+  longer, so the frame, keyed by it, goes on running as it was (under a new one each hour a
+  simulation left running went back to its start: card 703). Whenever the daemon has started again
+  (`system.started`, or the stream saying it may have missed something) the one it held is gone,
+  and the page is drawn anew under a new one: a way in lasts an hour, the daemon keeps none across
+  a start, and a page drawn again under one that was gone came without its scripts and styles
+  (`useWayIn`, which a mockup's frame uses too). Among words (`PageAmong`) it is drawn for a line that is nothing but a link
   to a page (`linesOf` and `pageOfLink` in `ui/src/livepage.ts`, with cases): by `Prose` where it is
   handed `pages` (a topic's article), and in the block editor by a widget under the line
   (`ui/src/write/livened.ts`), never written into the text. How tall a reader made one is kept in
@@ -588,7 +749,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen. Words across any number of blocks have it (Comment only within one). A topic's page is
   written in place, so its bar is the editor's; whoever may only read has none. It is fixed to the window,
   over the words' first line, under their last where there is no room (the top of what scrolls and
-  a head held there, `--held-head`), inside the window across, wrapping on a phone; a menu is drawn
+  what is held there, `write/heldover.ts`), inside the window across, wrapping on a phone; a menu is drawn
   only while open. `selectbar.mjs` checks it.
 - A table is the one kind that takes more than its line: `tableAt` (`ui/src/tables.ts`) reads it
   from its first line for both `prose.ts` and the block editor, so that what the page draws as a
@@ -675,7 +836,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   front-matter `title:` or a gantt's or pie's `title` line); pressed, or Open, shows a copy as
   large as it was drawn in a `Modal` on the page's body (the article is a container, which would
   hold anything fixed inside it); Code shows the `CodeBox`. One that fails is its code with
-  `notDrawnSaid` under it. ELK (EPL/GPL, not accepted by `about.toml`) is replaced at build
+  `notDrawnSaid` under it. Every block drawn as something other than its text (a diagram, a table,
+  a box), in the editor and on a page read, is held apart (`views/heldapart.tsx`, a Preact error
+  boundary; in the editor also `drawnSafely` in `write/drawn.ts`): one that throws, as it is first
+  drawn or after, is its text with that one line saying why, and nothing else is taken with it. A
+  throw out of one drawing used to leave the editor drawing nothing of the page (`drawnwrite.mjs`). ELK (EPL/GPL, not accepted by `about.toml`) is replaced at build
   time by a module that says so (`withoutElk` in `ui/build.mjs`).
 - A picture is `![caption](attachment:<id> "side")` (`ui/src/pictures.ts`, with cases): the id
   of an attachment of the record the text is of, which `Prose` is given as `attached` (a topic's
@@ -689,7 +854,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen; it takes pictures pasted, dropped or chosen from the `/` menu only where it is given
   `picturing` (`views/picturein.tsx`: the record they are attached to). A reply's box takes them
   the same way (`usePicturesIn`). `ui/scripts/pictures.mjs` checks it.
-- A document of a library (any Markdown file opened as a document) keeps what is pasted or dropped
+- A document of a library (any Markdown file opened as a document, and a library's document drawn
+  as a page, whose editor asks `useFileOfPage` in `views/pagefile.tsx`) keeps what is pasted or dropped
   in it as files beside it, in a folder named as it is (`ui/src/brought.ts`, with cases: where
   they go, the address written, what is read back as which file). Its `picturing` is
   `besideDocument` (`views/bringing.tsx`), with `files` set, and `Pictured` draws a path in it as
@@ -725,7 +891,40 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 - A theme somebody makes is eight colours; its full list of colours is derived from them
   (`listOf` in `ui/src/themes.ts`), and a test checks that list against `themes.css`. A new
-  theme colour is added to both and to `people::themes::COLOURS`.
+  theme colour is added to both and to `people::themes::COLOURS`. A token derived and not chosen
+  is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
+  it (card 760, the owner's one exception to no orange accents), set in each list that ships,
+  light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
+  `--warn`, the same way: an amber, apart from the words and from an error's red and never the
+  accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
+- A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
+  `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
+  which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
+  `propsdetails.mjs` reads it by its computed colour.
+- Every link of the client is the words' colour with a quiet line under it (`--line-strong`), darker as it is
+  pointed at, as Notion draws them: `a` in `links.css`, `button.link` in `style.css`, and each class of a link drawn otherwise
+  (`.card-link`, `.path-link`, `.page-link`, `.page-card-open`, a document's `a` inside `#app .page`, a page's
+  `topic:` links, a written box's links, `.where-go`, `.inbox-page-opens`, `.toast-undo`, the threads' More). Marks
+  and pressed states that were drawn in the accent (Follow, Pin, a head's tool, a menu's tick, a chosen layout or
+  icon, Vim's modes, a waiting count, a search's found words, a system's avatar) are the words' colour or a grey, a
+  thing answered or done `--ok`, and a blueprint's or a route's words in their code `--info` (2026-12-03). Grounds,
+  tints, edges and marks are grey or the words' colour too: a focused or dragged-over box's edge (`--dim`) and the
+  lines a drop is shown by (`--text`); a chosen picture's, block's, swatch's, cover's, theme's, layout's, way's or
+  side's outline and the line beside a chosen series page or clock zone (`--text`); the Contents' current line; the
+  code editor's caret and Vim's cursor; what is chosen as words (`::selection`, the code editor's selection, a pressed
+  format, a checked option: a grey of the text's colour or `--bg3`); a file's upload progress, a visual's scrub and the
+  `.bar` meter; today's day of a calendar (a ring in the words' colour, not a filled circle); someone typing (`--dim`);
+  a card's path (the step it is at on `--bg3`, drawn in the words' colour); a column's set dot and the keys that choose
+  a column; what is asked or answered (`--line-strong` or `--dim` edges, an answered status `--ok`); the profile
+  a page is in (`.where-band`, `.where-chip`: `--bg3`); and words said on (`.commented`, `.cm-commented`, the
+  highlights elsewhere: a `--bg3` ground with a `--line-strong` line under them, darker while their card is open).
+  Charts keep their series' colours (`--series`, and `--info` for a spark line) and none is the accent; the first
+  tag's colour is `--faint` and `--info` in equal parts, where it was the accent. Kept in the accent: the primary button, a chosen tab's line (`.slide-mark`, a view's tab, the icon
+  picker's shelves), the product's own mark (`.brand-mark`, `.about-mark`), a published page's own accent
+  (`page.css`), a page's design library's own accent on its buttons (`layoutblocks.css`), a theme's sample of its
+  own accent in the theme panel, and the accent handed to a page drawn in a frame (`viewcolours.ts`), which is that
+  page's to use. The inbox's count, the rail's waiting dot, a phone's waiting dot on its side panel button and a
+  tab's edited dot are other work's (2026-12-03).
 - Whether a theme is readable is one rule in the daemon and the client (`unreadable`), checked
   sentence for sentence against `ui/src/themecases.json`, which also lists the shipped themes
   (`people::themes::SHIPPED`).
@@ -787,6 +986,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - Under a finger and in the phone layout, nothing is shorter than usual whatever the look
   (`--tall` in `phone.css`). Something sized so its content fits on one line (the Tools panel's
   default width) grows with text size.
+- A touch screen wider than a phone (a tablet, 761 px and up) keeps the desk's layout and is at
+  least as roomy as Roomy (`--tall` at least 1.25), its rail's places 44 px. What a finger presses
+  most on a page (its own tools, a drawer's ways on and back, a view's Filter, Sort and search, a
+  token's value, the inspector's fields) is 44 px each way under `(pointer: coarse)`, in the
+  component's own sheet, as a plain `44px`: a finger is as big whatever the look. Elsewhere the
+  phone's floor holds: a button 34 px tall, a line of a menu or a list 40. On a phone no button
+  column is held at a table's right edge: each scrolls with the rest at its full words, holding
+  them being a desk's (`buttons.css`); a row's Open is an arrow alone, 44 px, at the end of its
+  title, named "Open <title>"; and a cell's dropdown is as wide as the screen under its cell
+  (`phone.css`). `phonedesign.mjs`, `phonepipes.mjs` and
+  `phonetables.mjs` hold these by the boxes (`touched.mjs`).
 - Every font stack ends with the systems' emoji fonts (`EMOJI` in `ui/src/looks.ts`, `--sans`
   and `--mono` in `themes.css`, checked by `looks.test.ts`); a stack an older client stored is
   worn with them (`withEmoji`, `wearLook`).
@@ -796,6 +1006,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen, going back however the form is left.
 - A check is told a look by one variable (`LOOK="size=largest density=compact"`, see
   `client-checks.md`). Where a layout breaks at a look, fix the layout, not the look.
+- **A select is a field** (card 854, `select` in `style.css`): the same box as the text field beside it (height,
+  border, corners, background, padding, text size), its own small caret drawn by the page in the muted text's grey,
+  the menu still the browser's. A field's text is its own size (13px times `--size`), never the smaller size of the
+  label it sits in. A rule that gives a select another background says `background-color`, or the caret goes; one
+  that gives it less padding at its end gives the caret room again (`design.css`, `designlibrary.css`). No select is
+  given a height of its own beside fields of another. Checked by `ui/scripts/selectlook.mjs`.
 
 ## Appearance: what is read, and light or dark
 
@@ -809,7 +1025,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `folds` (`boxes`, `chevrons`: how every tree of the side panel shows what folds, *Tree folds*; a
   setting kept before it was a word reads as `boxes`) and `page` (`left`, `centred`, `full`: where the
   reading column stands in the room its page has; nothing until it is chosen, `UNCHOSEN` in the client
-  and left out of what is kept, so that each page stands as it always did for whoever never chose).
+  and left out of what is kept, so that each page stands as it always did for whoever never chose) and
+  `rows` (`25`, `50`, `75`, `100`, `off`: how many rows a page of a table shows where its view says
+  nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
+  a setting kept before it was a word reads as `50`) and `properties` (`shown`, `hidden`: a document's
+  properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
+  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
@@ -823,9 +1044,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   article has comments on its words (`.topic-article[data-margined]`); Centred gives what is under
   a topic's top row (its icon, title line, article, sections) `--inset`, worked out by the stylesheet
   from the page's width, the column, the Contents at its left and the boxes or a card's room at its
-  right, so that the column's middle is the page's where there is room for those. A topic stands at
-  the left and a library's document in the middle until Left, Centred or Full width is chosen. The drawer lies over the page and moves
-  nothing; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
+  right, so that the column's middle is the page's where there is room for those. A page stands at
+  the left until Left, Centred or Full width is chosen, a library's document as any page since card 735
+  (it stood in the middle of its own page before); a Markdown file of no library in the middle. The page beside an open drawer is the
+  narrower by it, and the column is placed in what is left; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
   and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
   (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
   before anything is drawn), which `Twist` and the Topics tree go by; Boxes put nothing.
@@ -843,13 +1065,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`GET /api/parts/style`, `204` for none or off) in a `<style id="own-style">` at the end of the
   body, after every style of the client's, including those an editor adds to the head later.
   Saved by anything (the client's editor, `mw file write`, an agent, another program), it is worn
-  at once with no reload; the plain values are `ownstyle.ts`, with cases.
+  at once with no reload; the plain values are `ownstyle.ts`, with cases. A read of how it stands
+  that a `part.style` overtook on its way is not drawn over what the event said (it is read again),
+  and the sheet's text is read once more where the browser dropped it (`sentOnce`): either, under
+  load, left the page wearing nothing until the next save.
 - It is the factory's alone: nothing of it ships, so an upgrade never writes or merges it, and
   nothing refuses it. A sheet that breaks the client is left out of every page by `mw part css off`
   (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
   switch: `views/ownstyle.tsx`), and out of one window by `?nocss` in its address.
 - What it names beside it by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`) is made
-  an address of the daemon's as it is served (`kernel::sheet`): `GET /api/parts/style/file`, a
+  an address of the daemon's as it is served (`shaped::sheet`): `GET /api/parts/style/file`, a
   picture or a font of the application project and nothing else, inert by itself, carrying the
   page's `by`. What it names elsewhere (an `@import`, a font, a picture, a cursor, a mask by an
   address) is refused by the page's policy (`served::client::CLIENT_POLICY`, unchanged): nothing
@@ -895,11 +1120,60 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`heldOnce`): a dangerous action is offered to whoever could do it once
   elevated, never hidden for want of it.
 
+## Starting, and the daemon away
+
+- **A quiet screen while the client starts** (card 869, `ui/src/booting.ts`, `booting.css`): the
+  mark in the faint grey on the theme's ground, in `index.html` before anything of the client
+  has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
+  and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
+  could not start it goes at once, so that what is said of it is seen.
+- **The same over an open page while the daemon is away** (`views/restarting.tsx`): the events'
+  stream lost (`standing`), after the same moment, saying "Waiting for the daemon", over the page
+  and taking every press, until the events arrive again. A daemon that drained and stopped is not
+  waited for: the page says so itself (`draining.tsx`). No spinner and no colour in either;
+  where less movement is asked for they are there and gone without fading.
+
 ## The drawer
 
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
   (`ui/src/drawer.ts`, `views/draweredge.tsx`): the width is a CSS property of the workbench,
   never wider than it. Whatever opens a drawer says what is in it and nothing about width.
+- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from under the
+  first row of tabs to the foot, square, with no shadow and one rule at its left. The page beside it
+  narrows and is never under it: the workbench takes `--drawer-room` off whatever group of tabs
+  reaches its right edge (`besideDrawer` in `workbench.tsx`), at once as it opens, given back at
+  once as it is put away while its still copy goes out over the room, as the Tools panel beside a
+  channel does; only where the workbench is 800 px wide or more (a container query on `.main`),
+  narrower than that it lies over the page as it did. Its width is as it was. Every drawer is this one element (a card's, a row's, a page's Details, an
+  environment's, a log, a person), so all are attached alike. On a phone it still has the screen,
+  over the page, which keeps its own width.
+- **A page's own drawer says no name of its own** (the owner, 2026-12-03): beside the page that
+  says it (a page's or document's Details, a file's, a live page's, the API's: whatever
+  `openPageDrawer` opened), its head holds the close control alone, and the name is the drawer's
+  `aria-label`, which checks read. A page's Details have it as their first property, Title,
+  changed in place as the breadcrumb renames it (`views/titleline.tsx`). Every other drawer (a
+  card, a row, a person, a run) shows a thing the page behind it does not, and keeps its heading;
+  so does a page's on a phone, where it lies over the whole page.
+- **Its tabs give way softly** (card 871, `ui/src/panefade.ts`), and the Tools panels' too: a tab
+  pressed (a click or a key), what it shows fades in while a still copy of what showed before
+  (`still.ts`), fixed where it was seen, fades out over it, opacity alone, 140 ms. Nothing is laid
+  out differently for it: the row of tabs and the content stand where they would at once. Only a
+  press fades: a drawer opening, given back at rest, or handed other contents simply is there, and
+  nothing fades where less movement is asked for. What a tab row shows is what follows it
+  (`.view-tabs`, `.context-tabs`) in its parent; past 3,000 elements no copy is made and what came
+  before goes at once.
+- **A library's document is peeked at in the drawer** (card 872, `views/docpeek.tsx`), as
+  Notion's side peek: its line or its Open pressed, the page itself in the drawer, written in place
+  there (its title in its path, its properties over its text, `peekprops.tsx`, its text), with no
+  drawer of its own: what that would show opens the page in a tab. The drawer's head says no name
+  and offers Open in new tab; Ctrl or Cmd, or the middle button, on a line or its Open opens the tab
+  at once. While it is open, another line pressed or the arrows up and down (where nothing written
+  in has the keyboard; in a table, the keyboard's row) take it to that row. On a phone the page is
+  opened, the drawer having the whole screen there. A row of any other table keeps its form.
+- **A channel's Tools panel folds away from its own row** (card 873, `views/context.tsx`): a »
+  at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
+  the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way
+  back stands there instead.
 - It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
   second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
   after it ends, not done where reduced motion is asked for. It stays the same element while
@@ -913,6 +1187,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   live thing kept back.
 - The workbench clips what is past its edge (`overflow: clip`) so nothing scrolls sideways while
   the drawer moves.
+- Its body (`.drawer-body`) is a grid that scrolls, its rows auto, with room kept for its scroll
+  bar whether it scrolls (`scrollbar-gutter: stable`), so that what it holds is as wide on a short
+  tab as on a long one. An auto row may be squeezed to what its content may be made, which is what
+  holds something that scrolls in a box of its own to the drawer's height (a file's log,
+  `.machinefile-text`, which `buttons.mjs` holds to scrolling itself); so something that must keep
+  its height says no `min-height: 0` (`.row-acts`, over a record's tabs: `inbox.md`). Rows made
+  `max-content` (card 815, first) grew the drawer by the whole log instead.
 - **Its head ends in an arrow to the right** that puts it away (Close, as Escape does), and,
   before it, the open-out mark (`signs.openOut`, the composer's widen button's), which opens what
   it holds in a tab of its own and puts the drawer away: a card on its board, a row in its form
@@ -927,8 +1208,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **The drawer belongs to the tab it was opened beside** (`ui/src/drawerkept.ts`, through
   `drawerKeeper`). Showing another tab puts it away and keeps it; showing the tab again brings
   it back as it was (contents, its tab's drawer scope `drawerScope`, scroll), with no slide
-  (`back`, `.drawer-back`). Pressing the showing tab again, putting it away directly, or Open as
-  a tab, keeps nothing (`keepsDrawer`).
+  (`back`, `.drawer-back`). Put away because another tab is shown, it is simply gone with its tab:
+  no copy of it glides out over the tab that comes (`shifting` in `drawerleaves.ts`). So switching
+  tabs moves no drawer at all; one slides only as somebody opens or puts it away
+  (`ui/scripts/drawertabs.mjs`, card 856). Pressing the showing tab again, putting it away
+  directly, or Open as a tab, keeps nothing (`keepsDrawer`), and that one goes out as it came.
 - **The drawer keeps the same short way back** (`views/drawerback.tsx`, on the trail of
   `toolsback.ts`), its line under the drawer's head. A place is what the drawer was handed, by
   itself. `drawerkept.ts` tells `drawerSteps` as the drawer comes to hold something else, before what
@@ -969,8 +1253,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The panel beside a table, a library or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools
   panel beside a table* in client-tables.md) comes and goes the same way, beside the whole page
   from the top of its area, its head narrowing beside it.
-  A document has none: its comments, details and history are in the drawer, as a topic's are
-  (*A page's top row* in client-panels.md).
+  A document has none: it is a page (card 735), its comments, details and history in its page's
+  drawer (*A page's top row* in client-panels.md).
 - **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the
   same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
   panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through
@@ -1001,6 +1285,34 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `sideSettled` / `sideAtRest` / `SIDE_AT_REST`. `sideslid.mjs` checks it.
 - Nothing slides where reduced motion is asked for.
 
+## The mark of a row of tabs slides
+
+- The line under the tab chosen in a row of tabs, and the line beside the place pressed on the
+  rail, is **one element per row that slides** to the tab chosen next (`<SlideMark />`,
+  `ui/src/views/slidemark.tsx`, its plain parts with their cases in `ui/src/slidemark.ts`, drawn
+  by `slidemark.css`). Every row of `.view-tab`s has one, last in its `role=tablist`: a record's
+  and a card's drawer (`recordtabs.tsx`), a page's drawer (`DrawerTabs` in `pagetop.tsx`), the
+  Tools panel (`context.tsx`), a table's views (`layouts.tsx`), About, Members, Activity,
+  Analytics, the Git page, a told line's tabs; so have the icon and cover pickers' shelves. (The
+  Design page's Canvas, Library and Site, and its inspector's Design and Prototype, are pills in a
+  holder instead, the chosen one filled grey: *The library, and the page* in `design.md`.) The rail has one with `axis="y"` and the pressed
+  place as what it follows. A new row of tabs puts `<SlideMark />` last in it, and the row is
+  `position: relative` (`.view-tabs-list` and `.iconpick-shelves` are).
+- It is placed by its `transform` alone (stretched from `BASE` to the tab's width), so moving it
+  lays nothing out and draws nothing of the row again; it slides by a Web Animation of the
+  transform (`SLIDE_MS`, `SLIDE_EASE`). It is told where to go, never looking: what is chosen
+  changing (`aria-selected`, `aria-pressed`, by a MutationObserver of the row), tabs coming and
+  going, and any tab or the row changing size (a ResizeObserver: a count that came, the window,
+  the size of text). It slides only from one tab chosen to another; drawn first, coming from
+  nothing chosen (the side panel put away), or following a tab that changed width or moved, it is
+  put there at once, and where reduced motion is asked for it never slides. Whatever chose the
+  tab (a press, the keys), it moves the same way. A row with the mark draws no line of the tab's
+  own (`:has(> .slide-mark)`); a row without one keeps the tab's own line, unmoving.
+- The line, the mark's and a tab's own, is the words' colour (`--text`), never the accent, and
+  the tab chosen has nothing behind it: not the pointer's grey left on it once it is pressed (the
+  owner, card 811: "there shouldn't be this background effect on selected tabs").
+- `tabslide.mjs` checks it, frame by frame inside the page.
+
 ## A workspace's graph
 
 - The Graph tab (`{ kind: 'graph' }`, `/graph`, `views/graph.tsx`) draws the workspace the side panel is of: its
@@ -1009,7 +1321,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and title (`drawnOf` in `ui/src/graph.ts`, which counts links again among what is drawn). It is one of two routes that
   take a workspace (Activity's History is the other) (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
   a wiki that is a workspace's own is no project's. It is opened by the command `graph.open` (the palette) and by
-  the mark at the Topics panel's head (`views/graphbutton.tsx`, which runs the command by its id).
+  the mark at the Pages panel's head (`views/graphbutton.tsx`, which runs the command by its id).
+- **Its stage is every graph's** (`views/graphstage.tsx`, card 809): the worker's layout, the flat and 3D drawings,
+  the names, the pointer and the keys are one component, handed what is drawn (`Drawn`) and what opening a thing
+  does; the Graph tab gives it its kinds, filter and drawer, and a table's view laid out as a graph
+  (`views/rowgraph.tsx`, *A view laid out as a graph* in client-tables.md) its rows and their relations. Each name
+  not written for want of room is still said where its thing is seen (`data-cx`, `data-cy`, `hidden`).
 - **Read once, followed, read again only where its shape changed.** It is read as it is shown and again, once for
   several things said together, where what is said changes its shape (`touched`, `FOLLOWED`, with cases): a thing
   or a link made or taken away of a table it drew, a field its links are read from changed, a table declared, a page
@@ -1050,9 +1367,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   made from where each thing was last seen, and is held in a ref, no state: the pointer moving draws the canvases again
   and the component not at all.
 - **Names are written on a canvas** of their own over the drawing (`.graph-names`, `ui/src/graphnames.ts`), in the
-  page's letters (`.graph-name`'s size) and colours, one that would lie over another left out unless it is chosen or
-  pointed at: every name in a graph of up to `ALL_NAMED` things, else the most linked and what is chosen or pointed
-  at. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
+  page's letters (`.graph-name`'s size) and colours: under its thing, else over it, to its right or its left, where
+  it lies over no name written before it, else the same shorter (cut with an ellipsis); every name in a graph of up
+  to `ALL_NAMED` things, one with no clear place at last written shortest under its thing (card 809: no thing
+  unnamed); else the most linked and what is chosen or pointed at, one with no clear place left out. The whole name
+  of what the pointer is over is the stage's `title`. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
   `data-cy`), which is how a check presses a thing.
 - **The drawer**: a thing pressed, or Enter, opens the shared drawer (`views/graphinfo.tsx`): where it lives, its first
   lines (`summaryOf`, of the record read once by `GET /api/records/{id}`), when and by whom it was edited, Open

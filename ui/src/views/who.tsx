@@ -7,10 +7,10 @@ import { api } from '../api.ts';
 import type { Member, Slot } from '../api.ts';
 import { handleOf } from '../mentions.ts';
 import { agents, me, permissionModes, projectName, providers, refreshAgents, showAgent, showMember, speaker, working } from '../store.ts';
-import { actorKind, agentState, classes, initials } from '../util.ts';
+import { actorKind, agentState, classes, conductorName, initials, isBot } from '../util.ts';
 import { isExternal, standingOf } from '../external.ts';
 import { signal } from '@preact/signals';
-import { knownBy, modelSaid, readable } from '../modelsaid.ts';
+import { knownBy, listedAs, modelSaid, readable } from '../modelsaid.ts';
 import type { Lists } from '../modelsaid.ts';
 import { sees } from '../sees.ts';
 
@@ -30,11 +30,16 @@ export function runsOn(agent: string): string | null {
   return provider?.kind === 'builtin' ? null : (provider?.title ?? slot.adapter);
 }
 
-/** What an agent's model is said as: its name, else what somebody chose as they wrote it, else what its program reported, readable. */
+/**
+ * What an agent's model is said as: its name, else what its provider's
+ * list calls what somebody chose (`listedAs`: an id typed is said by the
+ * name its program gives it where the list knows it), else what they chose
+ * as they wrote it, else what its program reported, readable.
+ */
 export function said(slot: Slot): string | null {
   const named = slot.model_name ?? slot.model;
   if (!named) return null;
-  return named === slot.model ? named : readable(named);
+  return named === slot.model ? (listedAs(named, lists.value[slot.adapter]) ?? named) : readable(named);
 }
 
 /**
@@ -127,12 +132,12 @@ let putAway: (() => void) | null = null;
 export function Who(props: { member: Member; children: ComponentChildren; class?: string; onPress?: () => void; says?: string | false; still?: boolean }) {
   const { member, children, class: name } = props;
   // Anybody, wherever they are named, is pressed to be read about, unless pressing them here does something else:
-  // an agent wherever the reader is, and a bot or a person where there is a channel for them to be of.
+  // an agent wherever the reader is, and a bot, a council or a person where there is a channel for them to be of.
   const kind = actorKind(member.actor);
   const slot = kind === 'agent' ? member.actor.slice('agent:'.length) : null;
   // An agent that was taken away is named where it said something, and is nothing to press: its card says it is gone.
   const there = slot !== null && agents.value.some((one) => one.name === slot);
-  const about = slot ? (there ? () => showAgent(slot) : undefined) : kind === 'bot' || kind === 'user' ? () => showMember(member.actor) : undefined;
+  const about = slot ? (there ? () => showAgent(slot) : undefined) : isBot(kind) || kind === 'council' || kind === 'user' ? () => showMember(member.actor) : undefined;
   const onPress = props.still ? undefined : (props.onPress ?? about);
   const says = props.says || (!props.onPress && about ? `About ${member.name}` : undefined);
   const anchor = useRef<HTMLSpanElement>(null);
@@ -327,13 +332,16 @@ function Card({ member }: { member: Member }) {
       </>
     );
   }
-  if (kind === 'bot' && speaker.value?.name === member.actor.slice('bot:'.length)) {
+  // A project's conductor is the factory's bot as it is in that project's channels, written to by its name now (a
+  // message keeps the name it was said under).
+  if (speaker.value && (kind === 'conductor' || (kind === 'bot' && speaker.value.name === member.actor.slice('bot:'.length)))) {
+    const conducts = kind === 'conductor';
     return (
       <>
-        {head('bot')}
-        <p class="who-note">The factory's own voice in a channel. It has no model: it takes commands, and does each as whoever asks.</p>
+        {head(conducts ? 'conductor' : 'bot')}
+        <p class="who-note">The factory's own voice in {conducts ? "this project's channels" : 'a channel'}. It has no model: it takes commands, and does each as whoever asks.</p>
         <p class="faint">
-          Write @{speaker.value.name} and one of its {speaker.value.commands.length} commands. Press its name to see them.
+          Write @{conducts ? handleOf(conductorName(member.actor, speaker.value.name, projectName)) : speaker.value.name} and one of its {speaker.value.commands.length} commands. Press its name to see them.
         </p>
       </>
     );
@@ -343,7 +351,7 @@ function Card({ member }: { member: Member }) {
       <>
         {head('bot')}
         <p class="who-note">A bot taking part in this channel. It answers by itself, the same way every time, with no model behind it.</p>
-        <p class="faint">Write @{handleOf(member.name)} to ask it. Stopping its instance, under Activity, takes it out.</p>
+        <p class="faint">Write @{handleOf(member.name)} to ask it. Stopping its process, under Activity, takes it out.</p>
       </>
     );
   }
@@ -377,16 +385,28 @@ export function Standing({ agent }: { agent: string }) {
  * Nothing is said of one that is run by the daemon itself and has no
  * program to keep in.
  */
-export function Sees({ slot, builtin }: { slot: Slot; builtin: boolean }) {
+export function Sees({ slot, builtin, pressed }: { slot: Slot; builtin: boolean; pressed?: () => void }) {
   if (builtin) return null;
   const [what, how] = sees(slot);
   const more = [...(slot.reads ?? []), ...(slot.changes ?? [])];
+  const words = (
+    <>
+      {what}
+      <span class="muted">: {how}</span>
+    </>
+  );
+  // Pressed, where whoever reads it may change it, to change it where it is (`agentfacts.tsx`).
   return (
     <>
       <dt>Sees</dt>
       <dd title={slot.sees?.walled && more.length > 0 ? `Also shown: ${more.join(', ')}` : undefined}>
-        {what}
-        <span class="muted">: {how}</span>
+        {pressed ? (
+          <button type="button" class="ghost fact-line" data-fact="sees" aria-label="Change what it sees" title="Change it" onClick={pressed}>
+            {words}
+          </button>
+        ) : (
+          words
+        )}
       </dd>
     </>
   );

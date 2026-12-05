@@ -24,22 +24,22 @@
 .about-card-name { justify-self: start; max-width: 100%; height: auto; min-height: calc(24px * var(--tall)); padding: 0 4px; border: 0; background: transparent; color: var(--text); font-weight: 600; }
 .about-card-name:hover { background: var(--bg2); }
 .about-card-branch { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
-.about-card-branch > button { height: auto; padding: 0; border: 0; background: transparent; color: var(--accent); text-decoration: underline; }
+.about-card-branch > button { height: auto; padding: 0; border: 0; background: transparent; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .about-card-commit { min-width: 0; overflow-wrap: anywhere; }
 .about-card-long > summary { cursor: pointer; }
 .about-card-words { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about-card-new { justify-self: start; }
 /* The row that asks what the card waits on, and what its question names under it: outlined in the accent, with a word. */
-.about-card-asks { box-shadow: inset 0 0 0 1px var(--accent); }
-.about-card-named-asked { padding: 2px 6px; border-left: 2px solid var(--accent); }
-.about-card-asking { justify-self: start; flex: none; color: var(--accent); font-size: calc(11px * var(--size)); }
+.about-card-asks { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.about-card-named-asked { padding: 2px 6px; border-left: 2px solid var(--line-strong); }
+.about-card-asking { justify-self: start; flex: none; color: var(--text); font-size: calc(11px * var(--size)); }
 .journey-tab { justify-self: start; height: auto; margin-top: 2px; padding: 0; font-size: calc(12px * var(--size)); }
 /* A card waiting on an answer: what was asked, and where to answer, before anything else in its form. Drawn as the
    form's other parts, with no ground or frame of its own: what asks for the answer is the box it is written in, outlined
    in the theme's accent, focused or not. */
 .card-asks { display: grid; gap: 6px; }
 .card-asks p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card-answering textarea { border-color: var(--accent); }
+.card-answering textarea { border-color: var(--dim); }
 /* A card that waits on an answer says so in a line that leads to Comments, where the question is: no box of its own. */
 .card-waits {
   justify-self: start;
@@ -47,7 +47,7 @@
   height: auto;
   min-height: calc(30px * var(--tall));
   padding: calc(8px * var(--density)) 12px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--line-strong);
   border-radius: calc(8px * var(--round));
   background: none;
   color: var(--text);
@@ -64,8 +64,11 @@
 .record-tab .tab-count { color: var(--faint); font-variant-numeric: tabular-nums; white-space: pre; }
 /* A record's tabs sit closer than a page's, each whole: where they still do not fit, the row scrolls sideways (the
    wheel turning it, `sideways.ts`), the one showing kept whole in sight, and the row fades where it is cut. */
-.record-tabs .view-tabs-list { gap: 0; overscroll-behavior-x: contain; }
-.record-tabs .view-tab.record-tab { flex: none; padding: 0 7px; }
+/* The row is as wide as the form, whichever tab shows, and a tab is as wide shown as not: under its words is their
+   bold, as they are drawn showing, taking room and no height, so that what follows it does not move as it is chosen. */
+.record-tabs .view-tabs-list { flex: 1 1 auto; gap: 0; overscroll-behavior-x: contain; }
+.record-tabs .view-tab.record-tab { flex: none; flex-direction: column; justify-content: center; gap: 0; padding: 0 7px; }
+.record-tabs .view-tab.record-tab::after { content: attr(data-name) attr(data-count); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; white-space: pre; }
 .record-tabs .view-tabs-list[data-cut="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
 .record-tabs .view-tabs-list[data-cut="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent); }
 .record-tabs .view-tabs-list[data-cut="both"] { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }

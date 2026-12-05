@@ -1,7 +1,7 @@
 /* A private channel: the lock before what it is called, the switch in the dialog that makes one, what its door asks first, and adding to a channel from where its members are listed. */
 /* The lock stands where an open channel has its `#`, in the same room and the same faint colour, so that no name begins further in. */
 .nav-item .glyph.kept-lock { display: inline-flex; align-items: center; justify-content: center; }
-.tab .kept-lock { display: inline-flex; align-items: center; flex: none; }
+:is(.tab, .tab-held) .kept-lock { display: inline-flex; align-items: center; flex: none; }
 .view-head h1 .kept-lock { display: inline-flex; vertical-align: -2px; margin-right: 6px; color: var(--dim); }
 /* In the dialog: the switch and what it means, then, only once it is on, what is said of its agents under it. */
 .kept-choice { gap: 10px; }

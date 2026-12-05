@@ -1,12 +1,14 @@
 // What a topic's page keeps of its documents as they are written in place
 // (`DocField` in `topicdoc.tsx`), for whoever may change it: there is no
-// editing to begin or end. The head says how saving stands (`Saving…`,
-// `Saved`, `Not saved`: `savedSaid` in `topicsaving.ts`); while a document
-// has the keyboard the head stays in sight as the page scrolls, with the
-// composer's tools on a line of their own used on that document
-// (`.topic-page-head.is-writing`, its height said as `--held-head` to what
-// else stays in sight: the Contents column, the editor's headings scrolled
-// to, the bar over words chosen).
+// editing to begin or end. A save that failed is said after the title, at
+// the end of the page's path (`Not saved`; how saving stands is `savedSaid`
+// in `topicsaving.ts`, said by nothing on the page while it saves or once
+// saved, card 844; `pagewhere.tsx`). The head is the composer's tools,
+// used on the document that has the keyboard, on a row of their own (card
+// 848), which stays in sight as the page scrolls while one has it
+// (`.topic-page-head.is-writing`, what is held of it said as `--held-head`
+// to what else stays in sight: the Contents column, the editor's headings
+// scrolled to, the bar over words chosen).
 //
 // Each document says to the page how it stands and hands it what saves it
 // and uses a tool on it. The page saves them as they ask (a second after
@@ -24,12 +26,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Tool } from '../format.ts';
 import { pressOf } from '../topicediting.ts';
 import type { DocName } from '../topicediting.ts';
-import { savedSaid, sittingName } from '../topicsaving.ts';
+import { NOT_SAVED, savedSaid, sittingName } from '../topicsaving.ts';
 import type { SaveState } from '../topicsaving.ts';
 import type { Choosing, Version } from '../topicsread.ts';
-import { Formatting } from './formatting.tsx';
+import { FoldedTools } from './toolsfolded.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
+import { HELD_HEAD } from '../write/placed.ts';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
 export interface Field {
@@ -59,7 +62,7 @@ export interface Holding {
 export const HeldBy = createContext<Holding | null>(null);
 
 /** The composer's tools that a document's block editor takes: a link there is to a page, written with `[[`. */
-const TOOLS: Tool[] = ['bold', 'italic', 'numbers', 'bullets', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
+const TOOLS: Tool[] = ['bold', 'italic', 'underline', 'strike', 'numbers', 'bullets', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
 
 /** Where a key was pressed, as `pressOf` reads it: in a document on this page, elsewhere on it, in another field of it, or outside it. */
 function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'page' | 'field' | 'away' {
@@ -146,7 +149,12 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
     const at = head.current;
     const page = at?.closest<HTMLElement>('.topic-page');
     if (!at || !page || !writing) return;
-    const said = () => page.style.setProperty('--held-head', `${at.offsetHeight}px`);
+    // Said as an event too: an editor given the keyboard a moment before put its caret where the page was in sight,
+    // and puts it again below the head now held over it (`write/placed.ts`).
+    const said = () => {
+      page.style.setProperty('--held-head', `${at.offsetHeight}px`);
+      page.dispatchEvent(new CustomEvent(HELD_HEAD, { bubbles: true }));
+    };
     const watching = new ResizeObserver(said);
     watching.observe(at);
     said();
@@ -181,11 +189,15 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
   return { holding, said, writing, use };
 }
 
-/** How saving stands, at the head: nothing until something is typed. A topic's page says it, and a document's (`docpage.tsx`). */
+/**
+ * How saving stands, at the head of a topic's page and a document's (`docpage.tsx`): said in words only where a save
+ * failed, which is not to be missed; saving and saved are said by nothing on the page (the owner, card 844: the words
+ * were a distraction), and kept as what the mark stands for (`data-said`), which a check reads.
+ */
 export function SavedMark({ said }: { said: string | null }) {
   return (
     <span class="topic-saved" role="status" data-said={said ?? ''}>
-      {said}
+      {said === NOT_SAVED ? said : null}
     </span>
   );
 }
@@ -197,8 +209,8 @@ export function SavedMark({ said }: { said: string | null }) {
  * Comments, the box there given the keyboard).
  */
 /**
- * Stands the line of tools over the article's reading column, its edges the column's text's and its buttons in its
- * middle, wherever the column stands (at the left, centred, full width, beside its Contents or not), measured from
+ * Begins the row of tools where the article's reading column's text begins, wherever the column
+ * stands (at the left, centred, full width, beside its Contents or not), measured from
  * the column's box as anything moves it: the page's width, the column, its Contents, how it is read, the drawer.
  * At a phone's width, and on a page with no article, it stays at the head's left.
  */
@@ -271,20 +283,19 @@ export function EditingTools({ held, onComment }: { held: ReturnType<typeof useH
   };
   const line = useRef<HTMLDivElement>(null);
   useOverColumn(line);
+  // On one row whatever its width, what does not fit under "…" at its end (`toolsfolded.tsx`), Comment last of all.
   return (
     <div ref={line} class="topic-editing-tools">
-      <Formatting apply={held.use} offers={TOOLS} />
-      {onComment && (
-        <>
-          <span class="format-rule" aria-hidden="true" />
-          <button type="button" class="ghost topic-comment-tool" data-tip="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-            </svg>
-            Comment
-          </button>
-        </>
-      )}
+      <FoldedTools
+        offers={TOOLS}
+        apply={held.use}
+        comment={onComment ? comment : undefined}
+        commentMark={
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+        }
+      />
     </div>
   );
 }

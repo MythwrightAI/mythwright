@@ -51,8 +51,8 @@ const LIVE = ['The first paragraph, which is chosen and made bold.', '', 'The se
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const live = JSON.parse((await cli('topic', 'make', 'Live', '--body', LIVE, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', live, '--json')).stdout).topic?.data?.body ?? '';
+  const live = JSON.parse((await cli('page', 'make', '--discussion', 'Live', '--body', LIVE, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', live, '--json')).stdout).page?.data?.body ?? '';
   const elsewhere = (body) => cli('record', 'set', live, `body=${body}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -109,7 +109,7 @@ try {
   // Read with a key of Ada's, from here.
   const { token } = JSON.parse((await cli('key', 'revisions', '--json')).stdout);
   const revisions = async () => {
-    const read = await (await fetch(`${url}/api/topics/${encodeURIComponent(live)}/revisions`, { headers: { authorization: `Bearer ${token}` } })).json();
+    const read = await (await fetch(`${url}/api/pages/${encodeURIComponent(live)}/revisions`, { headers: { authorization: `Bearer ${token}` } })).json();
     if (!Array.isArray(read.revisions)) throw new Error(`expected the revisions read, got ${JSON.stringify(read)}`);
     return read.revisions.map((one) => one.body);
   };
@@ -157,11 +157,15 @@ try {
   const article = page.locator(`.topic-page[data-topic="${live}"]`);
   const head = article.locator('.topic-page-head');
   const writer = article.locator('.topic-post .ProseMirror');
-  const saved = head.locator('.topic-saved');
+  const saved = article.locator('.topic-top .topic-saved');
   const savedSays = (word, what) =>
-    page.waitForFunction((word) => document.querySelector('.topic-page-head .topic-saved')?.textContent === word, word, { timeout: 15000 }).catch(async () => {
-      throw new Error(`expected the head to say ${word} ${what}, got ${JSON.stringify(await saved.textContent())}`);
-    });
+    // How saving stands is what the mark stands for, and no words on the page (card 844).
+    page.waitForFunction((word) => document.querySelector('.topic-top .topic-saved')?.dataset.said === word, word, { timeout: 15000 }).then(
+      async () => expect(`no words of saving ${what}`, ((await saved.textContent()) ?? '') === ''),
+      async () => {
+        throw new Error(`expected the mark to stand for ${word} ${what}, got ${JSON.stringify(await saved.getAttribute('data-said'))}`);
+      },
+    );
 
   // ── Written in place, from the first ──────────────────────────────────
   await shown(writer.locator('p', { hasText: 'The first paragraph' }), 'the article as the editor, as it is opened');
@@ -228,7 +232,7 @@ try {
   await same('once a change made elsewhere came in');
   // While something typed is on its way: held until the change is made, then put together, both kept.
   let release = null;
-  await page.route('**/api/topics/*', async (route) => {
+  await page.route('**/api/pages/*', async (route) => {
     if (route.request().method() === 'PATCH' && release) await release;
     await route.continue();
   });
@@ -264,7 +268,7 @@ try {
   await kept(page, "body.includes('Mine at the end. And mine.') && !body.includes('Theirs at the end.')", 'hers, as she chose');
   await shown(writer.locator('p', { hasText: 'Mine at the end. And mine.' }), 'what she chose in the editor');
   release = null;
-  await page.unroute('**/api/topics/*');
+  await page.unroute('**/api/pages/*');
 
   // ── Formats change only the words chosen ────────────────────────────────
   await savedSays('Saved', 'before formatting');
@@ -276,6 +280,14 @@ try {
   await same('as the words are made bold');
   await kept(page, "body.includes('**chosen and made bold**')", 'the words bold');
   await same('once the bold words are saved');
+  // Underline and Strikethrough, on the page's own tools over the article, as the page keeps them.
+  const tools = page.locator('.topic-editing-tools');
+  for (const [name, tag, mark] of [['Underline', 'u', '++'], ['Strikethrough', 's', '~~']]) {
+    await choose(page, 'chosen and made bold');
+    await tools.getByRole('button', { name, exact: true }).click();
+    await shown(writer.locator(tag, { hasText: 'chosen and made bold' }), `the words ${name.toLowerCase()}d on`);
+    await kept(page, `body.includes('${mark}')`, `the words kept with ${mark}`);
+  }
   // Across two paragraphs.
   await choose(page, 'first paragraph', 'The second');
   await shown(bar, 'the bar over words chosen across two paragraphs');

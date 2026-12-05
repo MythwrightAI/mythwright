@@ -4,7 +4,8 @@
 //! another agent is named; agents that name each other are each asked
 //! once between two comments by people; what it changes is its own in the
 //! card's history; it is asked only where it may read the card and by
-//! whoever holds what it holds; and stopped anywhere, it answers once.
+//! whoever holds what it holds; and stopped anywhere, it answers once,
+//! counted once in what the card cost.
 
 use kernel::Event;
 use reqwest::{Method, StatusCode};
@@ -209,6 +210,11 @@ async fn what_an_agent_asked_on_a_card_changes_with_its_own_credential_is_its_ow
     let (status, moved) =
         rig.call(Method::PATCH, &path, Some(&token), Some(json!({ "status": "doing" }))).await;
     assert_eq!(status, StatusCode::OK, "{moved}");
+    // Its line is written by the keeper of histories as it reads the journal, after the answer.
+    rig.event("collection.history", |event| {
+        event.data["record"] == id.as_str() && event.data["topic"] == "board.item.moved"
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let line = history["history"].as_array().unwrap().iter().find(|line| line["topic"] == "board.item.moved");
     let line = line.unwrap_or_else(|| panic!("the move is in its history: {history}"));
@@ -365,9 +371,19 @@ impl Scenario for Named {
         event.topic == "record.commented" && event.data["by"] == "agent:helper"
     }
 
+    /// What it said, and what answering cost the card: one turn, counted once however the daemon was stopped.
     async fn came_to(&self, play: &Play) -> Came {
         let id = play.note("card").to_string();
-        Came::default().with("said", json!(comments(play, &id).await))
+        let cost = play.rig.read(&format!("/api/board/items/{id}/cost")).await;
+        let answering: Vec<Value> = cost["answering"]["turns"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|one| json!([one["agent"], one["does"]]))
+            .collect();
+        let counted =
+            json!([answering, cost["answering"]["spent"]["turns"], cost["spent"]["turns"], cost["rounds"]]);
+        Came::default().with("said", json!(comments(play, &id).await)).with("answering", counted)
     }
 }
 

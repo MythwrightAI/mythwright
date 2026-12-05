@@ -111,8 +111,10 @@ try {
   await cli('record', 'add', 'shop', 'sprints', 'title=November');
   await cli('record', 'add', 'shop', 'notes', 'title=Pricing');
   await cli('channel', 'create', 'general');
-  await cli('topic', 'make', 'Deploying');
-  await nell('topic', 'follow', 'Deploying');
+  await cli('page', 'make', '--discussion', 'Deploying');
+  await nell('page', 'follow', 'Deploying');
+  // A page she follows rings her bell once she chooses it (card 760).
+  await nell('notices', 'on', 'followed');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -307,19 +309,18 @@ try {
   expect('her page never read again', loads === 0);
 
   // ── A page she follows ──────────────────────────────────────────
-  // Changed by Ada, the page she follows is one line of her box, saying who, on what and what the change did;
-  // changed again it is the same line, raised; pressed, it opens the page.
+  // Changed by Ada, the page she follows is one line of her bell (news, and nothing of it in her inbox), saying
+  // who, on what and what the change did; changed again it is the same line, raised; pressed, it opens the page.
   for (const body of ['Tag, then push.', 'Tag, then push, then watch.']) await cli('record', 'set', '@-topics-1', `body=${body}`);
-  await tray(1).waitFor();
-  if ((await theirs.locator('.inbox-side').count()) === 0) await theirs.locator('.rail .rail-inbox').click();
   await theirs.mouse.move(640, 500);
-  const follows = theirs.locator('.inbox-line[data-kind="followed"]');
+  await theirs.locator('button.bell').click();
+  const follows = theirs.locator('.bell-log .bell-line', { hasText: 'Deploying' });
   await follows.filter({ hasText: 'Revised the page' }).waitFor();
-  expect('one line of the page, saying where and what was done', (await follows.count()) === 1 && (await follows.locator('.inbox-where', { hasText: 'on Deploying' }).count()) === 1 && (await follows.locator('.inbox-from', { hasText: 'Ada' }).count()) === 1);
-  const wrongFollowed = await pageCrowded(theirs, '.inbox-side');
+  expect('one line of the page, saying who and where', (await follows.count()) === 1 && (await follows.locator('.bell-what', { hasText: 'Ada changed Deploying' }).count()) === 1);
+  const wrongFollowed = await pageCrowded(theirs, '.bell-log');
   expect(`nothing of a followed page's line over anything else${looked}, got ${wrongFollowed.join('; ')}`, wrongFollowed.length === 0);
   await theirs.screenshot({ path: `${out}/tagged-6a-followed${looked}.png` });
-  await follows.locator('.inbox-open').click();
+  await follows.click();
   await theirs.locator('.topic-page-title').first().waitFor();
   expect('the page she follows opened', (await theirs.locator('.topic-page-title').first().evaluate((one) => one.value ?? one.innerText)) === 'Deploying');
   await tray(0).waitFor();
@@ -378,7 +379,7 @@ try {
 
   // ── Naming somebody in a topic's replies ─────────────────────────────────
   await cli('agent', 'add', 'scout');
-  await cli('topic', 'make', 'Which linker', '--body', 'The build links for minutes.');
+  await cli('page', 'make', '--discussion', 'Which linker', '--body', 'The build links for minutes.');
   const unread = async () => Number(/(\d+) unread/.exec((await theirs.locator('.rail .rail-inbox').getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   const toldBefore = await unread();
   const forum = await signedIn('ada@example.com');
@@ -386,7 +387,7 @@ try {
   // here as it was written while they were its talk.
   await forum.goto(`${url}/topic/${encodeURIComponent('Which linker')}#talk`);
   const topicAt = await inPane(forum, 'comments', 'the address of its talk opening its drawer at Comments');
-  const replyBox = topicAt.getByLabel('Reply to the topic', { exact: true });
+  const replyBox = topicAt.getByLabel('Reply to the page', { exact: true });
   await replyBox.click();
   await forum.keyboard.type('@');
   const inTopic = forum.locator('.tag-offered');

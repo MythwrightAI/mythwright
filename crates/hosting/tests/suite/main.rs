@@ -30,10 +30,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use conductor::{Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use hosting::Hosting;
 use journal::{Follow, Journal, Logs};
 use kernel::{Event, ManualClock, Principal, PrincipalKind};
+use runner::{Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use serde_json::Value;
 
 /// The stand-in for a program, which the tests here start where they
@@ -105,6 +105,9 @@ async fn build(
     if says {
         hosting.stands_between();
     }
+    // No walls, so that what the tests start sees the device on every
+    // system; those about walls hold their own (`walls.rs`, `fenced.rs`).
+    hosting.holds_walls(hosting::Walls::Open);
     let own = link::own::Own::open(dir).unwrap();
     hosting.keeps_secrets_in(dir.join(".secrets"), own.at_rest());
     let mut registry = Registry::new();

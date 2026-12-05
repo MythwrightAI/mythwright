@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use conductor::InstanceFilter;
+use runner::InstanceFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -101,7 +101,7 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
     let instances = app.engine.instances(live).await?;
     for instance in &instances {
         // What its environment lists is the environment's, and not the
-        // factory's of the same name (`conductor::environs`).
+        // factory's of the same name (`runner::environs`).
         let theirs = match (instance.project.as_deref(), instance.environment.as_str()) {
             (Some(project), under) if !under.is_empty() => app.engine.environment_of(project, under).await?,
             _ => None,

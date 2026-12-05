@@ -1,5 +1,6 @@
 //! What the command line says of the tabs pinned to a channel's Tools
-//! panel: for oneself, and for everybody in the channel.
+//! panel, for oneself and for everybody in the channel; of a message
+//! pinned there for everybody; and of the messages one saved.
 
 /// Help for one of these topics, or `None` if it is not one of them.
 pub fn topic(name: &str) -> Option<String> {
@@ -27,7 +28,29 @@ read themselves. Everybody in it sees a tab the channel pinned only where
 they may read what it shows, after the panel's own tabs and before their
 own; each may hide one from themselves in the client and bring it back
 from its +. `unpin` takes one away, for you or, with `--everyone`, for
-everybody. `pins` lists both."
+everybody. `pins` lists both.
+
+A message said in the channel is pinned there the same way, by its
+managers and for everybody in it, as `message:<message>` (`--everyone`
+is then what it always is): the client lists those as the channel's
+Pinned, at its head and in a tab of its Tools panel, each opening the
+message where it was said. A message is pinned only in the channel it was
+said in, and is nobody's own tab: one saves it instead (`{cli} help saved`)."
+        ),
+        "saved" | "save" | "unsave" => format!(
+            "{cli} saved [--after <message>] [--limit N]
+{cli} save <message>
+{cli} unsave <message>
+
+A message you want to come back to is saved to a list of your own, kept
+with your account: `save` puts it there, `unsave` takes it off, and
+`saved` lists it, the latest saved first, a window at a time, each with
+the message's id, where it was said (in a thread, where it was), who said
+it and its first line. Nobody else sees what you saved, and nobody is told.
+A message of a channel you no longer read (you left it, or it was kept to
+its members without you) is not listed, and is back if you come to read
+the channel again. In the client the list is Saved, at the head of your
+inbox and in the bell's log, and a message is saved from its bookmark."
         ),
         _ => return None,
     })

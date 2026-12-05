@@ -2,13 +2,13 @@
 //! given to none of the agents it may not go to, told folders of its
 //! project it is not shown, and saying where nothing could hide them.
 
-use conductor::RunStatus;
+use runner::RunStatus;
 use serde_json::json;
 
 use crate::Rig;
 use crate::plan::{plan, step as step_of};
 
-fn step<'a>(run: &'a conductor::RunInfo, id: &str) -> &'a conductor::StepInfo {
+fn step<'a>(run: &'a runner::RunInfo, id: &str) -> &'a runner::StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap()
 }
 

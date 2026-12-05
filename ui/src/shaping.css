@@ -53,7 +53,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .colform-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 4px 2px; }
 .colform-foot .faint { min-width: 0; font-size: calc(12px * var(--size)); }
 .colform-of { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
-.colform-of select { flex: 1; min-width: 0; height: calc(28px * var(--tall)); border: 0; background: var(--bg0); box-shadow: none; }
+.colform-of select { flex: 1; min-width: 0; height: calc(28px * var(--tall)); border: 0; background-color: var(--bg0); box-shadow: none; }
 
 /* The place a column is added from: a narrow column after the last, with
    nothing in its cells. */
@@ -67,7 +67,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 @media (max-width: 760px), (pointer: coarse) {
   .headmenu input.headmenu-name { height: calc(36px * var(--tall)); }
   .options-edit .select-option { min-height: calc(40px * var(--tall)); }
-  .options-grip { width: 30px; height: calc(36px * var(--tall)); }
+  .options-grip { width: 34px; height: calc(36px * var(--tall)); }
   .options-act { width: calc(36px * var(--tall)); height: calc(36px * var(--tall)); }
   .headmenu input.options-word, .headmenu input.options-add { height: calc(36px * var(--tall)); }
   .grid-add { height: calc(39px * var(--tall)); }

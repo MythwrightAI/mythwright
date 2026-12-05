@@ -17,6 +17,8 @@ use crate::merging;
 use crate::plan::{Plan, end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/merge-train-gates";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Runs a merge train's gates once on the cards it gathered.";
 pub const VERSION: &str = "1";
 
 pub struct Gates {
@@ -29,6 +31,7 @@ impl Default for Gates {
         let meta = Meta {
             name: NAME.into(),
             version: VERSION.into(),
+            description: DESCRIPTION.into(),
             takes: vec![
                 setting("project", "text", None, "The project it works in."),
                 text("train", "The train whose gates they are, which a cancel names."),

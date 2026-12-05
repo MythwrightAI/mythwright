@@ -216,7 +216,8 @@ try {
   const steps = await figures('step');
   expect(`the steps under each way to be 2 and 4, got ${JSON.stringify(steps)}`, steps[1] === '2' && steps[3] === '4');
   const kinds = (await counts.locator('tr.compared-kind th:first-child').allInnerTexts()).map((cell) => cell.trim().toLowerCase());
-  expect(`the rows to be headed by what they are, got ${JSON.stringify(kinds)}`, kinds.join() === 'came of them,measured');
+  // What each asking of the blueprint spent is counted too (card 813), so it is added up under each way.
+  expect(`the rows to be headed by what they are, got ${JSON.stringify(kinds)}`, kinds.join() === 'came of them,added up,measured');
   const named = (await cells(counts.locator('tr.compared-kind').first())).map((cell) => cell.toLowerCase());
   expect(`each column to say what its two figures are, got ${JSON.stringify(named)}`, named.join() === 'came of them,how many,after,how many,after');
   expect('no way to be marked as the better one', (await panel.locator('.badge, .ok, .failed, .better, .worse').count()) === 0 && !/better|worse|wins|best/i.test(await panel.innerText()));
@@ -233,7 +234,7 @@ try {
   await panel.locator('.panel-head', { hasText: 'ended; everything goes mine' }).waitFor();
   // A fifth thing goes that way, and is not counted as part of what was compared.
   await want(5);
-  const fifth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
+  const fifth = JSON.parse((await cli('processes', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
   expect(`the fifth thing to have gone their own way, got ${fifth?.blueprint}`, fifth?.blueprint === 'my-work@1');
   const shown = JSON.parse((await cli('compare', 'show', 'tones', '--json')).stdout);
   expect(`nothing more to be counted under it, got ${JSON.stringify(shown.comparison.ways.map((way) => way.went))}`, shown.comparison.ways.map((way) => way.went).join() === '2,2');
@@ -246,7 +247,7 @@ try {
   await panel.locator('.panel-head', { hasText: 'ended; everything goes as it is written' }).waitFor();
   expect('nothing more to be said of it from here once it says nothing of how the work is started', (await panel.getByRole('button').count()) === 0);
   await want(6);
-  const sixth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
+  const sixth = JSON.parse((await cli('processes', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
   expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work@1');
 
   // What somebody decides from. A project whose fleet works cards: two who work, each a stand-in that says what its turn cost, and one who reviews.

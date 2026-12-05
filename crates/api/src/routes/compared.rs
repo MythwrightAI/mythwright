@@ -153,7 +153,7 @@ async fn comparison(
         .await?;
     let beside = comparisons::beside::beside(&one, &measured);
     Ok(Json(json!({
-        "comparison": one, "measured": crate::routes::fleet::with_units(measured), "beside": beside,
+        "comparison": one, "measured": served::measured::with_units(measured), "beside": beside,
     })))
 }
 

@@ -86,11 +86,19 @@ pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, m
     // In a project's channel the bot is that project's: what it is asked
     // there is about that project, and it does nothing to another's.
     let within = project.as_deref();
+    // Named as itself, or, in a project's channel, as that project's conductor; another project's is not it.
+    let mentioned = crate::channels::mentions(&message.body);
+    let handle = channels.speaker.handle_in(within);
+    let called = match (mentioned.contains(&name), within.is_some() && mentioned.contains(&handle)) {
+        (true, _) => name.clone(),
+        (false, true) => handle,
+        (false, false) => return,
+    };
     // What it may ask is a ceiling: it is done as whoever asked, held to
     // no more than that, and never more than they hold.
     let holds = channels.speaker.holds();
     let asking = holds.as_deref().map_or_else(|| who.clone(), |allow| who.within(allow));
-    let said = match Command::read(&words(after(&message.body, &name)), within) {
+    let said = match Command::read(&words(after(&message.body, &called)), within) {
         Ok(Command::Help) => help(&name, within),
         Ok(command) => {
             Doing::run(command, routes, &name, &asking, &message.channel, within).await.unwrap_or_else(
@@ -135,7 +143,7 @@ impl Doing {
             Command::Help => help(speaker, within),
             Command::Status => {
                 let meta = get("/api/meta".into()).await?;
-                let instances = get(format!("/api/instances?live=true&limit=1000{of}")).await?;
+                let instances = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
                 let agents = get("/api/agents".into()).await?;
                 let instances = list(&instances["instances"]);
                 let agents: Vec<&Value> = list(&agents["agents"]).iter().filter(ours).collect();
@@ -148,12 +156,12 @@ impl Doing {
                      there. {working} {} up.",
                     text(&meta, "name"),
                     text(&meta, "version"),
-                    count(instances.len(), "instance is", "instances are"),
+                    count(instances.len(), "process is", "processes are"),
                     if working == 1 { "agent is" } else { "agents are" },
                 )
             }
             Command::Instances => {
-                let found = get(format!("/api/instances?live=true&limit=1000{of}")).await?;
+                let found = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
                 let lines = list(&found["instances"]).iter().map(|instance| {
                     let behind =
                         if instance["behind"].is_null() { "" } else { ", behind the text now there" };
@@ -165,7 +173,7 @@ impl Doing {
                         text(instance, "status"),
                     )
                 });
-                listed(lines.collect(), "Nothing is running.", "instances")
+                listed(lines.collect(), "Nothing is running.", "processes")
             }
             Command::Board { project } => {
                 let board = get(format!("/api/board/{project}")).await?;

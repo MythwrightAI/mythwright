@@ -8,7 +8,7 @@ const line = (id: string, title: string, more: Partial<TopicLine> = {}): TopicLi
 
 test('a topic is listed by its title, its status, its place and how many replies it has, never its body', () => {
   const read = lineOf(handed('@-topics-3', { title: 'Why the build is slow', status: 'answered', body: '# Goal\nfast', summary: '## Now\nIt is the linker.', workspace: 'home', project: null }, { replies: 4 }));
-  assert.deepEqual(read, { id: '@-topics-3', number: 3, title: 'Why the build is slow', status: 'answered', summary: 'Now', workspace: 'home', project: null, replies: 4, created: 10, updated: 20, parent: null, icon: null, position: 3 });
+  assert.deepEqual(read, { id: '@-topics-3', number: 3, title: 'Why the build is slow', status: 'answered', discussion: true, summary: 'Now', workspace: 'home', project: null, replies: 4, created: 10, updated: 20, parent: null, icon: null, position: 3 });
   assert.ok(!('body' in read));
   assert.equal(lineOf(handed('@-topics-7', { title: 'Handbook', icon: '📘' })).icon, '📘', 'and by its icon, where it has one');
   // A page of a wiki says the page it is under, and stands where its position says.
@@ -113,8 +113,8 @@ test('what is said of a topic and of its table is followed, and what is said of 
 
 test('a title is its words with the spaces between folded, and is refused where it is nothing or too long, as the daemon refuses it', () => {
   assert.deepEqual(titled('  Payment   options '), { title: 'Payment options', refused: null });
-  assert.equal(titled('   ').refused, 'A topic is called something: write its title.');
-  assert.equal(titled('x'.repeat(201)).refused, "A topic's title is 200 characters at most.");
+  assert.equal(titled('   ').refused, 'A page is called something: write its title.');
+  assert.equal(titled('x'.repeat(201)).refused, "A page's title is 200 characters at most.");
   assert.equal(titled('é'.repeat(200)).refused, null);
 });
 
@@ -126,6 +126,15 @@ test('a topic whose post says something is an article, its replies in its drawer
   assert.equal(partsOf({ ...plain, body: '  \n ' }, may).article, false, 'a post of nothing but spaces says nothing');
   // A wiki's page is an article, written or not: it opens as its article, ready to write.
   assert.equal(partsOf({ ...plain, parent: '@-topics-1' }, may).article, true);
+});
+
+test('a page whose discussion is off is an article whatever it says or how it stood, and offers no thread', () => {
+  const quiet = { body: '', summaryWhole: '', parent: null, discussion: false };
+  const may = { mayChange: true, writing: false, summing: false };
+  assert.deepEqual(partsOf(quiet, may), { article: true, summary: false, post: false, addSummary: true, writeArticle: false, writePost: false });
+  assert.equal(partsOf({ ...quiet, status: 'open' }, may).article, true, 'a status kept while it is off draws no thread');
+  assert.equal(partsOf({ ...quiet, discussion: true }, may).article, false, 'on again, an empty one is a thread');
+  assert.equal(partsOf({ ...quiet, discussion: undefined }, may).article, false, 'nothing said is on, as the daemon reads it');
 });
 
 test('write an article and add summary draw their part before anything is written, and only for whoever may change it', () => {

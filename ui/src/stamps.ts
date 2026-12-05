@@ -13,6 +13,7 @@
 import type { Field, Row, View } from './table.ts';
 import { partsIn, timeIn, worn } from './clock.ts';
 import type { Setting } from './clock.ts';
+import { actorKind, conductorName } from './util.ts';
 
 /** A row as the daemon hands it, with what it has that nobody writes. */
 export type Stamped = Row & { created_by?: string | null; edited?: number | null; edited_by?: string | null };
@@ -61,10 +62,23 @@ export function valueOf(row: Row, field: Pick<Field, 'name' | 'stamp'>): unknown
   return value === 0 ? null : (value ?? null);
 }
 
-/** Somebody as one of the four names them, where nobody among the people does: the factory itself, a key, or what is after the colon. */
-export function whoSaid(actor: string): string {
+/**
+ * What the factory's bot is called, told by the store once it knows (`store.ts`): what a pipeline or a blueprint
+ * keeping a table wrote is said as it. And what a project is called, by its id, which its conductor is named after.
+ */
+export const calling: { bot: string | null; project: (id: string) => string } = { bot: null, project: (id) => id };
+
+/**
+ * Somebody as one of the four names them, where nobody among the people does: the factory itself, a key, or what is
+ * after the colon. A row the factory wrote for a pipeline or a blueprint that keeps its table (`system:Build times`,
+ * `typed::through` in the daemon) is its bot's, with what it was written for after: `conductor · Build times`.
+ */
+export function whoSaid(actor: string, bot: string | null = calling.bot): string {
+  if (actor.startsWith('system:') && actor.length > 7) return `${bot ?? 'the factory'} · ${actor.slice(7)}`;
   if (actor === 'system') return 'the factory';
   if (actor.startsWith('key:')) return 'a key';
+  // A project's conductor is that project's and the bot's name (`Shop conductor`): its actor says only the project.
+  if (actorKind(actor) === 'conductor') return conductorName(actor, bot ?? 'conductor', calling.project);
   return actor.slice(actor.indexOf(':') + 1);
 }
 

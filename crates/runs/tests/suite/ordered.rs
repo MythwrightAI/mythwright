@@ -9,7 +9,7 @@
 //! written again are given a place no step of the run has, that what a
 //! program from before wrote is read as it was, and what all of it costs
 //! the database. That a run played by the runner reads so is the
-//! runner's suite's (`crates/conductor/tests/suite/ordered.rs`).
+//! runner's suite's (`crates/runner/tests/suite/ordered.rs`).
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;

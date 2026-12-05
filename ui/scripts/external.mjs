@@ -45,7 +45,7 @@ import { agentsPage } from './apart.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll, unfoldChannels } from './folded.mjs';
-import { addLine, addingDialog, openAdding as addingFromItsLine } from './adding.mjs';
+import { addLine, addingDialog, linesListed, openAdding as addingFromItsLine, pickLine, unfoldMay } from './adding.mjs';
 import { addMember, agentsSaid, offeredUnder } from './addmember.mjs';
 import { saysWhere } from './where.ts';
 
@@ -159,7 +159,8 @@ try {
       if (document.documentElement.scrollWidth > window.innerWidth) said.push('the page scrolls sideways');
       if (dialog.scrollWidth > dialog.clientWidth + 1) said.push('the dialog scrolls sideways');
       // What is at its foot stays there over what scrolls under it: it is held to the dialog, and the rest to each other.
-      const parts = [...dialog.querySelectorAll('h2, p, .field, .invite-shown, .error-text, .add-agent-way, .add-person-line, .member-setting .holds-table th')];
+      // What is not shown is left out: a form picked before and gone back from (kept, hidden), and what is folded.
+      const parts = [...dialog.querySelectorAll('h2, p, .field, .invite-shown, .error-text, .pick-line, .add-person-line, .member-setting .holds-table th')].filter((part) => !part.closest('[hidden], details:not([open]) > :not(summary)'));
       const boxes = parts.map((part) => [part.className || part.tagName, part.getBoundingClientRect()]);
       for (const [name, box] of boxes) {
         if (box.width === 0 || box.height === 0) said.push(`${name} has no size`);
@@ -171,6 +172,7 @@ try {
           if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) said.push(`${boxes[one][0]} lies over ${boxes[other][0]}`);
         }
       for (const inner of dialog.querySelectorAll('input, select, button, code, th, td')) {
+        if (inner.closest('[hidden], details:not([open]) > :not(summary)')) continue;
         const box = inner.getBoundingClientRect();
         if (box.left < frame.left - 0.5 || box.right > frame.right + 0.5) said.push(`${inner.tagName} "${(inner.textContent || inner.value || '').slice(0, 20)}" is past the dialog's side`);
       }
@@ -204,24 +206,22 @@ try {
   expect('an agent this factory starts to be listed as it always was', (await doing(page, 'helper')) === 'idle');
 
   // ---- invited from the dialog -------------------------------------------------------------
-  // One button for both, opening one dialog that asks first which it is, beginning on one this factory runs, with the caret in its name.
+  // One button for both, opening one dialog that asks first which it is (card 829: pick, then fill), the keyboard on the first.
   expect('no button that only adds or only invites', (await page.getByRole('button', { name: 'Invite an agent', exact: true }).count()) === 0 && (await page.getByRole('button', { name: 'Add an agent', exact: true }).count()) === 0);
   const inviting = page.getByRole('button', { name: 'Add or invite an agent', exact: true });
   await inviting.click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('heading', { name: 'Add or invite an agent' }).waitFor();
-  const ways = dialog.getByRole('radiogroup', { name: 'Which agent it is' });
-  const runsHere = ways.getByRole('radio', { name: /^Run by this factory/ });
-  const fromOutside = ways.getByRole('radio', { name: /^From outside/ });
-  expect('the two ways to be offered, beginning on one this factory runs', (await ways.getByRole('radio').count()) === 2 && (await runsHere.isChecked()));
-  expect('the caret to be in the name of one this factory runs', await dialog.locator('form.add-agent').getByLabel('Name').evaluate((box) => document.activeElement === box));
-  // Chosen by the keyboard on the cards, the keyboard stays there, and what is asked is what an invitation is made with.
-  await runsHere.focus();
-  await page.keyboard.press('ArrowDown');
+  const ways = await linesListed(dialog);
+  expect(`the two ways to be offered, an agent run here first, got ${ways}`, ways.join() === 'An agent run here,An agent from outside');
+  expect('the keyboard on the first', await dialog.locator('.pick-line[data-line="runs"]').evaluate((line) => document.activeElement === line));
+  expect('nothing asked yet', (await dialog.locator('form').count()) === 0);
+  // Picked by its figure, its form under its title, and what is asked is what an invitation is made with.
+  await page.keyboard.press('2');
   await dialog.locator('form.invite-agent').waitFor();
-  expect('from outside to be chosen, with the keyboard still on the cards', (await fromOutside.isChecked()) && (await fromOutside.evaluate((box) => document.activeElement === box)));
-  expect('nothing of adding one this factory runs to be asked any more', (await dialog.locator('form.add-agent').count()) === 0);
-  expect(`what an agent from outside is to be said under the cards, got "${await dialog.locator('.add-agent-said').innerText()}"`, (await dialog.locator('.add-agent-said').innerText()).startsWith('For a program somebody runs for themselves'));
+  await dialog.getByRole('heading', { name: 'An agent from outside' }).waitFor();
+  expect('nothing of adding one this factory runs to be asked', (await dialog.locator('form.add-agent').count()) === 0);
+  expect(`what an agent from outside is to be said under its title, got "${await dialog.locator('.add-agent-said').innerText()}"`, (await dialog.locator('.add-agent-said').innerText()).startsWith('For a program somebody runs for themselves'));
   expect('nothing to invite with until it has a name', await dialog.getByRole('button', { name: 'Invite', exact: true }).isDisabled());
   await dialog.getByLabel("The agent's name").fill('Walls');
   expect(`what it will be called to be said where that is not what was typed, got "${await dialog.locator('.invite-called').innerText()}"`, (await dialog.locator('.invite-called').innerText()) === 'It will be called walls.');
@@ -267,8 +267,8 @@ try {
   // Opened again, the dialog asks afresh, beginning where it always does: the invitation is nowhere to be shown a second time.
   await inviting.click();
   await dialog.getByRole('heading', { name: 'Add or invite an agent' }).waitFor();
-  expect('it to begin again on one this factory runs', await runsHere.isChecked());
-  await fromOutside.click();
+  expect('it to begin again on what to add, nothing asked yet', (await dialog.locator('.pick-lines').count()) === 1 && (await dialog.locator('form').count()) === 0);
+  await dialog.locator('.pick-line[data-line="outside"]').click();
   await dialog.locator('form.invite-agent').waitFor();
   expect('nothing of the invitation to be on the page once it was put away', !(await page.content()).includes(invitation));
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -467,15 +467,9 @@ try {
   await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
   await typedIn.fill('');
-  // The pill of the channel's agents lists those at work: one from outside is never one this factory sees at work,
-  // and the other is idle, so it says none is.
-  const asking = page.locator('.channel > .split .agents-pill');
-  await asking.click();
-  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await atWork.locator('.agents-none').waitFor();
-  expect(`no line in the list for the one from outside nor the idle one, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
-  await asking.click();
-  await atWork.waitFor({ state: 'detached' });
+  // What counts the channel's agents at work says nothing: one from outside is never one this factory sees at work,
+  // and the other is idle, so nothing is there (card 876).
+  expect('nothing over the box counting agents at work, the one from outside nor the idle one', (await page.locator('.channel > .split .agents-pill').count()) === 0);
   // Let say things there, it says them as itself; and the card over its name says what it is, with nothing of a program.
   await holds.getByLabel('What it may do with channels').selectOption({ label: 'read and change' });
   await until('it to be let say something in the channel', async () => {
@@ -516,12 +510,11 @@ try {
   await page.locator('.channel .view-head h1', { hasText: 'porch' }).waitFor();
   // The one dialog the line at the foot of who is in the channel opens, on an agent (`addmember.mjs` holds the rest of it).
   const inChannel = page.locator('.modal', { has: page.locator('form.add-agent') });
-  const addingHere = async () => {
-    await addingFromItsLine(page);
-    await page.locator('.modal').getByRole('radio', { name: /^An agent/ }).check();
+  // Picked as the dialog's first step (card 829): an agent run here, or one from outside.
+  const addingHere = async (line = 'An agent run here') => {
+    await pickLine(await addingFromItsLine(page), line);
     await inChannel.waitFor();
   };
-  const way = (called) => inChannel.getByRole('radio', { name: new RegExp(`^${called}`) });
   // A name typed, and the list of the agents there are put away, as a person does who goes on to what is under it.
   const nameHere = async (typed) => {
     await inChannel.getByLabel('Name', { exact: true }).fill(typed);
@@ -530,8 +523,7 @@ try {
     await page.locator('.agents-offered').waitFor({ state: 'detached' });
   };
   await addingHere();
-  expect('the dialog to begin on an agent this factory runs', await way('Run by this factory').isChecked());
-  expect('the other to be one from outside', !(await way('From outside').isChecked()));
+  expect('the form of an agent this factory runs to be under its title', (await inChannel.locator('.fill-head h2').innerText()) === 'An agent run here');
   // The agents there are, offered under the name with what is said of each: one from outside as external.
   await offeredUnder(page, { out, expect, inChannel, widths: WIDTHS });
   await nameHere('walls');
@@ -553,8 +545,7 @@ try {
   await memberRow('walls').waitFor();
   expect('the daemon to have it in Shop still', /^walls\b.*\bshop\b/m.test((await cli('agent', 'list')).stdout));
   // Invited from there: the way chosen says what it means, and what is asked is the Agents tab's.
-  await addingHere();
-  await way('From outside').check();
+  await addingHere('An agent from outside');
   const meant = await inChannel.locator('.add-agent-said').innerText();
   expect(`one from outside to be said in a sentence, got "${meant}"`, meant.startsWith('An agent from outside is a program somebody runs for themselves') && meant.includes('This factory starts nothing for it'));
   expect('nothing of a program to be asked of it', (await inChannel.locator('label', { hasText: 'Runs on' }).count()) === 0);
@@ -564,6 +555,8 @@ try {
   expect(`what it will be called to be said, got "${await inChannel.locator('.invite-called').innerText()}"`, (await inChannel.locator('.invite-called').innerText()) === 'It will be called gate-keeper.');
   expect(`what an agent usually holds to be offered, got ${JSON.stringify(await lines(inChannel.locator('.holds-table')))}`, (await lines(inChannel.locator('.holds-table'))).inbox === 'read and change');
   // What it may ask is set here, as the Tools panel sets it, and is what it is invited with.
+  // What it may do in the channel is folded until opened (card 829).
+  await unfoldMay(inChannel);
   await inChannel.locator('.member-setting .holds-table').getByLabel('What it may do with board').selectOption({ label: 'read' });
   await inChannel.getByLabel('How long the invitation works').selectOption({ label: '3 days' });
   await atWidths(page, 'the channel’s dialog inviting one from outside', '11-channel-invite');
@@ -689,8 +682,11 @@ try {
   const addOf = (label) => addDialog.getByLabel(label);
   const openAdding = async () => {
     await adding.click();
-    await addDialog.getByRole('heading', { name: 'Add or invite an agent' }).waitFor();
-    expect('the dialog to begin on one this factory runs', await addDialog.getByRole('radio', { name: /^Run by this factory/ }).isChecked());
+    const asked = page.getByRole('dialog');
+    await asked.getByRole('heading', { name: 'Add or invite an agent' }).waitFor();
+    // Picked as a person does: the first line, an agent this factory runs.
+    await asked.locator('.pick-line[data-line="runs"]').click();
+    await addDialog.waitFor();
   };
   const band = (of, name) => page.locator(`.agents-of[data-of="${of}"] .agent-line[data-agent="${name}"]`);
   const head = await page.locator('.agents-listed > .panel-head .muted').innerText();
@@ -796,13 +792,16 @@ try {
   await unfoldChannels(less);
   await less.locator('.nav').getByText('yard', { exact: true }).click();
   await less.getByRole('heading', { name: '# yard' }).waitFor();
-  // The line at the foot of who is in the channel names the one kind they may add.
+  // The line at the foot of who is in the channel names the kinds they may add: a person, and a council, which takes applying.
   await less.locator('.channel > .split > .view-head').getByRole('button', { name: /participants?$/ }).click();
-  expect(`the line that adds to name only a person for them, got "${await addLine(less).innerText()}"`, (await addLine(less).innerText()).trim() === 'Add a person');
+  expect(`the line that adds to name a person and a council for them, got "${await addLine(less).innerText()}"`, (await addLine(less).innerText()).trim() === 'Add a person or council');
   await addLine(less).click();
   const lessDialog = addingDialog(less);
+  await lessDialog.locator('.pick-lines').waitFor();
+  const lessKinds = await linesListed(lessDialog);
+  expect(`them to be offered a person and a council, got ${lessKinds}`, lessKinds.join() === 'A person,A council');
+  await pickLine(lessDialog, 'A person');
   await lessDialog.locator('form.add-person').waitFor();
-  expect('them to be offered no choice of who it is, a person being all they may add', (await lessDialog.getByRole('radiogroup', { name: 'Who it is' }).count()) === 0);
   expect('them to be offered no agent and no bot', (await lessDialog.locator('form.add-agent, form.add-bot').count()) === 0);
   expect('them to be offered no inviting', (await lessDialog.getByRole('button', { name: 'Make an invitation' }).count()) === 0);
   const theirSaid = await lessDialog.locator('.member-setting-said').innerText();
@@ -844,9 +843,10 @@ try {
   await line(inviter, 'walls').waitFor();
   await inviter.getByRole('button', { name: 'Add or invite an agent', exact: true }).click();
   const theirDialog = inviter.getByRole('dialog');
-  await theirDialog.getByRole('heading', { name: 'Add or invite an agent' }).waitFor();
+  // One way alone: its form at once, under its title, with no list and no way back to one (card 829).
+  await theirDialog.getByRole('heading', { name: 'An agent from outside' }).waitFor();
   await theirDialog.locator('form.invite-agent').waitFor();
-  expect('them to be offered no choice, and inviting alone', (await theirDialog.getByRole('radiogroup').count()) === 0 && (await theirDialog.locator('form.add-agent').count()) === 0);
+  expect('them to be offered no choice, and inviting alone', (await theirDialog.locator('.pick-lines, .fill-back').count()) === 0 && (await theirDialog.locator('form.add-agent').count()) === 0);
   expect('the caret to be in the name', await theirDialog.getByLabel("The agent's name").evaluate((box) => document.activeElement === box));
   await atWidths(inviter, 'the dialog for somebody who may only invite', '9-invite-alone');
   await theirDialog.getByRole('button', { name: 'Cancel', exact: true }).click();

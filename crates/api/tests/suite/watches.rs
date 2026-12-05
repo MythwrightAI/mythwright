@@ -102,7 +102,7 @@ async fn a_watch_of_a_kind_says_what_happens_to_every_one_of_them_in_its_project
 
     // Stopped, it says no more: the next thing said of a card is written
     // into its history and nobody is told of it in the channel.
-    let live = rig.read("/api/instances?live=true&project=shop").await;
+    let live = rig.read("/api/processes?live=true&project=shop").await;
     let instance = live["instances"]
         .as_array()
         .unwrap()
@@ -113,7 +113,7 @@ async fn a_watch_of_a_kind_says_what_happens_to_every_one_of_them_in_its_project
         .unwrap()
         .to_string();
     let (status, answer) =
-        rig.call(Method::POST, &format!("/api/instances/{instance}/stop"), Some(&rig.token), None).await;
+        rig.call(Method::POST, &format!("/api/processes/{instance}/stop"), Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
     move_to(&rig, &first, "doing").await;
     crate::lanes::history(&rig, &first, "Ada moved it from draft to doing").await;

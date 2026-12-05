@@ -22,14 +22,17 @@ export function sittingName(now: number, random: number): string {
   return `s-${now.toString(36)}-${Math.floor(random * 36 ** 6).toString(36)}`;
 }
 
+/** What is said of a save that failed: the one state the head says in words (`SavedMark`). */
+export const NOT_SAVED = 'Not saved';
+
 /**
- * What the head says of the page's documents: nothing before anything was
+ * How saving stands for the page's documents: nothing before anything was
  * typed; `Saving…` while anything typed is waiting or being sent; `Not
  * saved` where a save failed (and is tried again by the next typing or
  * Ctrl and S); `Saved` once all is.
  */
 export function savedSaid(states: SaveState[], ever: boolean): string | null {
-  if (states.includes('failed')) return 'Not saved';
+  if (states.includes('failed')) return NOT_SAVED;
   if (states.some((state) => state === 'waiting' || state === 'saving')) return 'Saving…';
   return ever ? 'Saved' : null;
 }

@@ -22,7 +22,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::Registry;
+use runner::Registry;
 use serde_json::{Value, json};
 
 use crate::add;
@@ -101,7 +101,7 @@ pub fn register(registry: &mut Registry) {
 }
 
 /// What `work.left` answers for what it is handed.
-pub fn left_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn left_said(args: &kernel::Fields) -> runner::ActionResult {
     let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
     let words = |key: &str| list(key).iter().map(kernel::text::display).collect::<Vec<_>>();
     let asked = Asked {

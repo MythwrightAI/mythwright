@@ -5,18 +5,20 @@
 //   DAEMON=../target/debug/factory node scripts/byhand.mjs [out-dir]
 //
 // A project has a table of runs whose blueprint says `by_hand: false`,
-// filled from a terminal, and beside it a table of notes that says
-// nothing. Held here, by what the page shows and by the boxes:
+// filled from a terminal by a mending of its rows (`--override`: the
+// daemon refuses them to anybody else), and beside it a table of notes
+// that says nothing. Held here, by what the page shows and by the boxes:
 //
 //   - the runs' page says at its head, in a few faint words, that its rows
 //     are written by what keeps it, and why where they are pointed at; it
 //     offers no button that adds a row, no `+ New` line at the table's
-//     foot, no `+` after the last head, and no cell to press: its cells
+//     foot, a `+` after the last head that adds a button and no other
+//     kind (a button changes no row), and no cell to press: its cells
 //     are words, a pressed one opens nothing to write in, and a tick is
 //     shown and cannot be changed;
 //   - a column's menu offers none of what changes the table's columns (no
-//     name to write in, Change type, Options, Insert left, Insert right,
-//     Duplicate column, Delete column), and everything that is how
+//     name to write in, Change type, Insert left, Insert right, Duplicate
+//     column, Delete column; a choice's Options, for its colours), and everything that is how
 //     somebody looks at it: sorting, filtering, gathering, a figure,
 //     freezing, hiding, moving; gathering by a column there does what it
 //     says, and the edge that makes a column wider is there;
@@ -26,8 +28,9 @@
 //     them, are at once as the runs are (the words at the head, no new
 //     row, no cell to press, no CSV read in), and said back, are offered
 //     all of it again;
-//   - a row opened is read in the drawer, every field closed and saying
-//     why, with no Save, and taken away to the Trash by its Remove;
+//   - a row opened is read in the drawer, every field as words (no box to
+//     write in), saying why under them, with no Save and no Remove: what
+//     happened is not taken away here;
 //   - a row added from a terminal while the page is open is shown;
 //   - the notes' page, which says nothing, offers all of it as it did;
 //   - nothing of the head, the table or the drawer lies over anything else
@@ -66,7 +69,7 @@ const looked = process.env.LOOK ? '-looked' : '';
 async function spaced(page, where) {
   const { rooms, density } = await page.evaluate(() => {
     const form = document.querySelector('.drawer .form');
-    const fields = form ? [...form.querySelectorAll(':scope > :is(label, .field-many, .field-closed)')] : [];
+    const fields = form ? [...form.querySelectorAll(':scope > :is(label, .field-many, .field-closed, .field-read)')] : [];
     const rooms = [];
     for (let i = 1; i < fields.length; i++) {
       if (fields[i].previousElementSibling !== fields[i - 1]) continue;
@@ -140,13 +143,13 @@ try {
   // A blueprint of the factory's own, loaded and applied for the project.
   await loaded(cli, home, TABLES);
   await cli('apply', 'kept', '--project', 'shop');
-  // What a script's command adds, a row a run.
+  // A row a run, put in for the check by a person who may mend the table (`--override`): nobody else may.
   for (const [title, result, seconds, held, commit] of [
     ['Nov 22, 9:14 AM', 'passed', 152, 'true', 'a0a76d9c'],
     ['Nov 22, 9:40 AM', 'failed', 61, 'false', 'b1c2d3e4'],
     ['Nov 22, 10:02 AM', 'passed', 148, 'true', 'c5d6e7f8'],
   ]) {
-    await cli('record', 'add', 'shop', 'runs', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `held=${held}`, `commit=${commit}`);
+    await cli('record', 'add', 'shop', 'runs', '--override', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `held=${held}`, `commit=${commit}`);
   }
   await cli('record', 'add', 'shop', 'notes', 'title=Shelving', 'status=todo');
 
@@ -264,7 +267,13 @@ try {
   expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'Add a run', exact: true }).count()) === 0);
   expect('no + New at the foot', (await page.locator('.grid-new').count()) === 0);
   expect('the count still at the foot', /^3 runs$/.test((await grid(page).locator('.grid-count').innerText()).trim()));
-  expect('no column added after the last head', (await page.getByRole('button', { name: 'Add a column', exact: true }).count()) === 0 && (await grid(page).locator('.grid-adds').count()) === 0);
+  // After the last head, a button and nothing else is added: it changes no row by being there (card 801).
+  await page.getByRole('button', { name: 'Add a column', exact: true }).click();
+  const adding = page.locator('.headmenu.colform');
+  const kinds = await adding.getByRole('menuitemradio').evaluateAll((all) => all.map((one) => one.textContent.trim()));
+  expect(`a button and no other kind to be added, got ${kinds.join(', ')}`, kinds.join(', ') === 'Button');
+  await page.keyboard.press('Escape');
+  await adding.waitFor({ state: 'detached' });
   expect('no cell to press', (await grid(page).locator('tbody button.cell').count()) === 0);
   expect('every cell read', (await grid(page).locator('tbody .cell.read').count()) === 3 * 4);
   expect('a tick shown and not to be changed', (await grid(page).locator('tbody input[type="checkbox"]:checked:disabled').count()) === 2);
@@ -277,7 +286,9 @@ try {
   // A column's menu: how it is looked at, and nothing of what the columns are.
   await openMenu(page, 'Result');
   const lines = await said(page);
-  for (const line of SHAPES) expect(`no ${line} in a column's menu: ${lines.join(' | ')}`, !lines.includes(line));
+  for (const line of SHAPES.filter((one) => one !== 'Options')) expect(`no ${line} in a column's menu: ${lines.join(' | ')}`, !lines.includes(line));
+  // Its options are given colours by whoever may change its columns all the same: a colour gives nothing (card 814).
+  expect(`Options in a choice's menu, for its colours: ${lines.join(' | ')}`, lines[0] === 'Options');
   for (const line of ['Filter', 'Sort ascending', 'Sort descending', 'Group', 'Calculate', 'Freeze up to here', 'Hide']) expect(`${line} in a column's menu: ${lines.join(' | ')}`, lines.includes(line));
   expect('no name to write in at the menu\'s head', (await menu(page).locator('.headmenu-column input').count()) === 0);
   expect('the column\'s name said at the menu\'s head', (await menu(page).locator('.headmenu-column strong').innerText()).trim() === 'Result');
@@ -309,26 +320,26 @@ try {
   await chooser.waitFor({ state: 'detached' });
   await closeTools(page);
 
-  // A row added from a terminal is shown, with the page not read again.
-  await cli('record', 'add', 'shop', 'runs', 'title=Nov 22, 10:30 AM', 'result=passed', 'seconds=150', 'commit=d9e0f1a2');
+  // A row added from a terminal (mended in, `--override`) is shown, with the page not read again.
+  await cli('record', 'add', 'shop', 'runs', '--override', 'title=Nov 22, 10:30 AM', 'result=passed', 'seconds=150', 'commit=d9e0f1a2');
   await grid(page).locator('tbody .cell.read', { hasText: 'd9e0f1a2' }).waitFor();
 
-  // A row opened is read whole, closed, and still taken away.
+  // A row opened is read whole, as words, and nothing of it is changed or taken away here.
   // Its Open is drawn where its row is pointed at.
   await grid(page).locator('tbody tr[data-row]', { hasText: 'b1c2d3e4' }).hover();
   await grid(page).getByRole('button', { name: 'Open Nov 22, 9:40 AM' }).click();
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
-  expect('every field of the form closed', (await drawer.locator('fieldset.field-closed[disabled]').count()) === 5);
+  expect('every field of the form read as words', (await drawer.locator('.form .field-read').count()) === 5);
+  expect('nothing to write in', (await drawer.locator('.form :is(input, select, textarea, [contenteditable="true"], fieldset)').count()) === 0);
+  expect(`its commit said as words, got ${await drawer.locator('.field-read[data-field="commit"] .field-read-value').innerText()}`, (await drawer.locator('.field-read[data-field="commit"] .field-read-value').innerText()).trim() === 'b1c2d3e4');
+  expect('its result said as its chip', (await drawer.locator('.field-read[data-field="result"] .field-read-value .tag').count()) === 1);
   expect('why, under the form', /commands and blueprints that keep it/.test(await drawer.locator('.row-closed').innerText()));
   expect('no Save', (await drawer.getByRole('button', { name: 'Save', exact: true }).count()) === 0);
   await crowdedAt(page, 'of the drawer', '.drawer');
   await spaced(page, 'in the drawer');
   await page.screenshot({ path: `${out}/byhand-3-row${looked}.png` });
-  await drawer.getByRole('button', { name: 'Remove this run', exact: true }).click();
-  await grid(page).locator('tbody .cell.read', { hasText: 'b1c2d3e4' }).waitFor({ state: 'detached' });
-  const trash = (await cli('trash', 'list')).stdout;
-  expect(`the run in the Trash: ${trash}`, /9:40/.test(trash));
+  expect('no Remove', (await drawer.getByRole('button', { name: 'Remove this run', exact: true }).count()) === 0);
 
   // By the boxes, at three widths.
   for (const width of [1280, 900, 640]) {

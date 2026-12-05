@@ -119,6 +119,42 @@ impl<'a> Writing<'a> {
         self.kept_here(topic, source, data, false)
     }
 
+    /// Clears the texts called `fields` from what the event `seq` of `topic`
+    /// says, where this journal keeps it: each is empty from here on, and
+    /// its number, its time, its topic and who said it stay as they were.
+    /// Whether there was such an event that said any of them.
+    ///
+    /// For one thing alone: a comment that a person who manages the factory
+    /// redacted or deleted, whose words must not stay readable
+    /// (`topics::comments`, `served::removed`). Nothing else changes an
+    /// event that was said (*The record* in `docs/working/security.md`).
+    /// Whoever heard it already has heard it; whatever reads it from here
+    /// on, a handler that is behind among them, reads it without them.
+    pub fn clear_words(&mut self, seq: u64, topic: &str, fields: &[&str]) -> rusqlite::Result<bool> {
+        let found: Option<String> = crate::optional(self.transaction.query_row_kept(
+            "SELECT data FROM events WHERE seq = ?1 AND topic = ?2",
+            rusqlite::params![seq as i64, topic],
+            |row| row.get(0),
+        ))?;
+        let Some(Value::Object(mut data)) = found.and_then(|data| serde_json::from_str(&data).ok()) else {
+            return Ok(false);
+        };
+        let mut cleared = false;
+        for field in fields {
+            if let Some(Value::String(words)) = data.get_mut(*field) {
+                cleared |= !words.is_empty();
+                words.clear();
+            }
+        }
+        if cleared {
+            self.transaction.execute(
+                "UPDATE events SET data = ?2 WHERE seq = ?1",
+                rusqlite::params![seq as i64, Value::Object(data).to_string()],
+            )?;
+        }
+        Ok(cleared)
+    }
+
     /// When what is said here is said.
     pub fn ts(&self) -> i64 {
         self.ts

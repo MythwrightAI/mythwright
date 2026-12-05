@@ -86,7 +86,16 @@ impl Order {
 
     /// The same, each with the journal it was said in.
     fn passing_in(&self) -> Vec<(String, std::sync::Arc<kernel::Event>)> {
-        self.passed.lock().expect("order lock").clone()
+        self.passing_from(0)
+    }
+
+    /// The same, from the `from`th on: what a follower has not looked at
+    /// yet. A follower asks at every event it hands over and every time
+    /// it waits, and a whole copy each time was more than half of what a
+    /// long scenario of the simulation did on its thread (2026-12-03).
+    fn passing_from(&self, from: usize) -> Vec<(String, std::sync::Arc<kernel::Event>)> {
+        let passed = self.passed.lock().expect("order lock");
+        passed.get(from..).map(<[_]>::to_vec).unwrap_or_default()
     }
 
     /// Where the event numbered `seq` came. Nothing, for one that was
@@ -221,8 +230,10 @@ impl Following {
     pub async fn next(&mut self) -> kernel::Result<std::sync::Arc<kernel::Event>> {
         let query = crate::EventQuery { topics: self.topics.clone(), ..Default::default() };
         loop {
-            let passing = self.order.passing_in();
-            while let Some((name, event)) = passing.get(self.looked) {
+            // Only what it has not looked at: what was passed on is only
+            // ever added to, at its end.
+            let passing = self.order.passing_from(self.looked);
+            for (name, event) in &passing {
                 self.looked += 1;
                 let after = place_in(&self.journal, &self.after, name);
                 if asks(&query, event) && event.seq > after && self.handed.insert(event.seq) {

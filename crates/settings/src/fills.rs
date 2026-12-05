@@ -1,0 +1,708 @@
+//! A project's pipelines that fill a table: each a row of its `fills`
+//! (its name, its contract as TOML, whether it is on), the actions the
+//! blueprints that run them decide (`fill.contract`, `fill.contracts`,
+//! `fill.shape`), and the door people and scripts go through
+//! ([`Fills`]): a contract set, switched on or paused, taken away, and
+//! each listed with its steps and what they came to.
+//!
+//! What runs them is two blueprints that ship (`behaviours/std/`): the
+//! project's keeper, `std/fills`, which declares the table and keeps one
+//! `std/fill` going for each contract that is on, and that `std/fill`,
+//! which hears its contract's event and fills a row by it. A round is one
+//! run of a `std/fill`, kept as runs are; what it came to is what that
+//! run said as it ended (`added`, `changed`, `removed`, `refused`, and
+//! its `diff` where the contract keeps history).
+
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use journal::EventQuery;
+use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
+use runner::{ActionError, Apply, Engine, InstanceFilter, Registry, RunStatus};
+use serde_json::{Map, Value, json};
+use studio::{Record, Studio};
+use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
+
+/// The project's keeper of its pipelines that fill, and what runs each.
+pub const KEEPER: &str = "std/fills";
+pub const ENGINE: &str = "std/fill";
+/// What syncs a file kept in sync by itself, one a pipeline.
+pub const SYNCED: &str = "std/synced";
+/// What each round's run is called by: the handler of `std/fill`.
+pub const ROUND: &str = "on.heard";
+/// The longest a write of `fills` waits for the keeper to take it.
+const WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
+const WRITTEN: &str = "record.created,record.updated,record.removed";
+/// How many runs of a pipeline are read for what its steps came to.
+const MOST_READ: usize = 500;
+/// How many failed runs are read whole, for the step each failed at.
+const MOST_FAILED: usize = 20;
+// The words a row of a table a pipeline fills says it in its history,
+// and what people do on it besides (`typed::through`).
+pub use typed::through::HISTORY;
+
+fn text(args: &Fields, key: &str) -> String {
+    args.get(key).and_then(Value::as_str).unwrap_or_default().trim().to_string()
+}
+
+/// What a contract's table is declared as where the project has none:
+/// its fields as the contract says them, kept by the pipeline alone.
+pub fn declared(contract: &Contract) -> Value {
+    let mut fields = Map::new();
+    for field in &contract.fields {
+        let mut about = json!({ "type": field.kind });
+        match field.kind.as_str() {
+            "choice" => (about["of"], about["colours"]) = (json!(field.of), json!(field.colours)),
+            "record" | "records" => about["of"] = json!(field.of.first()),
+            _ => {}
+        }
+        fields.insert(field.to.clone(), about);
+    }
+    json!({
+        "name": kernel::text::slug(&contract.fills),
+        "title": contract.name,
+        "description": format!("Filled by the pipeline {} from {}.", contract.name, contract.source.topic),
+        "fields": fields,
+        "by_hand": false,
+        "views": { "all": { "kind": "table" } },
+        "history": typed::through::history(),
+    })
+}
+
+/// The rows of a project's `fills`, read as `by`; none where it has no such table.
+async fn rows(studio: &Studio, project: &str, by: &Principal) -> Result<Vec<Record>> {
+    match studio.collections.find(project, TABLE).await? {
+        Some(table) if table.model.as_deref() == Some(contract::MODEL) => {
+            studio.records.list(project, TABLE, by).await
+        }
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn named<'a>(rows: &'a [Record], name: &str) -> Option<&'a Record> {
+    rows.iter().find(|row| row.data.get("title").and_then(Value::as_str).map(str::trim) == Some(name.trim()))
+}
+
+fn on(row: &Record) -> bool {
+    row.data.get(ON).and_then(Value::as_bool) != Some(false)
+}
+
+/// Whether somebody is told what a round of a pipeline gave, as far as
+/// the event that set it off goes: what the daemon asks of every run it
+/// hands out (`api::handed`), given by the route that asks.
+pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
+
+/// Whether `who` may read what the runs of `instance` gave, where it is a
+/// pipeline's that fills a table (`std/fill`): a round's diff is rows of
+/// that table, and its steps read the row its key names, which whoever may
+/// read runs may not read. Whoever may read the table it fills; where its
+/// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
+pub async fn reads_rounds(studio: &Studio, instance: &runner::InstanceInfo, who: &Principal) -> bool {
+    if instance.behaviour.split('@').next() != Some(ENGINE) {
+        return true;
+    }
+    let row = instance.key.strip_prefix("fill-").unwrap_or_default();
+    let contract = match studio.collections.record(row).await {
+        Ok((table, row)) if table.name == TABLE => contract_of(&row).ok(),
+        _ => None,
+    };
+    match contract {
+        Some(contract) => {
+            reads_table(studio, instance.project.as_deref().unwrap_or_default(), &contract, who).await
+        }
+        None => instance.principal.actor() == who.actor(),
+    }
+}
+
+/// Whether `who` may read the records of the table `contract` fills, or
+/// records at all where it is not made yet.
+async fn reads_table(studio: &Studio, project: &str, contract: &Contract, who: &Principal) -> bool {
+    match studio.collections.find(project, &kernel::text::slug(&contract.fills)).await {
+        Ok(Some(table)) => table.may_read(who).is_ok(),
+        Ok(None) => who.can("records:read"),
+        Err(_) => false,
+    }
+}
+
+fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
+    let text = row.data.get(CONTRACT).and_then(Value::as_str).unwrap_or_default();
+    contract::read(text).map_err(|wrong| wrong.join("; "))
+}
+
+/// Why a contract cannot be run as its table is now; nothing where it can.
+/// `set`, as it is set: and why a choice of it may be what the table does
+/// not offer, and a column the table needs that it writes nothing to.
+async fn unfit(studio: &Studio, project: &str, contract: &Contract, set: bool) -> Result<Option<String>> {
+    let Some(table) = studio.collections.find(project, &kernel::text::slug(&contract.fills)).await? else {
+        return Ok(None);
+    };
+    let mut wrong = contract::fits_table(contract, &table.fields);
+    if set {
+        wrong.extend(contract::unoffered(contract, &table.fields));
+        wrong.extend(contract::unwritten(contract, &table.fields));
+    }
+    Ok((!wrong.is_empty()).then(|| wrong.join("; ")))
+}
+
+/// Leaves out of `shaped` each value the table it fills would refuse, as
+/// its write would ask of that one field (what it holds, and a record it
+/// names being there and readable by `by`), said with why: so the rest of
+/// the row is written, and a round fails only for what loses a row.
+async fn kept_by_table(
+    studio: &Studio,
+    project: &str,
+    contract: &Contract,
+    shaped: &mut contract::Shaped,
+    by: &Principal,
+) -> Result<()> {
+    let Some(table) = studio.collections.find(project, &kernel::text::slug(&contract.fills)).await? else {
+        return Ok(());
+    };
+    for (name, value) in shaped.fields.clone() {
+        let Some(field) = table.field(&name) else { continue };
+        let one = Map::from_iter([(name.clone(), value.clone())]);
+        let refused = match typed::fields::fits(&table, field, value) {
+            Err(error) => Some(error),
+            Ok(_) => match studio.collections.may_name(&table, &one, None, by).await {
+                Err(error) => Some(error),
+                Ok(()) => studio.collections.pointed(&table, &one, None).await.err(),
+            },
+        };
+        if let Some(error) = refused {
+            shaped.refuse(contract, &name, error.message);
+        }
+    }
+    Ok(())
+}
+
+/// The actions the blueprints that run pipelines that fill decide.
+pub fn register(registry: &mut Registry, studio: &Studio) {
+    let held = studio.clone();
+    let spec = ActionSpec::new(
+        "fill.contract",
+        "Read a pipeline's contract, checked, and whether its table is made yet.",
+    )
+    .deciding()
+    .idempotent()
+    .required("pipeline", T::String, "the pipeline, by its name")
+    .arg("project", T::String, "which project (default: this instance's)")
+    .capability("records:read")
+    .output("contract", "the contract, read")
+    .output("on", "whether it is on")
+    .output("made", "whether the table it fills is there")
+    .output("declare", "what its table is declared as where it is not there");
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
+        let studio = held.clone();
+        Box::pin(async move {
+            let project = Some(text(&args, "project")).filter(|one| !one.is_empty()).or(cx.project().map(str::to_string));
+            let project = project.ok_or_else(|| ActionError::new("which project? give `project`"))?;
+            let name = text(&args, "pipeline");
+            let rows = rows(&studio, &project, cx.principal()).await?;
+            let row = named(&rows, &name).ok_or_else(|| {
+                ActionError::new(format!("`{project}` has no pipeline called `{name}` that fills a table"))
+            })?;
+            let contract = contract_of(row).map_err(|why| ActionError::new(format!("its contract is refused: {why}")))?;
+            if let Some(why) = unfit(&studio, &project, &contract, false).await? {
+                return Err(ActionError::new(format!("its contract does not fit the table it fills: {why}")));
+            }
+            let made = studio.collections.find(&project, &kernel::text::slug(&contract.fills)).await?.is_some();
+            Ok(json!({ "contract": contract, "on": on(row), "made": made, "declare": declared(&contract), "id": row.id }))
+        })
+    });
+    let held = studio.clone();
+    let spec = ActionSpec::new(
+        "fill.contracts",
+        "Read each of a project's pipelines that fill a table: whether it is on, the topic it hears, and why it cannot run where it cannot.",
+    )
+    .deciding()
+        .idempotent()
+    .arg("project", T::String, "which project (default: this instance's)")
+    .capability("records:read")
+    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not)");
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
+        let studio = held.clone();
+        Box::pin(async move {
+            let project = Some(text(&args, "project")).filter(|one| !one.is_empty()).or(cx.project().map(str::to_string));
+            let project = project.ok_or_else(|| ActionError::new("which project? give `project`"))?;
+            let mut said = Vec::new();
+            for row in rows(&studio, &project, cx.principal()).await? {
+                let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default();
+                let (topic, says, once) = match contract_of(&row) {
+                    Ok(contract) => (contract.source.topic, String::new(), contract.source.kind == "file"),
+                    Err(why) => (String::new(), why, false),
+                };
+                // A file's: when it is read again by itself, where it is on and is (`std/synced` syncs it).
+                let synced = contract_of(&row).ok().filter(|contract| contract.source.kind == "file").map(|contract| {
+                    let itself = typed::when::of_file(&contract.sync.when).is_ok_and(|when| when.by_itself());
+                    if itself && on(&row) { contract.sync.when } else { String::new() }
+                });
+                // A file connected once (`std/connect`) is where its table came from, and nothing runs it.
+                let says = match behaviour::outside::sayable(&topic) {
+                    Err(error) if says.is_empty() && !once => error.message,
+                    _ => says,
+                };
+                let runs = on(&row) && says.is_empty() && !once;
+                let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says });
+                if let Some(synced) = synced {
+                    one["synced"] = json!(synced);
+                }
+                said.push(one);
+            }
+            Ok(json!({ "contracts": said }))
+        })
+    });
+    let spec =
+        ActionSpec::new("fill.shape", "Make what came into a row's fields as a pipeline's contract says.")
+            .deciding()
+            .idempotent()
+            .required("contract", T::Object, "the contract, as `fill.contract` read it")
+            .required(
+                "data",
+                T::Object,
+                "what came: the event's data, or what the contract's shape blueprint made of it",
+            )
+            .output("fields", "the row's fields that say something")
+            .output("key", "the value the row is known by, where the contract has a key")
+            .output(
+                "refused",
+                "each value left out, with why: one the contract or the table it fills refuses",
+            )
+            .output("none", "why nothing is written of it, where nothing is");
+    let held_by = studio.clone();
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
+        let studio = held_by.clone();
+        let (project, by) = (cx.project().map(str::to_string), cx.principal().clone());
+        Box::pin(async move {
+            let contract: Contract =
+                serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
+                    .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
+            let data = args.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
+            let mut shaped = contract::shape(&contract, &data);
+            if let Some(project) = project {
+                kept_by_table(&studio, &project, &contract, &mut shaped, &by).await?;
+            }
+            Ok(json!(shaped))
+        })
+    });
+}
+
+/// The door to a project's pipelines that fill a table.
+#[derive(Clone)]
+pub struct Fills {
+    studio: Studio,
+    engine: Engine,
+}
+
+impl Fills {
+    pub fn new(studio: &Studio, engine: &Engine) -> Fills {
+        Fills { studio: studio.clone(), engine: engine.clone() }
+    }
+
+    /// Sets a pipeline's contract (`text`, as TOML): added where the project
+    /// has none of its name, its next version where it has.
+    pub async fn set(&self, project: &str, text: &str, by: &Principal) -> Result<Record> {
+        by.require("blueprints:run")?;
+        by.require("records:write")?;
+        self.studio.projects.get(project).await?;
+        let contract = contract::read(text).map_err(|wrong| Error::invalid(wrong.join("; ")))?;
+        // A file's contract is changed only where smart connect made it: of the same file, filling the same table.
+        let rows = rows(&self.studio, project, by).await?;
+        let was = named(&rows, &contract.name).and_then(|row| contract_of(row).ok());
+        let made = was.as_ref().is_some_and(|was| {
+            was.source.kind == "file"
+                && was.source.path == contract.source.path
+                && was.fills == contract.fills
+        });
+        if contract.source.kind == "file" && !made {
+            return Err(Error::invalid(format!(
+                "a pipeline from a file is made by smart connect, which reads the file and asks you to approve what \
+                 it makes: `{} connect {project} {}`",
+                brand::CLI,
+                contract.source.path
+            )));
+        }
+        // Kept in sync, its table is the file's, and connected once the person's: which it is, is not changed here.
+        let once = |contract: &Contract| contract.sync.when == "once";
+        if let Some(was) =
+            was.as_ref().filter(|was| was.source.kind == "file" && once(was) != once(&contract))
+        {
+            let cli = brand::CLI;
+            return Err(Error::invalid(match once(was) {
+                true => format!(
+                    "{} was connected once, and its table is yours: keep it in sync first, each row known by a field \
+                     no two rows share (`{cli} pipeline keep {project} \"{}\" <field>`), then say when",
+                    was.name, was.name
+                ),
+                false => format!(
+                    "{} is kept in sync with {}, and stays so: say when it is read again (`asked`, `every 1h`, `at \
+                     02:00 Europe/Zagreb` or `watch`), or remove it",
+                    was.name, was.source.path
+                ),
+            }));
+        }
+        if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
+            return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
+        }
+        self.ready(project, by).await?;
+        let mut fields = Map::new();
+        fields.insert(CONTRACT.into(), json!(text));
+        let before = self.mark(project);
+        let written = match named(&rows, &contract.name) {
+            Some(row) => self.studio.records.update(&row.id, fields, by, None).await?,
+            None => {
+                fields.insert("title".into(), json!(contract.name));
+                fields.insert(ON.into(), json!(true));
+                self.studio.records.add(project, TABLE, fields, by, None).await?
+            }
+        };
+        self.taken(project, before).await;
+        Ok(written)
+    }
+
+    fn mark(&self, project: &str) -> u64 {
+        self.engine.journal().of(Some(project)).last_seq()
+    }
+
+    /// Waits, for [`WITHIN`] at most, until the keeper has taken what was
+    /// written of `fills` since `before`: what fills for each is started or
+    /// stopped as the write is answered, so what is said next is heard.
+    async fn taken(&self, project: &str, before: u64) {
+        let journal = self.engine.journal().of(Some(project));
+        let query = EventQuery { after: before, topics: WRITTEN.into(), limit: 100, ..EventQuery::default() };
+        let Ok(written) = journal.read(query).await else { return };
+        let mut over = journal.clock().sleep(WITHIN);
+        for event in written.iter().filter(|event| event.data["collection"] == TABLE) {
+            tokio::select! {
+                () = self.engine.handled(&journal, event) => {}
+                () = &mut over => return,
+            }
+            // And what fills for it has begun to listen: its first run,
+            // which reads the contract and makes the table (or sets a
+            // file's timer going, or follows it), has ended.
+            let Some(id) = event.data["id"].as_str() else { continue };
+            for (behaviour, kind) in [(ENGINE, "fill"), (SYNCED, "synced")] {
+                let key = format!("{kind}-{id}");
+                let engines = self.engines(project, behaviour).await.unwrap_or_default();
+                let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
+                    continue;
+                };
+                let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();
+                let Some(first) =
+                    runs.iter().find(|run| run.flow == "main" && run.status == RunStatus::Running)
+                else {
+                    continue;
+                };
+                tokio::select! {
+                    _ = self.engine.wait_run(&first.id) => {}
+                    () = &mut over => return,
+                }
+            }
+        }
+    }
+
+    /// Switches a pipeline on, or pauses it: nothing is filled by it while
+    /// it is paused, and what is said meanwhile is not filled after.
+    pub async fn switch(&self, project: &str, name: &str, now: bool, by: &Principal) -> Result<Record> {
+        by.require("blueprints:run")?;
+        let row = self.row(project, name, by).await?;
+        let before = self.mark(project);
+        let written = self
+            .studio
+            .records
+            .update(&row.id, Map::from_iter([(ON.to_string(), json!(now))]), by, None)
+            .await?;
+        self.taken(project, before).await;
+        Ok(written)
+    }
+
+    /// Takes a pipeline away, into the Trash: its table and rows stay.
+    pub async fn remove(&self, project: &str, name: &str, by: &Principal) -> Result<Option<String>> {
+        by.require("blueprints:run")?;
+        let row = self.row(project, name, by).await?;
+        let before = self.mark(project);
+        let trash = self.studio.records.remove(&row.id, by, None).await?;
+        self.taken(project, before).await;
+        Ok(trash)
+    }
+
+    async fn row(&self, project: &str, name: &str, by: &Principal) -> Result<Record> {
+        let rows = rows(&self.studio, project, by).await?;
+        named(&rows, name).cloned().ok_or_else(|| {
+            Error::not_found(format!(
+                "`{project}` has no pipeline called `{name}` that fills a table; `{} pipeline list {project}` lists them",
+                brand::CLI
+            ))
+        })
+    }
+
+    /// The keeper is at work for the project: applied as `by` where it is not.
+    pub async fn ready(&self, project: &str, by: &Principal) -> Result<()> {
+        if let Some(table) = self.studio.collections.find(project, TABLE).await? {
+            if table.model.as_deref() != Some(contract::MODEL) {
+                return Err(Error::conflict(format!(
+                    "`{project}` has a table called `{TABLE}` that something else made, and the pipelines that fill \
+                     tables are kept in a table of that name: call that one something else first"
+                )));
+            }
+            if self.keeper(project).await?.is_some() {
+                return Ok(());
+            }
+        }
+        let mut asked = Apply::new(KEEPER, by.clone());
+        asked.project = Some(project.to_string());
+        asked.params.insert("project".into(), json!(project));
+        asked.environment = Some(String::new());
+        let applied = self.engine.apply(asked).await?;
+        if let Some(run) = &applied.run {
+            let finished = self.engine.wait_run(run).await?;
+            if finished.status != RunStatus::Ok {
+                let why = format!("applying `{KEEPER}` did not finish well");
+                return Err(Error::internal(finished.error.unwrap_or(why)));
+            }
+        }
+        Ok(())
+    }
+
+    async fn keeper(&self, project: &str) -> Result<Option<runner::InstanceInfo>> {
+        let filter = InstanceFilter {
+            live_only: true,
+            project: Some(project.to_string()),
+            behaviour: Some(KEEPER.into()),
+            ..Default::default()
+        };
+        Ok(self.engine.instances(filter).await?.into_iter().next())
+    }
+
+    /// What runs each pipeline, by its row's id: the latest instances of `behaviour` (`std/fill`) under the keeper.
+    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::InstanceInfo>> {
+        let filter = InstanceFilter {
+            project: Some(project.to_string()),
+            behaviour: Some(behaviour.into()),
+            limit: 1000,
+            ..Default::default()
+        };
+        let mut found = self.engine.instances(filter).await?;
+        found.sort_by_key(|one| std::cmp::Reverse(one.created));
+        Ok(found)
+    }
+
+    /// What ran for the pipeline of `row`: its `std/fill`, or, where it is
+    /// a file's, what connected it and each round of it since, the latest first.
+    async fn ran_for(
+        &self,
+        project: &str,
+        row: &Record,
+        engines: &[runner::InstanceInfo],
+    ) -> Result<Vec<runner::InstanceInfo>> {
+        if let Some(path) = crate::connected::file_of(row) {
+            return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
+        }
+        let key = format!("fill-{}", row.id);
+        Ok(engines.iter().filter(|one| one.key == key).cloned().collect())
+    }
+
+    /// Each pipeline of `project` that fills a table, as its page shows it:
+    /// its contract, and its steps with what each came to since `since`.
+    /// What a round gave is said where `by` may read the table and `told` says so.
+    pub async fn list(
+        &self,
+        project: &str,
+        since: i64,
+        by: &Principal,
+        told: &Told<'_>,
+    ) -> Result<Vec<Value>> {
+        let rows = rows(&self.studio, project, by).await?;
+        let engines = self.engines(project, ENGINE).await?;
+        let mut listed = Vec::new();
+        for row in &rows {
+            let ran = self.ran_for(project, row, &engines).await?;
+            let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+            listed.push(self.shown(project, row, &ran, since, (by, told)).await?);
+        }
+        Ok(listed)
+    }
+
+    /// One pipeline of `project`, as [`Fills::list`] shows it, with its
+    /// contract as text, each version of it and its latest rounds.
+    pub async fn show(&self, project: &str, name: &str, by: &Principal, told: &Told<'_>) -> Result<Value> {
+        let row = self.row(project, name, by).await?;
+        let engines = self.engines(project, ENGINE).await?;
+        let ran = self.ran_for(project, &row, &engines).await?;
+        let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+        let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
+        shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
+        shown["versions"] = json!(self.versions(&row).await?);
+        Ok(shown)
+    }
+
+    /// Each version of a contract, the first first: who made it and when,
+    /// and the line of the row's history its text before was kept under.
+    async fn versions(&self, row: &Record) -> Result<Vec<Value>> {
+        let lines = self.studio.collections.history(&row.id).await?;
+        let made = lines.iter().filter(|line| {
+            line.topic == "record.created"
+                || (line.topic == "record.updated"
+                    && line
+                        .data
+                        .get("changed")
+                        .and_then(Value::as_array)
+                        .is_some_and(|changed| changed.iter().any(|one| one == CONTRACT)))
+        });
+        Ok(made
+            .enumerate()
+            .map(|(at, line)| json!({ "version": at + 1, "by": line.who, "at": line.ts, "seq": line.seq }))
+            .collect())
+    }
+
+    async fn shown(
+        &self,
+        project: &str,
+        row: &Record,
+        ran: &[&runner::InstanceInfo],
+        since: i64,
+        (by, told): (&Principal, &Told<'_>),
+    ) -> Result<Value> {
+        // What filled for it, the latest first: one paused and resumed, or
+        // stopped by a daemon, is started again as another instance.
+        let engine = ran.first().copied();
+        let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default();
+        let (contract, says) = match contract_of(row) {
+            Ok(contract) => {
+                let unfit = unfit(&self.studio, project, &contract, false).await?.unwrap_or_default();
+                (Some(contract), unfit)
+            }
+            Err(why) => (None, why),
+        };
+        let version = self.versions(row).await?.len().max(1);
+        let mut runs = Vec::new();
+        for one in ran {
+            if runs.len() < MOST_READ {
+                runs.extend(self.engine.runs(&one.id, MOST_READ - runs.len()).await?);
+            }
+        }
+        runs.sort_by_key(|run| std::cmp::Reverse(run.started));
+        let file = contract.as_ref().is_some_and(|contract| contract.source.kind == "file");
+        let once = file && contract.as_ref().is_some_and(|contract| contract.sync.when == "once");
+        // A file's rounds are the runs that connected it and synced it since.
+        let round_of = if file { crate::connected::ROUND } else { ROUND };
+        // What a round gave (what it wrote, left out and why it failed) is
+        // the table's rows and what set it off: said to whoever may read
+        // both, and to anybody else only when it was and how it went.
+        let reads = match &contract {
+            Some(contract) => reads_table(&self.studio, project, contract, by).await,
+            None => false,
+        };
+        let rounds: Vec<_> =
+            runs.iter().filter(|run| run.flow == round_of).map(|run| (run, reads && told(run))).collect();
+        let today: Vec<_> = rounds.iter().filter(|(run, _)| once || run.started >= since).collect();
+        let whole = || today.iter().filter(|(_, whole)| *whole).map(|(run, _)| run);
+        let count = |name: &str| -> u64 {
+            whole().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
+        };
+        let refused: usize = whole().map(|run| crate::connected::refused(&run.outputs)).sum();
+        let none = whole()
+            .filter(|run| {
+                run.outputs.get("none").and_then(Value::as_str).is_some_and(|none| !none.is_empty())
+            })
+            .count();
+        let mut failed = Map::new();
+        for (run, whole) in today.iter().filter(|(run, _)| run.status == RunStatus::Failed).take(MOST_FAILED)
+        {
+            let step = self.failed_at(&run.id).await;
+            let why = if *whole { json!(run.error) } else { Value::Null };
+            let at = failed.entry(step).or_insert(json!({ "count": 0, "why": why, "run": run.id }));
+            at["count"] = json!(at["count"].as_u64().unwrap_or(0) + 1);
+        }
+        let came = rounds.first().map(|(run, _)| &run.event);
+        let source: Option<Source> =
+            came.and_then(|event| serde_json::from_value(event["source"].clone()).ok());
+        let from = match &source {
+            Some(source) => self.said_by(source).await,
+            None => Value::Null,
+        };
+        let latest: Vec<Value> = rounds.iter().take(20).map(|(run, whole)| round(run, *whole)).collect();
+        // A file kept in sync by itself: when its next round begins, where that can be said.
+        let next = match contract.as_ref().filter(|_| file) {
+            Some(kept) => {
+                crate::connected::next_round(&self.engine, project, &row.id, &kept.sync.when, on(row)).await
+            }
+            None => None,
+        };
+        // A file was read as its round began.
+        let last = match file {
+            true => rounds.first().map(|(run, _)| run.started),
+            false => came.and_then(|event| event["ts"].as_i64()),
+        };
+        Ok(json!({
+            "id": row.id,
+            "name": title,
+            "on": on(row),
+            "runs": engine.is_some_and(|one| one.status.is_live()) && on(row),
+            "instance": engine.map(|one| one.id.clone()),
+            "says": says,
+            // Where it came from: `event` (filled as each is said) or `connect` (a file made a table once,
+            // `std/connect`), so a list of pipelines can say which.
+            "origin": if file { "connect" } else { "event" },
+            "version": version,
+            "contract": contract,
+            "steps": {
+                "source": { "last": last, "today": today.len(), "from": from },
+                "reads": { "today": today.len(), "refused": refused, "none": none },
+                "shapes": { "version": version },
+                "writes": { "added": count("added"), "changed": count("changed"), "removed": count("removed") },
+            },
+            "failed": failed,
+            "rounds": latest,
+            "next": next,
+        }))
+    }
+
+    /// The step of `run` that failed, as the page names it: `source`,
+    /// `shapes` or `writes`.
+    async fn failed_at(&self, run: &str) -> String {
+        let Ok(run) = self.engine.run(run).await else { return "writes".into() };
+        let failed = run.steps.iter().rev().find(|step| step.status == runner::StepStatus::Failed);
+        match failed.map(|step| step.step.as_str()) {
+            Some("contract" | "shaped" | "shaped-by") => "shapes".into(),
+            _ => "writes".into(),
+        }
+    }
+
+    /// Who said what a round was begun for, as its first step shows it:
+    /// who (a key by its name), what it called itself, and the device.
+    async fn said_by(&self, source: &Source) -> Value {
+        let who = studio::history::who(&self.studio.identity, source).await;
+        json!({ "who": who, "actor": source.actor, "from": source.from, "device": source.device })
+    }
+}
+
+/// One round as a page lists it: when, how it went, and what it came to,
+/// where it is said `whole` to whoever reads it (else `kept_from`, as a run is).
+pub fn round(run: &runner::RunInfo, whole: bool) -> Value {
+    if !whole {
+        let seq = run.event.get("seq").cloned().unwrap_or(Value::Null);
+        return json!({ "run": run.id, "at": run.started, "status": run.status, "seq": seq, "kept_from": true });
+    }
+    let said = &run.outputs;
+    json!({
+        "run": run.id,
+        "at": run.started,
+        "status": run.status,
+        "error": run.error,
+        "added": said.get("added").cloned().unwrap_or(json!(0)),
+        "changed": said.get("changed").cloned().unwrap_or(json!(0)),
+        "removed": said.get("removed").cloned().unwrap_or(json!(0)),
+        "refused": crate::connected::refused(said),
+        "none": said.get("none").cloned().unwrap_or(json!("")),
+        // A file's round: how many rows the file had, what it came to, how many it wrote and kept, and how long it took.
+        "rows": said.get("rows").cloned().unwrap_or(Value::Null),
+        "came": said.get("came").cloned().unwrap_or(Value::Null),
+        "written": said.get("written").cloned().unwrap_or(Value::Null),
+        "kept": said.get("kept").cloned().unwrap_or(Value::Null),
+        "took": said.get("took").cloned().unwrap_or(Value::Null),
+        "overwritten": said.get("overwritten").and_then(Value::as_array).map_or(0, Vec::len),
+        // A file's round begun by itself: what began it, and why late where it was.
+        "began": said.get("began").cloned().unwrap_or(Value::Null),
+        "late": said.get("late").cloned().unwrap_or(Value::Null),
+        "seq": run.event.get("seq").cloned().unwrap_or(Value::Null),
+    })
+}

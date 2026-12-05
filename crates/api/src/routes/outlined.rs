@@ -21,15 +21,19 @@ fn outlines(app: &App) -> Outlines {
     Outlines::new(app.journal.clone(), app.studio.clone())
 }
 
-/// `{ "project": ..., "outline": { "nth", "next", "items": [...] } }`, the
-/// outline nothing where nobody arranged the project.
+/// `{ "project": ..., "outline": { "nth", "next", "items": [...] }, "gone":
+/// [...] }`, the outline nothing where nobody arranged the project; `gone`
+/// the keys of its links to a channel or page deleted for good, for
+/// whoever may arrange it to unlink.
 async fn read(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    let outline = outlines(&app).read(&id, &who).await?;
-    Ok(Json(json!({ "project": id, "outline": outline.map(|outline| outline.to_value()) })))
+    let read = outlines(&app).reading(&id, &who).await?;
+    Ok(Json(
+        json!({ "project": id, "outline": read.outline.map(|outline| outline.to_value()), "gone": read.gone }),
+    ))
 }
 
 /// One change: `{ "op": "make" | "put" | "rename" | "remove" | "restore" |
-/// "forget", ..., "seen": [<what the page drew at the top that the outline
+/// "name" | "unlink" | "forget", ..., "seen": [<what the page drew at the top that the outline
 /// does not name, in order>] }`. Answers with the outline as it is now,
 /// as the asker may see it, and what was done.
 async fn change(

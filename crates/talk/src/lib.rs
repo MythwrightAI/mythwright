@@ -16,20 +16,23 @@
 //! `studio::speaker`, `Studio::channels`). Its actions are added to a
 //! registry by the studio, among its own and where they always were
 //! ([`register`], [`answered::register`]), and its tables are still
-//! listed with the studio's (`studio::copy`, `studio::apart`), which is
+//! listed with the studio's (`folders::studio_copy`, `studio::apart`), which is
 //! where a copy of a factory and the move of a project read them.
 
 mod actions;
 pub mod answered;
 pub mod archived;
+pub mod arranging;
 mod asking;
 pub mod attachments;
+pub mod bell;
 pub mod bidden;
 pub mod bots;
 pub mod channels;
 pub mod commanded;
 pub mod commented;
 pub mod conversed;
+pub mod councilled;
 pub mod discussed;
 pub mod docs;
 pub mod door;
@@ -43,10 +46,14 @@ mod joined;
 pub mod kept;
 pub mod limited;
 pub mod managed;
+pub mod notices;
+pub mod noticing;
 pub mod pins;
 mod posted;
 mod reading;
 pub mod renamed;
+pub mod said;
+pub mod saved;
 mod schema;
 pub mod speaker;
 pub mod taken;
@@ -54,7 +61,7 @@ pub mod telling;
 pub mod trashed;
 mod typing;
 
-use conductor::Registry;
+use runner::Registry;
 
 pub use archived::Archived;
 pub use attachments::{Attachment, Attachments, Posted};
@@ -66,7 +73,7 @@ pub use kept::Reader;
 pub use speaker::{SaidBy, Speaker};
 
 /// The names the tables kept here are migrated under, each with how
-/// many steps this build knows of it: four lines of `studio::copy::KNOWS`,
+/// many steps this build knows of it: four lines of `folders::studio_copy::KNOWS`,
 /// which is what a copy of a factory is held to.
 pub const KNOWS: [(&str, usize); 4] = [
     ("attachments", attachments::SCHEMA.len()),

@@ -202,7 +202,7 @@ fn an_added_column_stands_before_the_one_it_was_put_beside_or_after_the_last() {
 
 #[test]
 fn what_a_column_somebody_adds_may_hold_has_no_authority_in_it_and_changing_columns_is_a_scope_of_its_own() {
-    assert_eq!(KINDS, ["text", "number", "date", "flag", "choice", "list", "record", "records"]);
+    assert_eq!(KINDS, ["text", "number", "date", "flag", "choice", "list", "record", "records", "button"]);
     assert!(!KINDS.contains(&"actor"));
     // A person holds it unless it was taken away, and an agent does not unless it was given:
     // an area of its own, since an agent holds the whole of `records`.

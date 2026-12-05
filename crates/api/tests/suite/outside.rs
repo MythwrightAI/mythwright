@@ -82,7 +82,7 @@ async fn shop(rig: &Rig) -> String {
 }
 
 async fn state(rig: &Rig, id: &str) -> Value {
-    let read = rig.read(&format!("/api/instances/{id}")).await;
+    let read = rig.read(&format!("/api/processes/{id}")).await;
     read["instance"]["state"].clone()
 }
 
@@ -114,7 +114,7 @@ async fn an_event_is_said_from_outside_by_whoever_holds_a_key_for_its_topic_and_
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("needs `emit:shop.refunded`"), "{refused}");
     // Nor can it do anything else at all.
-    let (status, _) = rig.call(Method::GET, "/api/instances", Some(&paid), None).await;
+    let (status, _) = rig.call(Method::GET, "/api/processes", Some(&paid), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     // Nobody says anything without a key.
     let (status, _) = rig.call(Method::POST, "/api/emit/shop.paid", None, Some(json!({}))).await;
@@ -421,30 +421,52 @@ async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
         .collect()
 }
 
-/// Says `topic` with `token`, and waits for the run of `flow` it begins to end well.
-async fn told(rig: &Rig, token: &str, topic: &str, data: Value, flow: &str) {
+/// Says `topic` with `token`, and waits for the `rounds` it begins (one for each pipeline that hears it) to end well.
+async fn told(rig: &Rig, token: &str, topic: &str, data: Value, rounds: usize) {
     let mark = rig.mark();
+    let mut ended = rig.follow("run.finished");
     let (status, answer) =
         rig.call(Method::POST, &format!("/api/emit/{topic}"), Some(token), Some(data)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    let ended = rig.event("run.finished", |event| event.seq > mark && event.data["flow"] == flow).await;
-    assert_eq!(ended.data["status"], "ok", "{:?}", ended.data);
+    let mut left = rounds;
+    while left > 0 {
+        let run = ended.next().await.unwrap();
+        if run.seq > mark && run.data["flow"] == "on.heard" {
+            assert_eq!(run.data["status"], "ok", "{:?}", run.data);
+            left -= 1;
+        }
+    }
+}
+
+/// Moves the shop onto the insights example's pipelines: its shape blueprint (`examples/insights/shaping.js`) loaded
+/// and its four contracts set.
+pub async fn insights(rig: &Rig, project: &str) {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/insights");
+    let shaping = std::fs::read_to_string(folder.join("shaping.js")).unwrap();
+    rig.send("/api/blueprints", json!({ "source": shaping, "file": "shaping.js" })).await;
+    for file in ["build-times.toml", "deployments.toml", "merge-trains.toml", "train-installs.toml"] {
+        let contract = std::fs::read_to_string(folder.join(file)).unwrap();
+        let (status, set) = rig
+            .call(
+                Method::PUT,
+                &format!("/api/fills/{project}"),
+                Some(&rig.token),
+                Some(json!({ "contract": contract })),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{file}: {set}");
+    }
 }
 
 #[tokio::test]
-async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_example_as_rows_nobody_writes_by_hand()
+async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_pipelines_as_rows_nobody_writes_by_hand()
  {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
     rig.board("shop").await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Hang the sign" })).await;
     let card = card["id"].as_str().unwrap().to_string();
-    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let source = std::fs::read_to_string(repo.join("examples/insights/insights.js")).unwrap();
-    rig.send("/api/blueprints", json!({ "source": source, "file": "insights.js" })).await;
-    let applied =
-        rig.send("/api/apply", json!({ "blueprint": "insights", "project": "shop", "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    insights(&rig, "shop").await;
     // Its tables are read in the client and not written in.
     let listed = rig.read("/api/collections?project=shop").await;
     for name in ["build-times", "deployments", "merge-trains"] {
@@ -454,15 +476,15 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
 
     let token = key(&rig, &["emit:build.ran", "emit:release.installed", "emit:train.landed"]).await;
     let built = json!({ "kind": "build", "built": "cli", "seconds": 201, "result": "passed", "worktree": "main", "card": card });
-    told(&rig, &token, "build.ran", built, "on.built").await;
+    told(&rig, &token, "build.ran", built, 1).await;
     let train = json!({
         "release": "abcdef01", "landed": "Dec 1, 5:00 PM", "cards": [card, "shop-99"], "to_release_seconds": 5400, "on_main": "no",
     });
-    told(&rig, &token, "train.landed", train, "on.landed").await;
+    told(&rig, &token, "train.landed", train, 1).await;
     let installed = json!({ "commit": "abcdef0123", "result": "up", "seconds": 70, "at": "Dec 1, 6:17 PM", "branch": "release" });
-    told(&rig, &token, "release.installed", installed, "on.installed").await;
+    told(&rig, &token, "release.installed", installed, 2).await;
     let reached = json!({ "release": "abcdef01", "on_main": "yes", "to_main_seconds": 90000 });
-    told(&rig, &token, "train.landed", reached, "on.landed").await;
+    told(&rig, &token, "train.landed", reached, 1).await;
 
     let builds = rows(&rig, "build-times").await;
     assert_eq!(builds.len(), 1, "{builds:?}");
@@ -481,12 +503,16 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
     );
     let deployments = rows(&rig, "deployments").await;
     assert_eq!(deployments[0]["data"]["built"], "built from abcdef01 of release", "{deployments:?}");
-    // A row is the factory's own doing, through the blueprint, and not whoever applied it.
+    // A row is the factory's own doing for the pipeline, and not whoever applied it (card 824).
     let id = deployments[0]["id"].as_str().unwrap();
+    // Its line is written by the keeper of histories as it reads the journal, after the row.
+    rig.event("collection.history", |event| event.data["record"] == id).await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&Value> =
         history["history"].as_array().unwrap().iter().map(|line| &line["said"]).collect();
-    assert_eq!(lines, [&json!("conductor added it")], "{history}");
+    assert_eq!(lines, [&json!("Shop conductor (Deployments) added it")], "{history}");
+    let row = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!(row["created_by"], "system:Deployments", "{row}");
 
     // A key for another topic says none of these.
     let other = key(&rig, &["emit:shop.paid"]).await;

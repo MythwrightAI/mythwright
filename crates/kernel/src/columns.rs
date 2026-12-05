@@ -45,15 +45,15 @@ pub const WIDEST: u32 = 2000;
 
 /// Whether a column of this kind can have this figure at its foot. How
 /// many rows say something, and how many nothing, can be counted of
-/// anything; only a number is added up or has a least and a greatest;
-/// only a flag is ticked; and how many different things are said is
-/// counted of anything that is not one of those two.
+/// anything; only a number or a length of time (a list's `duration`) is
+/// added up or has a least and a greatest; only a flag is ticked; and how
+/// many different things are said is counted of anything that is not one.
 pub fn fits(kind: &str, figure: &str) -> bool {
     match figure {
         "filled" | "empty" => true,
-        "sum" | "mean" | "least" | "greatest" => kind == "number",
+        "sum" | "mean" | "least" | "greatest" => matches!(kind, "number" | "duration"),
         "ticked" => kind == "flag",
-        "different" => kind != "number" && kind != "flag",
+        "different" => !matches!(kind, "number" | "duration" | "flag"),
         _ => false,
     }
 }

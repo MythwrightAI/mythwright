@@ -1,18 +1,16 @@
 // The documents a channel keeps to hand, in the Docs tab of the Tools
 // panel beside it: one of the panel's usual tabs, its row of tabs held by
 // its boxes at the panel's default width, dragged narrow and on a phone;
-// a library's document and a project's file added from the list of
-// the channel's workspace's projects, which offers nothing of another
-// workspace's; one read there in place and opened as a tab; one taken
+// a library's document and a project's file added from the menu under Add
+// a document, found by the search, the second by the keys; one read there in place and opened as a tab; one taken
 // away; one whose file went said to be gone; a second page of somebody
 // else's, never read again, following each change; somebody who may not
 // write in the channel offered nothing to change; and nothing of the tab
 // over anything else, outside the panel or scrolling sideways at three
 // widths and a phone's. And the tabs as they are drawn: words on the panel
 // with no edge or ground of their own, the one showing in the text's
-// colour with the accent's line along its foot, the others dimmer, and a
-// thin line under the whole row that the accent's line lies on, in the
-// dark and the light; and every line of the Channel tab's settings with its drawing,
+// colour with a line of that colour along its foot, the others dimmer, and no
+// line under the whole row (card 837), in the dark and the light; and every line of the Channel tab's settings with its drawing,
 // Discussions… a speech bubble. Run plainly and with `LOOK="size=largest
 // density=compact"`.
 //
@@ -123,7 +121,7 @@ try {
     await panel.waitFor();
     // Docs is one of the usual tabs: a browser that kept nothing has it with no adding.
     const usual = (await panel.getByRole('tab').allInnerTexts()).map((one) => one.replace('×', '').trim());
-    expect(`the usual tabs to be Media, Channel, Board and Docs, got ${usual}`, usual.join() === 'Media,Channel,Board,Docs');
+    expect(`the usual tabs to be Docs, Channel and Board, got ${usual}`, usual.join() === 'Docs,Channel,Board');
     await panel.getByRole('tab', { name: 'Docs' }).click();
     await panel.locator('.channel-docs').waitFor();
     return panel;
@@ -187,16 +185,18 @@ try {
    * The tabs as they are drawn (as a code-hosting site draws a
    * repository's): words on the panel, no tab with
    * an edge or a ground of its own; the one showing in the text's own
-   * colour with a line of the accent two pixels thick along its foot, as
+   * colour with the accent's line two pixels thick along its foot, as
    * wide as the tab, and the others in the dimmer text colour with none; a
    * thin line under the whole row, from the panel's one side to its other,
-   * which every tab reaches down to, so that the accent's line lies on it.
+   * which every tab reaches down to, so that the chosen tab's line lies on it.
    * All of them as tall as one another and on one line. Held by the boxes
    * and the colours, in the dark and in the light (`scheme`).
    */
   const tabsDrawn = async (panel, at) => {
     // Pointed at, a tab is lit as it would be under any pointer: the pointer is taken off the tabs first.
     await panel.page().mouse.move(1, 1);
+    // The row's one mark at rest under the tab chosen, not on its way to it (`slidemark.tsx`).
+    await panel.locator('.context-tabs [role="tablist"] > .slide-mark').evaluate((mark) => Promise.all(mark.getAnimations().map((one) => one.finished)));
     const drawn = await panel.evaluate((aside) => {
       const none = (colour) => colour === 'transparent' || /rgba\(.*,\s*0\)$/.test(colour);
       // What a colour of the theme comes to, read as the page reads it.
@@ -218,6 +218,12 @@ try {
       const rim = aside.getBoundingClientRect();
       const rowBox = row.getBoundingClientRect();
       const ruled = shadow(getComputedStyle(row));
+      // The line under the tab chosen is the row's one mark, which slides from tab to tab: two pixels of the accent
+      // along the tab's foot, as wide as it.
+      const mark = row.querySelector('[role="tablist"] > .slide-mark');
+      const markBox = mark.getBoundingClientRect();
+      const markStyle = getComputedStyle(mark);
+      const marks = (box) => markStyle.display !== 'none' && markStyle.backgroundColor === accent && Math.abs(markBox.left - box.left) <= 1 && Math.abs(markBox.width - box.width) <= 1 && Math.abs(markBox.bottom - box.bottom) <= 0.5 && Math.abs(markBox.height - 2) <= 0.5;
       const tabs = [...row.querySelectorAll('[role="tab"]')].map((tab) => {
         const style = getComputedStyle(tab);
         const box = tab.getBoundingClientRect();
@@ -233,9 +239,9 @@ try {
           ground: none(style.backgroundColor),
           edged,
           colour: style.color === text ? 'text' : style.color === dim ? 'dim' : style.color,
-          // The line along its foot, which is the tab's own and so as wide as it is: the accent, two pixels, straight down.
-          underlined: !!under && under.colour === accent && under.x === 0 && under.y === -2 && under.blur === 0 && under.spread === 0,
-          unlined: !under || none(under.colour),
+          // The line along its foot, as wide as it is: the accent, two pixels, the row's mark and none of the tab's own.
+          underlined: marks(box) && (!under || none(under.colour)),
+          unlined: (!under || none(under.colour)) && !marks(box),
         };
       });
       return {
@@ -250,14 +256,16 @@ try {
     const others = tabs.filter((one) => !one.chosen);
     expect(`one tab showing at ${at}, got ${JSON.stringify(tabs)}`, chosen.length === 1 && others.length >= 1);
     const [it] = chosen;
-    expect(`the tab showing in the text's colour with the accent's line two pixels thick along its foot, at ${at}: ${JSON.stringify(it)}`, it.colour === 'text' && it.underlined);
+    expect(`the tab showing in the text's colour with a line of it two pixels thick along its foot, at ${at}: ${JSON.stringify(it)}`, it.colour === 'text' && it.underlined);
     const marked = others.filter((one) => one.colour !== 'dim' || !one.unlined);
     expect(`every other tab in the dimmer text colour with no line under it, at ${at}: ${JSON.stringify(marked)}`, marked.length === 0);
     const boxed = tabs.filter((one) => one.edged.length > 0 || !one.ground);
     expect(`no tab with an edge or a ground of its own, at ${at}: ${JSON.stringify(boxed)}`, boxed.length === 0);
-    expect(`a thin line of the theme's under the whole row, from the panel's one side to its other, at ${at}: ${JSON.stringify({ line: drawn.line, across: drawn.across, rule: drawn.rule })}`, drawn.line && drawn.across);
+    // No line across under the row beside a channel (card 837; the owner: "remove this bottom border for the channel
+    // tool window"): the chosen tab's own line is all. The row still reaches from the panel's one side to its other.
+    expect(`no line under the row, which reaches from the panel's one side to its other, at ${at}: ${JSON.stringify({ line: drawn.line, across: drawn.across, rule: drawn.rule })}`, !drawn.line && drawn.rule === 'none' && drawn.across);
     const off = tabs.filter((one) => Math.abs(one.above) > 0.5);
-    expect(`every tab reaching down to the row's line, the accent's line lying on it, at ${at}: ${JSON.stringify(off)}`, off.length === 0);
+    expect(`every tab reaching down to the row's foot, the chosen tab's line along it, at ${at}: ${JSON.stringify(off)}`, off.length === 0);
     const lined = new Set(tabs.map((one) => `${one.top}/${one.height}`));
     expect(`every tab as tall as the others and on one line, at ${at}: ${JSON.stringify(tabs.map((one) => [one.tab, one.top, one.height]))}`, lined.size === 1);
   };
@@ -310,28 +318,43 @@ try {
   reread = 0;
   await page.screenshot({ path: `${out}/docsed-0-empty${looked}.png` });
 
-  // A document of the library and a file of the project, added from the list of the workspace's projects alone.
+  // A document of the library and a file of the project, added from the menu under Add a document (card 835): the
+  // search box first with the keyboard in it, then what the search finds, and a new document always last.
   await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
-  const adding = panel.getByRole('group', { name: 'Add a document' });
-  await adding.locator('[data-offer="shop-docs:overview"]').waitFor();
-  const projectsOffered = await adding.locator('.channel-docs-of').evaluateAll((all) => all.map((one) => one.dataset.project));
-  expect(`the projects of the channel's workspace alone to be offered, got ${projectsOffered}`, projectsOffered.join() === 'shop');
-  expect('the find box to have the keyboard', await adding.getByLabel('Find a document to add').evaluate((field) => field === document.activeElement));
-  const offeredHeads = await adding.locator('h4').allInnerTexts();
-  expect(`the library's documents and the project's files each under its heading, got ${offeredHeads}`, offeredHeads.join() === 'Library,Files');
-  expect('a document of the library not offered again as a file', (await adding.locator('[data-offer="shop/docs/overview.md"]').count()) === 0);
+  const adding = page.locator('.popover.doc-add');
+  const find = adding.getByLabel('Find a document to add');
+  await find.waitFor();
+  expect('the find box to have the keyboard', await find.evaluate((field) => field === document.activeElement));
+  await adding.getByText(/^Nothing opened lately to add/).waitFor();
+  /** Types `words` until the search, which reads the files as the daemon starts, finds `wanted` among the lines. */
+  const found = async (words, wanted) => {
+    for (let asked = 0; asked < 50; asked += 1) {
+      await find.fill(asked % 2 ? `${words} ` : words);
+      const offers = await adding.locator('[data-offer]').evaluateAll((all) => all.map((one) => one.dataset.offer)).catch(() => []);
+      if (offers.includes(wanted)) return offers;
+      await new Promise((then) => setTimeout(then, 300));
+    }
+    throw new Error(`expected ${wanted} to be found for "${words}", got ${await adding.innerText()}`);
+  };
+  const overview = await found('overview', 'shop-docs:overview');
+  expect(`a document of the library not offered again as a file, got ${overview}`, !overview.includes('shop/docs/overview.md'));
+  expect('a new document offered last', (await adding.locator('.doc-add-line').last().innerText()).startsWith('New document “overview'));
   await page.screenshot({ path: `${out}/docsed-1-adding${looked}.png` });
   await adding.locator('[data-offer="shop-docs:overview"]').click();
-  await until('the document to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview']);
-  expect('what is listed not to be offered again', (await adding.locator('[data-offer="shop-docs:overview"]').count()) === 0);
-  await adding.getByLabel('Find a document to add').fill('quince notes');
-  await adding.getByText('Nothing found says that.').waitFor();
-  await adding.getByLabel('Find a document to add').fill('notes');
-  await until('one file found for what was typed', () => adding.locator('[data-offer]').evaluateAll((all) => all.map((one) => one.dataset.offer)), ['shop/notes.md']);
-  await adding.locator('[data-offer="shop/notes.md"]').click();
-  await until('both to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview', 'notes.md | shop/notes.md']);
-  await adding.getByRole('button', { name: 'Done', exact: true }).click();
   await adding.waitFor({ state: 'detached' });
+  await until('the document to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview']);
+  await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
+  await find.fill('zebra crossings');
+  await adding.getByText('No document says that.').waitFor();
+  const notesFound = await found('notes', 'shop/notes.md');
+  expect(`what is listed not offered again, got ${notesFound}`, !notesFound.includes('shop-docs:overview'));
+  // By the keys: down to the file's line, lit alone, and Enter.
+  const at = notesFound.indexOf('shop/notes.md');
+  for (let n = 0; n < at; n += 1) await find.press('ArrowDown');
+  expect('the line the keys came to lit, and it alone', (await adding.locator('.doc-add-line[data-lit]').count()) === 1 && (await adding.locator('.doc-add-line[data-lit]').getAttribute('data-offer')) === 'shop/notes.md');
+  await find.press('Enter');
+  await adding.waitFor({ state: 'detached' });
+  await until('both to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview', 'notes.md | shop/notes.md']);
   // The other page follows, never read again.
   await until('the second page to follow', () => lines(theirPanel), ['Shop: overview | shop-docs:overview', 'notes.md | shop/notes.md']);
   expect('the second page never read again', reread === 0);
@@ -382,8 +405,13 @@ try {
     if ((await panel.count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();
     await toolsAtRest(page).waitFor();
     await panel.locator('.channel-docs').waitFor();
-    if ((await panel.getByRole('group', { name: 'Add a document' }).count()) === 0) await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
-    await panel.getByRole('group', { name: 'Add a document' }).locator('[data-offer]').first().waitFor();
+    if ((await page.locator('.popover.doc-add').count()) === 0) await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
+    await page.locator('.popover.doc-add .doc-add-find').waitFor();
+    const menuIn = await page.locator('.popover.doc-add').evaluate((one) => {
+      const box = one.getBoundingClientRect();
+      return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
+    });
+    expect(`the menu whole in the window at ${width}`, menuIn);
     const wrong = await pageCrowded(page, 'aside.context');
     expect(`nothing of the Docs tab over anything else or outside the window at ${width}: ${wrong.join('; ')}`, wrong.length === 0);
     const past = await panel.evaluate((aside) => {

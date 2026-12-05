@@ -106,7 +106,7 @@ try {
   // the runner says of it, so all of that is passed on and kept nowhere.
   await loaded(cli, home, blueprint({ name: 'waits', on: { begun: { hears: { on: 'go.on' }, steps: [{ key: 'hold', do: 'wait', with: { event: 'go.end' } }] } } }));
   const applied = JSON.parse((await cli('apply', 'waits', '--key', 'waits', '--project', 'shop', '--json')).stdout);
-  const runs = async () => JSON.parse((await cli('runs', '--instance', applied.instance, '--json')).stdout).runs;
+  const runs = async () => JSON.parse((await cli('runs', '--process', applied.instance, '--json')).stdout).runs;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

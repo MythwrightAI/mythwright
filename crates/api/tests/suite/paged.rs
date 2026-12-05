@@ -9,6 +9,14 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
+/// A view laid out as a chart, whose settings are kept with it as its pages are.
+#[path = "chartviews.rs"]
+mod chartviews;
+
+/// What colours a view's rows and cells, kept with it as its pages are.
+#[path = "colouredviews.rs"]
+mod colouredviews;
+
 async fn shop() -> Rig {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
@@ -45,11 +53,21 @@ async fn how_many_rows_a_page_shows_is_kept_with_the_view_drafted_until_saved_an
     let (status, kept) = rig.post("/api/collections/shop/board/views/paged/draft/save", json!({})).await;
     assert_eq!(status, StatusCode::OK, "{kept}");
     assert_eq!(named(&kept, "views", "paged")["pages"], 100, "{kept}");
-    // Nothing said is read as it is scrolled: no `pages` at all.
+    // Off is said, nought, and kept apart from nothing said, drafted over a view that says a size as any change is.
+    let off = rig
+        .call(
+            Method::PUT,
+            "/api/collections/shop/board/views/paged/draft",
+            Some(&rig.token),
+            Some(json!({ "name": "paged", "kind": "table", "pages": 0 })),
+        )
+        .await;
+    assert_eq!((off.0, &named(&off.1, "drafts", "paged")["pages"]), (StatusCode::OK, &json!(0)), "{}", off.1);
+    // Nothing said is as the reader's own setting has it: no `pages` at all.
     let (_, plain) =
         rig.post("/api/collections/shop/board/views", json!({ "name": "plain", "kind": "table" })).await;
     assert!(named(&plain, "views", "plain").get("pages").is_none(), "{plain}");
-    for wrong in [json!(0), json!(201), json!(2.5), json!("fifty")] {
+    for wrong in [json!(-1), json!(201), json!(2.5), json!("fifty")] {
         let (status, refused) = rig
             .post(
                 "/api/collections/shop/board/views",

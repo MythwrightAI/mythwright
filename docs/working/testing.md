@@ -264,7 +264,13 @@ the test program in `crates/hosting/standin`.
   read a user's text calls `script::command`.
 - Something new that starts a program to be found again goes through
   `proc::Launch` or `hosting::kept`; something new that stops one goes
-  through `group::stop`.
+  through `group::stop`. One started for somebody is walled unless it is
+  the owner's (`hosting::fenced`, asked by `Hosting::fence`): something
+  new that runs a command for a step asks it, as `shell` and
+  `service.start` do. Told nothing of who the owner is, hosting walls
+  everybody but the factory itself, so the hosting and gateway suites'
+  rigs hold no walls (`Walls::Open`); the API suite's `fenced.rs` holds
+  the system's, and skips where it holds none.
 - A step sent to another device may run twice if that device's daemon
   restarts mid-step; the gateway removes every other way it could (module
   docs in `crates/gateway`).
@@ -399,11 +405,32 @@ the test program in `crates/hosting/standin`.
   waiting included, and says nothing of how soon a play was judged.
   Name one as `abreast::simulated::…` for `cargo xtask crowd` and
   `--exact`; a new module of scenarios goes there too. Nothing in a scenario may rely on
-  the other tests being over.
+  the other tests being over. So does a test that is long by itself,
+  which begun where its name puts it is the last one running; better
+  still, make it short (`overfull.rs`, a column past a limit the test
+  gives its factory, where it was a column of a thousand cards).
 - A play, and the factory its scenario sets up, are boxed where awaited
   (`play` and `simulate` in `simulation.rs`) to keep the test thread's
   stack small; something new awaited there that sets a factory up is
   boxed too.
+- Every play of a scenario is driven from its test's one thread (a
+  `LocalSet`), while the daemons it plays in run on the test's runtime.
+  What a play does for itself at every thing the daemon says (its
+  listening, `Scenario::heard`) is therefore paid once per event on that
+  one thread for every play at once: it is done in time that does not
+  grow with how much has been said. Counting places passed in `heard` is
+  `Play::tally` (counted on from where it was last asked), not
+  `Play::times` (from the first place each time); a follower of the
+  journals hands on only what it has not looked at
+  (`journal::Following`). Both were found taking the thread of the
+  longest scenario whole (*The simulation's own thread and its turns* in
+  `docs/build-times.md`).
+- What a play came to (`Scenario::came_to`) is read whenever a stopped
+  play is quiet, which may be before anything it reads exists: a table
+  not yet made reads as no rows, never as a failed request
+  (`connected.rs`).
+- `SIMULATE_TURNS=<n>` sets how many plays go on at once in the process,
+  for measuring; unsaid it is `at_once` in `simulation.rs`.
 
 ## Flaky tests
 
@@ -434,6 +461,11 @@ the test program in `crates/hosting/standin`.
 
 - `cargo xtask check` must pass before work is done; `--changed` checks
   what local changes affect and `--fast` runs the static gates.
+- Every `.rs` file under a crate's `tests/suite/` is reached from some
+  suite's `main.rs` by `mod` lines and `#[path]` (`manifests`, through
+  `xtask::reached`): one that is not is never compiled, and three of the
+  API suite's sat that way unseen. A file shared by `#[path]` (the
+  runner's `plan.rs`) counts as reached through the suites that take it.
 - The gate builds every test program in one build and runs them itself
   (`xtask/src/suites.rs`): `offline` runs `api` and `cli` once with no
   network; `test` runs the rest. Picking some crates' tests with `-p` or
@@ -447,7 +479,7 @@ the test program in `crates/hosting/standin`.
   or to share its process, fails there. A share that ran nothing fails.
 - `check --changed` treats a change outside every crate as affecting
   everything (`Scope::changed`), except shipped blueprints (compiled into
-  `conductor`) and the client's files (only crates that name the changed
+  `runner`) and the client's files (only crates that name the changed
   file). Do not add a list of which tests read what.
 - A package built here needs this machine's C library or newer
   (`objdump -T <program> | grep GLIBC_`). Releases are built by the

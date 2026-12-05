@@ -18,6 +18,11 @@
 @media (pointer: coarse), (max-width: 760px) {
   html:root { --tall: max(1, calc(var(--size) * var(--density))); }
 }
+/* A touch screen wider than a phone (a tablet) is laid out as a desk is, and touched: what is pressed there is never less
+   tall than Roomy makes it (`looks.ts`), whatever look is chosen, as a desk's 28 px buttons were too small for a finger. */
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 521px) {
+  html:root { --tall: max(1.25, calc(var(--size) * var(--density))); }
+}
 
 @media (pointer: coarse) {
   /* A phone's browser moves in on a field whose letters are smaller than this
@@ -38,14 +43,30 @@
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
 
   /* What opens a row of a table is there without the row being pointed at. */
-  .grid-open, .grid-open-named { visibility: visible; height: calc(26px * var(--tall)); }
-  .grid-open-named { width: calc(26px * var(--tall)); }
+  .grid-open, .grid-open-named { visibility: visible; height: max(34px, calc(26px * var(--tall))); }
+  .grid-open-named { width: max(34px, calc(26px * var(--tall))); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
   .mentions button { height: auto; min-height: calc(42px * var(--tall)); }
   /* The keys something answers to are not on a phone to be pressed. */
   .kbd { display: none; }
+
+  /* The way back at the top of the drawer or the panel, and a view's Filter, Sort and search: a finger's size. */
+  .tools-back { min-height: 44px; }
+  .view-tools .view-tune-icon, .view-tools .view-find-button { width: 44px; height: 44px; }
+  /* A menu's lines are as tall on a tablet as on a phone. */
+  [role="menu"] > button { min-height: 40px; }
+  .rows-find-box { height: 44px; }
+  .format button.icon { width: 40px; height: 40px; }
+  /* What a row is called stops short of what opens it, which is there without the row being pointed at. */
+  .grid td.grid-title .cell { width: calc(100% - 36px - 26px * var(--tall)); }
+}
+/* The rail of a tablet: each place a finger's size, in a rail as wide as it is. */
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 521px) {
+  .rail-button { width: 44px; height: 44px; }
+  /* The mark of the place shown, at the rail's edge: drawn back from a button now as wide as the rail, it was off it. */
+  .rail .slide-mark-y { height: 30px; margin: 7px 0 0 0; }
 }
 
 /* ---- on a narrow screen --------------------------------------------------- */
@@ -78,6 +99,8 @@
   button { height: calc(34px * var(--tall)); }
   button.icon { width: 34px; }
   input, select { padding: 8px 10px; }
+  /* As much as an element's name says (`:where`), as style.css's: a part's own height (a finger's, 44 px) stands over it. */
+  select:where(:not([multiple])) { height: calc(1lh + 18px); padding-right: calc(10px + 14px); }
 
   /* The frame: the page has the whole screen, clear of the notch and of the
      bar at the foot of the phone. */
@@ -97,7 +120,7 @@
   .shell.side-closed .rail { display: none; }
   .rail-button { width: calc(44px * var(--tall)); height: calc(44px * var(--tall)); }
   .rail-button svg { width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); }
-  .rail-button[aria-pressed="true"]::before { left: -6px; top: 10px; bottom: 10px; }
+  .rail .slide-mark-y { height: calc(44px * var(--tall) - 20px); margin: 10px 0 0 -6px; }
   .rail-me .avatar { width: calc(32px * var(--tall)); height: calc(32px * var(--tall)); font-size: calc(11.5px * var(--size)); }
   .sidebar {
     position: fixed; z-index: 16; top: 0; bottom: 0; left: calc(56px + env(safe-area-inset-left, 0px));
@@ -178,7 +201,11 @@
   .layout-option, .flag-field { min-height: calc(40px * var(--tall)); }
 
   /* A dialog fits the screen, and what is in it scrolls when it does not fit the dialog: its buttons are always reached. */
-  .scrim { place-items: center; overflow-y: auto; padding: calc(10px + var(--top)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .scrim, .scrim:not(.plain) { display: grid; place-items: center; overflow-y: auto; padding: calc(10px + var(--top)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .scrim:not(.plain)::before, .scrim:not(.plain)::after { content: none; }
+  /* What fills the window over a wider screen is as tall here as it was before dialogs sat in the middle (card 828). */
+  .modal.wide.viewer { height: calc(100vh - 12vh - 24px); }
+  .modal.wide.gallery-dialog, .modal.wide.diagram-whole { max-height: calc(100vh - 12vh - 24px); }
   .scrim.plain { padding: calc(var(--bar) + 10px + var(--top)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .modal, .modal.wide, .modal.wide.search-dialog, .modal.setting-up { width: min(480px, 100%); max-height: calc(100dvh - 20px - var(--top) - env(safe-area-inset-bottom, 0px)); }
   .modal { overflow-y: auto; padding: 18px 16px; }
@@ -193,7 +220,8 @@
   button.modal-away { position: absolute; top: 4px; right: 4px; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(16px * var(--size)); }
   .palette-input, .shortcuts-head { padding-right: 52px; }
 
-  /* A card, or whatever else is in the drawer, has the screen. */
+  /* A card, or whatever else is in the drawer, has the screen, over the page, which keeps its own. */
+  .main .panes { --drawer-room: 0px; }
   .drawer, .drawer-leaving {
     position: fixed; z-index: 12; inset: 0; width: auto; border: 0; border-radius: 0;
     padding: var(--top) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
@@ -311,12 +339,21 @@
   .view-tabs .menu-anchor > button.icon { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(18px * var(--size)); }
 
   .grid-scroll, .rows-page { --side: 12px; --foot: 16px; padding: 0 12px 16px; overscroll-behavior: contain; }
-  .grid th, .grid td { min-width: 112px; height: calc(40px * var(--tall)); }
+  /* A cell's dropdown is as wide as the screen and on it, under the cell, wherever the cell is: from a cell near the
+     right edge it ran off the screen by its own width. */
+  .cell-edit .select, .cell-edit .select.open { position: fixed; top: auto; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); min-width: 0; }
+  .grid th, .grid td { min-width: 112px; height: max(44px, calc(40px * var(--tall))); }
   /* What a row is called is cut short enough that what opens it is on the screen beside it. */
   .grid .grid-title { min-width: 210px; max-width: 250px; }
   /* Room for what opens it, which is as much wider as its words are larger: the cell stops short of it, so that the
      two are side by side and not one over the other (a cell's box under it was pressed for it, by a finger's width). */
-  .grid td.grid-title .cell { width: calc(100% - 62px * var(--size)); }
+  .grid td.grid-title .cell { width: calc(100% - 46px); }
+  /* A row's Open is its arrow alone, a finger's size and in no box, at the end of the title: the word in a pill took a
+     third of the title's room. It is named "Open <title>" to a finger and a screen reader as at a desk. */
+  .grid-open { top: 50%; right: 0; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 0; background: transparent; }
+  .grid-open-words { display: none; }
+  .grid-open:hover { background: transparent; }
+  .grid-open-mark { display: inline-grid; place-items: center; }
   .cell { min-height: calc(39px * var(--tall)); }
   .grid-head { height: calc(39px * var(--tall)); }
   .grid-new { height: calc(40px * var(--tall)); }
@@ -350,7 +387,7 @@
   .tiles > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .tile { padding: 10px 12px; }
   .theme-samples { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 12px; }
-  select.narrow { height: calc(38px * var(--tall)); max-width: 100%; }
+  select.narrow { max-width: 100%; }
   .pills button { height: calc(32px * var(--tall)); padding: 0 12px; }
   /* Each of these is one column as wide as it is given, so that what is in it is cut short or wraps and is not cut off. */
   .tile, .hit, .glance-column { grid-template-columns: minmax(0, 1fr); }

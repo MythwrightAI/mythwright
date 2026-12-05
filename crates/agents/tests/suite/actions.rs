@@ -13,8 +13,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use agents::Extension;
-use conductor::{Apply, RunInfo, RunStatus, StepInfo, StepStatus};
 use kernel::{Principal, PrincipalKind};
+use runner::{Apply, RunInfo, RunStatus, StepInfo, StepStatus};
 use serde_json::{Value, json};
 
 use std::sync::Arc;

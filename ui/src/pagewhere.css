@@ -1,0 +1,31 @@
+/* Where a page is, at the left of its top row (views/pagewhere.tsx), its title the path's end and its heading (card 848):
+   in the path's letters, a little bolder, cut where it is long with its whole name as its tip. Whoever may change the
+   page renames it there: pressed, its words are a field in the part's own box, as wide as what is written in it (the
+   field and its words, unseen, in one cell), with no edge of its own on the pointer's grey. After it, what is said beside
+   it while the page is written: its status, who is here, how saving stands. */
+/* In the top row it is one line: a long title gives way first, down to a few words of it, and then the pages above it. */
+.topic-top > .topic-path { flex-wrap: nowrap; container: page-where / inline-size; }
+.topic-top .topic-path-part { flex: 0 1 auto; min-width: 2.4em; }
+.topic-top .topic-path-part.is-end { flex: 1 0 8em; max-width: max-content; min-width: 0; }
+.topic-top .topic-path-page { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* With less room (a phone, a narrow pane) the pages above it give way first; with little, the title alone. */
+@container page-where (width < 420px) {
+  .topic-top .topic-path-part { flex-shrink: 1000; }
+  .topic-top .topic-path-part.is-end { flex: 0 1 auto; max-width: none; }
+}
+@container page-where (width < 190px) {
+  .topic-top .topic-path-part:not(.is-end), .topic-top .is-end > .topic-path-sep { display: none; }
+}
+.topic-path-title { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; margin: 0; font: inherit; font-size: calc(13px * var(--size)); font-weight: 600; letter-spacing: 0; color: var(--text); line-height: calc(22px * var(--tall)); }
+.topic-path-title > .page-icon { flex: none; }
+.topic-path-name { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.topic-path-name { height: calc(22px * var(--tall)); margin-left: -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); font: inherit; color: var(--text); text-align: left; line-height: inherit; cursor: text; }
+button.topic-path-name:hover { background: var(--bg2); }
+.topic-path-sized { display: inline-grid; min-width: 0; max-width: 100%; height: calc(22px * var(--tall)); margin-left: -4px; padding: 0 4px; border-radius: calc(5px * var(--round)); background: var(--bg2); }
+.topic-path-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 1px; }
+.topic-path-field, .topic-path-field:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; color: inherit; outline: none; box-shadow: none; }
+.topic-path-kept { display: flex; flex: none; align-items: center; gap: 6px; margin-left: 4px; }
+.topic-path-kept > .topic-saved { min-width: 0; }
+@media (max-width: 760px) {
+  .topic-path-title, button.topic-path-name, .topic-path-sized, .topic-top .topic-path-page { height: calc(40px * var(--tall)); line-height: calc(40px * var(--tall)); min-height: 0; }
+}

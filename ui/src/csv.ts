@@ -25,9 +25,9 @@ import type { Field, Row } from './table.ts';
 /** What stands between the things of a cell that holds several. */
 const BETWEEN = '; ';
 
-/** The fields a file has a column for, in the order they are written. */
+/** The fields a file has a column for, in the order they are written: a button holds nothing, and has none. */
 export function written(fields: Field[]): Field[] {
-  return filled(columns(fields));
+  return filled(columns(fields)).filter((field) => field.kind !== 'button');
 }
 
 const several = (field: Field) => field.kind === 'list' || field.kind === 'records';

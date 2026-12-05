@@ -6,8 +6,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionResult, Registry};
 
 use super::{
     Place, Places, changed, clear, follows, forwarded, gathered, head, keep, make, merged, reverted, send,
@@ -103,7 +103,8 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .output("said", "what git said of the merge")
             .output("why", "what is in the way, when it is `stuck`; and with `bring`, why the project's branch was not merged into the item's, when it is `conflict` and that is not under way")
             .output("files", "with `bring`, where it is `conflict`: the files that conflict, under way in the item's place")
-            .output("begun", "with `bring`, where it is `conflict`: whether the merge of the project's branch is under way in the item's place"),
+            .output("begun", "with `bring`, where it is `conflict`: whether the merge of the project's branch is under way in the item's place")
+            .output("was", "where it is `merged`: the commit the project's branch was at before the item's work went in, which `place.follows` is handed as `since`"),
         |it, args| async move { merged::merge(&it, &args).await },
     );
     add(
@@ -129,6 +130,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         )
         .arg("against", T::String, "another item whose branch it is held against, where it has one, such as the item it was cut from: what was done beside what that had")
         .arg("patch", T::Int, "how many bytes at most of what changed to give as a patch, cut at the end of a line (a megabyte at most); none where nothing is said")
+        .arg("stat", T::Bool, "whether what changed is counted, file by file (`changed`); `false` for a step that wants only where the item was worked (default true)")
         .output("changed", "what changed, file by file, as git counts it")
         .output("patch", "what changed, as a patch, as far as `patch` says")
         .output("cut", "whether the patch was cut short")
@@ -176,6 +178,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         )
         .arg("within", T::Int, "how many days before the item's merge an earlier one is looked at in, for files changed again (default 14)")
         .arg("onto", T::String, "the branch the item was merged onto, where it was one of its own such as `train/c` (default: the one the project's folder has checked out)")
+        .arg("since", T::String, "a commit the branch was at before the item's work went in, by its id (`was` of `place.merge` or `place.forward`): the item's merge is looked for among what came after it, and through the branch's whole history only where it is not there")
         .output("merged", "the commit of the item's merge, the newest that says the item; empty where there is none, and nothing else is said")
         .output("reverts", "the items whose work the merge reverts: each commit it brought that says it reverts another (as `git revert` writes it), taken back to the merge of an item's that brought that one")
         .output("again", "the items merged within those days before it whose files it changes again (of the thousand newest merges then)"),
@@ -217,6 +220,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output("came", "`forwarded`, the branch holding the item's work now; `diverged`, it having work the item's has not; `stuck`, git refusing to move it (`why`); or `nothing`, the item having no branch of its own")
         .output("branch", "the project's branch")
         .output("at", "where it is")
+        .output("was", "where it is `forwarded`: the commit it was at before it was brought forward, which `place.follows` is handed as `since`")
         .output("sent", "whether it was sent")
         .output("remote", "where to")
         .output("key", "the secret it was sent with; empty when it went as whoever runs the daemon")

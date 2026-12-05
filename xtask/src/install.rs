@@ -19,7 +19,14 @@
 //!   `xtask::generations`): those replaced within a week, twenty at most.
 //!   What is installed is the one build the entry page is of, as a package
 //!   takes it; the earlier builds are the copy's own, of what it served;
-//! - the packages are copied whole into a folder beside and swapped in.
+//! - the packages are copied whole into a folder beside and swapped in;
+//! - a command's link is made beside and renamed over the one there.
+//!
+//! So it may be run while the daemon and its agents work: an agent's
+//! program behind a wall goes on with the program the wall was made with,
+//! one walled afterwards is shown the new one at the same path, whole
+//! (`agents::placed`, `hosting::program`), and the daemon started again
+//! takes up what it finds mid-way. `cargo xtask reinstall` plays it.
 //!
 //! `--link` is the other thing: the command names are links to the programs
 //! where cargo builds them, nothing is copied, and what they run follows
@@ -96,6 +103,8 @@ pub(crate) fn replace(to: &Path, write: impl FnOnce(&Path) -> std::io::Result<()
         fs::create_dir_all(dir).map_err(|err| could_not("create", dir, &err))?;
     }
     let new = beside(to, "new");
+    // What a run cut short left there: a link is not written over.
+    let _ = fs::remove_file(&new);
     write(&new).map_err(|err| could_not("write", &new, &err))?;
     if fs::rename(&new, to).is_ok() {
         return Ok(());
@@ -199,10 +208,12 @@ pub(crate) fn place_tree(from: &Path, to: &Path) -> Result<usize, String> {
 /// Makes `at` the way to run `target`: a link, or where there are none to
 /// be had, a one-line command file that runs it.
 fn link(target: &Path, at: &Path) -> Result<PathBuf, String> {
+    // Made beside and renamed over the one there: a command that is run
+    // while this is installed (an agent's, a script's) finds the old link
+    // or the new one, and never none.
     #[cfg(unix)]
     {
-        let _ = fs::remove_file(at);
-        std::os::unix::fs::symlink(target, at).map_err(|err| could_not("link", at, &err))?;
+        replace(at, |new| std::os::unix::fs::symlink(target, new))?;
         Ok(at.to_path_buf())
     }
     #[cfg(not(unix))]
@@ -391,7 +402,7 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             );
         }
         println!(
-            "\nA daemon that is running is still the one from before: `{cli} down`, then `{cli} up`, to run this one.\nNothing installed changes with what is built or edited here. To upgrade, run this again."
+            "\nA daemon that is running is still the one from before: `{cli} down`, then `{cli} up`, to run this one, whenever suits: its agents need not be idle, and what is mid-way is taken up.\nNothing installed changes with what is built or edited here. To upgrade, run this again."
         );
     }
 

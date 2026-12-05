@@ -25,8 +25,10 @@ use crate::crashed;
 use crate::held::{self, Limits};
 use crate::system::{self, Io};
 
-/// The engine, as javy releases it.
-pub const ENGINE: &[u8] = include_bytes!("../engine/javy-plugin-9.1.0.wasm");
+/// The engine, as javy releases it (`engine/`): the file the `precompiled`
+/// crate's build script names, and compiles ahead of time for the program
+/// to load ready ([`crate::ahead`]).
+pub const ENGINE: &[u8] = precompiled::ENGINE;
 
 /// What the engine is set up with as it starts: reading and writing its
 /// input and output (`Javy.IO`), and text to bytes and back.
@@ -34,8 +36,22 @@ pub(crate) const CONFIG: &str =
     r#"{"javy-stream-io":true,"simd-json-builtins":false,"text-encoding":true,"event-loop":false}"#;
 
 /// How much fuel one call of a behaviour written as JavaScript is given by
-/// default: the engine starting (most of it) and the behaviour's call.
+/// default, beside what reading its view is given ([`READING`]): the
+/// engine starting (some 3.4 million) and the behaviour's call.
 pub const FUEL: u64 = 400_000_000;
+
+/// The fuel a call is given beside [`FUEL`] for each byte of what it is
+/// handed: twice, and some, the most the engine was measured to spend
+/// reading a byte of a view: 81 for one long text, 108 for JSON kept as
+/// text, 392 for many small values; 157, 184 and 468 where one letter of
+/// it is beyond ASCII, which makes all of it read wide
+/// (`crates/modules/tests/suite/costs.rs`).
+pub const READING: u64 = 1_000;
+
+/// The fuel given for reading `bytes` handed to a call.
+pub fn reading(bytes: usize) -> u64 {
+    (bytes as u64).saturating_mul(READING)
+}
 
 /// What is put after the behaviour's text: reads what it is asked, asks
 /// the behaviour, and writes what that came to. Two askings: `meta` (what
@@ -91,7 +107,7 @@ pub fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String> {
 /// The engine, linked to answer its system calls with nothing of the
 /// machine's: once for the program.
 pub(crate) fn linked() -> Result<InstancePre<Io>, String> {
-    let module = crate::compiled(ENGINE)?;
+    let module = crate::ahead::module()?;
     let mut linker = Linker::new(crate::engine());
     system::link(&mut linker).map_err(|error| format!("{error:#}"))?;
     linker.instantiate_pre(&module).map_err(|error| format!("the engine cannot be linked: {error:#}"))
@@ -206,10 +222,27 @@ impl Script {
     /// Asks the behaviour `call` with `view`, in an instance of its own:
     /// what it came to, or why it failed, in a sentence.
     fn run(&self, call: &str, view: &Value) -> Result<Value, Failed> {
-        let mut started =
-            started(&self.pre, self.limits).map_err(|(error, held)| crashed(call, error, &held))?;
-        let asked = json!({ "call": call, "view": view });
-        started.store.data_mut().stdin = asked.to_string().into_bytes();
+        self.spending(call, view).0
+    }
+
+    /// [`Script::run`], with the fuel the call spent (the engine started
+    /// for it, the view read, the behaviour asked and its answer written).
+    fn spending(&self, call: &str, view: &Value) -> (Result<Value, Failed>, Option<u64>) {
+        let asked = json!({ "call": call, "view": view }).to_string().into_bytes();
+        let mut started = match started(&self.pre, self.limits) {
+            Ok(started) => started,
+            Err((error, held)) => return (Err(crashed(call, error, &held)), None),
+        };
+        // Reading what it is handed is given beside its fuel, so that what its steps gave, however long, is not what
+        // runs it out: its fuel is for what it does.
+        let beside = reading(asked.len());
+        let given = self.limits.fuel.saturating_add(beside);
+        if let Err(error) =
+            started.store.get_fuel().and_then(|left| started.store.set_fuel(left.saturating_add(beside)))
+        {
+            return (Err(crashed(call, error, &started.store.data().held)), None);
+        }
+        started.store.data_mut().stdin = asked;
         started.store.data_mut().read = 0;
         let invoked = (|| {
             let (at, len) = started.put(&self.bytecode)?;
@@ -217,16 +250,17 @@ impl Script {
                 started.instance.get_typed_func(&mut started.store, "invoke")?;
             invoke.call(&mut started.store, (at, len, 0, 0, 0))
         })();
+        let spent = started.store.get_fuel().ok().map(|left| given.saturating_sub(left));
         let io = started.store.data_mut();
         io.held.disarm();
         if let Err(error) = invoked {
             let said = String::from_utf8_lossy(&io.stderr).trim().to_string();
             if io.held.past_memory() || io.held.past_time() || said.is_empty() {
-                return Err(crashed(call, error, &io.held));
+                return (Err(crashed(call, error, &io.held)), spent);
             }
-            return Err(Failed(format!("its `{call}` threw: {said}")));
+            return (Err(Failed(format!("its `{call}` threw: {said}"))), spent);
         }
-        match serde_json::from_slice::<Value>(&io.stdout) {
+        let read = match serde_json::from_slice::<Value>(&io.stdout) {
             Ok(out) if out["threw"].is_string() => {
                 Err(Failed(format!("its `{call}` threw: {}", out["threw"].as_str().unwrap_or_default())))
             }
@@ -235,7 +269,8 @@ impl Script {
                 "its `{call}` gave back what is not JSON: {}",
                 String::from_utf8_lossy(&io.stdout)
             ))),
-        }
+        };
+        (read, spent)
     }
 }
 
@@ -246,5 +281,9 @@ impl Behaviour for Script {
 
     fn next(&self, view: &Value) -> Result<Value, Failed> {
         self.run("next", view)
+    }
+
+    fn next_spending(&self, view: &Value) -> (Result<Value, Failed>, Option<u64>) {
+        self.spending("next", view)
     }
 }

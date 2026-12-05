@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use conductor::RunStatus;
+use runner::RunStatus;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpSocket, TcpStream};
@@ -123,7 +123,7 @@ fn watch() -> std::sync::Arc<crate::plan::Plan> {
 }
 
 /// Watches `backend` for the 20s window while four connections go through.
-async fn observe(rig: &Rig, port: u64, backend: String) -> conductor::RunInfo {
+async fn observe(rig: &Rig, port: u64, backend: String) -> runner::RunInfo {
     let since = rig.clock.sleep_count();
     let applied = rig.apply(watch(), json!({ "backend": backend })).await;
     soon("the observation to begin", rig.clock.sleeps_started(since + 1)).await;

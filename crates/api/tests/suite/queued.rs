@@ -117,7 +117,7 @@ async fn a_pool_with_three_hundred_waiting_tells_each_once_when_it_is_paused_and
     let (to, times) = said(&rig, "pool.granted", mark, "as").await;
     let names: BTreeSet<String> = to.iter().map(|name| format!("key:{name}")).collect();
     assert_eq!((names, times), (every(2), WAITING));
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let pool = all["instances"]
         .as_array()
         .unwrap()
@@ -125,7 +125,7 @@ async fn a_pool_with_three_hundred_waiting_tells_each_once_when_it_is_paused_and
         .find(|one| one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pool")))
         .cloned()
         .unwrap_or(Value::Null);
-    let state = rig.read(&format!("/api/instances/{}", pool["id"].as_str().unwrap())).await;
+    let state = rig.read(&format!("/api/processes/{}", pool["id"].as_str().unwrap())).await;
     assert_eq!(state["instance"]["state"]["held"].as_array().map(Vec::len), Some(WAITING + 1));
 }
 
@@ -136,10 +136,10 @@ struct Told;
 
 /// What the pool is in a play: who holds a place and who waits.
 async fn held(rig: &Rig) -> Value {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     for one in all["instances"].as_array().unwrap() {
         if one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/pool")) {
-            let one = rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await;
+            let one = rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await;
             let state = &one["instance"]["state"];
             return json!([state["held"], state["waiting"], one["instance"]["params"]["limit"]]);
         }
@@ -152,7 +152,7 @@ async fn held(rig: &Rig) -> Value {
 /// before the apply was answered, the person applies it again only where
 /// it is not there, or the four would ask twice.
 async fn asked(rig: &Rig) -> bool {
-    let all = rig.read("/api/instances?project=shop").await;
+    let all = rig.read("/api/processes?project=shop").await;
     let named =
         |one: &Value| one["blueprint"].as_str().and_then(|named| named.split('@').next()) == Some("askers");
     all["instances"].as_array().unwrap().iter().any(named)

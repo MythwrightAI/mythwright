@@ -2,7 +2,7 @@
 //! giving something back, deleting it for good, and how long what is
 //! deleted is kept, which is the owner's to say. And what empties it, as
 //! the daemon starts, once an hour by its clock, and when the owner says
-//! how long.
+//! how long. And a table removed into it (`trash::tabled`).
 
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
@@ -41,6 +41,7 @@ pub fn routes() -> Router<App> {
         .route("/trash", get(list))
         .route("/trash/{id}", axum::routing::delete(forget))
         .route("/trash/{id}/restore", post(restore))
+        .route("/collections/{project}/{name}", axum::routing::delete(remove_table))
         .route("/system/trash", get(said).post(say))
 }
 
@@ -82,6 +83,21 @@ async fn restore(
         answer["said"] = json!(said);
     }
     Ok(Json(answer))
+}
+
+/// A table, a library or mockups, removed into the Trash; refused where something keeps it, among which the
+/// tables a project's settings are kept in.
+async fn remove_table(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((project, name)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    let settings: Vec<(&str, &str)> = settings::file::KINDS
+        .iter()
+        .flat_map(|kind| kind.tables.iter().map(|table| (*table, kind.name)))
+        .collect();
+    let trash = of(&app).remove_table(&project, &name, &settings, &who).await?;
+    Ok(Json(moved(&app, trash).await))
 }
 
 async fn forget(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {

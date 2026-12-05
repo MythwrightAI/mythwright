@@ -45,6 +45,11 @@ test('a time is said as how long ago, a quiet line on a card, and exactly in the
   assert.equal(line(stamp('edited'), NOW - 2 * HOUR, named, NOW), 'Updated 2h ago');
   assert.equal(line(stamp('created_by'), 'user:ada', named, NOW), 'Created by Ada');
   assert.equal(line(stamp('edited_by'), 'system', named, NOW), 'Edited by the factory');
+  // A row a pipeline or a blueprint keeping its table wrote is the factory's bot's, for what wrote it, by the bot's name now.
+  assert.equal(whoSaid('system:Build times', 'conductor'), 'conductor · Build times');
+  assert.equal(whoSaid('system:Build times', 'foreman'), 'foreman · Build times', 'renamed, the bot is said by its new name');
+  assert.equal(whoSaid('system:Build times', null), 'the factory · Build times', 'before the bot is read, the factory');
+  assert.equal(whoSaid('conductor:shop', 'foreman'), 'shop foreman', "a project's conductor by its project and the bot, the project by its id where its name is not told");
   assert.equal(line(stamp('created'), null, named, NOW), null);
   assert.equal(exactly(NOW, { zone: 'UTC', hours: '24h' }), '29 Nov 2026, 12:00 UTC');
   assert.equal(exactly(NOW, { zone: 'America/Denver', hours: '12h' }), '29 Nov 2026, 5:00 AM MST');
