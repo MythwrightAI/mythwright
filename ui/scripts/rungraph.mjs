@@ -79,6 +79,16 @@ try {
   page.on('pageerror', (err) => problems.push(err.message));
   let loads = 0;
   page.on('load', () => (loads += 1));
+  // Where the Steps head is as a run's page is first drawn, measured as it is put on the page, before that frame is
+  // painted: the page holds its place while it reads (card 912), and the path of boxes coming does not move it.
+  await page.addInitScript(() => {
+    new MutationObserver((_, seen) => {
+      const head = document.querySelector('.view:not([hidden]) .run-steps-head');
+      if (!head || window.stepsFirst !== undefined) return;
+      window.stepsFirst = { top: head.getBoundingClientRect().top, path: document.querySelector('.view:not([hidden]) .run-boxes:not(.run-boxes-held)') !== null };
+      seen.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto(`${url}/run/${night.run}`);
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByLabel('Password').fill('correct horse');
@@ -119,7 +129,7 @@ try {
   // Its path in one line above its views, its summary, whichever view shows (card 975): its four boxes over the row of
   // views, by their boxes.
   const pathAbove = async (shown) => {
-    const path = page.locator('.view:not([hidden]) .pipeline-run .run-boxes');
+    const path = page.locator('.view:not([hidden]) .pipeline-run .run-boxes:not(.run-boxes-held)');
     await path.waitFor();
     const [over, row] = [await path.boundingBox(), await viewRow.boundingBox()];
     expect(`the path's four boxes over the views in ${shown}, got ${JSON.stringify({ boxes: await path.locator('.run-box').count(), over, row })}`, (await path.locator('.run-box').count()) === 4 && over.y + over.height <= row.y);
@@ -144,7 +154,15 @@ try {
     }
     throw new Error(`expected the row's line under ${name}, chosen, once it stopped sliding, got ${JSON.stringify(got)}`);
   };
+  // Steps where it was first drawn, the path come since: its row was held from the first frame.
+  const heldPlace = async (when) => {
+    const first = await page.evaluate(() => window.stepsFirst);
+    const now = (await page.locator('.view:not([hidden]) .run-steps-head').boundingBox()).y;
+    expect(`Steps where it was first drawn ${when}, the path drawn since, got ${JSON.stringify({ first, now })}`, first && Math.abs(first.top - now) <= 0.5);
+    return first;
+  };
   await pathAbove('Graph');
+  await heldPlace('as the run opened');
   await lineUnder('Graph');
   await page.screenshot({ path: `${out}/rungraph-1-fitted-${scheme}.png` });
 
@@ -196,6 +214,7 @@ try {
   await page.locator('.view:not([hidden]) .pipeline-run tr[data-row$="/fourth"]').waitFor();
   expect('no graph while the table shows', (await graph.count()) === 0);
   await pathAbove('All steps');
+  await heldPlace('as the run opened');
   await lineUnder('All steps');
   await page.screenshot({ path: `${out}/rungraph-6-table-${scheme}.png` });
   await page.reload();
@@ -204,6 +223,7 @@ try {
   const again = await until((now) => now.nodes.length === 4 && now.fitted, 'the graph again, as it was');
   expect(`the same four nodes and edges as before, got ${JSON.stringify(again)}`, JSON.stringify(again.nodes.map((one) => one.key)) === JSON.stringify(four.nodes.map((one) => one.key)) && JSON.stringify(again.edges) === JSON.stringify(four.edges));
   await pathAbove('Graph, after a reload');
+  await heldPlace('as it was read again');
   await lineUnder('Graph');
   // Its Layout offers the ways a view is laid out, and nothing of the graph it stands in for that this one would not use.
   await page.locator('.view:not([hidden]) .run-steps-head').getByRole('button', { name: /^Layout/ }).click();

@@ -726,7 +726,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`ChildSteps`). The list goes by the arrows and j and k, Enter opening a step. It is drawn again as the page reads the
   run again on `run.*` and `step.*`, and on no timer. The page has one row of views (card 975; the owner,
   2026-12-05: two rows of tabs on one page was one too many): the steps are one table with the row of boxes over it as
-  the run's summary, and its views begin Graph, laid out by the page's own graph (`own` of `Laid`), then All steps,
+  the run's summary (its row held, unseen, while its steps laid out are read, so nothing under it moves as it comes), and its views begin Graph, laid out by the page's own graph (`own` of `Laid`), then All steps,
   laid out as a table. Others are made with + and laid out by the Layout menu like any table's; laid out as a graph, a
   view draws the steps it shows and no others (`shownBoxes`). Which view shows, and the views made, are kept in this
   browser as a list's are (`client.view.@.@steps`, `listviews.ts`); a call's own steps opened in its row are a table of
