@@ -46,6 +46,8 @@ dependencies = [
  "tokio",
  "told",
  "topics",
+ "trash",
+ "windowed",
 ]
 
 [[package]]
