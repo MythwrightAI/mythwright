@@ -176,6 +176,11 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    measures where the column is): over the text, not over its Contents, however the page stands; what does not fit in
    that width goes under "…". */
 .topic-editing-tools.over-column { justify-content: flex-start; margin-left: var(--over-left); margin-right: var(--over-right); }
+/* Where every tool fits, centred over the text (card 959; the owner, 2026-12-05); where some fold under "…", filling from
+   where the text begins, as before. At a phone's width it is never over the column, so it stays at the head's left. */
+.topic-editing-tools.over-column:has(> .tools-folded[data-dropped="0"]) { justify-content: center; }
+/* An edge of its room held in from the text's (`--over-shift`, `useOverColumn`) is made up for by moving the row back. */
+.topic-editing-tools.over-column > .tools-folded[data-dropped="0"] { translate: var(--over-shift, 0px) 0; }
 /* At a phone's width a line of its own, at the head's left, as it always was. */
 @media (max-width: 760px) { .topic-editing-tools { flex: 1 0 100%; margin-top: -4px; } }
 /* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
