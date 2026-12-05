@@ -121,7 +121,7 @@ export function Appearance() {
   );
 }
 
-/** The same six in Settings, and how trees fold and tables are paged, each kept with the account as it is chosen. */
+/** The same six in Settings, and how trees fold, tables are paged and writing quiets the frame, each kept with the account as it is chosen. */
 export function AppearancePanel() {
   const worn = appearance.value;
   return (
@@ -147,7 +147,7 @@ export function AppearancePanel() {
         ))}
         <OwnStyleLine />
         <span class="faint">
-          Text, width and page are those of what is read: a topic, a document (Page stands its column at the left, in the middle, or across all of it); Typeface is an article's and a document's letters. They are also offered from the button at the head of such a page. Tree folds is how every tree of the side panel shows what folds: a box with a plus or a minus, or a chevron. Rows per page is how many rows a page of a table shows where its view says nothing of it (Off: no pages, read as it is scrolled); a view says its own from its Tools panel or beside its pages. Colour is the whole client's: Automatic is light or dark as your
+          Text, width and page are those of what is read: a topic, a document (Page stands its column at the left, in the middle, or across all of it); Typeface is an article's and a document's letters. They are also offered from the button at the head of such a page. Tree folds is how every tree of the side panel shows what folds: a box with a plus or a minus, or a chevron. Rows per page is how many rows a page of a table shows where its view says nothing of it (Off: no pages, read as it is scrolled); a view says its own from its Tools panel or beside its pages. While writing is whether the row of tabs and the rail fade away as you type in a page, back as the pointer moves, Escape is pressed or the page is left. Colour is the whole client's: Automatic is light or dark as your
           system asks.
         </span>
       </div>
