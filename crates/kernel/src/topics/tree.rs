@@ -24,6 +24,9 @@ pub struct Line {
     pub parent: Option<String>,
     pub position: f64,
     pub owner: Option<String>,
+    /// The kind of part it is the row of (`part::HOME`), where it is one: left out of the tree until the project's
+    /// tree is drawn (card 905, B3), so that no page is shown under one and no reader lists one.
+    pub home: Option<String>,
 }
 
 /// The pages as one tree. A `parent` that names no page there is, and
@@ -38,10 +41,11 @@ impl<'a> Tree<'a> {
     pub fn read(lines: &'a [Line]) -> Tree<'a> {
         let said: HashMap<&str, Option<&str>> = lines
             .iter()
+            .filter(|line| line.home.is_none())
             .map(|line| (line.id.as_str(), line.parent.as_deref().filter(|parent| !parent.is_empty())))
             .collect();
         let mut above = HashMap::new();
-        for line in lines {
+        for line in lines.iter().filter(|line| line.home.is_none()) {
             let id = line.id.as_str();
             let parent = said[id].filter(|parent| said.contains_key(parent));
             above.insert(id, parent.filter(|_| !in_a_ring(&said, id)));
@@ -56,7 +60,7 @@ impl<'a> Tree<'a> {
 
     /// The line of `id`.
     pub fn line(&self, id: &str) -> Option<&'a Line> {
-        self.lines.iter().find(|line| line.id == id)
+        self.lines.iter().find(|line| line.id == id && line.home.is_none())
     }
 
     /// The page `id` is under, as the tree is read; nothing for a wiki.
@@ -67,7 +71,7 @@ impl<'a> Tree<'a> {
     /// The pages from its wiki down to `id`, its wiki first and `id` last.
     pub fn path(&self, id: &str) -> Vec<&'a str> {
         let mut path = Vec::new();
-        let mut at = self.lines.iter().find(|line| line.id == id).map(|line| line.id.as_str());
+        let mut at = self.line(id).map(|line| line.id.as_str());
         while let Some(page) = at {
             if path.contains(&page) {
                 break;
@@ -93,7 +97,7 @@ impl<'a> Tree<'a> {
     /// order they stand.
     pub fn beside(&self, parent: Option<&str>) -> Vec<&'a Line> {
         let mut beside: Vec<&Line> =
-            self.lines.iter().filter(|line| self.above(&line.id) == parent).collect();
+            self.lines.iter().filter(|line| self.has(&line.id) && self.above(&line.id) == parent).collect();
         beside.sort_by(|one, other| {
             one.position.total_cmp(&other.position).then_with(|| one.id.cmp(&other.id))
         });

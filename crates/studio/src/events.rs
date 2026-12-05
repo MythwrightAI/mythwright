@@ -3,6 +3,11 @@
 
 use behaviour::{EventSpec, ValueType::*};
 
+/// That a record's model's keeper made it, or took it away, and holds it (a project's part's row, card 905): no
+/// history tells it.
+pub const HELD: &str = "held";
+const HELD_IS: &str = "that the keeper of its model made or took away a row it holds, which no history tells";
+
 pub fn events() -> Vec<EventSpec> {
     let carried = "what the record holds of each field its table says is `said` with it, by the field's name: a text \
                    longer than a kilobyte cut there, and anything else that long left out; left out where its \
@@ -200,7 +205,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("with", String, "the record it was given back with, which it went into the Trash with: the page it is under, at any depth, of a page given back with the pages under it")
             .maybe("wrote", String, wrote)
             .maybe("doing", String, doing)
-            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
+            .maybe(HELD, Bool, HELD_IS),
         record("record.updated", "A record's fields were changed.")
             .field("changed", List, "the names of the fields that changed")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it once somebody who could make it approved (`record.asked`)")
@@ -218,7 +224,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
             .maybe("into", String, "where it was moved, `the Trash`, for its history to say; left out where it went at once")
-            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
+            .maybe(HELD, Bool, HELD_IS),
         record("record.reworded", "A number a record held came to a word, as its field was declared a choice that says what nothing stands for: once, as the table is declared so.")
             .field("field", String, "the field, which was a number and is a choice")
             .field("was", Number, "the number it held")
@@ -334,7 +341,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options) or `removed`"),
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
+        .maybe("was", String, "for `renamed`: the name it was kept under before"),
         EventSpec::new(
             "collection.indexed",
             "A column of a table was kept in order by an index from here on, so that a table of many rows is read a \

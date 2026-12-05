@@ -41,6 +41,7 @@ pub mod live;
 mod made;
 pub mod named;
 mod narrowed;
+mod partrows;
 mod picked;
 pub mod printed;
 mod revised;
@@ -235,6 +236,8 @@ impl Topics {
             .records(&table)
             .await?
             .into_iter()
+            // A part's row is called by its kind's word, as many are: it is found by its id alone (card 905, B3).
+            .filter(|record| kernel::topics::home_of(&record.data).is_none())
             .filter(|record| kernel::topics::title_key(&Topic::read(&record.data).title) == key)
             .collect();
         match called.as_slice() {
@@ -257,7 +260,9 @@ impl Topics {
             table.may_read(by)?;
             let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
             let records = self.studio.collections.records(&table).await?;
-            pages.extend(records.iter().map(|record| {
+            // A part's row is drawn nowhere until its project's tree is (card 905, B3).
+            let records = records.iter().filter(|record| kernel::topics::home_of(&record.data).is_none());
+            pages.extend(records.map(|record| {
                 let mut topic = shown(record);
                 topic["replies"] = json!(replies.get(&record.id).copied().unwrap_or(0));
                 topic
@@ -375,6 +380,8 @@ impl Topics {
     ) -> Result<Value> {
         by.require("records:write")?;
         let found = self.page(named, by).await?;
+        // Before the turn is taken, so that a write refused never holds it.
+        not_a_part(&found)?;
         let _turn = self.studio.collections.changing(&found.id).await;
         let (table, mut record) = self.studio.collections.record(&found.id).await?;
         table.may_change(by)?;
@@ -402,6 +409,7 @@ impl Topics {
         by.require("records:write")?;
         let (table, mut page) = self.studio.collections.record(id).await?;
         table.may_change(by)?;
+        not_a_part(&page)?;
         held_as_page(&table, &mut page.data);
         if follows && !kernel::topics::discussion_of(&page.data) {
             let title = Topic::read(&page.data).title;
@@ -605,6 +613,8 @@ impl Topics {
     ) -> Result<Value> {
         by.require("records:write")?;
         let record = self.page(named, by).await?;
+        // Steps taken into a part's row's room would be typing that is never kept (card 905, B3).
+        not_a_part(&record)?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
         table.may_change(by)?;
         let field = live_field(field)?;
@@ -838,3 +848,15 @@ pub const APART: &[(&str, journal::apart::Told)] = &[
 
 /// The categories' table is the topics' too: what `std/topics` declares.
 pub const TABLES: &[&str] = &[TOPICS, CATEGORIES];
+
+/// Refuses writing a part's row (card 905, B3), by any of the keeper's own doors: it is written by the keeper alone
+/// until its project's tree is drawn, in the words every other door says it in (`studio::records`).
+pub(crate) fn not_a_part(record: &Record) -> Result<()> {
+    match kernel::topics::home_of(&record.data) {
+        None => Ok(()),
+        Some(_) => Err(Error::invalid(format!(
+            "`{}`'s page is written once the project's tree is drawn",
+            Topic::read(&record.data).title
+        ))),
+    }
+}

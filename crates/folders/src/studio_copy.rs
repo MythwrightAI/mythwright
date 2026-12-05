@@ -128,6 +128,9 @@ pub const TABLES: &[&str] = &[
 /// folder. And how long what is deleted is kept in the Trash (`studio::trash`), whose rows and files go too.
 /// And how each project's things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
+    // A project's parts as pages, and the numbers of records taken away for good (card 905, B3).
+    kernel::topics::PARTS,
+    studio::retired::RETIRED,
     "board.columns",
     "history",
     studio::speaker::NAMESPACE,

@@ -17,7 +17,7 @@
 //! somewhere the journal's write does not reach: it is written first and
 //! said after, as it always was, and the look at a start is what holds it.
 
-use kernel::{Error, Principal, Result, Source};
+use kernel::{Error, Principal, Result};
 use serde_json::Value;
 
 use crate::collections::{Collection, Collections, Record, Store, files};
@@ -27,20 +27,8 @@ use crate::collections::{Collection, Collections, Record, Store, files};
 /// the change it allows: `told::asks`).
 pub type Also = Box<dyn for<'a, 'b> FnOnce(&'a mut journal::Writing<'b>) -> rusqlite::Result<()> + Send>;
 
-/// Something to be said of a record in the write that keeps it.
-#[derive(Clone, Debug)]
-pub struct Say {
-    pub topic: String,
-    pub source: Source,
-    pub data: Value,
-}
-
-impl Say {
-    /// An event of `topic`, by whom and with what it says.
-    pub fn new(topic: &str, (source, data): (Source, Value)) -> Say {
-        Say { topic: topic.to_string(), source, data }
-    }
-}
+/// Something to be said of a record in the write that keeps it: a plain value (`typed::fieldsaid`).
+pub use ::typed::fieldsaid::Say;
 
 impl Collections {
     /// [`Collections::put_saying`], with what else the write does.

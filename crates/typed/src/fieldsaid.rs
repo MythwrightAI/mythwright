@@ -9,7 +9,7 @@
 //! them is in every event about a record of its table, by its name under one key of
 //! the event's data ([`KEY`]), so that nothing a behaviour adds can come
 //! to mean something the event already says. It is put there in one
-//! place every such event goes through (`studio::Say::carrying`, asked where a
+//! place every such event goes through ([`Say::carrying`], asked where a
 //! record is written, taken away or given back, and of what is said on
 //! one, in the studio), with what the record holds as the event is said.
 //!
@@ -92,4 +92,27 @@ pub fn onto(
     // here, so that one put together without it carries nothing to anybody
     // the table is kept from.
     (source.taking(collection.reads.as_deref()), data)
+}
+
+/// Something to be said of a record in the write that keeps it.
+#[derive(Clone, Debug)]
+pub struct Say {
+    pub topic: String,
+    pub source: Source,
+    pub data: Value,
+}
+
+impl Say {
+    /// An event of `topic`, by whom and with what it says.
+    pub fn new(topic: &str, (source, data): (Source, Value)) -> Say {
+        Say { topic: topic.to_string(), source, data }
+    }
+
+    /// The same, said with the fields `collection` carries as `holds`
+    /// has them ([`onto`]).
+    pub fn carrying(self, collection: &Collection, holds: &Map<String, Value>) -> Say {
+        let Say { topic, source, data } = self;
+        let (source, data) = onto(collection, holds, (source, data));
+        Say { topic, source, data }
+    }
 }

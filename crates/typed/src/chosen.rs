@@ -166,3 +166,91 @@ pub fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
         ))),
     }
 }
+
+/// A column somebody adds.
+#[derive(Clone, Debug, Default)]
+pub struct New {
+    /// What it is called. Its name is made from this, once.
+    pub label: String,
+    /// One of `kernel::added::KINDS`.
+    pub kind: String,
+    /// For a choice, what can be chosen; for a record or records, the table they are of.
+    pub of: Vec<String>,
+    /// The column it is a copy of, by name: the same kind and options,
+    /// whatever `kind` and `of` say, and none of what its rows hold.
+    pub like: Option<String>,
+    /// Where it stands in a view, said in the same write.
+    pub place: Option<Place>,
+    /// Of a button, what a press does (`typed::button::read`).
+    pub button: Option<serde_json::Value>,
+}
+
+/// Where an added column stands in one view of its table.
+#[derive(Clone, Debug, Default)]
+pub struct Place {
+    pub view: String,
+    /// How that view is laid out, for a table that has no view yet: the
+    /// one it is shown by until somebody saves one is then kept as this.
+    pub kind: String,
+    /// The view's columns as they stand for whoever asked, by name.
+    pub order: Vec<String>,
+    /// The column it stands before; after the last, where none is said.
+    pub before: Option<String>,
+}
+
+/// A change to a column there is.
+#[derive(Clone, Debug)]
+pub enum Change {
+    /// What it is called, or with nothing its name again.
+    Label(Option<String>),
+    /// What kind of thing it holds, with what that kind needs said (`of`).
+    Kind { kind: String, of: Vec<String> },
+    /// What a choice offers, in order: the same things in another order,
+    /// or other things.
+    Options(Vec<String>),
+    /// One thing a choice offers, called something else; rows that chose
+    /// it say the new word.
+    Renamed { from: String, to: String },
+    /// Whether its words name a file of this machine (`file_chosen`), or
+    /// with nothing what its declaration says again: of a text, any column.
+    File(Option<bool>),
+    /// What moving a card it says is blocked to where cards are begun does
+    /// (`blocked_start`, `typed::depends::Start`): of a table's dependency.
+    BlockedStart(String),
+    /// What a press of a button somebody added does (`typed::button::read`).
+    Button(serde_json::Value),
+    /// Whether the rows a relation names show the rows that name them
+    /// (`shown_on`, card 851): of a `record` or `records` column, any one.
+    ShownOn(bool),
+    /// The chart the rows that name a row are drawn as there, rather than
+    /// listed (`shown_chart`, card 886), of the table's own columns, or
+    /// nothing to list them; a chart said shows them too.
+    ShownChart(serde_json::Value),
+    /// The colour each option of a choice is drawn in (`typed::hues::read`).
+    Colours(serde_json::Value),
+}
+
+/// The field called `field`, where somebody added it: what is declared
+/// is changed where the table is declared.
+pub fn theirs<'a>(table: &'a Collection, field: &str, what: &str) -> Result<&'a Field> {
+    let one = table.field(field).ok_or_else(|| no_field(table, field))?;
+    if one.added {
+        return Ok(one);
+    }
+    let whose = match &table.model {
+        Some(model)
+            if crate::models::of(&table.name, Some(model))
+                .ok()
+                .flatten()
+                .is_some_and(|model| model.has(field)) =>
+        {
+            format!("a `{model}` has it, and this program reads it")
+        }
+        _ => "what declared the table reads it".to_string(),
+    };
+    Err(Error::conflict(format!(
+        "`{field}` of `{}` is declared with the table: {whose}. {what} is said where the table is declared, and here \
+         only of a column somebody added",
+        table.name
+    )))
+}

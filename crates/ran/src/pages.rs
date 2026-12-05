@@ -20,6 +20,21 @@ pub struct Page {
     pub writers: Option<Vec<Option<String>>>,
     /// What hearing of a run of it takes, beside reading projects.
     pub takes: Option<String>,
+    /// The title of the part it is the row of, where it is a part's row (card 905, B3): nothing is kept under it.
+    pub part: Option<String>,
+}
+
+impl Page {
+    /// Refuses keeping anything under a part's row (card 905, B3), hidden tests or a run: written by the keeper alone
+    /// until its project's tree is drawn.
+    pub fn not_a_part(&self) -> Result<()> {
+        match &self.part {
+            None => Ok(()),
+            Some(title) => {
+                Err(Error::invalid(format!("`{title}`'s page is written once the project's tree is drawn")))
+            }
+        }
+    }
 }
 
 /// How many of a project's changes of files are looked through for those of one document.
@@ -45,6 +60,7 @@ impl Ran {
                 text: read.body,
                 writers: Some(writers),
                 takes: Some("records:read".into()),
+                part: kernel::topics::home_of(&record.data).map(|_| read.title.clone()),
             });
         }
         if let Some((project, path)) = id.strip_prefix("file:").and_then(|rest| rest.split_once(':')) {
@@ -71,6 +87,7 @@ impl Ran {
                 // A document nobody here is known to have written is not known to be anybody's.
                 writers: (!writers.is_empty()).then_some(writers),
                 takes: projects.takes_to_read(project, path),
+                part: None,
             });
         }
         Err(Error::invalid(format!(
