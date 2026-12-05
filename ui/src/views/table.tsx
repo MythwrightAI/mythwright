@@ -228,7 +228,7 @@ export function Editing({ project, field, value, people, others, self, onHue, on
     const now = value ? String(value) : '';
     return (
       <div class="cell-edit" ref={box}>
-        <select value={now} aria-label={heading(field)} onChange={(event) => done(event.currentTarget.value || null)} onBlur={() => done()} onKeyDown={(event) => event.key === 'Escape' && done()}>
+        <select value={now} aria-label={heading(field)} onChange={(event) => done(event.currentTarget.value || null)} onFocusOut={() => done()} onKeyDown={(event) => event.key === 'Escape' && done()}>
           <option value="">nobody</option>
           {now && !people.some((person) => person.value === now) && <option value={now}>{now}</option>}
           {people.map((person) => (
@@ -285,7 +285,7 @@ export function Editing({ project, field, value, people, others, self, onHue, on
         inputMode={number ? 'decimal' : undefined}
         aria-label={heading(field)}
         defaultValue={said(value)}
-        onBlur={(event) => done(read(event.currentTarget.value))}
+        onFocusOut={(event) => done(read(event.currentTarget.value))}
         onKeyDown={(event) => {
           if (event.key === 'Enter') done(read(event.currentTarget.value));
           else if (event.key === 'Escape') done();
@@ -410,7 +410,7 @@ export function FieldInput({ project, field, value, people, others, self, placeh
         inputMode={number ? 'decimal' : undefined}
         placeholder={placeholder}
         value={said(value)}
-        onBlur={(event) => field.zoned && onChange(ownZone(field, event.currentTarget.value))}
+        onFocusOut={(event) => field.zoned && onChange(ownZone(field, event.currentTarget.value))}
         onInput={(event) => {
           const written = event.currentTarget.value;
           // A number that is not one is left as it was written, for the daemon to say what is wrong with it.

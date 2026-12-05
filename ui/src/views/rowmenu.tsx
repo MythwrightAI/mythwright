@@ -401,8 +401,8 @@ function Line(props: {
       aria-label={item.count ? `${item.label}: ${item.count} unread` : undefined}
       onPointerEnter={(event) => props.onRest(event.pointerType)}
       onPointerLeave={props.onLeave}
-      onFocus={props.onFocus}
-      onBlur={props.onBlur}
+      onFocusIn={props.onFocus}
+      onFocusOut={props.onBlur}
       // A press by the keyboard (Enter, Space) is a click with no pointer: what it opens beside it then has the keyboard.
       onClick={(event) => props.onPress(event.detail === 0)}
     >

@@ -269,7 +269,7 @@ function TitleField({ line }: { line: TopicLine }) {
             void finish(false);
           }
         }}
-        onBlur={() => void finish(true)}
+        onFocusOut={() => void finish(true)}
       />
     </span>
   );

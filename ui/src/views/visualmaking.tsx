@@ -119,7 +119,7 @@ export function AsWritten({ project }: { project: string }) {
       </label>
       <label class="faint">
         <span>at most</span>
-        <input type="number" min={0} max={10} value={now.most} disabled={!now.on} aria-label="How many at most a page" onChange={(event) => set({ most: Number(event.currentTarget.value) })} />
+        <input type="number" min={0} max={10} value={now.most} disabled={!now.on} aria-label="How many at most a page" onInput={(event) => set({ most: Number(event.currentTarget.value) })} />
         <span>a page</span>
       </label>
       <p class="faint visual-never">{NEVER_LIMITED}</p>

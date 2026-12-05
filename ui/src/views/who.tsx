@@ -219,8 +219,8 @@ export function Who(props: { member: Member; children: ComponentChildren; class?
       tabIndex={0}
       onMouseEnter={open}
       onMouseLeave={leave}
-      onFocus={open}
-      onBlur={hide}
+      onFocusIn={open}
+      onFocusOut={hide}
       onPointerDown={(event) => {
         pressed.current = event.pointerType === 'touch';
         wasShown.current = pressed.current ? showing : undefined;

@@ -37,7 +37,7 @@ export function TitleLine({ title, set }: { title: string; set?: (title: string)
             class="doc-prop-title"
             aria-label="Title"
             defaultValue={title}
-            onBlur={(event) => void keep(event.currentTarget.value)}
+            onFocusOut={(event) => void keep(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();

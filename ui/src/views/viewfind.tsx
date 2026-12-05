@@ -115,7 +115,7 @@ export function FindBox({ typed, onTyped, what = 'card', label }: { typed: strin
           placeholder="Type to search…"
           value={typed}
           onInput={(event) => onTyped(event.currentTarget.value)}
-          onBlur={() => typed === '' && setOpen(false)}
+          onFocusOut={() => typed === '' && setOpen(false)}
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
             // The box's alone: nothing else is put away by it, the drawer included.
