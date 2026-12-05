@@ -27,6 +27,7 @@
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
@@ -75,6 +76,8 @@ struct Inner {
     /// each is watched under, or `None` for one that could not be watched.
     folders: Mutex<HashMap<PathBuf, Option<PathBuf>>>,
     problem: Mutex<Option<String>>,
+    /// How many [`Changes`] look on a timer now ([`Watch::looking`]).
+    looking: Arc<AtomicUsize>,
 }
 
 /// Passes what the system reports on to whoever waits for those files, or
@@ -126,6 +129,7 @@ impl Watch {
                 watcher: Mutex::new(watcher),
                 folders: Mutex::default(),
                 problem: Mutex::new(problem),
+                looking: Arc::default(),
             }),
         }
     }
@@ -184,6 +188,13 @@ impl Watch {
         self.folder(folder);
     }
 
+    /// How many of what this watch handed out look at files on a timer now, because the system will not say when they
+    /// change ([`Changes::or_looking`], [`Changes::or_looking_slowly`]). Nothing does in a daemon at rest where the
+    /// system notifies: a look nobody needs is a wake of the daemon a second for as long as it runs (card 956).
+    pub fn looking(&self) -> usize {
+        self.inner.looking.load(Ordering::SeqCst)
+    }
+
     /// How many are told of what changes in `folder` ([`Watch::within`]),
     /// by the name it was asked under: for a test that holds a folder to
     /// be followed once, whatever it is followed for.
@@ -197,11 +208,12 @@ impl Watch {
 
     /// Asks to be told when any of these files changes: is made, written to,
     /// let go of by whoever was writing it, moved into place, or removed. A
-    /// file need not exist yet; its folder must.
+    /// file need not exist yet; its folder must. Asked of no files at all,
+    /// it is told: there is nothing to look at.
     pub fn files(&self, paths: &[&Path]) -> Changes {
         let signal = Arc::new(Notify::new());
         let mut keys = Vec::new();
-        let mut told = !paths.is_empty();
+        let mut told = true;
         for path in paths {
             match (path.parent().and_then(|folder| self.folder(folder)), path.file_name()) {
                 (Some(folder), Some(name)) => keys.push(folder.join(name)),
@@ -220,6 +232,8 @@ impl Watch {
             not_before: Instant::now(),
             keys,
             waiting: self.inner.waiting.clone(),
+            looking: self.inner.looking.clone(),
+            counted: false,
         }
     }
 
@@ -227,11 +241,13 @@ impl Watch {
     /// file made there, written, moved in or out, or removed, or the
     /// folder itself going. Not what is in the folders inside them: each
     /// of those that matters is named too. A folder that is not there is
-    /// not followed.
+    /// not followed. Asked of no folders at all, it is told: there is
+    /// nothing to look at, and looking at nothing once a second woke an
+    /// idle daemon for each that followed folders it had none of yet.
     pub fn within(&self, folders: &[&Path]) -> Changes {
         let signal = Arc::new(Notify::new());
         let mut keys = Vec::new();
-        let mut told = !folders.is_empty();
+        let mut told = true;
         for folder in folders {
             match self.folder(folder) {
                 Some(real) => keys.push(real),
@@ -250,6 +266,8 @@ impl Watch {
             not_before: Instant::now(),
             keys,
             waiting: self.inner.within.clone(),
+            looking: self.inner.looking.clone(),
+            counted: false,
         }
     }
 
@@ -269,7 +287,7 @@ impl Watch {
         );
         let mut keys: Vec<PathBuf> = Vec::new();
         let mut new = Vec::new();
-        let mut told = !folders.is_empty();
+        let mut told = true;
         for folder in folders {
             match self.folder(folder) {
                 Some(real) => {
@@ -307,6 +325,7 @@ impl Watch {
             *seen = now;
         }
         changes.asked = folders.iter().map(|folder| folder.to_path_buf()).collect();
+        changes.recount();
         new
     }
 }
@@ -331,6 +350,9 @@ pub struct Changes {
     not_before: Instant,
     keys: Vec<PathBuf>,
     waiting: Arc<Waiting>,
+    /// The count of those that look on a timer ([`Watch::looking`]), and whether this is among them.
+    looking: Arc<AtomicUsize>,
+    counted: bool,
 }
 
 impl Changes {
@@ -346,7 +368,23 @@ impl Changes {
     /// open comes when the file is let go of.
     pub fn or_looking(mut self) -> Self {
         self.look = Look::Often;
+        self.recount();
         self
+    }
+
+    /// Whether [`Changes::next`] looks on a timer as it is now, counted where it does.
+    fn recount(&mut self) {
+        let looks = match self.look {
+            Look::Never => false,
+            Look::Often => !self.told || !TOLD_OF_A_FILE_KEPT_OPEN,
+            Look::Slowly(_) => !self.told,
+        };
+        match (looks, self.counted) {
+            (true, false) => self.looking.fetch_add(1, Ordering::SeqCst),
+            (false, true) => self.looking.fetch_sub(1, Ordering::SeqCst),
+            _ => 0,
+        };
+        self.counted = looks;
     }
 
     /// For whoever acts on each change and follows what people save: if
@@ -359,6 +397,7 @@ impl Changes {
         self.look = Look::Slowly(
             self.asked.iter().filter(|_| !told).map(|path| (path.clone(), stamp(path))).collect(),
         );
+        self.recount();
         self
     }
 
@@ -422,6 +461,9 @@ impl Changes {
 
 impl Drop for Changes {
     fn drop(&mut self) {
+        if self.counted {
+            self.looking.fetch_sub(1, Ordering::SeqCst);
+        }
         let Ok(mut waiting) = self.waiting.lock() else { return };
         for key in &self.keys {
             no_longer(&mut waiting, key, &self.signal);

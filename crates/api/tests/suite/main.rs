@@ -303,6 +303,7 @@ mod rescanned;
 mod resources;
 mod restarted;
 mod restarting;
+mod resting;
 mod retitled;
 mod reverted;
 mod reviewed;
