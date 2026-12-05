@@ -278,8 +278,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   gone to as it is drawn.
 - **Menus, pickers and dialogs**: a dialog (`Modal`) takes the keyboard as it opens, keeps Tab inside it (`tabRound`,
   which the pickers over the page use too) and gives the keyboard back as it closes. The one menu (`rowmenu.tsx`)
-  opened by keys takes the keyboard; it and the menus drawn in place (`menukeys.ts`) go by the arrows and by a letter
-  to a line it begins, and Escape gives the keyboard back to what opened it (or to what had it, where that cannot).
+  opened by keys takes the keyboard (at the line chosen, where one is: the workspace showing in the menu of workspaces);
+  it and the menus drawn in place (`menukeys.ts`) go by the arrows and by a letter to a line it begins, and Escape gives
+  the keyboard back to what opened it (or to what had it, where that cannot). In the one menu j and k go down and up,
+  round again, as the arrows do (the owner, 2026-12-04), so they are no letters of a name there; a box being typed in
+  keeps them. Vim mode's page keys (`vim`) are not heard in a menu (`contextsAt`): j and k there never move the page
+  under it. `menukeys.mjs` checks it.
   Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
   none of the page's contexts apply in it (`contextsAt`).
 - **A long page's editor keeps the reader's place** (`ui/src/write/placed.ts`, with cases; card 758):
