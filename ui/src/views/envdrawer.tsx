@@ -48,11 +48,14 @@ const opened = new WeakMap<Drawer, { project: string; name: string }>();
 /** The environment the open drawer is of, where it is one. */
 export const openedEnvironment = (): { project: string; name: string } | null => (drawer.value && opened.get(drawer.value)) ?? null;
 
-/** Opens `name` of `project` in the drawer. */
-export function openEnvironment(project: string, name: string): void {
+/** Where an environment is opened at: its top, or its Secrets (card 939), and there with "Set a secret…" asked at once. */
+export type OpenedAt = 'top' | 'secrets' | 'add';
+
+/** Opens `name` of `project` in the drawer, at its top or at its Secrets. */
+export function openEnvironment(project: string, name: string, place: OpenedAt = 'top'): void {
   const made: Drawer = {
     title: name,
-    body: () => <Opened key={`${project}/${name}`} project={project} name={name} />,
+    body: () => <Opened key={`${project}/${name}`} project={project} name={name} openedAt={place} />,
     gone: goneBy(() => call('GET', at(project, name))),
   };
   opened.set(made, { project, name });
@@ -67,7 +70,7 @@ function putAway(project: string, name: string): void {
 }
 
 /** One environment, in the drawer: its variables, its secrets, and its taking away. */
-function Opened({ project, name }: { project: string; name: string }) {
+function Opened({ project, name, openedAt = 'top' }: { project: string; name: string; openedAt?: OpenedAt }) {
   const may = mayOf(me.value?.principal.scopes ?? []);
   const listed = environmentsOf.value[project];
   const environment = listed?.find((one) => one.name === name) ?? null;
@@ -86,6 +89,30 @@ function Opened({ project, name }: { project: string; name: string }) {
     if (!missing) return;
     void goneBy(() => call('GET', base))().then((gone) => gone && putAway(project, name));
   }, [missing, base]);
+
+  // Opened at its Secrets (the project's Secrets, the palette's Open secrets and Add a secret): brought into view once
+  // drawn, and for Add a secret, "Set a secret…" asked of whoever may.
+  // What is above it is read as it opens (the builders, the runs) and grows, so it is kept in view as that does, until
+  // whoever reads presses or scrolls anything.
+  const secretsAt = useRef<HTMLElement>(null);
+  const brought = useRef(false);
+  useEffect(() => {
+    const at = secretsAt.current;
+    if (brought.current || openedAt === 'top' || !at) return;
+    brought.current = true;
+    if (openedAt === 'add' && may.secrets) setSetting('');
+    const keep = () => at.scrollIntoView({ block: 'start' });
+    keep();
+    const body = at.parentElement;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    const grown = new ResizeObserver(keep);
+    grown.observe(body);
+    const done = () => {
+      grown.disconnect();
+      for (const one of ['wheel', 'pointerdown', 'keydown', 'touchstart']) window.removeEventListener(one, done, true);
+    };
+    for (const one of ['wheel', 'pointerdown', 'keydown', 'touchstart']) window.addEventListener(one, done, true);
+  });
 
   // Escape is first for a question asked here: the frame would put the drawer away with it.
   const asked = useRef<(() => void) | undefined>(undefined);
@@ -172,7 +199,7 @@ function Opened({ project, name }: { project: string; name: string }) {
 
       <FlagsIn project={project} environment={environment.name} />
 
-      <section class="envs-part">
+      <section class="envs-part envs-secrets" ref={secretsAt} data-env-part="secrets">
         <div class="row">
           <h3 class="grow">Secrets</h3>
           {may.secrets && <button onClick={() => setSetting('')}>Set a secret…</button>}
