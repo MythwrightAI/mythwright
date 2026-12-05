@@ -308,7 +308,11 @@ test_run_s = 400
 # Raised to 485 on 2026-12-03 for `resources`, a crate of our own and no
 # library besides: what an address names and who may follow it (card 865,
 # G1), on a line of its own below `api`, which is near its ceiling.
-packages = 485
+# Raised to 487 on 2026-12-05 for `channelled` and `deployed`, two crates of
+# our own and no library besides: `api`'s routes of channels and of a
+# project's environments, moved below it when it was two lines under its
+# ceiling, which gave it some 3,000 lines of room (card 954).
+packages = 487
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

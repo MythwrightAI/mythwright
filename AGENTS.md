@@ -266,7 +266,7 @@ list, never those after it (the `layers` gate):
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `api`, `mcp` → `cli`.
+`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -316,6 +316,8 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
 - `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; its routes are merged by `api`.
+- `channelled`: the routes of channels, conversations, the inbox, follows and asks, merged by `api`.
+- `deployed`: the routes of a project's environments, secrets and feature flags, merged by `api`.
 - `api`: the HTTP routes and the node.
 - `mcp`: the command line as one MCP tool over standard input and output, for an app with no terminal; it knows nothing of the workspace but `brand`.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.

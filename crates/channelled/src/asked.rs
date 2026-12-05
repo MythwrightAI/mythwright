@@ -11,10 +11,10 @@ use kernel::{Error, Principal, PrincipalKind};
 use serde_json::{Map, Value, json};
 use told::{Asks, Came};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/asked", get(listed).post(ask))
         .route("/asked/{id}", get(shown))

@@ -21,10 +21,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::docs::Doc;
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/channels/{id}/docs", get(listed).post(add).delete(remove))
         .route("/channels/{id}/pins", get(pins).post(pin).delete(unpin))

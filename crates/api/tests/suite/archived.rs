@@ -1,5 +1,5 @@
 //! A channel archived and given back, through the daemon's routes
-//! (`talk::archived`, `routes/archived.rs`): by whoever may write in it,
+//! (`talk::archived`, `channelled/src/archived.rs`): by whoever may write in it,
 //! read and searched as before, written in by nobody, a behaviour's step
 //! refused there and let be where it says so, no agent asked there, and
 //! refused while something running posts there.

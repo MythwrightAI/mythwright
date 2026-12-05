@@ -865,6 +865,8 @@ fn where_the_daemon_reads_a_channel_for_itself_is_listed_with_why_nothing_kept_l
 fn an_agents_turns_leave_the_daemon_only_as_whoever_asks_may_be_shown_them() {
     let hands_out = [
         "crates/api/src/",
+        "crates/channelled/src/",
+        "crates/deployed/src/",
         "crates/served/src/",
         "crates/folders/src/",
         "crates/cli/src/",
@@ -888,12 +890,14 @@ fn an_agents_turns_leave_the_daemon_only_as_whoever_asks_may_be_shown_them() {
 
 #[test]
 fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_on_by_it() {
-    // The node, what it serves beside its routes (`served`), what it asks
+    // The node and the routes that came out of it (`channelled`, `deployed`), what it serves beside its routes (`served`), what it asks
     // of its data folder (`folders`), what follows each project's
     // repository for it (`places::seen::follow`), and what tells followers
     // (`talk::followers`).
     let node = [
         "crates/api/src/",
+        "crates/channelled/src/",
+        "crates/deployed/src/",
         "crates/served/src/",
         "crates/folders/src/",
         "crates/places/src/",

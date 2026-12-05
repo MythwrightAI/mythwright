@@ -28,13 +28,14 @@ use std::path::PathBuf;
 use axum::extract::{Path as Route, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use kernel::body::required;
 use kernel::{Error, Fields, Source};
 use runner::Apply;
 use runner::environs::{Environment, Ran, last};
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -90,7 +91,7 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     environments::asked::may_change(&who)?;
     app.studio.projects.get(&id).await?;
-    super::environments::seen(&app, &who, &id, &name).await?;
+    crate::environs::seen(&app, &who, &id, &name).await?;
     let behaviour = match body.get("blueprint") {
         None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
@@ -115,7 +116,7 @@ async fn say_deploy(
     let source = Source::actor(who.actor());
     let (environment, changed) = app.engine.change_environment(&id, &name, change, &who, source).await?;
     let under = under(&app, &who, &id).await;
-    let shown = super::environments::shown(&app, &id, &environment, &who);
+    let shown = crate::environs::shown(&app, &id, &environment, &who);
     let shown = with_ran(&app, &who, &id, under.as_ref(), shown).await;
     Ok(Json(json!({ "environment": shown, "changed": changed })))
 }
@@ -132,7 +133,7 @@ async fn run(
     who.require("blueprints:run")?;
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
-    let environment = super::environments::seen(&app, &who, &id, &name).await?;
+    let environment = crate::environs::seen(&app, &who, &id, &name).await?;
     let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
             "`{name}` has no builder chosen, so there is nothing to run: `{} project environment {id} {name} \
@@ -141,7 +142,7 @@ async fn run(
         ))
         .into());
     };
-    let branch = super::required(&body, "branch")?.to_string();
+    let branch = required(&body, "branch")?.to_string();
     let dir = repository(&app, &id)?;
     let branches = places::fetched::listed(&dir).await?;
     let chosen = branches.iter().find(|one| one.name == branch).ok_or_else(|| {
@@ -203,7 +204,7 @@ async fn run(
     };
     let environment = app.engine.environment_ran(&id, &name, ran, Source::actor(who.actor())).await?;
     let under = under(&app, &who, &id).await;
-    let shown = super::environments::shown(&app, &id, &environment, &who);
+    let shown = crate::environs::shown(&app, &id, &environment, &who);
     let shown = with_ran(&app, &who, &id, under.as_ref(), shown).await;
     // Which instance that is, as everything that names one says it.
     let mut applied = json!(applied);

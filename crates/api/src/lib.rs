@@ -15,7 +15,6 @@ pub mod documented;
 mod documents;
 pub mod events;
 mod filed;
-mod followers;
 mod handed;
 mod http;
 mod letgo;
@@ -547,9 +546,15 @@ impl Node {
             tokio::spawn(setup::fenced::follow_boards(app.journal.clone(), app.studio.clone()))
                 .abort_handle(),
         );
-        tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
-        tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
-        tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
+        tasks.push(
+            tokio::spawn(channelled::followers::told(&routes::channels(&app)).followers()).abort_handle(),
+        );
+        tasks.push(
+            tokio::spawn(channelled::followers::told(&routes::channels(&app)).digests()).abort_handle(),
+        );
+        tasks.push(
+            tokio::spawn(channelled::followers::told(&routes::channels(&app)).notices()).abort_handle(),
+        );
         let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, &app.engine);
         if config.removes {
             tasks.push(tokio::spawn(removed.keep()).abort_handle());

@@ -1,7 +1,7 @@
 //! A project's repository as Run reads it: its branches to choose from,
 //! local and as each remote holds them, and what its remotes have now,
 //! fetched fresh when a person asks. It came out of the daemon's routes
-//! (`api`'s `routes/deploys.rs`) when that crate was at its ceiling; the
+//! (`deployed`'s `deploys.rs`) when that crate was at its ceiling; the
 //! routes ask who may first, and each is a call of what is here.
 
 use std::path::{Path, PathBuf};

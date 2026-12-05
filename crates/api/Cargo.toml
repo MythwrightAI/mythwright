@@ -18,6 +18,8 @@ doctest = false
 
 [dependencies]
 resources = { workspace = true }
+channelled = { workspace = true }
+deployed = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 windowed = { workspace = true }

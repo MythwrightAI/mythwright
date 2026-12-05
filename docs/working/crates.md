@@ -17,7 +17,7 @@ ceilings, one test binary per crate) are at the end.
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
-  `resources` → `api`, `mcp` → `cli`.
+  `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -302,7 +302,7 @@ ceilings, one test binary per crate) are at the end.
   change requests a person may not make themselves (`told::asks`,
   `docs/approvals.md`); runs waiting for a person's go-ahead
   (`told::goes`, the action `approval.ask`). The routes
-  (`routes/reviewed.rs`, `routes/asked.rs`) and `mw ask`, `approve`,
+  (`routes/reviewed.rs`, `channelled/src/asked.rs`) and `mw ask`, `approve`,
   `decline` each call into it. Something new a told line's part results
   in, or does when pressed, goes here.
 - **`outline`**: the keeper of every project's side-panel outline
@@ -570,6 +570,20 @@ ceilings, one test binary per crate) are at the end.
   `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
   Something new a factory reads that a person may change goes here as a
   kind of part.
+- **`channelled`** (card 954): the routes of channels (what is said and
+  attached there, who is in each, documents and pins, kept, renamed,
+  archived, limits), conversations, the inbox and bell, follows and asks
+  (`asked`), out of `api` when it was at its ceiling. `api` merges its
+  router whole (`routes::channels`), behind the layer that puts who is
+  asking on the request for `resources` (`resources::Caller`); a refusal
+  is `resources::Refused`. `trashed` is the Trash as every route that
+  deletes asks it, `api`'s own included. The API suite plays its routes.
+- **`deployed`** (card 954): the routes of a project's environments, their
+  variables, secrets, rules, members, builders and deploys, the factory's
+  own secrets and feature flags, out of `api` likewise (`routes::environs`).
+  A run is handed in by `api` as every run is (`App::hand`, `handed::run`);
+  `vouch_as` is here, which `api`'s blueprint routes ask too. The API
+  suite plays its routes.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the
