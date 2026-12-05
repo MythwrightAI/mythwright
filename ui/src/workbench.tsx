@@ -181,9 +181,13 @@ const percent = (share: number) => `${share * 100}%`;
 /**
  * How wide what a group shows is: as its box is, and where its box reaches the workbench's right edge, narrower by the
  * room an open drawer takes there (`--drawer-room`, on `.main` while one is open, `drawer.css`): the drawer is attached
- * beside the page, which narrows, and does not lie over it.
+ * beside the page, which narrows, and does not lie over it. A row of tabs is as wide as its page (card 971).
  */
 const besideDrawer = (box: { x: number; w: number }) => (box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - var(--drawer-room, 0px))` : percent(box.w));
+
+// The window's own buttons stand over the top right corner: an open drawer, which runs from the window's top there
+// (card 971), keeps their room at the right of its head (`--corner-room`, `drawer.css`).
+if (typeof document !== 'undefined' && cornered) document.documentElement.style.setProperty('--corner-room', `${CORNER}px`);
 
 /** Where a held tab's left edge is over a row, as wide as that row's tabs are: the pointer as far along it as where it was taken. */
 const leftIn = (row: Row, x: number, held: Carried) => x - held.dx * (row.width / held.w);
@@ -465,9 +469,10 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
   // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
   // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
-  const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
-  // A row lower down at the right edge stands beside an open drawer, which is attached under the first row (`besideDrawer`).
-  const width = topRight ? `calc(${across} - var(--side-slid))` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
+  // An open drawer runs from the window's top beside the page (card 971): a row that reaches the right edge ends where
+  // the page does, at the drawer, which keeps the window's buttons over its own head; with none open, at the buttons.
+  const across = top && topRight ? `${percent(box.w)} - max(${CORNER}px, var(--drawer-room, 0px))` : `${percent(box.w)} - var(--drawer-room, 0px)`;
+  const width = topRight ? `calc(${across} - var(--side-slid))` : besideDrawer(box);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);

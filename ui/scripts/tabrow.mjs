@@ -1,0 +1,192 @@
+// The row of tabs belongs to the page, never over the drawer (card 971; the owner, 2026-12-05: the chosen tab at the
+// row's right end stood over the open drawer and read as the drawer's tab).
+//
+//   DAEMON=../target/debug/factory node scripts/tabrow.mjs [out-dir]
+//
+// The desktop window where the client draws its own buttons (`frame: 'page'`), 1400 × 900. Ada has twelve pages open
+// as tabs and one's drawer open. Held by element boxes, in the usual density and in compact and roomy:
+//
+//   - the drawer runs from the window's top to its foot, with a rule at its left all the way;
+//   - its head is on the line of the row of tabs, its » clear of the window's own buttons;
+//   - the row ends where the page ends: no tab, nor Help and the bell, over the drawer;
+//   - the chosen tab joins its page: its ground the page's, and nothing between them;
+//   - split in two, each group's row is over its own column, the right one ending at the drawer;
+//   - put away, the row reaches the window's buttons again, as before.
+//
+// Pictures are `tabrow-*.png`. The environment variables are those of walkthrough.mjs; several may run at once.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { LOOKS } from '../src/looks.ts';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const own = `tabrow-${process.pid}`;
+const data = join(out, `${own}-data`);
+const home = join(out, `${own}-home`);
+const scheme = process.env.SCHEME ?? 'dark';
+const PAGES = 12;
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env, maxBuffer: 1 << 24 });
+
+let failure = null;
+let browser = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  const pages = [];
+  for (let n = 1; n <= PAGES; n += 1) pages.push(JSON.parse((await cli('page', 'make', `Page with a longer name ${n}`, '--body', `The words of page ${n}.`, '--json')).stdout).id);
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, colorScheme: scheme });
+  page.setDefaultTimeout(20_000);
+  page.on('pageerror', (err) => problems.push(err.message));
+  // The window where the client draws its own bar and buttons (`titlebar.tsx`).
+  await page.addInitScript(() => {
+    window.ipc = { postMessage: () => undefined };
+    window.desktop = { frame: 'page', awake: 0 };
+  });
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await page.locator('.panes > .tabs .tab').first().waitFor();
+  for (const id of pages) {
+    await page.goto(`${url}/topic/${encodeURIComponent(id)}`);
+    await page.locator('.view .topic-page').first().waitFor();
+  }
+  const opened = await page.locator('.panes > .tabs .tab').count();
+  expect(`the pages open as tabs, got ${opened}`, opened >= PAGES);
+  const openDrawer = async () => {
+    await page.locator('.view[data-focused="true"] .topic-top .topic-drawer-open').click();
+    await page.locator('.main > .drawer[data-rest]').waitFor();
+  };
+
+  /** Every box the rules are about, read in one frame. */
+  const boxes = () =>
+    page.evaluate(() => {
+      const box = (one) => {
+        if (!one) return null;
+        const r = one.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, middle: (r.top + r.bottom) / 2 };
+      };
+      const drawer = document.querySelector('.main > .drawer');
+      const rows = [...document.querySelectorAll('.panes > .tabs')].map((row) => ({
+        group: row.dataset.group,
+        row: box(row),
+        clips: getComputedStyle(row).overflowX !== 'visible',
+        tabs: [...row.querySelectorAll('.tab')].map(box).filter((one) => one.right > one.left),
+        tail: box(row.querySelector('.tabs-tail')),
+        chosen: (() => {
+          const tab = row.querySelector('.tab[aria-selected="true"]');
+          if (!tab) return null;
+          const view = document.querySelector(`.view[data-group="${CSS.escape(row.dataset.group)}"]:not([data-away])`);
+          return { ground: getComputedStyle(tab).backgroundColor, page: view ? getComputedStyle(view).backgroundColor : null, bottom: box(tab).bottom, viewTop: box(view)?.top ?? null, shadow: getComputedStyle(tab).boxShadow, rule: getComputedStyle(tab).borderBottomWidth };
+        })(),
+        view: box(document.querySelector(`.view[data-group="${CSS.escape(row.dataset.group)}"]:not([data-away])`)),
+      }));
+      const head = drawer?.querySelector('.drawer-head');
+      return {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        drawer: box(drawer),
+        rule: drawer ? getComputedStyle(drawer).borderLeftWidth : null,
+        head: box(head),
+        title: box(head?.querySelector('.panel-top-title') ?? head?.querySelector('.panel-top-away')),
+        away: box(head?.querySelector('.panel-top-away')),
+        buttons: box(document.querySelector('.window-controls')),
+        rows,
+      };
+    });
+
+  const held = (what, at) => {
+    const said = JSON.stringify(at);
+    const { drawer } = at;
+    expect(`${what}: the drawer from the window's top to its foot, got ${said}`, Math.abs(drawer.top) <= 0.5 && Math.abs(drawer.bottom - at.height) <= 0.5);
+    expect(`${what}: a rule at the drawer's left, got ${at.rule}`, parseFloat(at.rule) >= 1);
+    const top = at.rows.find((one) => one.row.top <= 0.5 && one.row.right > drawer.left - 50);
+    expect(`${what}: a row at the top beside the drawer, got ${said}`, Boolean(top));
+    expect(`${what}: the drawer's head on the row's line, got ${said}`, Math.abs(at.title.middle - top.row.middle) <= 2);
+    expect(`${what}: the drawer's » clear of the window's own buttons, got ${said}`, !at.buttons || at.away.right <= at.buttons.left + 0.5);
+    for (const one of at.rows) {
+      expect(`${what}: the row of ${one.group} ends where its page ends, got ${JSON.stringify(one.row)} and the page ${JSON.stringify(one.view)}`, one.view && one.row.right <= one.view.right + 0.5 && one.row.left >= one.view.left - 0.5);
+      // What of a tab is seen is what of it is within its row, which scrolls the rest out of sight.
+      const seen = one.tabs.filter((tab) => tab.left < one.row.right - 0.5).map((tab) => ({ ...tab, right: Math.min(tab.right, one.row.right) }));
+      expect(`${what}: no tab of ${one.group} seen over the drawer, got ${JSON.stringify(seen)}`, one.clips && seen.every((tab) => tab.right <= drawer.left + 0.5));
+      if (one.tail) expect(`${what}: Help and the bell not over the drawer, got ${JSON.stringify(one.tail)}`, one.tail.right <= drawer.left + 0.5);
+      const chosen = one.chosen;
+      if (chosen) {
+        expect(`${what}: the chosen tab of ${one.group} on its page's ground, got ${JSON.stringify(chosen)}`, chosen.ground === chosen.page);
+        expect(`${what}: nothing between the chosen tab of ${one.group} and its page, got ${JSON.stringify(chosen)}`, Math.abs(chosen.bottom - chosen.viewTop) <= 1 && parseFloat(chosen.rule) === 0);
+      }
+    }
+  };
+
+  // ── One group, the drawer open, in each density the client offers ──
+  await openDrawer();
+  const densities = LOOKS.find((one) => one.setting === 'density').words;
+  for (const density of densities) {
+    await page.evaluate((value) => (value === null ? document.documentElement.style.removeProperty('--density') : document.documentElement.style.setProperty('--density', value)), density.value);
+    await page.waitForTimeout(100);
+    held(`${density.word} density`, await boxes());
+  }
+  await page.evaluate(() => document.documentElement.style.removeProperty('--density'));
+  await page.screenshot({ path: `${out}/tabrow-1-drawer-${scheme}.png` });
+
+  // ── Split in two: each row over its own column, the right one ending at the drawer ──
+  // The tab showing put beside the others by its keys (Alt, Shift and S), the drawer put away for it.
+  await page.locator('.main > .drawer .drawer-fold').click();
+  await page.locator('.main > .drawer').waitFor({ state: 'detached' });
+  await page.keyboard.press('Alt+Shift+S');
+  await page.waitForFunction(() => document.querySelectorAll('.panes > .tabs').length === 2);
+  if ((await page.locator('.main > .drawer').count()) === 0) await openDrawer();
+  await page.locator('.main > .drawer[data-rest]').waitFor();
+  const split = await boxes();
+  held('split in two', split);
+  await page.screenshot({ path: `${out}/tabrow-2-split-${scheme}.png` });
+
+  // ── Put away: the row reaches the window's buttons again ──
+  await page.locator('.main > .drawer .drawer-fold').click();
+  await page.locator('.main > .drawer').waitFor({ state: 'detached' });
+  const away = await boxes();
+  const right = away.rows.reduce((one, other) => (other.row.right > one.row.right ? other : one));
+  expect(`the drawer put away, the right row reaching the window's buttons, got ${JSON.stringify(right.row)} and ${JSON.stringify(away.buttons)}`, away.buttons ? Math.abs(right.row.right - away.buttons.left) <= 42 && right.row.right <= away.buttons.left + 0.5 : Math.abs(right.row.right - away.width) <= 0.5);
+  await page.screenshot({ path: `${out}/tabrow-3-away-${scheme}.png` });
+
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failure = err;
+} finally {
+  await browser?.close().catch(() => {});
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failure) {
+  console.error(failure);
+  process.exit(1);
+}
+console.log(`the row of tabs over the page's column only, the drawer from the window's top with its head on the row's line, the chosen tab on its page's ground, split and in each density; pictures are in ${out}`);
