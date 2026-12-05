@@ -19,11 +19,14 @@ use std::pin::Pin;
 use std::sync::{Arc, RwLock};
 
 use kernel::{Event, Principal};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use talk::commented::{Comment, OnRecord};
 use talk::followed::Change;
 
 use crate::collections::{Collection, Collections};
+// Who is told of a record, by what it holds, is read from it as a plain value (`typed::models`).
+pub use ::typed::models::notified;
+pub(crate) use ::typed::models::{followers, paged};
 
 /// Every table there is, as the keeper of histories last read them.
 pub type Declared = Arc<RwLock<Vec<Collection>>>;
@@ -67,28 +70,6 @@ pub(crate) fn comment(
     })
 }
 
-/// Who a card's Members say is told of everything said on it, and who of
-/// nothing (`kernel::members::notify`): its people, each an actor.
-pub fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
-    let lines: Vec<String> = data
-        .get(crate::models::MEMBERS)
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_string)
-        .collect();
-    let (mut every, mut muted) = (Vec::new(), Vec::new());
-    for member in kernel::members::read(&lines).iter().filter(|one| !one.is_agent()) {
-        match kernel::members::notify(Some(member)).0 {
-            "all" => every.push(member.actor.clone()),
-            "none" => muted.push(member.actor.clone()),
-            _ => {}
-        }
-    }
-    (every, muted)
-}
-
 /// Who follows a page as a change of it was made, and the pages above it
 /// with who follows each.
 pub(crate) type Followed = (Vec<String>, Vec<(String, Vec<String>)>);
@@ -126,20 +107,6 @@ pub(crate) fn change(
         verb: what.verb.to_string(),
         own: what.own,
     })
-}
-
-/// Whether the records of `collection` are pages: a wiki's, or a library's documents (card 735).
-pub(crate) fn paged(collection: &Collection) -> bool {
-    collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
-}
-
-/// Who follows a record of `collection` that holds `data`: nobody, but of a
-/// page of a wiki or a library's document.
-pub(crate) fn followers(collection: &Collection, data: &Map<String, Value>) -> Vec<String> {
-    match paged(collection) {
-        true => crate::models::Topic::read(data).followers,
-        false => Vec::new(),
-    }
 }
 
 /// What answers for a line of something said on a record. It holds the

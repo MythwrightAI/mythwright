@@ -877,3 +877,39 @@ impl Request {
         serde_json::from_value(Value::Object(own)).unwrap_or_default()
     }
 }
+
+/// Who a card's Members say is told of everything said on it, and who of
+/// nothing (`kernel::members::notify`): its people, each an actor.
+pub fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
+    let lines: Vec<String> = data
+        .get(MEMBERS)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    let (mut every, mut muted) = (Vec::new(), Vec::new());
+    for member in kernel::members::read(&lines).iter().filter(|one| !one.is_agent()) {
+        match kernel::members::notify(Some(member)).0 {
+            "all" => every.push(member.actor.clone()),
+            "none" => muted.push(member.actor.clone()),
+            _ => {}
+        }
+    }
+    (every, muted)
+}
+
+/// Whether the records of `collection` are pages: a wiki's, or a library's documents (card 735).
+pub fn paged(collection: &crate::Collection) -> bool {
+    collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
+}
+
+/// Who follows a record of `collection` that holds `data`: nobody, but of a
+/// page of a wiki or a library's document.
+pub fn followers(collection: &crate::Collection, data: &Map<String, Value>) -> Vec<String> {
+    match paged(collection) {
+        true => Topic::read(data).followers,
+        false => Vec::new(),
+    }
+}
