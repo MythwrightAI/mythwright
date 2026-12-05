@@ -941,6 +941,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Before that, each card changed drew every row shown two or three times, about 27 ms of the main
   thread a change here and far more in the desktop window, which left the row under the pointer
   lit well behind it while the fleet worked (card 955, `hovering.mjs`).
+- **A row is a painting of its own** (`isolation` on a body row, `table.css`): lit by the pointer, it
+  repaints itself and the row it left, not the page with them, a quarter of what a change painted
+  before. A row whose cell is being changed is not one, so that the editor it opens is over the
+  rows under it.
 - Its keys are the WAI-ARIA grid's (`gridkeys.ts`): Tab stops once at the scroller, the cells
   are tabbed past (`tabIndex` -1) and gone through by the arrows and h, j, k, l, a move past the
   rows drawn scrolls the next in and goes to it as it is drawn. *Keys everywhere* in `client.md`.
