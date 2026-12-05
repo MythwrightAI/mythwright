@@ -264,6 +264,39 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
     add(
         registry,
         hosting,
+        ActionSpec::new(
+            "service.list",
+            "The services that the instance asking is attached to runs now, it and what it started, without what \
+             the asker started itself: for what is attached to an instance and begins to listen after that \
+             instance started some.",
+        )
+        .capability("fleet:read")
+        .output("services", "each running service, with its `name` and the `log` its output is written to")
+        .idempotent(),
+        |hosting, cx, _| async move {
+            let engine = cx.engine();
+            let me = engine.instance(cx.instance()).await.map_err(|err| ActionError::new(err.message))?;
+            let Some(target) = me.target else {
+                return Err(ActionError::new(format!(
+                    "`{}` is attached to nothing, so it has no services to list",
+                    cx.instance()
+                )));
+            };
+            let mut services = Vec::new();
+            for one in hosting.services() {
+                let running = matches!(one.status, Status::Starting | Status::Healthy | Status::Unhealthy);
+                if running && within(engine, &one.instance, &target).await && !within(engine, &one.instance, &me.id).await
+                {
+                    services.push(json!({ "name": one.name, "log": one.log }));
+                }
+            }
+            Ok(json!({ "services": services }))
+        },
+    );
+
+    add(
+        registry,
+        hosting,
         ActionSpec::new("router.ensure", "Make sure a router is listening.")
             .making("a router", "name")
             .required("name", T::String, "what to call it")
@@ -394,4 +427,18 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             Ok(json!({ "removed": removed }))
         },
     );
+}
+
+/// Whether `id` is `root` or under it, by the rows' parents.
+async fn within(engine: &runner::Engine, id: &str, root: &str) -> bool {
+    let mut current = Some(id.to_string());
+    // As deep as the runner looks (`Engine::is_within`).
+    for _ in 0..64 {
+        let Some(one) = current else { return false };
+        if one == root {
+            return true;
+        }
+        current = engine.instance(&one).await.ok().and_then(|info| info.parent);
+    }
+    false
 }

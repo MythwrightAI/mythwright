@@ -27,8 +27,12 @@ use crate::stepped::{Stands, Steps, ended, takes};
 pub mod policy;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = "3";
-/// The version before it, which said nothing once ever and offered nothing.
+pub const VERSION: &str = "4";
+/// Version 3, which did not look again once it listened: what was made or
+/// failed between its first reading of what it owes and its listening was
+/// heard by nobody until the next start.
+pub const THIRD: &str = "3";
+/// Version 2, which said nothing once ever and offered nothing.
 pub const BEFORE: &str = "2";
 /// The first version, which took up what nothing looked after and decided nothing of a failure.
 pub const WAS: &str = "1";
@@ -65,6 +69,15 @@ fn heard_by() -> Vec<Handler> {
     ]
 }
 
+/// What version 4 hears beside: its own becoming active. Its handlers
+/// listen only from then, and its first run read what it owes before:
+/// what was made or failed between the two (a project made while a new
+/// factory's first runs, just after its door opens) is heard by nothing
+/// but this.
+fn heard_listening() -> Handler {
+    handler("listening", "instance.active", json!({})).own()
+}
+
 /// What version 2 hears beside: the failure of what it looks after, as it
 /// is over, addressed to it by the row's supervisor. From every journal,
 /// since what the factory's looks after (each project's conductor) is in
@@ -94,12 +107,25 @@ pub fn offers() -> Value {
     ])
 }
 
+/// Version 4: as version 3, and each looks again at what it owes once it
+/// listens ([`heard_listening`]), as it does as the daemon starts but
+/// for the greeting.
+pub fn behaviour() -> Stands {
+    let mut stands = third();
+    stands.meta.version = VERSION.into();
+    stands.meta.hears.push(heard_listening().hears());
+    stands.meta.cases.extend(cases_v4());
+    stands.next = next;
+    stands
+}
+
 /// Version 3: as version 2, and the factory's says once ever in its own
 /// channel what it is and what it offers to begin: the greeting on a new
-/// factory, the note on one from before ([`greet`]).
-pub fn behaviour() -> Stands {
+/// factory, the note on one from before ([`greet`]). Registered for as
+/// long as instances may be on it.
+pub fn third() -> Stands {
     let mut stands = before();
-    stands.meta.version = VERSION.into();
+    stands.meta.version = THIRD.into();
     stands.meta.takes.extend(takes(&[(
         "offers",
         "list",
@@ -109,7 +135,7 @@ pub fn behaviour() -> Stands {
     )]));
     stands.meta.words = vec![GREETING.into(), NOTE.into()];
     stands.meta.cases.extend(cases_v3());
-    stands.next = next;
+    stands.next = next_third;
     stands
 }
 
@@ -162,11 +188,26 @@ pub fn was() -> Stands {
     Stands { meta, next: next_was }
 }
 
+/// What is next for `view`, in version 4: as in version 3, and once it
+/// listens it reads what it owes again and does it, as at a start but for
+/// the greeting.
+pub fn next(view: &View) -> Value {
+    if view.by != "listening" {
+        return next_third(view);
+    }
+    let mut steps = Steps::new(view);
+    let factory = steps.text("project").is_empty();
+    match owed(&mut steps).and_then(|owed| swept(&mut steps, &owed, factory)) {
+        Some(()) => ended(json!({})),
+        None => steps.answer(),
+    }
+}
+
 /// What is next for `view`, in version 3: as in version 2, and the
 /// factory's first says what it owes saying once ever, at its first run and
 /// at each start (a factory from before is given its note at the first
 /// start of this version, whose conductor was running already).
-pub fn next(view: &View) -> Value {
+pub fn next_third(view: &View) -> Value {
     next_greeting(view, true)
 }
 
@@ -194,11 +235,7 @@ fn next_greeting(view: &View, greets: bool) -> Value {
             if factory && greets {
                 greet(&mut steps, &owed)?;
             }
-            if factory {
-                reconciled(&mut steps, &owed)?;
-            }
-            for_each(&mut steps, &owed, "/adopt", "adopt", "process.adopt", "instance")?;
-            decide(&mut steps, &owed)
+            swept(&mut steps, &owed, factory)
         }),
         // Heard failing: what it owes is read again, the row being the truth, and decided.
         "failed" => owed(&mut steps).and_then(|owed| decide(&mut steps, &owed)),
@@ -209,6 +246,16 @@ fn next_greeting(view: &View, greets: bool) -> Value {
         Some(()) => ended(json!({})),
         None => steps.answer(),
     }
+}
+
+/// What it owes, done: the factory's reconciles, and each takes up what
+/// nothing looks after and decides what failed.
+fn swept(steps: &mut Steps, owed: &Value, factory: bool) -> Option<()> {
+    if factory {
+        reconciled(steps, owed)?;
+    }
+    for_each(steps, owed, "/adopt", "adopt", "process.adopt", "instance")?;
+    decide(steps, owed)
 }
 
 /// What the factory's owes saying once ever, said: the greeting or the
@@ -377,6 +424,41 @@ fn cases_v3() -> Vec<Case> {
                 done("owed", "process.owed", greeting),
                 { "key": "greet", "do": "conductor.say", "status": "failed", "why": "no channel" },
             ] }),
+            json!({ "end": "on", "said": {} }),
+        ),
+    ]
+}
+
+/// Version 4's: once it listens each reads what it owes again and does
+/// it, the factory's giving a project made meanwhile its conductor, and
+/// greets nobody.
+fn cases_v4() -> Vec<Case> {
+    let read = json!({ "key": "owed", "do": "process.owed", "with": {}, "must": true });
+    let factory = json!({ "project": "", "offers": [] });
+    let words = json!({ GREETING: "Welcome, {owner}.", NOTE: "This is the factory's conductor." });
+    let meanwhile = json!({ "projects": ["shop"], "adopt": [], "owed": [], "unconducted": ["shop"], "gone": [], "greet": "greeting" });
+    let shop = json!({ "project": "shop" });
+    let failed = json!({ "adopt": ["in-b"], "owed": [{ "instance": "in-a", "name": "mine", "stood": false, "newer": false }] });
+    vec![
+        case(
+            "the factory's gives a project made before it listened its conductor once it listens, and greets nobody",
+            json!({ "about": factory, "words": words, "by": "listening", "done": [done("owed", "process.owed", meanwhile)] }),
+            json!({ "do": [read.clone(), { "key": "ensure-0", "do": "conductor.ensure", "with": { "project": "shop" } }] }),
+        ),
+        case(
+            "a project's takes up and decides what came before it listened once it listens",
+            json!({ "about": shop, "by": "listening", "done": [
+                done("owed", "process.owed", failed), done("adopt-0", "process.adopt", json!({})),
+            ] }),
+            json!({ "do": [
+                read,
+                { "key": "adopt-0", "do": "process.adopt", "with": { "instance": "in-b" } },
+                { "key": "decided-0", "do": "process.decided", "with": { "instance": "in-a", "decided": "nothing" } },
+            ] }),
+        ),
+        case(
+            "once it listens with nothing owed it is over",
+            json!({ "about": shop, "by": "listening", "done": [done("owed", "process.owed", json!({ "adopt": [], "owed": [] }))] }),
             json!({ "end": "on", "said": {} }),
         ),
     ]
