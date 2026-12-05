@@ -154,6 +154,7 @@ mod fieldsbeside;
 mod fileholders;
 mod filledlarge;
 mod forms;
+mod framed;
 mod iconed;
 mod ownwalled;
 pub use fileholders::holding;
