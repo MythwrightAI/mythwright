@@ -780,6 +780,19 @@ function useWindowed(
     had.current = scroller.current?.contains(document.activeElement) ?? false;
   });
   const focused = () => (had.current = true);
+  // Given to something else outside it (the drawer, by its keys), the keyboard is not the table's to take back as it is
+  // drawn again: only where it went to nothing, as it does with the row it was in, is it kept here. Read as it leaves,
+  // since the table may not be drawn again before then (a row's drawer opened over it, card 976).
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const left = (event: FocusEvent) => {
+      const to = event.relatedTarget;
+      if (to instanceof Node && !box.contains(to)) had.current = false;
+    };
+    box.addEventListener('focusout', left);
+    return () => box.removeEventListener('focusout', left);
+  }, []);
 
   const pieces: ComponentChildren[] = [];
   // Room as tall as nothing is not drawn: a table whose rows are all on the screen is its rows alone.
