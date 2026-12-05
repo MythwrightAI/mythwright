@@ -47,6 +47,7 @@ import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
 import { SHOWN_VIEW } from './away.ts';
+import { meterOn, turnMeter } from './meter.ts';
 
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
@@ -226,6 +227,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'secrets.open': { run: () => openSecrets(false), offered: offersSecrets },
   'secrets.add': { run: () => openSecrets(true), offered: offersSecrets },
   'rail.fold': { run: () => (foldRail(), true) },
+  'meter.toggle': { run: () => (turnMeter(!meterOn.peek()), true) },
   'tools.fold': { run: () => (foldContext(), true) },
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },

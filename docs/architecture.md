@@ -4763,6 +4763,7 @@ What still runs on a timer, in full:
 | Taking out of every journal the events older than 14 days, each keeping its newest 50,000, and the measurements older than 90 days (`journal::housekept`, on the same wake as the row above) | once an hour | journals |
 | A sign-in that was set aside being good again | once, at the earliest such moment, and only while a turn waits for one | turns waiting for a sign-in |
 | Sampling this device's load and memory | 30 s, kept in memory | nothing |
+| The client's frame meter, while a person has turned it on in their browser (`meter.ts`, card 960; in the page, not the daemon): its readout drawn again, a few frames timed while nothing happens, and the minute said to the factory as `frames.measured` | each second; each second; each minute | pages with the meter on |
 
 Adding a timer means adding a row here.
 
