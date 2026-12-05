@@ -137,6 +137,20 @@ test("a table's rows are counted by a column of words, each of a choice's values
   assert.deepEqual(plotted([status, points], guess).panels[0]!.series[0]!.values, [1, 3, 0, 1]);
 });
 
+test("rows counted by a list are counted under each of its values, a row in each it holds, each with its share of every row", () => {
+  const labels = { ...columnOf('Labels', ['bug, ui', 'bug', '', 'ui, docs, ui']), kind: 'list' as const, lists: [['bug', 'ui'], ['bug'], [], ['ui', 'docs', 'ui']] };
+  assert.equal(countable(labels), true);
+  const rows = counted([labels], 'Labels');
+  assert.deepEqual(rows[0]!.texts, ['bug', 'ui', '(none)', 'docs']);
+  assert.deepEqual(rows[1]!.values, [2, 2, 1, 1]);
+  const share = rows.find((one) => one.share)!;
+  assert.equal(share.name, 'Share');
+  assert.deepEqual(share.values, [50, 50, 25, 25]);
+  assert.deepEqual(share.texts, ['50%', '50%', '25%', '25%']);
+  // The share is drawn where it is chosen, never at first.
+  assert.deepEqual(choiceOf({ x: 'Labels', count: true }, [labels]).series, ['Rows']);
+});
+
 test('rows are counted by a choice, a date or words some rows share, and never by a measure or by words each row has its own', () => {
   assert.equal(countable(columnOf('Team', ['red', 'blue', 'red'])), true);
   assert.equal(countable(columnOf('Strategy', ['Round robin', 'Random'])), false);

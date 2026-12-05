@@ -37,9 +37,16 @@ pub fn of(name: &str) -> Option<&'static Stamp> {
 pub const ME: &str = "me";
 
 /// What a view held to a time of one of them says, each with how far back
-/// it reaches: a row is shown where it was made or last edited since.
-pub const SINCE: &[(&str, i64)] =
-    &[("hour", 3_600_000), ("day", 86_400_000), ("week", 7 * 86_400_000), ("month", 30 * 86_400_000)];
+/// it reaches: a row is shown where it was made or last edited since. The
+/// last 90 days are what a board's insights are read over beside the week
+/// and the month (card 946).
+pub const SINCE: &[(&str, i64)] = &[
+    ("hour", 3_600_000),
+    ("day", 86_400_000),
+    ("week", 7 * 86_400_000),
+    ("month", 30 * 86_400_000),
+    ("quarter", 90 * 86_400_000),
+];
 
 /// How far back what a view is held to in a time reaches: the furthest of
 /// the words it says, or nothing where it says none of them.

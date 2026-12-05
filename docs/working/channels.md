@@ -135,7 +135,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 ### The door
 
 - One door (`talk::door`; `agents::door` for the agents in it; routes in
-  `crates/api/src/routes/kept.rs`; `mw channel create --kept`, `keep`, `open`,
+  `crates/channelled/src/kept.rs`; `mw channel create --kept`, `keep`, `open`,
   `add`, `leave`, `alone` in `crates/cli/src/channels.rs`).
 - *Made*: one write with its maker, the people and bots asked for
   (`Asked::members`) and its place; agents asked for are checked first
@@ -218,7 +218,7 @@ the bot, or the client's channel views. How agents behave in channels is in
   channel or conversation changes its title.
 - Row and `channel.renamed` are one write, checked against the row as found.
   Who may: its managers. Refused for an archived channel; while something
-  running finds it by name (`named_by_name` in `routes/renamed.rs`, beside
+  running finds it by name (`named_by_name` in `channelled/src/renamed.rs`, beside
   `posts_in`), since the next `channel.ensure` would recreate the old name;
   and for an open one while a turn of it waits or is in hand.
 - Ended turns naming an open channel by name are rewritten to its id first.

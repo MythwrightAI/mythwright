@@ -165,6 +165,7 @@ page actions/router.observe.md
 page actions/router.remove.md
 page actions/router.route.md
 page actions/rows.defaults.md
+page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
 page actions/search.drop.md
@@ -268,6 +269,7 @@ page commands/group.md
 page commands/help.md
 page commands/history.md
 page commands/inbox.md
+page commands/insights.md
 page commands/invite.md
 page commands/key.md
 page commands/keymap.md
@@ -276,6 +278,7 @@ page commands/login.md
 page commands/logout.md
 page commands/logs.md
 page commands/mcp.md
+page commands/measure.md
 page commands/metrics.md
 page commands/names.md
 page commands/notices.md
@@ -701,6 +704,7 @@ page help/git.md
 page help/group.md
 page help/history.md
 page help/inbox.md
+page help/insights.md
 page help/invite.md
 page help/key.md
 page help/keymap.md
@@ -708,6 +712,7 @@ page help/kinds.md
 page help/limits.md
 page help/logs.md
 page help/mcp.md
+page help/measure.md
 page help/metrics.md
 page help/names.md
 page help/notices.md

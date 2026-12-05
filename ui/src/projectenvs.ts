@@ -109,6 +109,36 @@ export function secretSaid(secret: Secret, ago: (at: number) => string): string 
   return `set ${ago(secret.set)} by ${secret.by_name}`;
 }
 
+/** What a secret may be called, as the daemon holds it (`environments::project::secret_refused`): lowercase letters, digits, `-`, `_` and `.`, beginning with a letter or a digit. */
+const SECRET_NAME = /^[a-z0-9][a-z0-9._-]*$/;
+
+/**
+ * What to call a secret whose name as typed would be refused (`RIOT_API_KEY`): its lowercase form
+ * (`riot_api_key`), offered as a button (card 941). Nothing where the name is right, or nothing comes of it.
+ */
+export function secretNameFor(typed: string): string | null {
+  const name = typed.trim();
+  if (name === '' || (SECRET_NAME.test(name) && !name.endsWith('.'))) return null;
+  const lower = name.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').replace(/^[^a-z0-9]+/, '').replace(/\.+$/, '').slice(0, 100);
+  return SECRET_NAME.test(lower) ? lower : null;
+}
+
+/** Where a secret is handed and named, as the daemon says it (`GET …/environments/<name>/secrets`). */
+export interface Named {
+  instances: { key: string; blueprint: string }[];
+  services: { name: string; variable: string }[];
+  agents: { name: string; variable: string }[];
+}
+
+/** What else hands a secret, each in words with the variable it is read as: a service, an agent's own row (card 941). */
+export function handedTo(named: Named, marked: string | null): string[] {
+  return [
+    ...named.services.map((service) => `the service ${service.name} as ${service.variable}`),
+    // An agent handed it as the environment marks it for agents is said by that line already.
+    ...named.agents.filter((agent) => agent.variable !== marked).map((agent) => `the agent ${agent.name} as ${agent.variable}`),
+  ];
+}
+
 /** What an agent working under the environment is handed a secret as, in words. */
 export function handedAs(secret: Secret): string {
   return secret.agents ? `Handed to agents as ${secret.agents}` : 'Not handed to agents';

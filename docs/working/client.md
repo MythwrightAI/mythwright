@@ -1069,8 +1069,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a page is in (`.where-band`, `.where-chip`: `--bg3`); and words said on (`.commented`, `.cm-commented`, the
   highlights elsewhere: a `--bg3` ground with a `--line-strong` line under them, darker while their card is open).
   Charts keep their series' colours (`--series`, and `--info` for a spark line) and none is the accent; the first
-  tag's colour is `--faint` and `--info` in equal parts, where it was the accent. Kept in the accent: the primary button, a chosen tab's line (`.slide-mark`, a view's tab, the icon
-  picker's shelves), the product's own mark (`.brand-mark`, `.about-mark`), a published page's own accent
+  tag's colour is `--faint` and `--info` in equal parts, where it was the accent. The product's own mark beside its
+  name, where one signs in and on the About page (`.brand-mark`, `.about-mark`), is the name's colour (`--text`),
+  white on dark (card 935), as the window's icon and the tab's are; the rail's foot draws it `--dim` and the start
+  screen `--faint`. Kept in the accent: the primary button, a chosen tab's line (`.slide-mark`, a view's tab, the icon
+  picker's shelves), a published page's own accent
   (`page.css`), a page's design library's own accent on its buttons (`layoutblocks.css`), a theme's sample of its
   own accent in the theme panel, and the accent handed to a page drawn in a frame (`viewcolours.ts`), which is that
   page's to use. The inbox's count, the rail's waiting dot, a phone's waiting dot on its side panel button and a

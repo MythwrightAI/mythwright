@@ -20,46 +20,35 @@ mod about;
 mod across;
 mod analysed;
 mod appearance;
-mod archived;
 mod arranged;
-mod asked;
 mod automated;
 mod begun;
 pub(crate) mod behaved;
 mod bot;
-mod builders;
+mod broughtin;
 mod byhand;
-mod channeldocs;
 mod clocked;
 mod coded;
 mod collab;
 mod compared;
 mod conductors;
 mod connected;
-mod conversed;
-mod deploys;
 mod designed;
 mod devices;
 pub(crate) mod elevated;
-mod environments;
 mod examples;
 mod experiments;
 mod external;
 mod files;
 mod filled;
-mod flags;
 mod fleet;
-pub(crate) mod follows;
 pub mod git;
 mod grouped;
 mod holding;
-mod inbox;
-mod kept;
 mod keymap;
 mod kinds;
 mod laidout;
 mod lanes;
-mod limits;
 mod machine;
 mod membered;
 mod offered;
@@ -70,17 +59,14 @@ mod posted;
 mod profiles;
 mod recordfiles;
 mod releases;
-mod renamed;
 pub(crate) mod resourced;
 mod reviewed;
 mod routed;
 mod rows;
 pub(crate) mod saved;
-mod secrets;
 mod settled;
 mod setups;
 mod signins;
-mod talk;
 mod talked;
 mod themes;
 pub(crate) mod topics;
@@ -137,14 +123,16 @@ pub fn router(app: App) -> Router {
         .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())
-        .merge(talk::routes())
+        // Channels and what is said to somebody, by the crate below (`channelled`), behind who is asking.
+        .merge(
+            channelled::routes()
+                .with_state(channels(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
+        .merge(broughtin::routes())
         .merge(posted::routes())
         .merge(recordfiles::routes())
-        .merge(channeldocs::routes())
-        .merge(inbox::routes())
-        .merge(follows::routes())
         .merge(reviewed::routes())
-        .merge(asked::routes())
         .merge(begun::routes())
         .merge(themes::routes())
         .merge(parts::routes())
@@ -155,7 +143,6 @@ pub fn router(app: App) -> Router {
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(keymap::routes())
-        .merge(conversed::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())
@@ -165,15 +152,16 @@ pub fn router(app: App) -> Router {
         .merge(bot::routes())
         .merge(devices::routes())
         .merge(profiles::routes())
-        .merge(environments::routes())
-        .merge(flags::routes())
+        // A project's environments, by the crate below (`deployed`), behind who is asking.
+        .merge(
+            deployed::routes()
+                .with_state(environs(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
         .merge(experiments::routes())
-        .merge(deploys::routes())
-        .merge(builders::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(machine::routes())
-        .merge(secrets::routes())
         .merge(compared::routes())
         .merge(behaved::routes())
         .merge(outlined::routes())
@@ -192,6 +180,7 @@ pub fn router(app: App) -> Router {
         .nest_service("/resources", resourced::routes(&app))
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
+        .route_service("/projects/{id}/insights", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
         .nest_service("/agent/templates", resourced::templates(&app))
         .fallback(no_such_route);
@@ -244,6 +233,35 @@ async fn no_such_route(method: axum::http::Method, uri: axum::http::Uri) -> Resp
     );
     let body = json!({ "error": { "kind": "no_such_route", "message": message } });
     (StatusCode::NOT_FOUND, Json(body)).into_response()
+}
+
+/// The node's handles, as the routes of channels ask them (`channelled`).
+pub(crate) fn channels(app: &App) -> channelled::App {
+    channelled::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        hosting: app.hosting.clone(),
+    }
+}
+
+/// The node's handles, as the routes of environments ask them (`deployed`), and a run handed as every run is.
+pub(crate) fn environs(app: &App) -> deployed::App {
+    let handing = app.clone();
+    deployed::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        hosting: app.hosting.clone(),
+        comparisons: app.comparisons.clone(),
+        behaviours: app.behaviours.clone(),
+        hand: std::sync::Arc::new(move |who, run| {
+            let app = handing.clone();
+            Box::pin(async move { crate::handed::run(&app, &who, run).await })
+        }),
+    }
 }
 
 /// A string field of a JSON body.

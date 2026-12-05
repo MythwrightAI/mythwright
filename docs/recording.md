@@ -7,6 +7,52 @@ worth a table: how long builds take, when each release went out, how long
 work waits before it reaches `main`. This page says how to keep such a
 table, and recommends one way.
 
+## Builds, test runs and deploys, ready-made
+
+For a project's own builds, test runs and deploys there is nothing to
+write. Switch its insights on, in one press from its Pipelines or
+Insights page, or from a terminal:
+
+```sh
+mw insights on shop
+```
+
+That gives it three tables, Builds, Test runs and Deploys, each filled by
+a pipeline already wired to what `mw measure` says and each offered two
+charts (Time over days, and Passed and failed). Then run each build, test
+run or deploy through `mw measure`:
+
+```sh
+mw measure client -- npm run build
+mw measure suite --kind test -- cargo test
+mw measure prod --kind deploy -- ./deploy.sh
+```
+
+The command runs as it would alone. Its output is passed through byte for
+byte, and `mw measure` exits as the command did. Then it says one event of
+the project's own, `<kind>.ran.<project>` (`build.ran.shop`). The event
+says:
+
+- how long it took, how it ended and its exit code;
+- the commit and branch, where the folder is a repository;
+- the machine's load as it began;
+- the most memory it and everything it started held at once;
+- for tests, how many passed and failed, where the output says them as
+  cargo, Go, pytest, Node's runner, Jest or Vitest do.
+
+A factory that is not there is said so once, and the build is never failed
+for it.
+
+Switching insights on also makes the project's measuring key. It may say
+those three topics and nothing else. `mw measure` uses it on the factory's
+machine, and the project's agents are handed it as a file. With every
+insight off, the key is withdrawn and the rows stay. Each contract is a
+part of the factory (`insights/<table>.toml` of the application project),
+which you may change like any other part. `mw help measure` and `mw help
+insights` say the rest.
+
+For anything else, write a contract of your own, as below.
+
 ## The way to do it
 
 1. **Say what happened.** Whatever did the work (a build wrapper, a CI

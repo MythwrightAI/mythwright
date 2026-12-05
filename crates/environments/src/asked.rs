@@ -2,7 +2,7 @@
 //! values: what changing one takes, a variable that is a feature flag's
 //! refused, what a body says an agent is handed, what a rule is said as,
 //! and the sentences for an environment that is not there and for taking
-//! one away. The routes (`api`'s `routes/environments.rs`) ask the runner
+//! one away. The routes (`deployed`'s `environs.rs`) ask the runner
 //! and the project; these came out of them when that crate was at its
 //! ceiling.
 
@@ -22,7 +22,7 @@ pub fn may_change(who: &Principal) -> Result<()> {
 
 /// Refuses a variable that is a feature flag's (`FLAG_<NAME>`), which is
 /// changed as a flag, where a turning on waits for whom the environment's
-/// rule names (`api`'s `routes/flags.rs`), and never by itself.
+/// rule names (`deployed`'s `flags.rs`), and never by itself.
 pub fn flags_own(var: &str) -> Result<()> {
     match kernel::flags::is_flags(var) {
         false => Ok(()),

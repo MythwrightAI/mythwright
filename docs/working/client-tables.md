@@ -708,12 +708,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (`ChartView`, `charts.ts`, *Kinds of block in somebody's words* in `client.md`), held as the view
   filters them and in its sorts, each column it shows a column of the chart
   (`rowcharts.ts`, with cases): a number a number, a date its day, a choice's values each a place
-  in the order its table declares them, even one nobody chose; a field naming records is left out.
-  A table with a choice is first drawn as a bar per choice counting its rows. It is drawn from
-  the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
-  again. What the reader chose is kept in their browser by the table and its view. Only a
-  project's table's page hands one (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
-  A view laid out as a chart has no such line: what it draws is the view's (below).
+  in the order its table declares them, even one nobody chose; a list (a card's labels) counted
+  by each of its values, a row in each it holds; a field naming records or somebody by what each
+  is called, as its cell says it (left out where the page cannot say). A table with a choice is
+  first drawn as a bar per choice counting its rows. Counted, each value's rows come with its
+  share of every row (`Share`, drawn only where chosen; a list's shares come to more than the
+  whole), and are read as a table instead where the reader says so (Shown as Chart or Table,
+  `views/counttable.tsx`), each share with a bar as long as it. Its rows may be held to those
+  added in the last 7, 30 or 90 days (Added, by `created`; the same reaches a view's filter has,
+  `stamps.ts` `REACHES`). It is drawn from the rows in hand, so only of a table of `WHOLE` rows
+  or fewer, and again as they are read again. What the reader chose is kept in their browser by
+  the table and its view. A project's table's page hands one (`RowsChart` in
+  `views/rowschart.tsx`), and a board's (`ChartOfRows`, card 946: its insights), which counts by
+  its columns' field and reads as a table at first, and is read whole while it is open; not a
+  library. A view laid out as a chart has no such line: what it draws is the view's (below).
 
 ## A view's conditional colour
 
@@ -1091,7 +1099,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   edited?"); No thanks saves `[]`, which is never offered again.
 - In a table they are columns among the others: ordered, frozen and
   widened by name, sorted by the daemon, and held to from their menu: a
-  time to the last hour, day, week or month, somebody to Me or whoever the
+  time to the last hour, day, week, month or 90 days, somebody to Me or whoever the
   rows name (`holding`, `thingSaid`). On a board's card face they are
   quiet lines (`CardStamps`: `Updated 2h ago`, `Created by Ada`), turned on
   and off under Properties of the board's layout panel. A row's and a

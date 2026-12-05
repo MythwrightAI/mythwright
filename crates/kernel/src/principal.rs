@@ -349,6 +349,8 @@ pub fn covers(held: &[String], scope: &str) -> bool {
     held.iter().any(|held| held == "*" || held == scope || held == area)
 }
 
+/// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
+pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];
 /// What a conductor holds ([`Principal::conductor`]).
 pub const CONDUCTOR_SCOPES: &[&str] = &["blueprints:run", "blueprints:read", "projects:read"];
 
@@ -382,6 +384,13 @@ impl Principal {
             key: None,
             held_back: Vec::new(),
         }
+    }
+
+    /// Nobody in particular: whoever reads what is published (card 911), which only the publisher may read never reaches.
+    pub fn public() -> Self {
+        let scopes = PUBLIC_SCOPES.iter().map(|scope| scope.to_string()).collect();
+        let name = "whoever reads what is published".into();
+        Self { kind: PrincipalKind::Bot, id: "public".into(), name, scopes, key: None, held_back: Vec::new() }
     }
 
     /// This principal with nothing held only while elevated: what a

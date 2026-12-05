@@ -1038,7 +1038,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   them; with `inbox:write` alone, with the line's `id`, `read` and `away`,
   and from `POST /api/inbox/read` with how many were read, and nothing
   else, since the line's words and the count are reading the box
-  (`changed` in `routes/inbox.rs`; API suite `inbox.rs`). `mw` then says
+  (`changed` in `channelled/src/inbox.rs`; API suite `inbox.rs`). `mw` then says
   what was done and no count.
 - One line is read by id (`GET /api/inbox/<id>`, `Inbox::one`,
   `Channels::inbox_line`); a read line is made unread again by its owner
@@ -1639,7 +1639,7 @@ environment deployment)". Nothing is in both.
   question every reading of one asks, a project by `projects:read`); an
   agent follows nothing. Routes: `GET`/`POST /api/following`, and
   `POST /api/pages/<page>/follow`, which goes through the same
-  (`api::routes::follows::followed`). `mw follow|unfollow|following`.
+  (`channelled::follows::followed`). `mw follow|unfollow|following`.
 - **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
   `channel.message`, `project.renamed|placed`; which things each is of is
@@ -1648,7 +1648,7 @@ environment deployment)". Nothing is in both.
   memory as rows are written) costs no reading. One that is followed is
   told in one write that also keeps where the listener has heard to
   (`following` / `heard` in the factory's kv): told once whatever stops.
-  Who may: `api::followers::may`, the journal's one question with the event's
+  Who may: `channelled::followers`, the journal's one question with the event's
   `takes` and `Engine::may_hear` of its topic, as the follower holds things
   in the write, and `reads_thing`; nobody of their own doing (a key's maker).
 - **At once**, anything but a page: one `following` line a thing (`about`

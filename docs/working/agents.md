@@ -421,7 +421,7 @@ the stand-in program (`crates/hosting/standin`).
 
 - The words as they ship say what the code said before they were files,
   byte for byte: the agents suite's `worded.rs` (and `docsed.rs`,
-  `briefed.rs`), the deciding suite's `worded.rs`, the kernel suite's
+  `briefed.rs`), the deciding suite's `worded.rs`, the work suite's
   `discussed.rs` and the API suite's `talkedon.rs` hold them to
   `tests/suite/told/*.txt` (`WRITE_TOLD=1` writes them again, for a change
   of words meant). A new file the daemon tells is a `prompt!` of its

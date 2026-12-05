@@ -181,16 +181,17 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
-        "let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();",
+        "let runs = self.engine.runs(&keeper.id, 5).await.unwrap_or_default();",
         1,
-        "a pipeline's first run, found so that a write of `fills` is answered once it is under way: read for \
-         whether it is, by the daemon, and handed to nobody",
+        "the keeper's runs, found so that a write of `fills` is answered once what it starts or stops for it \
+         is started or stopped (card 937): read for whether each is under way, by the daemon, and handed to \
+         nobody",
     ),
     (
         "crates/settings/src/fills.rs",
-        "_ = self.engine.wait_run(&first.id) => {}",
+        "_ = self.engine.wait_run(&run.id) => {}",
         1,
-        "the same run waited for, and nothing of it read",
+        "the same runs waited for, and nothing of them read",
     ),
     (
         "crates/settings/src/fills.rs",
@@ -353,7 +354,8 @@ fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told
     assert!(folders.len() > 40, "only {} crates are read: is this still where they are?", folders.len());
     let folders: Vec<&str> = folders.iter().map(String::as_str).chain(["desktop"]).collect();
     let mut lines = lines_of(&folders);
-    lines.retain(|(file, ..)| file != "crates/api/src/handed.rs");
+    // `api`'s own, and what a crate that came out of it hands a run through to that one (`deployed`'s).
+    lines.retain(|(file, ..)| file != "crates/api/src/handed.rs" && file != "crates/deployed/src/handed.rs");
     let handed = |says: &str| says.contains("handed::run(") || says.contains("handed::runs(");
     let wrong = held_to(&lines, READS_A_RUN, handed, READ_AND_NOT_HANDED_THERE);
     assert!(

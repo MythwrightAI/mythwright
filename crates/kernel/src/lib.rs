@@ -5,6 +5,8 @@
 //! crate small and stable matters: everything depends on it, so a change
 //! here rebuilds the world.
 
+// Split out to keep this crate under its size, offered under the names they always had.
+pub use work::{cards, discussed, gathered, pool, pressed, queues, tickets};
 pub mod added;
 pub mod addressed;
 pub mod anchor;
@@ -16,14 +18,12 @@ pub mod body;
 pub mod brought;
 pub mod came;
 pub mod cancel;
-pub mod cards;
 pub mod chain;
 pub mod clock;
 pub mod columns;
 pub mod contents;
 pub mod cookie;
 pub mod deepest;
-pub mod discussed;
 pub mod duration;
 pub mod error;
 pub mod event;
@@ -32,7 +32,6 @@ pub mod fenced;
 pub mod first;
 pub mod flags;
 pub mod following;
-pub mod gathered;
 pub mod git;
 pub mod given;
 pub mod go;
@@ -47,10 +46,7 @@ pub mod parts;
 pub mod paths;
 pub mod pinned;
 pub mod place;
-pub mod pool;
-pub mod pressed;
 pub mod principal;
-pub mod queues;
 pub mod ranked;
 pub mod rows;
 pub mod shared;
@@ -58,7 +54,6 @@ pub mod sought;
 pub mod stamped;
 pub mod talked;
 pub mod text;
-pub mod tickets;
 pub mod topics;
 pub mod trash;
 pub mod walked;

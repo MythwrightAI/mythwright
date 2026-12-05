@@ -125,6 +125,7 @@ impl Shaped {
                 Some(Kind::Template) => crate::templates::name_of(&path)
                     .and_then(|name| crate::templates::read(name, &text).err()),
                 Some(Kind::Package) => package_said(&text),
+                Some(Kind::Insight) => crate::insights::wrong(&text),
                 Some(Kind::Prompt) => prompt_said(&path, &text),
                 _ => None,
             };

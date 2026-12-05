@@ -4,14 +4,19 @@
 //! router, and is named in the guide, and the guide names no other.
 //!
 //! The routes are read from the source because the router cannot be asked
-//! what it holds. A route is a `.route(` call in `crates/api/src`, served
-//! under `/api` unless its `Router` is merged beside that nest in
-//! `routes/mod.rs` (a library's pages, a mockup's way in, `/in/...`).
+//! what it holds. A route is a `.route(` call in `crates/api/src`, or in a
+//! crate `api` merges whole (`MERGED`), served under `/api` unless its
+//! `Router` is merged beside that nest in `routes/mod.rs` (a library's
+//! pages, a mockup's way in, `/in/...`).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const METHODS: &[&str] = &["get", "post", "put", "patch", "delete"];
+
+/// The crates whose routes `api`'s router serves as they are written, each merged whole under `/api`: its own,
+/// and those of its routes that came out of it (`channelled`, `deployed`).
+const MERGED: &[&str] = &["api", "channelled", "deployed"];
 
 /// A route whose path is not written where it is routed, by what is
 /// written there instead, and the path it comes to as served.
@@ -88,7 +93,9 @@ fn beside_api(mod_rs: &str) -> BTreeSet<(String, String)> {
 /// Every route served, as `METHOD /path`.
 fn served() -> BTreeSet<String> {
     let mut files = Vec::new();
-    sources(&repo().join("crates/api/src"), &mut files);
+    for crate_ in MERGED {
+        sources(&repo().join("crates").join(crate_).join("src"), &mut files);
+    }
     let mod_rs = files.iter().find(|(path, _)| path.ends_with("routes/mod.rs")).unwrap();
     let beside = beside_api(&mod_rs.1);
     let mut served = BTreeSet::new();

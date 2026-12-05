@@ -50,8 +50,12 @@ export interface Column {
   values: (number | null)[];
   numeric: boolean;
   unit: string;
-  /** What a project's field holds (`rowcharts.ts`): a choice's cells are counted, a date's are in order. */
-  kind?: 'choice' | 'date' | 'text' | 'number';
+  /** What a project's field holds (`rowcharts.ts`): a choice's cells are counted, a date's are in order, a list's each of its values. */
+  kind?: 'choice' | 'date' | 'text' | 'number' | 'list';
+  /** Of rows counted, the column that says each one's share of every row: drawn only where it is chosen. */
+  share?: boolean;
+  /** Of a list (a card's labels), each cell's values: counted, a row is counted under each it holds (card 946). */
+  lists?: string[][];
   /** A choice's values, in the order its table declares them, so that each is a bar even where nothing has chosen it. */
   order?: string[];
   /** Of a choice, the colour each of its values is drawn in, by the value, where one is said (`hues.ts`): a chart coloured by it draws each in its own. */
@@ -203,26 +207,34 @@ export function colourable(column: Column | undefined, x: string): boolean {
 /** Whether rows can be counted by a column: a choice or a date, or words that some rows share; never a measure. */
 export function countable(column: Column | undefined): boolean {
   if (column === undefined || column.numeric) return false;
-  if (column.kind === 'choice' || column.kind === 'date') return true;
+  if (column.kind === 'choice' || column.kind === 'date' || column.kind === 'list') return true;
   const said = column.texts.filter((text) => !blank(text));
   return new Set(said).size < said.length;
 }
 
-/** The rows of a table counted by the values of one column: how many say each, and the sums of its other numbers. */
+/** What the column of rows counted that says each one's share of every row is called. */
+export const SHARE = 'Share';
+
+/** The rows of a table counted by the values of one column: how many say each, the sums of its other numbers, and each one's share of every row. */
 export function counted(columns: Column[], by: string): Column[] {
   const column = columns.find((one) => one.name === by);
   if (!column) return columns;
   const keys: string[] = [...(column.order ?? [])];
   const at = new Map(keys.map((key, nth) => [key, nth]));
   const rowsOf: number[][] = keys.map(() => []);
-  column.texts.forEach((text, row) => {
-    const key = blank(text) ? '' : text;
+  const under = (key: string, row: number) => {
     if (!at.has(key)) {
       at.set(key, keys.length);
       keys.push(key);
       rowsOf.push([]);
     }
     rowsOf[at.get(key)!]!.push(row);
+  };
+  column.texts.forEach((text, row) => {
+    // A row of a list is counted under each value it holds, and under none where it holds none.
+    const values = column.lists?.[row]?.filter((one) => !blank(one));
+    if (values && values.length > 0) for (const one of new Set(values)) under(one, row);
+    else under(blank(text) || values !== undefined ? '' : text, row);
   });
   // Dates are counted in the order of the days they say; anything else in the order its values first come.
   let order = keys.map((_, nth) => nth);
@@ -236,10 +248,14 @@ export function counted(columns: Column[], by: string): Column[] {
       const values = rows.map((all) => all.reduce((sum, row) => sum + (one.values[row] ?? 0), 0));
       return { name: `Sum of ${one.name}`, texts: values.map((value) => said(value, one.unit)), values, numeric: true, unit: one.unit };
     });
+  // What share of every row each is (card 946): of a list, a row under several counts in each, so they come to more.
+  const all = column.texts.length;
+  const shares = counts.map((count) => (all === 0 ? 0 : Math.round((count / all) * 1000) / 10));
   return [
-    { name: column.name, texts: labels, values: labels.map(() => null), numeric: false, unit: '', kind: column.kind },
+    { name: column.name, texts: labels, values: labels.map(() => null), numeric: false, unit: '', kind: column.kind === 'list' ? 'choice' : column.kind },
     { name: 'Rows', texts: counts.map(String), values: counts, numeric: true, unit: '' },
     ...sums,
+    { name: SHARE, texts: shares.map((share) => said(share, '%')), values: shares, numeric: true, unit: '%', share: true },
   ];
 }
 
@@ -257,7 +273,7 @@ function ascending(column: Column): boolean {
 /** The series a choice draws at first: every column of numbers but its x axis, as many as there are colours. */
 function seriesFor(columns: Column[], x: string): string[] {
   return columns
-    .filter((one) => one.numeric && one.name !== x)
+    .filter((one) => one.numeric && one.name !== x && !one.share)
     .slice(0, MOST_SERIES)
     .map((one) => one.name);
 }
@@ -544,6 +560,10 @@ export function unplaced(plot: Plotted): number {
 /** What a reader keeps of a table's chart in their browser: whether it shows as one, and how it is drawn. */
 export interface Kept extends Partial<Choice> {
   shown?: boolean;
+  /** Counted, its counts are read as a table, each with a bar for its share, and not drawn as a chart (card 946). */
+  table?: boolean;
+  /** How far back the rows it counts were added (`stamps.ts` `REACHES`), or every row where it says none. */
+  since?: string;
 }
 
 /** What is kept of a table's chart, read back: nothing where it makes no sense. */
