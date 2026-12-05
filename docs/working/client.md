@@ -676,6 +676,23 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A run the reader may not be told the trigger of arrives without step output and its logs are
   refused (`kept_from`); the page says so above the steps (`keptFrom` in `ui/src/gave.ts`) and
   offers no log.
+- **A run's page shows its steps as a graph beside their list** (card 930; the owner, 2026-12-04, beside a GitHub
+  Actions run; `views/rungraph.tsx` over `rungraph.ts` with its cases): at the left the steps as a list, each its mark
+  of how it stands, its name and how long it took, one that stands for many (`row-`) with each of them under it; the
+  main room a canvas (SVG, nothing added) with each step a node (its mark, name, action and time) and an edge from each
+  to what it needs, left to right in the order they can run. The nodes are its process's steps laid out (`boxesOf`),
+  lit by the run. A behaviour decides one step at a time and says no needs, so where the graph of what it ran says none
+  (`needs` edges), a step needs the column before it and the columns are the run's own: one that began before the
+  column before it had ended ran beside it and is stacked in it. A step laid out that the run never came to is drawn
+  faint and dashed, beside the step that ran in its place (`had`, where `std/fill`'s row was new, beside `row`), else
+  after what it follows; a failed one in the colour of what is wrong. The canvas fits the graph as it opens and as steps
+  are added, until somebody moves it (never below half its size: past that it is panned to); a drag or the wheel pans
+  it, Ctrl or ⌘ and the wheel zoom about the pointer, and its corner has +, − and Fit. A node or its line pressed is
+  chosen in both and opened in the drawer: how it stands, its action, how long it took, its desired state and whether
+  it was reached (`StepAbout`), what it received and gave, its log, and a call's own run, linked to its page
+  (`ChildSteps`). The list goes by the arrows and j and k, Enter opening a step. It is drawn again as the page reads the
+  run again on `run.*` and `step.*`, and on no timer. **Table** shows the steps as the table below, with the row of
+  boxes over it; which one shows is kept in this browser (`client.run.shown`). `rungraph.mjs` checks it.
 - **A run's page is a table of its steps, each saying what it made** (card 899; the owner, 2026-12-04: "we need
   to make it more clear whats going on here"; `views/pipelinerun.tsx` over `steprows.ts`, `made.ts` and `staged.ts`).
   Its head says how it went and names the rows it wrote, each opened over the page in the drawer (`openMade`; Ctrl or
@@ -692,7 +709,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   steps, a table of their own (none past `DEEPEST`). The step whose failure is the run's is marked, brought into view
   and open as the run is first read. Which rows are open is kept by the tab (`openedAs`). A run with no step says how
   it ended and what it answered (`noStepsSaid`). It is drawn again as `run.*` and `step.*` say something of it, and
-  on no timer. `pipelines.mjs`, `failedrun.mjs` and `returned.mjs` check it.
+  on no timer. Since card 930 it is the run page's Table, beside the graph. `pipelines.mjs`, `failedrun.mjs` and
+  `returned.mjs` check it, each keeping Table as the run's view.
 - **Over a run's steps, its process's steps laid out** (card 904): a row of boxes, each lit by how the run came to
   it (`laidout.ts`, from `GET /api/processes/{id}/steps`): as its blueprint lays them out (`steps` of its meta), else
   learned from its runs; one never decided hollow, one nothing lays out where it began. Nothing is drawn there until

@@ -380,11 +380,20 @@ checks in `client-checks.md`.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
   what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
-  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board, a table and mockups unfold into their first
-  rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
-  again as the table's records change while it is, `More…` opening the page that holds the rest);
-  a row opens as it does elsewhere (a card on its board, a document as its file, any other row its
-  form over its table). The Repo unfolds into its files, read as before.
+  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board and a table unfold into their views (card 929;
+  the owner, 2026-12-04, of a table that unfolded into hundreds of rows; `viewlines.ts` with its cases,
+  `views/viewrows.tsx`): the views its page offers, in its order, each a line with its layout's mark and
+  its name, which opens the table on that view (`showView`) and unfolds into its rows. A view's rows are
+  read in that view: the daemon holds the window to its filter, and the panel asks it in the view's sorts
+  as its page does (`sortsOf`), a window of `FIRST_ROWS`, `More…` at the end reading the next one, read the
+  first time it is unfolded and again, as many as are shown, as the table's records change; a view with
+  none says **No rows in this view**. A table with one view has its rows straight under it, as Notion's
+  sidebar lists a database with one view: a line saying only the one way it is laid out would be a level
+  that tells nothing; empty, it says **Nothing inside**. Mockups unfold into their first rows
+  (`views/thingrows.tsx`, `More…` opening their page). A row opens as it does elsewhere (a card on its
+  board, a document as its file, any other row its form over its table). What is unfolded is kept as any
+  line's fold is (`turned`, a view's under its table's key and its name). The Repo unfolds into its
+  files, read as before. `viewtree.mjs` checks it.
 - **Environments, Pipelines, Blueprints and Git unfold into what the project holds of each** (`views/inside.tsx`,
   what each line says in `ui/src/inside.ts` with cases), read the first time the line is unfolded and
   followed while it is, each by the module its page reads by: the environments (`envsheld.ts`,
@@ -1232,7 +1241,8 @@ checks in `client-checks.md`.
     keeps (`blueprintread.ts`), each handed what it is handed; what it is compared by and what is
     counted are as a comparison's always were. Comparisons are then read where the measurements
     are.
-  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
+  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps: a graph beside their list, or a table
+    (card 930).
 - A process's own page (`views/behaving.tsx`) says the same of one process, with what its newest
   run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
   `description`, where it says one), what it is written in and what that means for changing it
