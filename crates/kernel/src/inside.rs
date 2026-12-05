@@ -216,6 +216,11 @@ pub const VIEWS: &[Row] = &[
         "its records as nodes, and what their record fields name as the lines between them",
     ),
     (
+        "*.kind.form",
+        "word",
+        "questions others answer, each send a record: made by somebody who may change the table, never declared",
+    ),
+    (
         "*.by",
         "string",
         "what it goes by: for a board the choice field its columns come from, for a calendar the date its records \

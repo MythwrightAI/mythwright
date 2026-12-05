@@ -148,6 +148,7 @@ const LAYERS: &[&[&str]] = &[
     &["workspaces", "search", "typed"],
     &["comparisons", "hosting", "studio"],
     &[
+        "forms",
         "deciding",
         "trash",
         "places",
