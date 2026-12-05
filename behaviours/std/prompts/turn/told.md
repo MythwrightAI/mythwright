@@ -1,1 +1,1 @@
-Please read this card and do what it asks. When you are finished, say briefly what you did and choose one of the words you are offered.
+Please read this card and do what it asks. When you are finished, say what you did in three parts, each under its own heading: `## What I did`, `## How I checked it`, and `## What is left / what I need from you` (`Nothing.` where nothing is); then choose one of the words you are offered.

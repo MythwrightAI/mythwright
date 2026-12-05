@@ -1,0 +1,33 @@
+/* A card in review read as a pull request (`views/cardwork.tsx`, card 921): at the top of its Details, the line that
+   it waits on you with Approve beside Send back, what its worker handed back, and what its work changed, each file
+   folded until it is opened. Kept compact: a part each, in the card's own measures. */
+.card-waiting, .card-handback, .card-changes { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
+.card-waiting { border-color: var(--line-strong); background: var(--bg2); }
+.card-waiting .send-back { padding: 0; border: 0; background: transparent; }
+.card-waiting-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.card-handback-part { display: grid; gap: 2px; min-width: 0; }
+.card-handback-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
+.card-handback-pictures img { display: block; max-width: 100%; max-height: 220px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); }
+.card-changes-way { display: inline-flex; gap: 2px; }
+.card-changes-way button { height: auto; padding: 2px 8px; font-size: calc(12px * var(--size)); }
+.card-changes-way button.on { background: var(--bg3); color: var(--text); }
+.card-files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.card-files > li { min-width: 0; }
+.card-file { border: 1px solid var(--line); border-radius: calc(6px * var(--round)); min-width: 0; }
+.card-file > summary { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; cursor: pointer; background: var(--bg1); font-size: calc(12.5px * var(--size)); min-width: 0; }
+.card-file-path { font-family: var(--mono); overflow-wrap: anywhere; min-width: 0; }
+.card-file-is { color: var(--dim); font-size: calc(11.5px * var(--size)); }
+.card-file-added { color: var(--ok); font-variant-numeric: tabular-nums; }
+.card-file-removed { color: var(--bad); font-variant-numeric: tabular-nums; }
+.card-file-binary { margin: 6px 8px; }
+.card-diff { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-family: var(--mono); font-size: calc(12px * var(--size)); line-height: 1.5; }
+.card-diff td { padding: 0 8px 0 0; white-space: pre; vertical-align: top; }
+.card-diff td.diff-at { min-width: 3ch; padding: 0 6px; text-align: right; color: var(--faint); user-select: none; }
+.card-diff .diff-sign { display: inline-block; width: 2ch; color: var(--dim); user-select: none; }
+.card-diff .diff-add, .card-diff tr.diff-add td:last-child { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.card-diff .diff-del, .card-diff tr.diff-del td:last-child { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.card-diff .diff-none { background: var(--bg1); }
+.card-diff tr.diff-hunk td { color: var(--dim); background: color-mix(in srgb, var(--info) 8%, transparent); padding: 0 8px; }
+.card-commits { display: grid; gap: 2px; font-size: calc(12.5px * var(--size)); min-width: 0; }
+.card-commits ul { list-style: none; margin: 0; padding: 0; }
+.card-commits li { overflow-wrap: anywhere; }
