@@ -18,6 +18,13 @@ export interface CardReview {
   stage: string | null;
   cells: ReviewCell[];
   says: string;
+  /** Where a person who passes it moves it (its stage's `pass`), and whether that merges its branch (`merge`) or leaves it (`leave`). */
+  pass?: string | null;
+  by_hand?: 'merge' | 'leave';
+  /** How many agents its stage's role has to look at it. */
+  reviewers?: number;
+  /** Whether it waits on a person where it is: in the column its stage reviews, with nobody of the role or no seat to look at it. */
+  person?: boolean;
 }
 
 /** The fields of a card that are its own review policy, which its board keeps by name. */

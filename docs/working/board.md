@@ -387,6 +387,21 @@ reviews, segments and its tables) is in `fleet.md`.
   (`by_hand`, `std/pass-by-hand`; `fleet.md`, *Reviews and councils*).
   Nothing in the client or `mw` merges: the move is the pass, whichever
   door makes it.
+- **A card in review reads as a pull request** (card 921; the owner, 2026-12-04). At the top of a card's Details
+  (`views/cardwork.tsx`, cut up by `ui/src/worked.ts` with its cases): where it waits on a person (the review route's
+  `person`: in the column its stage reviews, with nobody of the role or no seat; or left there for a person), *Waiting on
+  you to review* with how much its work changed and Approve beside Send back, Approve being the same move to the row's
+  `pass` (the route's `pass` and `by_hand`), so it merges where the row says so; then what its worker handed back last
+  (what `std/asks` said on the card for it), in its three parts (What I did, How I checked it, What is left / what I need
+  from you: what `lane-round.md` and `turn/told.md` ask for) where it has them and as it came otherwise, with the
+  pictures its worker attached first; then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
+  each with the lines it adds and takes away and folded until it is opened to its change, unified or side by side, a
+  new file whole, the commits and the branch on the Git page; then the card's own fields. What a worker hands back is
+  said on the card by its round as the worker's own comment wherever its stage says it first on the card (`asks_first:
+  card`, the default; `std/asks`), and is drawn among Comments as said, not asked; a stage that says it in the channel
+  first says it there alone, as it always did. `mw board review <card>` says the
+  hand-back and what the work changed, and `mw board approve <card>` passes it as Approve does. Checked by
+  `prreview.mjs`, `passed.rs` and the CLI suite's `fleets.rs`.
 - Something new in the client that moves a card for what a stage does
   reads the row the same way (`crates/api/tests/suite/sentback.rs`,
   `ui/scripts/review.mjs`).

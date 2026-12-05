@@ -314,6 +314,11 @@ part of itself; that one is not run alone.
   palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
   panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; Settings ›
   Keys listing both keys with no clash (`spacekeys-*.png`).
+- `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
+  Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
+  handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
+  change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
+  Comments; Approve moving it to done and merging its branch into the project's (`prreview-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run
