@@ -66,7 +66,7 @@ try {
     await page.addInitScript(() => {
       window.__asked = [];
       window.ipc = { postMessage: (message) => window.__asked.push(JSON.parse(message).window) };
-      window.desktop = { frame: 'page' };
+      window.desktop = { frame: 'page', awake: 0 };
     });
     const asked = () => page.evaluate(() => window.__asked.splice(0));
 

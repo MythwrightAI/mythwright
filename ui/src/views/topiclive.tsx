@@ -26,6 +26,7 @@ import { topicsApi } from '../topicsread.ts';
 import type { Joined, Sent } from '../topicsread.ts';
 import { useEvents } from '../ui.tsx';
 import type { Cursor } from '../write/collab.ts';
+import { useAway } from '../away.ts';
 
 /** How often an open page says it is still here: the daemon counts one not heard from for a minute gone (`topics::live::GONE_AFTER_MS`). */
 export const HERE_EVERY_MS = 30_000;
@@ -104,9 +105,11 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
     // not hand that one back as here.
     void (going.get(at) ?? Promise.resolve()).then(() => topicsApi.here(at, { client, ...last.current }).then(said, () => undefined));
   };
-  // Here as the page opens, every so often while it is, and gone as it goes.
+  // Here as the page opens, every so often while it is, and gone as it goes: and gone while its tab is away in the
+  // desktop window (`away.ts`), here again as it shows, so nobody sees somebody on a page they are not looking at.
+  const away = useAway();
   useEffect(() => {
-    if (!topic) return;
+    if (!topic || away) return;
     tell();
     const every = window.setInterval(tell, HERE_EVERY_MS);
     const gone = () => void going.set(topic, topicsApi.here(topic, { client, gone: true }, true).catch(() => undefined));
@@ -118,7 +121,7 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
       window.removeEventListener('pagehide', gone);
       gone();
     };
-  }, [topic]);
+  }, [topic, away]);
   useEvents(
     ['topic.live.steps', 'topic.live.here'],
     (event) => {

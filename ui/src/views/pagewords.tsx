@@ -19,6 +19,7 @@ import type { Anchor } from '../anchors.ts';
 import { makeBar, placeBar } from '../write/barbuilt.ts';
 import type { Box } from '../write/selected.ts';
 import type { Placed } from '../write/writer.tsx';
+import { useAwayRef } from '../away.ts';
 
 /** Where the marks of words outside the editor are, by the comments each stands for (`1 4`, as the editor's marks say them). */
 export const elsewhere = new Map<string, Range>();
@@ -118,6 +119,7 @@ const boxOf = (rect: DOMRect): Box => ({ top: rect.top, bottom: rect.bottom, lef
 
 /** Comments on words of the topic page `page` that are not written in its editor; `words` nothing where nobody may comment there. */
 export function usePageWords(page: string | null, words: PageWords | null): void {
+  const awayRef = useAwayRef();
   const latest = useRef(words);
   latest.current = words;
   // Marked where they are, again as the page or what was said changes.
@@ -239,6 +241,7 @@ export function usePageWords(page: string | null, words: PageWords | null): void
     };
     // Ctrl or Cmd, Alt and M, as in the article.
     const keyed = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && event.code === 'KeyM' && chosen) {
         event.preventDefault();
         begin();

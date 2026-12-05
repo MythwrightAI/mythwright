@@ -330,6 +330,11 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
+- `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
+  the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
+  was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
+  what it kept in its first frame; every tab pressed in turn twice leaving no more elements than the first round, under
+  `AWAKE_NODES` and what shows, the heap under 60 MB (`tabswitch-*.png`).
 - `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
   Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
   handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its

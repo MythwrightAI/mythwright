@@ -437,7 +437,14 @@ export function DocField(props: {
         // it, so that nothing moves as that one takes its place (a tab shown again is where it was scrolled from its
         // first frame: `returned.tsx`); not written in until then, so that nothing is typed into what is about to go, and
         // what is pressed or chosen in it is carried into the room's editor as it takes its place.
-        <Joining holds={wrap} onGoing={() => (carried.current = joining.current?.chosenInPage() ?? null)}>
+        <Joining
+          holds={wrap}
+          onGoing={() => {
+            carried.current = joining.current?.chosenInPage() ?? null;
+            // Its editor is gone with it: held here, all it drew would be kept for as long as the page is (card 961).
+            joining.current = null;
+          }}
+        >
           <Writer
             key="joining"
             readOnly
@@ -564,7 +571,8 @@ export function Summary(props: { record: string; saved: string; editable: boolea
 }
 
 /**
- * What is drawn while a document's room is joined, not written in. As it goes, it tells the document (`onGoing`), which
+ * What is drawn while a document's room is joined, not written in: the document as it was, and nothing said of
+ * waiting (card 961: a tab shown again shows what it showed, with no loader). As it goes, it tells the document (`onGoing`), which
  * keeps what was chosen in it, and holds what it is in as tall as it was until the editor that takes its place has
  * drawn, a frame or two: nothing on the page is laid out shorter meanwhile, which would bring a page scrolled further
  * than that back up.
@@ -585,7 +593,7 @@ function Joining({ holds, onGoing, children }: { holds: { current: HTMLElement |
     [],
   );
   return (
-    <div ref={own} class="topic-doc-joining" aria-busy="true">
+    <div ref={own} class="topic-doc-joining">
       {children}
     </div>
   );

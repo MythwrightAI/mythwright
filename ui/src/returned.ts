@@ -1,10 +1,12 @@
 // What a tab showed, kept while it is away, so that it is shown again as it was left.
 //
-// A view is on the page only while its tab is showing: another tab shown
-// takes it off, and showing it again makes it anew. Kept alive off the
-// page, a view would go on following what is said and the checks would
-// find two of everything, so it is not; what it showed is kept here
-// instead, by the tab's key, and handed back as it is made again. Each
+// A view is on the page only while its tab is showing, but for the last
+// few tabs shown in the desktop window, which stay drawn while away and
+// do nothing meanwhile (`awake.ts`, `away.ts`; decision 0007,
+// which reversed what was said here: that kept alive off the page, a view
+// would go on following what is said and the checks would find two of
+// everything). Any other tab shown again is made anew, and what it showed
+// is kept here, by the tab's key, and handed back as it is made again. Each
 // scope is one tab's (its view's, and its drawer's beside it, which is
 // `drawerScope` of its key), and holds what the view says it keeps by a
 // name of its own: what it last read, which of its views showed, what was

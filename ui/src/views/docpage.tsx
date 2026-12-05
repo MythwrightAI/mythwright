@@ -35,7 +35,7 @@ import { Appearance } from './appearance.tsx';
 import { besideDocument, sourceTaking } from './bringing.tsx';
 import { GalleryDialog } from './gallery.tsx';
 import { KeptFile } from './shownfile.tsx';
-import { DocDrawer, sayDoc } from './doctools.tsx';
+import { DocDrawer, forgetDoc, sayDoc } from './doctools.tsx';
 import { useFileDoings } from './filehead.tsx';
 import { useFileText } from './filetext.tsx';
 import { LinkButton, PinButton } from './pagehead.tsx';
@@ -83,6 +83,8 @@ export function DocPage({ project, path }: { project: string; path: string }) {
     file.typed(next);
     saving.typed();
   };
+  // What it has said to its drawer, let go of as it goes (it holds what the page draws).
+  useEffect(() => () => forgetDoc(tab), [tab]);
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     sayDoc(tab, {
