@@ -209,6 +209,19 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "the stream (row 20): each event is handed on only where `App::may_hear` says so",
     ),
     (
+        "crates/api/src/routes/live.rs",
+        "let follow = app.journal.follow_every(since, topics.clone());",
+        1,
+        "the live table (card 947, L1): each event is acted on only where `App::may_hear` says so (`Live::heard`), \
+         and a row only as its table's window hands it to whoever asks",
+    ),
+    (
+        "crates/api/src/routes/live.rs",
+        "self.follow = self.app.journal.follow_every(since, self.topics.clone());",
+        1,
+        "the live table followed on from where it read its view again: as above",
+    ),
+    (
         "crates/api/src/routes/mod.rs",
         "let events = app.journal.read_within(&after.unwrap_or_default(), &now, asked).await?;",
         1,
