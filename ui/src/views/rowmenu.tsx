@@ -200,8 +200,10 @@ export function RowMenu() {
         }
         return;
       }
+      // j and k go down and up as the arrows do, as in Vim, where the keyboard is on a line: so they no longer jump to a name.
+      const vimStep = !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey ? ({ j: 1, k: -1 } as Record<string, number>)[event.key] : undefined;
       // A letter goes to the next line whose name it begins, as a menu of the system's does.
-      if (typesName(event)) {
+      if (typesName(event) && !vimStep) {
         const lines = (inSide ? buttons(besideDrawn.current) : within()) as HTMLButtonElement[];
         if (!lines.some((one) => one === document.activeElement)) return;
         event.preventDefault();
@@ -209,11 +211,14 @@ export function RowMenu() {
         typedLine(lines, event)?.focus();
         return;
       }
-      // The arrows go through what it offers, and round again; Home and End to its ends.
-      const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+      // The arrows, and j and k, go through what it offers, and round again; Home and End to its ends.
+      const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : (vimStep ?? 0);
       if (!step && event.key !== 'Home' && event.key !== 'End') return;
       const all = inSide ? buttons(besideDrawn.current) : within();
       if (all.length === 0) return;
+      // A letter is only a step where the keyboard is on a line: anywhere else (a box being typed in) it is typed.
+      if (vimStep && !all.some((one) => one === document.activeElement)) return;
+      if (vimStep) event.stopPropagation();
       event.preventDefault();
       // Gone on from in the menu, what a line opened beside it is put away.
       if (side && !inSide) shutBeside(false);
