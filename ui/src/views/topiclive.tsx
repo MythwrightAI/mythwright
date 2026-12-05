@@ -28,7 +28,10 @@ import { useEvents } from '../ui.tsx';
 import type { Cursor } from '../write/collab.ts';
 import { useAway } from '../away.ts';
 
-/** How often an open page says it is still here: the daemon counts one not heard from for a minute gone (`topics::live::GONE_AFTER_MS`). */
+/** How often an open page says it is still here while somebody else is: the daemon counts one not heard from for a
+ *  minute gone (`topics::live::GONE_AFTER_MS`). Alone on a page it says nothing, and says it is here at once when
+ *  somebody else comes: told every half minute, a page at rest kept the daemon waking twice a minute for nobody
+ *  (card 972). */
 export const HERE_EVERY_MS = 30_000;
 
 /** Steps others' pages sent, as the page hears them. */
@@ -99,9 +102,11 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
   const said = (answer: { here: unknown[] } | null) => {
     if (answer) keep(answer.here.map(presentOf).filter((one): one is Present => one !== null && !goneAway.current.has(one.client)));
   };
+  const told = useRef(0);
   const tell = () => {
     const at = topicNow.current;
     if (!at) return;
+    told.current = Date.now();
     // After the page this one takes the place of (the same tab, shown again) has said it goes, so that the daemon does
     // not hand that one back as here.
     void (going.get(at) ?? Promise.resolve()).then(() => topicsApi.here(at, { client, ...last.current }).then(said, () => undefined));
@@ -112,13 +117,18 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
   // worked out from this topic's alone. Shown again after being away, it is the same topic, and who was here stays
   // until the room says otherwise.
   const away = useAway();
+  const awayNow = useRef(away);
+  awayNow.current = away;
   const heardOf = useRef<string | null>(null);
   useEffect(() => {
     if (!topic || away) return;
     if (heardOf.current !== topic) keep([]);
     heardOf.current = topic;
     tell();
-    const every = window.setInterval(tell, HERE_EVERY_MS);
+    // Every so often while somebody else is here; alone, nothing, until somebody comes (below).
+    const every = window.setInterval(() => {
+      if (now.current.some((one) => one.client !== client)) tell();
+    }, HERE_EVERY_MS);
     const gone = () => void going.set(topic, topicsApi.here(topic, { client, gone: true }, true).catch(() => undefined));
     window.addEventListener('pagehide', gone);
     return () => {
@@ -137,7 +147,11 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
       if (event.topic === 'topic.live.here') {
         const one = presentOf(data);
         if (one && data.gone === true) goneAway.current.add(one.client);
-        if (one && one.client !== client) keep(withHere(now.current, one, data.gone === true));
+        if (one && one.client !== client) {
+          keep(withHere(now.current, one, data.gone === true));
+          // Somebody came while this page, alone, said nothing for a while: it says it is here, so they see it.
+          if (data.gone !== true && !awayNow.current && Date.now() - told.current >= HERE_EVERY_MS) tell();
+        }
         return;
       }
       const heard: Heard = {
