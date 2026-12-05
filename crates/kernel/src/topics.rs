@@ -12,8 +12,10 @@
 use serde_json::{Map, Value};
 
 pub mod cover;
+pub mod held;
 pub mod linked;
 pub mod page;
+pub mod tabled;
 pub mod tree;
 pub mod visual;
 
@@ -382,6 +384,8 @@ pub fn tells_followers(topic: &str, data: &Value, under: bool) -> bool {
             parent(Some(data)) != parent(data.get("was")) && data.get("placed") != Some(&Value::Bool(true))
         }
         "topic.placed" => !under,
+        // A sub-page's block taken out of the body above it, or put back: the page's own arranging (card 905, B1).
+        "topic.unplaced" => false,
         _ => false,
     }
 }
@@ -503,3 +507,18 @@ pub const PARTS: &str = "pages.parts";
 pub fn home_of(data: &Map<String, Value>) -> Option<&str> {
     data.get(HOME).and_then(Value::as_str).filter(|said| !said.is_empty())
 }
+
+/// What a change of a page's sub-pages leaves for the keeper of their places to do (card 905, B1), in the factory's
+/// small state: one value per page, by its id, until the keeper has done it.
+pub const PLACING: &str = "pages.placing";
+
+/// That every page's sub-pages were given a block as B1 came, once, with the version of what did it: kept, so that it
+/// is never done again, in a copy of the factory too.
+pub const BLOCKED: &str = "pages.blocked";
+
+/// The field of a page that says its block was taken out of the body of the page it is under, and by whom (an actor,
+/// or [`UNPLACED_BY_NOBODY`]): written by the keeper alone, and cleared by the note's × or a block typed back.
+pub const UNPLACED: &str = "unplaced";
+
+/// What [`UNPLACED`] holds where who took the block out is not known (a stop in between).
+pub const UNPLACED_BY_NOBODY: &str = "-";

@@ -548,6 +548,7 @@ impl Node {
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_visuals()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_parts()).abort_handle());
+        tasks.push(tokio::spawn(pages.clone().follow_placing()).abort_handle());
         tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());
         tasks.push(
             tokio::spawn(setup::fenced::follow_boards(app.journal.clone(), app.studio.clone()))

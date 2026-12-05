@@ -12,6 +12,7 @@ import type { EditorView } from 'prosemirror-view';
 import { isBoxLanguage } from '../boxes.ts';
 import { linkWords, pageAddress, pageLinkOf, pagesOffered, pageTyping, writtenLink } from '../pagelinks.ts';
 import type { Offered } from '../pagelinks.ts';
+import type { SubPaged } from './subpaged.ts';
 import { openTab } from '../store.ts';
 import { topics, wantTopics } from '../topicsread.ts';
 import { showReply } from '../topicshown.ts';
@@ -21,6 +22,8 @@ import { schema } from './markdown.ts';
 /** What the page tells the editor of the pages it links to: the page being written, which is not offered. */
 export interface Linking {
   page: string | null;
+  /** The page's sub-pages, whose blocks are drawn by their titles (card 905, B1): an article's body. */
+  subPages?: SubPaged;
 }
 
 /** Whether the cursor is in a block of code that is an article's box, or in a table, whose links are their text. */

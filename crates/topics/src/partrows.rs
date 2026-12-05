@@ -49,7 +49,7 @@ impl Topics {
     /// every project there is and every one a part's row names: once, as the daemon starts.
     pub async fn sweep_parts(&self) -> Result<usize> {
         let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else { return Ok(0) };
-        self.studio.collections.room_for(&table, &[HOME]).await?;
+        self.studio.collections.room_for(&table, &[HOME, kernel::topics::UNPLACED]).await?;
         let mut projects: BTreeSet<String> =
             self.studio.projects.list().await?.into_iter().map(|project| project.id).collect();
         let table = self.studio.collections.get(FACTORY, TOPICS).await?;
