@@ -794,6 +794,19 @@ session. So whoever could have a command run could be the owner.
   (`projects::trashed::not_trashed`). Removing it and giving it back take
   `projects:write`, `records:write`, `columns` and what changing its rows
   takes (`takes`).
+- What is published is read as whoever will read it, never as whoever
+  publishes it (card 911): a site (`design.publish`, `served::sites`, and
+  the files handed to the command line) and a library written out as
+  pages (`library.export`, `std/site`) are read as
+  `Principal::public()`, which holds `PUBLIC_SCOPES` (reading what any
+  member reads) and nothing a table, a field or a folder is kept private
+  under, and as the publisher too: nobody publishes what they may not read
+  themselves. A private table draws no records, a page of a private library
+  and a file of a folder kept private are not written, a library kept
+  private is not written out at all, and the answer names each the
+  publisher may read in `left_out`. The design itself is the publisher's,
+  and is what they publish. `docs.export` writes the program's own pages
+  and reads nothing of a factory.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event

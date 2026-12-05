@@ -43,7 +43,11 @@ static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(())
 
 /// Writes the library `name` of `project` out as pages, to the folder `to`
 /// of the project (`site`, unless said): the documents that say
-/// `public: true` of themselves, or with `publish: all` every one.
+/// `public: true` of themselves, or with `publish: all` every one. What is
+/// written is what whoever reads the pages may read ([`Principal::public`],
+/// card 911), whoever writes it out: a library kept private is not written
+/// out at all, and a document or a file of it in a folder kept private is
+/// left out and said so in `left_out`.
 pub async fn export(
     studio: &Studio,
     project: &str,
@@ -68,6 +72,14 @@ pub async fn export(
     if collection.store != Store::Documents {
         return Err(Error::invalid(format!(
             "`{name}` in `{project}` is not a library: its records are not documents, and there are no pages of them to write out"
+        )));
+    }
+    collection.may_read(by)?;
+    let public = Principal::public();
+    if collection.may_read(&public).is_err() {
+        return Err(Error::denied(format!(
+            "`{name}` in `{project}` is kept private, so none of it is written out as pages anyone can read: the pages \
+             are written as whoever reads them may read the library. Write out a library that is not kept private"
         )));
     }
     let to = to.map(str::trim).filter(|to| !to.is_empty()).unwrap_or("site");
@@ -119,7 +131,10 @@ pub async fn export(
     let _one = ONE_AT_A_TIME.lock().await;
     let started = Instant::now();
     let (about, into, folder) = (collection.clone(), to.clone(), from.clone());
+    let (projects, of) = (studio.projects.clone(), project.to_string());
     let made = tokio::task::spawn_blocking(move || {
+        // A file of the library in a folder a private table keeps is kept from whoever reads the pages.
+        let kept = |path: &str| projects.is_kept_from(&of, &format!("{folder}/{path}"), &public);
         // A library whose folder is not there has not become one with no
         // documents: what was written out before is left as it is.
         if !root.is_dir() {
@@ -128,7 +143,7 @@ pub async fn export(
                 about.name
             )));
         }
-        let built = build(&root, &called, all, &|path, text| title_of(&about, path, text));
+        let built = build(&root, &called, all, &kept, &|path, text| title_of(&about, path, text));
         let changed = put(&dir, &into, &built.files)?;
         Ok::<_, Error>((built.pages, built.files.len() - built.pages, changed, built.left_out))
     })
