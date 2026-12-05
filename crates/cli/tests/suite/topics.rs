@@ -92,12 +92,25 @@ async fn a_page_is_made_under_another_moved_under_one_to_the_top_and_shown_where
     let both = rig.run(&["page", "move", "Deploying", "--under", "Handbook", "--top"]).await;
     assert!(both.err.contains("not both"), "{}", both.err);
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
-    let page = rig.run(&["page", "move", "Rolling back", "--project", "shop"]).await;
-    assert!(page.err.contains("`Rolling back` is a page of the wiki `Deploying`"), "{}", page.err);
+    // Saying nowhere is refused, never the usual workspace by default (card 905).
+    let nowhere = rig.run(&["page", "move", "Rolling back"]).await;
+    assert_ne!(nowhere.code, 0);
+    assert!(
+        nowhere.err.contains("Say where `Rolling back` is to go") && nowhere.err.contains("--top"),
+        "{}",
+        nowhere.err
+    );
     let wiki = rig.run(&["page", "move", "Deploying", "--project", "shop"]).await.ok();
     assert!(wiki.contains("(project shop"), "a wiki is put there with its pages: {wiki}");
     let shown = rig.run(&["page", "show", "Rolling back"]).await.ok();
     assert!(shown.contains("(project shop"), "{shown}");
+    // A page under another is its owner's already: given to its own owner it is refused, naming `--top`.
+    let own = rig.run(&["page", "move", "Rolling back", "--project", "shop"]).await;
+    assert!(
+        own.err.contains("`Rolling back` is already the project `shop`'s") && own.err.contains("--top"),
+        "{}",
+        own.err
+    );
     let refused = rig.run(&["record", "set", "@-topics-4", "parent=@-topics-1"]).await;
     assert!(refused.err.contains("`page make --under`"), "{}", refused.err);
 }
