@@ -435,7 +435,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // window at a time is searched by the daemon.
   const kept = filtered(all.rows, views.filter, all.fields, readerNow());
   const held = reads && layout === 'table' ? kept : rowsSought(kept, views.find, all.fields);
-  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined, tint };
+  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined, tint, current };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
   // Only a table has a row to write a new record in: elsewhere it is asked for above what is laid out (the toolbar's New).
@@ -569,7 +569,7 @@ function NewRow({ what, onDone }: { what: string; onDone: (title: string | null)
  * chosen, and one for those with none. Carried to another column, a record
  * is given that choice.
  */
-function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & { by: Field; onChange?: (row: Row, field: Field, value: unknown) => void; of: { project: string; name: string } }) {
+function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint, current }: Rows & { by: Field; onChange?: (row: Row, field: Field, value: unknown) => void; of: { project: string; name: string } }) {
   // What sits beside this table, whose rows a column's head says where they are about the column.
   const sat = useBeside(of.project, of.name);
   const [carried, setCarried] = useState<string | null>(null);
@@ -626,6 +626,8 @@ function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & 
                 <article
                   key={row.id}
                   data-slides={row.id}
+                  data-row={row.id}
+                  aria-current={current === row.id || undefined}
                   class={classes('card', carried === row.id && 'dragging', tintClass(tinted?.row, 'row'))}
                   aria-description={tintsSaid(tinted, others.map((field) => field.name)) || undefined}
                   draggable={onChange !== undefined}

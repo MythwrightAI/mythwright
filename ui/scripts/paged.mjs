@@ -346,9 +346,16 @@ try {
   });
   expect(`the row added in view, got ${JSON.stringify(seenRow)}`, seenRow.words.includes('Task written here') && seenRow.in);
 
-  // ---- a row opened by its address, on no page shown, is opened into its form over the table
+  // ---- a row opened by its address, on no page shown, is opened into its form over the table, and the table turned to
+  // the page it is on, marking it (card 976)
   await page.goto(`${url}/shop/runs#shop-runs-5000`);
   await page.locator('.drawer').getByText('Run ', { exact: false }).first().waitFor();
+  await pagerSays(page, 'Page 100 of 120');
+  await page.locator('.split table.grid tbody tr[data-row="shop-runs-5000"][aria-current="true"]').waitFor();
+  // Put away, and the table opened afresh at its first page.
+  await page.locator('.drawer .drawer-fold').click();
+  await page.locator('.main > .drawer').waitFor({ state: 'detached' });
+  await page.goto(`${url}/shop/runs`);
 
   // ---- Load limit, from the Tools panel: 50 a page, a draft of the reader's
   await show(page, 'Runs');

@@ -156,7 +156,7 @@ try {
   await page.evaluate(() => document.documentElement.style.removeProperty('--density'));
   await page.screenshot({ path: `${out}/tabrow-1-drawer-${scheme}.png` });
 
-  // ── Split in two: each row over its own column, the right one ending at the drawer ──
+  // ── Split in two: narrow, the drawer over the page under the row; wide, each row over its own column, the right one ending at the drawer ──
   // The tab showing put beside the others by its keys (Alt, Shift and S), the drawer put away for it.
   await page.locator('.main > .drawer .drawer-fold').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
@@ -164,9 +164,24 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.panes > .tabs').length === 2);
   if ((await page.locator('.main > .drawer').count()) === 0) await openDrawer();
   await page.locator('.main > .drawer[data-rest]').waitFor();
+  // At this width the right group would be left a strip beside the drawer: the drawer lies over the page under the
+  // row instead (`cramped.ts`), as where the whole workbench is too narrow for both, and the row reaches the window's
+  // buttons with every tab of it clear of Help and the bell.
+  const cramped = await boxes();
+  const said = JSON.stringify(cramped);
+  const rightmost = cramped.rows.reduce((one, other) => (other.row.right > one.row.right ? other : one));
+  expect(`a narrow split: the drawer under the row, got ${said}`, Math.abs(cramped.drawer.top - rightmost.row.bottom) <= 1);
+  expect(`a narrow split: the right row reaching the window's buttons, got ${said}`, cramped.buttons ? Math.abs(rightmost.row.right - cramped.buttons.left) <= 42 && rightmost.row.right <= cramped.buttons.left + 0.5 : Math.abs(rightmost.row.right - cramped.width) <= 0.5);
+  const tabs = rightmost.tabs.filter((tab) => tab.left < rightmost.row.right - 0.5);
+  expect(`a narrow split: a tab of the right row clear of Help and the bell, got ${said}`, tabs.some((tab) => tab.right <= rightmost.tail.left + 0.5 && tab.left >= rightmost.row.left - 0.5));
+  await page.screenshot({ path: `${out}/tabrow-2-split-narrow-${scheme}.png` });
+  // Wide enough for both: each row over its own column, the right one ending at the drawer.
+  await page.setViewportSize({ width: 1960, height: 900 });
+  await page.waitForFunction(() => !document.querySelector('.panes[data-cramped]'));
   const split = await boxes();
   held('split in two', split);
   await page.screenshot({ path: `${out}/tabrow-2-split-${scheme}.png` });
+  await page.setViewportSize({ width: 1400, height: 900 });
 
   // ── Put away: the row reaches the window's buttons again ──
   await page.locator('.main > .drawer .drawer-fold').click();
