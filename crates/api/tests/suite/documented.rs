@@ -239,3 +239,58 @@ async fn every_behaviour_a_guide_writes_out_loads_as_it_is_written() {
         }
     }
 }
+
+/// Whether `text` calls something by the word a project was once to be read as (`resource group`), however it is
+/// spaced or capitalised: the word is put together here, so that this file does not say it either.
+fn says_the_old_word(text: &str) -> bool {
+    let words: String =
+        text.to_lowercase().replace(['-', '_'], " ").split_whitespace().collect::<Vec<_>>().join(" ");
+    words.contains(&["resource", "group"].join(" "))
+}
+
+/// Every file under `dir` whose name ends in one of `endings`.
+fn files_under(dir: &Path, endings: &[&str]) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(at) = pending.pop() {
+        for entry in std::fs::read_dir(&at).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if endings.iter().any(|ending| path.to_string_lossy().ends_with(ending)) {
+                found.push(path);
+            }
+        }
+    }
+    found
+}
+
+/// One language (cards 900 and 940; the owner, 2026-12-04, by DDD): a project is a project wherever it is read. No
+/// page the program writes out of itself (its help, guides and every action's and event's page) calls one by the
+/// word people were once to read for it, and nor does any sentence of its own: every crate's source, the blueprints
+/// that ship and their words, and the packages. The client is held to the same by `ui/src/oneword.test.ts`.
+#[tokio::test]
+async fn nothing_the_program_writes_or_says_calls_a_project_by_another_word() {
+    let rig = Rig::fresh().await;
+    let pages = api::documented::pages(rig.node().app.engine.registry());
+    assert!(pages.len() > 100, "the pages are written, got {}", pages.len());
+    let paged: Vec<&String> =
+        pages.iter().filter(|(_, text)| says_the_old_word(text)).map(|(page, _)| page).collect();
+    assert!(paged.is_empty(), "pages the program writes that call a project by another word: {paged:?}");
+    let top = repo();
+    let mut sources: Vec<PathBuf> = std::fs::read_dir(top.join("crates"))
+        .unwrap()
+        .flatten()
+        .flat_map(|krate| files_under(&krate.path().join("src"), &[".rs", ".md", ".txt", ".json", ".toml"]))
+        .collect();
+    sources.extend(files_under(&top.join("behaviours"), &[".js", ".md", ".json", ".toml"]));
+    sources.extend(files_under(&top.join("extensions"), &[".bp", ".md", ".js", ".json", ".toml"]));
+    sources.push(top.join("contract").join("docs.txt"));
+    assert!(sources.len() > 500, "the program's own files are read, got {}", sources.len());
+    let saying: Vec<String> = sources
+        .iter()
+        .filter(|path| std::fs::read_to_string(path).is_ok_and(|text| says_the_old_word(&text)))
+        .map(|path| path.strip_prefix(&top).unwrap_or(path).display().to_string())
+        .collect();
+    assert!(saying.is_empty(), "files of the program that call a project by another word: {saying:?}");
+}
