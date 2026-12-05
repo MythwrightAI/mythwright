@@ -22,13 +22,19 @@ export function CardMarks({ item, holds = [], said = [], blockers = [] }: { item
   const blocked = `Blocked by ${blockersSaid(blockers)}, not done yet.`;
   return (
     <>
-      {/* One that waits on cards not done: a quiet mark that names them as it is pointed at or has the keyboard,
-          in its own line, which nothing at a column's edge cuts off as a box over it would be (`blocked.ts`). */}
+      {/* One that waits on cards not done: a quiet mark that names them as it is pointed at or has the keyboard, in a
+          line of their own under the marks, which eases open and which nothing at a column's edge cuts off as a box
+          over it would be (`blocked.ts`). The words are said once: by the line, and to the keyboard by the mark's
+          label; no tooltip says them again. */}
       {blockers.length > 0 && (
-        <span class="badge plain card-blocked" tabIndex={0} aria-label={blocked} title={blocked}>
+        <span class="badge plain card-blocked" tabIndex={0} aria-label={blocked}>
           {signs.lock(12)}
           blocked
-          <span class="card-blocked-by"> by {blockersSaid(blockers)}</span>
+        </span>
+      )}
+      {blockers.length > 0 && (
+        <span class="card-blocked-by" aria-hidden="true">
+          <span>by {blockersSaid(blockers)}</span>
         </span>
       )}
       {/* A card waiting on an answer says so where it will be seen. */}

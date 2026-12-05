@@ -598,7 +598,9 @@ part of itself; that one is not run alone.
   page, its title nowhere on the table; at a phone's width the picker inside the window.
 - `dependencies.mjs`: a board's dependencies (card 726): a card given what it waits on from its drawer, the
   other said to block it (Blocking in its drawer, and as the terminal reads it), the quiet `blocked` mark on the
-  board naming it on hover and on the keyboard, the drawer saying it is blocked; moved to Doing by keys under
+  board naming it on hover and on the keyboard in a line under the marks that eases open over 180 ms (at once with
+  less motion) and lets the card down without moving the mark, with no tooltip saying the names again, the drawer
+  saying it is blocked; moved to Doing by keys under
   each of the board's Dependencies (allowed with a notice; Ask first, Cancel leaving it and Move it anyway
   moving it; refused by the daemon with its sentence and put back); a ring refused; at a phone's width the mark
   within its card and the part within the screen.
