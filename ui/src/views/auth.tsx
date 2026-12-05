@@ -48,7 +48,7 @@ export function Auth() {
   return (
     <Modal plain>
       <div class="row">
-        {/* The product's own mark, as the rail draws it, in the accent colour. */}
+        {/* The product's own mark, as the rail draws it, in the colour of the name beside it (card 935). */}
         <div class="brand-mark" aria-hidden="true">
           {signs.mark(22)}
         </div>
