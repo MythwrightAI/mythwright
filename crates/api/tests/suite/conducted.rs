@@ -221,6 +221,17 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
             if was.1.is_some() {
                 (row.4, was.4) = (String::new(), String::new());
             }
+            // A council carries the tables of its own it kept into its project's tables of councils as the daemon
+            // starts, in a run of its own (card 962): what it keeps says so; nothing else of it changed.
+            let key: &str = &row.0;
+            if key.starts_with("council-") {
+                assert!(
+                    row.4.contains("review-councils"),
+                    "{id} keeps its project's tables of councils: {}",
+                    row.4
+                );
+                (row.4, was.4) = (String::new(), String::new());
+            }
             assert_eq!(row, was, "{id} in {file}");
         }
         // And each handler is where it was, or further on.

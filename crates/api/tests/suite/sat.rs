@@ -260,14 +260,14 @@ async fn a_session_whose_seat_is_in_hand_as_the_daemon_stops_goes_on_after_it_an
     let finals = said.iter().filter(|one| one.starts_with("council:review: Approved")).count();
     assert_eq!(finals, 1, "{said:?}");
     // Its row and each seat's are written once, across the stop.
-    let sessions = rows_of(&rig, "shop-review-sessions").await;
+    let sessions = rows_of(&rig, "review-councils").await;
     assert_eq!(sessions.len(), 1, "{sessions:?}");
     assert_eq!(
         (sessions[0]["about"].as_str(), sessions[0]["round"].as_i64()),
         (Some("card shop-12"), Some(1))
     );
     assert_eq!(sessions[0]["outcome"], "passed", "{sessions:?}");
-    let seats = rows_of(&rig, "shop-review-seats").await;
+    let seats = rows_of(&rig, "review-council-seats").await;
     let mut who: Vec<&str> = seats.iter().map(|row| row["title"].as_str().unwrap_or_default()).collect();
     who.sort();
     assert_eq!(who, ["ann", "bo"], "{seats:?}");
@@ -354,7 +354,7 @@ async fn a_person_seat_answers_in_the_thread_from_their_inbox_and_a_bot_seat_wit
 }
 
 #[tokio::test]
-async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_tables_each_round_of_a_branch_saying_what_changed()
+async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_projects_tables_of_councils_each_round_saying_what_changed()
  {
     // Bo rejects the branch, and approves it once it is asked to take a second look.
     let bo: &[&str] = &[
@@ -376,14 +376,18 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_tables_each_r
     let (_, channel) = shop(&rig, &["ann", "bo"]).await;
     council(&rig, json!({ "seats": ["agent:ann", "agent:bo"] })).await;
 
-    // Its two tables are in its channel's project as it is applied, written by nobody by hand.
+    // Its project's two tables of every council's are there as it is applied, written by nobody by hand, each with a
+    // view of its rows alone (card 962).
     let listed = rig.read("/api/collections?project=shop").await;
     for (table, title) in
-        [("shop-review-sessions", "@review sessions"), ("shop-review-seats", "@review seats")]
+        [("review-councils", "Review councils"), ("review-council-seats", "Review council seats")]
     {
         let read = listed["collections"].as_array().into_iter().flatten().find(|one| one["name"] == table);
         let read = read.unwrap_or_else(|| panic!("{table} among {listed}"));
         assert_eq!((read["title"].as_str(), read["by_hand"].as_bool()), (Some(title), Some(false)), "{read}");
+        let views: Vec<&str> =
+            read["views"].as_array().into_iter().flatten().filter_map(|one| one["name"].as_str()).collect();
+        assert!(views.contains(&"@review"), "{read}");
     }
 
     let after = rig.mark();
@@ -396,12 +400,13 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_tables_each_r
     say(&rig, &channel, "@review what do you make of commit 1a2b3c4d?").await;
     ended(&rig, after).await;
 
-    let sessions = rows_of(&rig, "shop-review-sessions").await;
+    let sessions = rows_of(&rig, "review-councils").await;
     let said = |row: &Value, key: &str| row[key].as_str().unwrap_or_default().to_string();
     assert_eq!(sessions.len(), 3, "{sessions:?}");
     assert_eq!(said(&sessions[0], "title"), "@review review this change: the branch shop-12");
     assert!(said(&sessions[0], "asked_by").starts_with("user:"), "{:?}", sessions[0]);
     assert_eq!(said(&sessions[0], "thread"), first);
+    assert!(sessions.iter().all(|row| row["council"] == "review"), "each says its council: {sessions:?}");
     let rounds: Vec<(String, i64, String)> = sessions
         .iter()
         .map(|row| (said(row, "about"), row["round"].as_i64().unwrap_or_default(), said(row, "outcome")))
@@ -424,7 +429,7 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_tables_each_r
     );
 
     // Each seat's answer a row of the other, its word and its reason, and its word the round before.
-    let seats = rows_of(&rig, "shop-review-seats").await;
+    let seats = rows_of(&rig, "review-council-seats").await;
     assert_eq!(seats.len(), 6, "{seats:?}");
     let bo_second =
         seats.iter().find(|row| row["title"] == "bo" && row["round"] == 2).expect("bo's second answer");
@@ -439,7 +444,8 @@ async fn a_councils_sessions_and_its_seats_answers_are_rows_of_its_tables_each_r
     );
     assert!(said(bo_second, "reason").contains("Fixed now."), "{bo_second}");
     assert_eq!(bo_second["answered"], true);
-    let session = rig.read("/api/collections/shop/shop-review-sessions/records").await;
+    assert!(seats.iter().all(|row| row["council"] == "review"), "{seats:?}");
+    let session = rig.read("/api/collections/shop/review-councils/records").await;
     let second = session["records"].as_array().unwrap().iter().find(|row| row["data"]["round"] == 2).unwrap()
         ["id"]
         .clone();
