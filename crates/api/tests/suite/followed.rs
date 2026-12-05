@@ -178,6 +178,8 @@ async fn a_stream_gone_on_from_a_place_before_what_was_passed_on_says_first_that
     assert_eq!(kind, "behind", "{heard:?}");
     let topics = said["topics"].as_array().unwrap();
     assert!(topics.contains(&json!("run.finished")) && topics.contains(&json!("step.started")), "{said}");
+    // What was passed on and not kept is not all there is to read again: nothing was taken out (J1).
+    assert!(said.get("all").is_none(), "{said}");
     assert!(heard[1..].iter().all(|(kind, _)| kind == "message"), "{heard:?}");
     drop(stream);
 
@@ -192,4 +194,62 @@ async fn a_stream_gone_on_from_a_place_before_what_was_passed_on_says_first_that
     rig.send("/api/board/shop/items", json!({ "title": "Now" })).await;
     let heard = frames(&mut stream, |_, data| data["data"]["title"] == "Now").await;
     assert!(heard.iter().all(|(kind, _)| kind == "message"), "{heard:?}");
+}
+
+/// What the factory's own journal says, so many times, each with its number as a text and enough beside it that the
+/// stream cannot run far ahead of whoever reads it.
+async fn said_many(rig: &Rig, topic: &str, many: usize) -> u64 {
+    let filler = "x".repeat(1000);
+    let mut last = 0;
+    for n in 0..many {
+        let data = json!({ "n": n.to_string(), "filler": filler });
+        last = rig.node().app.journal.emit(topic, kernel::Source::default(), data).await.unwrap().seq;
+    }
+    last
+}
+
+#[tokio::test]
+async fn a_stream_gone_on_from_a_place_whose_events_were_taken_out_says_behind_with_all() {
+    let rig = Rig::new().await;
+    let cursor = rig.read("/api/events/recent?limit=1").await["cursor"].as_str().unwrap().to_string();
+    said_many(&rig, "thing.said", 3).await;
+    // Taken out of the journal after the place handed out (as a channel taken away takes what was said in it).
+    assert_eq!(rig.node().app.journal.forget_events("thing.said", "n", "1").await.unwrap(), 1);
+    let address = format!("{}/api/events?topics=thing.said&since={cursor}", rig.url);
+    let mut stream = crate::client().get(address).bearer_auth(&rig.token).send().await.unwrap();
+    let heard = frames(&mut stream, |kind, data| kind == "message" && data["data"]["n"] == "2").await;
+    let alls: Vec<&(String, Value)> =
+        heard.iter().filter(|(kind, data)| kind == "behind" && data["all"] == true).collect();
+    assert_eq!(alls.len(), 1, "told once, with all: {heard:?}");
+    let ns: Vec<&Value> =
+        heard.iter().filter(|(kind, _)| kind == "message").map(|(_, data)| &data["data"]["n"]).collect();
+    assert_eq!(ns, [&json!("0"), &json!("2")], "and then what is kept");
+}
+
+#[tokio::test]
+async fn events_taken_out_while_a_stream_reads_back_its_backlog_are_said_mid_stream() {
+    let rig = Rig::new().await;
+    let cursor = rig.read("/api/events/recent?limit=1").await["cursor"].as_str().unwrap().to_string();
+    let many = 3_000;
+    said_many(&rig, "thing.said", many).await;
+    let address = format!("{}/api/events?topics=thing.said&since={cursor}", rig.url);
+    let mut stream = crate::client().get(address).bearer_auth(&rig.token).send().await.unwrap();
+    // A few of its first page read, then an event far past it taken out.
+    let first = frames(&mut stream, |kind, data| kind == "message" && data["data"]["n"] == "3").await;
+    // What the rig's start passed on and did not keep may be said first, and nothing was taken yet.
+    assert!(first.iter().all(|(_, data)| data.get("all").is_none()), "{first:?}");
+    assert_eq!(rig.node().app.journal.forget_events("thing.said", "n", "2900").await.unwrap(), 1);
+    let last = (many - 1).to_string();
+    let heard =
+        frames(&mut stream, |kind, data| kind == "message" && data["data"]["n"] == last.as_str()).await;
+    let at = heard
+        .iter()
+        .position(|(kind, data)| kind == "behind" && data["all"] == true)
+        .expect("said mid-stream");
+    assert!(at > 3, "after what was read before it: {at}");
+    assert_eq!(heard.iter().filter(|(_, data)| data["all"] == true).count(), 1, "and once");
+    assert!(
+        !heard.iter().any(|(_, data)| data["data"]["n"] == "2900"),
+        "the event taken out is not handed over"
+    );
 }

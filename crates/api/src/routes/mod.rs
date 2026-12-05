@@ -574,12 +574,19 @@ async fn events(
                         }
                         continue;
                     }
-                    event = follow.next_or_behind() => match event.ok()? {
-                        Some(event) => event,
+                    event = follow.next_or_why() => match event.ok()? {
+                        Ok(event) => event,
                         // Fell behind what is said as it is said: what was
                         // passed on meanwhile is gone, and whoever follows
                         // is told so.
-                        None => return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None))),
+                        Err(journal::Behind::Lagged) => {
+                            return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None)));
+                        }
+                        // What was at or after its place was taken out of the journal (J1): everything it shows
+                        // is to be read again, whatever it follows.
+                        Err(journal::Behind::Taken) => {
+                            return Some((Ok(behind_all()), (follow, app, who, bearing, withdrawn, None)));
+                        }
                     },
                 };
                 if !app.may_hear(&who, &event) {
@@ -605,6 +612,17 @@ async fn events(
 /// reads again whatever it shows that it follows on one of those.
 fn behind() -> SseEvent {
     SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
+}
+
+/// What the stream says where events at or after the follower's place were taken out of the journal (a prune, a
+/// forgetting, letting go, or anything before the daemon was started again; card 947, J1): `behind` with `all`, so
+/// that a page reads again everything it shows, as it does on opening, and not only what follows the runner's topics.
+/// Said once for each taking, however many pages of the log are read under it.
+fn behind_all() -> SseEvent {
+    SseEvent::default()
+        .event("behind")
+        .json_data(json!({ "all": true, "topics": runner::PASSED_ON }))
+        .unwrap_or_default()
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.
