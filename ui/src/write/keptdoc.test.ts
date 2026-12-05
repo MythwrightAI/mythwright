@@ -114,3 +114,15 @@ test('one word typed changes that word alone, and nothing of the lines nobody to
   const struck = typed('Crates ~5 a day, and more.\n', 'more', 'fewer');
   assert.equal(struck, 'Crates ~5 a day, and fewer.\n');
 });
+
+test('a page keeps the empty lines a writer left, through a save of a change elsewhere, and drops those at its end', () => {
+  const text = 'Plan.\n\n&nbsp;\n\n&nbsp;\n\nAfter.\n';
+  assert.equal(opened(text), text);
+  assert.equal(typed(text, 'After', 'Later'), 'Plan.\n\n&nbsp;\n\n&nbsp;\n\nLater.\n');
+  // Two empty lines put in between its paragraphs, and two at its end.
+  const page = keptDoc('Plan.\n\nAfter.\n');
+  const [plan, after] = [page.doc.child(0), page.doc.child(1)];
+  const empty = () => plan.type.create();
+  const doc = page.doc.type.create(null, [plan, empty(), empty(), after, empty(), empty()]);
+  assert.equal(page.written(doc), 'Plan.\n\n&nbsp;\n\n&nbsp;\n\nAfter.\n');
+});

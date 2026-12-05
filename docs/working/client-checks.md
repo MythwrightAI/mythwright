@@ -314,6 +314,10 @@ part of itself; that one is not run alone.
   palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
   panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; Settings ›
   Keys listing both keys with no clash (`spacekeys-*.png`).
+- `blanklines.mjs` (card 927): three Enters at the end of a page's paragraph and a paragraph typed under them (and one
+  more after it): two empty lines shown between, the page kept as `Plan.`, two lines of `&nbsp;` and `After.` (the last
+  not kept), the two back once reloaded and taking room; a reader shown the empty lines and no `&nbsp;`
+  (`blanklines-*.png`).
 - `todo.mjs` (card 924): a to-do list in a page: made by `[] `, `- [ ] `, To-do list in the `/` menu and the tool
   beside the two lists (pressed again, the line is text again); Enter the next one not done, Tab nesting, Enter on an
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
