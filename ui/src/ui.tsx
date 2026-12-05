@@ -28,6 +28,8 @@ import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
 import { BookmarkFeed } from './views/bookmark.tsx';
+import { openLink } from './linksopen.ts';
+import { siteOf } from './siteof.ts';
 import type { Bookmark } from './bookmarks.ts';
 import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
@@ -276,6 +278,9 @@ function CardLink({ card, project, children }: { card: string; project: string; 
   );
 }
 
+/** The page the words drawn are of, where they are a page's (`where`, `topic:<id>`). */
+const pageOf = (where: string): string | null => (where.startsWith('topic:') ? where.slice('topic:'.length) : null);
+
 /** What the client draws its own way where somebody's words are drawn: a link to a page as `views/pagelink.tsx` draws it, a footnote's marker as `views/cited.tsx` does, a picture as `views/pictured.tsx` draws it, somebody named a mention, a card's id a card, a file of a project (of `own`, or one named before it) a link to it, a block of code as `views/codeblock.tsx` draws it, and a page of a project run among the words. */
 function ownOf(own: string | null, record: string | null, where: string): Own<ComponentChildren> {
   // The projects that have a board: a card is one of theirs.
@@ -299,7 +304,20 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
       return [<code>{withPaths(text, own)}</code>];
     },
     // An address of this factory's own is opened beside what is open, as any link to one on the page is (`address.ts`); somewhere else, in a window of its own, which is told nothing of this one.
-    href: (to) => (to.startsWith('/') ? { href: to } : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
+    // On a page, a press opens it where the reader said, the drawer or the browser, the other way with Ctrl or Cmd (card 966).
+    href: (to) =>
+      to.startsWith('/')
+        ? { href: to }
+        : {
+            href: to,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            onClick: (event: MouseEvent) => {
+              if (event.button !== 0 || event.shiftKey || !siteOf(to)) return;
+              event.preventDefault();
+              openLink(to, pageOf(where), event.ctrlKey || event.metaKey);
+            },
+          },
     page: (span, inside) => [
       <PageLink topic={span.topic} reply={span.reply}>
         {inside}
@@ -328,7 +346,7 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     // A paragraph that is nothing but a link to one of the page's sub-pages is that page's block (card 905, B1).
     held: (topic) => (record && subPagesOf(record).some((one) => one.id === topic) ? <PageBlock id={topic} /> : null),
     // Where the words are a page's (`where`), a paragraph that is only a link outside is a bookmark, drawn as a card.
-    ...(where ? { feed: (marks: Bookmark[]) => <BookmarkFeed marks={marks} /> } : {}),
+    ...(where ? { feed: (marks: Bookmark[]) => <BookmarkFeed marks={marks} page={pageOf(where)} /> } : {}),
   };
 }
 

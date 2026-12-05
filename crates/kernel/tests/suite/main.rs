@@ -5,6 +5,7 @@ mod addressed;
 mod anchor;
 mod answered;
 mod approvals;
+mod article;
 mod became;
 mod bookmarks;
 mod branches;

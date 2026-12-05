@@ -21,6 +21,7 @@ mod across;
 mod analysed;
 mod appearance;
 mod arranged;
+mod articled;
 mod automated;
 mod begun;
 pub(crate) mod behaved;
@@ -166,6 +167,7 @@ pub fn router(app: App) -> Router {
         .merge(experiments::routes())
         .merge(iconed::routes())
         .merge(bookmarked::routes())
+        .merge(articled::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(machine::routes())

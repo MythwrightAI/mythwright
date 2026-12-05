@@ -589,6 +589,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/icons/{site}` | signed in | A site's icon as the factory kept it, by its host and port; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
 | `GET /api/bookmarks` | signed in | What the page a bookmark links to (`url`) said of itself, as the factory kept it once the bookmark was written: `kept`, `title`, `summary`, `site`, and whether it has a `picture`; `kept` false where nothing is, or icons and bookmarks are not fetched. Nothing is fetched here. |
 | `GET /api/bookmarks/picture` | signed in | The picture of the page a bookmark links to (`url`), as the factory kept it; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
+| `POST /api/articles` | `records:read` | The article of the page a link leads to (`url`), read as plain words for the drawer, from a link of a page the asker may read (`page`), which must say the address: fetched the first time it is asked for, kept after. `said` (`read`, `kept` for subscribers, `scripted`, `empty`, `unreachable`), `title`, `summary`, `site`, `blocks`. Nothing is fetched while icons and bookmarks are not. |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |
@@ -615,7 +616,7 @@ Each of these is the person's own, and follows them to any browser.
 | `POST /api/themes/{id}/offer` | person, `themes:write`, `admin` | Offers one of one's themes to everybody. |
 | `DELETE /api/themes/{id}/offer` | `themes:write`, `admin` | Withdraws a theme offered, whoever offered it. |
 | `GET /api/appearance` | person, `themes:read` | How what one reads looks. |
-| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`. |
+| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links`. |
 | `GET /api/keymap` | person, `themes:read` | The keys one bound to the client's commands oneself. |
 | `PUT /api/keymap` | person, `themes:write` | Sets that whole: a list of sections, each a `context` and its `bindings` of keys to a command id, or to `null`. |
 | `PUT /api/keymap/vim` | person, `themes:write` | Turns Vim mode in the client on or off: `vim`, true or false; the keymap stays as it was. |

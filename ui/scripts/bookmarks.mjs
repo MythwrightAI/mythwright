@@ -2,7 +2,7 @@
 // (the site's icon and name, its headline, a line of summary and its picture), which the factory fetched once as the
 // bookmark was written; a run of them is a feed, two to a line where the page is wide and one where it is narrow. The
 // summary written as the link's title (as LifeOS's daily note writes a pick) stands over the page's own. Pressed, a
-// card opens its link in a new tab; Edit as text, from the keyboard, shows its line. With the factory's setting off it
+// card's link is read in the drawer, and opens in a new tab with Ctrl; Edit as text, from the keyboard, shows its line. With the factory's setting off it
 // is a plain card of its link's words. The site is on the machine's own loopback, which the `offline` gate lets be
 // asked.
 //
@@ -167,9 +167,15 @@ try {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.waitForFunction(() => document.querySelector('.ProseMirror')?.classList.contains('bookmarks-wide'));
 
-  // ---- pressed, a card opens its link in a new tab -------------------------------------------------------------------
-  const tab = context.waitForEvent('page');
+  // ---- pressed, a card's link is read in the drawer (card 966); with Ctrl, in a new tab -------------------------------
   await queues.locator('.bookmark-title').click();
+  await page.locator('.drawer .article-title', { hasText: 'Queues in practice' }).waitFor();
+  await page.locator('.drawer .drawer-fold').click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+  const tab = context.waitForEvent('page');
+  await page.keyboard.down('Control');
+  await queues.locator('.bookmark-title').click();
+  await page.keyboard.up('Control');
   const article = await tab;
   await article.waitForLoadState();
   expect(`the article opened in a new tab (${article.url()})`, article.url() === `${where}/queues`);
@@ -190,7 +196,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.ProseMirror .writer-drawn[data-drawn="bookmark"]').length === 3);
 
   // ---- viewing asks the site nothing; turned off, plain cards ---------------------------------------------------------
-  expect(`the site asked by the tab alone, never by the page viewed (${asked - askedBefore} asked)`, asked - askedBefore === 1);
+  expect(`the site asked by the drawer once and the tab, never by the page viewed (${asked - askedBefore} asked)`, asked - askedBefore === 2);
   await turn(false);
   await page.waitForFunction(() => [...document.querySelectorAll('.ProseMirror .bookmark')].every((card) => card.classList.contains('plain')) && !document.querySelector('.ProseMirror .bookmark-picture'));
   expect('the link’s words as the headline, with the setting off', (await queues.locator('.bookmark-title').textContent()) === 'Queues');
@@ -198,7 +204,7 @@ try {
   [one] = await boxes();
   await page.screenshot({ path: `${out}/bookmarks-3-off.png`, clip: { x: one.x - 20, y: one.y - 20, width: 1000, height: 260 } });
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log('bookmarks: cards as the factory kept their pages, a feed two to a line where wide, a press opening the link, Edit as text, plain cards with the setting off');
+  console.log('bookmarks: cards as the factory kept their pages, a feed two to a line where wide, a press reading the link in the drawer and Ctrl opening it, Edit as text, plain cards with the setting off');
 } catch (err) {
   failed = err;
 } finally {

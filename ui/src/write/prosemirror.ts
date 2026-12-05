@@ -368,7 +368,7 @@ export function createWriter(options: {
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         // A link opens as it is clicked, with its site's icon before it; Ctrl or Cmd and a click never choose a block whole.
-        linksClicked(),
+        linksClicked(options.linking?.page ?? null),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
         ...(options.linking?.subPages ? [subPagesHeld(options.linking.subPages)] : []),
         ...(options.running ? [blocksRun(options.running)] : []),

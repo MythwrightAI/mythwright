@@ -1,16 +1,17 @@
 // A bookmark drawn as a card (card 967): the site's icon and name, the headline, a line of summary and the article's
 // picture, as the factory kept them when the bookmark was first written (`bookmarks.ts`); a run of them is a feed, in
 // one column, or a grid where the page is wide. Before the page was fetched, or with fetching off, it is a plain card
-// of its link's words and its site. Pressed, it opens the link as any outside link does (`openOutside`).
+// of its link's words and its site. Pressed, it opens the link as any outside link does (`linksopen.ts`).
 
 import { render } from 'preact';
 import type { Bookmark } from '../bookmarks.ts';
 import { keptOf } from '../bookmarkskept.ts';
 import { shown } from '../api.ts';
-import { iconsFetched, openOutside, readIcons, siteOf, without } from '../siteicons.ts';
+import { iconsFetched, readIcons, siteOf, without } from '../siteicons.ts';
+import { openLink } from '../linksopen.ts';
 
-/** One bookmark's card. */
-export function BookmarkCard({ mark }: { mark: Bookmark }) {
+/** One bookmark's card, on the page `page` where it is one's (its link then read in the drawer, card 966). */
+export function BookmarkCard({ mark, page = null }: { mark: Bookmark; page?: string | null }) {
   void readIcons();
   const site = siteOf(mark.url) ?? '';
   const read = keptOf(mark.url).value;
@@ -28,10 +29,11 @@ export function BookmarkCard({ mark }: { mark: Bookmark }) {
       rel="noopener noreferrer"
       data-bookmark={mark.url}
       onClick={(event) => {
-        // Ctrl, Cmd or Shift with a press, or another button, does what the browser does with a link.
-        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        // Shift with a press, or another button, does what the browser does with a link; Ctrl or Cmd opens it the
+        // other way from the reader's setting.
+        if (event.button !== 0 || event.shiftKey) return;
         event.preventDefault();
-        openOutside(mark.url);
+        openLink(mark.url, page, event.ctrlKey || event.metaKey);
       }}
     >
       <span class="bookmark-words">
@@ -62,12 +64,12 @@ export function BookmarkCard({ mark }: { mark: Bookmark }) {
 }
 
 /** A run of bookmarks, as a feed. */
-export function BookmarkFeed({ marks }: { marks: Bookmark[] }) {
+export function BookmarkFeed({ marks, page = null }: { marks: Bookmark[]; page?: string | null }) {
   return (
     <div class="bookmark-feed" role="list" aria-label="Bookmarks">
       {marks.map((mark, at) => (
         <div class="bookmark-item" role="listitem" key={`${at}:${mark.url}`}>
-          <BookmarkCard mark={mark} />
+          <BookmarkCard mark={mark} page={page} />
         </div>
       ))}
     </div>
@@ -75,7 +77,7 @@ export function BookmarkFeed({ marks }: { marks: Bookmark[] }) {
 }
 
 /** Draws one bookmark into `host`, where the editor draws it in place of its line; what takes it away. */
-export function drawBookmark(host: HTMLElement, mark: Bookmark): () => void {
-  render(<BookmarkCard mark={mark} />, host);
+export function drawBookmark(host: HTMLElement, mark: Bookmark, page: string | null): () => void {
+  render(<BookmarkCard mark={mark} page={page} />, host);
   return () => render(null, host);
 }

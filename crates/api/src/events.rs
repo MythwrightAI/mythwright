@@ -109,6 +109,16 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("url", String, "the address the bookmark links to"),
         EventSpec::new(
+            "article.kept",
+            "A page a link leads to was fetched, once, as somebody first read it in the drawer, and its article kept.",
+        )
+        .field("url", String, "the address the link leads to"),
+        EventSpec::new(
+            "article.missing",
+            "A page a link leads to was asked, once, as somebody first read it in the drawer, and did not answer.",
+        )
+        .field("url", String, "the address the link leads to"),
+        EventSpec::new(
             "caller.set",
             "A caller was described, or described again: a service outside that signs what it sends.",
         )
@@ -152,6 +162,8 @@ pub fn events() -> Vec<EventSpec> {
             ("site.icon", "admin"),
             // A bookmark is said to whoever may read the page it was first written in, as its revision was.
             ("bookmark", "records:read"),
+            // Said to whoever read it alone (`member:own:`): which pages somebody reads is theirs.
+            ("article", "records:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
             ("project.git", "projects:read"),

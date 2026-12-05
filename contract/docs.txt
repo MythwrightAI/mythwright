@@ -354,6 +354,8 @@ page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
 page events/arranged.kept.md
+page events/article.kept.md
+page events/article.missing.md
 page events/automation.acted.md
 page events/automation.due.md
 page events/automation.held.md
