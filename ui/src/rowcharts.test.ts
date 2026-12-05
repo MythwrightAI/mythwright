@@ -46,3 +46,32 @@ test('rows counted by a date are counted by their day, in order', () => {
   assert.deepEqual(plot.labels, ['2026-12-01', '2026-12-02', '(none)']);
   assert.deepEqual(plot.panels[0]!.series[0]!.values, [1, 1, 1]);
 });
+
+test("a list is counted by each of its values, and a field naming records or somebody by what each is called where that is said", () => {
+  const fields = [field('title', 'text'), field('labels', 'list'), field('kind', 'record', ['kinds']), field('assignee', 'actor')];
+  const rows = [
+    row(1, { title: 'Crates', labels: ['bug', 'ui', 'docs'], kind: 'shop-kinds-1', assignee: 'agent:worker' }),
+    row(2, { title: 'Shelving', labels: ['bug'], kind: 'shop-kinds-2' }),
+    row(3, { title: 'Ladders', labels: [], kind: 'shop-kinds-1', assignee: 'agent:worker' }),
+  ];
+  const names: Record<string, string> = { 'shop-kinds-1': 'Feature', 'shop-kinds-2': 'Fix', 'agent:worker': 'worker' };
+  const columns = rowColumns(fields, rows, (_, thing) => names[thing] ?? thing);
+  assert.deepEqual(
+    columns.map((one) => [one.name, one.kind]),
+    [
+      ['Title', 'text'],
+      ['Labels', 'list'],
+      ['Kind', 'choice'],
+      ['Assignee', 'choice'],
+    ],
+  );
+  const labels = plotted(columns, { kind: 'bars', x: 'Labels', series: ['Rows'], log: false, count: true });
+  assert.deepEqual(labels.labels, ['bug', 'ui', 'docs', '(none)']);
+  assert.deepEqual(labels.panels[0]!.series[0]!.values, [2, 1, 1, 1]);
+  const kinds = plotted(columns, { kind: 'bars', x: 'Kind', series: ['Rows'], log: false, count: true });
+  assert.deepEqual(kinds.labels, ['Feature', 'Fix']);
+  assert.deepEqual(kinds.panels[0]!.series[0]!.values, [2, 1]);
+  assert.deepEqual(plotted(columns, { kind: 'bars', x: 'Assignee', series: ['Rows'], log: false, count: true }).labels, ['worker', '(none)']);
+  // With nothing to say what a record is called, a field naming records is left out.
+  assert.deepEqual(rowColumns(fields, rows).map((one) => one.name), ['Title', 'Labels', 'Assignee']);
+});

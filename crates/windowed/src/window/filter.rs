@@ -144,7 +144,7 @@ pub fn check(condition: &Condition, kind: &str) -> Result<(), String> {
             format!("a day written year-month-day, like 2026-12-01, or one of: {}", words.join(", "))
         }
         Some("things") => "a list of what the column holds".to_string(),
-        Some("reach") => "hour, day, week or month".to_string(),
+        Some("reach") => kernel::stamped::SINCE.iter().map(|(word, _)| *word).collect::<Vec<_>>().join(", "),
         Some("length") => "a length of time, like 2h, 90m or 1d 4h".to_string(),
         _ => "words".to_string(),
     };

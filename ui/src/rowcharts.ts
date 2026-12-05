@@ -4,8 +4,12 @@
 // counted by the day and in order, and placed by it where points and lines
 // are drawn over time (`charttime.ts`); a choice is counted, each of its values
 // a bar in the order its table declares them, even where no row chose it,
-// each in the colour its option is drawn in where one is said.
-// A field that names other records is left out: an id is nothing to plot.
+// each in the colour its option is drawn in where one is said. A list
+// (a card's labels) is counted by each of its values, a row under each it
+// holds (card 946).
+// A field that names other records, or somebody, is counted by what each is
+// called where the table says what that is (`say`, as its cells do: a card's
+// kind, its assignee), and is otherwise left out: an id is nothing to plot.
 
 import { columnOf, numberOf } from './charts.ts';
 import type { Column } from './charts.ts';
@@ -27,18 +31,38 @@ function valueOf(value: unknown): number | null {
   return null;
 }
 
+/** What a thing a field names is called: a record by its title, somebody by name (`viewfind.ts` `thingCalled`). */
+export type Say = (field: string, thing: string) => string;
+
+/** Fields that name things: counted by what each is called, where that can be said. */
+const NAMING = ['record', 'records', 'actor'];
+
 /** The columns a chart of rows is drawn from, a field each, in the order the fields are given. */
-export function rowColumns(fields: Field[], rows: Row[]): Column[] {
+export function rowColumns(fields: Field[], rows: Row[], say?: Say): Column[] {
   const known = titleField(fields)?.name;
   return fields
-    .filter((field) => field.kind !== 'record' && field.kind !== 'records')
-    .map((field): Column => ({ ...columnFor(field, rows), field: field.name, ...(field.name === known ? { title: true } : {}) }));
+    .filter((field) => say !== undefined || !NAMING.includes(field.kind) || field.kind === 'actor')
+    .map((field): Column => ({ ...columnFor(field, rows, say), field: field.name, ...(field.name === known ? { title: true } : {}) }));
+}
+
+/** A cell's values, each a thing a list or a field naming things holds. */
+function thingsOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((one) => one !== null && one !== undefined && one !== '').map(String);
+  return value === null || value === undefined || value === '' ? [] : [String(value)];
 }
 
 /** One field's column. */
-function columnFor(field: Field, rows: Row[]): Column {
+function columnFor(field: Field, rows: Row[], say?: Say): Column {
   const name = heading(field);
   const values = rows.map((row) => row.data[field.name]);
+  if (field.kind === 'list' || field.kind === 'records') {
+    const lists = values.map((value) => thingsOf(value).map((one) => (say && field.kind === 'records' ? say(field.name, one) : one)));
+    return { name, texts: lists.map((one) => one.join(', ')), values: lists.map(() => null), numeric: false, unit: '', kind: 'list', lists };
+  }
+  if (say && NAMING.includes(field.kind)) {
+    const texts = values.map((value) => thingsOf(value).map((one) => say(field.name, one)).join(', '));
+    return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'choice' };
+  }
   if (field.kind === 'number') {
     const numbers = values.map(valueOf);
     return { name, texts: values.map((value) => said(value)), values: numbers, numeric: numbers.some((value) => value !== null), unit: '', kind: 'number' };
