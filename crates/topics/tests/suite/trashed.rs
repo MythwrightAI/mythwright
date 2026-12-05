@@ -28,7 +28,7 @@ async fn under(rig: &Rig, parent: Option<&str>) -> Vec<String> {
             id: page["id"].as_str().unwrap().to_string(),
             parent: page["data"]["parent"].as_str().map(str::to_string),
             position: page["position"].as_f64().unwrap(),
-            space: None,
+            owner: None,
         })
         .collect();
     let tree = Tree::read(&lines);
