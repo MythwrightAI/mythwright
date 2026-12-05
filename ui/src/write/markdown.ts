@@ -14,7 +14,11 @@
 // other kind, which stays the text it was. An item of a list may be a thing
 // to do (`checked`: ticked or not; `null` for an item that is none), kept as
 // a task list of Markdown is written (`- [ ] words`, `- [x] words`) and read so by a
-// rule of our own (`tasks`).
+// rule of our own (`tasks`). An empty line a writer leaves between the
+// blocks of a document (card 927) is an empty paragraph, which Markdown
+// has none of: it is kept as a line holding only `&nbsp;` (`BLANK`), which
+// other readers show as an empty line, and read back as an empty paragraph
+// (`blanks`); in a list or a quote it is nothing, as before.
 //
 // Nothing of the page is in it, so that what goes in and comes out can be
 // tried as plain text (`markdown.test.ts`).
@@ -195,6 +199,20 @@ function underlined(state: StateInline, silent: boolean): boolean {
   return false;
 }
 
+/** An empty paragraph of a document, as it is kept: what any reader of Markdown shows as an empty line. */
+export const BLANK = '&nbsp;';
+
+/** A line holding only `&nbsp;` between the blocks of a document: an empty paragraph, as it was written (`BLANK`). */
+export function blanks(md: MarkdownIt): void {
+  md.core.ruler.after('block', 'blanks', (state) => {
+    const tokens = state.tokens;
+    for (let at = 0; at + 1 < tokens.length; at++) {
+      if (tokens[at]!.type !== 'paragraph_open' || tokens[at]!.level !== 0 || tokens[at + 1]!.type !== 'inline') continue;
+      if (tokens[at + 1]!.content === BLANK) tokens[at + 1]!.content = '';
+    }
+  });
+}
+
 /**
  * Items that are things to do, as a task list of Markdown is read: an item whose words begin `[ ]` or `[x]`. Read after the
  * blocks and before their words, so that the box is no part of the words.
@@ -237,7 +255,7 @@ export function footnotes(md: MarkdownIt): void {
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
 export const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
 
-export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks), {
+export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks).use(blanks), {
   ...defaultMarkdownParser.tokens,
   s: { mark: 'strike' },
   underline: { mark: 'underline' },
@@ -344,6 +362,12 @@ export const serializer = new Sparing(
     bullet_list(state, node) {
       state.renderList(node, '  ', () => '- ');
     },
+    // An empty line left between the blocks of a document is kept as one (`BLANK`); in a list or a quote, as Markdown has it.
+    paragraph(state, node, parent) {
+      if (node.content.size === 0 && parent.type === schema.nodes.doc) state.write(BLANK);
+      else state.renderInline(node);
+      state.closeBlock(node);
+    },
     // A thing to do says whether it is done before its words; with none yet, the box alone, no space after it.
     list_item(state, node) {
       if (node.attrs.checked !== null) state.write(`${node.attrs.checked ? '[x]' : '[ ]'}${node.firstChild?.content.size ? ' ' : ''}`);
@@ -376,5 +400,16 @@ export const serializer = new Sparing(
 /** A document read from its Markdown. */
 export const parsed = (markdown: string): Node => parser.parse(markdown) ?? schema.node('doc', null, [schema.node('paragraph')]);
 
+/** The blocks of a document but the empty lines at its very end, which keep nothing apart and are not kept. */
+export function untrailed(blocks: readonly Node[]): Node[] {
+  let end = blocks.length;
+  while (end > 0 && blocks[end - 1]!.type === schema.nodes.paragraph && blocks[end - 1]!.content.size === 0) end--;
+  return blocks.slice(0, end);
+}
+
 /** A document written as Markdown, ending with one line's end, as files here do. */
-export const written = (doc: Node): string => `${serializer.serialize(doc)}\n`;
+export const written = (doc: Node): string => {
+  const blocks: Node[] = [];
+  doc.forEach((block) => blocks.push(block));
+  return `${serializer.serialize(doc.type.create(doc.attrs, untrailed(blocks)))}\n`;
+};

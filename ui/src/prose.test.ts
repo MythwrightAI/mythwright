@@ -189,3 +189,9 @@ test('things to do are read as items with whether each is done, the box no part 
     ],
   );
 });
+
+test('an empty line a page keeps as &nbsp; is read as an empty line, the entity not shown', () => {
+  const [text] = read('Before.\n\n&nbsp;\n\nAfter.');
+  assert.ok(text?.is === 'text');
+  assert.deepEqual(short(text.spans), ['Before.\n\n \n\nAfter.']);
+});

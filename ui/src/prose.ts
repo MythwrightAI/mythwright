@@ -240,7 +240,8 @@ function lines(part: string): Block[] {
       items.push({ depth: Math.min(Math.floor(item[1]!.length / 2), 4), mark: item[2] ? `${item[2]}.` : '•', lines: [item[3]!], at: wordsOfItemAt(line) ?? 0 });
     } else {
       if (quoted.length > 0 || items.length > 0) close();
-      words.push(line);
+      // An empty line a page's writer left (`BLANK` in `write/markdown.ts`): drawn as one, the entity not shown.
+      words.push(line.trim() === '&nbsp;' ? '\u00a0' : line);
     }
   });
   close();
