@@ -24,6 +24,7 @@ mod arranged;
 mod automated;
 mod begun;
 pub(crate) mod behaved;
+pub(crate) mod bookmarked;
 mod bot;
 mod broughtin;
 mod byhand;
@@ -163,6 +164,7 @@ pub fn router(app: App) -> Router {
         )
         .merge(experiments::routes())
         .merge(iconed::routes())
+        .merge(bookmarked::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(machine::routes())

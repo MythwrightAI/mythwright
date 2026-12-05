@@ -6,6 +6,7 @@ mod anchor;
 mod answered;
 mod approvals;
 mod became;
+mod bookmarks;
 mod branches;
 mod brought;
 mod columns;

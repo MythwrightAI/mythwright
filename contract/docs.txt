@@ -368,6 +368,10 @@ page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
 page events/board.item.updated.md
+page events/bookmark.kept.md
+page events/bookmark.missing.md
+page events/bookmark.picture.kept.md
+page events/bookmark.picture.missing.md
 page events/caller.removed.md
 page events/caller.set.md
 page events/card.approved.md

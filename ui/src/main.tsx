@@ -104,6 +104,7 @@ import './topichistory.css';
 import './pictures.css';
 import './files.css';
 import './cited.css';
+import './bookmarks.css';
 import './boxes.css';
 import './prosetables.css';
 import './charts.css';

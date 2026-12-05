@@ -674,6 +674,13 @@ part of itself; that one is not run alone.
   link the caret is in placing the caret and opening nothing; Ctrl with a click on a paragraph
   placing the caret there and choosing nothing whole; Ctrl with a click on the link opening it; the
   site asked nothing as the page is viewed; and, turned off, a plain mark before the link.
+- `bookmarks.mjs` (card 967): a daily note as LifeOS writes one, each pick a paragraph that is only its link with the
+  reader's line as its title: each drawn as a card of what its page said of itself, which the factory fetched once as
+  the note was written from a site on the loopback (its headline, the reader's line over the page's own summary, the
+  site's name and icon, the picture); a page that said nothing a plain card of the link's words; the run a feed, two to
+  a line where the page is wide and one where it is narrow; a press opening the link in a new tab; from the keyboard
+  the card chosen whole and Enter showing its line; the site asked nothing as the page is viewed; and, turned off,
+  plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`).
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at

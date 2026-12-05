@@ -584,6 +584,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/icons` | signed in | Whether the factory fetches the small icons of the sites pages link to: `fetching`. |
 | `PUT /api/icons/fetching` | `admin` | Turns fetching sites' icons on or off: `on`. On, a site is asked once, as a link to it is first written into a page. |
 | `GET /api/icons/{site}` | signed in | A site's icon as the factory kept it, by its host and port; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
+| `GET /api/bookmarks` | signed in | What the page a bookmark links to (`url`) said of itself, as the factory kept it once the bookmark was written: `kept`, `title`, `summary`, `site`, and whether it has a `picture`; `kept` false where nothing is, or icons and bookmarks are not fetched. Nothing is fetched here. |
+| `GET /api/bookmarks/picture` | signed in | The picture of the page a bookmark links to (`url`), as the factory kept it; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |

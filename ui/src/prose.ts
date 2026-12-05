@@ -41,7 +41,8 @@ export type Span =
   | { is: 'text'; text: string }
   | { is: 'code'; text: string }
   | { is: 'bold' | 'italic' | 'underline' | 'strike'; inside: Span[] }
-  | { is: 'link'; to: string; inside: Span[] }
+  // A link, with what its title says where it says something (a bookmark's summary, `bookmarks.ts`).
+  | { is: 'link'; to: string; inside: Span[]; title?: string }
   // A link to a page of the topics, by its id, or to one of its replies.
   | { is: 'page'; topic: string; reply: number | null; inside: Span[] }
   // A footnote's marker, by its label.
@@ -105,7 +106,8 @@ const MARKS = new RegExp(
   [
     '`([^`\\n]+)`', // 1
     // An address of this factory's own, from its top (`/shop/run/web/index.html`), is one wherever the factory is reached.
-    '\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:|topic:|/(?![/\\\\]))[^)\\s]+)\\)', // 2, 3
+    // Its title, where it says one, is held with its address (`[words](https://… "title")`, `linkOf`).
+    '\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:|topic:|/(?![/\\\\]))[^)\\s]+(?:[ \\t]+"[^"\\n]*")?)\\)', // 2, 3
     `\\*\\*${within('*')}\\*\\*`, // 4
     `~~${within('~')}~~`, // 5
     `\\+\\+${within('+')}\\+\\+`, // 6
@@ -124,6 +126,14 @@ function uncited(all: Span[]): Span[] {
   return all.map((span): Span => (span.is === 'cite' ? { is: 'text', text: `[^${span.label}]` } : 'inside' in span ? { ...span, inside: uncited(span.inside) } : span));
 }
 
+/** A link's address, and its title where it says one: `https://… "title"`. */
+function linkOf(said: string): { to: string; title: string | null } {
+  const at = said.search(/[ \t]/);
+  if (at < 0) return { to: said, title: null };
+  const title = said.slice(at).trim().slice(1, -1).trim();
+  return { to: said.slice(0, at), title: title === '' ? null : title };
+}
+
 /** The marks in a run of text, each with what is inside it read the same way. */
 export function spans(text: string): Span[] {
   const found: Span[] = [];
@@ -140,11 +150,12 @@ export function spans(text: string): Span[] {
     at = match.index + match[0].length;
     if (match[1] !== undefined) found.push({ is: 'code', text: match[1] });
     else if (match[2] !== undefined) {
-      const page = match[3]!.startsWith('topic:') ? pageLinkOf(match[3]!) : undefined;
+      const { to, title } = linkOf(match[3]!);
+      const page = to.startsWith('topic:') ? pageLinkOf(to) : undefined;
       // An address that begins as a page's and names none is left as it was written.
       if (page === null) plain(match[0]);
       else if (page) found.push({ is: 'page', ...page, inside: spans(match[2]) });
-      else found.push({ is: 'link', to: match[3]!, inside: spans(match[2]) });
+      else found.push({ is: 'link', to, inside: spans(match[2]), ...(title ? { title } : {}) });
     } else if (match[16] !== undefined) found.push({ is: 'cite', label: match[16] });
     else if (match[17] !== undefined) found.push({ is: 'ink', side: 'text', ink: match[17] as Ink, inside: spans(match[18]!) });
     else if (match[19] !== undefined) found.push({ is: 'ink', side: 'ground', ink: match[19] as Ink, inside: spans(match[20]!) });
