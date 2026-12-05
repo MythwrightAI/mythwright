@@ -1,5 +1,5 @@
 //! A channel called something else, through the daemon's routes
-//! (`talk::renamed`, `routes/renamed.rs`): an open one by its name, which
+//! (`talk::renamed`, `channelled/src/renamed.rs`): an open one by its name, which
 //! is then free, and one kept to its members by its title, which only its
 //! members are told; by whoever manages it; refused for a name
 //! another has, for one that is archived and while something running

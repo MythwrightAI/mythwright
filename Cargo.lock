@@ -88,9 +88,11 @@ dependencies = [
  "behaviours",
  "blocks",
  "brand",
+ "channelled",
  "comparisons",
  "conducting",
  "deciding",
+ "deployed",
  "design",
  "environments",
  "extensions",
@@ -475,6 +477,28 @@ dependencies = [
  "cipher",
  "poly1305",
  "zeroize",
+]
+
+[[package]]
+name = "channelled"
+version = "0.4.0"
+dependencies = [
+ "agents",
+ "axum",
+ "brand",
+ "hosting",
+ "journal",
+ "kernel",
+ "resources",
+ "runner",
+ "serde",
+ "serde_json",
+ "served",
+ "studio",
+ "talk",
+ "told",
+ "topics",
+ "trash",
 ]
 
 [[package]]
@@ -967,6 +991,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0"
 dependencies = [
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "deployed"
+version = "0.4.0"
+dependencies = [
+ "agents",
+ "axum",
+ "behaviour",
+ "behaviours",
+ "brand",
+ "comparisons",
+ "environments",
+ "hosting",
+ "journal",
+ "kernel",
+ "modules",
+ "places",
+ "resources",
+ "runner",
+ "serde",
+ "serde_json",
+ "setup",
+ "studio",
 ]
 
 [[package]]

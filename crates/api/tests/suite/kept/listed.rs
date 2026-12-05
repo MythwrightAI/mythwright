@@ -227,7 +227,7 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "which libraries there are, and where: three topics, none a channel's, and nothing handed on",
     ),
     (
-        "crates/api/src/routes/secrets.rs",
+        "crates/deployed/src/secrets.rs",
         "for event in app.journal.read_every(query).await.unwrap_or_default() {",
         1,
         "when a secret was set and by whom: one topic, `secret.set`",

@@ -354,7 +354,8 @@ fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told
     assert!(folders.len() > 40, "only {} crates are read: is this still where they are?", folders.len());
     let folders: Vec<&str> = folders.iter().map(String::as_str).chain(["desktop"]).collect();
     let mut lines = lines_of(&folders);
-    lines.retain(|(file, ..)| file != "crates/api/src/handed.rs");
+    // `api`'s own, and what a crate that came out of it hands a run through to that one (`deployed`'s).
+    lines.retain(|(file, ..)| file != "crates/api/src/handed.rs" && file != "crates/deployed/src/handed.rs");
     let handed = |says: &str| says.contains("handed::run(") || says.contains("handed::runs(");
     let wrong = held_to(&lines, READS_A_RUN, handed, READ_AND_NOT_HANDED_THERE);
     assert!(

@@ -7,7 +7,6 @@
 //! its members answers whoever is not one of them as a channel that is
 //! not there does, after the scope has refused whoever lacks it.
 
-use agents::SlotSpec;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
@@ -16,19 +15,19 @@ use runner::{InstanceFilter, InstanceInfo};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::collab::strings;
-use super::{required, text};
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::strings;
+use crate::{App, Auth};
+use kernel::body::{required, text};
 
 pub fn routes() -> Router<App> {
     Router::new()
         .route("/channels", get(channels).post(channel_create))
         .route("/channels/{id}", get(channel))
         .route("/channels/{id}", delete(channel_remove))
-        // Called something else, said what it is for, and who manages it (`routes/renamed.rs`).
-        .route("/channels/{id}", patch(super::renamed::rename))
-        .route("/channels/{id}/managers", post(super::renamed::managers))
+        // Called something else, said what it is for, and who manages it (`channelled/src/renamed.rs`).
+        .route("/channels/{id}", patch(crate::renamed::rename))
+        .route("/channels/{id}/managers", post(crate::renamed::managers))
         .route("/channels/{id}/messages", get(messages).post(message_post))
         // What a channel offers its agents of discussions (`talk::discussed`).
         .route("/channels/{id}/discussing", get(discussing))
@@ -43,11 +42,10 @@ pub fn routes() -> Router<App> {
         )
         .route("/attachments/{id}", get(attachment))
         .route("/attachments/{id}/view", get(attachment_view))
-        .route("/channels/{id}/agents", post(channel_bring_in))
         .route("/channels/{id}/members", post(channel_add_person))
-        .merge(super::kept::routes())
-        .merge(super::limits::routes())
-        .merge(super::archived::routes())
+        .merge(crate::kept::routes())
+        .merge(crate::limits::routes())
+        .merge(crate::archived::routes())
         .route("/people", get(people))
 }
 
@@ -64,7 +62,7 @@ async fn channel_create(
     // a project there is not, or a project and a workspace both, is not
     // made. With neither said it is the usual workspace's own: a channel
     // is a project's or a workspace's, and is written with which.
-    let workspace = match super::workspaces::belonging(&body)? {
+    let workspace = match crate::belonging(&body)? {
         studio::Belongs::Workspace(workspace) => {
             who.require("channels:write")?;
             Some(app.studio.workspaces.get(workspace).await?.id)
@@ -83,11 +81,11 @@ async fn channel_create(
     let (name, topic) = (required(&body, "name")?, text(&body, "topic").unwrap_or_default());
     // Kept to its members, and whether its agents are asked nowhere
     // else, which is said of a kept one.
-    let (kept, alone) = (super::kept::flag(&body, "kept")?, super::kept::flag(&body, "alone")?);
+    let (kept, alone) = (crate::kept::flag(&body, "kept")?, crate::kept::flag(&body, "alone")?);
     // Who is in it from the first, beside whoever makes it: the people
     // in the write that makes it, and each agent brought in after, which
     // is asked before anything is made whether it could be.
-    let (people, agents) = super::kept::members(&app, &who, &body).await?;
+    let (people, agents) = crate::kept::members(&app, &who, &body).await?;
     app.agents.could_be_in(&agents, kept, alone, &who).await?;
     let asked =
         studio::door::Asked { name, project: text(&body, "project"), topic, kept, alone, members: &people };
@@ -183,11 +181,11 @@ async fn channel_remove(
     }
     // Into the Trash, which is the one door: or for good where the
     // factory keeps nothing that is deleted.
-    let (gone, trash) = crate::trash::of(&app).delete_channel(&channel.id, &who).await?;
+    let (gone, trash) = crate::trashed::of(&app).delete_channel(&channel.id, &who).await?;
     // What agents were asked there was kept with what had been said there.
     app.agents.forget_channel(&gone.id).await?;
     app.studio.workspaces.forgot_channel(&gone.id).await?;
-    let mut answer = crate::trash::moved(&app, trash).await;
+    let mut answer = crate::trashed::moved(&app, trash).await;
     answer["id"] = json!(gone.id);
     answer["name"] = json!(gone.name);
     if gone.kept {
@@ -213,7 +211,7 @@ async fn running(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     Ok(Json(json!({ "channel": channel.id, "instances": app.engine.shown(posting) })))
 }
 
-pub(super) use talk::bots::posts_in;
+pub(crate) use talk::bots::posts_in;
 
 async fn message_post(
     State(app): State<App>,
@@ -404,36 +402,9 @@ async fn channel_add_person(
     match actor.strip_prefix("agent:") {
         Some(agent) => app.agents.bring_in(&id, agent, &who).await?,
         None => {
-            let person = super::kept::person(&app, actor).await?;
+            let person = crate::kept::person(&app, actor).await?;
             app.studio.channels.join(&reader, &id, actor, &person.name).await?;
         }
     }
     Ok(Json(json!(app.studio.channels.get(&reader, &id).await?)))
-}
-
-/// Brings an agent into a channel, creating its slot if it has none. This is
-/// what "invite an agent" does in the client.
-async fn channel_bring_in(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path(id): Path<String>,
-    Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
-    // An open channel is found by anybody who may change agents, as it
-    // always was. One kept to its members is found by one of them, and
-    // an agent is brought into it by one who may write there.
-    let reader = app.studio.channels.may_find(&id, &who).await?;
-    if !reader.writes() {
-        who.require("channels:write")?;
-    }
-    let channel = app.studio.channels.get(&reader, &id).await?;
-    let (asked, more) = (super::collab::slot_asked(&body)?, crate::byhand::more_of(&body));
-    // From a template, where one is named: a template of no project makes one of none here too.
-    let template = body.get("template").and_then(Value::as_str);
-    let (asked, more) = app.shaped.from_template(template, asked, more).await?;
-    let project = asked.project.clone().or(channel.project.clone());
-    let spec = SlotSpec { project, channel: Some(channel.id.clone()), ..asked };
-    // Brought in by what an agent is set up by, as one added by hand is.
-    let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
-    Ok(Json(json!({ "agent": slot, "channel": app.studio.channels.get(&reader, &channel.id).await? })))
 }

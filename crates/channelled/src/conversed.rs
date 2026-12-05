@@ -15,11 +15,11 @@ use axum::{Json, Router};
 use kernel::{Error, Principal};
 use serde_json::{Value, json};
 
-use super::{required, text};
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
+use kernel::body::{required, text};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/inbox/conversations", post(write))
         .route("/inbox/conversations/{id}/channel", post(open_as_channel))
@@ -85,7 +85,7 @@ async fn to(app: &App, who: &Principal, body: &Value) -> Result<(Vec<studio::Mem
             }
             Some(("agent", _)) => {}
             _ if actor == who.actor() || people.iter().any(|one| one.actor == actor) => {}
-            _ => people.push(super::kept::person(app, &actor).await?),
+            _ => people.push(crate::kept::person(app, &actor).await?),
         }
     }
     Ok((people, agents))
@@ -130,7 +130,7 @@ async fn open_as_channel(
     // What it is to belong to is said first, while it is still a
     // conversation and nothing shows where one is: stopped between the
     // two, it is asked again and nothing is half done.
-    match super::workspaces::belonging(&body)? {
+    match crate::belonging(&body)? {
         studio::Belongs::Nothing => {}
         belongs => {
             app.studio.workspaces.place_channel(&found.id, belongs, &who).await?;

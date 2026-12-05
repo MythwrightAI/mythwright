@@ -1,6 +1,6 @@
 //! The tabs a channel pins to its Tools panel for everybody in it, through
 //! the daemon's routes (`talk::pins`, `agents::pins`,
-//! `routes/channeldocs.rs`): pinned and unpinned by its managers and by
+//! `channelled/src/channeldocs.rs`): pinned and unpinned by its managers and by
 //! nobody else in it, listed to each who reads it only where they may
 //! read what a tab shows, each change said with nothing of what it shows;
 //! and the tabs somebody pins for themselves, kept with their account and

@@ -108,9 +108,9 @@ const READERS: &[(&str, usize, &str)] = &[
         "a person's words ask the agent that spoke last, an agent's ask nobody; anybody else's ask \
          only the agents they name",
     ),
-    ("crates/api/src/routes/conversed.rs", 2, PERSON_OR_AGENT),
+    ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
-    ("crates/api/src/routes/kept.rs", 1, PERSON_OR_AGENT),
+    ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
     ("crates/api/src/routes/membered.rs", 9, MEMBERED),
     (
         "crates/api/src/routes/outside.rs",
@@ -118,7 +118,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "a device's actor says which device said it; anybody else's says none",
     ),
     ("crates/api/src/routes/rows.rs", 1, NOT_AN_ACTOR),
-    ("crates/api/src/routes/talk.rs", 1, PERSON_OR_AGENT),
+    ("crates/channelled/src/channels.rs", 1, PERSON_OR_AGENT),
     ("crates/behaviour/src/at.rs", 1, NOT_AN_ACTOR),
     ("crates/behaviour/src/topics.rs", 1, NOT_AN_ACTOR),
     (

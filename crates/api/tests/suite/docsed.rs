@@ -1,5 +1,5 @@
 //! The documents a channel keeps to hand, through the daemon's routes
-//! (`talk::docs`, `agents::docs`, `routes/channeldocs.rs`): a library's
+//! (`talk::docs`, `agents::docs`, `channelled/src/channeldocs.rs`): a library's
 //! record and a project's file added by whoever may write in the channel
 //! and may read what they add, listed to everybody who reads it as each
 //! may read what an entry names, taken away again, each change said with
