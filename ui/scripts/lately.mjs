@@ -247,10 +247,10 @@ try {
   const board = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^The board$/ }) }).first();
   await board.locator('td.grid-title').hover();
   await board.locator('.grid-open').click();
-  await page.locator('.tab[aria-selected="true"]', { hasText: 'std/board' }).waitFor();
+  await page.locator('.tab[aria-selected="true"]', { hasText: 'The board' }).waitFor();
   const runs = await showingTab();
-  // A blueprint's instance is called it at its version.
-  expect(`something running to be called what it runs, got "${runs}"`, /^std\/board(@\d+)? · /.test(runs));
+  // A process with a name is called by it alone in its tab, as its page's title is (card 930's tab title).
+  expect(`something running to be called what it does, got "${runs}"`, runs === 'The board');
   await tree('shop').locator('.nav-item').click();
   await away();
   const eight = `Shop | ${runs} | Depot blueprints | Shop blueprints | Shed | README.md | Depot | Shop repo`;
