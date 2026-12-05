@@ -1,13 +1,16 @@
-//! Topics as wikis, pages in a tree: a page made under another,
-//! a page moved, a wiki put somewhere else with every page under it, and
-//! every page brought to its wiki's place.
+//! Topics as wikis, pages in a tree: a page made under another, a page
+//! moved, a page put with another owner with every page under it, and every
+//! page brought under a page of its own owner.
 //!
 //! What the tree is read as and where a page lands are the kernel's
 //! (`kernel::topics::tree`); what is done here is the reading and the one
-//! write. **Every page is of its wiki's place**, written so as it is made
-//! under a page, as it is moved and as its wiki is put somewhere else, so
-//! that whatever reads a topic's place (whose an event is, the panel's
-//! workspace) is right for a page with nothing walked.
+//! write. **A page and the page above it are of one owner** (a project, or
+//! a workspace), and **placing a page never changes whose it is** (card
+//! 905): a page is made with the owner of the page it is made under, moved
+//! only under a page of its own owner, and given another owner only as it
+//! is put there on purpose ([`Topics::place`]), when it is cut loose from
+//! the page above it; so that whatever reads a topic's place (whose an
+//! event is, the panel's workspace) is right for a page with nothing walked.
 //!
 //! **One turn arranges the topics** (`ARRANGING`, a turn of the table's
 //! records' own): two moves that each look fine alone can make a ring
@@ -16,7 +19,7 @@
 //! that a change of what a page says made meanwhile is not written over
 //! with what it held before the move.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use kernel::topics::{Landing, Line, PARENT, Place, Refused, TOPICS, Tree};
 use kernel::{Error, Principal, Result, Source};
@@ -63,35 +66,21 @@ struct Change {
 }
 
 impl Topics {
-    /// Every page, with what the tree is read from, and its lines, the
-    /// workspace of each page's place said where `spaced`.
-    pub(crate) async fn pages(&self, table: &Collection, spaced: bool) -> Result<(Vec<Page>, Vec<Line>)> {
+    /// Every page, with what the tree is read from, and its lines, each
+    /// with its owner as `topic.placed` says one.
+    pub(crate) async fn pages(&self, table: &Collection) -> Result<(Vec<Page>, Vec<Line>)> {
         let cells = self.studio.collections.cells(table, CELLS).await?;
         let pages: Vec<Page> =
             cells.into_iter().map(|(id, position, cells)| Page { id, position, cells }).collect();
-        let mut spaces: HashMap<String, Option<String>> = HashMap::new();
-        let mut lines = Vec::with_capacity(pages.len());
-        for page in &pages {
-            let space = match page.place() {
-                _ if !spaced => None,
-                Some(Place::Workspace(workspace)) => Some(workspace),
-                Some(Place::Project(project)) => match spaces.get(&project) {
-                    Some(space) => space.clone(),
-                    None => {
-                        let space = self.studio.workspaces.of_project(&project).await?;
-                        spaces.insert(project, space.clone());
-                        space
-                    }
-                },
-                None => None,
-            };
-            lines.push(Line {
+        let lines = pages
+            .iter()
+            .map(|page| Line {
                 id: page.id.clone(),
                 parent: page.text(PARENT),
                 position: page.position,
-                space,
-            });
-        }
+                owner: page.place().as_ref().map(said_place),
+            })
+            .collect();
         Ok((pages, lines))
     }
 
@@ -154,10 +143,10 @@ impl Topics {
 
     /// Moves the page `named` names under the page `under` names, or to the
     /// top, where it is a wiki of its own; before the page `before` names,
-    /// or at the end of that level. One write: the page, and where the
-    /// place it comes to is another every page under it, said as
-    /// `topic.moved` and `topic.placed`. A page that stays where it is
-    /// writes nothing and says nothing.
+    /// or at the end of that level. Under a page of another owner it is
+    /// refused: its owner changes only as it is put there (`place`). One
+    /// write, said as `topic.moved`. A page that stays where it is writes
+    /// nothing and says nothing.
     pub async fn move_to(
         &self,
         named: &str,
@@ -185,7 +174,7 @@ impl Topics {
             None => None,
         };
         let _turn = self.studio.collections.changing(ARRANGING).await;
-        let (pages, lines) = self.pages(&table, true).await?;
+        let (pages, lines) = self.pages(&table).await?;
         let tree = Tree::read(&lines);
         let of = |id: &str| pages.iter().find(|page| page.id == id);
         let landed = kernel::topics::landing(&tree, &page, under.as_deref(), before.as_deref())
@@ -199,26 +188,21 @@ impl Topics {
             changes.entry(id).or_default().position = Some(position);
         }
         changes.entry(page.clone()).or_default().parent = Some(under.clone());
-        let to = match &under {
-            Some(under) => of(under).and_then(Page::place),
-            None => of(&page).and_then(Page::place),
-        };
-        if let Some(to) = to {
-            for id in tree.subtree(&page) {
-                if of(id).and_then(Page::place).as_ref() != Some(&to) {
-                    changes.entry(id.to_string()).or_default().place = Some(to.clone());
-                }
-            }
-        }
         let was = of(&page).map(|one| json!({ "parent": one.text(PARENT), "position": one.position }));
-        let written = self.write(&table, changes, Some((&page, was.unwrap_or(Value::Null))), by).await?;
+        let written =
+            self.write(&table, changes, vec![(page.clone(), was.unwrap_or(Value::Null))], by).await?;
         let moved = written.into_iter().find(|record| record.id == page).ok_or_else(|| crate::none(named))?;
         Ok(shown(&moved))
     }
 
-    /// Puts the wiki `named` names, with every page under it, in a
-    /// workspace of its own or in a project; a page under another is where
-    /// its wiki is, and is refused.
+    /// Puts the page `named` names, with every page under it, with another
+    /// owner: in a workspace of its own or in a project, said outright. A
+    /// page under another is cut loose from it, and stands at the end of the
+    /// pages, a wiki of its new owner; a wiki keeps where it stands. Asked
+    /// for its own owner, a wiki stays where it is, and a page under another
+    /// is refused, since `move_to` the top is that door. One write, said as
+    /// `topic.placed` of each page whose owner changed and, for one cut
+    /// loose, `topic.moved` with where it was.
     pub async fn place(
         &self,
         named: &str,
@@ -228,44 +212,63 @@ impl Topics {
         if let Some(shelved) = self.shelved(named, by).await? {
             return Err(shelved.refused("put in another place: it is its project's"));
         }
-        let to = self.place_said(workspace, project).await?;
         let table = self.changed_by(by).await?;
-        let wiki = self.find(named, by).await?.id;
-        let _turn = self.studio.collections.changing(ARRANGING).await;
-        let (pages, lines) = self.pages(&table, false).await?;
-        let tree = Tree::read(&lines);
-        if let Some(of) = tree.wiki(&wiki).filter(|of| *of != wiki) {
-            let title =
-                |id: &str| pages.iter().find(|page| page.id == id).map(Page::title).unwrap_or_default();
+        let found = self.find(named, by).await?;
+        let cli = brand::CLI;
+        if workspace.is_none_or(str::is_empty) && project.is_none_or(str::is_empty) {
+            // Never the usual workspace by default: a page is given another owner only where one is said.
             return Err(Error::invalid(format!(
-                "`{}` is a page of the wiki `{}`, and is where its wiki is: the wiki is put somewhere else (`{cli} \
-                 page move <wiki> --workspace W`), or the page is moved to the top first (`{cli} page move \
-                 <page> --top`)",
-                title(&wiki),
-                title(of),
-                cli = brand::CLI
+                "Say where `{title}` is to go: `{cli} page move {named} --project P` or `--workspace W` gives it to \
+                 another, and `{cli} page move {named} --top` makes it a wiki of its own where it is.",
+                title = studio::models::Topic::read(&found.data).title
             )));
         }
-        let mut changes = BTreeMap::new();
-        for id in tree.subtree(&wiki) {
-            if pages.iter().find(|page| page.id == id).and_then(Page::place).as_ref() != Some(&to) {
-                changes.insert(id.to_string(), Change { place: Some(to.clone()), ..Change::default() });
+        let to = self.place_said(workspace, project).await?;
+        let page = found.id;
+        let _turn = self.studio.collections.changing(ARRANGING).await;
+        let (pages, lines) = self.pages(&table).await?;
+        let tree = Tree::read(&lines);
+        let of = |id: &str| pages.iter().find(|one| one.id == id);
+        let above = tree.above(&page);
+        if of(&page).and_then(Page::place).as_ref() == Some(&to) {
+            if above.is_some() {
+                return Err(Error::invalid(format!(
+                    "`{}` is already {}: `{cli} page move {named} --top` makes it a wiki of its own",
+                    of(&page).map(Page::title).unwrap_or_default(),
+                    whose(&to)
+                )));
+            }
+            return Ok(shown(&self.studio.collections.record(&page).await?.1));
+        }
+        let mut changes: BTreeMap<String, Change> = BTreeMap::new();
+        for id in tree.subtree(&page) {
+            if of(id).and_then(Page::place).as_ref() != Some(&to) {
+                changes.entry(id.to_string()).or_default().place = Some(to.clone());
             }
         }
-        if changes.is_empty() {
-            return Ok(shown(&self.studio.collections.record(&wiki).await?.1));
+        let mut moved = Vec::new();
+        if let Some(above) = above {
+            let one = changes.entry(page.clone()).or_default();
+            one.parent = Some(None);
+            one.position = Some(last_of(&lines) + 1.0);
+            let position = of(&page).map(|one| one.position);
+            moved.push((page.clone(), json!({ "parent": above, "position": position })));
         }
-        let written = self.write(&table, changes, None, by).await?;
-        Ok(shown(&written.into_iter().find(|record| record.id == wiki).ok_or_else(|| crate::none(named))?))
+        let written = self.write(&table, changes, moved, by).await?;
+        Ok(shown(&written.into_iter().find(|record| record.id == page).ok_or_else(|| crate::none(named))?))
     }
 
-    /// Brings about that every topic is somewhere there is: a wiki that
-    /// says a project or a workspace that is gone, or nothing, is put with
-    /// every page under it in the workspace `gone` says that workspace's
-    /// things went to, or in the usual one; and a page that is not where
-    /// its wiki is is put there. Each said as the system; where everything
+    /// Brings about that every topic is somewhere there is, and under a page
+    /// of its own owner. First, from each wiki down, a page with an owner
+    /// that is not the owner of the page above it is cut loose, with the
+    /// pages under it, a wiki of its own at the end of the pages: its owner
+    /// is never changed for where it stands (card 905). Then, as today, a
+    /// wiki that says a project or a workspace that is gone, or nothing, is
+    /// put with every page under it in the workspace `gone` says that
+    /// workspace's things went to, or in the usual one; and a page with no
+    /// owner is given its wiki's. Each said as the system; where everything
     /// is where it is to be, nothing is written and nothing said. How many
-    /// pages were put somewhere.
+    /// pages were put somewhere or cut loose.
     pub async fn settle(&self, gone: Option<(&str, &str)>) -> Result<usize> {
         let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else {
             return Ok(0);
@@ -278,10 +281,37 @@ impl Topics {
         let projects: Vec<String> =
             self.studio.projects.list().await?.into_iter().map(|one| one.id).collect();
         let _turn = self.studio.collections.changing(ARRANGING).await;
-        let (pages, lines) = self.pages(&table, false).await?;
-        let tree = Tree::read(&lines);
+        let (pages, lines) = self.pages(&table).await?;
         let place_of = |id: &str| pages.iter().find(|page| page.id == id).and_then(Page::place);
-        let mut changes = BTreeMap::new();
+        let mut changes: BTreeMap<String, Change> = BTreeMap::new();
+        let mut moved = Vec::new();
+        // Cut loose, in the order the tree is walked, as the rows stand.
+        let tree = Tree::read(&lines);
+        let mut end = last_of(&lines);
+        let mut loose = Vec::new();
+        for wiki in tree.beside(None) {
+            for id in tree.subtree(&wiki.id) {
+                let (Some(above), Some(own)) = (tree.above(id), place_of(id)) else { continue };
+                if place_of(above).as_ref() != Some(&own) {
+                    end += 1.0;
+                    let one = changes.entry(id.to_string()).or_default();
+                    one.parent = Some(None);
+                    one.position = Some(end);
+                    let was = pages.iter().find(|page| page.id == id).map(|page| page.position);
+                    moved.push((id.to_string(), json!({ "parent": above, "position": was })));
+                    loose.push(id.to_string());
+                }
+            }
+        }
+        // The tree as it stands once they are, each a wiki of its own.
+        let cut: Vec<Line> = lines
+            .iter()
+            .map(|line| match loose.contains(&line.id) {
+                true => Line { parent: None, ..line.clone() },
+                false => line.clone(),
+            })
+            .collect();
+        let tree = Tree::read(&cut);
         for wiki in tree.beside(None) {
             let into = match place_of(&wiki.id) {
                 Some(Place::Project(project)) if projects.contains(&project) => Place::Project(project),
@@ -298,25 +328,28 @@ impl Topics {
             };
             for id in tree.subtree(&wiki.id) {
                 if place_of(id).as_ref() != Some(&into) {
-                    changes.insert(id.to_string(), Change { place: Some(into.clone()), ..Change::default() });
+                    changes.entry(id.to_string()).or_default().place = Some(into.clone());
                 }
             }
         }
         let settled = changes.len();
         if settled > 0 {
-            self.write(&table, changes, None, &Principal::system()).await?;
+            self.write(&table, changes, moved, &Principal::system()).await?;
         }
         Ok(settled)
     }
 
     /// Writes what changes of each page, in one write, holding each page's
-    /// own turn: `topic.placed` of each whose place changed, and
-    /// `topic.moved` of the page `moved` names, with where it was.
+    /// own turn: `topic.moved` of each page `moved` names, with where it
+    /// was, and `topic.placed` of each whose place changed. A page both
+    /// moved and placed in the write says its `topic.moved` with `placed`,
+    /// so that its followers are told once, by the `topic.placed`
+    /// (`kernel::topics::tells_followers`).
     async fn write(
         &self,
         table: &Collection,
         changes: BTreeMap<String, Change>,
-        moved: Option<(&str, Value)>,
+        moved: Vec<(String, Value)>,
         by: &Principal,
     ) -> Result<Vec<Record>> {
         let collections = &self.studio.collections;
@@ -353,14 +386,16 @@ impl Topics {
                 data["by"] = json!(actor);
                 data
             };
-            if let Some((page, was)) = &moved
-                && let Some(at) = written.iter().position(|record| record.id == *page)
-            {
+            for (page, was) in &moved {
+                let Some(at) = written.iter().position(|record| record.id == *page) else { continue };
                 let record = &written[at];
                 let mut data = about(record);
                 data["parent"] = record.data.get(PARENT).cloned().unwrap_or(Value::Null);
                 data["position"] = json!(record.position);
                 data["was"] = was.clone();
+                if placed.iter().any(|(placed, _)| *placed == at) {
+                    data["placed"] = json!(true);
+                }
                 said.push((at, Say::new("topic.moved", (source.clone(), data))));
             }
             for (at, was) in placed {
@@ -390,10 +425,26 @@ impl Topics {
                 Error::invalid(format!("`{}` cannot go under itself or a page that is under it", title(page)))
             }
             Refused::Elsewhere => Error::invalid(format!(
-                "`{}` is a page of a wiki of another workspace: a page moves among the wikis of its own workspace, \
-                 and a whole wiki is put in another with `{} page move <wiki> --workspace W`",
+                "`{}` is a page of {}: a page moves among its own {}'s pages, and `{cli} page move <page> \
+                 --project P` (or `--workspace W`) gives it to another",
                 under.map(title).unwrap_or_default(),
-                brand::CLI
+                under
+                    .and_then(|under| pages.iter().find(|one| one.id == under))
+                    .and_then(Page::place)
+                    .map_or_else(
+                        || "nowhere".to_string(),
+                        |place| match place {
+                            Place::Project(id) => format!("the project `{id}`"),
+                            Place::Workspace(id) => format!("the workspace `{id}`"),
+                        }
+                    ),
+                pages.iter().find(|one| one.id == page).and_then(Page::place).map_or("owner", |place| {
+                    match place {
+                        Place::Project(_) => "project",
+                        Place::Workspace(_) => "workspace",
+                    }
+                }),
+                cli = brand::CLI
             )),
             Refused::Beside => Error::invalid(format!(
                 "`{}` is not beside where `{}` is to go: it is not under {}",
@@ -403,4 +454,18 @@ impl Topics {
             )),
         }
     }
+}
+
+/// Whose a page is, as a sentence says it.
+fn whose(place: &Place) -> String {
+    match place {
+        Place::Project(id) => format!("the project `{id}`'s"),
+        Place::Workspace(id) => format!("the workspace `{id}`'s"),
+    }
+}
+
+/// Where the last page of all stands: a page put at the end stands after it, apart from every wiki there is, as one
+/// made does (`make_in`).
+fn last_of(lines: &[Line]) -> f64 {
+    lines.iter().map(|line| line.position).fold(0.0_f64, f64::max)
 }
