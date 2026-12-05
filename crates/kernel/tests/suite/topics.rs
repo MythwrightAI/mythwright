@@ -305,6 +305,7 @@ fn pages(table: &Value, said: &Value) -> Vec<Line> {
             parent: line["parent"].as_str().map(str::to_string),
             position: line["position"].as_f64().unwrap(),
             owner: line["owner"].as_str().map(str::to_string),
+            home: line["home"].as_str().map(str::to_string),
         })
         .collect()
 }

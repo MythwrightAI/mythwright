@@ -1,0 +1,25 @@
+{
+ "about": "Which of a project's tables, and which of its other parts, is given a row of the topics table (card 905, B3), read by typed::parts (parts_of, part_word, fits) and ui/src/projectparts.ts case for case. Each case is a project's tables (name, store, model, beside, private) and the parts it has, each [kind, key], in the order of their keys; the fixed kinds are every project's. A library, a table that sits beside another that is there, a model's settings table and a private table are no part; the board is one row; mockups are their own kind.",
+ "parts": [
+  [[], []],
+  [[{"name": "board", "store": "local"}], [["board", "board"]]],
+  [[{"name": "board", "store": "local"}, {"name": "stages", "store": "local", "beside": "board"}], [["board", "board"]]],
+  [[{"name": "stages", "store": "local", "beside": "board"}], [["table", "table:stages"]]],
+  [[{"name": "a", "store": "local", "beside": "b"}, {"name": "b", "store": "local", "beside": "a"}], [["table", "table:a"], ["table", "table:b"]]],
+  [[{"name": "docs", "store": "documents"}], []],
+  [[{"name": "ideas", "store": "mockups"}], [["mockups", "mockups:ideas"]]],
+  [[{"name": "visuals", "store": "local", "model": "page-visuals"}, {"name": "walls", "store": "local", "model": "command-wall"}, {"name": "rules", "store": "local", "model": "automation"}], []],
+  [[{"name": "secret", "store": "local", "private": true}, {"name": "notes", "store": "local"}], [["table", "table:notes"]]],
+  [[{"name": "notes", "store": "local", "beside": "notes"}], [["table", "table:notes"]]]
+ ],
+ "fixed": ["design", "environments", "pipelines", "insights", "blueprints", "git", "repo", "root"],
+ "words": [["table", "Table"], ["mockups", "Mockups"], ["board", "Board"], ["design", "Design"], ["environments", "Environments"], ["pipelines", "Pipelines"], ["insights", "Insights"], ["blueprints", "Blueprints"], ["git", "Git"], ["repo", "Repo"], ["root", "Home"], ["nothing", null]],
+ "fits": [
+  [{"title": "Board", "home": "board"}, "title", true],
+  [{"title": "Roadmap", "home": "board"}, "title", false],
+  [{"title": "Roadmap"}, "title", true],
+  [{"title": "Roadmap", "home": "board"}, "body", true],
+  [{"title": "Table", "home": "table"}, "title", true],
+  [{"title": "customers", "home": "table"}, "title", false]
+ ]
+}

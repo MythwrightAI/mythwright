@@ -42,6 +42,7 @@ fn lines(pages: &[Value]) -> Vec<Line> {
             parent: page["data"]["parent"].as_str().map(str::to_string),
             position: page["position"].as_f64().unwrap(),
             owner: None,
+            home: page["data"]["home"].as_str().map(str::to_string),
         })
         .collect()
 }

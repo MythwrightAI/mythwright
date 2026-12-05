@@ -232,6 +232,10 @@ async fn above(collections: &Collections, page: &crate::Record) -> Vec<String> {
             return Vec::new();
         }
         let Ok((_, kept)) = collections.record(&id).await else { break };
+        // A part's row is in no page's path until its project's tree is drawn (card 905, B3).
+        if kernel::topics::home_of(&kept.data).is_some() {
+            break;
+        }
         titles.push(kept.data.get("title").and_then(Value::as_str).unwrap_or(&id).to_string());
         at = parent(&kept.data);
         seen.push(id);

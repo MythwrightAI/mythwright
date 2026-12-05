@@ -15,6 +15,7 @@
 import { signal } from '@preact/signals';
 import { call } from './api.ts';
 import { coalesce, stream } from './events.ts';
+import { isPartRow } from './projectparts.ts';
 import type { Reply } from './replies.ts';
 import { lineOf, named, topicOfEvent } from './topicpage.ts';
 import type { Handed, TopicLine } from './topicpage.ts';
@@ -71,7 +72,8 @@ export interface Saved {
 
 /** What the daemon does with pages (the code's topics), as whoever is signed in (`/api/pages`). */
 export const topicsApi = {
-  list: () => call<{ pages: Handed[] }>('GET', '/pages').then((read) => read.pages),
+  // A part's row is drawn nowhere until its project's tree is (card 905, B3): the daemon lists none, and none is kept here.
+  list: () => call<{ pages: Handed[] }>('GET', '/pages').then((read) => read.pages.filter((one) => !isPartRow(one as { home?: unknown }))),
   /** A topic whole, by its id or its title, with its replies, oldest first. */
   read: (named: string) => call<{ page: Handed; replies: Record<string, unknown>[]; path?: unknown[]; pages?: unknown[] }>('GET', `/pages/${at(named)}`),
   /** Each revision of what it says, oldest first: its title, post and summary whole each time, who and when. */
