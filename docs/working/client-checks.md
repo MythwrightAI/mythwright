@@ -45,7 +45,8 @@ are in `client.md`.
   `MEASURE=1` only says what it measured, and `PROFILE=<file>` keeps a profile of the carry.
 - `CARDS=<n>`, `RATE=<n>` and `HAPPEN=cards|messages|both` on `hovering.mjs` set how many cards,
   how many things happen a second and which; `THROTTLE=<n>` how many times slower the browser
-  goes (four), `UI=<folder>` serves another build, `PROFILE=1` says where the script's time went,
+  goes (four), `UI=<folder>` serves another build, `PROFILE=1` says where the script's time went, `STYLE=<css>` tries a rule on the page,
+  `INVALIDATIONS=1` keeps what the browser said it worked out again and why,
   and `MEASURE=1` only says what it measured.
 - `CARDS=<n>` on `boardrows.mjs` sets how many cards the board has (three thousand by default);
   `MEASURE=1` only says what the wheel and the pointer cost there and on the list and gallery,
@@ -664,7 +665,9 @@ part of itself; that one is not run alone.
   posted), the browser four times slower: every row lit at the frame after the pointer got there;
   with cards changing, no frame of the crossing over 100 ms and at most ten over 50; the cards
   changed drawing again their own rows and those whose place they changed, never every row shown;
-  and the page at rest with the agents' mark on it drawing nothing once it has breathed (card
+  a change of the row pointed at painting no more than 2.5 ms a time the browser is slowed (each
+  row a painting of its own, `table.css`), and the first row's Status opened over the rows under
+  it; and the page at rest with the agents' mark on it drawing nothing once it has breathed (card
   955). It says, from the browser's trace, the frames, the longest tasks and the time spent
   working out styles, laying out, painting and running script, at rest and per change of the row
   pointed at.
