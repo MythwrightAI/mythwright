@@ -71,7 +71,8 @@ in the drawer beside the table:
   replaced in a field that hides what you type, and is never shown again.
   Each can be marked with the variable an agent is handed it as, and
   removed behind a question that says what uses it;
-- its **Members**: who it is kept to (below, *Members*);
+- its **Details**, which for now hold its **Members**: who it is kept to
+  (below, *Members*);
 - at the foot, **Remove this environment…**, which says what runs under
   it where something does, and is then closed.
 
@@ -86,18 +87,36 @@ under, and asks nothing. Activity and an
 instance's page show which environment something runs under, or
 *under no environment* where its project has some.
 
+## Who may do what
+
+The gear at the end of the page's head opens its **Settings** in the
+drawer, whose **Details** say who may do what and hold the page's
+members.
+
+The standard things are everyone's in the project, with nobody added by
+hand: whoever may open the project sees the Environments page and every
+environment, their variables (the values of those that are not secrets)
+and their runs, and may run one as its rules allow (running takes what
+applying a blueprint takes, which a project's member holds). Everything
+else is a right of its own, given apart to whom it is meant for:
+
+| What | Takes |
+| --- | --- |
+| A secret set, replaced, marked or removed; who the members are | `environments:secrets` |
+| An environment added or removed; its variables, builder or rules changed | `projects:write`, `shell` and `secrets:use` |
+| Fetching the repository's branches | `projects:write` and `shell` |
+
 ## Members
 
-Open by default: whoever may read the project sees its Environments page
-and every environment, and may run what their scopes let them. Members
-keep them to people and agents you name, at two levels:
+Members keep the environments to people and agents you name, at two
+levels:
 
 - **The page**, the project's environments as a whole: **Members** in the
-  page's head opens who they are kept to in the drawer. Once anybody is
+  Details of the page's settings (its gear). Once anybody is
   named, only they see the page and its environments; for anybody else
   the project has no Environments line in the side panel, and the page
   and the API say, in a sentence, that they are kept to their members.
-- **One environment**: the **Members** part of its drawer. Once anybody
+- **One environment**: **Members** in the Details of its drawer. Once anybody
   is named, only they see its variables, use its secrets and run it; for
   anybody else it is not there at all, missing from the table and the
   lists. A member of the page who is not a member of an environment does
