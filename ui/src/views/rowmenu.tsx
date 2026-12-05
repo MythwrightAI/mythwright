@@ -10,6 +10,14 @@
 // Escape puts it away and gives the keyboard back to its line. Its lines
 // are known by where they are, as the menu's are: a workspace may be
 // called what a line is.
+//
+// The line the keys are on is marked by the menu itself (`data-current`)
+// and drawn as `:focus-visible` is, so that one line is always seen
+// chosen while the keys go through it, whatever an engine's own
+// heuristics make of a `focus()` from a script (WebKit's are not
+// Chromium's; card 943). While the keys are in use the pointer's hover
+// draws nothing beside it; the pointer moved over the menu, it is the
+// hover again.
 
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
@@ -122,6 +130,9 @@ const STAY_FOR = 350;
 /** Which line opened the menu beside it, of which menu, and whether the keyboard goes into it. */
 type Beside = { of: Shown; at: number; keys: boolean };
 
+/** The line the keys are on, of which menu, in it or in the one beside it, by where it is. */
+type Current = { of: Shown; beside: boolean; at: number };
+
 const buttons = (box: HTMLElement | null) => [...(box?.querySelectorAll<HTMLButtonElement>(':scope > button') ?? [])];
 
 /** The menu a row of the side panel opened, drawn once in the frame. */
@@ -134,6 +145,11 @@ export function RowMenu() {
   const [, setPressed] = useState(0);
   const [beside, setBeside] = useState<Beside | null>(null);
   const opened = beside && beside.of === shown ? beside : null;
+  const [currentIs, setCurrent] = useState<Current | null>(null);
+  const current = currentIs && currentIs.of === shown ? currentIs : null;
+  // A line given the keyboard by keys is the current one; given it by the pointer (a menu opened by a press), none is.
+  const focused = (on: boolean, at: number) => (shown && byKeys() ? setCurrent({ of: shown, beside: on, at }) : setCurrent(null));
+  const blurred = (on: boolean, at: number) => setCurrent((was) => (was && was.beside === on && was.at === at ? null : was));
   // Read by what listens for keys, which is made once for a menu.
   const now = useRef<Beside | null>(null);
   now.current = opened;
@@ -273,6 +289,8 @@ export function RowMenu() {
   const crossing = (event: PointerEvent) => {
     const was = last.current;
     last.current = { x: event.clientX, y: event.clientY };
+    // Moved, and not only told of again where it rests (an engine says so as what is under it changes): the hover is the pointer's again.
+    if (event.pointerType !== 'touch' && was && (was.x !== event.clientX || was.y !== event.clientY)) setCurrent(null);
     if (event.pointerType === 'touch' || !now.current || !besideDrawn.current) return;
     if (lineOf(now.current.at)?.contains(event.target as Node)) return clear('shut');
     // On its way the moment begins again with each move, so that it goes where the pointer stops short of it.
@@ -282,7 +300,7 @@ export function RowMenu() {
   const opensBeside = opened ? (shown.items[opened.at] as Offered | undefined) : undefined;
   return (
     <>
-      <div class="row-menu" role="menu" aria-label={shown.label} ref={drawn} style={place + size} onPointerMove={(event) => crossing(event)}>
+      <div class="row-menu" role="menu" aria-label={shown.label} ref={drawn} style={place + size} data-keyed={current ? '' : undefined} onPointerMove={(event) => crossing(event)}>
         {/* By where each is: two things a menu offers may be called the same, and what it offers is what there was when it was opened. */}
         {shown.items.map((item, at) => (
           <Line
@@ -290,6 +308,9 @@ export function RowMenu() {
             item={item}
             marked={shown.items.some((one) => 'label' in one && one.mark !== undefined)}
             open={opened?.at === at}
+            current={!!current && !current.beside && current.at === at}
+            onFocus={() => focused(false, at)}
+            onBlur={() => blurred(false, at)}
             onRest={(pointer) => {
               if (pointer === 'touch') return;
               if (!('label' in item) || !item.sub) return;
@@ -320,7 +341,9 @@ export function RowMenu() {
           aria-label={opensBeside.label.replace(/…$/, '')}
           ref={besideDrawn}
           style="visibility:hidden;left:0;top:0;overflow-y:auto"
+          data-keyed={current ? '' : undefined}
           onPointerEnter={() => clear('shut')}
+          onPointerMove={(event) => crossing(event)}
         >
           {opensBeside.sub.map((item, at) => (
             <Line
@@ -328,6 +351,9 @@ export function RowMenu() {
               item={item}
               marked={opensBeside.sub!.some((one) => 'label' in one && one.mark !== undefined)}
               open={false}
+              current={!!current && current.beside && current.at === at}
+              onFocus={() => focused(true, at)}
+              onBlur={() => blurred(true, at)}
               onRest={() => clear('shut')}
               onLeave={() => {}}
               onPress={(_keys) => {
@@ -343,7 +369,18 @@ export function RowMenu() {
 }
 
 /** One line of a menu: something it only says, or something to press. */
-function Line(props: { item: Offered | Said; marked: boolean; open: boolean; onRest: (pointer: string) => void; onLeave: () => void; onPress: (keys: boolean) => void }) {
+function Line(props: {
+  item: Offered | Said;
+  marked: boolean;
+  open: boolean;
+  /** The keys are on it: drawn chosen by the menu's own mark. */
+  current?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  onRest: (pointer: string) => void;
+  onLeave: () => void;
+  onPress: (keys: boolean) => void;
+}) {
   const { item } = props;
   if ('said' in item)
     return (
@@ -359,10 +396,13 @@ function Line(props: { item: Offered | Said; marked: boolean; open: boolean; onR
       aria-haspopup={item.sub ? 'menu' : undefined}
       aria-expanded={item.sub ? props.open : undefined}
       aria-disabled={item.closed ? true : undefined}
+      data-current={props.current ? '' : undefined}
       title={item.closed}
       aria-label={item.count ? `${item.label}: ${item.count} unread` : undefined}
       onPointerEnter={(event) => props.onRest(event.pointerType)}
       onPointerLeave={props.onLeave}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
       // A press by the keyboard (Enter, Space) is a click with no pointer: what it opens beside it then has the keyboard.
       onClick={(event) => props.onPress(event.detail === 0)}
     >

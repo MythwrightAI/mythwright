@@ -283,7 +283,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the keyboard back to what opened it (or to what had it, where that cannot). In the one menu j and k go down and up,
   round again, as the arrows do (the owner, 2026-12-04), so they are no letters of a name there; a box being typed in
   keeps them. Vim mode's page keys (`vim`) are not heard in a menu (`contextsAt`): j and k there never move the page
-  under it. `menukeys.mjs` checks it.
+  under it. The line the keys are on is marked by the menu itself (`data-current`, set as a line is given the
+  keyboard by keys) and drawn as `:focus-visible` is, so one line is seen chosen whatever the engine makes of a
+  `focus()` from a script (card 943: the owner saw it go in the desktop window, whose engine is WebKit's); while it is
+  marked, the pointer's hover draws nothing beside it, and the pointer moved over the menu gives the hover back.
+  `menukeys.mjs` checks it.
   Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
   none of the page's contexts apply in it (`contextsAt`).
 - **A long page's editor keeps the reader's place** (`ui/src/write/placed.ts`, with cases; card 758):
