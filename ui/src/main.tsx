@@ -126,6 +126,7 @@ import './cardmembers.css';
 import './recordfiles.css';
 import './writebox.css';
 import './runs.css';
+import './jsonview.css';
 import './held.css';
 import './pipelines.css';
 import './design.css';

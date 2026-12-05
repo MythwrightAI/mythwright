@@ -1,0 +1,22 @@
+/* A value read as JSON shown Raw or as a tree (`views/jsonview.tsx`, card 973). Above it, after whatever heads it, the
+   switch between the two (the client's segmented control) and Copy; under it its text in a code box, or its tree drawn
+   with the side panel's own lines and boxes (`.nav-row`, `.nav-twist`, `.tree`, `folding.css`). */
+.json-view { display: grid; gap: 4px; min-width: 0; }
+.jv-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* The switch and Copy stand at the right, the switch first where there is one. */
+.jv-bar > .jv-ways, .jv-bar > .jv-copy:not(.jv-ways + .jv-copy) { margin-left: auto; }
+.jv-ways button { height: calc(20px * var(--tall)); padding: 0 8px; font-size: calc(11.5px * var(--size)); }
+.jv-copy { height: calc(22px * var(--tall)); padding: 0 8px; font-size: calc(11.5px * var(--size)); color: var(--dim); }
+.jv-copy[data-copied="copied"] { color: var(--ok); }
+.jv-copy[data-copied="failed"] { color: var(--bad); }
+/* A tree on a page has the side panel's rows, as tall as the reader's spacing makes them: its lines across meet them at their middle. */
+.page-tree { --row-half: calc(13.5px * var(--tall)); }
+/* As tall as the code box it stands for at most, and scrolled within it, on the code box's ground. */
+.jv-tree { max-height: 320px; overflow: auto; padding: 4px 8px 6px 0; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: var(--bg0); }
+.jv-tree .twist .twist-box { fill: var(--bg0); }
+.jv-line > .nav-item { flex: 1; min-width: 0; cursor: default; }
+.jv-branch > .nav-item { cursor: pointer; }
+.jv-key { color: var(--text); }
+.jv-count, .jv-colon { color: var(--faint); }
+.jv-value { font-family: var(--mono); font-size: calc(12px * var(--size)); color: var(--dim); }
+.jv-null, .jv-boolean { font-style: italic; }

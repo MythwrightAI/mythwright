@@ -1315,6 +1315,14 @@ part of itself; that one is not run alone.
   showing that node failed and the three before it ended; a run waiting on an event its wait running, and once the
   event is said from a terminal the wait and the last step ended with no reload (`rungraph-*-<scheme>.png`). Run it with
   `SCHEME=light` too.
+- `jsonview.mjs`: what a step gave shown Raw or as a tree (`views/jsonview.tsx`, `jsontree.ts`, card 973): a run whose
+  wait heard a word with a contract in it, its step opened from the graph showing what it gave Raw with Raw | Tree on
+  the head's line; Tree drawing the side panel's lines and boxes with the top's entries and theirs unfolded and the
+  third level folded, each object with its count, each line across at its row's middle and each line down under the box
+  that unfolded it, by element boxes; a fold hiding its branch and the tree shorter; a list in the contract folded and a
+  long string cut on its line, whole on hover; Down, Right and Left moving, unfolding and folding as the side panel's;
+  Copy giving the JSON; Tree kept across a reload, and Raw showing the text as before (`jsonview-*-<scheme>.png`). Run
+  it with `SCHEME=light` too.
 - `secretsplace.mjs`: secrets found where they are wanted (card 939): an agent's line in the Agents list saying Needs a
   key with Set for a secret nobody set, set there and gone, its value never on the page; a project's menu line Secrets
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer
