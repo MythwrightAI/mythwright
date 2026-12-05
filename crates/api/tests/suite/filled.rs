@@ -50,34 +50,9 @@ pub(crate) async fn shop() -> Rig {
     rig
 }
 
+/// Sets a pipeline: answered once its process listens, so that what a test says next is heard (card 937).
 pub(crate) async fn set(rig: &Rig, contract: &str) -> (StatusCode, Value) {
-    let mut active = rig.follow_after(rig.mark(), "instance.active");
-    let answer = rig
-        .call(Method::PUT, "/api/fills/shop", Some(&rig.token), Some(json!({ "contract": contract })))
-        .await;
-    // A pipeline hears what is said once its process is active, which may come after the answer: a test says
-    // nothing to it before then (a hosted run said its first build in between, and the round never came).
-    if answer.0 == StatusCode::OK {
-        crate::soon("the pipeline's process to be active", async {
-            while !listening(rig).await {
-                active.next().await.unwrap();
-            }
-        })
-        .await;
-    }
-    answer
-}
-
-/// Whether the shop's pipelines that fill a table are listening: one has a process that is active, and none is starting.
-async fn listening(rig: &Rig) -> bool {
-    let read = rig.read("/api/processes?project=shop&all=true").await;
-    let fills: Vec<&Value> = read["instances"]
-        .as_array()
-        .map(|all| {
-            all.iter().filter(|one| one["key"].as_str().is_some_and(|key| key.starts_with("fill-"))).collect()
-        })
-        .unwrap_or_default();
-    fills.iter().any(|one| one["status"] == "active") && !fills.iter().any(|one| one["status"] == "starting")
+    rig.call(Method::PUT, "/api/fills/shop", Some(&rig.token), Some(json!({ "contract": contract }))).await
 }
 
 pub(crate) async fn key(rig: &Rig, topic: &str) -> String {
@@ -209,6 +184,34 @@ async fn each_round_is_a_run_that_says_what_it_wrote_and_the_steps_say_where_the
         (&json!(1), &json!(1), &json!(1))
     );
     assert_eq!(one["rounds"].as_array().unwrap().len(), 2);
+}
+
+/// What is said the moment a pipeline is set is filled: setting it answers once its process listens (card 937; a
+/// hosted run said its first build in between, and the round never came).
+#[tokio::test]
+async fn an_event_said_the_moment_a_pipeline_is_set_is_filled() {
+    let rig = shop().await;
+    let token = key(&rig, "build.ran").await;
+    let (status, made) = set(&rig, BUILDS).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let round = said(
+        &rig,
+        &token,
+        "build.ran",
+        "build.sh",
+        json!({ "name": "cli", "secs": 201, "result": "passed" }),
+    )
+    .await;
+    assert_eq!(round["outputs"]["added"], json!(1), "{round}");
+    // And so it is where its contract is changed: the process started again with it hears at once.
+    let changed = BUILDS.replace("build.ran", "build.done");
+    let token = key(&rig, "build.done").await;
+    let (status, made) = set(&rig, &changed).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let round =
+        said(&rig, &token, "build.done", "build.sh", json!({ "name": "web", "secs": 9, "result": "passed" }))
+            .await;
+    assert_eq!(round["outputs"]["added"], json!(1), "{round}");
 }
 
 #[tokio::test]
