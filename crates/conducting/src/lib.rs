@@ -58,6 +58,12 @@ pub struct Conducting {
     /// Where a test holds the factory's conductor, once, as it has read
     /// what it owes ([`Conducting::holds_once`]).
     pub(crate) held: Arc<Mutex<Option<(kernel::Cancel, kernel::Cancel)>>>,
+    /// Said once a start has taken up what the factory's conductor reads of
+    /// what it owes: when conductors first ran, whether the factory was new,
+    /// its own channel (`take_up`). A run of it taken up as the daemon
+    /// starts, before that, waits for it (card 953): read sooner, it owed no
+    /// greeting, and the start's own `system.started` came before it listened.
+    pub(crate) taken: kernel::Cancel,
 }
 
 impl Conducting {
@@ -70,7 +76,7 @@ impl Conducting {
         let (answer, since) = (Arc::new(Answer::default()), Arc::default());
         let (born, own) = (Arc::default(), Arc::default());
         let (version, greeting) = (Arc::default(), Arc::default());
-        let held = Arc::default();
+        let (held, taken) = (Arc::default(), kernel::Cancel::new());
         Conducting {
             answer,
             projects,
@@ -83,6 +89,7 @@ impl Conducting {
             version,
             greeting,
             held,
+            taken,
         }
     }
 
