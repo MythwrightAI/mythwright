@@ -95,13 +95,13 @@ impl StoreService {
         // connection of its own each time: a store is restarted and
         // replaced behind its address, and a request must not be sent down
         // a connection to the one that was there before.
-        let client = reqwest::Client::builder()
+        let client = link::tls::builder()
             .no_proxy()
             .pool_max_idle_per_host(0)
             .connect_timeout(CONNECT)
             .timeout(ANSWER)
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
+            .unwrap_or_else(|_| link::tls::client());
         StoreService { client, journal }
     }
 

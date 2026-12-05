@@ -297,7 +297,7 @@ async fn nothing_is_served_to_a_request_without_a_credential() {
 #[tokio::test]
 async fn a_browser_signs_in_with_a_cookie_that_scripts_cannot_read_and_that_counts_only_with_its_pages_key() {
     let rig = Rig::new().await;
-    let client = reqwest::Client::new();
+    let client = crate::client();
     let at = |path: &str| format!("{}{path}", rig.url);
     let login = json!({ "email": "ada@example.com", "password": "correct horse", "page": true });
     let response = client.post(at("/api/auth/login")).json(&login).send().await.unwrap();
@@ -534,7 +534,7 @@ async fn a_file_that_is_not_text_is_handed_over_as_it_is_and_cannot_run() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "it is not opened as text: {error}");
 
     let raw = async |path: &str| {
-        let request = reqwest::Client::new().get(format!("{}/api/projects/shop/raw?path={path}", rig.url));
+        let request = crate::client().get(format!("{}/api/projects/shop/raw?path={path}", rig.url));
         request.bearer_auth(&rig.token).send().await.unwrap()
     };
     let answer = raw("logo.png").await;
@@ -554,7 +554,8 @@ async fn a_file_that_is_not_text_is_handed_over_as_it_is_and_cannot_run() {
         "it stays in its project"
     );
     assert_eq!(raw("missing.png").await.status(), StatusCode::NOT_FOUND);
-    let unsigned = reqwest::get(format!("{}/api/projects/shop/raw?path=logo.png", rig.url)).await.unwrap();
+    let unsigned =
+        crate::client().get(format!("{}/api/projects/shop/raw?path=logo.png", rig.url)).send().await.unwrap();
     assert_eq!(unsigned.status(), StatusCode::UNAUTHORIZED, "and is nobody's who has not signed in");
 }
 
@@ -571,7 +572,7 @@ async fn unknown_api_routes_are_json_and_everything_else_is_the_client() {
         "{message}"
     );
 
-    let page = reqwest::get(format!("{}/projects/anything", rig.url)).await.unwrap();
+    let page = crate::client().get(format!("{}/projects/anything", rig.url)).send().await.unwrap();
     assert_eq!(page.status(), StatusCode::OK);
     assert!(page.headers()["content-type"].to_str().unwrap().starts_with("text/html"));
 }
@@ -642,7 +643,7 @@ async fn a_request_that_comes_through_a_proxy_is_answered_under_a_name_the_daemo
     // told is its own is not answered, since a page anywhere can point a
     // name of its making at this machine.
     let rig = Rig::new().await;
-    let unknown = reqwest::Client::new()
+    let unknown = crate::client()
         .get(format!("{}/api/meta", rig.url))
         .header(reqwest::header::HOST, "box.example.net:8443")
         .send()
@@ -655,7 +656,7 @@ async fn a_request_that_comes_through_a_proxy_is_answered_under_a_name_the_daemo
     // Its owner says the name, and from then on it is one of its own.
     rig.send("/api/system/names", json!({ "name": "box.example.net" })).await;
     let through = |method: Method, path: &str| {
-        reqwest::Client::new()
+        crate::client()
             .request(method, format!("{}{path}", rig.url))
             .header(reqwest::header::HOST, "box.example.net:8443")
             .header("x-forwarded-for", "100.64.0.9")
@@ -664,7 +665,7 @@ async fn a_request_that_comes_through_a_proxy_is_answered_under_a_name_the_daemo
     let status = async |request: reqwest::RequestBuilder| request.send().await.unwrap().status();
 
     // What anyone may have: the page, and what it needs before signing in.
-    assert_eq!(status(through(Method::GET, "/")).await, status(reqwest::Client::new().get(&rig.url)).await);
+    assert_eq!(status(through(Method::GET, "/")).await, status(crate::client().get(&rig.url)).await);
     assert_eq!(status(through(Method::GET, "/api/meta")).await, StatusCode::OK);
     // Everything else is for someone who has signed in.
     for (method, path) in [

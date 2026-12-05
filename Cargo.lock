@@ -104,6 +104,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "link",
  "manual",
  "modules",
  "outline",
@@ -529,6 +530,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "link",
  "manual",
  "mcp",
  "notify",
@@ -2436,6 +2438,8 @@ version = "0.4.0"
 dependencies = [
  "chacha20poly1305",
  "getrandom 0.4.3",
+ "reqwest",
+ "rustls",
  "sha2 0.11.1",
  "snow",
 ]
@@ -3397,6 +3401,7 @@ dependencies = [
  "futures-util",
  "hosting",
  "kernel",
+ "link",
  "regex-lite",
  "reqwest",
  "runner",
@@ -3579,6 +3584,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",
@@ -4121,6 +4127,7 @@ dependencies = [
  "brand",
  "journal",
  "kernel",
+ "link",
  "pages",
  "people",
  "projects",

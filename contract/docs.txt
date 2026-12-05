@@ -584,6 +584,8 @@ page events/settings.differs.md
 page events/settings.followed.md
 page events/settings.refused.md
 page events/settings.written.md
+page events/site.icon.kept.md
+page events/site.icon.missing.md
 page events/step.cancelled.md
 page events/step.failed.md
 page events/step.finished.md
@@ -602,6 +604,7 @@ page events/system.degraded.md
 page events/system.draining.md
 page events/system.experiment.md
 page events/system.folders.md
+page events/system.icons.md
 page events/system.logs.let_go.md
 page events/system.logs.md
 page events/system.move_cleared.md

@@ -190,7 +190,7 @@ async fn the_data_folder_elevates_the_owners_session_and_with_the_header_one_req
     assert_eq!(status, StatusCode::OK, "{done}");
     assert_eq!(me(&rig, &rig.token).await["elevation"], Value::Null);
     // A proof that proves nothing is refused before anything is done.
-    let client = reqwest::Client::new();
+    let client = crate::client();
     let (nonce, _) = proof(&rig).await;
     let answer = client
         .put(format!("{}/api/system/elevation", rig.url))

@@ -51,6 +51,7 @@ pub mod principal;
 pub mod ranked;
 pub mod rows;
 pub mod shared;
+pub mod sites;
 pub mod sought;
 pub mod stamped;
 pub mod talked;

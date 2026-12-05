@@ -17,6 +17,7 @@ test = false
 doctest = false
 
 [dependencies]
+link = { workspace = true }
 resources = { workspace = true }
 channelled = { workspace = true }
 deployed = { workspace = true }
@@ -67,6 +68,8 @@ axum = { workspace = true }
 tower = { workspace = true }
 futures-util = { workspace = true }
 rusqlite = { workspace = true }
+# The site's icon fetched once as a link to it is written into a page (`routes::iconed`).
+reqwest = { workspace = true }
 
 [dev-dependencies]
 extensions = { workspace = true }

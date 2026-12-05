@@ -236,7 +236,7 @@ async fn a_file_followed_is_told_of_its_size_as_lines_are_added_and_only_while_i
     let size = std::fs::metadata(&log).unwrap().len();
     let path = log.to_string_lossy().to_string();
     let follow = format!("{}/api/machine/follow?path={}", rig.url, url_encoded(&path));
-    let mut stream = reqwest::Client::new().get(&follow).bearer_auth(&rig.token).send().await.unwrap();
+    let mut stream = crate::client().get(&follow).bearer_auth(&rig.token).send().await.unwrap();
     assert_eq!(stream.status(), StatusCode::OK);
     let mut heard = String::new();
     assert_eq!(next_size(&mut stream, &mut heard).await, size);
@@ -264,7 +264,7 @@ async fn a_file_followed_is_told_of_its_size_as_lines_are_added_and_only_while_i
 
     // And a follower that may not read it is not let in at all.
     let reads = key(rig, &["records:read"]).await;
-    let refused = reqwest::Client::new().get(&follow).bearer_auth(&reads).send().await.unwrap();
+    let refused = crate::client().get(&follow).bearer_auth(&reads).send().await.unwrap();
     assert_eq!(refused.status(), StatusCode::FORBIDDEN);
 }
 

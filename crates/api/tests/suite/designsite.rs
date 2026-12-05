@@ -270,7 +270,7 @@ async fn a_page_bound_to_a_table_is_published_once_for_each_record_and_one_gone_
 
 /// What a page of a site served live under `way` says, and its status.
 async fn live(rig: &Rig, way: &str, path: &str) -> (StatusCode, String) {
-    let answer = reqwest::Client::builder()
+    let answer = crate::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap()
@@ -283,7 +283,7 @@ async fn live(rig: &Rig, way: &str, path: &str) -> (StatusCode, String) {
 
 /// A form sent to the live site as a sandboxed page sends it: from nowhere.
 async fn post(rig: &Rig, way: &str, path: &str, body: &str) -> reqwest::Response {
-    reqwest::Client::builder()
+    crate::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap()

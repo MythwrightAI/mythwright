@@ -294,12 +294,8 @@ async fn ended(runs: &mut Followed, mut flows: Vec<&str>) {
 
 /// What is said from now on, as whoever holds `token` is told it.
 pub(crate) async fn following(rig: &Rig, token: &str) -> reqwest::Response {
-    let stream = reqwest::Client::new()
-        .get(format!("{}/api/events", rig.url))
-        .bearer_auth(token)
-        .send()
-        .await
-        .unwrap();
+    let stream =
+        crate::client().get(format!("{}/api/events", rig.url)).bearer_auth(token).send().await.unwrap();
     assert_eq!(stream.status(), StatusCode::OK);
     stream
 }

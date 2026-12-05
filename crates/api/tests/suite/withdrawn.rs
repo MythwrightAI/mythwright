@@ -9,12 +9,8 @@ use crate::{Rig, soon};
 
 /// A stream of events opened with `token`, already answered.
 async fn stream(rig: &Rig, token: &str) -> reqwest::Response {
-    let opened = reqwest::Client::new()
-        .get(format!("{}/api/events", rig.url))
-        .bearer_auth(token)
-        .send()
-        .await
-        .unwrap();
+    let opened =
+        crate::client().get(format!("{}/api/events", rig.url)).bearer_auth(token).send().await.unwrap();
     assert_eq!(opened.status(), StatusCode::OK);
     opened
 }

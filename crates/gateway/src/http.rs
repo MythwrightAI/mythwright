@@ -77,7 +77,7 @@ impl HttpCarrier {
         // this device's requests on to another address. Where a client
         // cannot be made as asked there is none, and nothing is sent: not
         // one made some other way, which would go where it is sent on to.
-        let client = reqwest::Client::builder()
+        let client = link::tls::builder()
             .connect_timeout(Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::none())
             .build()
