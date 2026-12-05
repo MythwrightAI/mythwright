@@ -26,6 +26,8 @@ import { tableWritten } from './tables.ts';
 import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
+import { BookmarkFeed } from './views/bookmark.tsx';
+import type { Bookmark } from './bookmarks.ts';
 import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
 
@@ -297,6 +299,8 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     route: (to) => (to.startsWith('/') ? null : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
     embed: (embed) => <DesignEmbed embed={embed} record={record} />,
     undrawn: (lang, text, wrong) => <LayoutUndrawn lang={lang} text={text} wrong={wrong} />,
+    // Where the words are a page's (`where`), a paragraph that is only a link outside is a bookmark, drawn as a card.
+    ...(where ? { feed: (marks: Bookmark[]) => <BookmarkFeed marks={marks} /> } : {}),
   };
 }
 

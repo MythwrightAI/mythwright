@@ -1,5 +1,6 @@
-// Settings › Links: whether the factory fetches the small icons of the sites pages link to (card 963), off for a new
-// factory, turned by whoever manages it, with one sentence saying what it sends and to whom.
+// Settings › Links: whether the factory fetches the small icons of the sites pages link to (card 963), and what a page
+// a bookmark links to says of itself (card 967), off for a new factory, turned by whoever manages it, with one sentence
+// saying what it sends and to whom.
 
 import { useEffect } from 'preact/hooks';
 import { covers } from '../holds.ts';
@@ -18,10 +19,10 @@ export function IconsPanel() {
       <div class="stack" style="padding:14px">
         <label class="row">
           <input type="checkbox" role="switch" class="switch" checked={iconsFetched.value} disabled={!admin} onChange={(event) => void attempt(() => turnIcons(event.currentTarget.checked))} />
-          Fetch sites' icons for links
+          Fetch sites' icons for links, and bookmarks' cards
         </label>
         <p class="faint">
-          On, the factory asks a site for its small icon once, the first time a link to it is written into a page, which tells that site a link to it is kept here; nothing is asked as pages are viewed, and nothing goes anywhere else.
+          On, the factory asks a site for its small icon once, the first time a link to it is written into a page, and asks the page a bookmark links to (a paragraph that is only a link) for its headline, summary and picture once, as the bookmark is written. That tells the site a link to it is kept here; nothing is asked as pages are viewed, and nothing goes anywhere else.
           {admin ? '' : ' Whoever manages the factory turns it on or off.'}
         </p>
       </div>

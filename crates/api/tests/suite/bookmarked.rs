@@ -1,0 +1,170 @@
+//! A page's bookmarks (card 967): a paragraph that is only a link outside, drawn as a card of what the page it links
+//! to says of itself, which the factory fetched once as the bookmark was first written, with the same setting as
+//! links' icons on; never as a page is viewed. The sites here answer on the machine's own loopback, as the `offline`
+//! gate lets nothing else be asked.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use reqwest::{Method, StatusCode};
+use serde_json::json;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+use crate::Rig;
+
+/// A small PNG, as an article's picture.
+const PICTURE: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 1];
+
+/// What a site was asked, by path, and how many times.
+type Asked = Arc<Mutex<HashMap<String, usize>>>;
+
+/// An article's page, saying what it is as Open Graph has it, and then more than is ever read of it.
+fn article() -> Vec<u8> {
+    let head = r#"<!doctype html><html><head>
+<title>Plain title | Example</title>
+<meta property="og:title" content="Queues &amp; their tails">
+<meta property="og:description" content="Why the slowest one sets the pace.">
+<meta property="og:site_name" content="Example Journal">
+<meta property="og:image" content="/picture.png">
+</head><body>"#;
+    let mut page = head.as_bytes().to_vec();
+    page.extend(std::iter::repeat_n(b'x', 1024 * 1024));
+    page.extend_from_slice(b"</body></html>");
+    page
+}
+
+/// A site on the loopback: `/article` an article, `/picture.png` its picture, `/bare` a page that says nothing of
+/// itself, anything else not found; and what it was asked.
+async fn site() -> (String, Asked) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    let asked: Asked = Arc::default();
+    let counted = asked.clone();
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let counted = counted.clone();
+            tokio::spawn(async move {
+                let mut read = [0u8; 4096];
+                let got = stream.read(&mut read).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&read[..got]).to_string();
+                let path = request.split_whitespace().nth(1).unwrap_or("/").to_string();
+                *counted.lock().unwrap().entry(path.clone()).or_default() += 1;
+                let (status, kind, body) = match path.as_str() {
+                    "/article" => ("200 OK", "text/html; charset=utf-8", article()),
+                    "/picture.png" => ("200 OK", "image/png", PICTURE.to_vec()),
+                    "/bare" => ("200 OK", "text/html", b"<html><body>Nothing</body></html>".to_vec()),
+                    _ => ("404 Not Found", "text/plain", b"no".to_vec()),
+                };
+                let head = format!(
+                    "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(head.as_bytes()).await;
+                let _ = stream.write_all(&body).await;
+            });
+        }
+    });
+    (address, asked)
+}
+
+fn count(asked: &Asked, path: &str) -> usize {
+    asked.lock().unwrap().get(path).copied().unwrap_or(0)
+}
+
+/// Everything a site was asked for its bookmarks: all but its icon, which links' icons ask for on their own.
+fn bookmarked(asked: &Asked) -> usize {
+    asked.lock().unwrap().iter().filter(|(path, _)| *path != "/favicon.ico").map(|(_, times)| times).sum()
+}
+
+async fn page(rig: &Rig, title: &str, body: &str) -> String {
+    let made = rig.send("/api/pages", json!({ "title": title, "body": body })).await;
+    made["id"].as_str().expect("the page was made").to_string()
+}
+
+async fn turn(rig: &Rig, on: bool) {
+    let (status, body) =
+        rig.call(Method::PUT, "/api/icons/fetching", Some(&rig.token), Some(json!({ "on": on }))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+fn asked_of(url: &str) -> String {
+    format!("/api/bookmarks?url={}", urlencoding(url))
+}
+
+fn urlencoding(url: &str) -> String {
+    url.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => (byte as char).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_bookmark_is_fetched_once_as_it_is_written_and_read_from_the_factory_with_its_picture() {
+    let rig = Rig::new().await;
+    let (site, asked) = site().await;
+    let url = format!("http://{site}/article");
+    let bare = format!("http://{site}/bare");
+
+    // Off, as a new factory is: nothing is handed out.
+    assert_eq!(rig.read(&asked_of(&url)).await["kept"], false);
+    turn(&rig, true).await;
+
+    // A daily note as LifeOS writes one: each pick a line that is only a link, with the reader's summary as its
+    // title. A link inside a sentence is no bookmark, and its page is not asked.
+    let note = format!(
+        "## Reading\n\n### Systems\n\n[Queues]({url} \"The reader's own line\")\n\n[Bare]({bare})\n\n\
+         A sentence with [a link]({url}?inline) in it.\n"
+    );
+    let viewed = page(&rig, "Daily note", &note).await;
+    rig.event("bookmark.picture.kept", |event| event.data["url"] == url).await;
+    rig.event("bookmark.missing", |event| event.data["url"] == bare).await;
+    assert_eq!(count(&asked, "/article"), 1);
+    assert_eq!(count(&asked, "/picture.png"), 1);
+    assert_eq!(count(&asked, "/article?inline"), 0, "a link inside a sentence was fetched as a bookmark");
+    let written_off = bookmarked(&asked);
+
+    // What it said of itself, read from the factory: Open Graph's words over the page's title, entities read.
+    let read = rig.read(&asked_of(&url)).await;
+    assert_eq!(read["title"], "Queues & their tails");
+    assert_eq!(read["summary"], "Why the slowest one sets the pace.");
+    assert_eq!(read["site"], "Example Journal");
+    assert_eq!(read["picture"], true);
+    let picture = crate::client()
+        .get(format!("{}/api/bookmarks/picture?url={}", rig.url, urlencoding(&url)))
+        .bearer_auth(&rig.token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(picture.status(), StatusCode::OK);
+    assert_eq!(picture.headers()["content-type"], "image/png");
+    assert_eq!(&picture.bytes().await.unwrap()[..], PICTURE);
+    // A page that said nothing of itself has nothing kept: its bookmark stays a plain card.
+    assert_eq!(read["kept"], true);
+    assert_eq!(rig.read(&asked_of(&bare)).await["kept"], false);
+
+    // Viewed, and written again in another page: nothing more is asked of the site.
+    rig.read(&format!("/api/pages/{viewed}")).await;
+    page(&rig, "Another note", &format!("[Again]({url})")).await;
+    let (later, later_asked) = self::site().await;
+    let last = format!("http://{later}/bare");
+    page(&rig, "A later note", &format!("[Later]({last})")).await;
+    rig.event("bookmark.missing", |event| event.data["url"] == last).await;
+    assert_eq!(count(&later_asked, "/bare"), 1);
+    assert_eq!(bookmarked(&asked), written_off, "a bookmark's site was asked again");
+
+    // Turned off: nothing is handed out.
+    turn(&rig, false).await;
+    assert_eq!(rig.read(&asked_of(&url)).await, json!({ "url": url, "kept": false }));
+    let (status, _) = rig
+        .call(
+            Method::GET,
+            &format!("/api/bookmarks/picture?url={}", urlencoding(&url)),
+            Some(&rig.token),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

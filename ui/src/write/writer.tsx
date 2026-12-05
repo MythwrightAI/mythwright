@@ -24,6 +24,9 @@ import { drawRun } from '../views/ranblock.tsx';
 import type { Running } from './ran.ts';
 import { drawerOf } from '../codeblocks.ts';
 import type { Drawing } from './drawn.ts';
+import { bookmarkOfNode, isBookmark } from './bookmarknodes.ts';
+import type { Bookmark } from '../bookmarks.ts';
+import { drawBookmark } from '../views/bookmark.tsx';
 import { pageNotesOf, tableNotesSign } from './noted.ts';
 import type { Node as Doc } from 'prosemirror-model';
 import { read } from '../prose.ts';
@@ -199,7 +202,8 @@ export function Writer(props: {
         linking: latest.current.linking,
         offered: () => latest.current.offered?.() ?? [],
         pages: latest.current.pages && pagesIn(latest.current.pages),
-        drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true),
+        // A page's or a document's paragraph that is only a link outside is a bookmark (`bookmarked.ts`).
+        drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true, Boolean(latest.current.linking || latest.current.pages)),
         live: latest.current.live,
         running: latest.current.running ? runningOn(latest.current.running) : undefined,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
@@ -278,15 +282,20 @@ function apartSaid(lang: string, text: string): string {
  * drawn. Each is held apart (`HeldApart`): one that cannot be drawn, or throws, is its text with a line saying why, and
  * the rest are drawn.
  */
-function drawingOf(record: string | null, apart: boolean): Drawing {
+function drawingOf(record: string | null, apart: boolean, bookmarks: boolean): Drawing {
   return {
-    kindOf: (node) => {
+    kindOf: (node, top) => {
+      if (bookmarks && isBookmark(node, top)) return 'bookmark';
       if (node.type.name === 'pipe_table') return tableAt(node.textContent.split('\n'), 0) ? 'table' : null;
       if (node.type.name !== 'code_block') return null;
       const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '') : '';
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
+    // A bookmark is drawn from its link, which its words alone do not say.
+    textOf: (node, kind) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : node.textContent),
     draw: (host, kind, text, written, page) => {
+      const mark = kind === 'bookmark' ? (JSON.parse(text) as Bookmark | null) : null;
+      if (mark) return drawBookmark(host, mark);
       // Its text, shown where it cannot be drawn; under the text being written, that text is in sight already.
       const code = written ? null : <CodeBox text={text} />;
       render(

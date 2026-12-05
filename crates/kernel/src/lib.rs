@@ -15,6 +15,7 @@ pub mod approvals;
 pub mod asking;
 pub mod became;
 pub mod body;
+pub mod bookmarks;
 pub mod brought;
 pub mod came;
 pub mod cancel;

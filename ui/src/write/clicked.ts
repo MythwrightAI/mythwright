@@ -15,7 +15,7 @@ import type { EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
 import { shown as asPage } from '../api.ts';
-import { iconsFetched, readIcons, siteOf, without } from '../siteicons.ts';
+import { iconsFetched, openOutside, readIcons, siteOf, without } from '../siteicons.ts';
 import { schema } from './markdown.ts';
 
 /** Where the link of `href` the caret was in when the press began runs: a click inside it places the caret. */
@@ -37,12 +37,7 @@ function caretIn(state: EditorState): string | null {
   return (linkAt(state, selection.from)?.attrs.href as string | undefined) ?? null;
 }
 
-/** Opens an outside address in a new tab, which the desktop window hands to the system's browser. */
-export function openOutside(href: string): boolean {
-  if (!siteOf(href) && !/^mailto:/i.test(href)) return false;
-  window.open(href, '_blank', 'noopener');
-  return true;
-}
+export { openOutside };
 
 const key = new PluginKey<DecorationSet>('links clicked');
 

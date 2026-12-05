@@ -34,6 +34,7 @@ import { parsed, schema } from './markdown.ts';
 import { keptDoc } from './kept.ts';
 import { pressedStays } from './pressed.ts';
 import { linksClicked } from './clicked.ts';
+import { bookmarkFeeds } from './bookmarked.ts';
 import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
@@ -377,6 +378,7 @@ export function createWriter(options: {
         formatBar(options.parent, options.commenting),
         // After the bar, so that Escape puts the bar away before it draws again a block being written.
         ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
+        ...(options.drawing ? [bookmarkFeeds()] : []),
         // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
         vimmed(),
         typed,

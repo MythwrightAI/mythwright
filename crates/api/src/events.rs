@@ -76,8 +76,9 @@ pub fn events() -> Vec<EventSpec> {
         .field("by_name", String, "who turned it, by name"),
         EventSpec::new(
             "system.icons",
-            "Whether the factory fetches the small icons of the sites pages link to was turned on or off, in \
-             Settings: on, it asks a site once, as a link to it is first written into a page.",
+            "Whether the factory fetches the small icons of the sites pages link to, and what a page a bookmark \
+             links to says of itself, was turned on or off, in Settings: on, it asks once, as a link is first \
+             written into a page.",
         )
         .field("on", Bool, "whether it fetches them now")
         .field("by", String, "who turned it, as an actor")
@@ -89,6 +90,24 @@ pub fn events() -> Vec<EventSpec> {
             "A site linked to was asked for its small icon, once, and gave none: its links keep a plain mark.",
         )
         .field("site", String, "the site, as its host and the port it says"),
+        EventSpec::new(
+            "bookmark.kept",
+            "A page a bookmark links to was fetched, once, and what it says of itself kept: its bookmarks are drawn \
+             as cards of it.",
+        )
+        .field("url", String, "the address the bookmark links to"),
+        EventSpec::new(
+            "bookmark.missing",
+            "A page a bookmark links to was asked, once, and said nothing of itself: its bookmarks stay plain cards.",
+        )
+        .field("url", String, "the address the bookmark links to"),
+        EventSpec::new("bookmark.picture.kept", "A bookmarked page's picture was fetched, once, and kept.")
+            .field("url", String, "the address the bookmark links to"),
+        EventSpec::new(
+            "bookmark.picture.missing",
+            "A bookmarked page's picture was asked, once, and was not had: its cards are drawn without it.",
+        )
+        .field("url", String, "the address the bookmark links to"),
         EventSpec::new(
             "caller.set",
             "A caller was described, or described again: a service outside that signs what it sends.",
@@ -131,6 +150,8 @@ pub fn events() -> Vec<EventSpec> {
             ("system.icons", ANYONE),
             // Which sites pages link to is the factory's own to see: a page's links are read as the page is.
             ("site.icon", "admin"),
+            // A bookmark is said to whoever may read the page it was first written in, as its revision was.
+            ("bookmark", "records:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
             ("project.git", "projects:read"),
