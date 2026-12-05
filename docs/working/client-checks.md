@@ -332,6 +332,9 @@ part of itself; that one is not run alone.
   handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
   change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
   Comments; Approve moving it to done and merging its branch into the project's (`prreview-*.png`).
+- `viewonce.mjs` (card 944): a board with more cards in its backlog than a column's first window, its Board shown and
+  then its Table pressed: every frame for a second after, the table's first rows are one order only, the view's own
+  (`Card 001 | Card 002 | Card 003`), never those of the columns' windows first (`viewonce-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run

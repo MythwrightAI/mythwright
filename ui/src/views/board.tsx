@@ -439,7 +439,11 @@ export function BoardView({ project }: { project: string }) {
   wanted.current = layout !== 'board' || narrowed ? null : { first: size ?? LONG, sort: whole ?? 'placed', lanes };
   // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
   const windowed = board.windows !== undefined && !narrowed;
-  const partial = (layout === 'order' || layout === 'graph') && board.windows !== undefined;
+  // Laid out other than as columns, the board is read whole; what is in hand from its columns' windows is drawn only
+  // where that is every card. A view draws once, in its own order and of every card it holds: the cards in hand from
+  // the windows, drawn while the rest were read, were sorted again a moment later as they came (card 944).
+  const unread = wanted.current === null && board.windows !== undefined && board.columns.some((column) => leftOf(board, column) > 0);
+  const partial = ((layout === 'order' || layout === 'graph') && board.windows !== undefined) || unread;
   const paging = { said: view.pages ?? null, as: 'board' as const, onPages: (pages: number | null) => void save((view) => ({ name: view.name, kind: view.kind, pages })) };
   const paged = columnPages({ sizes: paging, size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
@@ -687,11 +691,11 @@ export function BoardView({ project }: { project: string }) {
       </div>
       <MovingSaid project={project} />
       <div class="table-body">
-      {/* Laid out by what comes first, what each card waits on is worked out of every card: what was read a window at
-          a time is not shown, for the moment until the board has been read whole. A table, a list, a gallery and a
-          calendar draw what is in hand meanwhile, and the rest as it comes. */}
+      {/* What was read a window at a time is not shown, for the moment until the board has been read whole: laid out by
+          what comes first, what each card waits on is worked out of every card, and a table, a list, a gallery and a
+          calendar are drawn once, in their view's order (card 944). */}
       {partial && <div class="empty">Reading the board</div>}
-      {layout === 'calendar' && (
+      {layout === 'calendar' && !partial && (
         <CalendarLayout
           {...laid}
           by={day}
@@ -705,7 +709,7 @@ export function BoardView({ project }: { project: string }) {
           }
         />
       )}
-      {layout === 'table' && (
+      {layout === 'table' && !partial && (
         <TableLayout
           {...laid}
           of={{ project, name: 'board', then: reload }}
@@ -723,7 +727,7 @@ export function BoardView({ project }: { project: string }) {
           onAdd={addFirst}
         />
       )}
-      {(layout === 'list' || layout === 'gallery') && (
+      {(layout === 'list' || layout === 'gallery') && !partial && (
         <div class="rows-page">
           {adding && <NewCard onDone={addFirst} />}
           {/* Sorted for the whole view, a list and a gallery are in its order; as placed, by number as they always were. */}
