@@ -69,6 +69,7 @@ mod crowding;
 mod decisions;
 mod gates;
 mod general;
+mod glossary;
 mod install;
 mod leftover;
 mod offline;
