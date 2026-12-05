@@ -1240,7 +1240,8 @@ checks in `client-checks.md`.
     keeps (`blueprintread.ts`), each handed what it is handed; what it is compared by and what is
     counted are as a comparison's always were. Comparisons are then read where the measurements
     are.
-  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
+  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps: a graph beside their list, or a table
+    (card 930).
 - A process's own page (`views/behaving.tsx`) says the same of one process, with what its newest
   run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
   `description`, where it says one), what it is written in and what that means for changing it
