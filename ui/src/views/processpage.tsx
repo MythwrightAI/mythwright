@@ -47,9 +47,20 @@ export function useLaidOut(instance: string): LaidOut | null {
 /** The row of a process's steps over one of its runs, each box lit by how the run's step stands: pressed, it opens that step. */
 export function RunBoxes({ instance, run, onStep }: { instance: string; run: Run; onStep?: (step: string) => void }) {
   const laid = useLaidOut(instance);
-  // Until its steps laid out are read, nothing: the run's own steps alone drawn first and then the layout would read as
-  // a flash of the wrong shape.
-  if (!laid) return null;
+  // Until its steps laid out are read, its row held empty, as tall as a row of boxes is (one box, unseen): the run's own
+  // steps alone drawn first and then the layout would read as a flash of the wrong shape, and nothing drawn would have
+  // the row come a moment later and push what is under it down (card 912: a page holds its place while it loads).
+  if (!laid)
+    return (
+      <ol class="run-boxes run-boxes-held" aria-hidden="true" data-run={run.id}>
+        <li class="run-box">
+          <button type="button" class="ghost run-box-press" tabIndex={-1} disabled>
+            <span class="run-box-mark" />
+            <span class="run-box-words">&nbsp;</span>
+          </button>
+        </li>
+      </ol>
+    );
   const boxes = boxesOf(laid, run);
   if (boxes.length === 0) return null;
   return (
