@@ -10,8 +10,8 @@ use kernel::{BoxFut, Fields};
 use runner::{ActionResult, Registry};
 
 use super::{
-    Place, Places, changed, clear, follows, forwarded, gathered, head, keep, make, merged, reverted, send,
-    taken,
+    Place, Places, changed, checkout, clear, follows, forwarded, gathered, head, keep, make, merged,
+    reverted, send, taken,
 };
 
 fn add<F, Fut>(registry: &mut Registry, places: &Places, spec: ActionSpec, run: F)
@@ -240,6 +240,22 @@ pub fn register(registry: &mut Registry, places: &Places) {
         .output("why", "what is in the way, where it is `refused` or `stuck`")
         .output("by", "where it is `refused`: what since changes the same files, each the item its merge says or a commit and its subject"),
         |it, args| async move { reverted::revert(&it, &args).await },
+    );
+    add(
+        registry,
+        places,
+        ActionSpec::new(
+            "place.checkout",
+            "Check a branch or a commit out by itself, with no branch of its own, as a worktree at `.builds/<item>`, \
+             in place of what was there: what a builder builds, made under the repository's turn as an item's place is.",
+        )
+        .required("item", T::String, "what the checkout is known by, such as the environment it is built for: it is at `.builds/<item>`")
+        .required("commit", T::String, "what is checked out: a branch, such as `main`, or a commit")
+        .capability("shell")
+        .idempotent()
+        .output("dir", "where it is checked out, from the top of the project")
+        .output("commit", "the commit checked out"),
+        |it, args| async move { checkout::checkout(&it, &args).await },
     );
     super::branches::register(registry, places.branches());
 }

@@ -34,7 +34,10 @@ fn what_a_person_said_is_written_as_the_defaults_of_its_settings() {
     assert!(text.contains(r#""default": 8080"#), "{text}");
     assert!(text.contains(r#"name: "serve""#), "{text}");
     assert!(text.contains(r#"var service = "shop-serve-" + environment;"#), "{text}");
-    assert!(text.contains(r#"does: ["fs.write","shell","service.stop","service.start"]"#), "{text}");
+    assert!(
+        text.contains(r#"does: ["fs.write","place.checkout","shell","service.stop","service.start"]"#),
+        "{text}"
+    );
     assert!(text.contains(r#"description: "Starts `npm start` and keeps it running.""#), "{text}");
 }
 

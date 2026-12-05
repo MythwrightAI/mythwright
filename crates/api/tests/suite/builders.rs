@@ -81,6 +81,9 @@ async fn new_writes_a_builder_of_the_project_s_own_that_checks_the_branch_out_an
     assert_eq!(run["status"], "ok", "{run}");
     assert!(step(&run, "ran")["output"]["stdout"].as_str().unwrap().contains("built feature"), "{run}");
     assert!(dir.join(".builds/dev/hello.txt").is_file());
+    // Checked out by the daemon, in its turn among the project's worktrees (card 914): it says the commit.
+    let feature = git(&dir, &["rev-parse", "feature"]);
+    assert_eq!(step(&run, "checked-out")["output"]["commit"].as_str(), Some(feature.trim()), "{run}");
     assert_eq!(std::fs::read_to_string(dir.join(".builds/.gitignore")).unwrap(), "*\n");
     let status = git(&dir, &["status", "--porcelain"]);
     assert!(!status.contains(".builds"), "nothing of it is untracked in the project: {status}");
@@ -130,7 +133,7 @@ async fn a_static_site_and_a_container_image_say_what_they_would_run() {
             .await;
     }
     let ended = |key: &str| json!({ "key": key, "do": "shell", "status": "ended", "output": {} });
-    let checked_out = vec![ended("ignored"), ended("pruned"), ended("cleared"), ended("checked-out")];
+    let checked_out = vec![ended("ignored"), ended("checked-out")];
     let mut built = checked_out.clone();
     built.extend([ended("built"), ended("stopped")]);
     let ask = |name: &str, about: Value, done: Vec<Value>| {
@@ -159,10 +162,11 @@ async fn a_static_site_and_a_container_image_say_what_they_would_run() {
         json!(["docker", "build", "-f", "Dockerfile", "-t", "shop:0123456789ab", "."]),
         "{tried}"
     );
-    // The check-out it asks first names the commit Run hands it.
-    let checkout = &tried["answer"]["do"][3];
+    // The check-out it asks first is the daemon's, of the commit Run hands it, for the environment (card 914).
+    let checkout = &tried["answer"]["do"][1];
     assert_eq!(
-        checkout["with"]["cmd"],
-        json!(["git", "worktree", "add", "--force", "--detach", ".builds/dev", "0123456789abcdef"])
+        (&checkout["do"], &checkout["with"]),
+        (&json!("place.checkout"), &json!({ "item": "dev", "commit": "0123456789abcdef" })),
+        "{tried}"
     );
 }

@@ -91,6 +91,35 @@ async fn a_factory_whose_owner_came_after_its_first_start_is_given_the_note_once
     assert_eq!(times_offered(&rig).await, 1);
 }
 
+/// A run of the factory's conductor taken up as the daemon starts reads what it owes only once the start has made
+/// its channel (card 953). Read sooner, it owed nothing; and where it was listening only after the start had said it
+/// was up, nothing else said the note either, which a test under load once waited for in vain. Here that run is held
+/// as it has read what it owes, until the start is over.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_run_of_the_factorys_conductor_taken_up_as_the_daemon_starts_says_the_note_it_owes() {
+    // The first start's run held mid-way, so that the next start takes it up.
+    let (reached, go) = (kernel::Cancel::new(), kernel::Cancel::new());
+    let held = (reached.clone(), go);
+    let rig = Rig::with("api-noted-held", |config, _| {
+        config.greets = true;
+        config.conductor_held = Some(held);
+    })
+    .await;
+    let mut rig = Rig::owned(rig).await;
+    let read = tokio::time::timeout(crate::PATIENCE, reached.cancelled()).await;
+    assert!(read.is_ok(), "the factory's conductor never read what it owes");
+    // Started again, the run taken up is held once it has read what it owes, until the start has said it is up.
+    let (reached, go) = (kernel::Cancel::new(), kernel::Cancel::new());
+    rig.config.conductor_held = Some((reached.clone(), go.clone()));
+    rig.restart().await;
+    let read = tokio::time::timeout(crate::PATIENCE, reached.cancelled()).await;
+    assert!(read.is_ok(), "the run taken up never read what it owes");
+    go.cancel();
+    let said = offered(&rig).await;
+    assert!(said.data["body"].as_str().unwrap().contains("this is my channel"), "the note: {}", said.data);
+    assert_eq!(times_offered(&rig).await, 1);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn each_offer_taken_begins_its_process_as_whoever_pressed_looked_after_by_the_factorys_conductor() {
     let mut rig = new_factory("api-offers").await;
