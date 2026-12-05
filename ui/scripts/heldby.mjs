@@ -275,8 +275,9 @@ try {
   ]) {
     await page.evaluate((value) => document.documentElement.style.setProperty('--density', value), density);
     const between = await gaps();
-    const want = 6 * Number(density);
-    expect(`three lines in the foot at ${called} density, each ${want}px apart, got ${JSON.stringify(between)}`, between.length === 2 && between.every((gap) => Math.abs(gap - want) <= 1));
+    // The labels stand further from the line over them than the other lines do (6px and 4px more, by the density).
+    const want = [6 * Number(density), 10 * Number(density)];
+    expect(`three lines in the foot at ${called} density, ${want.join('px and ')}px apart, got ${JSON.stringify(between)}`, between.length === 2 && between.every((gap, at) => Math.abs(gap - want[at]) <= 1));
     const crowded = await pageCrowded(page, `.board .card[data-card="shop-2"]`);
     expect(`nothing of the card over anything else at ${called} density, got ${crowded.join('; ')}`, crowded.length === 0);
     await shoot(foot, `5-foot-${called}`);
