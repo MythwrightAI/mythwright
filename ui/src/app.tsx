@@ -5,6 +5,8 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
 import { phone } from './phone.ts';
+import { followWriting } from './quietwriting.ts';
+import { railHidden } from './railshown.ts';
 import { pageOfDrawer } from './views/pagetop.tsx';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
@@ -124,6 +126,10 @@ export function App() {
   useEffect(() => hearKeys(), []);
   // Where the keyboard was in each pane, to give it back there when the pane is gone to by keys (`panekeys.ts`).
   useEffect(() => followPanes(), []);
+  // Typing in a page fades the tabs and the rail away, as Notion's do, till the pointer moves (`quietwriting.ts`).
+  useEffect(() => followWriting(), []);
+  // The rail hidden by its key, beside a page wider than a phone's (`railshown.ts`); on a phone it goes with the side panel.
+  const railAway = railHidden.value && !phone.value;
   // The side panel's tree, kept as a tree is for keys alone (`treekeys.ts`): drawn again with each panel the rail shows.
   useLayoutEffect(() => {
     const tree = document.querySelector<HTMLElement>('.shell > .sidebar .nav');
@@ -148,7 +154,7 @@ export function App() {
   return (
     <div
       ref={slid.shell}
-      class={classes('shell', side.value === null && 'side-closed', slid.coming && SIDE_COMING, cornered && 'cornered')}
+      class={classes('shell', side.value === null && 'side-closed', railAway && 'rail-hidden', slid.coming && SIDE_COMING, cornered && 'cornered')}
       // How wide the side panel was left; a phone lays it out its own way.
       style={phone.value ? undefined : { '--side-width': `${sideWidth.value}px` }}
     >
@@ -157,7 +163,7 @@ export function App() {
       <Where />
       {/* That it is a copy of another, or what it was told to say, across the top of every page. */}
       <Across />
-      <Rail />
+      {!railAway && <Rail />}
       {side.value === 'channels' && <ChannelsSide />}
       {side.value === 'topics' && <TopicsSide />}
       {side.value === 'resources' && <ResourcesSide />}
