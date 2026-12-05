@@ -451,14 +451,16 @@ impl Collections {
         if view.name.is_empty() {
             return Err(Error::invalid("a view needs a name"));
         }
-        let (saving, held) = (saving.clone(), by.clone());
+        let (saving, held, now) = (saving.clone(), by.clone(), self.factory.now_ms());
         self.change_views(project, name, by, move |collection| {
             may_save(collection, &held)?;
             view.check(&collection.fields)?;
             view.shows(&collection.fields)?;
             let actor = held.actor();
             let table = collection.name.clone();
-            typed::whose::put(&table, &mut collection.views, view, &saving, &actor, || Ok(()))
+            let kept = typed::whose::put(&table, &mut collection.views, view, &saving, &actor, || Ok(()))?;
+            // A form is checked as it is saved, and is given its id as it is first shared (`typed::forms`).
+            typed::forms::settled(collection, &kept.name, now)
         })
         .await
     }
