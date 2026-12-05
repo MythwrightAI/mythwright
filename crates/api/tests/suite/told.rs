@@ -674,8 +674,9 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
     (
         "crates/runner/src/letgo.rs",
         "self.emit(\"system.logs\", Source::default(), said).await;",
-        2,
-        "how long the detail of runs' steps is kept, or where it is written, being said: no instance's and no run's",
+        4,
+        "how long the detail of runs' steps is kept, where it is written, how much of what each step was handed \
+         is kept, or when a step is stuck, being said (card 904): no instance's and no run's",
     ),
     (
         "crates/runner/src/letgo.rs",

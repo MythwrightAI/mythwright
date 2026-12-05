@@ -13,6 +13,9 @@ fn row(key: &str, status: StepStatus, output: Value) -> runs::StepInfo {
     runs::StepInfo { step: key.into(), output, started: 1000, ..step("r", 1, status) }
 }
 
+/// A case: its name, the step's row, what it was decided as, its usual time, now, and its track and when it is stuck.
+type Case = (&'static str, runs::StepInfo, Value, Option<i64>, i64, Track, Option<i64>);
+
 #[test]
 fn a_step_is_judged_against_the_state_it_is_meant_to_reach() {
     let row_desired =
@@ -20,7 +23,7 @@ fn a_step_is_judged_against_the_state_it_is_meant_to_reach() {
     let timed = json!({ "key": "build", "do": "shell", "desired": { "says": "built", "by": "2m" } });
     let asks = json!({ "key": "approved", "do": "approval.ask", "desired": { "says": "a go-ahead", "waits": true } });
     let plain = json!({ "key": "said", "do": "emit" });
-    let cases: Vec<(&str, runs::StepInfo, Value, Option<i64>, i64, Track, Option<i64>)> = vec![
+    let cases: Vec<Case> = vec![
         (
             "ended with what it checks: reached",
             row("row", Ok, json!({ "id": "b-1" })),
