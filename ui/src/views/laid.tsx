@@ -316,9 +316,10 @@ const SORTED_ONE = 10_000;
  * table read a window at a time is searched by the daemon), else a box that narrows the rows in hand; Filter and Sort
  * drop their panels down under them (`viewtune.tsx`), and what is in force stands as chips under the row. In the
  * drawer (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab
- * says those in its gear.
+ * says those in its gear. A layout the page draws itself (`drawnHere`, as `own` of `Laid`: a run's steps as its graph)
+ * is offered with none of the settings of the layout it stands in for, which it would leave unused.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew, drawnHere = [] }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void; drawnHere?: readonly Layout['kind'][] }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();
@@ -363,7 +364,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
           <LayoutPanel
             {...views.menu}
             // A list is drawn from every row in hand, so what two of them share is offered to gather it by: tags.
-            groups={rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
+            groups={drawnHere.includes(views.layout) ? undefined : rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
             onPanel={onPanel}
             onClose={() => setOpen(false)}
           />
