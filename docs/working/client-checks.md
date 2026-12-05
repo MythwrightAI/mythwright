@@ -1311,7 +1311,7 @@ part of itself; that one is not run alone.
   after another four nodes left to right in order with three edges, every node inside the canvas as it opens, the four
   listed with how long each took; the second node pressed chosen in both and opened in the drawer (Status Ended, Action
   shell, Took, what it gave); j choosing the next line and Enter opening it; Zoom in growing the nodes and Fit fitting
-  them again; the path of boxes over the views in Graph, in All steps and in Graph after a reload; one tablist on the
+  them again; the path of boxes over the views in Graph, in All steps and in Graph after a reload, and Steps where it was first drawn once the path has come (its row held while it is read, card 912); one tablist on the
   page, its views Graph and All steps (card 975), the row's line under the view chosen by element boxes once it has
   slid there (each picture taken then); All steps showing the steps' table, kept across a reload, and Graph again
   drawing the same four nodes and edges, its Layout offering the ways to lay it out and no Group by; a view
