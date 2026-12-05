@@ -17,7 +17,9 @@
 // page no longer lists it, with nothing read again by hand, and a second
 // page, never read again, draws Deploying as Shop's wiki at the end with
 // To staging under it; the daemon says it is Shop's. The environment
-// variables are those of walkthrough.mjs; `LOOK` is worn as every check
+// variables are those of walkthrough.mjs; Shop's parts have rows of the
+// pages' table (card 905, B3), each called by its kind's word, and the panel
+// draws none of them, nor any page Move to… offers; `LOOK` is worn as every check
 // wears it.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -134,9 +136,15 @@ try {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
 
+  // Shop's parts' rows, made by the keeper once the first page made the pages' table: Home among them.
+  let rows = '';
+  for (let tries = 0; tries < 200 && !/\bHome\b/.test(rows); tries += 1) rows = (await cli('record', 'list', '@', 'topics')).stdout;
+  expect(`Shop's parts given rows of the pages' table, got ${rows}`, /\bHome\b/.test(rows) && /\bGit\b/.test(rows));
+
   const page = await signedIn();
   const second = await signedIn();
   const before = ['Handbook', 'Handbook/Deploying', 'Handbook/Deploying/To staging', 'Payments'];
+  // Drawn exactly so: no part's row is a line of the panel.
   await drawn(page, before, 'the two wikis, one of the workspace and one of Shop');
   await drawn(second, before, 'the same on the second page');
 

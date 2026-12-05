@@ -240,6 +240,7 @@ mod ownstyle;
 mod ownviews;
 mod paged;
 mod pagediscussions;
+mod pageparts;
 mod pagerelations;
 mod passed;
 mod passedwhole;
