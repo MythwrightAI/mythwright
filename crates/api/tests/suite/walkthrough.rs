@@ -386,7 +386,7 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
 async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let client = reqwest::Client::new();
+    let client = crate::client();
     let open = |last: Option<String>| {
         let mut request =
             client.get(format!("{}/api/events?topics=board.**", rig.url)).bearer_auth(&rig.token);

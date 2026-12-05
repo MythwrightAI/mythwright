@@ -77,7 +77,7 @@ async fn where_the_events_have_got_to_is_text_handed_out_and_taken_back_as_it_wa
     assert_eq!(titles(&rig, &after(&cursor)).await, ["First", "Second"]);
     let follow = |since: String| {
         let address = format!("{}/api/events?topics=board.item.created&since={since}", rig.url);
-        reqwest::Client::new().get(address).bearer_auth(&rig.token).send()
+        crate::client().get(address).bearer_auth(&rig.token).send()
     };
     let mut stream = follow(cursor.clone()).await.unwrap();
     assert_eq!(stream.status(), StatusCode::OK);
@@ -114,7 +114,7 @@ async fn where_the_events_have_got_to_is_text_handed_out_and_taken_back_as_it_wa
     }
     // What a browser sends by itself and does not read is passed over, as
     // it was: the stream is opened from now.
-    let odd = reqwest::Client::new()
+    let odd = crate::client()
         .get(format!("{}/api/events", rig.url))
         .bearer_auth(&rig.token)
         .header("last-event-id", "yesterday")
@@ -166,7 +166,7 @@ async fn a_stream_gone_on_from_a_place_before_what_was_passed_on_says_first_that
     let follow = |since: Option<&str>| {
         let since = since.map(|since| format!("&since={since}")).unwrap_or_default();
         let address = format!("{}/api/events?topics=board.item.created{since}", rig.url);
-        reqwest::Client::new().get(address).bearer_auth(&rig.token).send()
+        crate::client().get(address).bearer_auth(&rig.token).send()
     };
 
     // Gone on from before it, the stream says first that it is behind,

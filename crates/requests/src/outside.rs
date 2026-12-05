@@ -95,7 +95,7 @@ pub(crate) async fn send(
     body: Option<String>,
     most: usize,
 ) -> Result<Came> {
-    let client = reqwest::Client::builder()
+    let client = link::tls::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(REACHED)

@@ -153,6 +153,7 @@ mod fieldsbeside;
 mod fileholders;
 mod filledlarge;
 mod forms;
+mod iconed;
 mod ownwalled;
 pub use fileholders::holding;
 mod connected;
@@ -563,14 +564,7 @@ impl Rig {
         let mut config = config(&dir);
         change(&mut config, &dir);
         let node = in_time("a node to start", Node::start(config.clone())).await.unwrap();
-        Rig {
-            url: node.url(),
-            node: Some(node),
-            dir,
-            token: String::new(),
-            config,
-            client: reqwest::Client::new(),
-        }
+        Rig { url: node.url(), node: Some(node), dir, token: String::new(), config, client: crate::client() }
     }
 
     /// A node with its owner, Ada, signed in.
@@ -982,4 +976,14 @@ impl Followed {
             }
         }
     }
+}
+
+/// An HTTP client for a test, built where every client is (`link::tls`).
+pub fn client() -> reqwest::Client {
+    link::tls::client()
+}
+
+/// The same, to be built as the test says.
+pub fn client_builder() -> reqwest::ClientBuilder {
+    link::tls::builder()
 }

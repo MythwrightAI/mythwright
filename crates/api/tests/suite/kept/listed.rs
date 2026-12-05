@@ -141,6 +141,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/routes/iconed.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
+        1,
+        "what fetches a site's icon once a link to it is written into a page (card 963): it hears only that a page \
+         was revised, reads the page as the daemon, and hands nothing on but whether a site gave an icon, said to \
+         whoever manages the factory",
+    ),
+    (
         "crates/served/src/removed.rs",
         "let mut follow = self.journal.follow_every(self.journal.now(), topics);",
         1,

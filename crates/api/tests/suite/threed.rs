@@ -60,7 +60,7 @@ async fn read(rig: &Rig, path: &str) -> String {
 
 /// Asks with no credential at all: its status, its headers' values by name, and its body.
 async fn fetch(rig: &Rig, path: &str) -> (StatusCode, impl Fn(&str) -> String + use<>, String) {
-    let got = reqwest::Client::new().get(format!("{}{path}", rig.url)).send().await.unwrap();
+    let got = crate::client().get(format!("{}{path}", rig.url)).send().await.unwrap();
     let headers = got.headers().clone();
     let header =
         move |name: &str| headers.get(name).map(|one| one.to_str().unwrap().to_string()).unwrap_or_default();

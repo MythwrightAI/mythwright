@@ -12,7 +12,7 @@ use crate::client::rig_with_client;
 
 /// Whether what a path is answered with is the client's page.
 async fn is_page(rig: &Rig, path: &str) -> (StatusCode, bool) {
-    let response = reqwest::get(format!("{}{path}", rig.url)).await.unwrap();
+    let response = crate::client().get(format!("{}{path}", rig.url)).send().await.unwrap();
     let status = response.status();
     (status, response.text().await.unwrap().contains("name=\"build\" content=\"one\""))
 }

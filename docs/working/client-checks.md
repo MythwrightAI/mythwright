@@ -668,6 +668,12 @@ part of itself; that one is not run alone.
   955). It says, from the browser's trace, the frames, the longest tasks and the time spent
   working out styles, laying out, painting and running script, at rest and per change of the row
   pointed at.
+- `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964): an outside link with its
+  site's icon just before it on its line, read from the factory, which fetched it once as the page
+  was written, from a site on the loopback; a click on it opening it in a new tab; a click on the
+  link the caret is in placing the caret and opening nothing; Ctrl with a click on a paragraph
+  placing the caret there and choosing nothing whole; Ctrl with a click on the link opening it; the
+  site asked nothing as the page is viewed; and, turned off, a plain mark before the link.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at

@@ -48,7 +48,7 @@ async fn way(rig: &Rig, id: &str) -> String {
 
 /// Asks for something with no credential at all, following nothing.
 async fn fetch(rig: &Rig, path: &str) -> reqwest::Response {
-    let plain = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     plain.get(format!("{}{path}", rig.url)).send().await.unwrap()
 }
 
@@ -305,7 +305,7 @@ async fn a_way_in_is_for_whoever_may_read_the_project_and_lasts_a_while() {
     // Its own address sends whoever is signed in to a way in, and nobody else.
     let nobody = fetch(&rig, &format!("/mockups/{id}")).await;
     assert_eq!(nobody.status(), StatusCode::UNAUTHORIZED);
-    let plain = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     let signed_in =
         plain.get(format!("{}/mockups/{id}", rig.url)).bearer_auth(&rig.token).send().await.unwrap();
     assert_eq!(signed_in.status(), StatusCode::SEE_OTHER);

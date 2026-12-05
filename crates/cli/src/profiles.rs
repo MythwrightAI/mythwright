@@ -47,7 +47,7 @@ pub async fn list(args: &Args) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let http = reqwest::Client::new();
+    let http = link::tls::client();
     let mut listed = Vec::new();
     for factory in &factories {
         listed.push((factory, answering(&http, factory).await));
