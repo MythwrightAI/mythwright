@@ -85,6 +85,13 @@ try {
     window.ipc = { postMessage: () => undefined };
     window.desktop = { frame: 'page' };
   });
+  // `THROTTLE=<n>`: the browser that many times slower, as the desktop window's engine is slower than Chromium (card 955).
+  if (Number(process.env.THROTTLE ?? 1) > 1) {
+    const slow = await page.context().newCDPSession(page);
+    await slow.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.THROTTLE) });
+  }
+  /** How long each press took to its first frame, by kind: said at the end, a figure to compare builds by. */
+  const took = { recent: [], older: [] };
   // What a page says of who is in its room, as it is said.
   const told = [];
   page.on('request', (asked) => {
@@ -113,10 +120,11 @@ try {
       ({ key, frames }) =>
         new Promise((done) => {
           const seen = [];
+          const pressed = performance.now();
           const look = () => {
             const view = document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`);
             const waits = view ? [...view.querySelectorAll('[aria-busy="true"], .empty')].filter((one) => one.matches('[aria-busy="true"]') || /^(Reading|Loading)/.test(one.textContent.trim())).map((one) => one.textContent.trim().slice(0, 40) || one.className) : [];
-            seen.push({ shown: Boolean(view && !view.hasAttribute('data-away')), words: view ? view.querySelectorAll('.topic-post p').length : 0, waits });
+            seen.push({ shown: Boolean(view && !view.hasAttribute('data-away')), words: view ? view.querySelectorAll('.topic-post p').length : 0, waits, at: performance.now() - pressed });
             if (seen.length >= frames) done(seen);
             else requestAnimationFrame(look);
           };
@@ -136,6 +144,7 @@ try {
   }
   for (const key of [...recent, ...recent]) {
     const frames = await press(key);
+    took.recent.push(frames[0].at);
     expect(`${key}, among the last ${KEPT_AWAKE} shown, drawn in the frame of its press, got ${JSON.stringify(frames[0])}`, frames[0].shown && frames[0].words > 100);
     const waiting = frames.find((one) => one.waits.length > 0);
     expect(`${key} to say nothing of reading or waiting in any frame, got ${JSON.stringify(waiting?.waits)}`, waiting === undefined);
@@ -178,6 +187,7 @@ try {
     await settled(key);
   }
   const old = await press(older);
+  took.older.push(old[0].at);
   expect(`an older tab drawn from what it kept in its first frame, got ${JSON.stringify(old[0])}`, old[0].shown && old[0].words > 100);
   const reading = old.find((one) => one.waits.some((said) => /Reading/.test(said)));
   expect(`an older tab to say nothing of reading, got ${JSON.stringify(reading?.waits)}`, reading === undefined);
@@ -203,6 +213,8 @@ try {
   const once = await round();
   const twice = await round();
   console.log(`after one round ${JSON.stringify(once)}, after two ${JSON.stringify(twice)}`);
+  const median = (all) => [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)];
+  console.log(`press to its first frame${process.env.THROTTLE ? ` at ${process.env.THROTTLE}× slower` : ''}: one of the last ${KEPT_AWAKE}, median ${median(took.recent).toFixed(1)} ms, most ${Math.max(...took.recent).toFixed(1)} ms; an older one ${took.older.map((one) => one.toFixed(1)).join(', ')} ms`);
   expect(`no more elements after the second round than after the first, got ${once.nodes} then ${twice.nodes}`, twice.nodes <= once.nodes * 1.02);
   expect(`the elements no more than the hidden set may draw with what shows, ${AWAKE_NODES + SHOWN_NODES}, got ${twice.nodes}`, twice.nodes <= AWAKE_NODES + SHOWN_NODES);
   expect(`the heap under ${HEAP_MB} MB, got ${twice.heap.toFixed(1)} MB`, twice.heap < HEAP_MB);

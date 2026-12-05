@@ -159,7 +159,7 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
             placeholder={`What the new ${one(table.name)} is called`}
             onInput={(event) => setWriting(event.currentTarget.value)}
             onKeyDown={(event) => event.key === 'Escape' && setWriting(null)}
-            onBlur={() => writing.trim() === '' && setWriting(null)}
+            onFocusOut={() => writing.trim() === '' && setWriting(null)}
           />
           <button class="primary">Add</button>
         </form>

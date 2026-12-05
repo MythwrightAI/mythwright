@@ -54,7 +54,7 @@ function PropRow({ prop, value, set, writes }: { prop: Prop; value: Json | undef
         aria-label={prop.name}
         defaultValue={String(shown ?? '')}
         readOnly={!writes}
-        onChange={(event) => set(prop.type === 'number' ? Number(event.currentTarget.value) : event.currentTarget.value)}
+        onInput={(event) => set(prop.type === 'number' ? Number(event.currentTarget.value) : event.currentTarget.value)}
         onKeyDown={(event) => event.stopPropagation()}
       />
     );

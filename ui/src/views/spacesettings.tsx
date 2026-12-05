@@ -152,7 +152,7 @@ function SpaceNamed({ workspace }: { workspace: Workspace }) {
             setName(event.currentTarget.value);
             setWrong(null);
           }}
-          onBlur={() => void save()}
+          onFocusOut={() => void save()}
         />
       </div>
       {wrong && (
