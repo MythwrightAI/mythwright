@@ -784,7 +784,9 @@ part of itself; that one is not run alone.
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
   start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
-  faint grey, no words, nothing turning, never the accent, then fading out as it is let go; signed in, the daemon
+  faint grey, no words, nothing turning, never the accent, a calm wave through the mark's strokes (card 974: each a sine of
+  1.6 s by transform and opacity, a third of a turn apart, still as it fades and with less movement; three moments of
+  it, `booting-wave-*.png`), then fading out as it is let go; signed in, the daemon
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; the start's screen going as a slight fade of about
   300 ms, easing out (its first half fainter than a straight line's), nothing under it animated meanwhile (card 938);
