@@ -342,7 +342,12 @@ impl Node {
         // before anything the node starts asks for it, and measured: the
         // engine the build compiled, or one compiled here (`modules::ahead`).
         modules::ahead::ready(&journal).await;
-        served::sites::register(&mut registry, studio.clone(), modules::drawn::topics());
+        served::sites::register(
+            &mut registry,
+            studio.clone(),
+            modules::drawn::topics(),
+            config.ui_dir.clone(),
+        );
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));

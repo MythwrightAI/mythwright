@@ -16,6 +16,7 @@ mod flags;
 mod following;
 mod go;
 mod graph;
+mod importmap;
 mod inked;
 mod members;
 mod merged;

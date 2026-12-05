@@ -28,6 +28,7 @@ import { LOCK, whileHolding } from './scripts/publishing.ts';
 import { built, moduleOf, reserved } from './scripts/iconset.ts';
 import { called, differs, drawnIn, named, records, withinPrebuilt } from './scripts/notices.ts';
 import { writeTopicScript } from './scripts/topicscript.ts';
+import { shipped, threeSaid } from './threeshipped.mjs';
 
 // The icons a table's column can be given are one set, read here and
 // never fetched: the client asks for `icons:set` and is handed what of
@@ -234,7 +235,9 @@ const bundled = async (metafile) => [...new Set([...drawnIn(metafile), ...(await
 if (process.argv.includes('--notices')) {
   const result = await build({ ...options, logLevel: 'silent' });
   const folders = await bundled(result.metafile);
-  const said = (await records(folders, await readFile('../about.toml', 'utf8'))) + (folders.includes(THREE) ? await decodersSaid() : '');
+  // three's own files served to a page's frame, and whose work besides three's is among them (`threeshipped.mjs`).
+  const three = folders.includes(THREE) ? (await decodersSaid()) + (await threeSaid()) : '';
+  const said = (await records(folders, await readFile('../about.toml', 'utf8'))) + three;
   // All of it is handed over before this ends: what reads it reads a pipe.
   await new Promise((written) => process.stdout.write(said, written));
   process.exit(0);
@@ -245,6 +248,25 @@ await replace('dist/lib/chart.js', await readFile(`${CHARTS}/dist/chart.umd.min.
 for (const { to, from, files } of DECODERS) {
   await mkdir(`dist/lib/${to}`, { recursive: true });
   for (const file of files) await replace(`dist/lib/${to}/${file}`, await readFile(`${THREE}/${from}/${file}`));
+}
+
+// three as its authors built it, and its addons, for a page's frame to import (`threeshipped.mjs`; card 910).
+// Each put in place as the rest are (`replace`), and what a three before had and this has not taken away after.
+const threeFiles = (await shipped()).files;
+for (const { from, to } of threeFiles) {
+  await mkdir(dirname(`dist/_app/three/${to}`), { recursive: true });
+  await replace(`dist/_app/three/${to}`, await readFile(`${THREE}/${from}`));
+}
+await replace('dist/_app/three/LICENSE', await readFile(`${THREE}/LICENSE`));
+// Whose work besides three's is among them, for an exported site to carry beside them (card 910, C9).
+const besides = (await threeSaid(THREE, threeFiles))
+  .replace(/^%%besides%% (.*)$/gm, '== $1')
+  .replace(/^%%(library|text|end)%%.*\n/gm, '');
+await replace('dist/_app/three/NOTICES.txt', `What three carries besides its own work (LICENSE), as each says it:\n\n${besides}`);
+const threeWanted = new Set([...threeFiles.map(({ to }) => to), 'LICENSE', 'NOTICES.txt']);
+for (const entry of await readdir('dist/_app/three', { recursive: true, withFileTypes: true })) {
+  const path = join(entry.parentPath ?? entry.path, entry.name).replace(/^dist\/_app\/three\//, '');
+  if (entry.isFile() && !threeWanted.has(path)) await rm(`dist/_app/three/${path}`, { force: true });
 }
 
 await mkdir('dist/assets', { recursive: true });

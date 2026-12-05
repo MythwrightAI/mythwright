@@ -957,6 +957,9 @@ part of itself; that one is not run alone.
   up): folders unfolded and folded by their toggle, their name and the tree's keys, Down, Up and
   Enter opening a file in a tab, the unfolded folders kept by the tab; and making files and
   folders.
+- `framethree.mjs`: a scene importing three and an addon runs through a way in, where it has no
+  origin of its own, and in a site exported and served by a plain host with the header its notes ask
+  for, from the three written beside it (card 910).
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
   words, a press fetched its data) as it opens; with its way in kept on twice, past where it would
