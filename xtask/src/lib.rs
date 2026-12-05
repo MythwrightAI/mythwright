@@ -28,6 +28,7 @@
 //! `ways` is the other ways
 //! the suites are played, and what a test program is told for each.
 
+pub mod brought;
 pub mod changes;
 pub mod clock;
 pub mod crowd;

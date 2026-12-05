@@ -146,7 +146,7 @@ pub const ALL: &[Gate] = &[
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
-    &["brand", "link", "work"],
+    &["brand", "link", "work", "received"],
     &["kernel"],
     &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
@@ -375,7 +375,8 @@ fn providers(repo: &Repo, _: &Scope) -> GateResult {
     for file in &files {
         // What a tool wrote down about what was fetched is not the application speaking.
         let record = file == "Cargo.lock" || file.ends_with("package-lock.json");
-        if file.starts_with(PACKAGES) || record || file.ends_with(".md") {
+        // Nor is another project's files kept whole as they came (`brought.rs`), which may name where that project lives.
+        if file.starts_with(PACKAGES) || record || file.ends_with(".md") || xtask::brought::is_brought(file) {
             continue;
         }
         let Some(text) = repo.read(file) else { continue };

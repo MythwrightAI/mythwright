@@ -1,0 +1,4 @@
+opentelemetry-proto v1.12.0 (published 2026-12-04), from https://github.com/open-telemetry/opentelemetry-proto/tree/v1.12.0
+source archive sha256 34711df697b8b0ed32de4207cdf1225f62c970fba504b57722c4dadbe1aedb2b
+Taken whole and unchanged: the .proto files of common, resource, trace, metrics, logs and the three collector services (v1), docs/specification.md, LICENSE (Apache-2.0), VERSION.
+Fetched once on the owner's word, 2026-12-05.
