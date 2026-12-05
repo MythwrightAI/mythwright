@@ -18,9 +18,10 @@ pub const STAMPS: &[&str] = &["created", "updated"];
 /// the days one of their dates says; a `study` is a record at a time,
 /// asked by its title and answered by a text of it; a `chart` is the
 /// records drawn as bars, lines or points, as its `chart` says
-/// (`crate::charted`).
+/// (`crate::charted`); a `form` is the questions others answer to add a
+/// record, as its `form` says (`crate::forms`, card 926).
 pub const LAYOUTS: &[&str] =
-    &["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph"];
+    &["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph", "form"];
 
 /// Where a collection's records are kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

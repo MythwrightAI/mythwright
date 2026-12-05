@@ -13,7 +13,7 @@ ceilings, one test binary per crate) are at the end.
   `brand`, `link`, `work` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
-  `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
+  `comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
@@ -295,6 +295,15 @@ ceilings, one test binary per crate) are at the end.
   a project's tables, records, board and files is the studio's.
   The board is a file for each thing it does (`board/adding.rs`,
   `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`).
+- **`forms`**: a form's send and who may send it (card 926, decisions 0001
+  and 0002): `forms::send`, one row added through the add path past its gate
+  (`studio::Records::added`) as a person in a session the form lets in,
+  writing only what it asks, `form.sent` told to them alone; `forms::senders`,
+  who may send it, through `Collections::change_views`; every miss one
+  sentence (`forms::not_here`). What a form is and its checks are
+  `typed::forms`; its routes are `api`'s (`routes/forms.rs`). It came out
+  beside `studio` when that was at its ceiling. Something new of sending a
+  form goes here.
 - **`deciding`**: the blocks the fleet's behaviours call (`work`, `reviews`, `decided`, `column`,
   `segments`, `turn`, `tally`, `tickets`, `gathered`, `sides`, `told`,
   `triggered`, `spent` and more): functions of plain values, each with a

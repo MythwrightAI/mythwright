@@ -109,6 +109,12 @@ pub fn views(views: &[View]) -> Map<String, Value> {
             for kept in ["name", "saved", "lanes", "sort", "visibility", "owner"] {
                 said.remove(kept);
             }
+            // Which form it is, who may send it and who let them are this factory's, never a type's (`forms`).
+            if let Some(Value::Object(form)) = said.get_mut("form") {
+                for daemons in ["id", "senders", "granted_by"] {
+                    form.remove(daemons);
+                }
+            }
             said.retain(|_, value| !value.is_null());
             (view.name.clone(), Value::Object(said))
         })

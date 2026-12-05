@@ -155,6 +155,7 @@ const READERS: &[(&str, usize, &str)] = &[
          nobody",
     ),
     ("crates/environments/src/project.rs", 1, NO_PERSON),
+    ("crates/forms/src/lib.rs", 1, NO_PERSON),
     ("crates/gateway/src/invited.rs", 1, NOT_AN_ACTOR),
     ("crates/journal/src/metrics.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/addressed.rs", 1, NOT_AN_ACTOR),

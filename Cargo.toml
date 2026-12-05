@@ -49,6 +49,7 @@ talk = { path = "crates/talk" }
 workspaces = { path = "crates/workspaces" }
 search = { path = "crates/search" }
 typed = { path = "crates/typed" }
+forms = { path = "crates/forms" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
 studio = { path = "crates/studio" }

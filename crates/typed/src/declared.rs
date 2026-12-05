@@ -273,6 +273,12 @@ impl Spec {
         let mut looked = Vec::new();
         for (name, about) in if views.is_null() { Vec::new() } else { named(views, "views")? } {
             let kind = about.get("kind").and_then(Value::as_str).unwrap_or("table").to_string();
+            // A form lets people in to write a table, which only somebody who may change it says (`forms`).
+            if kind == crate::forms::FORM {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` is a form, which is made by somebody who may change the table and is never declared"
+                )));
+            }
             let by = about.get("by").and_then(Value::as_str).map(str::to_string);
             let hides = match about.get("hides") {
                 None | Some(Value::Null) => None,

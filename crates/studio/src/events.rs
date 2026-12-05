@@ -206,6 +206,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("wrote", String, wrote)
             .maybe("doing", String, doing)
             .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
+            .maybe("form", String, "the form it was sent through, by its id, where somebody sent one (`forms`)")
             .maybe(HELD, Bool, HELD_IS),
         record("record.updated", "A record's fields were changed.")
             .field("changed", List, "the names of the fields that changed")
