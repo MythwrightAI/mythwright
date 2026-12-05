@@ -386,7 +386,9 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
-    assert_eq!(state, ["journal.drawn", "journal.holes"]);
+    // And that its pages were given their blocks once (card 905, B1), which is content too: a copy that did not know
+    // it would give a block back to every page whose block somebody took out.
+    assert_eq!(state, ["journal.drawn", "journal.holes", "pages.blocked.done"]);
     let (drawn, held): (i64, i64) = copy
         .query_row(
             "SELECT (SELECT CAST(value AS INTEGER) FROM kv WHERE namespace = 'journal' AND key = 'drawn'),

@@ -240,7 +240,12 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         closeTab(tabKey({ kind: 'topic', id }), true);
         return;
       }
-      const pages = (whole.pages ?? []).map((page) => ({ ...namedOf(page), status: statusOf((page as Record<string, unknown>).status) }));
+      // Each with whether its block was taken out of the body, and by whom where that is known (card 905, B1).
+      const pages = (whole.pages ?? []).map((page) => {
+        const said = page as Record<string, unknown>;
+        const unplaced = 'unplaced' in said ? { unplaced: typeof said.unplaced === 'string' ? said.unplaced : null } : {};
+        return { ...namedOf(page), status: statusOf(said.status), ...unplaced };
+      });
       setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
     } catch (error) {
       if (mine !== asked.current) return;
@@ -437,7 +442,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         />
       )}
       <ArticleEnd topic={topic.id} body={topic.body} />
-      <PagesIn pages={read.pages} mayAdd={mayChange} onAdd={() => void newPage()} />
+      <PagesIn pages={read.pages} body={topic.body} mayAdd={mayChange} onAdd={() => void newPage()} />
     </>
   );
 
