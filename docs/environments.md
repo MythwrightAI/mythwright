@@ -253,10 +253,17 @@ what runs (`blueprints:read`) is told only what was loaded through Run,
 or what the environment says of itself, and nothing of what was applied
 under it.
 
+Where nothing ran, `last` also says how far that is known, for a page to say in a word: `ran` is `never` (every run
+of the project was read), `beyond` (only its latest 200, given as `among`) or `unknown` (whoever asks is not told what
+runs).
+
 ### Run in the client
 
 In the client, the environments' table shows the sentence under **Last
-run**. The environment's drawer has its **Source and builder**: the branch
+run**, but where nothing ran it says **Never**, or **Not in the last 200 runs**, and nothing for whoever is not told
+(card 939: a command in a table cell read oddly beside an environment just made). Whether a builder is chosen is said
+at the top of the environment's drawer, in a line with **Load it from a branch…**, which takes the keyboard to the
+Builder. The environment's drawer has its **Source and builder**: the branch
 to choose (the last one run chosen first) with **Fetch**, the **Builder**
 picker, each builder by its name and what it says it does, with
 **New…**, a line saying what **Run** would do, **Run**, and the run's

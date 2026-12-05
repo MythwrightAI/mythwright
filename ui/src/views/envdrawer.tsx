@@ -149,6 +149,24 @@ function Opened({ project, name, openedAt = 'top' }: { project: string; name: st
 
   return (
     <div class="envs-opened" data-opened={environment.name}>
+      {/* Whether it is loaded from a branch, said here in a line and chosen beside it: no command in its page's cell (card 939). */}
+      {!environment.deploy && (
+        <p class="row envs-unbuilt" data-unbuilt>
+          <span class="grow muted">Not loaded from a branch: no builder is chosen.</span>
+          {may.change && (
+            <button
+              type="button"
+              onClick={(event) => {
+                const pick = event.currentTarget.closest('.envs-opened')?.querySelector<HTMLSelectElement>('.envs-builder-pick');
+                pick?.scrollIntoView({ block: 'center' });
+                pick?.focus();
+              }}
+            >
+              Load it from a branch…
+            </button>
+          )}
+        </p>
+      )}
       <Loaded project={project} environment={environment} />
       <EnvironmentMembers project={project} name={environment.name} members={environment.members} />
       <RulesPart base={base} rules={environment.rules} onChanged={again} asking={asking} />

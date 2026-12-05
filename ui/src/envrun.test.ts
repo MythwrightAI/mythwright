@@ -38,6 +38,12 @@ test('what it last ran is the daemon\'s words, with when beside them where it is
   assert.equal(lastRunSaid({ kind: 'applied', said: 'preview as dev-preview, running, by Ada', at: 0 }, ago), 'preview as dev-preview, running, by Ada, at 0', 'a when of nought is still one');
   assert.equal(lastRunSaid({ kind: 'running', said: '1 running under it, with no run yet' }, ago), '1 running under it, with no run yet');
   assert.equal(lastRunSaid({ kind: 'never', said: 'never run' }, ago), 'never run');
+  // Where nothing ran, a word, never the daemon's sentence with its command (card 939).
+  const unsaid = 'nothing has run under it, and no builder is chosen to load it from a branch: `mw project environment shop dev builder <name>` chooses one';
+  assert.equal(lastRunSaid({ kind: 'unsaid', said: unsaid, ran: 'never' }, ago), 'Never');
+  assert.equal(lastRunSaid({ kind: 'never', said: 'never run', ran: 'never' }, ago), 'Never');
+  assert.equal(lastRunSaid({ kind: 'unsaid', said: unsaid, ran: 'beyond', among: 200 }, ago), 'Not in the last 200 runs');
+  assert.equal(lastRunSaid({ kind: 'unsaid', said: unsaid, ran: 'unknown' }, ago), '');
   assert.equal(lastRunSaid(undefined, ago), '', 'never "never run" where the daemon said nothing');
   assert.equal(short('0123456789'), '0123456');
 });

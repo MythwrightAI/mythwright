@@ -80,6 +80,14 @@ pub struct Last {
     pub run: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instance: Option<String>,
+    /// Where nothing ran under it, how far that is known, for a page to say in a word what the sentence says
+    /// whole: `never` (every run of the project was read), `beyond` (only its latest [`RUNS`]: one may be older)
+    /// or `unknown` (whoever asks is not told what runs). Nothing where something ran or runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ran: Option<&'static str>,
+    /// How many of the project's latest runs were read, where it is `beyond`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub among: Option<usize>,
 }
 
 /// How a run went, in words.
@@ -113,6 +121,8 @@ pub fn last(
             at: Some(ran.at),
             run: ran.run.clone(),
             instance: Some(ran.instance.clone()),
+            ran: None,
+            among: None,
         };
     }
     if let Some(acted) = read.and_then(|read| runs(name, read).into_iter().next()) {
@@ -122,12 +132,25 @@ pub fn last(
             at: Some(acted.at),
             run: Some(acted.run),
             instance: Some(acted.top),
+            ran: None,
+            among: None,
         };
     }
     let whole = read.is_some_and(|read| read.whole);
     let running =
         read.map_or(0, |read| read.things.iter().filter(|one| one.live && one.environment == name).count());
-    let plain = |kind, said: String| Last { kind, said, at: None, run: None, instance: None };
+    let plain =
+        |kind, said: String| Last { kind, said, at: None, run: None, instance: None, ran: None, among: None };
+    // Nothing ran under it: how far that is known, said beside the sentence for a page to say in a word.
+    let unrun = |kind, said: String| Last {
+        ran: Some(match (read, whole) {
+            (None, _) => "unknown",
+            (Some(_), true) => "never",
+            (Some(_), false) => "beyond",
+        }),
+        among: (read.is_some() && !whole).then_some(RUNS),
+        ..plain(kind, said)
+    };
     if running > 0 {
         let said = match whole {
             true => format!("{running} running under it, with no run yet"),
@@ -153,9 +176,9 @@ pub fn last(
                 }
                 None => format!("No builder is chosen to load it from a branch: {command} chooses one"),
             };
-            plain("unsaid", said)
+            unrun("unsaid", said)
         }
-        Some(_) => plain(
+        Some(_) => unrun(
             "never",
             match (nothing, whole) {
                 (Some(_), true) => "never run".to_string(),
