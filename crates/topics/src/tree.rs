@@ -34,8 +34,16 @@ use crate::{FACTORY, Topics, revised, said_place, shown};
 pub(crate) const ARRANGING: &str = "the tree of the factory's topics";
 
 /// The cells of a topic the tree is read from, and nothing of what it says.
-const CELLS: &[&str] =
-    &["title", "status", kernel::topics::DISCUSSION, PARENT, "workspace", "project", kernel::topics::HOME];
+const CELLS: &[&str] = &[
+    "title",
+    "status",
+    kernel::topics::DISCUSSION,
+    PARENT,
+    "workspace",
+    "project",
+    kernel::topics::HOME,
+    kernel::topics::UNPLACED,
+];
 
 /// A page as the tree reads it.
 pub(crate) struct Page {
@@ -45,7 +53,7 @@ pub(crate) struct Page {
 }
 
 impl Page {
-    fn text(&self, field: &str) -> Option<String> {
+    pub(crate) fn text(&self, field: &str) -> Option<String> {
         self.cells.get(field).and_then(Value::as_str).filter(|said| !said.is_empty()).map(str::to_string)
     }
 
@@ -101,7 +109,7 @@ impl Topics {
 
     /// The table of topics, held to whoever asks being able to arrange it: reorder its pages, and move one under
     /// another, without changing what any says (card 905, B1b).
-    async fn arranged_by(&self, by: &Principal) -> Result<Collection> {
+    pub(crate) async fn arranged_by(&self, by: &Principal) -> Result<Collection> {
         let table = self.studio.collections.get(FACTORY, TOPICS).await.map_err(|_| {
             Error::not_found(format!(
                 "this factory has no pages yet: `{} page make` makes the first",
@@ -405,6 +413,13 @@ impl Topics {
             }
             records.push(record);
         }
+        // A page moved among its siblings changes no cell the hook is shown: said to it, for the keeper of places.
+        let moving = moved
+            .iter()
+            .filter_map(|(page, _)| records.iter().find(|record| record.id == *page))
+            .map(|record| (record.id.clone(), record.position))
+            .collect();
+        let _moving = crate::placed::moving(moving);
         let source = Source::actor(by.actor()).taking(table.reads.as_deref());
         let actor = by.actor();
         let said = move |written: &[Record]| {

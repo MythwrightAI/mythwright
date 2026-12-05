@@ -45,7 +45,8 @@ export interface Heard {
 export interface Live {
   client: string;
   join(field: DocName): Promise<Joined | null>;
-  send(field: DocName, room: string, version: number, steps: unknown[]): Promise<Sent | null>;
+  /** Sends steps, with the sub-pages whose blocks they took out by hand (`took_out`, card 905, B1). */
+  send(field: DocName, room: string, version: number, steps: unknown[], tookOut?: string[]): Promise<Sent | null>;
   /** Where the cursor of this page is: in a document (or none), at a version. */
   here(field: DocName | null, anchor: number | null, head: number | null, version: number): void;
   /** Steps others' pages sent to `field`, as they are heard. */
@@ -105,11 +106,17 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
     // not hand that one back as here.
     void (going.get(at) ?? Promise.resolve()).then(() => topicsApi.here(at, { client, ...last.current }).then(said, () => undefined));
   };
-  // Here as the page opens, every so often while it is, and gone as it goes: and gone while its tab is away in the
-  // desktop window (`away.ts`), here again as it shows, so nobody sees somebody on a page they are not looking at.
+  // Here as the page opens, every so often while it is, and gone as it goes; and gone while its tab is away in the
+  // desktop window (`away.ts`), here again as it shows, so nobody sees somebody on a page they are not looking at. Who
+  // was here on the topic this page showed before (the same tab, another page) is no one here: the one that saves is
+  // worked out from this topic's alone. Shown again after being away, it is the same topic, and who was here stays
+  // until the room says otherwise.
   const away = useAway();
+  const heardOf = useRef<string | null>(null);
   useEffect(() => {
     if (!topic || away) return;
+    if (heardOf.current !== topic) keep([]);
+    heardOf.current = topic;
     tell();
     const every = window.setInterval(tell, HERE_EVERY_MS);
     const gone = () => void going.set(topic, topicsApi.here(topic, { client, gone: true }, true).catch(() => undefined));
@@ -160,10 +167,10 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
         return null;
       }
     },
-    send: async (field, room, version, steps) => {
+    send: async (field, room, version, steps, tookOut) => {
       const at = topicNow.current;
       if (!at) return null;
-      return topicsApi.steps(at, { field, room, client, version, steps }).catch(() => null);
+      return topicsApi.steps(at, { field, room, client, version, steps, ...(tookOut?.length ? { took_out: tookOut } : {}) }).catch(() => null);
     },
     here: (field, anchor, head, version) => {
       // An editor put away as the page goes says where its cursor came to after the page said it went: not said.

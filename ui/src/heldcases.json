@@ -1,0 +1,45 @@
+{
+  "held": [
+    { "says": "a paragraph that is only a link to a sub-page is its block", "body": "Intro.\n\n[Roadmap](topic:@-topics-2)\n", "sub": ["@-topics-2"], "blocks": ["@-topics-2"] },
+    { "says": "a link to a page that is no sub-page is a link", "body": "[Elsewhere](topic:@-topics-9)\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "the first paragraph for a page counts, a later one is a link", "body": "[A](topic:@-topics-2)\n\n[B](topic:@-topics-3)\n\n[A again](topic:@-topics-2)\n", "sub": ["@-topics-2", "@-topics-3"], "blocks": ["@-topics-2", "@-topics-3"] },
+    { "says": "a link inside a sentence is a link", "body": "See [Roadmap](topic:@-topics-2) for more.\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link in a list is a link", "body": "- [Roadmap](topic:@-topics-2)\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link in a quote is a link", "body": "> [Roadmap](topic:@-topics-2)\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link in a fenced block is a link", "body": "```text\n\n[Roadmap](topic:@-topics-2)\n\n```\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link in columns, whose fence holds other fences, is a link", "body": "````columns\n```button\ntext: Go\n```\n\n[Roadmap](topic:@-topics-2)\n\n````\n\n[Plans](topic:@-topics-3)\n", "sub": ["@-topics-2", "@-topics-3"], "blocks": ["@-topics-3"] },
+    { "says": "a link in a section is a link", "body": "```section\n\n[Roadmap](topic:@-topics-2)\n\n```\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link that is one line of a paragraph of several is a link", "body": "Words.\n[Roadmap](topic:@-topics-2)\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link indented is a link", "body": "    [Roadmap](topic:@-topics-2)\n", "sub": ["@-topics-2"], "blocks": [] },
+    { "says": "a link to a part's row is a link, since a row with a home is no sub-page", "body": "[Tasks](topic:@-topics-40)\n", "sub": [], "blocks": [] },
+    { "says": "a link to the root's row is a link", "body": "[Home](topic:@-topics-1)\n", "sub": [], "blocks": [] },
+    { "says": "a document of a library linking a document under it holds no block, since a library's page has no sub-pages here", "body": "[Chapter](topic:doc:shop/guide/chapter.md)\n", "sub": [], "blocks": [] },
+    { "says": "a block's words may be anything; it is drawn by the page's title", "body": "[old name](topic:@-topics-2)\n", "sub": ["@-topics-2"], "blocks": ["@-topics-2"] },
+    { "says": "lines ending in a carriage return read the same", "body": "Intro.\r\n\r\n[Roadmap](topic:@-topics-2)\r\n", "sub": ["@-topics-2"], "blocks": ["@-topics-2"] }
+  ],
+  "block": [
+    { "page": "@-topics-2", "title": "Roadmap", "gives": "[Roadmap](topic:@-topics-2)" },
+    { "page": "@-topics-2", "title": "[draft] plans", "gives": "[draft  plans](topic:@-topics-2)" },
+    { "page": "@-topics-2", "title": "", "gives": "[Untitled](topic:@-topics-2)" }
+  ],
+  "without": [
+    { "says": "a block and its blank line go", "body": "Intro.\n\n[A](topic:a)\n\nMore.\n", "page": "a", "sub": ["a"], "gives": "Intro.\n\nMore.\n" },
+    { "says": "the last block goes with the blank before it left as one end", "body": "Intro.\n\n[A](topic:a)\n", "page": "a", "sub": ["a"], "gives": "Intro.\n" },
+    { "says": "a page with no block leaves the body as it was", "body": "Intro.\n", "page": "a", "sub": ["a"], "gives": "Intro.\n" }
+  ],
+  "with": [
+    { "says": "at the end of a body with no blocks", "body": "Intro.\n", "paragraph": "[A](topic:a)", "before": null, "sub": ["a"], "gives": "Intro.\n\n[A](topic:a)\n" },
+    { "says": "into an empty body", "body": "", "paragraph": "[A](topic:a)", "before": null, "sub": ["a"], "gives": "[A](topic:a)\n" },
+    { "says": "before another's block", "body": "Intro.\n\n[B](topic:b)\n", "paragraph": "[A](topic:a)", "before": "b", "sub": ["a", "b"], "gives": "Intro.\n\n[A](topic:a)\n\n[B](topic:b)\n" },
+    { "says": "after the last block where none is named", "body": "[B](topic:b)\n\nAfter.\n", "paragraph": "[A](topic:a)", "before": null, "sub": ["a", "b"], "gives": "[B](topic:b)\n\n[A](topic:a)\n\nAfter.\n" }
+  ],
+  "merged": [
+    { "says": "a person typing at the end while the keeper adds a block there: both", "base": "Intro.\n", "mine": "Intro.\n\nTyped.\n", "there": "Intro.\n\n[K](topic:k)\n", "sub": ["k"], "gives": "Intro.\n\nTyped.\n\n[K](topic:k)\n" },
+    { "says": "both sides move the same block: the save's place stands", "base": "[A](topic:a)\n\n[B](topic:b)\n\n[C](topic:c)\n", "mine": "[B](topic:b)\n\n[A](topic:a)\n\n[C](topic:c)\n", "there": "[B](topic:b)\n\n[C](topic:c)\n\n[A](topic:a)\n", "sub": ["a", "b", "c"], "gives": "[B](topic:b)\n\n[A](topic:a)\n\n[C](topic:c)\n" },
+    { "says": "one side moves a block and the other takes it out: out", "base": "[A](topic:a)\n\n[B](topic:b)\n", "mine": "[B](topic:b)\n", "there": "[B](topic:b)\n\n[A](topic:a)\n", "sub": ["a", "b"], "gives": "[B](topic:b)\n" },
+    { "says": "the other way round: out", "base": "[A](topic:a)\n\n[B](topic:b)\n", "mine": "[B](topic:b)\n\n[A](topic:a)\n", "there": "[B](topic:b)\n", "sub": ["a", "b"], "gives": "[B](topic:b)\n" },
+    { "says": "two blocks put in beside one neighbour: both, the row's after the save's", "base": "[N](topic:n)\n\n[M](topic:m)\n", "mine": "[N](topic:n)\n\n[S](topic:s)\n\n[M](topic:m)\n", "there": "[N](topic:n)\n\n[K](topic:k)\n\n[M](topic:m)\n", "sub": ["n", "m", "s", "k"], "gives": "[N](topic:n)\n\n[S](topic:s)\n\n[K](topic:k)\n\n[M](topic:m)\n" },
+    { "says": "the save moves a block while the row only had words changed: left to the merge of lines", "base": "Intro.\n\n[A](topic:a)\n\n[B](topic:b)\n", "mine": "Intro.\n\n[B](topic:b)\n\n[A](topic:a)\n", "there": "Intro, changed.\n\n[A](topic:a)\n\n[B](topic:b)\n", "sub": ["a", "b"], "gives": "Intro, changed.\n\n[B](topic:b)\n\n[A](topic:a)\n" },
+    { "says": "both changed words: left to the merge of lines", "base": "One.\n\n[A](topic:a)\n", "mine": "One, mine.\n\n[A](topic:a)\n", "there": "One, theirs.\n", "sub": ["a"], "gives": null }
+  ]
+}

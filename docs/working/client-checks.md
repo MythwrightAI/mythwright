@@ -43,6 +43,11 @@ are in `client.md`.
 - `CARDS=<n>`, `DONE=<n>` and `RATE=<n>` on `boardspeed.mjs` set how many cards, how many of
   them in Done and how many changes a second; `THROTTLE=1` has the browser go at its own pace,
   `MEASURE=1` only says what it measured, and `PROFILE=<file>` keeps a profile of the carry.
+- `CARDS=<n>`, `RATE=<n>` and `HAPPEN=cards|messages|both` on `hovering.mjs` set how many cards,
+  how many things happen a second and which; `THROTTLE=<n>` how many times slower the browser
+  goes (four), `UI=<folder>` serves another build, `PROFILE=1` says where the script's time went, `STYLE=<css>` tries a rule on the page,
+  `INVALIDATIONS=1` keeps what the browser said it worked out again and why,
+  and `MEASURE=1` only says what it measured.
 - `CARDS=<n>` on `boardrows.mjs` sets how many cards the board has (three thousand by default);
   `MEASURE=1` only says what the wheel and the pointer cost there and on the list and gallery,
   `UI=<folder>` serves another build of the client to measure against, and `TRACE=<file>` keeps
@@ -182,9 +187,11 @@ part of itself; that one is not run alone.
   no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
   a word typed, and another in a line with `~`: only those change, nothing marked that was not.
 - `toolsline.mjs`: the tools of what is written in a topic a row of their own under the top row (card 848),
-  beginning where its reading column's text begins and over the column alone, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
-  shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
-  head's left as before.
+  over the column alone and centred over its text where every tool fits (card 959: the row's middle within a pixel of
+  the text's), by their boxes, at the left, centred, full width and with nothing chosen, its Contents shown and hidden,
+  held at the top while she writes, with the drawer open; at 780 px in the largest text some under "…", the row filling
+  from where the text begins; the line under it as wide as the tools each time; at a phone's width at the head's left
+  as before.
 - `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
   in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
   chosen, Escape leaving it, the keyboard taken from it by the editor keeping nothing (the field open with its
@@ -335,6 +342,9 @@ part of itself; that one is not run alone.
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
   what it kept in its first frame; every tab pressed in turn twice leaving no more elements than the first round, under
   `AWAKE_NODES` and what shows, the heap under 60 MB (`tabswitch-*.png`).
+- `todobox.mjs` (card 958): each to-do's box on the middle of its first line, by element boxes (within a pixel): a short
+  item, one that wraps and an empty one begun with Enter, the caret's line for that, at every size and density of
+  `looks.ts`, in the writer and where the page is read by one who may not change it (`.prose-todo`) (`todobox-*.png`).
 - `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
   Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
   handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
@@ -660,6 +670,24 @@ part of itself; that one is not run alone.
   as the pointer moves, the row under it lit the next frame; at rest anywhere, at the end, after
   End and Home from a cell, sorted, in bands (folded and opened), a cell changed in place and a
   card opened by its row's Open; and the same cards as a list and as a gallery, to the same budget.
+- `hovering.mjs`: the board's table of three hundred cards crossed by the pointer one row a frame,
+  with the factory quiet and with ten things a second happening in it (cards moved, messages
+  posted), the browser four times slower: every row lit at the frame after the pointer got there;
+  with cards changing, no frame of the crossing over 100 ms and at most ten over 50; the cards
+  changed drawing again their own rows and those whose place they changed, never every row shown;
+  a change of the row pointed at painting no more than 2.5 ms a time the browser is slowed (each
+  row a painting of its own, `table.css`), and the first row's Status opened over the rows under
+  it; and the page at rest with the agents' mark on it drawing nothing once it has breathed (card
+  955). It says, from the browser's trace, the frames, the longest tasks and the time spent
+  working out styles, laying out, painting and running script, at rest and per change of the row
+  pointed at.
+- `restrate.mjs`: a factory at rest, four projects with their fleets and stand-in agents and
+  nothing asked of it, read from `/proc` three minutes with no page open and three with a page
+  on a board's table: the daemon's processor time and its threads woken a minute, the page's
+  renderer's processor time, and the frames the page draws in ten seconds, each held to `[rest]`
+  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956).
+  `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
+  tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at
@@ -1194,6 +1222,7 @@ part of itself; that one is not run alone.
 - `pagediscussion.mjs`: pages and a page's discussion (card 733): Pages on the rail and at the panel's head; the head's `+` offering New page and New discussion; New page made with its discussion off (Details' Discussion switch off, no Status or Followers, no Follow at its head, the terminal reading it off, its address `/page/<title>`), switched on and off again in Details; New discussion made on; a reply kept, and with it off the Comments saying so with no reply to the page as a whole and no box, the terminal refused with how to switch it on, and the reply back once it is on; the switch at a phone's width.
 - `wikis.mjs`: the Pages panel as a tree of wikis: pages made, renamed, moved, trashed; a status shown and cleared; a page made opening as its article, its reply counted in the drawer's Comments.
 - `wikidrag.mjs`: a wiki's pages carried to another place in its tree.
+- `pageblocks.mjs` (card 905): a page's sub-pages as blocks of its body, given by the keeper and drawn by their titles as they are now (renamed from a terminal, drawn so with nothing read again); a block chosen by pressing it and deleted, the bar saying the page is still a page, Put it back, deleted again and listed after the body with the note of who took it out, its × clearing it; a table block drawn as the table's rows, and a reader who may not read records told nothing of it (`pageblocks-*-<scheme>.png`).
 - `pagemoved.mjs`: placing a page never changes whose it is (card 905): a page carried over another project's page lands nowhere and asks nothing; Move to… offers its own project's pages and the top, never another's, and the other owners apart, under Another project or workspace; given to a project behind the question that says it leaves the page it was under, the open page above it no longer lists it, a second page draws it as that project's wiki at the end with its page under it, and the daemon says so. A project's parts have rows of the pages' table (B3), and the panel draws none of them.
 - `covers.mjs`: a page's cover: Add cover beside the icon shown only where the head is pointed at, nothing moving as it shows, opening the picker at Gallery with Upload and Library beside it; a gradient chosen drawn as wide as the page and 200–280px tall, the icon over its foot and the title under both, by the boxes, and the field holding it; a picture uploaded from a file attached to the page and drawn from its middle; Reposition dragged down showing more of the picture's top, Save position kept and drawn from there after a reload, Cancel leaving it; the library's picture alone offered as a tile, chosen and drawn from its middle; Remove bringing back Add cover; one given by `page cover` shown with nothing read again; Contents under the cover, and Edit holding the head in sight over it as the page scrolls; in the light a picture pasted on Upload; at a phone's width a lower cover, its buttons at its top out of the icon's way, nothing over anything, nothing sideways and the picker wholly in the window; nothing asked of anywhere else; pictures dark and light.
 - `pagekeys.mjs`: Ctrl and Shift with J or K move the page in the pane with the keyboard down or up, wherever the keyboard is (a box being typed in too, which keeps what was typed); a letter by itself moves nothing, a modal editor's keys being a package's to add.

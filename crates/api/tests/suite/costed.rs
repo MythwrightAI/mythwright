@@ -702,7 +702,9 @@ fn budget() -> BTreeMap<String, u64> {
     let mut within = false;
     let mut allowed = BTreeMap::new();
     for line in text.lines().map(str::trim) {
-        if line.starts_with('[') {
+        if line.starts_with('#') {
+            continue;
+        } else if line.starts_with('[') {
             within = line == "[card]";
         } else if within && let Some((key, value)) = line.split_once('=') {
             let value = value.split('#').next().unwrap_or_default().trim();

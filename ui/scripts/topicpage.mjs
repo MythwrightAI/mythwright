@@ -44,7 +44,7 @@
 // was shown. The keyboard reaches the gear and the drawer's tabs. History
 // counts its revisions and two of them compared say what was added. An
 // address of a reply opens the drawer at Comments at it, marked and in
-// view, and one of the topic alone its article with no drawer. A page made under it from a terminal is listed in Pages in it,
+// view, and one of the topic alone its article with no drawer. A page made under it from a terminal is a block of its article (card 905),
 // and opened from there is a page of a wiki: where it is over its
 // title, each page above it a link and the last the way up, the address
 // bar saying its wiki's title and its own; a page made at its foot opens
@@ -508,19 +508,20 @@ try {
   const make = async (title, under) => JSON.parse((await cli('page', 'make', '--discussion', title, '--under', under, '--json')).stdout).id;
   const deploying = await make('Deploying', article);
   await make('Rolling back', deploying);
-  const pagesIn = art.locator('.topic-pages');
-  await shown(page, pagesIn.locator('.topic-pages-line', { hasText: 'Deploying' }), 'a page made under it from a terminal listed in Pages in it, the page not read again');
+  // A block of its body, given by the keeper (card 905, B1), drawn by its title.
+  const blockIn = art.locator('.topic-post .page-block', { hasText: 'Deploying' });
+  await shown(page, blockIn, 'a page made under it from a terminal a block of its article, the page not read again');
   const parts = await partsIn(art.locator('.topic-article-main'));
   expect(`the pages in it at the end of its article, got ${parts}`, parts === 'Summary | Article | Pages in it');
-  await pagesIn.locator('.topic-pages-line', { hasText: 'Deploying' }).click();
+  await blockIn.click();
   const deep = page.locator(`.topic-page[data-topic="${deploying}"]`);
-  await titledAs(deep, 'Deploying', 'the page opened from its line in Pages in it');
+  await titledAs(deep, 'Deploying', 'the page opened from its block');
   const pathOf = (where) => where.locator('.topic-path .topic-path-page').allInnerTexts();
   expect(`its path to be its wiki, got ${await pathOf(deep)}`, (await pathOf(deep)).join(' › ') === ARTICLE);
   await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Deploying`, ARTICLE);
-  await shown(page, deep.locator('.topic-pages-line', { hasText: 'Rolling back' }), 'the page under it');
+  await shown(page, deep.locator('.topic-post .page-block', { hasText: 'Rolling back' }), 'the page under it');
   await closePane(theirs);
-  await hersArt.locator('.topic-pages-line', { hasText: 'Deploying' }).click();
+  await hersArt.locator('.topic-post .page-block', { hasText: 'Deploying' }).click();
   const hersDeep = theirs.locator(`.topic-page[data-topic="${deploying}"]`);
   await titledAs(hersDeep, 'Deploying', "the same page on Nell's page");
   await page.screenshot({ path: `${out}/topicpage-06-page.png` });
@@ -539,7 +540,7 @@ try {
   const lines = await fresh.locator('.topic-path-field').evaluate((one) => one.getBoundingClientRect().height / parseFloat(getComputedStyle(one.closest('.topic-path-title')).lineHeight));
   expect(`the title on one line as it is written, got ${lines.toFixed(2)} lines`, lines < 1.8);
   await page.keyboard.press('Enter');
-  await shown(theirs, hersDeep.locator('.topic-pages-line', { hasText: 'Staging' }), "the page called so in Pages in it on Nell's page, never read again");
+  await shown(theirs, hersDeep.locator('.topic-post .page-block', { hasText: 'Staging' }), "the page's block called so on Nell's page, never read again");
   const staged = (await cli('page', 'show', 'Staging')).stdout;
   expect(`the terminal to read it under its path, got ${staged}`, staged.includes(`in ${ARTICLE} › Deploying`));
   expect(`its path to be its wiki and the page above it, got ${await pathOf(fresh)}`, (await pathOf(fresh)).join(' › ') === `${ARTICLE} › Deploying`);

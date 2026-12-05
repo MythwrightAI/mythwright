@@ -6,7 +6,9 @@
 .plan-segment { position: relative; flex: 1 1 0; min-width: 4px; height: 12px; border-radius: calc(2px * var(--round)); cursor: default; }
 .plan-segment::before { content: ''; position: absolute; inset: 4px 0; border-radius: calc(2px * var(--round)); }
 .plan-segment.done::before { background: var(--dim); }
-.plan-segment.current::before { background: var(--text); animation: plan-breathe 1.8s ease-in-out infinite; }
+/* The step at work breathes a few times as it is shown and then holds still, drawn as the one at work: a breath that
+   never ended drew a frame sixty times a second for as long as the plan was open (`agentspill.css`). */
+.plan-segment.current::before { background: var(--text); animation: plan-breathe 1.8s ease-in-out 3; }
 .plan-segment.pending::before { box-shadow: inset 0 0 0 1px var(--line-strong); }
 .plan-segment:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 @keyframes plan-breathe { 50% { opacity: 0.45; } }
