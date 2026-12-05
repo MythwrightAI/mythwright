@@ -2,7 +2,7 @@
    by keys and never on a press of the pointer (`:focus-visible`, in style.css for everything). A pane given the keyboard whole (the page, the drawer)
    wears it inside its edge; lines of the side panel, tabs and cells inside theirs, so that nothing around them cuts it. */
 .panes > .view:focus-visible, .main > .drawer:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.nav :is(button, [role="button"]):focus-visible, .tabs .tab:focus-visible, .rail-button:focus-visible, .row-menu button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.nav :is(button, [role="button"]):focus-visible, .tabs .tab:focus-visible, .rail-button:focus-visible, .row-menu button:focus-visible, .row-menu button[data-current] { outline: 2px solid var(--ring); outline-offset: -2px; }
 .grid-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .card:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 
