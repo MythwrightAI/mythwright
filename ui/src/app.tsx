@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
 import { phone } from './phone.ts';
+import { FirstEnvironment } from './views/projectsecrets.tsx';
 import { followWriting } from './quietwriting.ts';
 import { railHidden } from './railshown.ts';
 import { pageOfDrawer } from './views/pagetop.tsx';
@@ -197,6 +198,8 @@ export function App() {
       <TableRemoveAsked />
       <TrustAsked />
       <LinkAsked />
+      {/* A project with no environment asked to make one to keep its secrets in (`projectsecrets.tsx`). */}
+      <FirstEnvironment />
       {/* On a phone the side panel lies over the page, and the page under it is pressed to put it away. */}
       {phone.value && side.value !== null && <div class="side-under" onClick={foldSide} />}
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}

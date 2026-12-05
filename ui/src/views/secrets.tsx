@@ -9,6 +9,7 @@ import type { Secret } from '../api.ts';
 import { nameOf } from '../behaving.ts';
 import { me, meta, openTab, toast } from '../store.ts';
 import { Empty, Modal, useEvents } from '../ui.tsx';
+import { factoryAdding } from './projectsecrets.tsx';
 import { ago } from '../util.ts';
 
 /** Whether whoever is signed in may set and take away secrets. */
@@ -58,6 +59,12 @@ export function Secrets() {
       });
   };
   useEffect(read, [may]);
+  // Asked to begin with Add a secret (the palette's), once.
+  useEffect(() => {
+    if (!factoryAdding.value || !may) return;
+    factoryAdding.value = false;
+    setSetting('');
+  }, [factoryAdding.value, may]);
   useEvents(['secret.*', 'agent.slot.*', 'service.started', 'service.stopped', 'instance.active', 'instance.finished'], read, [may]);
 
   if (!may) {
@@ -190,7 +197,7 @@ export function Secrets() {
 }
 
 /** Sets a secret: its name, unless it is one there already, and its value, typed once. */
-function SetSecret(props: { name: string; replaces: boolean; onClose: () => void; onSet: () => void }) {
+export function SetSecret(props: { name: string; replaces: boolean; onClose: () => void; onSet: () => void }) {
   const [name, setName] = useState(props.name);
   // What was typed is kept here and nowhere else, and goes when the dialog does.
   const [value, setValue] = useState('');

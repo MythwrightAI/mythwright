@@ -939,6 +939,19 @@ environment holds.
   factory's owner holds without being given it (`people::identity`). Its names
   are shown to whoever holds `secrets:use`, and to an agent those marked for
   it; for anybody else the list is left out, not empty.
+- **Reached from the project, always** (card 939; the owner, on a project's page: "i dont see a place to put the
+  key"; `ui/src/views/projectsecrets.tsx`). The line Secrets of its gear and of its menu in the side panel opens its
+  Environments page with `dev` (else its first) in the drawer at its Secrets, kept in view as what is above it is read
+  (`openEnvironment(…, 'secrets')`). With none, a dialog says it keeps its secrets per environment and makes one, `dev`
+  unless named otherwise, in one step, then opens it there; to whoever may not make one it says who may. There is no
+  second store: a project's secrets are its environments'. The palette's Open secrets and Add a secret act on the
+  environment in view (its drawer, or the Environments page of a project that has some), else on the factory's, for
+  whoever manages them (`openSecrets`).
+- **Needs a key** (`needskey.ts` with its cases, `views/needskey.tsx`): a secret something names and nobody has set
+  (the owner's `GET /api/secrets?named=true`, `kept: false`) is said with Set beside it on the line of each agent it is
+  handed to (the Agents list) and over the Environments page of the project whose agents, services or running
+  instances name it, each with what names it. Set asks for the value as the Secrets page does, once, hidden. Only to
+  whoever manages the factory's secrets, who alone can set one.
 - A project deleted for good (from the Trash or at once) takes what is kept by
   its name beside the runner's rows (its environments, its forks' origins:
   every `Whose::Project` line) and its environments' values with it

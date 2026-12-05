@@ -1235,6 +1235,13 @@ part of itself; that one is not run alone.
   showing that node failed and the three before it ended; a run waiting on an event its wait running, and once the
   event is said from a terminal the wait and the last step ended with no reload (`rungraph-*-<scheme>.png`). Run it with
   `SCHEME=light` too.
+- `secretsplace.mjs`: secrets found where they are wanted (card 939): an agent's line in the Agents list saying Needs a
+  key with Set for a secret nobody set, set there and gone, its value never on the page; a project's menu line Secrets
+  with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer
+  with its Secrets wholly in view, a secret set there listed by name alone; the Environments page saying what of the
+  project needs a key and what names it; the palette's Open secrets opening the factory's Secrets and Add a secret
+  asking for one; Settings beginning with a list of its sections whose Secrets brings that panel into view
+  (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the
   buttons' boxes, inside the head, nothing over anything else nor sideways, the row's first tools in order with Comment
