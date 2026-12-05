@@ -460,7 +460,7 @@ impl Collections {
             let table = collection.name.clone();
             let kept = typed::whose::put(&table, &mut collection.views, view, &saving, &actor, || Ok(()))?;
             // A form is checked as it is saved, and is given its id as it is first shared (`typed::forms`).
-            typed::forms::settled(collection, &kept.name, now)
+            Ok((typed::forms::settled(collection, &kept.name, now)?, Vec::new()))
         })
         .await
     }
@@ -478,21 +478,25 @@ impl Collections {
         self.change_views(project, name, by, move |collection| {
             may_save(collection, &held)?;
             let table = collection.name.clone();
-            typed::whose::take(&table, &mut collection.views, &view, &held.actor(), || Ok(()))
+            Ok((
+                typed::whose::take(&table, &mut collection.views, &view, &held.actor(), || Ok(()))?,
+                Vec::new(),
+            ))
         })
         .await
     }
 
     /// Changes a table's views as `work` says, from the table as it is read in the one write that keeps the change
-    /// and says it (`collection.views`, of the view `work` gives back), so that two changes at once are made one
-    /// after the other, each to what the last left: a view now holds who may send a form (card 926, F0), and one
-    /// change written over another's would take that away or give it back unsaid. Only the views are written.
+    /// and says it (`collection.views`, of the view `work` gives back, and what else it says), so that two changes at
+    /// once are made one after the other, each to what the last left: a view now holds who may send a form (card 926,
+    /// F0), and one change written over another's would take that away or give it back unsaid. Only the views are
+    /// written.
     pub async fn change_views(
         &self,
         project: &str,
         name: &str,
         by: &Principal,
-        work: impl FnOnce(&mut Collection) -> Result<View> + Send + 'static,
+        work: impl FnOnce(&mut Collection) -> Result<(View, Vec<Say>)> + Send + 'static,
     ) -> Result<Collection> {
         let (project, name, now, actor) =
             (project.to_string(), name.to_string(), self.factory.now_ms(), by.actor());
@@ -503,8 +507,8 @@ impl Collections {
                 let select = format!("SELECT {COLLECTION} FROM collections WHERE project = ?1 AND name = ?2");
                 let read = transaction.query_row(&select, [&project, &name], read_collection);
                 let Some(mut collection) = optional(read)? else { return Ok(Err(missing(&project, &name))) };
-                let view = match work(&mut collection) {
-                    Ok(view) => view,
+                let (view, also) = match work(&mut collection) {
+                    Ok(done) => done,
                     Err(refused) => return Ok(Err(refused)),
                 };
                 let views = serde_json::to_string(&collection.views).unwrap_or_default();
@@ -519,6 +523,9 @@ impl Collections {
                 let source =
                     Source::actor(actor).taking(view.private_to().map(kernel::principal::own).as_deref());
                 writing.say("collection.views", source, data)?;
+                for said in also {
+                    writing.say(&said.topic, said.source, said.data)?;
+                }
                 Ok(Ok((collection, view)))
             })
             .await
@@ -790,11 +797,12 @@ impl Collections {
         by: &Principal,
         say: impl FnOnce(&Record) -> Vec<Say> + Send,
     ) -> Result<Record> {
-        self.add_numbered(collection, data, (position, None), by, say).await
+        self.add_numbered(collection, data, (position, None), by, say, None).await
     }
 
     /// The same, numbered `number` where one is said ([`crate::records::Records::keep`]):
-    /// refused where a record of the table has that number.
+    /// refused where a record of the table has that number; with what else the write keeps (`also`), where it is
+    /// kept in this factory's own database (a form's `form.sent`).
     pub async fn add_numbered(
         &self,
         collection: &Collection,
@@ -802,6 +810,7 @@ impl Collections {
         (position, number): (f64, Option<i64>),
         by: &Principal,
         say: impl FnOnce(&Record) -> Vec<Say> + Send,
+        also: Option<crate::whole::Also>,
     ) -> Result<Record> {
         let mut data = check(collection, data)?;
         let said = |value: &Value| !value.is_null() && *value != json!("") && *value != json!([]);
@@ -863,7 +872,7 @@ impl Collections {
         };
         let said = say(&record);
         crate::whole::made(&mut record, &said);
-        self.save(collection, &record, said).await?;
+        self.save_also(collection, &record, said, also).await?;
         Ok(record)
     }
 
