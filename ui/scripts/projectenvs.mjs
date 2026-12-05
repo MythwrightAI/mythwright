@@ -443,7 +443,20 @@ try {
   await shown.locator('[data-rule="branches"] [data-said]', { hasText: 'Only main and release/* may be run under it.' }).waitFor();
   expect('nothing to change them by for whoever may not', (await shown.locator('select, input, button').count()) === 0);
   await shown.getByText('Said by whoever may change its secrets.').waitFor();
+  // The standard things are hers with nobody adding her by hand: she sees it and may run it as its rules allow;
+  // adding one, its variables and its secrets are given apart, and she holds none of them.
+  const hers = drawerAtRest(theirs).locator('[data-opened="staging"]');
+  await hers.locator('[data-run-said]').waitFor();
+  expect('Run is hers by the standard rights', !(await hers.locator('[data-run-said]').innerText()).includes('which you do not hold'));
+  expect('no Add an environment for her', (await theirs.getByRole('button', { name: 'Add an environment', exact: true }).count()) === 0);
+  expect('no Members button in the head', (await theirs.locator('.view-head').getByRole('button', { name: /^Members/ }).count()) === 0);
   await theirs.screenshot({ path: `${out}/projectenvs-12-rules-read.png` });
+  await theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = drawerAtRest(theirs).locator('[data-page-details]');
+  await settings.locator('dt', { hasText: /^Everyone in the project$/ }).waitFor();
+  await settings.locator('[data-page-members] h4', { hasText: 'Members' }).waitFor();
+  expect('the gear says its settings are open', (await theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).getAttribute('aria-pressed')) === 'true');
+  await theirs.screenshot({ path: `${out}/projectenvs-12-settings.png` });
   await graces.close();
 
   await panel.locator('tr[data-environment="prod"] td').first().click();
