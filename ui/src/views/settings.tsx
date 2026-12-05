@@ -3,7 +3,7 @@
 import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Credential, Device, HubLink } from '../api.ts';
 import { attempt, me, meta, openTab, settingsPart, signOut, signedIn, toast } from '../store.ts';
@@ -81,6 +81,37 @@ export function Profile() {
   );
 }
 
+/**
+ * What Settings holds, a link to each (card 939; the owner looked for where to put a key, and Secrets sat unseen at the
+ * foot). Read from the panels' own headings as they are drawn, so the list says what this reader is shown and never
+ * drifts from it; a link brings its panel into view and gives it the keyboard.
+ */
+function Sections() {
+  const list = useRef<HTMLElement>(null);
+  const [names, setNames] = useState<string[]>([]);
+  const headings = () => [...(list.current?.parentElement?.querySelectorAll<HTMLElement>(':scope > .panel > .panel-head > h2') ?? [])];
+  useLayoutEffect(() => {
+    const now = headings().map((one) => one.textContent ?? '');
+    if (now.join('\n') !== names.join('\n')) setNames(now);
+  });
+  const go = (name: string) => {
+    const panel = headings().find((one) => one.textContent === name)?.closest<HTMLElement>('.panel');
+    if (!panel) return;
+    panel.scrollIntoView({ block: 'start' });
+    panel.setAttribute('tabindex', '-1');
+    panel.focus({ preventScroll: true });
+  };
+  return (
+    <nav class="settings-sections" ref={list} aria-label="What Settings holds">
+      {names.map((name) => (
+        <button key={name} type="button" class="ghost link settings-section-link" data-section={name} onClick={() => go(name)}>
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function Settings() {
   const who = me.value!;
   const admin = who.principal.scopes.includes('*') || who.principal.scopes.includes('admin');
@@ -116,6 +147,7 @@ export function Settings() {
         <h1>Settings</h1>
       </div>
       <div class="view-body stack settings-panels" style="gap:20px">
+        <Sections />
         <WherePanel />
         <PartsPanel />
         <SpaceSettings at={space} />

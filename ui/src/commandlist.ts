@@ -42,6 +42,7 @@ import { messageAct, messageMoved } from './messagekeys.ts';
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
+import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
 import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
@@ -221,6 +222,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'search.open': { run: () => ((paletteOpen.value = true), true) },
   'search.side': { run: () => (showSide('search', false), true) },
   'side.fold': { run: () => (foldSide(), true) },
+  'secrets.open': { run: () => openSecrets(false), offered: offersSecrets },
+  'secrets.add': { run: () => openSecrets(true), offered: offersSecrets },
   'rail.fold': { run: () => (foldRail(), true) },
   'tools.fold': { run: () => (foldContext(), true) },
   'side.channels': { run: sideShown('channels') },

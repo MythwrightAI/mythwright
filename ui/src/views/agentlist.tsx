@@ -28,6 +28,8 @@ import { api } from '../api.ts';
 import type { FleetEvent, Slot } from '../api.ts';
 import { Arriving } from '../arrived.ts';
 import { NOTHING, doingNow, heard, turnsNow } from '../doing.ts';
+import { unsetForAgent } from '../needskey.ts';
+import { NeedsKey, useUnset } from './needskey.tsx';
 import type { TurnsNow } from '../doing.ts';
 import { placed } from '../icons.ts';
 import { brieflyHeld } from '../scopes.ts';
@@ -73,6 +75,8 @@ function useTurnsNow(): TurnsNow {
 /** `only` is the projects shown, nothing where everything is; `none` is what an empty list says of what is shown, and `called` whose they are. */
 export function AgentList({ only = null, none = null, called = 'Agents' }: { only?: readonly string[] | null; none?: string | null; called?: string }) {
   const turns = useTurnsNow();
+  // The keys nobody has set, read once for the whole list: an agent's line says which of them it is handed.
+  const needs = useUnset();
   // One the factory does not start has no turns: what it has in hand is the cards given to it.
   const inHand = useInHand(agents.value);
   // Adding one this factory runs, and inviting one from outside, each offered to whoever the daemon would let.
@@ -139,6 +143,10 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
                       {/* Kept on the page by how tall it is drawn: on a phone its lines are a finger's height. */}
                       <More label={`More that can be done with ${slot.name}`} items={() => items} fit />
                     </span>
+                    {/* A key it is handed that nobody has set: it will not start without it (card 939). Under the line, across it. */}
+                    {unsetForAgent(needs.unset, slot.name).map((secret) => (
+                      <NeedsKey key={secret.name} secret={secret} onSet={needs.read} />
+                    ))}
                   </li>
                 );
               })}
