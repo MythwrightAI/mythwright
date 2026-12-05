@@ -121,12 +121,20 @@ async fn a_card_waiting_behind_another_is_taken_once_the_row_says_the_next_is_ta
  {
     let (rig, at) = rig().await;
     let (dir, hold, first, second) = one_behind(&rig, &at).await;
+    let mut updated = rig.follow_after(rig.mark(), "board.item.updated");
     change(&rig, "stages", "work", json!({ "next_after": "handed" })).await;
     moved(&rig, &second, "review", 0).await;
     // Taken while the first was still in review, it has nothing of its work.
     let lane = dir.join(".lanes").join(&second).join("CHANGES.md");
     assert_eq!(std::fs::read_to_string(lane).unwrap(), "changed\n");
     assert_eq!(card(&rig, &first).await["status"], "review");
-    assert_eq!(card(&rig, &second).await["more"]["waiting"], "");
+    // What it waited for is taken off it in a write of its own once it is taken (`caught_up` in `go`), which may
+    // come after the card's move: waited for, not read once (a hosted run read it in between).
+    crate::soon("what the second waited for to be taken off it", async {
+        while card(&rig, &second).await["more"]["waiting"] != "" {
+            updated.next().await.unwrap();
+        }
+    })
+    .await;
     crate::let_go("a reviewer to be waiting", &hold).await;
 }
