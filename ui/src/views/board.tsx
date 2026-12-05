@@ -63,6 +63,7 @@ import { DraftBar, sendChange } from './drafted.tsx';
 import { tabMenu, useRenaming } from './tabmenu.tsx';
 import { copyName } from '../viewmenu.ts';
 import type { LayoutMenuProps } from './layouts.tsx';
+import { ChartOfRows } from './rowschart.tsx';
 import { TableTools, TableWith, useTableTools } from './tabletools.tsx';
 import { note, Titled } from './pagehead.tsx';
 import type { Detail } from './tabledetails.tsx';
@@ -147,7 +148,8 @@ export function BoardView({ project }: { project: string }) {
   // `add` is for one more of them; `arrange` for the ones there are.
   const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
   // How the view is laid out, filtered and sorted, in a panel beside the board that its tab keeps (`tabletools.tsx`).
-  const tools = useTableTools();
+  // Its Tools panel has a Chart, which counts its cards by a column: its insights, by label, kind or status (card 946).
+  const tools = useTableTools(true);
   // The table the board is, as its blueprint declared it.
   const [table, setTable] = useKept<Collection | null>('board.table', null);
   // The same, as it was last read or a change to its views last left it,
@@ -339,7 +341,7 @@ export function BoardView({ project }: { project: string }) {
 
   // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
   const tabbed = offered(asDrafted(table.views, table.drafts));
-  // A board's cards are worked, not studied, nor drawn as a chart here: a table of them is.
+  // A board's cards are worked, not studied, nor laid out as a chart: a table of them is, and its Tools panel's Chart counts them.
   const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study' && way.kind !== 'chart');
   const view = tabbed.find((one) => one.name === viewing) ?? tabbed[0] ?? FIRST;
   // What the view being looked at leaves out is not a column of it; a card is still opened to the whole of it.
@@ -436,10 +438,16 @@ export function BoardView({ project }: { project: string }) {
   const lanes = Object.fromEntries(board.columns.flatMap((column) => (laneOf(view, column).sort ? [[column, laneOf(view, column).sort!]] : [])));
   // Sorted by columns that come to no order of before, the board is read whole and sorted here.
   const narrowed = words.length > 0 || held || banded !== undefined || whole === null;
-  wanted.current = layout !== 'board' || narrowed ? null : { first: size ?? LONG, sort: whole ?? 'placed', lanes };
+  // Its chart counts every card: while it is open beside the board, the board is read whole.
+  const charting = tools.beside && tools.at.split('/')[0] === 'chart';
+  wanted.current = layout !== 'board' || narrowed || charting ? null : { first: size ?? LONG, sort: whole ?? 'placed', lanes };
   // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
   const windowed = board.windows !== undefined && !narrowed;
-  const partial = (layout === 'order' || layout === 'graph') && board.windows !== undefined;
+  // Laid out other than as columns, the board is read whole; what is in hand from its columns' windows is drawn only
+  // where that is every card. A view draws once, in its own order and of every card it holds: the cards in hand from
+  // the windows, drawn while the rest were read, were sorted again a moment later as they came (card 944).
+  const unread = wanted.current === null && board.windows !== undefined && board.columns.some((column) => leftOf(board, column) > 0);
+  const partial = ((layout === 'order' || layout === 'graph') && board.windows !== undefined) || unread;
   const paging = { said: view.pages ?? null, as: 'board' as const, onPages: (pages: number | null) => void save((view) => ({ name: view.name, kind: view.kind, pages })) };
   const paged = columnPages({ sizes: paging, size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
@@ -623,6 +631,7 @@ export function BoardView({ project }: { project: string }) {
           view={view}
           of={{ project, name: 'board' }}
           then={reload}
+          chart={() => <ChartOfRows of={{ fields, every: table.fields, filter: [], sorts: [], keyed: `client.chart.table:${project}/board/${view.name}`, say, people, by: goesBy('board', table.fields, view.by) ?? undefined }} rows={unread ? null : rows} what="card" tableFirst />}
           details={{ tab: { kind: 'board', project }, table, rows: every, what: 'card', every: everyCard, lead: () => startDetails(project, 'board'), doings: toolDetails }}
         />
       )}
@@ -687,11 +696,11 @@ export function BoardView({ project }: { project: string }) {
       </div>
       <MovingSaid project={project} />
       <div class="table-body">
-      {/* Laid out by what comes first, what each card waits on is worked out of every card: what was read a window at
-          a time is not shown, for the moment until the board has been read whole. A table, a list, a gallery and a
-          calendar draw what is in hand meanwhile, and the rest as it comes. */}
+      {/* What was read a window at a time is not shown, for the moment until the board has been read whole: laid out by
+          what comes first, what each card waits on is worked out of every card, and a table, a list, a gallery and a
+          calendar are drawn once, in their view's order (card 944). */}
       {partial && <div class="empty">Reading the board</div>}
-      {layout === 'calendar' && (
+      {layout === 'calendar' && !partial && (
         <CalendarLayout
           {...laid}
           by={day}
@@ -705,7 +714,7 @@ export function BoardView({ project }: { project: string }) {
           }
         />
       )}
-      {layout === 'table' && (
+      {layout === 'table' && !partial && (
         <TableLayout
           {...laid}
           of={{ project, name: 'board', then: reload }}
@@ -723,7 +732,7 @@ export function BoardView({ project }: { project: string }) {
           onAdd={addFirst}
         />
       )}
-      {(layout === 'list' || layout === 'gallery') && (
+      {(layout === 'list' || layout === 'gallery') && !partial && (
         <div class="rows-page">
           {adding && <NewCard onDone={addFirst} />}
           {/* Sorted for the whole view, a list and a gallery are in its order; as placed, by number as they always were. */}
