@@ -202,7 +202,7 @@ export function Writer(props: {
         offered: () => latest.current.offered?.() ?? [],
         pages: latest.current.pages && pagesIn(latest.current.pages),
         // A page's or a document's paragraph that is only a link outside is a bookmark (`bookmarked.ts`).
-        drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true, Boolean(latest.current.linking || latest.current.pages)),
+        drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true, Boolean(latest.current.linking || latest.current.pages), latest.current.linking?.page ?? null),
         live: latest.current.live,
         running: latest.current.running ? runningOn(latest.current.running) : undefined,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
@@ -281,7 +281,7 @@ function apartSaid(lang: string, text: string): string {
  * drawn. Each is held apart (`HeldApart`): one that cannot be drawn, or throws, is its text with a line saying why, and
  * the rest are drawn.
  */
-function drawingOf(record: string | null, apart: boolean, bookmarks: boolean): Drawing {
+function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, onPage: string | null): Drawing {
   return {
     kindOf: (node, top) => {
       if (bookmarks && isBookmark(node, top)) return 'bookmark';
@@ -296,7 +296,7 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean): D
     textOf: (node, kind) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : node.textContent),
     draw: (host, kind, text, written, page) => {
       const mark = kind === 'bookmark' ? (JSON.parse(text) as Bookmark | null) : null;
-      if (mark) return drawBookmark(host, mark);
+      if (mark) return drawBookmark(host, mark, onPage);
       // Its text, shown where it cannot be drawn; under the text being written, that text is in sight already.
       const code = written ? null : <CodeBox text={text} />;
       render(
