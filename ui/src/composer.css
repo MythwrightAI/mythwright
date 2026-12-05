@@ -50,6 +50,15 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 .attaching-kind-word { max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(10.5px * var(--size))/1.2 var(--sans); letter-spacing: 0.02em; }
 .attaching-tile button.attaching-off { position: absolute; top: -7px; right: -7px; width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); line-height: 1; }
 .attaching-tile button.attaching-off:hover { background: var(--bg3); }
+/* Each with its name under it (card 932), on one line as wide as the item, cut with its ending kept (`endKept`); the
+   square is pressed, or Enter on it, to look at it (`peek.tsx`). */
+.attaching-item { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 76px; }
+.attaching-tile > button.attaching-open { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: inherit; cursor: pointer; }
+.attaching-tile > button.attaching-open:hover { background: var(--bg2); }
+.attaching-tile > button.attaching-open:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.attaching-name { display: flex; max-width: 100%; color: var(--dim); font-size: calc(11px * var(--size)); line-height: 1.3; white-space: nowrap; }
+.attaching-name-start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.attaching-name-end { flex: none; }
 
 /* What each tool is, said over it. The system's own would sit under the
    pointer, on what is being written, and cannot be put anywhere else. It
