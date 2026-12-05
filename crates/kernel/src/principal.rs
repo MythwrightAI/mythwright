@@ -80,6 +80,10 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("records:read", "read the records of the collections blueprints declared"),
     ("records:write", "add, change and take away records of those collections, other than a board's cards"),
     (
+        "records:arrange",
+        "reorder pages and move a page under another of its own project or workspace, without changing what any says",
+    ),
+    (
         "columns",
         "add a column to a table for everybody who opens it, change what kind of thing it holds and what can be \
          chosen in it, and take it away; what a blueprint declares of a table is not changed by it",

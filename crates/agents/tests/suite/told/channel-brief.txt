@@ -23,7 +23,7 @@ Of the factory you may ask, by area:
   projects: read and change
   channels: read and change
   board: read and change
-  records: read and change
+  records: read, change and arrange
   blueprints: read
   agents: read
   fleet: read
