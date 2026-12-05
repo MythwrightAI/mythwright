@@ -103,11 +103,22 @@ export interface Last {
   at?: number;
   run?: string;
   instance?: string;
+  /** Where nothing ran under it, how far that is known: every run read, only the latest `among`, or not told. */
+  ran?: 'never' | 'beyond' | 'unknown';
+  among?: number;
 }
 
-/** What an environment last ran, in a line: the daemon's words, and when where it is a run. */
+/**
+ * What an environment last ran, in a line of its page's table: the daemon's words and when, where it is a run. Where
+ * nothing ran, a word (card 939; the owner, of the sentence it was: "weird message for an environment just made"):
+ * Never, or that it is not among the latest runs read, which is the page's own limit; nothing where whoever reads is
+ * not told what runs. Whether a builder is chosen is the drawer's to say, never a command in a cell.
+ */
 export function lastRunSaid(last: Last | null | undefined, ago: (at: number) => string): string {
   if (!last) return '';
+  if (last.ran === 'never') return 'Never';
+  if (last.ran === 'beyond') return `Not in the last ${last.among ?? 200} runs`;
+  if (last.ran === 'unknown') return '';
   return last.at === undefined ? last.said : `${last.said}, ${ago(last.at)}`;
 }
 

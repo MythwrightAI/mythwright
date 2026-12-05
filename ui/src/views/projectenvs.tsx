@@ -22,6 +22,7 @@ import { Empty, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { asking, openEnvironment, openedEnvironment } from './envdrawer.tsx';
 import { KeptMark, openPageMembers } from './envmembers.tsx';
+import { ProjectNeedsKeys } from './needskey.tsx';
 import { PageActs } from './pagehead.tsx';
 import { FlagsPart } from './projectflags.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
@@ -79,6 +80,8 @@ export function ProjectEnvironments({ project }: { project: string }) {
         )}
       </div>
       <div class="view-body stack envs-body">
+        {/* What of the project names a secret nobody has set, with Set beside each (card 939). */}
+        <ProjectNeedsKeys project={project} />
         {adding && <AddEnvironment project={project} onClose={() => setAdding(false)} onMade={(made) => openEnvironment(project, made)} />}
         <div class="panel envs-panel">
           {page?.refused ? (

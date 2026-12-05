@@ -22,6 +22,9 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'search.open', name: 'Search everything, as an editor searches its files', context: 'anywhere' },
   { id: 'search.side', name: 'Search in the side panel', context: 'anywhere' },
   { id: 'side.fold', name: 'Collapse or expand the side panel', context: 'anywhere' },
+  // The factory's secrets for whoever manages them, or the environment's in view (card 939, `projectsecrets.tsx`).
+  { id: 'secrets.open', name: 'Open secrets', context: 'anywhere' },
+  { id: 'secrets.add', name: 'Add a secret', context: 'anywhere' },
   // The rail at the frame's left, its places still reached by their keys and from here (`railshown.ts`).
   { id: 'rail.fold', name: 'Show or hide the rail', context: 'anywhere' },
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },

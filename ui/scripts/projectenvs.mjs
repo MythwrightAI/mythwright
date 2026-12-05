@@ -341,10 +341,21 @@ try {
   await head.waitFor();
   await panel.locator('tr[data-environment="staging"]').getByText('2 running', { exact: true }).waitFor();
   // What it last ran is what was applied under it, with no Run: said as what was applied, beside what runs
-  // under it, and the one with nothing under it and no blueprint it is loaded by says the command that names one.
+  // under it, and the one with nothing under it says Never, in a word (card 939): no sentence about builders, no command.
   await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, / }).waitFor();
-  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no builder is chosen to load it from a branch: `\S+ project environment shop prod builder <name>` chooses one$/ }).waitFor();
-  expect('nothing said never to have run beside something running', !(await panel.innerText()).includes('never run'));
+  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^Never$/ }).waitFor();
+  expect('nothing said never to have run beside something running', !(await panel.locator('tr[data-environment="staging"]').innerText()).includes('Never'));
+  expect('no command in the table', !/project environment|builder <name>/.test(await panel.innerText()));
+  // Whether a builder is chosen is the drawer's: a line, and a button that gives the keyboard to the Builder.
+  await panel.locator('tr[data-environment="prod"]').click();
+  const unbuilt = page.locator('.drawer [data-unbuilt]');
+  await unbuilt.waitFor();
+  expect(`the drawer saying no builder is chosen, got "${await unbuilt.innerText()}"`, (await unbuilt.innerText()).includes('no builder is chosen'));
+  await unbuilt.getByRole('button', { name: 'Load it from a branch…' }).click();
+  await page.waitForFunction(() => document.activeElement?.classList.contains('envs-builder-pick'), null, { timeout: 10000 });
+  await page.screenshot({ path: `${out}/projectenvs-7-unbuilt.png` });
+  await page.keyboard.press('Escape');
+  await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/projectenvs-7-last-run.png` });
   for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {
     await page.setViewportSize({ width, height });

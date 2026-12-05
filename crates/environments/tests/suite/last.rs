@@ -153,3 +153,20 @@ fn never_run_is_said_only_where_what_was_read_is_all_there_is() {
         "never run"
     );
 }
+
+#[test]
+fn where_nothing_ran_how_far_that_is_known_is_said_beside_the_sentence_builder_or_none() {
+    let whole = Read { whole: true, ..Read::default() };
+    let cut = Read { whole: false, ..Read::default() };
+    for deploy in [None, Some("deploy")] {
+        let never = last("shop", "dev", deploy, None, Some(&whole));
+        assert_eq!((never.ran, never.among), (Some("never"), None), "{deploy:?}");
+        let beyond = last("shop", "dev", deploy, None, Some(&cut));
+        assert_eq!((beyond.ran, beyond.among), (Some("beyond"), Some(RUNS)), "{deploy:?}");
+        let unknown = last("shop", "dev", deploy, None, None);
+        assert_eq!((unknown.ran, unknown.among), (Some("unknown"), None), "{deploy:?}");
+    }
+    // Something that ran, or runs, says how it went and nothing of this.
+    let ran = last("shop", "dev", Some("deploy"), None, Some(&Read { whole: true, ..read() }));
+    assert_eq!((ran.kind, ran.ran), ("applied", None));
+}
