@@ -51,6 +51,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   changed); `onFocusIn` and `onFocusOut` where focus is heard as it moves within a part, as
   compat made of `onFocus` and `onBlur`; `createPortal` from `preact`, which carries context
   (`Headed`, `LiveOf`, `VisualsOf`) as compat's did; and `memo` from `ui/src/memo.ts`.
+- A number given as a style that is a length is in pixels, as compat made it: Preact 11 sets a
+  style's value as it is given, so `ui/src/pixels.ts`, imported first, says it of an element given a
+  style with a number in it, and nothing else (`width: 178` was no width at all without it).
 
 ## Finding in a text
 

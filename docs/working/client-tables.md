@@ -1005,6 +1005,29 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
 
+## The scrollbar beside the rows
+
+- A table's vertical scrollbar runs beside its rows alone, never up over its head (card 977): its track is held in
+  by the head's height, measured as it changes (`--grid-head`, `views/windowed.tsx`), through
+  `::-webkit-scrollbar-track`. That draws the table's scrollbars by those rules, so `.grid-scroll` says
+  `scrollbar-width: auto` over the client's thin one, and draws them as thin. The head stays as the rows scroll, and
+  comes sideways with them. `scrollbar.mjs` holds it.
+
+## The row whose drawer is open, found and marked
+
+- The row whose form is open in the drawer is its table's current row (card 976): marked in whatever lays the
+  rows out (a table's row, a list's line, a gallery's card, a board's card) by `aria-current`, the mark following
+  the drawer from row to row. The drawer says which row it is of (`page.row`, which `openedRow` in `rowfound.ts`
+  reads), opened from the table as from an address.
+- Where the row is not drawn (an address opened in a new tab or from a link, a row deep in a table read a window
+  or a page at a time), the table asks the daemon where it stands in the view's sort, filter and search
+  (`around`, `rowsread.ts`'s `goTo`) and is brought to it. Where the view leaves it out, the top of its form says
+  so and why (`outSaid`), with Show it: the search cleared, or the filter that keeps it out opened. It is never
+  scrolled to a wrong place.
+- The mark is one layer over the whole row, its frozen cells too (`::after`, over them), that sweeps in once from
+  the row's left edge to its right (a `scaleX`, 450 ms, easing out) and holds; there at once for whoever asks for
+  less motion. `rowfound.mjs` holds it 2,000 rows deep, with three moments of the sweep.
+
 ## A view read a page at a time
 
 - **A view says how many rows a page shows, or Off, or nothing** (`pages`, Notion's load limit; cards

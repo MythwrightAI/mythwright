@@ -72,6 +72,7 @@ import { Bell } from './views/bell.tsx';
 import { Help } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
+import { cramped } from './cramped.ts';
 import { titleShowing } from './profiles.ts';
 import { Activity } from './views/activity.tsx';
 import { BoardView } from './views/board.tsx';
@@ -340,6 +341,11 @@ export function Workbench() {
   const drawn = [...views, ...awake].sort((a, b) => (a.key < b.key ? -1 : 1));
   // What those away draw between them is held to a figure: past it, the one shown longest ago is let go of.
   useLayoutEffect(() => keepWithin((key) => area?.querySelector(`.view[data-away][data-tab="${CSS.escape(key)}"]`)?.getElementsByTagName('*').length ?? 0));
+  // The page at the right edge beside an open drawer is never narrower than a page can be read at: where it would be (a
+  // split whose right group is narrow), the drawer lies over the page under the row of tabs, as it does where the whole
+  // workbench is too narrow for both (`drawer.css`). So no row ends so near its start that its tail covers its tabs.
+  const share = Math.min(...placed.groups.filter((box) => box.x + box.w > 1 - EDGE).map((box) => box.w));
+  useLayoutEffect(() => cramped(area, share), [share]);
   // A window with no tab open (Start closed too) shows the start screen in the one group there is then, as an editor's
   // empty window does. In a browser something always shows: the start page at `/`.
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;

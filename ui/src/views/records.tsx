@@ -54,6 +54,9 @@ import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
+import { notInView, openedRow } from '../rowfound.ts';
+import { outSaid } from '../rowslive.ts';
+import { askFilter } from './viewtune.tsx';
 import { ButtonCell } from './pressed.tsx';
 import { RowsChart } from './rowschart.tsx';
 import { sayViewed } from '../analytics.ts';
@@ -111,6 +114,20 @@ export function showRow(project: string, name: string, id: string): void {
   void api.record(id).then((row) => (row.id === id ? openRow(project, name, row) : none()), none);
 }
 
+/** Where the view of its table leaves the row out, said at the top of its form, with what shows it (card 976). */
+function RowOut({ id }: { id: string }) {
+  const out = notInView.value;
+  if (out?.id !== id) return null;
+  return (
+    <p class="row-out" role="status">
+      Not in this view. {out.said}{' '}
+      <button type="button" class="ghost link" onClick={out.show}>
+        Show it
+      </button>
+    </p>
+  );
+}
+
 /** Copies the address that opens a row's form over its table (`address.ts`), from the form's head. */
 function RowLink({ project, name, id }: { project: string; name: string; id: string }) {
   return (
@@ -145,6 +162,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
           </button>
         </div>
       )}
+      <RowOut id={row.id} />
       <Whole
         // On the line of its tabs, at their right (card 880). A document and a mockup have addresses of their own, as files; a card is its board's.
         acts={table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
@@ -242,6 +260,38 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
     return () => window.removeEventListener('keydown', first, true);
   }, [aside]);
 
+  // The row whose drawer is open is found in the table and marked (card 976): where it is not drawn (opened in a new
+  // tab, from a link or the address, or deep in a table read a window at a time), where it stands in the view is read
+  // and the table brought to it; where the view leaves it out, the drawer's head says so and how to show it.
+  const opened = aside ? null : openedRow(drawer.value?.page, project, name);
+  useEffect(() => {
+    if (!opened || !table) {
+      if (notInView.peek() && !opened) notInView.value = null;
+      return;
+    }
+    let gone = false;
+    const drawn = () => shown.current?.closest('.view')?.querySelector(`[data-row="${CSS.escape(opened)}"]`) ?? null;
+    if (drawn()) {
+      if (notInView.peek()?.id !== opened) notInView.value = null;
+      drawn()?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    void reading.goTo(opened, false).then((found) => {
+      if (gone) return;
+      if ('in' in found && !found.in) {
+        const out = found.out;
+        const show = () => (out.includes('find') ? views.seek('') : out[0] && askFilter(views.at, out[0]));
+        notInView.value = { id: opened, said: outSaid(out, columnsOf(table.fields)), show };
+        return;
+      }
+      if (notInView.peek()?.id === opened) notInView.value = null;
+      requestAnimationFrame(() => drawn()?.scrollIntoView({ block: 'nearest' }));
+    });
+    return () => {
+      gone = true;
+    };
+  }, [opened, views.at, views.find, table !== undefined]);
+
   if (!table) {
     return (
       <Empty title="There is no such table here">
@@ -276,6 +326,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       title: knownBy(row, table.fields),
       body: () => (
         <>
+          <RowOut id={row.id} />
           <Whole
             key={row.id}
             // On the line of its tabs, at their right (card 880).
@@ -299,6 +350,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         </>
       ),
       gone: goneBy(() => api.record(row.id)),
+      // The row it is the page of, which the table marks (card 976).
+      page: pageOfRow(project, table, row.id),
     };
   };
   // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
@@ -389,6 +442,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           views={views}
           fields={fields}
           groups={table.groups}
+          current={opened}
           rows={rows ?? []}
           reads={{ reading, sort, setSort, large: (counted?.of ?? 0) > SMALL }}
           // Too large to be read whole, a chart of it reads its own rows, at most so many (`chartlayout.tsx`).
