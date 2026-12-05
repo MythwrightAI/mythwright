@@ -63,6 +63,21 @@ async fn told(rig: &Rig, project: &str, n: u64) {
     rig.event("run.finished", |event| event.seq > mark && event.data["flow"] == "on.thing").await;
 }
 
+/// Waits until the conductor of `project` listens with nothing of it under way: its first run and the one it begins
+/// as it listens are over.
+async fn conductor_at_rest(rig: &Rig, project: &str) {
+    let started = rig
+        .event("instance.started", |event| {
+            event.data["project"] == project && event.data["key"] == "conductor"
+        })
+        .await;
+    let id = started.source.instance.clone().expect("an instance says which it is");
+    rig.event("run.finished", |event| {
+        event.source.instance.as_deref() == Some(id.as_str()) && event.data["flow"] == "on.listening"
+    })
+    .await;
+}
+
 /// How often the counter of `project` said it heard something.
 async fn heard_times(rig: &Rig, project: &str) -> usize {
     let query = journal::EventQuery { topics: "s.heard".into(), limit: 10_000, ..Default::default() };
@@ -285,6 +300,10 @@ async fn a_move_cut_off_leaves_the_project_as_it_was_or_moved_and_the_daemon_cle
     rig.start().await;
     let (shop, _) = counter(&rig, "shop").await;
     told(&rig, "shop", 1).await;
+    // The project's conductor, which the factory's gives it as this start takes up what the last left, at rest: one
+    // of its runs under way at the stop keeps the project from being moved (`in_the_way`), which is no move cut off.
+    // Under load it was still listening here once in a few runs (card 953's crowd).
+    conductor_at_rest(&rig, "shop").await;
     rig.stop().await;
     let (factory, journals) = (data.join("journal.db"), data.join("journals"));
     let files = |journals: &Path| -> Vec<String> {
