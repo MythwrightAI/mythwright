@@ -1,0 +1,76 @@
+# What the programs and the client are built of, checked against what is known of it (card 968): the crates by
+# `cargo deny` as `deny.toml` says (a known vulnerability fails; an unmaintained or yanked crate is said; licences only
+# those THIRD-PARTY-NOTICES.md is written for; crates.io alone; a crate twice is said), and the client's packages that
+# ship by `npm audit`. Both need what only a network has (the advisory database, the registry's advisories, the tool),
+# so they are here and never in the gate run where a change is made, which downloads nothing.
+#
+# On each pull request from `release` to `main`, which is how a day's landings reach `main`, and once a week on `main`,
+# where an advisory published since anything was landed is found. A weekly run that fails opens an issue of the
+# repository saying so (or says it again on the one still open), since nobody is looking at a scheduled run.
+name: dependencies
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # Mondays, at a minute that is not the top of the hour.
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: dependencies-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checked:
+    name: what it is built of, against what is known of it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # A pull request into main from anything but `release` is not the day's landings, and is left to the gate.
+    if: github.event_name != 'pull_request' || github.head_ref == 'release'
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+
+      # The toolchain `rust-toolchain.toml` pins; asking what is installed is what installs it.
+      - name: The pinned toolchain
+        run: rustup show
+
+      # The one version `deny.toml` was written for and read by (`cargo deny init` of 0.20 is its schema), built from
+      # crates.io with what its own lock file says.
+      - name: cargo-deny
+        run: cargo install cargo-deny --locked --version 0.20.2
+
+      # Unmaintained and yanked are said and fail nothing: their levels are the run's to set, not the file's.
+      - name: The crates
+        run: cargo deny --locked check --warn unmaintained --warn yanked advisories licenses bans sources
+
+      # What ships of the client: its packages, as its lock file has them, but those only its build and tests use.
+      - name: The client's packages
+        if: success() || failure()
+        working-directory: ui
+        run: npm audit --omit=dev
+
+      - name: Said where the owner sees it
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="What the programs are built of failed its weekly check"
+          body="The weekly check of the crates and the client's packages failed on main ($(git rev-parse --short HEAD)): $RUN. A vulnerability is mended by updating the crate or package that has it; an exception goes in deny.toml with its reason."
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
