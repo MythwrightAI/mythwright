@@ -1,4 +1,4 @@
-//! A page's visuals over HTTP (`/api/topics/{id}/visuals`): asked for on a
+//! A page's visuals over HTTP (`/api/pages/{id}/visuals`): asked for on a
 //! page of a project, made by the project's tutor through `std/visualise`,
 //! kept with the page as it comes out and written as a file of the
 //! project; asked for again with changes; taken away into the Trash; and
@@ -25,7 +25,7 @@ const ANSWER: &[&str] = &[
 async fn page(rig: &Rig) -> String {
     rig.send("/api/projects", json!({ "name": "Learn" })).await;
     let made = rig
-        .send("/api/topics", json!({ "title": "Linear maps", "body": "A matrix moves every point of the plane.", "project": "learn" }))
+        .send("/api/pages", json!({ "title": "Linear maps", "body": "A matrix moves every point of the plane.", "project": "learn" }))
         .await;
     made["id"].as_str().unwrap().to_string()
 }
@@ -34,8 +34,8 @@ async fn page(rig: &Rig) -> String {
 async fn standing(rig: &Rig, topic: &str, id: &str, status: &str) -> Value {
     loop {
         let mark = rig.mark();
-        let read = rig.read(&format!("/api/topics/{topic}")).await;
-        let found = read["topic"]["data"]["visuals"]
+        let read = rig.read(&format!("/api/pages/{topic}")).await;
+        let found = read["page"]["data"]["visuals"]
             .as_array()
             .and_then(|all| all.iter().find(|one| one["id"] == id).cloned());
         if let Some(one) = found.filter(|one| one["status"] == status) {
@@ -67,7 +67,7 @@ async fn a_visual_is_made_by_the_projects_tutor_kept_with_the_page_and_written_a
     let on = json!({ "quote": "moves every point", "before": "A matrix ", "after": " of the plane." });
     let asked = rig
         .send(
-            &format!("/api/topics/{topic}/visuals"),
+            &format!("/api/pages/{topic}/visuals"),
             json!({ "kind": "passage", "passage": "A matrix moves every point of the plane.", "on": on }),
         )
         .await;
@@ -94,7 +94,7 @@ async fn a_visual_is_made_by_the_projects_tutor_kept_with_the_page_and_written_a
 
     // Asked for again with changes: being made, as asked now, and made again.
     let again = rig
-        .send(&format!("/api/topics/{topic}/visuals"), json!({ "again": "v1", "asked": "Slower, please." }))
+        .send(&format!("/api/pages/{topic}/visuals"), json!({ "again": "v1", "asked": "Slower, please." }))
         .await;
     assert_eq!(
         (again["visual"]["status"].as_str(), again["visual"]["asked"].as_str()),
@@ -103,7 +103,7 @@ async fn a_visual_is_made_by_the_projects_tutor_kept_with_the_page_and_written_a
     let (status, twice) = rig
         .call(
             Method::POST,
-            &format!("/api/topics/{topic}/visuals"),
+            &format!("/api/pages/{topic}/visuals"),
             Some(&rig.token),
             Some(json!({ "again": "v1" })),
         )
@@ -113,13 +113,13 @@ async fn a_visual_is_made_by_the_projects_tutor_kept_with_the_page_and_written_a
 
     // Taken away: the page keeps nothing of it, and its file is in the Trash.
     let (status, gone) =
-        rig.call(Method::DELETE, &format!("/api/topics/{topic}/visuals/v1"), Some(&rig.token), None).await;
+        rig.call(Method::DELETE, &format!("/api/pages/{topic}/visuals/v1"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     assert_eq!(gone["data"]["visuals"], json!([]));
     assert!(!dir.join("visuals/linear-maps-1.html").exists(), "its file taken away");
     let next = rig
         .send(
-            &format!("/api/topics/{topic}/visuals"),
+            &format!("/api/pages/{topic}/visuals"),
             json!({ "kind": "simulation", "heading": "Linear maps" }),
         )
         .await;
@@ -134,17 +134,17 @@ async fn a_visual_is_made_by_the_projects_tutor_kept_with_the_page_and_written_a
 async fn with_no_tutor_a_visual_is_said_not_made_and_why_and_a_page_of_no_project_is_refused() {
     let rig = Rig::new().await;
     let topic = page(&rig).await;
-    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
         .await;
     let failed = standing(&rig, &topic, "v1", "failed").await;
     assert!(failed["why"].as_str().unwrap_or_default().contains("no tutor"), "{failed}");
 
-    let loose = rig.send("/api/topics", json!({ "title": "Loose page", "body": "Words." })).await;
+    let loose = rig.send("/api/pages", json!({ "title": "Loose page", "body": "Words." })).await;
     let loose = loose["id"].as_str().unwrap();
     for (path, body, says) in [
-        (format!("/api/topics/{loose}/visuals"), json!({ "passage": "Words." }), "of no project"),
-        (format!("/api/topics/{topic}/visuals"), json!({ "kind": "film", "passage": "Words." }), "`film`"),
-        (format!("/api/topics/{topic}/visuals"), json!({ "kind": "passage" }), "say which"),
+        (format!("/api/pages/{loose}/visuals"), json!({ "passage": "Words." }), "of no project"),
+        (format!("/api/pages/{topic}/visuals"), json!({ "kind": "film", "passage": "Words." }), "`film`"),
+        (format!("/api/pages/{topic}/visuals"), json!({ "kind": "passage" }), "say which"),
     ] {
         let (status, answer) = rig.call(Method::POST, &path, Some(&rig.token), Some(body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
@@ -184,7 +184,7 @@ async fn a_visual_is_asked_in_a_conversation_of_its_own_which_its_page_follows_a
     )
     .await;
     let asked = rig
-        .send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
         .await;
     let at = asked["visual"]["at"].as_i64().unwrap();
 
@@ -194,7 +194,7 @@ async fn a_visual_is_asked_in_a_conversation_of_its_own_which_its_page_follows_a
     let turn = started.data["turn"].as_str().unwrap().to_string();
 
     // Stopped: the page says so and by whom, and the agent's turn is ended, called off.
-    let stopped = rig.send(&format!("/api/topics/{topic}/visuals/v1/stop"), json!({})).await;
+    let stopped = rig.send(&format!("/api/pages/{topic}/visuals/v1/stop"), json!({})).await;
     let one = visual_of(&stopped, "v1");
     assert_eq!(one["status"], "failed", "{stopped}");
     assert!(one["why"].as_str().unwrap_or_default().starts_with("Stopped by"), "{one}");
@@ -208,12 +208,7 @@ async fn a_visual_is_asked_in_a_conversation_of_its_own_which_its_page_follows_a
 
     // Nothing is stopped that is not being made.
     let (status, again) = rig
-        .call(
-            Method::POST,
-            &format!("/api/topics/{topic}/visuals/v1/stop"),
-            Some(&rig.token),
-            Some(json!({})),
-        )
+        .call(Method::POST, &format!("/api/pages/{topic}/visuals/v1/stop"), Some(&rig.token), Some(json!({})))
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
     assert!(again.to_string().contains("nothing to stop"), "{again}");
@@ -266,7 +261,7 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
         rig.send("/api/projects", json!({ "name": name })).await;
     }
     // The factory's topics are set up by whoever manages it, with its first page.
-    rig.send("/api/topics", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
+    rig.send("/api/pages", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
     for (name, project, role) in
         [("tutor", "learn", "tutor"), ("writer", "learn", "writer"), ("scribe", "quiet", "writer")]
     {
@@ -301,7 +296,7 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
     let mut pages = Vec::new();
     for (agent, project) in [("scribe", "quiet"), ("writer", "learn")] {
         let made = json!({ "title": format!("Maps of {project}"), "body": body, "project": project });
-        let (status, page) = rig.call(Method::POST, "/api/topics", Some(&token_of(agent)), Some(made)).await;
+        let (status, page) = rig.call(Method::POST, "/api/pages", Some(&token_of(agent)), Some(made)).await;
         assert_eq!(status, StatusCode::OK, "{page}");
         pages.push(page["id"].as_str().unwrap().to_string());
     }
@@ -317,8 +312,8 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
     );
     assert_eq!(second["passage"], "Each column says where one of the unit steps lands.");
     // The page of the project that says not, written before it, was given none.
-    let none = rig.read(&format!("/api/topics/{quiet}")).await;
-    assert!(none["topic"]["data"]["visuals"].as_array().is_none_or(Vec::is_empty), "{none}");
+    let none = rig.read(&format!("/api/pages/{quiet}")).await;
+    assert!(none["page"]["data"]["visuals"].as_array().is_none_or(Vec::is_empty), "{none}");
     // What a turn printed says the conversation it is of: a visual's, by which its page follows it.
     let heard = async {
         while printed.next().await.is_ok_and(|event| {
@@ -331,23 +326,18 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
     );
 
     // Asked by hand, as many as the page lacks of the most; then none, and none where its project says not.
-    let picked = rig.send(&format!("/api/topics/{learn}/visuals/pick"), json!({})).await;
+    let picked = rig.send(&format!("/api/pages/{learn}/visuals/pick"), json!({})).await;
     assert_eq!(picked["most"], 1);
     standing(&rig, learn, "v3", "made").await;
-    let read = rig.read(&format!("/api/topics/{learn}")).await;
+    let read = rig.read(&format!("/api/pages/{learn}")).await;
     assert_eq!(
-        read["topic"]["data"]["visuals"].as_array().map(Vec::len),
+        read["page"]["data"]["visuals"].as_array().map(Vec::len),
         Some(3),
         "only as many as it lacked"
     );
     for (page, says) in [(learn, "the 3 visuals"), (quiet, "no visuals are picked")] {
         let (status, refused) = rig
-            .call(
-                Method::POST,
-                &format!("/api/topics/{page}/visuals/pick"),
-                Some(&rig.token),
-                Some(json!({})),
-            )
+            .call(Method::POST, &format!("/api/pages/{page}/visuals/pick"), Some(&rig.token), Some(json!({})))
             .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
         assert!(refused.to_string().contains(says), "{refused}");
@@ -377,7 +367,7 @@ async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_
     let made = rig.send("/api/projects", json!({ "name": "Learn" })).await;
     let dir = std::path::PathBuf::from(made["path"].as_str().unwrap());
     rig.board("learn").await;
-    rig.send("/api/topics", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
+    rig.send("/api/pages", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
     for (name, role) in [("tutor", "tutor"), ("writer", "writer")] {
         rig.send(
             "/api/agents",
@@ -457,23 +447,23 @@ async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_
     let body = "# Linear maps\n\nA matrix **moves** every point of the plane.\n\nEach column says where one of the unit steps lands.";
     let write = |title: &str| json!({ "title": title, "body": body, "project": "learn" });
     let mark = rig.mark();
-    let (status, page) = rig.call(Method::POST, "/api/topics", Some(&token), Some(write("Maps"))).await;
+    let (status, page) = rig.call(Method::POST, "/api/pages", Some(&token), Some(write("Maps"))).await;
     assert_eq!(status, StatusCode::OK, "{page}");
     let one = page["id"].as_str().unwrap().to_string();
     let picked = format!("pick-{one}");
     rig.event("instance.finished", |event| event.seq > mark && event.data["key"] == picked.as_str()).await;
     standing(&rig, &one, "v1", "made").await;
-    let read = rig.read(&format!("/api/topics/{one}")).await;
-    assert_eq!(read["topic"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "{read}");
+    let read = rig.read(&format!("/api/pages/{one}")).await;
+    assert_eq!(read["page"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "{read}");
 
     // Off, a writer's page is given none; asking for one at will is never limited.
     rig.call(Method::PUT, "/api/projects/learn/visuals", Some(&rig.token), Some(json!({ "on": false })))
         .await;
     let mark = rig.mark();
-    let (_, page) = rig.call(Method::POST, "/api/topics", Some(&token), Some(write("More maps"))).await;
+    let (_, page) = rig.call(Method::POST, "/api/pages", Some(&token), Some(write("More maps"))).await;
     let none = page["id"].as_str().unwrap().to_string();
     let asked = rig
-        .send(&format!("/api/topics/{none}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .send(&format!("/api/pages/{none}/visuals"), json!({ "passage": "A matrix moves every point." }))
         .await;
     assert_eq!(asked["visual"]["id"], "v1", "{asked}");
     standing(&rig, &none, "v1", "made").await;
@@ -484,6 +474,210 @@ async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_
         !started.iter().any(|event| event.data["key"] == format!("pick-{none}").as_str()),
         "no writer asked to pick: {started:?}"
     );
-    let read = rig.read(&format!("/api/topics/{none}")).await;
-    assert_eq!(read["topic"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "only the one asked for");
+    let read = rig.read(&format!("/api/pages/{none}")).await;
+    assert_eq!(read["page"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "only the one asked for");
+}
+
+/// A package whose program is the stand-in, which reads what it is asked and then says it cannot, in two lines, as
+/// an agent's program out of what its account may spend says so.
+fn spent() -> String {
+    let said = json!({ "error": "You have hit your spend limit.\nIt resets at 5pm." }).to_string();
+    let args: Vec<String> =
+        ["swallow", "say", said.as_str(), "exit", "1"].iter().map(|word| json!(word).to_string()).collect();
+    format!(
+        "extension: spent\ntitle: spent\ndescription: Not a real agent.\nagent:\n  program: {program}\n  args:\n    \
+         - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      reply: \
+         ${{ event.text }}\n    - when: ${{ event.error != null }}\n      failed: true\n      error: ${{ event.error }}\n",
+        program = json!(crate::STANDIN),
+        args = args.join(", "),
+    )
+}
+
+/// A page of the project Learn, whose tutor's program says it has hit its spend limit.
+async fn spent_tutor(rig: &Rig) -> String {
+    rig.send("/api/packages", json!({ "source": spent() })).await;
+    let topic = page(rig).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "spent", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    topic
+}
+
+/// What the stand-in's first line comes to as why a visual was not made.
+const SPENT: &str = " could not do it: You have hit your spend limit.";
+
+#[tokio::test]
+async fn a_visual_whose_tutor_fails_its_turn_is_not_made_and_why_is_the_first_line_of_what_its_program_said()
+{
+    let rig = Rig::new().await;
+    let topic = spent_tutor(&rig).await;
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    let failed = standing(&rig, &topic, "v1", "failed").await;
+    let why = failed["why"].as_str().unwrap_or_default();
+    assert!(why.ends_with(SPENT) && !why.contains("resets") && !why.contains("step `"), "{failed}");
+    // Asked for again, it is made again, and fails again the same way.
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "again": "v1" })).await;
+    let again = standing(&rig, &topic, "v1", "failed").await;
+    assert!(again["at"].as_i64() > failed["at"].as_i64(), "{again}");
+}
+
+#[tokio::test]
+async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stopped() {
+    let rig = Rig::with("api-visual-stopped", |config, dir| {
+        let at = dir.join("hold").display().to_string();
+        let said = ["swallow", "say", "Plan: a grid turns.", "held", &at, "tutor", "say", "<p>late</p>"];
+        config.adapters.push(("visualiser".into(), crate::standin::argv(&said)));
+    })
+    .await;
+    crate::hold(&rig.dir.join("hold"));
+    let rig = Rig::owned(rig).await;
+    let topic = page(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "visualiser", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    let asked = rig
+        .send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    let thread = format!("visual:{topic}:v1:{}", asked["visual"]["at"]);
+    rig.event("agent.turn.started", |event| event.data["thread"] == thread.as_str()).await;
+    let instances = rig.read("/api/processes?blueprint=std/visualise").await;
+    let running = instances["instances"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| ["starting", "active"].contains(&one["status"].as_str().unwrap_or_default()))
+        .unwrap_or_else(|| panic!("the visual's blueprint, running: {instances}"));
+    assert_eq!(running["blueprint"], "std/visualise@6", "{running}");
+    let id = running["id"].as_str().unwrap();
+    rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
+    let stopped = standing(&rig, &topic, "v1", "failed").await;
+    assert_eq!(stopped["why"], "Stopped.", "{stopped}");
+}
+
+/// Takes the page's visual `id` back to being made, in the database of a daemon that is away: as a blueprint from
+/// before its failure was said (`std/visualise` 4) left it.
+fn said_making(file: &std::path::Path, topic: &str, id: &str) {
+    let db = rusqlite::Connection::open(file).unwrap();
+    let data: String =
+        db.query_row("SELECT data FROM records WHERE id = ?1", [topic], |row| row.get(0)).unwrap();
+    let mut data: Value = serde_json::from_str(&data).unwrap();
+    for held in data["visuals"].as_array_mut().unwrap() {
+        let mut one: Value = serde_json::from_str(held.as_str().unwrap()).unwrap();
+        if one["id"] == id {
+            one["status"] = json!("making");
+            one["why"] = json!("");
+            *held = json!(one.to_string());
+        }
+    }
+    db.execute("UPDATE records SET data = ?1 WHERE id = ?2", [data.to_string(), topic.to_string()]).unwrap();
+}
+
+#[tokio::test]
+async fn a_daemon_started_with_a_visual_being_made_whose_blueprint_failed_says_it_not_made_once_with_why() {
+    let mut rig = Rig::new().await;
+    let topic = spent_tutor(&rig).await;
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    standing(&rig, &topic, "v1", "failed").await;
+    let file = rig.kept_in(kernel::place::FACTORY);
+    rig.stop().await;
+    said_making(&file, &topic, "v1");
+    rig.start().await;
+    let read = rig.read(&format!("/api/pages/{topic}")).await;
+    let one = visual_of(&read["page"], "v1");
+    assert_eq!(one["status"], "failed", "said so as the daemon started: {read}");
+    assert!(one["why"].as_str().unwrap_or_default().ends_with(SPENT), "{one}");
+    // Started again, there is nothing left to say: the page is not written again.
+    let updated = read["page"]["updated"].clone();
+    rig.restart().await;
+    let again = rig.read(&format!("/api/pages/{topic}")).await;
+    assert_eq!(again["page"]["updated"], updated, "written once: {again}");
+    assert_eq!(visual_of(&again["page"], "v1")["status"], "failed");
+}
+
+/// A blueprint that asks for a visual as it is told: `with` handed to `topic.visualise` whole, and what it gave, or
+/// why it was refused, said as it ends.
+const ASKER: &str = r#"
+var meta = {
+  name: "asker",
+  takes: [{ name: "with", kind: "any", sentence: "What it asks with." }],
+  does: ["topic.visualise"],
+  ends: ["asked", "refused"],
+};
+function next(view) {
+  var decided = [{ key: "ask", do: "topic.visualise", with: view.about["with"] }];
+  var one = (view.done || [])[0];
+  if (!one || one.status === "in hand") return { do: decided };
+  if (one.status === "failed") return { end: "refused", said: { why: one.why } };
+  return { end: "asked", said: { visual: one.output.visual } };
+}
+"#;
+
+#[tokio::test]
+async fn a_blueprint_asks_for_a_simulation_of_a_section_by_its_heading_and_a_visual_of_words_as_a_person_does()
+ {
+    let rig = Rig::with("api-visual-asked", |config, _| {
+        config.adapters.push(("visualiser".into(), crate::standin::argv(ANSWER)));
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    let body = "# Caching\n\nKeep what is read often.\n\n## Write **back**\n\nA write lands in the cache first, and \
+                later in memory.\n\n```python\n# not a heading\n```\n\n## Write through\n\nA write lands in both.";
+    let made = rig.send("/api/pages", json!({ "title": "Caching", "body": body, "project": "learn" })).await;
+    let topic = made["id"].as_str().unwrap().to_string();
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "visualiser", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    rig.send("/api/blueprints", json!({ "source": ASKER, "file": "asker.js" })).await;
+    let held = &rig;
+    let ask = |key: &'static str, with: Value| async move {
+        let asked = json!({ "blueprint": "asker", "key": key, "params": { "with": with }, "wait": true });
+        let applied = held.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        applied["finished"]["outputs"].clone()
+    };
+
+    // A simulation of a section, by its heading whatever its capitals and marks: its words what the section says.
+    let said = ask("first", json!({ "topic": "caching", "simulation": true, "heading": "write back" })).await;
+    let visual = &said["visual"];
+    assert_eq!((visual["id"].as_str(), visual["status"].as_str()), (Some("v1"), Some("making")), "{said}");
+    let made = standing(&rig, &topic, "v1", "made").await;
+    assert_eq!(
+        (made["kind"].as_str(), made["heading"].as_str(), made["on"].clone()),
+        (Some("simulation"), Some("Write back"), Value::Null),
+        "{made}"
+    );
+    assert_eq!(
+        made["passage"],
+        "A write lands in the cache first, and later in memory.\n\n```python\n# not a heading\n```"
+    );
+
+    // Of words said as a comment on words keeps them: marked beside them, under the heading over them.
+    let on = json!({ "quote": "A write lands in both" });
+    let said = ask("second", json!({ "topic": topic, "on": on })).await;
+    assert_eq!(said["visual"]["id"], "v2", "{said}");
+    let made = standing(&rig, &topic, "v2", "made").await;
+    assert_eq!(
+        (made["kind"].as_str(), made["heading"].as_str(), made["passage"].as_str()),
+        (Some("passage"), Some("Write through"), Some("A write lands in both"))
+    );
+    assert_eq!(made["on"]["quote"], "A write lands in both", "{made}");
+
+    // A heading the page has not is refused, naming those it has; nothing is asked of the tutor.
+    let said = ask("third", json!({ "topic": topic, "simulation": true, "heading": "Write around" })).await;
+    let why = said["why"].as_str().unwrap_or_default();
+    assert!(
+        why.contains("no heading `Write around`; its headings are: Caching, Write back, Write through"),
+        "{said}"
+    );
+    let read = rig.read(&format!("/api/pages/{topic}")).await;
+    assert_eq!(read["page"]["data"]["visuals"].as_array().map(Vec::len), Some(2), "{read}");
 }

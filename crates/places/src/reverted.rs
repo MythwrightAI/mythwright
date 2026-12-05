@@ -23,8 +23,8 @@
 //! anything else under way in the project's folder is somebody else's,
 //! and is in the way.
 
-use conductor::{ActionError, ActionResult};
 use kernel::Fields;
+use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::{Place, follows};

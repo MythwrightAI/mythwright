@@ -138,8 +138,19 @@ async fn a_link_is_asked_with_all_its_account_holds_and_a_key_that_holds_less_is
     let (status, _) =
         rig.call(Method::PUT, "/api/me/password", Some(key["token"].as_str().unwrap()), Some(set)).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    // A key of the owner's that holds everything they do, `admin` among it, may.
-    let whole = json!({ "name": "all of it" });
+    // Nor does one made with no scopes said, which holds everything they
+    // do but running commands: a session made by it would hold that too.
+    let unsaid = json!({ "name": "all but commands" });
+    let (status, key) = rig.call(Method::POST, "/api/credentials", Some(&token), Some(unsaid)).await;
+    assert_eq!(status, StatusCode::OK, "{key}");
+    let (status, body) = link_as(&rig, key["token"].as_str().unwrap()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert!(body["error"]["message"].as_str().unwrap().contains("(not shell)"), "{body}");
+    // A key of the owner's that holds everything they do, `admin` and
+    // `shell` among it, may.
+    let mut scopes = key["scopes"].as_array().unwrap().clone();
+    scopes.push(json!("shell"));
+    let whole = json!({ "name": "all of it", "scopes": scopes });
     let (status, key) = rig.call(Method::POST, "/api/credentials", Some(&token), Some(whole)).await;
     assert_eq!(status, StatusCode::OK, "{key}");
     assert!(key["scopes"].as_array().is_none_or(|held| held.iter().any(|scope| scope == "admin")), "{key}");

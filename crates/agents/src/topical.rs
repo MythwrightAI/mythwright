@@ -4,7 +4,8 @@
 //! it is in its wiki and the pages under it by title, the summary, the body
 //! and the chain it answers, `topics::context`), and
 //! never a channel's history, and what it answers is said as a reply
-//! under the one that asked it.
+//! under the one that asked it. Where it may, it is told it can ask for a
+//! visual of the page (`topics::asked`), which comes back to that reply.
 //!
 //! A turn of a topic is a turn as any message's is (`kind: message`), with
 //! no channel: its conversation is the chain it is asked in
@@ -16,10 +17,9 @@
 //! those named is asked, is still to be built.
 
 use behaviour::Labels;
-use kernel::topics::{Place, TOPICS};
+use kernel::topics::TOPICS;
 use kernel::{Event, Principal, PrincipalKind};
 use serde_json::Value;
-use studio::models::Topic;
 use topics::context::{About, May, Said, prompt};
 
 use crate::together::Answer;
@@ -94,30 +94,18 @@ impl Agents {
         if targets.is_empty() {
             return;
         }
-        let topic = Topic::read(&record.data);
-        let place = match Place::of(&record.data) {
-            Some(Place::Project(project)) => format!("the project {project}"),
-            Some(Place::Workspace(workspace)) => format!("the workspace {workspace}"),
-            None => "the factory".to_string(),
-        };
-        // Where it is in its wiki and the pages under it, by title.
-        let (above, under) = keeper.whereabouts(&id).await.unwrap_or_default();
-        let titles = |pages: Vec<Value>| -> Vec<String> {
-            pages.iter().map(|page| page["title"].as_str().unwrap_or_default().to_string()).collect()
-        };
-        let about = About {
-            id: id.clone(),
-            title: topic.title,
-            status: topic.status.filter(|status| !status.is_empty()),
-            place,
-            summary: topic.summary,
-            body: topic.body,
-            path: titles(above),
-            pages: titles(under),
-        };
+        let about = keeper.about(&record).await;
+        // What it may ask a visual of: the section the reply is on, where the page is of a project.
+        let heading = topics::asked::section_asked(&about.body, &read, &chain, event.data.get("anchor"));
+        let visualise = keeper.visualised_in(&record).await.map(|project| {
+            topics::asked::visualise_told(&id, &about.title, &heading, |words, with| {
+                self.told(words, Some(&project), with)
+            })
+        });
         let said = |seq: &u64| {
             let (_, _, who, body) = replies.iter().find(|reply| reply.0 == *seq)?;
-            Some(Said { who: who.clone(), body: body.clone() })
+            // One that was deleted keeps its place and says nothing.
+            (!body.is_empty()).then(|| Said { who: who.clone(), body: body.clone() })
         };
         let earlier: Vec<Said> = chain.iter().filter(|seq| **seq != event.seq).filter_map(said).collect();
         let who = event.source.actor.clone().unwrap_or(author);
@@ -133,6 +121,8 @@ impl Agents {
             // try, and fill its answer with having been refused.
             let principal = slot.principal();
             let may = May { read: principal.can("records:read"), write: principal.can("records:write") };
+            let asks = visualise.clone().filter(|_| may.read && may.write).unwrap_or_default();
+            let about = About { asks, ..about.clone() };
             let request = TurnRequest {
                 slot: slot.name.clone(),
                 kind: "message".into(),
@@ -214,8 +204,10 @@ impl Agents {
             let read = keeper.read(topic, &Principal::system()).await.unwrap_or_default();
             // What is said is kept trimmed, so it is found so.
             let there = read["replies"].as_array().into_iter().flatten().any(|reply| {
+                // One whose words were removed since is said all the same.
                 reply["by"].as_str() == Some(by.actor().as_str())
-                    && reply["body"].as_str().map(str::trim) == Some(words.trim())
+                    && (reply["body"].as_str().map(str::trim) == Some(words.trim())
+                        || kernel::talked::removed(reply))
                     && reply["parent"].as_u64() == Some(parent)
             });
             if there {

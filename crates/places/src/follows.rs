@@ -16,13 +16,22 @@
 //!
 //! Nothing is kept and nothing is changed: it is the same asked twice,
 //! and asked again after the item's merge it finds that merge (the newest
-//! that says the item) and answers what it answered. A merge made by a
+//! that says the item) and answers what it answered.
+//!
+//! The item's merge is looked for first among what the branch has had
+//! since a commit it was handed (`since`: where the branch was before the
+//! item's work went in, as `place.merge` and `place.forward` answer it),
+//! which is a few commits whatever the history; and only where it is not
+//! there, through all of the branch's merges, newest first. Looked for
+//! only so, it was read through every merge ever made at each merge (card
+//! 509: 9 ms after 49 merges, 115 after 1,300, two seconds by the end of a
+//! day of 30,000). A merge made by a
 //! program from before this says no item, and nothing is said of it; nor
 //! of what was put on the project's branch without a merge of an item's.
 //! Nothing here knows what an item is or what any of this means.
 
-use conductor::{ActionError, ActionResult};
 use kernel::Fields;
+use runner::{ActionError, ActionResult};
 use serde_json::{Value, json};
 
 use super::Place;
@@ -125,10 +134,31 @@ async fn whose(it: &Place, commit: &str, before: &str) -> Result<Option<String>,
 }
 
 /// The newest merge on `onto` (the project's branch, `HEAD`) that says
-/// the item, or squash or rebase: looked for by its words, which may be in
-/// another's (`shop-1` in `shop-12`), and then taken whole, with the files
-/// a rebase's commits changed together.
-async fn newest(it: &Place, onto: &str) -> Result<Option<Merge>, ActionError> {
+/// the item, or squash or rebase: first among what `onto` has had since
+/// `since`, where that is said, and else looked for through the whole of
+/// it by its words, which may be in another's (`shop-1` in `shop-12`); and
+/// then taken whole, with the files a rebase's commits changed together.
+///
+/// What `onto` has had since a commit is always the newest part of its
+/// line of first parents (what is reachable from that commit is reachable
+/// from each of its parents too), so the first there that says the item is
+/// the newest on the whole line that does, whatever `since` is.
+async fn newest(it: &Place, onto: &str, since: Option<&str>) -> Result<Option<Merge>, ActionError> {
+    if let Some(since) = since {
+        let after = format!("^{since}");
+        let asked =
+            ["log", "--first-parent", "-m", "--name-only", &format(), "-n", LOOKED, onto, &after, "--"];
+        let found = it.read(&it.project, &asked).await?;
+        let since_then = if found.ok() { merges(&found.out) } else { Vec::new() };
+        if let Some(mut merge) = since_then.into_iter().find(|one| one.item == it.item) {
+            replayed_files(it, &mut merge).await?;
+            return Ok(Some(merge));
+        }
+        it.note(&format!(
+            "{onto} has no merge of {} since {since}: it is looked for through all of it",
+            it.item
+        ));
+    }
     let saying = format!("{ITEM}: {}", it.item);
     let asked = ["log", "--first-parent", "-m", "--name-only", &format(), "--fixed-strings"];
     let asked = [&asked[..], &["--grep", &saying, "-n", SAYING, onto, "--"]].concat();
@@ -163,7 +193,13 @@ async fn replayed_files(it: &Place, merge: &mut Merge) -> Result<(), ActionError
 /// The newest merge, squash or rebase on the project's branch that says
 /// the item, where there is one.
 pub(super) async fn merge_of(it: &Place) -> Result<Option<Merge>, ActionError> {
-    newest(it, "HEAD").await
+    newest(it, "HEAD", None).await
+}
+
+/// A commit said by its id, as `since` is: nothing that git reads as an
+/// option or a range.
+fn a_commit(said: &str) -> bool {
+    (4..=64).contains(&said.len()) && said.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// What the item's merge follows up: the items whose work it reverts, and
@@ -183,7 +219,13 @@ pub(super) async fn follows(it: &Place, args: &Fields) -> ActionResult {
         Some(onto) => onto,
         None => "HEAD",
     };
-    let Some(merged) = newest(it, onto).await? else { return none() };
+    let since = args.get("since").and_then(Value::as_str).map(str::trim).filter(|since| !since.is_empty());
+    if let Some(since) = since.filter(|since| !a_commit(since)) {
+        return Err(ActionError::new(format!(
+            "`since` is a commit, by its id, as `place.merge` answers `was`: `{since}` is not"
+        )));
+    }
+    let Some(merged) = newest(it, onto, since).await? else { return none() };
     let before = merged.before();
 
     let brought =

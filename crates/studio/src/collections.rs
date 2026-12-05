@@ -22,9 +22,9 @@ pub use crate::declared::Spec;
 use crate::fields::check;
 pub use crate::fields::{Field, KINDS, Takes};
 use crate::service::StoreService;
-pub(crate) use crate::tables::COLLECTIONS as SCHEMA;
 pub use crate::views::View;
 pub use crate::whole::Say;
+pub(crate) use ::windowed::tables::COLLECTIONS as SCHEMA;
 // What a collection is, and what its records are made of, came out of
 // this crate as plain values (`typed`), and is offered under the names
 // it had here.
@@ -89,8 +89,12 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
     // are wanted by has one now, and nobody applied anything.
     let said: Option<String> = row.get(10)?;
     let model = crate::models::of(&name, said.as_deref()).ok().flatten();
-    if let Some(model) = model {
-        model.complete(&mut fields);
+    let store = Store::parse(&row.get::<_, String>(4)?).unwrap_or(Store::Local);
+    // And a library's documents are pages, each with what a page has (`typed::documents::PAGE`).
+    match model {
+        Some(model) => model.complete(&mut fields),
+        None if store == Store::Documents => ::typed::documents::complete(&mut fields),
+        None => {}
     }
     Ok(Collection {
         project: row.get(0)?,
@@ -98,7 +102,7 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         model: model.map(|model| model.name.to_string()),
         fields,
         views: serde_json::from_str(&row.get::<_, String>(3)?).unwrap_or_default(),
-        store: Store::parse(&row.get::<_, String>(4)?).unwrap_or(Store::Local),
+        store,
         owner: row.get(5)?,
         created: row.get(6)?,
         updated: row.get(7)?,
@@ -109,10 +113,12 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         steers: row.get(13)?,
         shown: crate::shown::Shown::read(row.get(14)?),
         fields_kept: ::typed::FieldsKept::read(row.get(15)?),
+        of_type: row.get(16)?,
+        type_version: row.get(17)?,
     })
 }
 
-pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside, fields_kept";
+pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside, fields_kept, type, type_version";
 /// What is said of a collection a project has not got.
 pub(crate) fn missing(project: &str, name: &str) -> Error {
     Error::not_found(format!("the project `{project}` has no collection called `{name}`"))
@@ -228,6 +234,11 @@ impl Collections {
             by.require("fleet:write")?;
         }
         let guarded = self.find(project, &name).await?;
+        // A table of a person's type is declared by that type alone (`resources::types::use_in`), whatever
+        // else asks, with `anew` or without: nothing takes it over, its type's own blueprint included.
+        if let Some(there) = guarded.as_ref().filter(|there| there.owner.as_deref() != owner) {
+            crate::typedrule::declared_by_its_type(there, by)?;
+        }
         // Made anew, a table is never declared over one the project has that something else declared: a
         // table somebody made from the side panel is not a fleet's, and a fleet's is not theirs.
         // One kept from whoever asks is refused in words that say nothing of it.
@@ -274,7 +285,11 @@ impl Collections {
         }
         // What somebody added to the table stands beside what is declared (`added`).
         let existing = self.find(project, &name).await?;
+        if existing.is_none() {
+            ::projects::trashed::not_trashed(&self.rows(project), project, &name, by).await?;
+        }
         spec.fields = crate::added::beside(spec.fields, existing.as_ref());
+        typed::depends::check(&name, &spec.fields)?;
         spec.shown.fits(&name, &spec.fields, spec.store)?;
         for view in &spec.views {
             view.check(&spec.fields)?;
@@ -313,6 +328,7 @@ impl Collections {
             field.rewording = reworded.contains(&field.name);
         }
         let through = spec.through.clone();
+        let declared_type = spec.of_type().map(|(name, version)| (name.to_string(), version));
         let now = self.factory.now_ms();
         // The views people saved are theirs, and are kept: a shared one of
         // the same name as the behaviour's stands in its place, the rest
@@ -335,6 +351,14 @@ impl Collections {
             store: spec.store,
             at,
             owner: owner.map(str::to_string).or_else(|| existing.as_ref().and_then(|c| c.owner.clone())),
+            // Named by the door that uses a type alone, and carried by every other declaration.
+            of_type: declared_type
+                .as_ref()
+                .map(|(name, _)| name.clone())
+                .or(existing.as_ref().and_then(|c| c.of_type.clone())),
+            type_version: declared_type
+                .map(|(_, version)| version)
+                .or(existing.as_ref().and_then(|c| c.type_version)),
             takes: spec.takes,
             reads: spec.reads,
             steers: spec.steers,
@@ -351,6 +375,7 @@ impl Collections {
         let data = json!({
             "project": project, "name": name, "store": collection.store.as_str(), "at": collection.at,
             "owner": collection.owner, "made": existing.is_none(),
+            "type": collection.of_type, "type_version": collection.type_version,
         });
         let _ = self.factory.emit("collection.ensured", Source::actor(by.actor()), data).await;
         Ok(collection)
@@ -368,7 +393,7 @@ impl Collections {
             .call(move |connection| {
                 crate::added::carry(connection, &mut row)?;
                 connection.execute_kept(
-                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"),
+                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)"),
                     params![
                         row.project,
                         row.name,
@@ -385,7 +410,9 @@ impl Collections {
                         row.reads,
                         row.steers,
                         row.shown.kept(),
-                        row.fields_kept.kept()
+                        row.fields_kept.kept(),
+                        row.of_type,
+                        row.type_version
                     ],
                 )?;
                 Ok((row.fields, row.shown))
@@ -645,6 +672,25 @@ impl Collections {
         Err(missing())
     }
 
+    /// One record of a table its address names whole (`record:<group>/<table>/<id>`, the crate `resources`): within one
+    /// known table its id reads one way, whatever it holds, so nothing is tried in turn as `record` tries prefixes. A
+    /// document or a mockup is found by its file and held to be of this table; any other by the number at its end.
+    pub async fn record_in(&self, table: &Collection, id: &str) -> Result<Option<Record>> {
+        let ours = |found: Option<(Collection, Record)>| {
+            found
+                .filter(|(of, _)| of.project == table.project && of.name == table.name)
+                .map(|(_, record)| record)
+        };
+        match table.store {
+            Store::Documents => Ok(ours(self.document(id).await?)),
+            Store::Mockups => Ok(ours(self.mockup(id).await?)),
+            _ => match id.rsplit_once('-').and_then(|(_, number)| number.parse::<i64>().ok()) {
+                Some(number) if table.owns(id) => self.one(table, id, number).await,
+                _ => Ok(None),
+            },
+        }
+    }
+
     /// One record of a collection, without reading the rest. A card is
     /// looked up each time it is read, moved or written on; found by
     /// reading its whole board, a board of a thousand cards was read a
@@ -766,7 +812,7 @@ impl Collections {
             Some(number) => number,
             None => self.last_number_of(collection).await? + 1,
         };
-        let record = Record {
+        let mut record = Record {
             id: record_id(&collection.project, &collection.name, number),
             project: collection.project.clone(),
             collection: collection.name.clone(),
@@ -779,12 +825,14 @@ impl Collections {
             edited: now,
             edited_by: Some(by.actor()),
         };
-        self.save(collection, &record, say(&record)).await?;
+        let said = say(&record);
+        crate::whole::made(&mut record, &said);
+        self.save(collection, &record, said).await?;
         Ok(record)
     }
 
     /// The highest number a record of the collection has; 0 for none.
-    pub(crate) async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
+    pub async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
         if collection.store != Store::Local {
             return Ok(self
                 .kept(collection, i64::MIN)

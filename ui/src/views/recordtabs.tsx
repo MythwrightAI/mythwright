@@ -23,6 +23,7 @@ import { AttachedPanel, useAttached } from './recordfiles.tsx';
 import type { Replying } from './replybox.tsx';
 import { useKept } from './returned.tsx';
 import { cutOf, reveal, sideways } from './sideways.ts';
+import { SlideMark } from './slidemark.tsx';
 
 /** Where a row of tabs is cut, as it is drawn now. */
 const cutOfRow = (row: HTMLElement) => cutOf(row.scrollLeft, row.clientWidth, row.scrollWidth);
@@ -132,6 +133,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
       data-table={table}
       data-tab={which || 'details'}
       data-name={label}
+      data-count={counted ? countSaid(count) || undefined : undefined}
       aria-selected={current === which}
       onClick={() => {
         setHeld(null);
@@ -166,6 +168,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
           {tab(HISTORY, 'History', undefined, counts.history)}
           {tab(ATTACHMENTS, tabCalled(attached?.length ?? null))}
           {after.map((one) => tab(one.which, one.label, one.table, one.count))}
+          <SlideMark />
         </div>
       </div>
       {/* The form stays on the page while another tab shows, so that nothing typed in it is lost. */}

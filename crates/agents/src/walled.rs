@@ -50,7 +50,7 @@ use hosting::{Shown, Walls};
 use kernel::{Error, Principal, Result};
 
 pub use extensions::walled::{Behind, Needs, said};
-pub(crate) use extensions::walled::{folders, hint, place};
+pub(crate) use extensions::walled::{folders, hint, may_be_the_walls, place};
 
 use crate::repository::Git;
 use crate::signins::Handed;
@@ -74,7 +74,8 @@ impl Agents {
 
     /// A failed turn's sentence, with what [`hint`] and [`Self::package_note`] add.
     pub(crate) fn hinted(&self, adapter: &str, message: String, walled: bool, code: Option<i32>) -> String {
-        let note = self.package_note(adapter).filter(|_| walled && code.is_some());
+        let note =
+            self.package_note(adapter).filter(|_| walled && code.is_some() && may_be_the_walls(&message));
         let message = hint(message, walled, code);
         match note {
             Some(note) => format!("{message} {note}"),
@@ -226,9 +227,14 @@ impl Agents {
 
         // Who it is to the factory, and the program it asks the factory with.
         shown.read(&self.token_path(&slot.name));
+        // The program is the one at the path the daemon was started from,
+        // and never what the system says of it now: installed again since,
+        // it says a name that is not there (`hosting::program`). What is
+        // there is a whole program, the new one, put in by a rename; a turn
+        // walled before that goes on with the one it was shown.
         shown.read(&config.bin);
-        if let Ok(program) = std::env::current_exe() {
-            shown.read(&program);
+        if let Some(program) = &config.program {
+            shown.read(program);
         }
 
         // Where it works.

@@ -41,7 +41,7 @@ let failed = null;
 let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', 'Notes', '--body', 'Some words worth a comment.\n\nThe end of it.\n');
+  await cli('page', 'make', '--discussion', 'Notes', '--body', 'Some words worth a comment.\n\nThe end of it.\n');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -109,7 +109,7 @@ try {
     await page.waitForFunction(() => document.getSelection()?.isCollapsed === true && document.activeElement?.closest('.topic-post .ProseMirror') !== null);
   };
   const boxFocused = (page) =>
-    page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Reply to the topic', null, { timeout: 10000 }).catch(() => {
+    page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Reply to the page', null, { timeout: 10000 }).catch(() => {
       throw new Error("expected the drawer's Comments box given the keyboard");
     });
 

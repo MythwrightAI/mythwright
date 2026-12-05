@@ -13,13 +13,17 @@ import { agents, attempt, draftOf, keepDraft, me, speaker } from '../store.ts';
 import { leftFor } from '../left.ts';
 import type { Filled } from '../newcard.ts';
 import { RENAMING, asks, extras, flagColumn, inUse, names, planned, renames, sentBack, waitsFor } from '../table.ts';
+import { namesPages } from '../pagerelation.ts';
 import type { Collection } from '../api.ts';
 import type { Field, Named, Row } from '../table.ts';
+import { RELEASE } from '../releasing.ts';
 import { useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
 import { addedBy, asker, questionOf, waitingOn } from '../journey.ts';
 import { useReview } from './cardreview.tsx';
+import { blockersOf, dependsOf } from '../blocked.ts';
+import { moveBlocked } from './blockedask.tsx';
 import { CardProcess, PROCESS } from './cardprocess.tsx';
 import { POLICY } from '../cardreview.ts';
 import { CardRows } from './cardrows.tsx';
@@ -30,6 +34,7 @@ import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
 import { CardParts } from './cardkind.tsx';
 import { openNamed } from './relation.tsx';
+import { usePagesNamed } from './others.ts';
 import { HeldNow } from './holding.tsx';
 import { CardHere } from './present.tsx';
 import { useJourney } from './journey.tsx';
@@ -222,9 +227,16 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
     onDone();
   };
 
+  // What it waits on that is not done (`blocked.ts`): said here, and asked of first or told after where it is moved to Doing.
+  const depends = dependsOf(about.extras);
+  const known = (id: string) => {
+    const row = about.others.board?.rows.find((one) => one.id === id);
+    return row ? { title: String(row.data.title ?? id), column: String(row.data.status ?? '') } : undefined;
+  };
+  const blockers = blockersOf(item.more, depends, known, columns.at(-1));
   const save = async (event: Event) => {
     event.preventDefault();
-    const done = await attempt(() =>
+    const done = await moveBlocked(item, status, depends, blockers, () => attempt(() =>
       api.changeItem(item.id, {
         title,
         body,
@@ -236,7 +248,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         // Only where the board keeps a day for a card: one made before it did has nowhere to put one.
         ...(dated ? { due: due || null } : {}),
       }),
-    );
+    ));
     if (done) {
       onChanged();
       onDone();
@@ -277,6 +289,21 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         </div>
       )}
       {waitsFor(item.more) && <p class="faint">It waits its turn: {waitsFor(item.more)}.</p>}
+      {blockers.length > 0 && (
+        <div class="card-asks card-blocked-line" role="group" aria-label="Blocked">
+          <span class="faint">Blocked: it waits on {blockers.length === 1 ? 'a card' : `${blockers.length} cards`} not done yet</span>
+          <ul class="blocked-list">
+            {blockers.map((one) => (
+              <li key={one.id}>
+                <button type="button" class="link" onClick={() => openNamed(item.project, 'board', one.id)}>
+                  <span class="id">{one.id}</span> {one.title}
+                </button>{' '}
+                <span class="faint">in {one.column}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sentBack(item.more) > 0 && (
         <p class="faint">
           It has been sent back {sentBack(item.more) === 1 ? 'once' : `${sentBack(item.more)} times`}.
@@ -344,8 +371,9 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
  * file of the project changes, which is how one kept as files is added to by hand. Kept by the tab under `kept`.
  */
 export function useOthers(project: string, fields: Field[], kept: string): Named {
-  const naming = [...new Set(fields.filter((field) => names(field) && field.of[0] !== 'board').map((field) => field.of[0]!))].sort().join(' ');
+  const naming = [...new Set(fields.filter((field) => names(field) && !namesPages(field) && field.of[0] !== 'board').map((field) => field.of[0]!))].sort().join(' ');
   const [others, setOthers] = useKept<Named>(kept, {});
+  const pages = usePagesNamed(fields);
   const readOthers = useMemo(
     () =>
       coalesce(() => {
@@ -366,7 +394,7 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
   );
   useEffect(readOthers, [readOthers]);
   useEvents(RENAMING, (event) => renames(event, project, naming.split(' ')) && readOthers(), [project, readOthers]);
-  return others;
+  return pages ? { ...others, ...pages } : others;
 }
 
 /**
@@ -375,9 +403,12 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
  * the board read its kinds, and a picker of none would offer nothing for as long as the form is open.
  */
 function useFilled(about: About, project: string): About {
-  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && !about.others[field.of[0]!]);
+  // The releases are read here too while the board had none, so that one made since is offered (`releasing.ts`).
+  const empty = (field: Field) => field.name === RELEASE && about.others[field.of[0]!]?.rows.length === 0;
+  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && (namesPages(field) || !about.others[field.of[0]!] || empty(field)));
   const read = useOthers(project, missing, `card.filled:${project}`);
-  return missing.length === 0 ? about : { ...about, others: { ...read, ...about.others } };
+  const fresh = Object.fromEntries(missing.filter(empty).flatMap((field) => (read[field.of[0]!] ? [[field.of[0]!, read[field.of[0]!]!]] : [])));
+  return missing.length === 0 ? about : { ...about, others: { ...read, ...about.others, ...fresh } };
 }
 
 /**

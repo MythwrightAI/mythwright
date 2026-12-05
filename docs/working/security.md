@@ -46,6 +46,21 @@ with more authority than whoever asked for it.
   part is refused (a key holding only one of the scopes, a column the
   board has not got, work in hand) and nothing is written or said.
   Something new that does both does one of these.
+- A conductor (`std/conductor`, `conducting`) runs as a principal of the
+  kind `Bot` (`kernel::Principal::conductor`): `conductor:<project>`, or
+  `conductor:@` for the factory's, its actor its id whole. It holds only
+  `blueprints:run`, `blueprints:read` and `projects:read`
+  (`kernel::CONDUCTOR_SCOPES`), so what it may begin needs nothing more:
+  every action's capability is asked of what applies it. Unlike `System`
+  it is walled like anybody, finds only its own in the Trash and is never
+  what an unreadable principal is read as. What it changes is an action
+  that declares no capability and refuses every step but the installed
+  conductor's of the step's project, read from the rows (`conducting::
+  actions`). Its one exception to applying only as itself is
+  `conductor.ensure`, the factory's conductor applying a project's as
+  that project's: equal scopes, a fixed blueprint, the factory's alone.
+  Nobody else may apply `std/conductor`, or anything at the top under the
+  key `conductor` (`conducting::answer`, refused in the runner's apply).
 - Every described event says who may hear it, with
   `blueprint::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.
@@ -185,7 +200,7 @@ with more authority than whoever asked for it.
   `takes: each`) is refused to the agent that row brings up
   (`Collections::not_its_own`, checked in `Records::update` and `remove`,
   answered from what `own::install` registered, with the engine held
-  weakly through `conductor::Downgraded`). Something new that changes a
+  weakly through `runner::Downgraded`). Something new that changes a
   slot, or writes such a row, checks the same; tests in the API suite's
   `slotted.rs`.
 
@@ -228,6 +243,15 @@ they too hold it only while elevated.
 
 Deliberately not on the list:
 
+- *A table of a type* (card 865, G4; `data.md`, *Typed tables*): its
+  owner is `type:<name>`, and nothing but its type's door declares it
+  again (`studio::typedrule`), so no blueprint or key that wrote another
+  table takes it over; it is always written by hand (`by_hand: false` is
+  refused), its blueprint writing rows with its applier's
+  `records:write`. Using a type takes `projects:write`, and
+  `blueprints:run` where it names a blueprint, asked before anything is
+  written; keeping one takes `admin` or `projects:write`, reading one
+  `projects:read`.
 - *Tables kept private* (`private`, `private:<word>`): the owner reads them
   by their role, as the scope says; a table has no owner of its own to keep
   it from them, and a step-up would not keep them from whoever holds the
@@ -238,6 +262,8 @@ Deliberately not on the list:
 - *`http:send`, `admin`, `shell`*: day-to-day work (saved requests,
   packages, devices, sign-ins, a fleet's steps). The parts of `admin` that
   are dangerous are asked as `elevated:*` besides; the rest stays `admin`.
+  `shell` is the owner's by their role and nobody else's until given it
+  (*Commands run for somebody*).
 - *Removing an agent* (`Agents::remove`): its slot goes, nothing of
   people's work does, and it is added again in one command.
 - *A copy of the factory written out* (`factory.snapshot`) and *a project
@@ -351,11 +377,28 @@ said here.
   `mw elevations`, and Settings, *Elevated access*, in the client: a plain
   table, with the addresses asked at.
 - What the API can do to history: no route deletes or rewrites an event or
-  a record's history line. Events go only by the daemon's housekeeping
-  (older than 14 days once a journal keeps more than 50,000), the owner's
-  *keep logs* days (the runner's step detail, never how a run ended), and a
-  channel removed for good (its messages' events, so that a copy does not
-  carry what nobody can open).
+  a record's history line, but for the one exception below. Events go only
+  by the daemon's housekeeping (older than 14 days once a journal keeps more
+  than 50,000), the owner's *keep logs* days (the runner's step detail, never
+  how a run ended), and a channel removed for good (its messages' events, so
+  that a copy does not carry what nobody can open).
+- **The exception: a comment redacted or deleted** (`topics::comments`,
+  `PATCH` and `DELETE /api/records/{id}/comments/{seq}`). A person (never an
+  agent, a key or a blueprint: the principal's kind is asked, and
+  `elevated:erase`, which only a person's elevated session holds) who holds
+  `admin` has the words of a comment, anybody's, removed. Its history line is
+  rewritten (who said it and when stay; `changes` keeps each change, by whom,
+  when and the note), and the texts of the events that carried the words are
+  cleared by `Writing::clear_words`, which keeps an event's number, time,
+  topic and who. Nothing else calls it (API suite `removedwords.rs` reads the
+  source), and nothing else rewrites an event. Each removal is recorded: in
+  `changes`, as `comment.redacted` or `comment.deleted` (which say none of the
+  words) in the same write, and in the record of elevated access. A comment's
+  author edits their own: its line's words only, its event staying as it was.
+  What else holds the words is in *Comments and replies* of data.md.
+- Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
+  and the search index drops its words as they go (FTS5's `secure-delete`),
+  so removed words are in no file once the log is put away.
 
 ### What the client and the terminal show
 
@@ -386,12 +429,125 @@ said here.
   from the machine.
 - **So is whatever runs unwalled as the user that runs the daemon**: an
   agent whose wall is off (every agent on Windows and macOS, which hold no
-  wall), and a command that a `shell` step, a pipeline or a device runs,
-  which reads the data folder as its user can. Walling those commands is
-  its own card, after this one.
+  wall); the owner's commands and services where their project's setting
+  says `wall = "off"` or no wall can be held (Windows, macOS, a Linux
+  without bubblewrap); the factory's own upkeep, the daemon's git and a
+  package's own program for its declared actions; and everybody's in a
+  factory started with `--walls off`. Every other command, the owner's
+  included since card 759, is walled (*Commands run for somebody*,
+  below).
 - **Per-person encryption** of what is kept private (tables, kept channels,
   drafts) is the later answer for hosted teams, where the machine's holder
   is not the people whose things are kept. It is not built.
+
+## Commands run for somebody
+
+Cards 701 and 759. Everything the daemon starts runs as whoever runs it, and with
+no wall reads what they can: the data folder, whose `installation.secret`
+proves the folder and signs in as the owner (`/auth/once`), and the
+settings home (`~/.config/<brand>`), where the owner's terminal keeps its
+session. So whoever could have a command run could be the owner.
+
+- **What runs commands.** The `shell` action (a blueprint's step; a
+  pipeline's steps, which run as whoever applied `std/pipeline`; a
+  fleet's segment `command`, `after` and `gates`; a deploy's build;
+  `std/run`'s steps), `service.start` and a service's health
+  check `cmd`, and a step a hub sends to this device (`gateway::member`,
+  run by `Engine::run_remote` as the shell action). Apart from those:
+  an agent's program (walled since before, `agents::walled`), a page's
+  block of code (`ran`, walled and offline), a package's own program for
+  one of its declared actions (`extensions::performed`: that one program,
+  with the arguments its manifest writes, as the person's sign-in to it;
+  an environment of its own takes `shell`), and git asked by the daemon
+  (`kernel::git`, no hooks, no `fsmonitor`; `places`' actions take `shell`
+  and ask git so, never a command of anybody's). Nothing else starts a
+  program for somebody.
+- **Who is walled** (`hosting::fenced`, told by `setup::fenced` as the node
+  starts): every command but the factory's own (`system`), the owner's
+  too (card 759): a fleet's `command`, `after` and `gates`, a pipeline's
+  steps and a deploy's build run on code that others wrote into the
+  project (an agent's or a member's `build.rs`, Makefile, tests, npm
+  scripts), which with no wall would run as whoever runs the daemon with
+  the data folder in reach. A key of the owner's is walled as anybody's.
+  A hub's principal names an account of the hub's, and is walled on the
+  device. Unsaid who the owner is, hosting walls everybody but the
+  factory.
+- **What the wall shows** (`Hosting::held`): the system and the folders on
+  the path to read; the toolchains found as the factory started
+  (`hosting::toolchains`: rustup's, cargo's, nvm's, volta's, bun's, deno's,
+  pyenv's homes and `GOPATH`, each by its variable or where it usually is,
+  and the folder `node` on the path was installed in, where it is in the
+  home), to read, without a file that is a credential by its name, and
+  told the variables that said where each is; what the project's setting
+  adds (below); the program `$FACTORY_CLI` names, to read, with no
+  credential; the step's project folder to change (or, for a step of no
+  project, its home), its repository with `config`, `hooks` and `modules`
+  to read only (the daemon's git and the owner's terminal run what is
+  there with no wall), and each card worktree's `.git` file to read; a
+  home of its own (`<data>/run/homes/<actor>`) where the home of whoever
+  runs the daemon is, which is where a build's caches go (`~/.npm`,
+  `~/.cache`); nothing of the data folder, that home or the settings
+  home, which `Shown::never` refuses to show whole. What a table of the
+  project keeps private from them is hidden, in the project and each
+  worktree, and the repository then is not there, as for an agent. It
+  inherits nothing of the daemon's environment but `wall::INHERITED`, and
+  is told its home. The network is the device's, as before. A toolchain
+  is shown to read so that nothing a step writes reaches what the owner's
+  own builds run (a crate's source in `~/.cargo/registry`): a build that
+  fetches something new fails there until the setting shows where it goes.
+- **The project's setting** (`kernel::fenced`, the one row of its table
+  `command-wall`, model `command-wall` in `typed::models`, given beside
+  the board by `setup::fenced::follow_boards`, mirrored in its `commands`
+  settings file; a project with no board has none, and is as the row
+  first given says): `toolchains` (on unless said), `reads` and `changes`
+  (folders written from the top or `~`, checked by the model), and `wall`
+  (`on` unless said). Each that shows more takes `shell` and stands while
+  the row says it, as an agent's `reads` and `wall` do. A folder that is,
+  holds or is in the data folder or the settings home, or holds the home,
+  is refused as the command is started, in a sentence (`fenced::shown_of`):
+  never shown, whatever is said. `wall = "off"` counts only for the owner
+  in person and only where the owner said it (`wall_by`, which the factory
+  writes as `wall` is written, `typed::fields::stamp`): a member given
+  `shell` who says it walls nobody less, and the owner's step's log then
+  says it does not count. A step the owner's `off` lets run with no wall
+  says so in its log, and why (`Fence::walled`). A record changed to what
+  it says already is no change and stamps nobody: the owner says `on`,
+  then `off`.
+- **What still runs with no wall**: the factory's own upkeep (`system`),
+  which runs what the program says and nothing a project wrote; the
+  daemon's git (`kernel::git`, no hooks, no `fsmonitor`); a package's own
+  program for its declared actions (`extensions::performed`); an agent
+  told `--no-wall`; the owner's commands where their project's setting
+  says `wall = "off"` or no wall can be held; everybody's under `--walls
+  off`. Where the owner's runs with none by the setting or for want of a
+  wall, the step's log says so.
+- **A service** keeps its wall in its spec (`ServiceSpec::walled`), and is
+  started behind it every time, its health check too.
+- **Where no wall can be held** (no `bwrap`, a system that refuses one;
+  Windows and macOS always): the owner's command runs with none, as the
+  owner chose to run the factory there, and its log says so; a command for
+  anybody else is not started, and the step fails with `fenced::refused`'s
+  sentence, which says that only the owner runs commands with none and
+  that `mw up --walls off` runs everybody's in the open. `--walls off` is
+  the owner's choice and walls nothing (`mw status` says so; no step's
+  log does).
+- **Who holds `shell`.** The owner, by their role. Not a member
+  (`MEMBER_SCOPES`): a fleet's `command`, `after`, `gates` and a pipeline
+  row's `with` take `shell`, and are run by whoever applied the fleet,
+  often the owner: behind the wall since card 759, but a member holding
+  `shell` could have the owner's fleet run their command, and show it
+  more of the machine (the project's `command-wall` setting). So it is
+  given by name (`mw give <email> shell`, which takes `elevated:grant`),
+  to somebody trusted with that. A key holds it only asked for by name. A member's key made before
+  this held it as members did; the identity step 7 takes it away from every
+  key of an account that is not the owner and was not given it (what a
+  group gives is not looked at: such a person makes a key again).
+- **Tests**: the API suite's `fenced.rs` (a member's step and pipeline,
+  the owner's step, a key made with no scopes, a factory where no wall can
+  be held) and `ownwalled.rs` (the owner's step and pipeline, a toolchain
+  found, what the setting adds and refuses, `wall = "off"` said by the
+  owner and by a member, the owner's step where no wall can be held); the
+  other suites hold no walls (`Walls::Open` in each rig).
 
 ## Keys
 
@@ -400,7 +556,9 @@ said here.
   [docs/api/routes.md](../api/routes.md). A route added or changed in
   what it takes is changed there too; the API suite's `routed.rs` fails
   on a route served and not written down.
-- A key made with no scopes holds its maker's. A test that wants a
+- A key made with no scopes holds its maker's at rest but `shell`
+  (`Principal::unasked`, `kernel::principal::ASKED_BY_NAME`): a key that
+  runs commands is made asking for `shell` by name. A test that wants a
   member's key asks for `MEMBER_SCOPES`.
 - A withdrawn key stops what it applied (`people::keys`, then
   `Engine::applied_with` and `stop_withdrawn`) unless told to leave it
@@ -447,6 +605,14 @@ said here.
 
 ## Fields, rows and deputies
 
+- A table whose rows are written by what keeps it (`by_hand: false`,
+  `typed::kept`) refuses a row added, changed or taken away by a person,
+  an agent or a key, whatever else they hold: only what keeps it writes
+  it. Mending a wrong one by hand (`?override=true`, `--override`) takes
+  `columns`, which no agent holds unless somebody gave it that, and is
+  recorded as whoever did it (`mended`, and their name on the line). A
+  new path that writes a row goes through `Records::add`, `keep`,
+  `write_also` or `removing`, which ask it (API suite `keptrows.rs`).
 - Naming a record takes being able to read it (`Collections::may_name`,
   checked before `pointed` wherever a record is added or changed),
   because whatever reads the row follows the reference with its own
@@ -454,6 +620,12 @@ said here.
   already named, and answers the same whether or not the record exists.
   A new path that writes a record's fields checks it beside `may_set`
   (API suite `scoped.rs`).
+- A field of pages (`of: ['@pages']`) names a page anywhere; naming one takes reading it
+  (`Collections::may_name_page`, asked of each page newly named in `may_name`): a wiki's page as
+  records are read, a library's document as its library and its file are (`may_read_path`). A page
+  that is not there and one kept from the writer are refused in one sentence. The client says a page
+  the reader may not read as a hidden page from the pages it was handed, and never asks for it by id
+  (API suite `pagerelations.rs`).
 - A field may say what setting it takes (`takes`, `fields::may_set`) or
   what setting one of its values takes (`takes: { on: shell }`,
   `Field::takes_of`, for a choice or a flag). Either is one scope or a
@@ -531,6 +703,20 @@ said here.
   only when the project is trusted (`Library::passed_over`); one in the
   factory's place for its own (`@blueprints/`) always is.
 
+## A block's hidden tests
+
+- A block's hidden tests (`ran::tested`, card 750) are kept beside its page (`code_tests`), never in
+  its words, so the page's many doors (its record, revisions, history lines, events, live writing,
+  search, a site, a document's file and repository) carry nothing of them. One door reads and writes
+  them, `Ran::tests` and `set_tests`, which asks the right to change the page (`Ran::may_change`: a
+  topic's as the topics' records are written, a document's as its project's files); `code.tests`
+  says they changed and nothing of what they are. What is kept of a run is read by every reader of
+  the page, so a run with them keeps what it printed with every line that shows a line of them
+  hidden (`tested::hidden`), and its `code` is the block alone. A block run with tests somebody else
+  kept is asked of once per text of them (`theirs`). They run in one program with the block, so code
+  written to read its own file reads them: hidden from every door, not from the code run with them.
+  API suite `hiddentests.rs`.
+
 ## What a blueprint's step does: the factory's bot
 
 - What a blueprint's step does to a record is shown as the factory's
@@ -575,6 +761,17 @@ said here.
   `Collection::may_read`; a project file, `Projects::may_read_path`
   (follows links; `is_kept_from` is for listings). A new place a table
   keeps records as files is a case of `Collection::folder`.
+- A table removed into the Trash whole (`trash::tabled`) is read by
+  nothing while it is there: its row leaves `collections`, and every door
+  to a row asks its table first, a search's hits included
+  (`served::indexed::may_read`, which answers no for a table that is not
+  there). It is listed in the Trash to whoever may read its rows (its
+  `reads` kept on the Trash's row), said in `collection.removed` and
+  `collection.restored` as taking what its rows take, and a table of its
+  name refused to whoever may not read it in words that say nothing of it
+  (`projects::trashed::not_trashed`). Removing it and giving it back take
+  `projects:write`, `records:write`, `columns` and what changing its rows
+  takes (`takes`).
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -589,10 +786,38 @@ said here.
   to whoever may be told that event, otherwise without the event's data,
   outputs and failure reasons (`kept_from`), its step logs refused as for
   a missing run.
+- A run of a pipeline that fills a table (`std/fill`) keeps the rows it
+  wrote (its diff, the row its key named), and one of a file connected
+  (`std/connect`) what it read of the file and the agent's proposal. Such
+  a run is whole only to whoever may also read the table it fills
+  (`settings::fills::reads_rounds`), or, for a file, whoever may read the
+  file and of them the person who asked and whoever may read records and
+  the table made of it (`sources::reads_whole`; a key of the asker that
+  may not read the file is not the asker): `Inner::tells_of` asks both, so a public
+  event that set a round off tells nobody what went into a private table.
+  The Pipelines page (`/api/fills`) says a round's counts, what it left
+  out and why it failed by the same two questions, and a connect is
+  neither listed nor shown (`/api/connect`) to whoever may not read it.
+  A round of a file kept in sync (card 821) is an instance of
+  `std/connect` too, of the file's path, so the same rule holds of what it
+  read, planned, wrote and took away, and of the rows it lists waiting
+  past its guard; where the table is kept private its windows' events and
+  its run say counts and ids alone.
+  `/pipelines/ran` says of each run only its id, how it went and when,
+  and `/pipelines/begun` only the id of a run `tells_of` lets the reader
+  read, both to `blueprints:read`.
+- Every line of every crate but the runner's own (`runner`, `runs`)
+  and of the desktop window that reads a run or a step's log from the
+  runner (`engine.run(`, `engine.runs(`, `.recent_runs(`, `.wait_run(`,
+  `.step_log(`, a run's type) hands it out through `handed::run` or
+  `handed::runs` on that line, or is listed with why nothing of it
+  leaves the daemon unasked (`READ_AND_NOT_HANDED_THERE` in
+  `crates/api/tests/suite/told.rs`). The crates are read from `crates/`,
+  so a new one is read without being named.
 - What the runner emits about such a run (started, each step's start,
   end, failure, retry, skip, each log line, a failed hook, how it ended)
   takes what the triggering event took, through `RunCx::about`
-  (`crates/conductor/src/run.rs`), read once from the stored event
+  (`crates/runner/src/run.rs`), read once from the stored event
   (`run::took`, `run::Fired`), so a run resumed after a restart, or ended
   by a conductor, emits the same. `RunCx::source` and `ActionCx::source`
   take nothing and are for what a blueprint has its run emit (`emit`, an
@@ -602,9 +827,11 @@ said here.
 - Tests read the source for readings of `takes`, for runs handed out
   past `api::handed`, and for runner sources that take nothing, each
   against a list with reasons (`crates/api/tests/suite/told.rs`); the
-  runner suite's `handlers.rs` covers resumed and left runs. What a
-  handler does with what it heard is its applier's to emit and is not
-  checked.
+  runner suite's `handlers.rs` covers resumed and left runs, and the API
+  suite's `filledkept.rs` and `connected.rs` a private table filled and a
+  private file connected. What any other handler does with what it heard
+  (a step's output of a private record it read for an open event) is its
+  applier's to have said and is not checked.
 
 ## Members of a project's environments
 
@@ -634,7 +861,8 @@ said here.
   missing, and what says one was saved, renamed or taken away takes being its owner
   (`member:own:<actor>`), so nobody else hears even its name. Nobody's scope reaches another's
   private view, `admin` and the factory's owner included, and an agent's actor is never an owner.
-  A name only somebody else's private view has is made free rather than refused. Something new
+  A name only somebody else's private view has is made free rather than refused (so is a name only
+  private channels' heading has, *No two headings* in client-panels.md). Something new
   that hands a table out goes through `seen`.
 - What somebody changed of a shared view and keeps to themselves (`people::drafted`) is a row of
   the factory's own, under their account, as their arrangement of the side panel is: handed to
@@ -724,10 +952,10 @@ said here.
   library's pages and a mockup's address opened in a tab of their own)
   cannot send a header, and counts with what its address carries beside
   the cookie (`by`, `shown` in `ui/src/api.ts`): a new address of that kind
-  is made with `shown` and added to `state::shown`, and only if it reads.
+  is made with `shown` and added to `served::carried::shown`, and only if it reads.
   A picture or a font the factory's own stylesheet names
   (`/api/parts/style/file`) is one: the daemon writes the `by` the page
-  asked for the sheet with into each such address it makes (`kernel::sheet`).
+  asked for the sheet with into each such address it makes (`shaped::sheet`).
   The cookie alone reads nothing. A cookie is sent to every port of the
   machine.
 - A page the browser opens at its address and then follows the links of
@@ -792,6 +1020,10 @@ said here.
   of `Projects::may_read_path` as them, and nothing hidden or in a folder
   never listed (`kernel::walked::IGNORED_DIRS`) is served, as written or
   as a link leads (`ways::listed`). One reader is never handed another's.
+  A page shown under one has it kept on before it runs out
+  (`Ways::kept_on`): only by its reader, asking as a new one is asked
+  for and naming it, only while it lasts (one that ran out is never
+  brought back), and for no longer than a new one would last.
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).

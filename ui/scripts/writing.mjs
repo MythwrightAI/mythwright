@@ -146,7 +146,7 @@ try {
   // Saved (by itself a second after typing stops, and at once on Ctrl and S), it is the same file with the new blocks
   // added, and nothing else moved.
   await page.keyboard.press('Control+s');
-  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
+  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
   const after = await file('about.md', null);
   console.log(after);
   expect('what was there to be untouched', after.startsWith(BEFORE.trimEnd()));

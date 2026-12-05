@@ -12,7 +12,7 @@
 //! in (Rust that ships, or a script loaded while the daemon runs), and
 //! [`read`], which turns what one answered into what the runner does, or
 //! into the sentence that refuses it. Nothing here runs anything: the
-//! runner is the conductor's (`conductor::asked`), and what a run's rows
+//! runner is the conductor's (`runner::asked`), and what a run's rows
 //! come to as a view is `runs::asked`.
 //!
 //! It names no piece of work: what a behaviour decides is actions by name
@@ -27,6 +27,7 @@ pub mod inside;
 pub mod labels;
 mod meta;
 pub mod outside;
+pub mod passed;
 mod read;
 mod shipped;
 pub mod topics;
@@ -36,8 +37,8 @@ pub mod whose;
 
 use std::sync::Arc;
 
-pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use};
-pub use read::{Answer, Decision, OWN, read};
+pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use, not_here};
+pub use read::{Answer, Decision, OWN, read, read_within};
 pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};
 
@@ -56,7 +57,9 @@ pub const MOST_IN_HAND: usize = 16;
 /// of a list, however long, is one decision ([`each`]), so a column of
 /// thousands of cards is one; this bounds what a run's view and what one
 /// answer can grow to, so that a behaviour that decides without end fails
-/// where it would otherwise flood the journal.
+/// where it would otherwise flood the journal. A factory may be given
+/// another (`api::Config::most_decided`), as a test is that looks at a
+/// column just past it without laying a column of hundreds.
 pub const MOST_DECIDED: usize = 256;
 /// At most so many things are done by one decision over a list: its items,
 /// or where each item is several decisions, all of those together. The
@@ -88,6 +91,14 @@ pub trait Behaviour: Send + Sync {
     /// What is to be done next, for what it is shown. The same view gives
     /// the same answer, whenever and however often it is asked.
     fn next(&self, view: &serde_json::Value) -> Result<serde_json::Value, Failed>;
+
+    /// [`Behaviour::next`], with the fuel the call spent where it is held
+    /// to fuel (one loaded, run by the engine); nothing for one of the
+    /// program's own. What the runner asks, so that what a call cost is
+    /// measured beside how long it took.
+    fn next_spending(&self, view: &serde_json::Value) -> (Result<serde_json::Value, Failed>, Option<u64>) {
+        (self.next(view), None)
+    }
 }
 
 /// What the conductor is handed to find a behaviour by its name and,

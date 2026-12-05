@@ -62,6 +62,7 @@ impl Shaped {
             catalog::THEMES,
             catalog::SETTINGS,
             crate::styled::FOLDER,
+            crate::started::FOLDER,
         ]
         .iter()
         .map(|folder| (top.join(folder), 0))
@@ -83,6 +84,7 @@ impl Shaped {
     /// Looks at every part, and does what each as it is now asks.
     pub async fn look(&self) {
         self.restyled().await;
+        self.restarted().await;
         let Some(top) = self.folder() else { return };
         let Some((_, owner)) = self.owner().await else { return };
         let by = owner.within(&settings::allowed());
@@ -116,6 +118,7 @@ impl Shaped {
                 Some(Kind::Theme) => {
                     catalog::theme_of(&path).and_then(|id| crate::themes::read(id, &text).err())
                 }
+                Some(Kind::Start) => crate::started::read(&text).err(),
                 Some(Kind::Package) => package_said(&text),
                 Some(Kind::Prompt) => prompt_said(&path, &text),
                 _ => None,
@@ -209,6 +212,7 @@ impl Shaped {
             said_by: format!("once part {path} {}", modules::hash(text.as_bytes())),
             parts: Vec::new(),
             agent: String::new(),
+            bell: None,
         };
         let _ = self.studio().channels.tell(&Principal::system(), telling).await;
     }
@@ -262,7 +266,7 @@ fn blueprints(top: &Path) -> Vec<(String, String)> {
 /// that whoever loads it holds what running it takes, since it runs as
 /// whoever starts what it is used in.
 pub fn vouch_as(
-    engine: &conductor::Engine,
+    engine: &runner::Engine,
     who: &Principal,
 ) -> impl Fn(&behaviour::Meta) -> kernel::Result<()> + Sync + use<> {
     let (engine, vouching) = (engine.clone(), who.clone());

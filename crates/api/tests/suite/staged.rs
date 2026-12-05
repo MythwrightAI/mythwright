@@ -69,7 +69,8 @@ async fn a_card_moved_or_added_where_a_stage_does_a_fourth_thing_as_the_daemon_w
     // Each is said late when the daemon is back, and the stage starts the
     // project's behaviour for it as it does for a card that comes.
     for id in [&put, &added] {
-        history(&rig, id, "conductor moved it from weighing to review, saying: weighed, in weighing").await;
+        history(&rig, id, "Shop conductor moved it from weighing to review, saying: weighed, in weighing")
+            .await;
     }
 }
 
@@ -86,8 +87,8 @@ async fn a_fourth_thing_a_stage_does_is_a_row_and_a_blueprint_of_the_projects_ow
     // The stage started the project's behaviour for the card when it came,
     // called after what the stage does, and what it did is in the card's
     // history as anything a stage does is.
-    history(&rig, &id, "conductor moved it from weighing to review, saying: weighed, in weighing").await;
-    let instances = rig.read("/api/instances?project=shop&all=true").await;
+    history(&rig, &id, "Shop conductor moved it from weighing to review, saying: weighed, in weighing").await;
+    let instances = rig.read("/api/processes?project=shop&all=true").await;
     let named = format!("weighed-{id}");
     assert!(
         instances["instances"].as_array().unwrap().iter().any(|one| one["key"] == named.as_str()),
@@ -233,7 +234,7 @@ async fn what_a_review_comes_to_is_said_in_the_channel_only_where_the_stages_row
         back.data["body"],
         format!("{second} was sent back to doing: shop-reviewer-1: The total is wrong.")
     );
-    assert!(back.data["author"].as_str().is_some_and(|author| author.starts_with("bot:")), "{back:?}");
+    assert!(back.data["author"].as_str().is_some_and(|author| author.starts_with("conductor:")), "{back:?}");
 
     // and passed, with who approved it and why.
     std::fs::remove_file(at.join("says-shop-reviewer-1")).unwrap();

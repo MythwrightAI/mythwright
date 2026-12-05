@@ -15,7 +15,7 @@ async fn a_review_stage_that_names_no_review_asks_the_behaviour_and_its_steps_ar
     moved(&rig, &id, "done", 0).await;
     let asked = rig.count_of("instance.started").await;
     assert!(asked > 0);
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let reviews: Vec<&Value> = instances["instances"]
         .as_array()
         .unwrap()

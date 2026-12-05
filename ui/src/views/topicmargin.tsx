@@ -158,12 +158,12 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
     if (!writing) return;
     const away = (event: Event) => {
       const on = event.target as Element | null;
-      if (on?.closest?.('.topic-margin-card, .commented, .select-bar, .format-menu, [data-part]')) return;
+      if (on?.closest?.('.topic-margin-card, .commented, .select-bar, .row-menu, .format-menu, [data-part]')) return;
       latest.current.setActive(null);
     };
     const escape = (event: KeyboardEvent) => {
       // A list of names offered in its box is put away first, by the box (`TagBox`).
-      if (event.key !== 'Escape' || document.querySelector('.tag-offered')) return;
+      if (event.key !== 'Escape' || document.querySelector('.tag-offered, .comment-changing, .row-menu')) return;
       event.stopPropagation();
       latest.current.setActive(null);
     };
@@ -185,12 +185,18 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
   });
   // A comment begun on words not marked yet stands at its words until what is said there marks them.
   if (active && !shown.some((one) => one.active)) shown.push({ key: 'begun', thread: active.thread, active: true });
+  // The card being written in is one element from when it is begun until it is put back, its words marked meanwhile
+  // included: drawn after the others and known by the words it is on, and not by what was said on them. Known by
+  // those, it was drawn anew as its words were marked, and whoever was answering in its box lost the keyboard and
+  // the names offered there, and Escape then put the card away.
+  const writingIn = shown.find((one) => one.active);
+  const drawn = writingIn ? [...shown.filter((one) => one !== writingIn), writingIn] : shown;
   return (
     <div class="topic-margin" ref={layer}>
       {room &&
-        shown.map((card) => (
+        drawn.map((card) => (
           <div
-            key={card.key}
+            key={card === writingIn && active ? `writing ${keyOf(active.thread.anchor)}` : card.key}
             class={classes('topic-margin-card', card.active && 'active')}
             data-key={card.key}
             style={{ left: `${room.left}px`, width: `${room.width}px` }}

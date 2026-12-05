@@ -118,20 +118,34 @@ impl Agents {
     /// is said on it (`crate::carded`), the newest where it has several:
     /// where what it asks for while it works is told back.
     pub async fn card_in_hand(&self, slot: &str) -> Option<String> {
+        let (thread, _) = self.record_in_hand(slot, "card:%").await?;
+        thread.strip_prefix(crate::carded::THREAD).map(str::to_string)
+    }
+
+    /// The page `slot` has a turn in hand on just now, asked there in a reply (`crate::topical`), and that reply, the
+    /// newest where it has several: what a visual it asks for meanwhile is asked in answer to.
+    pub async fn page_in_hand(&self, slot: &str) -> Option<(String, u64)> {
+        let asked = self.record_in_hand(slot, "topic:%").await?.1?;
+        let (page, reply) = asked.rsplit_once('#')?;
+        Some((page.to_string(), reply.parse().ok()?))
+    }
+
+    /// The conversation and what it answers of the newest turn `slot` has in hand asked in what is said on a record,
+    /// whose conversations are `like` (`card:%`).
+    async fn record_in_hand(&self, slot: &str, like: &'static str) -> Option<(String, Option<String>)> {
         let (lookup, held) = (slot.to_string(), self.may_hold(slot));
         let in_hand = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row(
                 &format!(
-                    "SELECT thread, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' AND channel IS NULL \
-                     AND kind = 'message' AND thread LIKE 'card:%' ORDER BY rowid DESC LIMIT 1"
+                    "SELECT thread, reply_to, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' AND channel IS \
+                     NULL AND kind = 'message' AND thread LIKE ?2 ORDER BY rowid DESC LIMIT 1"
                 ),
-                [&lookup],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                [lookup.as_str(), like],
+                |row| Ok(((row.get::<_, String>(0)?, row.get(1)?), row.get::<_, i64>(2)?)),
             ))
         };
         let newest = self.of_each(held, in_hand).await.ok()?;
-        let (thread, _) = newest.into_iter().flatten().max_by_key(|(_, nth)| *nth)?;
-        thread.strip_prefix(crate::carded::THREAD).map(str::to_string)
+        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(found, _)| found)
     }
 
     /// The model that writes what `slot` posts for itself in `channel` while
@@ -281,15 +295,18 @@ impl Agents {
         };
         let mut targets: Vec<&str> =
             members.iter().copied().filter(|name| mentioned.iter().any(|m| m == name)).collect();
-        // What names a bot of the channel and no agent is said to the bot,
-        // which has its own way of hearing it: no agent takes it up.
+        // What names a bot, council or conductor there and no agent is its: no agent takes it up.
         let to_a_bot = channel.members.iter().any(|member| {
-            member.actor.strip_prefix("bot:").is_some_and(|bot| mentioned.iter().any(|named| named == bot))
+            let (kind, _) = member.actor.split_once(':').unwrap_or_default();
+            matches!(kind, "bot" | "council" | "conductor")
+                && mentioned.contains(&kernel::text::slug(&member.name))
         }) || mentioned.contains(&studio.channels.speaker.name());
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
         let to_outside = mentioned.iter().any(|named| outside.contains(named));
-        if targets.is_empty() && from_person && !to_a_bot && !to_outside {
+        // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
+        let held = thread.is_some() && held_by_a_council(&channel, &said);
+        if targets.is_empty() && from_person && !to_a_bot && !to_outside && !held {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there; in the channel, to
             // its agent when it has only one.
@@ -476,4 +493,11 @@ impl Agents {
         self.count_given().await?;
         Ok(forgotten)
     }
+}
+
+/// Whether the thread `said` hangs from asked a council of `channel`.
+fn held_by_a_council(channel: &studio::Channel, said: &[studio::Message]) -> bool {
+    let named = said.first().map(|first| studio::channels::mentions(&first.body)).unwrap_or_default();
+    let mut councils = channel.members.iter().filter_map(|one| one.actor.strip_prefix("council:"));
+    councils.any(|called| named.iter().any(|one| one == called))
 }

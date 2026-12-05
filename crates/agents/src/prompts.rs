@@ -152,6 +152,10 @@ pub const PROMPTS: &[Prompt] = &[
     UNSAID,
     UNHAPPENED,
     UNCOMMENTED,
+    // Told on a page (`topical`), kept with the page's other words.
+    topics::asked::VISUALISE,
+    topics::asked::ON_SECTION,
+    topics::asked::ON_PAGE,
 ];
 
 impl Agents {
@@ -159,7 +163,7 @@ impl Agents {
     /// are now: `project`'s own where it has them, else the factory's,
     /// else as they ship (`blocks::told::Prompt::told`).
     pub(crate) fn told(&self, prompt: &Prompt, project: Option<&str>, with: &[(&str, &str)]) -> String {
-        let engine = self.inner.engine.get().and_then(conductor::Downgraded::upgrade);
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade);
         prompt.told(engine.as_ref(), project, with)
     }
 }

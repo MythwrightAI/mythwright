@@ -8,7 +8,7 @@ use crate::client::{Client, ago, now_ms, table};
 use crate::work::{list, show, step_rows, text};
 
 pub async fn runs(client: &Client, args: &Args) -> Result<(), String> {
-    let instance = args.value("instance").map(|id| format!("instance={id}&")).unwrap_or_default();
+    let instance = args.value("process").map(|id| format!("instance={id}&")).unwrap_or_default();
     let found =
         client.get(&format!("/api/runs?{instance}limit={}", args.value("limit").unwrap_or("20"))).await?;
     show(client, &found, || {

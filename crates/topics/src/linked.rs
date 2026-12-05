@@ -35,32 +35,51 @@ impl Topics {
     /// (`series`; nothing where it links from anywhere else), by their
     /// titles, whatever their capitals. A page's links to itself are not
     /// counted.
+    ///
+    /// A document of a library is linked to as a page is, and links as one does (`[words](topic:<id>)`), and to
+    /// another of its library by where that is (`usage.md`): those that link are among them, under their library.
     pub async fn linked(&self, named: &str, by: &Principal) -> Result<Vec<Value>> {
-        let record = self.find(named, by).await?;
-        let table = self.studio.collections.get(FACTORY, TOPICS).await?;
-        let says = self.studio.collections.cells(&table, SAYS).await?;
+        let (id, document) = match self.shelved(named, by).await? {
+            Some(crate::shelf::Shelved::Document(library, record)) => {
+                let path = studio::documents::path_of(&library, &record.id);
+                (record.id, path.map(|path| (library, path)))
+            }
+            Some(_) => return Ok(Vec::new()),
+            None => (self.find(named, by).await?.id, None),
+        };
+        let mut linked = self.documents_linking(&id, document.as_ref(), by).await?;
+        if let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await {
+            linked.extend(self.pages_linking(&table, &id).await?);
+        }
+        linked.sort_by_cached_key(|page| title_key(page["title"].as_str().unwrap_or_default()));
+        Ok(linked)
+    }
+
+    /// The pages of wikis that link to the page `id`.
+    async fn pages_linking(&self, table: &studio::Collection, id: &str) -> Result<Vec<Value>> {
+        let says = self.studio.collections.cells(table, SAYS).await?;
         let linking: Vec<(&str, Linking)> = says
             .iter()
-            .filter(|(id, _, _)| *id != record.id)
-            .map(|(id, _, cells)| {
+            .filter(|(other, _, _)| other != id)
+            .map(|(other, _, cells)| {
                 let how = SAYS
                     .iter()
                     .filter_map(|field| cells.get(*field).and_then(Value::as_str))
-                    .map(|text| linking_of(text, &record.id))
+                    .map(|text| linking_of(text, id))
                     .fold(Linking::default(), Linking::and);
-                (id.as_str(), how)
+                (other.as_str(), how)
             })
             .filter(|(_, how)| how.elsewhere || how.series.is_some())
             .collect();
         if linking.is_empty() {
             return Ok(Vec::new());
         }
-        let (pages, lines) = self.pages(&table, false).await?;
+        let (pages, lines) = self.pages(table, false).await?;
         let tree = Tree::read(&lines);
         let title = |id: &str| {
             pages.iter().find(|page| page.id == id).map(crate::tree::Page::title).unwrap_or_default()
         };
-        let mut linked: Vec<Value> = linking
+        let linked: Vec<Value> = linking
             .into_iter()
             .map(|(id, how)| {
                 let path = tree.path(id);
@@ -71,7 +90,6 @@ impl Topics {
                 json!({ "id": id, "title": title(id), "wiki": wiki, "series": how.series_only() })
             })
             .collect();
-        linked.sort_by_cached_key(|page| title_key(page["title"].as_str().unwrap_or_default()));
         Ok(linked)
     }
 }

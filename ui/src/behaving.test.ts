@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decidedAs, saidOf } from './behaving.ts';
+import { decidedAs, defaultSaid, saidOf, settingsShown, writtenSaid } from './behaving.ts';
 
 test('what a blueprint says of itself is said a part a label, leaving out what it says nothing of', () => {
   const said = saidOf({
@@ -41,4 +41,32 @@ test('a step says the action a blueprint decided it as, and a text step says non
   assert.equal(decidedAs({ decided: { do: 'agent.task' } }), 'agent.task');
   assert.equal(decidedAs({ decided: null }), '');
   assert.equal(decidedAs({}), '');
+});
+
+test("a setting's default reads as a value, and one with none must be given", () => {
+  assert.equal(defaultSaid(undefined), null);
+  assert.equal(defaultSaid(null), null);
+  assert.equal(defaultSaid(''), 'empty');
+  assert.equal(defaultSaid(1), '1');
+  assert.equal(defaultSaid(false), 'false');
+  assert.equal(defaultSaid('edit'), 'edit');
+  assert.equal(defaultSaid([]), 'none');
+  assert.equal(defaultSaid(['a', 'b']), 'a, b');
+  assert.equal(defaultSaid({}), 'none');
+});
+
+test('a blueprint page shows the settings that must be given and the first of the rest, the others under More settings, all held to what is typed', () => {
+  const takes = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name, at) => ({ name, kind: 'text', default: at === 5 ? undefined : '', sentence: `Setting ${name}.` }));
+  const shown = settingsShown(takes);
+  assert.deepEqual(shown.first.map((one) => one.name), ['a', 'b', 'c', 'd', 'f'], 'f must be given, so it is among the first, in its place');
+  assert.deepEqual(shown.more.map((one) => one.name), ['e', 'g']);
+  assert.deepEqual(settingsShown(takes, 'g.').more.map((one) => one.name), ['g']);
+  assert.deepEqual(settingsShown(takes, 'g.').first, []);
+  assert.deepEqual(settingsShown(takes.slice(0, 3)).more, []);
+});
+
+test('what a blueprint is written in is said with what it means for changing it', () => {
+  assert.match(writtenSaid('rust'), /^Written in Rust/);
+  assert.match(writtenSaid('javascript'), /^Written in JavaScript, which you may change/);
+  assert.equal(writtenSaid(undefined), '');
 });

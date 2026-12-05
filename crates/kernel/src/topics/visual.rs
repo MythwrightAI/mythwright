@@ -63,6 +63,9 @@ pub struct Visual {
     pub asked: String,
     /// What it is to show and why that helps, as the page's writer said in naming its passage, where it did.
     pub shows: String,
+    /// The reply of its page an agent asked for it in answer to, under which how it came out is said; nothing else.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reply: Option<u64>,
 }
 
 /// The visuals a topic's `visuals` holds: a record keeps each item of a list as text, so each is a visual as JSON (an
@@ -164,10 +167,54 @@ pub fn came_out(visuals: &[Visual], id: &str, outcome: &Outcome) -> Result<Optio
     let mut now = visuals.to_vec();
     let one = &mut now[at];
     one.status = outcome.status.clone();
-    one.why = if outcome.status == FAILED { outcome.why.clone() } else { String::new() };
+    one.why = if outcome.status == FAILED { why_of(&outcome.why) } else { String::new() };
     one.made_by = outcome.made_by.clone();
     one.cost = outcome.cost;
     Ok(Some(now))
+}
+
+/// Why a visual was not made, as its page says it: the sentence at the bottom of what failed (a run's error says the
+/// steps it came up through first, `kernel::why`), its first line alone. What an agent's program says of itself may
+/// run on for lines, and the drawer has room for one.
+pub fn why_of(failed: &str) -> String {
+    let said = crate::why::reason(failed.trim());
+    said.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or_default().to_string()
+}
+
+/// What a visual's page says of one whose making was stopped, by whom not known: an instance stopped by its id
+/// (`mw stop`), or one that is over with nothing said of why.
+pub const STOPPED: &str = "Stopped.";
+
+/// How the instance that was making a visual stands, as the daemon starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Maker<'a> {
+    /// There is none: the daemon stopped between the visual being kept and its blueprint being started.
+    None,
+    /// It is still doing something, and will say how the visual came out.
+    Live,
+    /// It is over (failed, stopped or done), with the error it ended with, where it said one.
+    Over(Option<&'a str>),
+}
+
+/// Why a visual still said to be made is not, as the daemon starts: `None` where its maker is live and will say,
+/// otherwise the first line of why its maker ended ([`why_of`]), or [`STOPPED`] where it said nothing.
+pub fn left(visual: &Visual, maker: Maker<'_>) -> Option<String> {
+    if visual.status != MAKING {
+        return None;
+    }
+    match maker {
+        Maker::Live => None,
+        Maker::None | Maker::Over(None) => Some(STOPPED.to_string()),
+        Maker::Over(Some(error)) => {
+            let why = why_of(error);
+            Some(if why.is_empty() { STOPPED.to_string() } else { why })
+        }
+    }
+}
+
+/// The key the blueprint making a visual is applied with (`topics::visuals`): one of its own for each asking.
+pub fn key_of(topic: &str, visual: &Visual) -> String {
+    format!("visual-{topic}-{}-{}", visual.id, visual.at)
 }
 
 /// The visuals of a page with the one `id` asked for again (made again, or with the changes `asked`, by `agent`
@@ -389,4 +436,54 @@ pub fn placed(body: &str, words: &str) -> (String, String) {
     let end = boundary(at + flat.len());
     let to = body[end..].char_indices().nth(700).map_or(body.len(), |(after, _)| end + after);
     (heading, body[from..to].to_string())
+}
+
+/// The headings of a page's Markdown, each with how great it is (1 to 6) and its words as the page reads them, in
+/// order: a line of a block of code that begins with `#` is code, and no heading.
+pub fn headings(body: &str) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    let mut fenced = false;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fenced = !fenced;
+            continue;
+        }
+        if let Some(heading) = heading_of(line).filter(|_| !fenced) {
+            found.push(heading);
+        }
+    }
+    found
+}
+
+/// A line of Markdown as the heading it is: how great, and its words as the page reads them.
+fn heading_of(line: &str) -> Option<(usize, String)> {
+    let level = line.chars().take_while(|c| *c == '#').count();
+    let said = line.get(level..)?;
+    let words = read_as_shown(said.trim().trim_end_matches('#'));
+    ((1..=6).contains(&level) && said.starts_with(' ') && !words.is_empty()).then_some((level, words))
+}
+
+/// The section of a page's Markdown under the heading `asked`, whatever its capitals and marks: the heading as the page
+/// reads it, and the words under it to the next heading as great, as Simulate on a heading hands a section (the
+/// client's `partOf`). Nothing where the page has no such heading.
+pub fn section(body: &str, asked: &str) -> Option<(String, String)> {
+    let wanted = read_as_shown(asked).to_lowercase();
+    let mut fenced = false;
+    let mut under: Option<(usize, String, Vec<&str>)> = None;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        let fence = trimmed.starts_with("```") || trimmed.starts_with("~~~");
+        let heading = heading_of(line).filter(|_| !fenced && !fence);
+        fenced ^= fence;
+        match (&mut under, heading) {
+            (Some((level, _, _)), Some((next, _))) if next <= *level => break,
+            (Some((_, _, words)), _) => words.push(line),
+            (None, Some((level, said))) if said.to_lowercase() == wanted => {
+                under = Some((level, said, Vec::new()))
+            }
+            (None, _) => {}
+        }
+    }
+    under.map(|(_, said, words)| (said, words.join("\n").trim().to_string()))
 }

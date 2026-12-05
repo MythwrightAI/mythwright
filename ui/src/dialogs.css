@@ -1,0 +1,24 @@
+/* A dialog (`Modal` in `ui.tsx`): the scrim it lies on, where it sits in the window, and how one too tall for the
+   window scrolls inside with its foot in reach. Apart from style.css, which is at its size. */
+.scrim { --dialog-margin: 24px; position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: start center; padding-top: 12vh; z-index: 20; }
+/* A dialog sits in the middle of the window, kept within it by an equal margin above and below (card 828; the owner,
+   2026-12-03: "move the modal higher + centered"): a tall one is as far from the window's foot as from its top and
+   scrolls inside, where at 12vh from the top it ran nearly to the foot. A short one is no lower than it was, at most
+   12vh from the top, a little above the middle, where a lone dialog reads as centred. Laid out by two spacers that
+   share the room left equally, the upper one held to that most: what it cannot take goes below. Not on a phone,
+   where one is in the middle as it was (`phone.css`), nor for signing in (`plain`). */
+.scrim:not(.plain) { display: flex; flex-direction: column; align-items: center; padding: var(--dialog-margin); }
+.scrim:not(.plain)::before, .scrim:not(.plain)::after { content: ""; flex: 1 1 0; min-height: 0; }
+.scrim:not(.plain)::before { max-height: calc(12vh - var(--dialog-margin)); }
+:where(.scrim:not(.plain)) > .modal { flex: none; max-height: calc(100vh - 2 * var(--dialog-margin)); max-width: 100%; }
+/* Signing in: nothing is behind it, so it is a page, not a dialog over one.
+ * It sits a little above the middle, where a lone form reads as centred. */
+.scrim.plain { background: var(--bg0); place-items: center; padding: var(--bar) 0 8vh; }
+.modal { width: min(420px, 92vw); background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 14px; }
+.modal.wide { width: min(620px, 94vw); padding: 0; gap: 0; overflow: hidden; }
+.modal.wide.search-dialog { width: min(780px, 94vw); }
+/* A dialog is never taller than the window it is over: one that asks many
+   things (a blueprint with many settings) is gone through by scrolling, and what it is
+   left by stays in reach at its foot. */
+.modal:not(.wide) { overflow-y: auto; }
+.modal-foot { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--bg1); border-top: 1px solid var(--line); justify-content: flex-end; }

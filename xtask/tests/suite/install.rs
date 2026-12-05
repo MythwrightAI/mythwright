@@ -168,6 +168,30 @@ fn installing_again_replaces_a_program_without_writing_into_the_one_that_is_runn
     assert!(left.is_empty(), "nothing half-made is left behind: {left:?}");
 }
 
+#[cfg(unix)]
+#[test]
+fn installing_again_puts_each_command_in_place_in_one_step_whatever_a_run_cut_short_left_beside_it() {
+    let tree = Tree::new("commands");
+    tree.copy(&[]);
+    let command = tree.bin().join("sm");
+    // A command named while the install runs is either link, never
+    // none: the new one is made beside and renamed over. What a run cut
+    // short left beside is no hindrance to the next.
+    write(&tree.bin().join(".sm.new"), "left by a run cut short");
+    tree.built("program two");
+    tree.copy(&[]);
+    assert!(fs::symlink_metadata(&command).unwrap().file_type().is_symlink());
+    assert_eq!(text(&command), "program two");
+    assert_eq!(fs::read_link(&command).unwrap(), tree.to().canonicalize().unwrap().join("factory"));
+    let left: Vec<String> = fs::read_dir(tree.bin())
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with('.'))
+        .collect();
+    assert!(left.is_empty(), "nothing is left beside the commands: {left:?}");
+}
+
 #[test]
 fn installing_again_puts_the_new_client_in_and_leaves_the_ones_before_for_pages_still_on_them() {
     let tree = Tree::new("client");

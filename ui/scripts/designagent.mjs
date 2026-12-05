@@ -127,7 +127,11 @@ try {
   await page.goto(`${url}/shop/design`);
   await page.getByRole('heading', { name: 'Shop design', level: 1 }).waitFor();
   await page.locator('iframe[title="Sign in frame"]').waitFor();
-  const strip = page.locator('.canvas-asks');
+  // The designer's cards are a pill in the canvas's bar, opening a small panel of them (card 811).
+  const strip = page.locator('.design-asks .canvas-asks');
+  const cardsShown = async (on) => {
+    if (!(await on.locator('.design-asks').isVisible().catch(() => false))) await on.locator('.design-asks-pill').click();
+  };
   const drawer = page.locator('.design-review');
 
   // ── From the palette: Ask the designer, and a frame of its own while it is made ──
@@ -152,9 +156,11 @@ try {
 
   // ── The card in review: the new screen drawn; Accept puts it on the canvas ──
   const welcomeCard = strip.locator('li[data-status="review"]', { hasText: 'A welcome screen after signing in' });
-  await shown(welcomeCard, 'the card in review on the canvas', 30000);
+  await shown(page.locator('.design-asks-pill', { hasText: '1 to review' }), 'the pill saying a card waits for review', 30000);
+  await cardsShown(page);
+  await shown(welcomeCard, 'the card in review in the bar', 30000);
   expect('the frame being made gone once it is made', (await making.count()) === 0);
-  await welcomeCard.getByRole('button', { name: 'A welcome screen after signing in', exact: true }).click();
+  await welcomeCard.getByRole('button', { name: 'Open card: A welcome screen after signing in', exact: true }).click();
   await shown(drawer.locator('[data-status="review"]').or(page.locator('.design-review[data-status="review"]')), 'the card open in the drawer, in review');
   await shown(drawer.locator('[data-file="design/screens/welcome.json"] [data-side="after"] iframe'), 'the new screen drawn after');
   await page.waitForFunction(() => document.querySelector('[data-file="design/screens/welcome.json"] [data-side="after"] iframe')?.contentDocument?.querySelector('[data-node="hello"]'));
@@ -185,8 +191,10 @@ try {
   await page.screenshot({ path: `${out}/designagent-03-changing.png` });
   await letGo('for the change');
   const changeCard = strip.locator('li[data-status="review"]', { hasText: 'Say welcome back' });
+  await shown(page.locator('.design-asks-pill', { hasText: 'to review' }), 'the pill saying the change waits for review', 30000);
+  await cardsShown(page);
   await shown(changeCard, 'the change in review', 30000);
-  await changeCard.getByRole('button', { name: 'Say welcome back', exact: true }).click();
+  await changeCard.getByRole('button', { name: 'Open card: Say welcome back', exact: true }).click();
   const sides = page.locator('.design-review[data-status="review"] [data-file="design/screens/sign-in.json"]');
   await shown(sides.locator('[data-side="before"] iframe'), 'the screen before');
   await shown(sides.locator('[data-side="after"] iframe'), 'the screen after');
@@ -211,7 +219,9 @@ try {
   await page.screenshot({ path: `${out}/designagent-05-landed.png` });
 
   // ── A refusal: the sentence on the canvas as it is asked again, and on the card once it fails ──
-  await page.locator('.canvas-tools').getByRole('button', { name: 'Ask the designer…', exact: true }).click();
+  // With the heading still selected, Ask designer asks which: something new, or a change to what is selected.
+  await page.locator('.design-bar').getByRole('button', { name: 'Ask the designer…', exact: true }).click();
+  await page.getByRole('menuitem', { name: /^Something new/ }).click();
   const again = page.getByRole('dialog', { name: 'Ask the designer' });
   await shown(again, 'the dialog from the button');
   await answers('Here.', [['design/screens/broken.json', BROKEN]]);
@@ -219,13 +229,18 @@ try {
   await again.getByRole('button', { name: 'Ask', exact: true }).click();
   await letGo('for the broken screen');
   const refusing = strip.locator('li', { hasText: 'A broken screen' });
+  await shown(page.locator('.design-asks-pill[data-making="true"]'), 'the pill saying the designer is at work');
+  await cardsShown(page);
   await until('the refusal said on the canvas as the designer is asked again', async () => /was refused/.test(await refusing.innerText().catch(() => '')) && /color\.nope/.test(await refusing.innerText().catch(() => '')));
   await page.screenshot({ path: `${out}/designagent-06-refused.png` });
   await letGo('asked again');
   await letGo('asked a third time');
   const failedCard = strip.locator('li[data-status="failed"]', { hasText: 'A broken screen' });
+  await shown(page.locator('.design-asks-pill', { hasText: 'Not made' }), 'the pill saying the card was not made', 30000);
+  await cardsShown(page);
   await shown(failedCard, 'the card failed', 30000);
-  await failedCard.getByRole('button', { name: 'A broken screen', exact: true }).click();
+  expect('a refusal it failed over said in red, and only then', (await failedCard.locator('.design-why').count()) === 1);
+  await failedCard.getByRole('button', { name: 'Open card: A broken screen', exact: true }).click();
   const why = page.locator('.design-review[data-status="failed"] .design-why');
   await shown(why, 'why it failed on the card');
   expect(`the sentence that refused it, got ${await why.innerText()}`, /design\/screens\/broken\.json.*refused.*color\.nope/s.test(await why.innerText()));
@@ -252,16 +267,20 @@ try {
   const asked = cli('design', 'ask', 'shop', 'A warmer line under the heading', '--select', 'design/screens/sign-in.json#lead');
   await letGo('asked from the command line');
   expect(`the command line saying it waits for review, got ${(await asked).stdout}`, (await asked).stdout.includes('shop-designs-4 is waiting for review'));
-  const phoneCard = phone.locator('.canvas-asks li[data-status="review"]', { hasText: 'A warmer line under the heading' });
-  await shown(phoneCard, 'the card in review at a phone\'s width', 30000);
+  const phoneCard = phone.locator('.design-asks .canvas-asks li[data-status="review"]', { hasText: 'A warmer line under the heading' });
+  await shown(phone.locator('.design-asks-pill', { hasText: 'to review' }), "the pill at a phone's width", 30000);
   for (const at of [0, 400]) {
-    await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);
+    await phone.locator('.design-page .design-scroll').evaluate((body, at) => body.scrollTo(0, at), at);
     const wrong = await pageCrowded(phone, '.design-page');
     expect(`nothing crowded at 390 wide, scrolled ${at} (${wrong.join('; ')})`, wrong.length === 0);
   }
-  await phone.locator('.design-page .view-body').evaluate((body) => body.scrollTo(0, 0));
+  await phone.locator('.design-page .design-scroll').evaluate((body) => body.scrollTo(0, 0));
   await phone.screenshot({ path: `${out}/designagent-08-phone-light.png` });
-  await phoneCard.getByRole('button', { name: 'A warmer line under the heading', exact: true }).click();
+  await cardsShown(phone);
+  await shown(phoneCard, "the card in review at a phone's width");
+  const panel = await phone.locator('.design-asks').boundingBox();
+  expect(`the designer's cards wholly in the phone, got ${JSON.stringify(panel)}`, panel.x >= 0 && panel.x + panel.width <= 390);
+  await phoneCard.getByRole('button', { name: 'Open card: A warmer line under the heading', exact: true }).click();
   const phoneSides = phone.locator('.design-review[data-status="review"] [data-file="design/screens/sign-in.json"]');
   await shown(phoneSides.locator('[data-side="after"] iframe'), 'the screen after at a phone\'s width');
   // Measured once the drawer has come in, as it slides.

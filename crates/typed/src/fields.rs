@@ -29,9 +29,18 @@ use crate::{Collection, Store};
 pub const EACH: &str = "each";
 
 /// What a field can hold. A `document` is Markdown kept in the row, as a
-/// topic's body is, written as a library's document is written.
+/// topic's body is, written as a library's document is written. A
+/// `button` holds nothing, and is pressed ([`crate::button`]).
 pub const KINDS: &[&str] =
-    &["text", "choice", "actor", "list", "number", "flag", "date", "record", "records", "document"];
+    &["text", "choice", "actor", "list", "number", "flag", "date", "record", "records", "document", "button"];
+
+/// What a `record` or `records` field says it names (`of: ['@pages']`) to
+/// name pages, not rows of a table of its project: a page of a wiki
+/// (`@-topics-12`) or a library's document (`shop-docs:guides:install`),
+/// anywhere its writer may read it. Written so because no table can be
+/// called it: a table's name is a slug, which holds no `@`, so a project's
+/// own table called `pages` is never taken for it.
+pub const PAGES: &str = "@pages";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
@@ -148,11 +157,30 @@ pub struct Field {
     /// is declared again, as a chosen icon is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_chosen: Option<String>,
+    /// Of a relation (`record`, `records`): each row it names shows the
+    /// rows that name it there, as a property of its own (`shown_on`,
+    /// card 851: a day's week, shown on the week as its days), as somebody
+    /// turned it on for the column ([`crate::chosen::shown_on`]). Kept when
+    /// the table is declared again, as a chosen label is. No declaration
+    /// writes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shown_on: bool,
     /// For a choice: the order somebody put what can be chosen in, which
     /// `of` is then in. Kept so that a declaration saying its own order
     /// again does not put it back (`kernel::added::ordered`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub of_chosen: Vec<String>,
+    /// For a choice: the colour each option is drawn in, by the option,
+    /// as its declaration says (`colours: { failed: red }`), one of
+    /// [`crate::hues::HUES`]. An option it says nothing of is drawn in
+    /// the colour its word comes to.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub colours: std::collections::BTreeMap<String, String>,
+    /// The colours somebody chose of its options, which stand over
+    /// `colours` and are kept when the table is declared again
+    /// ([`crate::hues`]). No declaration writes them.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub colours_chosen: std::collections::BTreeMap<String, String>,
     /// For a choice somebody put in order: what they added to what it
     /// offers beyond its declaration (a board's column arranged in),
     /// which a declaration said again does not take away
@@ -207,6 +235,28 @@ pub struct Field {
     /// No declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_chosen: Option<bool>,
+    /// The field of the same table that names each row back (`reverse`):
+    /// the two are kept in step by the daemon ([`crate::depends`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse: Option<String>,
+    /// It names the rows this one waits on (`depends`): the table's
+    /// dependencies, with `reverse` what each blocks.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub depends: bool,
+    /// Of a board's dependency, what moving a card that is blocked to where
+    /// cards are begun does, as somebody chose (`blocked_start`,
+    /// [`crate::depends::Start`]): kept when the table is declared again. No
+    /// declaration writes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocked_start: Option<String>,
+    /// Of a button, what a press of it does ([`crate::button`]). A
+    /// program from before buttons reads the field without it, and says
+    /// it holds nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub button: Option<crate::button::Button>,
+    /// Of a number, what it may be at least and at most ([`crate::within`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<crate::within::Within>,
 }
 
 impl Field {
@@ -233,13 +283,21 @@ impl Field {
             icon_chosen: None,
             added: false,
             label_chosen: None,
+            shown_on: false,
             of_chosen: Vec::new(),
             of_added: None,
+            colours: std::collections::BTreeMap::new(),
+            colours_chosen: std::collections::BTreeMap::new(),
             rewording: false,
             calls: None,
             indexed: false,
             file: false,
             file_chosen: None,
+            reverse: None,
+            depends: false,
+            blocked_start: None,
+            button: None,
+            within: None,
         }
     }
 
@@ -252,15 +310,24 @@ impl Field {
     /// For a field that names a record of a collection, or several of
     /// them (`record`, `records`), that collection.
     pub fn points_at(&self) -> Option<&str> {
-        self.of.first().map(String::as_str).filter(|_| self.kind == "record" || self.kind == "records")
+        self.of.first().map(String::as_str).filter(|of| self.names() && *of != PAGES)
+    }
+
+    /// Whether it names pages (`of: ['@pages']`) rather than rows of a table.
+    pub fn names_pages(&self) -> bool {
+        self.names() && self.of.first().is_some_and(|of| of == PAGES)
+    }
+
+    fn names(&self) -> bool {
+        self.kind == "record" || self.kind == "records"
     }
 
     /// The records a value of this field names: the one, or each of the
     /// several; none, where it names nothing or is no such field.
     pub fn named<'a>(&self, value: &'a Value) -> Vec<&'a str> {
-        match (self.points_at(), value) {
-            (Some(_), Value::String(id)) => vec![id.as_str()],
-            (Some(_), Value::Array(ids)) => ids.iter().filter_map(Value::as_str).collect(),
+        match (self.points_at().is_some() || self.names_pages(), value) {
+            (true, Value::String(id)) => vec![id.as_str()],
+            (true, Value::Array(ids)) => ids.iter().filter_map(Value::as_str).collect(),
             _ => Vec::new(),
         }
     }
@@ -271,8 +338,12 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
     // What can be chosen, and what a collection is called, are written as
     // lowercase words joined by dashes, so that each is said the same way
     // everywhere.
-    let word = |value: &Value| kernel::text::slug(&kernel::text::display(value));
+    let word = |value: &Value| match kernel::text::display(value).trim() {
+        PAGES => PAGES.to_string(),
+        other => kernel::text::slug(other),
+    };
     let mut read = Vec::new();
+    let mut pressed = Vec::new();
     for (name, about) in written {
         let kind = about.get("type").and_then(Value::as_str).unwrap_or("text").to_string();
         if !KINDS.contains(&kind.as_str()) {
@@ -403,7 +474,21 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                 "the field `{name}` is a `{kind}` and says `zoned`, which is for words that are a time of day, a `text`"
             )));
         }
+        let (reverse, depends) = crate::depends::declared(&name, &kind, &about)?;
+        let within = crate::within::declared(
+            &name,
+            &kind,
+            [about.get("least"), about.get("most"), about.get("beyond")],
+        )?;
+        if let Some(button) = about.get("button") {
+            pressed.push((name.clone(), button.clone()));
+        }
         read.push(Field {
+            reverse,
+            depends,
+            within,
+            blocked_start: None,
+            button: None,
             required: flag("required"),
             quiet: flag("quiet"),
             hidden: flag("hidden"),
@@ -414,8 +499,11 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             icon_chosen: None,
             added: false,
             label_chosen: None,
+            shown_on: false,
             of_chosen: Vec::new(),
             of_added: None,
+            colours: crate::hues::declared(&name, &kind, &of, about.get("colours"))?,
+            colours_chosen: std::collections::BTreeMap::new(),
             rewording: false,
             calls,
             indexed: flag("indexed"),
@@ -435,6 +523,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
     if read.is_empty() {
         return Err(Error::invalid("a collection needs at least one field"));
     }
+    crate::button::declared(&mut read, &pressed)?;
     for field in &read {
         let Some(of) = &field.writer_of else { continue };
         if *of == field.name || !read.iter().any(|other| other.name == *of) {
@@ -500,7 +589,7 @@ fn several(ids: impl Iterator<Item = String>) -> Value {
 }
 
 /// Whether text is a day as a date field keeps one: `2026-11-30`.
-fn is_day(text: &str) -> bool {
+pub(crate) fn is_day(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     let number = |part: &str, digits: usize| {
         (part.len() == digits && part.bytes().all(|byte| byte.is_ascii_digit()))
@@ -769,6 +858,7 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
         // whatever its field then holds: a column that was words and is
         // now a number has rows that were emptied while it was words.
         (_, Value::String(text)) if text.trim().is_empty() => Value::Null,
+        ("button", _) => return Err(wrong("nothing: a button keeps no value, and is pressed")),
         ("text" | "actor", _) => return Err(wrong("text")),
         ("document", _) => return Err(wrong("a document, its Markdown as text")),
         ("choice", Value::String(chosen)) if field.of.contains(&chosen) => Value::String(chosen),
@@ -794,7 +884,12 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
             Value::Array(items.iter().map(|item| Value::String(kernel::text::display(item))).collect())
         }
         ("list", _) => return Err(wrong("a list")),
-        ("number", Value::Number(number)) => Value::Number(number),
+        ("number", Value::Number(number)) => {
+            if let Some(within) = &field.within {
+                crate::within::holds(&field.name, within, &number)?;
+            }
+            Value::Number(number)
+        }
         ("number", _) => return Err(wrong("a number")),
         ("date", Value::String(day)) if is_day(&day) => Value::String(day),
         ("date", _) => return Err(wrong("a day written year-month-day, like 2026-11-30")),

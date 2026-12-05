@@ -7,8 +7,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, ErrorKind, Fields};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use crate::Studio;
@@ -70,12 +70,18 @@ pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
     crate::board::Through {
         behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
         source: cx.source(),
-        wrote: None,
-        decided: None,
-        had: None,
         doing: Some(cx.doing().to_string()),
-        uncounted: false,
+        ..Default::default()
     }
+}
+
+/// What `credit` of an action that writes a row is.
+const CREDIT: &str = "what the row is written for, as the factory's own doing: the pipeline whose table it fills (`Build times`). Its history and who made it then say the factory's bot did it, for that; of a table people do not write it is this blueprint where nothing is said";
+
+/// The same, with what the row is written for where the step says
+/// (`credit`, `typed::through`).
+pub(crate) fn through_for(cx: &ActionCx, args: &Fields) -> crate::board::Through {
+    crate::board::Through { credit: text(args, "credit"), ..through(cx) }
 }
 
 /// The same, with whose work it was done from where the step says
@@ -84,7 +90,7 @@ pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
 pub(crate) fn through_wrote(cx: &ActionCx, args: &Fields) -> crate::board::Through {
     let wrote =
         text(args, "wrote").filter(|wrote| wrote.strip_prefix("agent:").is_some_and(|name| !name.is_empty()));
-    crate::board::Through { wrote, ..through(cx) }
+    crate::board::Through { wrote, ..through_for(cx, args) }
 }
 
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
@@ -185,7 +191,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .arg("beside", T::String, "another table of the project this one sits beside, such as `board` for the tables a fleet is arranged by: it is then reached from that table's page and is not listed by itself among what the project has. It is how the table is shown and nothing else: it lets nobody in and keeps nobody out")
         .arg("about", T::String, "with `beside`: the field of this table that says what of the other a row is about, such as `column` for a row that says what is done with the cards of a column, which is then said at that column's head; a row that leaves the field empty is about what it is called")
         .arg("groups", T::Any, "its columns in groups: a list of headings in the order they are drawn, each a mapping from the heading to the fields under it in order, as in `[{ \"Who they are\": [role, count] }]`. A field in no group is drawn before the groups; one named twice, or that the collection has not got, is refused. It is how the table is shown and nothing else")
-        .arg("by_hand", T::Bool, "`false` for a table whose rows are written only by the commands and blueprints that keep it, such as one a script adds a row to for each run: the client then offers no new row, no cell to change and no column to add, call something else or take away, and its rows are read there, sorted, held, gathered and taken away as any are. Nothing else is refused: a command and a blueprint write its records as they write any table's. Said only of a table of plain records; it is how the table is shown and nothing else")
+        .arg("by_hand", T::Bool, "`false` for a table whose rows are written only by the blueprint that keeps it (this one, another of it, one it starts) or one that ships (a pipeline that fills it), such as a row for each run of a command: anybody else is refused adding, changing or taking away a row, from every door, but for a mending by somebody who may change its columns (`--override`), and the client offers no new row, no cell to change and no column to add, call something else or take away; its rows are read there, sorted, held, gathered and talked about as any are. Said only of a table of plain records")
         .arg("title", T::String, "what it is called for people, beside its name, such as `Test runs` for `test-runs`: its name is still what everything else knows it by. Whoever may change it may call it something else, which is kept when it is declared again; a board, a library and mockups keep their words")
         .arg("description", T::String, "what it is for, in one sentence, said under its head wherever it is shown")
         .arg("anew", T::Bool, "`true` for a table that is only to be made: where the project has a table of its name that something else declared (another blueprint, a script, a person), it is refused and nothing of that one is changed; declared again by the same instance it is the same done twice")
@@ -271,6 +277,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .arg("labels", T::List, "new labels")
         .arg("due", T::String, "the day it is wanted by, e.g. `2026-11-30`; empty to clear")
         .arg("fields", T::Object, "what else its board keeps of it, each field by its name: the ones the board's blueprint declared beyond a card's own, such as the record it names (`sprint: shop-sprints-3`); empty to clear one")
+        .arg("was", T::Object, "only where what its board keeps of it is this when it is changed, each field by its name (`again: [heard, 4]`): a card changed since it was read is left as it is, and `unchanged` says so")
         .capability("board:write")
         .idempotent(),
         |studio, cx, args| async move {
@@ -291,7 +298,14 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             };
             let id = text(&args, "id").unwrap_or_default();
             let through = through(&cx);
-            Ok(item_value(&studio.board.update_through(&id, changes, cx.principal(), Some(&through)).await?))
+            let board = &studio.board;
+            let Some(was) = args.get("was").and_then(Value::as_object) else {
+                return Ok(item_value(&board.update_through(&id, changes, cx.principal(), Some(&through)).await?));
+            };
+            Ok(match board.update_if(&id, changes, was, cx.principal(), Some(&through)).await? {
+                Some(item) => item_value(&item),
+                None => json!({ "id": id, "unchanged": true }),
+            })
         },
     );
 
@@ -423,9 +437,10 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .required("fields", T::Object, "what it holds, each field by its name (`title: November`)")
         .arg("project", T::String, "which project (default: this instance's)")
         .arg("wrote", T::String, WROTE)
+        .arg("credit", T::String, CREDIT)
         .arg("declaring", T::Object, "the fields a table of this name is declared with where the project has none, as `collection.ensure` takes them: of one that is there only the fields it has are written, and it keeps its own. Either way it is a table that says nothing of what writing or reading it takes, of what its rows steer, or of a model")
         .within("declaring", kernel::inside::FIELDS)
-        .arg("by_hand", T::Bool, "with `declaring`: `false` where the table made is one whose rows are written only by the commands and blueprints that keep it, as `collection.ensure` takes it; said of a table that is there already it changes nothing")
+        .arg("by_hand", T::Bool, "with `declaring`: `false` where the table made is one whose rows are written only by the blueprint that keeps it, as `collection.ensure` takes it; said of a table that is there already it changes nothing")
         .capability("records:write")
         .output("id", "the record's id, such as `shop-sprints-3`")
         .output("data", "what it holds, each field by its name")
@@ -465,6 +480,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .required("number", T::Int, "the number it is kept under, such as a card's own: the record is `<project>-<collection>-<number>`")
         .required("fields", T::Object, "what it holds, each field by its name")
         .arg("project", T::String, "which project (default: this instance's)")
+        .arg("credit", T::String, CREDIT)
         .capability("records:write")
         .output("id", "the record's id")
         .output("data", "what it now holds")
@@ -477,7 +493,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 return Err(kernel::Error::invalid(format!("a record is kept under a number of one or more; it is {number}")).into());
             }
             let fields = args.get("fields").and_then(Value::as_object).cloned().unwrap_or_default();
-            let through = through(&cx);
+            let through = through_for(&cx, &args);
             let kept = studio.records.keep((&project, &collection, number), fields, cx.principal(), Some(&through));
             Ok(json!(kept.await?))
         },
@@ -490,6 +506,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .required("id", T::String, "the record")
             .required("fields", T::Object, "the fields to change, each by its name; empty to clear one")
             .arg("worded", T::Object, "what the line of the record's history says of the change, by field, in place of what each changed from and to: `{ due: \"studied it: good, next in 6 days\", grade: \"\" }`, a field said as nothing being said with the others")
+            .arg("credit", T::String, CREDIT)
             .capability("records:write")
             .output("data", "what it now holds")
             .idempotent(),
@@ -497,7 +514,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let id = text(&args, "id").unwrap_or_default();
             let fields = args.get("fields").and_then(Value::as_object).cloned().unwrap_or_default();
             let worded = args.get("worded").and_then(Value::as_object).cloned().unwrap_or_default();
-            let through = through(&cx);
+            let through = through_for(&cx, &args);
             Ok(json!(studio.records.update_worded(&id, fields, worded, cx.principal(), Some(&through)).await?))
         },
     );

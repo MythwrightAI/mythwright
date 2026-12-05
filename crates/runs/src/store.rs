@@ -100,8 +100,8 @@ pub struct InstanceInfo {
     /// The instance this one is attached to, when it was started by `uses`.
     pub target: Option<String>,
     pub project: Option<String>,
-    /// What everything measured under it also carries: what the step that
-    /// started it said in `labels:`, added to what that step was under.
+    /// What all measured under it carries (a step's `labels:`), said as `measured`, apart from its labels.
+    #[serde(rename = "measured")]
     pub labels: Labels,
     #[serde(skip)]
     pub principal: Principal,
@@ -114,7 +114,7 @@ pub struct InstanceInfo {
     #[serde(skip)]
     pub previous: Option<Definition>,
     /// How its text reads a handler or a wait that says no `scope`
-    /// (`conductor::whose`): `project` in one taken by a program that has
+    /// (`runner::whose`): `project` in one taken by a program that has
     /// the word; nothing in one from before, which hears the whole
     /// factory, as it did, until somebody applies it again.
     pub heard: Option<String>,
@@ -123,6 +123,18 @@ pub struct InstanceInfo {
     /// never another afterwards, and its children's.
     #[serde(default)]
     pub environment: String,
+    /// The instance that looks after it, where one does (a conductor):
+    /// written as it is made, by what the runner is installed to ask, or
+    /// taken over later ([`Store::supervise`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supervisor: Option<String>,
+    /// What was decided of its failure, where it failed and that was
+    /// decided ([`Store::decide`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided: Option<String>,
+    /// What a person added to its labels and took ([`Store::label`]).
+    #[serde(default, skip_serializing_if = "crate::labelled::Labelled::is_empty")]
+    pub labelled: crate::labelled::Labelled,
 }
 
 /// A behaviour's text, the params it was applied with, and who applied it.
@@ -139,7 +151,7 @@ pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub principal: Option<Principal>,
     /// The state to go back to with it, where going back to a definition
-    /// is going back to its state too (`conductor::carry`).
+    /// is going back to its state too (`runner::carry`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<Fields>,
     /// In one kept to go back to: what the instance held and which
@@ -148,7 +160,7 @@ pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<Started>,
     /// How it reads a handler or a wait that says no `scope`
-    /// (`conductor::whose`). `None` in one written down before the word
+    /// (`runner::whose`). `None` in one written down before the word
     /// `project` was there: it hears the whole factory, as it was meant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heard: Option<String>,
@@ -314,6 +326,8 @@ pub struct InstanceFilter {
     pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,
+    /// Only those this instance looks after.
+    pub supervisor: Option<String>,
     pub limit: usize,
 }
 
@@ -355,9 +369,8 @@ pub struct Store {
 impl Store {
     pub async fn open(journal: &Journal) -> Result<Store> {
         let db = journal.db().clone();
-        // Under the runner's name, as they always were: the tables were
-        // the conductor's own before they were a crate's, and a journal
-        // from before knows them by that.
+        // Under `conductor`, the runner crate's name when they were made: every journal knows its
+        // steps by it (`contract/steps.txt`), so it stays now the crate is `runner`.
         db.migrate("conductor", SCHEMA).await?;
         // What a journal from before still has that nothing reads, where
         // taking it away is nothing.
@@ -421,7 +434,7 @@ impl Store {
                 connection.execute_kept(
                     &format!(
                         "INSERT INTO instances ({INSTANCE_WRITTEN})
-                         VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL, ?16, ?17, ?18, ?19)"
+                         VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL, ?16, ?17, ?18, ?19, ?20)"
                     ),
                     params![
                         info.id,
@@ -443,6 +456,7 @@ impl Store {
                         info.heard,
                         text,
                         info.environment,
+                        info.supervisor,
                     ],
                 )?;
                 said(writing, says)?;
@@ -637,6 +651,9 @@ impl Store {
                 }
                 if let Some(environment) = filter.environment {
                     bind("instances.environment =", environment);
+                }
+                if let Some(supervisor) = filter.supervisor {
+                    bind("instances.supervisor =", supervisor);
                 }
                 // A name finds the behaviour of that name too, which an
                 // instance names with its version (`std/pipeline@5`).

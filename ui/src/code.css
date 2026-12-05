@@ -44,6 +44,17 @@
 .code-run-asking { border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); padding: 8px 10px; margin-top: 4px; }
 .code-run-asking p { margin: 0 0 8px; }
 .code-run-why { font-size: inherit; padding: 0; }
+/* How a run's hidden tests went, at the head of what it printed; and, for whoever may change the page, the tests
+ * themselves folded under the block. */
+.code-run-tests { padding: 2px 0 4px; }
+.code-run-tests-said { margin: 0; font-weight: 600; color: var(--ok); }
+.code-run-tests[data-all="no"] .code-run-tests-said { color: var(--bad); }
+.code-run-tests-failed { margin: 2px 0 0; padding-left: 18px; overflow-wrap: anywhere; }
+.code-tests-hidden { margin: 4px 0 0; }
+.code-tests { margin-top: 4px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); padding: 4px 10px; }
+.code-tests summary { cursor: pointer; min-height: calc(24px * var(--tall)); display: flex; align-items: center; gap: 8px; }
+.code-tests-why { margin: 4px 0; }
+.code-tests-text { display: block; width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: inherit; margin: 4px 0; resize: vertical; }
 @media (hover: none) {
   .code-run-button { min-height: 36px; }
 }

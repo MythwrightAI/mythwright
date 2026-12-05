@@ -37,6 +37,8 @@ import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
 import { blockHandle } from './handle.ts';
+import { heldOver } from './heldover.ts';
+import { keptPlace } from './placed.ts';
 import type { Handing } from './handle.ts';
 import { choosePicture, pictureView, picturesTaken } from './pictured.ts';
 import type { Picturing } from './pictured.ts';
@@ -147,6 +149,17 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     view.focus();
   };
 
+  // The line chosen is one, whether the keys or the pointer chose it last (card 841), and always shown whole in the menu,
+  // which scrolls only as far as that takes and never sideways.
+  const mark = (reveal: boolean) => {
+    [...box.children].forEach((item, index) => item.classList.toggle('chosen', index === chosen));
+    const item = box.children[chosen] as HTMLElement | undefined;
+    if (!reveal || !item) return;
+    const inside = box.clientTop + parseFloat(getComputedStyle(box).paddingTop || '0');
+    if (item.offsetTop - inside < box.scrollTop) box.scrollTop = item.offsetTop - inside;
+    else if (item.offsetTop + item.offsetHeight + inside > box.scrollTop + box.clientHeight) box.scrollTop = item.offsetTop + item.offsetHeight + inside - box.clientHeight;
+  };
+
   const draw = (view: EditorView) => {
     const now = asking(view.state);
     shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
@@ -159,6 +172,12 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         const item = document.createElement('button');
         item.type = 'button';
         item.className = index === chosen ? 'chosen' : '';
+        // The pointer chooses as it moves over a line, and not as the list scrolls under it.
+        item.addEventListener('mousemove', () => {
+          if (chosen === index) return;
+          chosen = index;
+          mark(false);
+        });
         item.innerHTML = '<strong></strong><span></span>';
         item.firstElementChild!.textContent = block.label;
         item.lastElementChild!.textContent = block.hint;
@@ -174,6 +193,7 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     const within = host.getBoundingClientRect();
     box.style.left = `${at.left - within.left}px`;
     box.style.top = `${at.bottom - within.top + host.scrollTop + 6}px`;
+    mark(true);
   };
 
   return new Plugin({
@@ -187,7 +207,12 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         if (shown.length === 0) return false;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           chosen = (chosen + (event.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length;
-          draw(view);
+          mark(true);
+          return true;
+        }
+        if (event.key === 'Home' || event.key === 'End') {
+          chosen = event.key === 'Home' ? 0 : shown.length - 1;
+          mark(true);
           return true;
         }
         if (event.key === 'Enter' || event.key === 'Tab') {
@@ -331,6 +356,8 @@ export function createWriter(options: {
       plugins: [
         // First, so that Ctrl and / is its own and anything typed puts the handle away.
         blockHandle(options.parent, options.handing),
+        // Given the keyboard, the reader's place on a long page is kept (`placed.ts`).
+        keptPlace(),
         blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
@@ -380,10 +407,10 @@ export function createWriter(options: {
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
     nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null) },
-    // The cursor is kept clear of a head that stays in sight over the page as it scrolls (`--held-head`, a topic's page while it is written).
+    // The cursor is kept clear of what stays in sight over the page as it scrolls (a page's top row, and its tools while it is written).
     scrollMargin: {
       get top() {
-        return 5 + (parseFloat(getComputedStyle(options.parent).getPropertyValue('--held-head')) || 0);
+        return 5 + heldOver(options.parent);
       },
       bottom: 5,
       left: 5,

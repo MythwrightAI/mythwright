@@ -1,4 +1,4 @@
-//! Where the runner finds words (`conductor::words`): what the factory
+//! Where the runner finds words (`runner::words`): what the factory
 //! made its own of the words that ship (the application project's
 //! `prompts/`), then those that ship with the behaviours
 //! (`behaviours::words`); those a behaviour the factory keeps was loaded
@@ -8,11 +8,11 @@
 //! from before said of `prompts` is passed over (`extensions::brought`).
 //!
 //! And what the factory applies a behaviour with unless told
-//! (`conductor::words::Defaults`): what it made its own of the settings of
+//! (`runner::words::Defaults`): what it made its own of the settings of
 //! the behaviours that ship in Rust.
 
 use behaviour::Behaviours;
-use conductor::words::{Defaults, Words};
+use runner::words::{Defaults, Words};
 use serde_json::{Map, Value};
 
 /// What the node hands the runner to find words with.

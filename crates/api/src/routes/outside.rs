@@ -33,7 +33,7 @@
 use std::time::Instant;
 
 use axum::body::Bytes;
-use axum::extract::{FromRequestParts, Path, State};
+use axum::extract::{FromRequestParts, Path, Query, State};
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use axum::routing::{get, post, put};
@@ -94,18 +94,23 @@ impl FromRequestParts<App> for Sayer {
     }
 }
 
+/// What said it called itself, as `?from=build.sh` says: its own word.
+type From = Query<std::collections::BTreeMap<String, String>>;
+
 async fn emit(
     State(app): State<App>,
     sayer: Sayer,
     Path(topic): Path<String>,
+    from: From,
     body: Bytes,
 ) -> ApiResult<Json<Value>> {
-    say(&app, &sayer, &topic, &body).await
+    say(&app, &sayer, (&topic, from.get("from")), &body).await
 }
 
 async fn emit_by_address(
     State(app): State<App>,
     Path((key, topic)): Path<(String, String)>,
+    from: From,
     body: Bytes,
 ) -> ApiResult<Json<Value>> {
     let sayer = Sayer::holding(&app, &key).await?;
@@ -118,15 +123,25 @@ async fn emit_by_address(
         )
         .into());
     }
-    say(&app, &sayer, &topic, &body).await
+    say(&app, &sayer, (&topic, from.get("from")), &body).await
 }
 
-/// Says `topic` for `sayer`, carrying what `body` is.
-async fn say(app: &App, sayer: &Sayer, topic: &str, body: &[u8]) -> ApiResult<Json<Value>> {
+/// Says `topic` for `sayer`, carrying what `body` is: said on the device
+/// whose credential said it, else on this one (the journal's own).
+async fn say(
+    app: &App,
+    sayer: &Sayer,
+    (topic, from): (&str, Option<&String>),
+    body: &[u8],
+) -> ApiResult<Json<Value>> {
     outside::sayable(topic)?;
     sayer.who.require(&format!("emit:{topic}"))?;
     let data = carried(body)?;
-    let event = app.journal.emit(topic, Source::actor(&sayer.actor), data).await?;
+    let from =
+        from.map(|from| from.trim().chars().take(200).collect::<String>()).filter(|from| !from.is_empty());
+    let device = sayer.actor.strip_prefix("device:").map(str::to_string);
+    let source = Source { from, device, ..Source::actor(&sayer.actor) };
+    let event = app.journal.emit(topic, source, data).await?;
     Ok(Json(json!({ "topic": topic, "seq": event.seq })))
 }
 

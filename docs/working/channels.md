@@ -62,6 +62,10 @@ the bot, or the client's channel views. How agents behave in channels is in
   through `Channels::make`. Saying a channel belongs to nothing is refused
   (`Belongs::Nothing`, `mw channel belongs --nothing`,
   `workspaces::to_nothing`).
+- A channel may also be shown under any project by a link in that project's
+  outline (`link:channel:<id>`, *A project's outline* in client-panels.md):
+  it belongs where it did and nothing of it changes; whoever may not read it
+  is handed no link to it.
 - A forgotten project leaves its channels to its workspace, in the forgetting
   write (`forget_project`).
 - The rule is enforced in one place, `Workspaces::settle` (via
@@ -250,7 +254,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 
 ## Tabs pinned to the Tools panel
 
-- The Tools panel's tabs are, in order: its own (Media, Channel, Board, Docs, as the reader keeps
+- The Tools panel's tabs are, in order: its own (Docs, Channel, Board, as the reader keeps
   them), the tabs the channel pinned for everybody in it, then those the reader pinned there for
   themselves (`panelTabs` in `ui/src/pinned.ts`). A tab shows any page of the factory a workbench tab
   shows that makes sense beside a channel (`kernel::pinned::KINDS`: Activity, Measurements, the API,
@@ -261,7 +265,8 @@ the bot, or the client's channel views. How agents behave in channels is in
   channel and what it shows; `unseen`, the channel's pins they hid; `tools`, the panel's own tabs they
   keep, which a browser that kept them before hands over once). Nothing in the daemon reads them.
 - **The channel's** are rows of `channel_pins` (`talk::pins`, a table step at the end of the channels'
-  list), kept, trashed, copied and removed with the channel. Pinned and unpinned by its managers
+  list), kept, trashed, copied and removed with the channel. A message pinned there is one of them (*Messages
+  pinned to a channel*, below). Pinned and unpinned by its managers
   (`managed::may_manage`, the details' rule), refused while archived, at most `MOST`, and only what the
   manager may read (`agents::pins`, `Agents::may_open`: Activity with `blueprints:read`, Measurements
   with `fleet:read`, a project's thing where its project is there and readable, a table by
@@ -279,6 +284,36 @@ the bot, or the client's channel views. How agents behave in channels is in
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
   table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
   `pinnedtabs.rs`.
+
+## Messages pinned to a channel (card 707)
+
+- A message is pinned for everybody in its channel by card 705's pins, not by a second system: a row of
+  `channel_pins` whose tab is of the kind `message` (`kernel::pinned::KINDS`, `{"kind": "message", "id":
+  "msg_…"}`, key `message:<id>`, case for case with `ui/src/pinnedcases.json`). So it is pinned and unpinned by
+  the channel's managers (`managed::may_manage`), refused while archived, kept, trashed, copied and removed with the
+  channel, and said by `channel.pins` (which then names the `message`, since whoever hears it reads the channel)
+  exactly as a pinned tab is. What differs: it is counted apart (`talk::pins::MOST_MESSAGES`, 100, beside the tabs'
+  `MOST`); it is read as its channel is (`Agents::may_open`: `may_read_message`) and pinned only in the channel it
+  was said in (`pin_for_everyone`); it is nobody's own tab (`people::arranged` refuses one in `tabs` or `unseen`);
+  and `GET /api/channels/{id}/pins` hands each with the `message` as it reads now (`served::marked::pins`, with
+  `seen_all`). `mw channel pin <channel> message:<id>` pins one for everybody with or without `--everyone`.
+- Client: the pins of the kind are no tabs (`isMessagePin`, `pinnable`); the Tools panel gathers them into one tab,
+  **Pinned**, first of the channel's, while it pins any, hidden by nobody (`panelTabs`, `PINNED_MESSAGES`), and the
+  channel's head has a Pinned button with their count that drops the same list down as the bell's log
+  (`PinnedHead`, `PinnedList` in `views/marked.tsx`); each line opens the message where it was said, in its
+  thread where it was said in one (`openMessage`), and a manager unpins it there. A pinned message says Pinned by
+  Ada over its words (`PinnedMark`). Checked by `ui/scripts/savedpinned.mjs` and the API suite's `savedpinned.rs`.
+
+## A message's actions, and the keys of messages
+
+- What can be done with a message is one component (`MessageActs` in `views/marked.tsx`): Reply in thread (where
+  nothing is said under it yet), Save (a bookmark, filled while saved; `inbox.md`, *Saved messages*) and, for
+  whoever manages the channel, Pin to the channel (filled while pinned). Shown while the message is pointed at or
+  has the keyboard; on a phone once it is touched (`picked`), a finger's size. In a thread they are there too.
+- A channel's and a thread's messages are worked by keys (`ui/src/messagekeys.ts`, the `message` context, kept by
+  the daemon in `people::keymap::CONTEXTS`): Tab comes to the newest message (the one row with `tabIndex` 0), j, k
+  and the arrows go between them, Home and End (g g, G) to either end, r replies in its thread, s saves, p pins,
+  each a command of the registry (`message.*`), rebound in Settings › Keys.
 
 ## The Channel tab of the Tools panel
 
@@ -391,6 +426,92 @@ value said as `null` (`usual`) is said no more.
 
 ## The factory's bot
 
+### A project's own: its conductor (card 859, C4)
+
+- **The channel decides who speaks.** In a channel of project P the
+  factory's bot is P's conductor: `post_speaker` posts there as
+  `conductor:<P>`, named after the project and the bot ("Shop conductor",
+  `Speaker::name_in`, `Channels::speaking_in`), and in a channel of no
+  project as the factory's own (`bot:<name>`). A message keeps the author
+  and name it was said under.
+- **Membership is handed over, never taken.** As a project's conductor
+  starts (and at every start, for each that runs), the bot's place in each
+  of that project's channels, kept ones too, is handed to the conductor
+  (`Channels::hand_over`, through the daemon's own reader and under the
+  membership turn); where the bot was not a member, the conductor is not
+  either, until a member's process posts there. The same done twice does
+  nothing. `call_speaker` renames every conductor's member with the bot.
+- **What it answers to.** `@<project>-<bot>` (`@shop-conductor`, the slug
+  of its name, `Speaker::handle_in`) and `@<bot>` in the project's
+  channels reach it, as whoever spoke, held to the bot's ceiling
+  (`bidden::answer`). A blueprint's bot may be called neither
+  (`channel.join`).
+- **Credits by project, at read.** A record's history and what the bot did
+  lately say what the bot did in a project as that project's conductor
+  (`Collections::bot_in`, from the record's table, or from its id where
+  the row is gone, `Speaker::project_of`); what is stored is as it was. A
+  card's Members has `conductor:<project>` on what it moved.
+- The project names are told to the bot by `conducting` before anything
+  is taken up, and kept as projects come, are renamed and go.
+
+### The factory's conductor's channel, and offers (card 860, C8)
+
+- **`#conductor`** is made by the daemon as the owner as a start takes the
+  conductors up (`conducting::greeted`): kept to its members, in the
+  product's workspace, with the factory's conductor (`bot:<name>`, the
+  bot's own in a channel of no project) brought in by the owner's leave
+  under the membership turn. Its id is kept in the factory's `kv`
+  (`conductor/channel`), so a channel the owner renames is still it. A
+  factory with no owner has none until it has one. Made only where the
+  program that runs the factory says so (`Config::greets`, which `serve`
+  says unless `--workspace off`): a test's own node has none, as it is
+  given no workspace, and nor has a client check's daemon but the
+  walkthrough's and `greeting.mjs`'s. What failed of no
+  project, and a project's conductor that failed, are said there.
+- **Said once ever.** On its first run, and at each start, the factory's
+  conductor (`std/conductor` 3 and on) says what `process.owed` says it owes:
+  the greeting on a new factory (`conductor/born` is `new`), the note on
+  one from before, through `conductor.say` with `once`. The mark
+  (`conductor/once:<word>`) is written in the write that posts
+  (`talk::Place::once`, `talk::said`), so a start, a changed settings file
+  or a new version says neither again. No inbox line, no bell. Its words
+  are `prompts/conductor/greeting.md` and `note.md`, with `{owner}`,
+  `{product}` and `{projects}` filled as it is said.
+- **Offers.** A message may carry `offers` (`messages.offers`, `channels
+  20`), and only `conductor.say` puts them there: each `{ key, title,
+  says, blueprint, with }`, from `std/conductor`'s `offers` setting. In
+  `with`, `{channel}`, `{message}` and `{taker}` are filled as one is
+  taken. `GET /api/messages/{id}/offers[/{key}]` says what each begins
+  and whether it began it for whoever asks; `POST
+  /api/messages/{id}/offers/{key}` takes one: whoever presses must read
+  the channel and the message must be a conductor's; the blueprint is
+  applied as them through the same door as `POST /api/apply`, under the
+  key `offered-<key>-<them>`, so a second press finds it (live, or done)
+  and begins nothing; it says `message.offer.taken`. `@` for the message
+  is the factory's conductor's greeting or note. `std/conductor` 3 was
+  raced against 2 on the same work, each in a factory of its own
+  (`Config::conductor_at`, `api`'s suite `conductedraced.rs`): the same
+  adopting and telling, and the greeting once besides. `std/conductor` 4
+  is 3 that looks again at what it owes once it listens (its own
+  `instance.active`, the handler `listening`): its handlers listen only
+  from then, and its first run reads what it owes before, so a project
+  made between the two (as one made just as a new factory starts is) was
+  given no conductor until the next start. Played by `conductors.rs`
+  (`Config::conductor_held` holds the factory's first `process.owed`
+  while a project is made), and raced against 3 in `conductedraced.rs`.
+  Conductors left at 3 are carried to 4 as the daemon starts: the
+  factory's is applied again over its own, and its first steps on the
+  new text apply each project's again (`conductors.rs`). `mw offer`,
+  `mw tour`, `mw begin a project`, and `@conductor tour` / `@conductor start a
+  project` are the same. The client draws the buttons under the message
+  and says what one begins before it does (`ui/src/views/offers.tsx`).
+- **What they begin.** `std/tutorial` says each step under the greeting
+  and `wait`s for the person who took it to do it (a line in a channel, a
+  page, a table, a card, an agent), as them, each wait heard from where
+  the one before it heard. `std/starter` is one step, `project.begin`
+  (`setup::begun`): a project added and set up as adding one with
+  `set_up` does, called anew where its name is taken.
+
 ### What blueprints post
 
 - Blueprints post through `channel.post` (`crates/studio/src/actions.rs`): as
@@ -438,7 +559,7 @@ value said as `null` (`usual`) is said no more.
   words the step hands the board (`worded.assignee` of `board.item.updated`:
   `assigned it to shop-worker-1 · by the rule for Ready`, from
   `deciding::rules::assigned_words`). A board's rules are said with the
-  bot's current name (`agents::rules`, `GET /api/board/{project}/rules`).
+  bot's current name (`served::rules`, `GET /api/board/{project}/rules`).
 - Wording is `kernel::worded` (`as_called`), applied when a line is written
   and when read (`Collections::history`); the client uses the name it read
   (`saidNow`, `whoNow`, `addedBy`).
@@ -473,6 +594,80 @@ value said as `null` (`usual`) is said no more.
   page. Read once and again on `HEARD`; `mw bots` prints the same.
   Checked by `bots.rs` (API and command line suites) and
   `ui/scripts/bots.mjs`.
+
+### Councils
+
+- A council is a member of a channel of its own kind (`council:<name>`,
+  `talk::channels::taking_part`), beside people, agents and bots: several
+  seats asked one thing, what they said counted (`docs/councils.md`, card
+  300). It is `std/council` applied to the channel, its params its
+  settings (seats, mode, outcome, needed, words, scale, turns, within,
+  waits), read and checked as it is applied (`council.seated`, in
+  `deciding::council` over `blocks::council`); nothing else is stored for
+  it. It joins with `channel.join` `kind: council` and leaves as it stops.
+- It is listed with the bots (`talk::bots`, `GET /api/bots`, `mw bots`,
+  the Members page's Bots), with `kind: council` and, for whoever reads
+  what is applied, its `settings`. A message naming it and no agent is no
+  agent's (`to_a_bot` in `Agents::dispatch` takes bots and councils).
+- Named by a person (only: what its seats say never asks it), it starts
+  `std/council-session` keyed `council-<name>-<message>`, held in the
+  thread of that message (of the thread, where the message was in one):
+  it says who is asked (`channel.post` `as` the council, `kind:
+  council`); in `discuss`, the agents take turns in the thread
+  (`discussion.next`, words `council/discuss.md`) until all agree or the
+  turns run out; then every seat is asked at once, an `agent.task` in the
+  thread (`thread:<root>`, `channel`) asked by the word
+  `<root>:seat-<n>`, which answers there as the agent and works in its
+  project's folder; what they said is counted (`council.tally`), said by
+  the council in the thread, and told to whoever asked (`inbox.tell`,
+  why `council`, a `message` part). The words seats are asked in are
+  `behaviours/std/prompts/council.md` and `council/*.md`.
+- A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
+  `message` part opening the thread) and is what they next say in the
+  thread, a `wait` for their `channel.message` there held to `waits`; a
+  bot's seat is `shell` of its command with what was asked in its
+  environment. Their word is read from their words by the tally
+  (`reads`, `blocks::council::read`: a last `DECISION:` line, else the
+  first word). What a person says naming nobody in a thread whose message
+  names a council of the channel goes to no agent (`held_by_a_council` in
+  `agents::heard`).
+- In the client a council is a member of its own kind (`actorKind`
+  `council`, `ui/src/council.ts`): offered as A council by Add or invite
+  channel member (`views/addcouncil.tsx`, which applies `std/council`
+  with the channel's agents as seats), grouped as Councils under the
+  channel, offered after `@`, its messages marked council, and read about
+  in the Tools panel with its settings in plain words (`CouncilSeen`,
+  from `GET /api/bots`). Checked by `ui/scripts/council.mjs`.
+- A seat that failed, was not there or ran out of time said nothing, in
+  the words of why. Each seat's word, words, cost and time are the
+  session's `said` (`seats`), kept with its steps; a stop mid-session
+  takes it up as any instance's steps (a seat's turn found again by its
+  word). Checked by the API suite's `sat.rs` and `shippedjs.rs`, the
+  deciding suite's `council.rs`.
+- **Its sessions and seats are tables** (card 780; `docs/councils.md`).
+  `std/council` 2 declares two in its channel's project (`channel.ensure`
+  says a channel's `project`; else the instance's; none for a channel that
+  is nobody's) as it is applied, named `<channel>-<council>-sessions` and
+  `-seats`, `by_hand: false`, the seats' `session` a record of the
+  sessions, kept in `kept.tables` and handed to each session as `project`,
+  `sessions`, `seats_table`. A council applied under 1 (found still in
+  `behaviours::WAS` and answered by 2) declares them the next time it is
+  asked where the message says a project. `std/council-session` 2 writes
+  its row as it begins (`record.add`, after `council.about`, which reads
+  the branch, commit or card named: `talk::councilled`, with its cases),
+  counts its round once its row is there (`rows.read` of the sessions
+  saying the same `about`, its place among them in the order made, so two
+  asked at once are two rounds), and as it ends a row a seat
+  (`record.add`) and the session's outcome, sentence, cost and what changed
+  since the round before (`record.update`; the round before read as it is
+  then, `record.get`, and its seats, `rows.read`). Each is a step, so the
+  row and its event are one write and a session taken up after a stop
+  writes none twice; a row that cannot be written (the table taken away)
+  is passed by, and the session goes on. Sessions held before are not
+  made rows. The client opens the tables from Sessions and Seats on the
+  council's card in the Tools panel and beside its line of the Bots
+  (`CouncilTablesOpen`, `tablesOf` of `council.ts`, from the instance's
+  `state.tables`).
 
 ### What the bot did lately
 
@@ -613,9 +808,32 @@ value said as `null` (`usual`) is said no more.
 - Nothing restricts entries to the channel's workspace; the client offers its
   projects (`ui/src/channeldocs.ts`, `views/channeldocs.tsx`). New entry kinds
   are cases of `Doc` and `Agents::look_at`.
-- The Docs tab is a default Tools tab (`DEFAULT_TABS`); a newly default tab is
-  given once to readers with saved tab lists (`GIVEN_ONCE`, `keptOf`,
+- The Docs tab is a default Tools tab (`DEFAULT_TABS`), the first since it took in
+  what was the Media tab (card 850): a tab list kept with `media` has Docs there,
+  once (`tabNow`), and a tab last shown as Media is shown as Docs (`shown`). A newly
+  default tab is given once to readers with saved tab lists (`GIVEN_ONCE`, `keptOf`,
   `tabsOf`). Checked by `docsed.mjs`, `channel.mjs`.
+- Docs is in groups (`DOC_GROUPS` in `ui/src/context.ts`), each a head pressed to fold
+  or open it, kept by the browser for every channel (`client.docs-folds`, `foldsOf`):
+  Documents, those kept to hand with Add a document at its head, always there; then what
+  was attached in the channel, newest first, each only where it holds something
+  (`groupOf`, `views/channelattached.tsx`): Media (pictures in a grid, opened over the
+  page; videos and sounds, played in place), Files (anything else, saved as a copy) and
+  Artifacts (pages attached, looked at in place: the visuals, mockups and pages its
+  agents made, and any page somebody attached). Checked by `docsgroups.mjs`.
+- Add a document, at the head of Documents for whoever may change the list, is a menu
+  under it and nothing else (card 835: `views/docadd.tsx` over `ui/src/docadding.ts`, a
+  `Popover`): a search box first with the keyboard in it; before anything is typed the six
+  documents the person opened last (what Recent in the side panel reads, `lately`, files of
+  projects, as a library's document by its record where it is one) that are there still
+  (the files of their projects read once as the menu opens), less what the channel keeps; as
+  words are typed, the documents and files of projects the search finds for them
+  (`/api/search`, as Search everything does); both held to the projects of the channel's
+  workspace, as pins are, or of the person's workspaces where the channel is of none; then always New document "<words>", which makes
+  a document of that title in the channel's project's library (in each library of the
+  workspace's projects, said which, where the channel has none), keeps it and opens it. One
+  line is lit, by the arrows and the pointer alike, and shown whole; Enter or a press acts on
+  it and the menu closes; Escape closes it. Checked by `docadd.mjs` and `docsed.mjs`.
 
 ## Removing a channel into the Trash
 
@@ -643,12 +861,21 @@ value said as `null` (`usual`) is said no more.
   `ui/src/memberadded.ts`), opening **Add or invite channel member**
   (`AddChannelMember`). The head has no other add button. Checks reach it via
   `openAdding` (`ui/scripts/adding.mjs`).
-- The kind is chosen by radio cards: an agent (`views/addagent.tsx`), a person
-  (an account not in it, or an invitation to register), or a bot (`std/bot`).
-  Which kinds are offered is `kindsOffered`, by what the daemon would refuse;
-  with none there is no line.
-- For an agent it asks first whether it runs here or outside (`comingOf`,
-  `waysOffered` in `ui/src/agentadded.ts`); an outside one is invited
+- It is picked, then filled (card 829; the owner chose option C of three):
+  first a short list in a narrow dialog, a line for each thing that can be
+  added (`linesOffered`: an agent run here, an agent from outside, then under a
+  rule a person, a bot and a council), each its mark, title, a line under it
+  and a chevron, picked by a press or the figure keys 1 to 5; then the line's
+  form in the same dialog under its title, with a way back that keeps what was
+  typed (`views/picklines.tsx`: `PickLines`, `FillHead`, `Kept`). With one
+  line, or a kind asked for (`opensOn`: a channel with no agent asks for one),
+  its form is shown at once. Which kinds are offered is `kindsOffered`, by what
+  the daemon would refuse; with none there is no line. Nothing picked is tinted
+  or bordered in the accent: only a form's primary button is.
+- An agent run here asks its name first, then what runs it two to a row
+  (`ProgramFields` with `paired`), its standing instructions and what it may do
+  in the channel folded until opened. Its way (`comingOf`,
+  `waysOffered` in `ui/src/agentadded.ts`) is the line picked; an outside one is invited
   (`InviteFields`, `Invitation`), brought in at once, listed as invited until
   it joins. The existing-agent list is `AgentPick` (`views/agentpick.tsx`:
   `agentLine`, `agentsFound`, `lastLine`, `listPlaced`).
@@ -658,4 +885,4 @@ value said as `null` (`usual`) is said no more.
   there.
 - An invitation to register names no channel (`invitedSaid`); a person joining
   a channel by themselves after registering is not built. Checked by
-  `ui/scripts/addmember.mjs`.
+  `ui/scripts/addmember.mjs` and `ui/scripts/pickfill.mjs`.

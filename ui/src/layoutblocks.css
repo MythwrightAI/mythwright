@@ -27,5 +27,4 @@ span.laid-button-link { cursor: default; }
   .laid-columns, .laid-columns[data-count="3"] { grid-template-columns: minmax(0, 1fr); }
 }
 .topic-page-settings select { max-width: 100%; }
-.topic-page-said { margin: 0 0 10px; font-size: calc(12.5px * var(--size)); }
-.topic-page-label { margin: 16px 0 8px; font-size: calc(12px * var(--size)); font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.topic-page-said { margin: 0; font-size: calc(12.5px * var(--size)); }

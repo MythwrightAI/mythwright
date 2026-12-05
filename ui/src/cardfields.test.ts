@@ -23,7 +23,7 @@ const review: CardReview = {
 
 test('the cards a card waits on and fixes are headed in words people use, each with a line saying what it does', () => {
   assert.equal(heading(asShown(field('after'))), 'Waits on');
-  assert.equal(saysOf(field('after')), 'This card is started only once these are done.');
+  assert.equal(saysOf(field('after')), 'This card is blocked until these are done: the fleet begins it only then.');
   assert.equal(heading(asShown(field('fixes'))), 'Fixes');
   assert.equal(saysOf(field('fixes')), 'This card is a fix for these.');
 });
@@ -64,4 +64,12 @@ test("a card's form heads its kind and what it is part of as people call them, a
   assert.deepEqual(order, ['kind', 'part_of', 'after', 'seats']);
   // A column somebody added under the name is theirs, and held where it stands.
   assert.deepEqual(inFormOrder([field('after'), { ...kind, added: true }]).map((one) => one.name), ['after', 'kind']);
+});
+
+test("a card's form heads its release as people call it, after its kind and what it is part of", () => {
+  const release = field('release', { kind: 'record', of: ['releases'] });
+  assert.equal(heading(asShown(release)), 'Release');
+  assert.match(saysOf(release), /goes out in/);
+  const order = inFormOrder([field('after'), release, field('part_of', { kind: 'record' }), field('kind', { kind: 'record', of: ['kinds'] })]).map((one) => one.name);
+  assert.deepEqual(order, ['kind', 'part_of', 'release', 'after']);
 });

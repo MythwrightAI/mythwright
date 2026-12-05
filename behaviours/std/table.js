@@ -4,7 +4,7 @@
 // What the blueprint of the same name did (`blueprints/std/table.bp`,
 // version 1), as a blueprint of one decision: the table is declared, as a
 // row of the project's tables (`collection.ensure`), from what is said
-// below. It is what New… and then Table in the side panel applies for a
+// below, keeping what is done to and said on its rows (`HISTORY`). It is what New… and then Table in the side panel applies for a
 // project, as whoever asked, under the key `table-<name>`. It never
 // declares a table over one the project has (`anew`): applied again under
 // its own key it is the same done twice, and a name something else made a
@@ -14,9 +14,24 @@
 
 var LAYOUTS = ["table", "list", "gallery"];
 
+// What it keeps of each row's history, as a table a pipeline fills keeps it
+// (`typed::through::HISTORY`, which a test holds this to): what is written
+// of a row, and what is said on it and attached to it or taken away.
+var HISTORY = {
+  "record.created": "{actor} added it",
+  "record.updated": "{actor} {changes}",
+  "record.removed": "{actor} removed it",
+  "record.commented": "{actor} said: {body}",
+  "record.attached": "{actor} attached {name}",
+  "record.attached.restored": "{actor} gave {name} back from the Trash",
+  "record.detached": "{actor} took away {name}[, moving it to {into}]",
+};
+
+
 var meta = {
   name: "std/table",
   version: 2,
+  description: "A table of a project's own, rows written by hand and columns added by whoever looks at it.",
   takes: [
     { name: "name", kind: "text", says: "What the table is called, as the project, its address and the command line know it." },
     { name: "title", kind: "text", default: "", says: "What it is called for people, where that is other than its name." },
@@ -28,7 +43,7 @@ var meta = {
     {
       name: "declares the table with its first column",
       view: { about: { name: "reading", title: "", layout: "list" }, done: [] },
-      answer: { do: [{ key: "table", do: "collection.ensure", with: { name: "reading", title: "", anew: true, fields: { title: { type: "text", required: true } }, views: { all: { kind: "list" } } } }] },
+      answer: { do: [{ key: "table", do: "collection.ensure", with: { name: "reading", title: "", anew: true, fields: { title: { type: "text", required: true } }, views: { all: { kind: "list" } }, history: HISTORY } }] },
     },
   ],
 };
@@ -49,6 +64,7 @@ function next(view) {
       anew: true,
       fields: { title: { type: "text", required: true } },
       views: { all: { kind: about.layout } },
+      history: HISTORY,
     },
   };
   var done = (view.done || []).filter(function (one) { return one.key === "table"; })[0];

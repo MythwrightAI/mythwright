@@ -140,7 +140,15 @@ impl Watching {
 /// What one card cost, by what the journal counts.
 #[derive(Clone, Debug, PartialEq)]
 struct Cost {
+    /// Every event said in the card's moment, those passed on and not
+    /// kept with them: what `cargo xtask rate` counts too, as numbered.
     events: u64,
+    /// Of them, those kept in a journal: what a card adds to the events
+    /// a factory keeps, with their index.
+    stored: u64,
+    /// Of those kept, those on a topic the runner says of its own steps
+    /// and runs (`runner::PASSED_ON`): none, where nothing hears them.
+    stored_own: u64,
     instances: u64,
     runs: u64,
     done: u64,
@@ -151,7 +159,7 @@ struct Cost {
     /// only where a test asks (`stepping`).
     steps: u64,
     /// Of the writes, those that kept a handler's place for no event of
-    /// its own (`conductor::PLACES_KEPT`): each is one piece of work and
+    /// its own (`runner::PLACES_KEPT`): each is one piece of work and
     /// one commit of its own, and which card's moment it falls in goes by
     /// everything said before the card, and by how a handler's reading
     /// fell.
@@ -162,7 +170,7 @@ struct Cost {
     looked: u64,
     /// Of the writes, those of a step's record that would have been held
     /// and written with the next thing its run writes, but for another
-    /// step of its run at work in that moment (`conductor::WRITTEN_BESIDE`).
+    /// step of its run at work in that moment (`runner::WRITTEN_BESIDE`).
     beside: u64,
     /// Of the pieces of work done, those that only read for want of
     /// something in hand or heard: a page a follower read back from the
@@ -174,9 +182,10 @@ struct Cost {
 }
 
 impl Cost {
-    fn figures(&self) -> [(&'static str, u64); 7] {
+    fn figures(&self) -> [(&'static str, u64); 8] {
         [
             ("events", self.events),
+            ("stored", self.stored),
             ("instances", self.instances),
             ("runs", self.runs),
             ("done", self.done),
@@ -219,14 +228,14 @@ async fn measured(rig: &Rig, name: &str) -> u64 {
 /// and how many pieces of work have read an instance's row for want of
 /// it in hand, so far.
 async fn apart(rig: &Rig) -> (u64, u64, u64, u64) {
-    let (kept, looked) = (measured(rig, conductor::PLACES_KEPT).await, measured(rig, runs::LOOKED_UP).await);
+    let (kept, looked) = (measured(rig, runner::PLACES_KEPT).await, measured(rig, runs::LOOKED_UP).await);
     // A run of numbers drawn ahead by a project's journal from the
     // factory's giver falls in whichever card's moment it falls in, by how
     // many events were said before it (`journal::giver`): a write of the
     // factory's own, as a handler's place kept is.
     let drawn: u64 =
         writes_by_whom(rig).await.iter().filter(|(who, _)| who.ends_with(" by giver")).map(|(_, n)| n).sum();
-    let beside = measured(rig, conductor::WRITTEN_BESIDE).await + drawn;
+    let beside = measured(rig, runner::WRITTEN_BESIDE).await + drawn;
     let read_back = measured(rig, journal::READ_BACK).await
         + measured_all(rig, agents::TURN_LOOKED_UP).await.1 as u64
         + measured(rig, agents::TURN_WAITED).await;
@@ -257,6 +266,8 @@ async fn writes_by_whom(rig: &Rig) -> BTreeMap<String, u64> {
 async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMap<String, u64>, Vec<Ran>) {
     let whom = writes_by_whom(rig).await;
     let (kept, looked, beside, read_back) = apart(rig).await;
+    let journals = rig.node().app.journal.every();
+    let from: Vec<u64> = journals.iter().map(journal::Journal::last_seq).collect();
     let (mark, before) = (rig.mark(), watching.counts(rig));
     let id = rig.send("/api/board/shop/items", json!({ "title": title })).await["id"]
         .as_str()
@@ -277,8 +288,12 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
     });
     let said = said.await;
     let of = |topic: &str| said.iter().filter(|event| event.topic == topic).count() as u64;
+    let stored = stored(&journals, &from).await;
+    let own = |topic: &&String| runner::PASSED_ON.contains(&topic.as_str());
     let cost = Cost {
         events: said.len() as u64,
+        stored: stored.len() as u64,
+        stored_own: stored.iter().filter(own).count() as u64,
         instances: of("instance.started"),
         runs: of("run.started"),
         done: after.done - before.done,
@@ -303,6 +318,18 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
     let wrote = |(who, n): (&String, &u64)| (who.clone(), n - whom.get(who).copied().unwrap_or(0));
     let whose = since.iter().map(wrote).filter(|(_, n)| *n > 0).collect();
     (cost, whose, ran(rig, &said).await)
+}
+
+/// The topics of the events each journal kept after `from`, its last
+/// before the card: what the card added to what is kept, read from the
+/// journals themselves and not from what the rig heard said.
+async fn stored(journals: &[journal::Journal], from: &[u64]) -> Vec<String> {
+    let mut topics = Vec::new();
+    for (journal, after) in journals.iter().zip(from) {
+        let query = journal::EventQuery { after: *after, limit: 100_000, ..Default::default() };
+        topics.extend(journal.read(query).await.unwrap().into_iter().map(|event| event.topic));
+    }
+    topics
 }
 
 /// A run a card's moment began: what it is a run of, and what set it
@@ -709,6 +736,18 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
         // counted apart (`Cost::own`), as beside many cards: with it a
         // card's writes came to as many as seven more or fewer from one
         // run to the next, and without it the same in every run.
+        // What the runner says of its own steps and runs is half of what
+        // a card says, and is passed on to whoever follows and kept only
+        // where a text could be owed it (`runner::owed`): no text of the
+        // fleet is, so a card keeps none of it (card 510).
+        if cost.stored_own > 0 {
+            over.push(format!(
+                "a card {what} kept {} events on topics the runner says of its own steps and runs \
+                 (`runner::PASSED_ON`), which are passed on and kept only where a text could be owed them \
+                 (`runner::owed`): something the fleet runs has come to hear them, or to look as if it could",
+                cost.stored_own
+            ));
+        }
         for (figure, now) in cost.own().figures() {
             let key = format!("{kind}_{figure}");
             let most = *allowed

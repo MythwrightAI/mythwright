@@ -24,9 +24,9 @@ use std::time::Duration;
 
 use behaviour::ActionSpec;
 use comparisons::Comparisons;
-use conductor::{ActionResult, Applied, Apply, Engine, Registry};
 use journal::{EventQuery, Journal, Logs};
 use kernel::{BoxFut, Event, ManualClock, Principal, PrincipalKind};
+use runner::{ActionResult, Applied, Apply, Engine, Registry};
 use serde_json::{Value, json};
 
 /// What the test actions count, by the key each was handed.
@@ -262,7 +262,7 @@ impl Words {
     }
 }
 
-impl conductor::words::Words for Words {
+impl runner::words::Words for Words {
     fn shipped(&self, name: &str) -> Option<String> {
         self.shipped.lock().unwrap().get(name).cloned()
     }

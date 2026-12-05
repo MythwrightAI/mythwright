@@ -29,7 +29,7 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   const body = Array.from({ length: 80 }, (_, n) => `## Part ${n + 1}\n\nA paragraph that is long enough to take a line or two of the page, so that the page has a long way to scroll.`).join('\n\n');
-  await cli('topic', 'make', 'A long page', '--body', body);
+  await cli('page', 'make', '--discussion', 'A long page', '--body', body);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -49,9 +49,9 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor({ state: 'attached' });
-  const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+  const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-  await page.getByRole('navigation', { name: 'Topics', exact: true }).getByText('A long page').click();
+  await page.getByRole('navigation', { name: 'Pages', exact: true }).getByText('A long page').click();
   await page.getByRole('heading', { name: 'Part 80' }).first().waitFor({ state: 'attached' });
   // The page as it is written in, which comes a moment after its headings are on the page: until it is, the page is not yet long.
   await page.locator('.ProseMirror').first().waitFor();
@@ -88,7 +88,7 @@ try {
   const still = await scrolled();
   expect(`j by itself to leave the page where it was, at ${up.top}, got ${JSON.stringify(still)}`, still.top === up.top);
   // Typed into a box, the keys still move the page, and the box keeps what was typed.
-  const box = page.getByPlaceholder('Search these topics');
+  const box = page.getByPlaceholder('Search these pages');
   await box.click();
   await page.keyboard.type('jk');
   await page.keyboard.press('Control+Shift+J');

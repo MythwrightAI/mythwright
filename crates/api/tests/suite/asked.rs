@@ -57,6 +57,14 @@ async fn an_agent_asks_and_a_key_that_holds_enough_approves_it_as_the_key_and_on
     let inbox = rig.read("/api/inbox").await;
     let line = inbox["lines"].as_array().unwrap().iter().find(|line| line["about"] == json!(reviewer));
     let line = line.unwrap_or_else(|| panic!("Ada was not told: {inbox}"));
+    // It waits on her, and is in her inbox alone: nothing of it rings her bell.
+    let bell = rig.read("/api/notices").await;
+    let rung = bell["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|one| one["about"] == json!(reviewer) || one["kind"] == "told");
+    assert!(!rung, "an approval is no notice: {bell}");
     let parts = rig.read(&format!("/api/inbox/{}/parts", line["id"].as_str().unwrap())).await;
     assert_eq!(parts["parts"][0]["change"]["ask"], json!(id), "{parts}");
     assert_eq!(parts["parts"][0]["change"]["may"], json!(true), "{parts}");

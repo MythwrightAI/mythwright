@@ -12,7 +12,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, InstanceFilter, Registry, RunStatus};
+use runner::{ActionError, Apply, InstanceFilter, Registry, RunStatus};
 use serde_json::{Value, json};
 
 use crate::Gateway;
@@ -114,6 +114,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                 // A step asks, and nobody: a text of the project's own is
                 // one the instance this step is of may run.
                 let request = Apply {
+                    supervisor: None,
                     behaviour: name,
                     source: None,
                     params: args.get("params").and_then(Value::as_object).cloned().unwrap_or_default(),

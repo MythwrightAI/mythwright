@@ -298,7 +298,7 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     // 5: read by its place, as a channel that comes into view is; and
     // said again, it waits again.
     let read = does(rig, &odo.token, Method::POST, "/api/inbox/read", Some(json!({ "place": id }))).await;
-    assert_eq!(read, json!({ "read": 1, "unread": 0 }));
+    assert_eq!(read, json!({ "read": 1, "unread": 0, "notices": 0 }));
     let hers = inbox(rig, &nell.token, false).await.0[0]["id"].as_str().unwrap().to_string();
     does(rig, &nell.token, Method::POST, &format!("/api/inbox/{hers}/away"), Some(json!({}))).await;
     assert_eq!(inbox(rig, &nell.token, false).await, (Vec::new(), 0));
@@ -483,9 +483,11 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
     // a conversation, nor one that says it is archived, no documents kept
     // to hand, no mark on a message nor discussions, no word of whether
     // a member listens or manages, no project a message is about, and the
-    // channels' steps eleven fewer (two of them rewrite what a message from
-    // before said, which find nothing to do again), no tab a channel pins,
-    // and nothing of what a channel's agents are held to.
+    // channels' steps fourteen fewer (two of them rewrite what a message from
+    // before said, and one a tab pinned as a page run live was before
+    // card 734, which find nothing to do again), no tab a channel pins,
+    // nothing of what a channel's agents are held to, nothing saved, and
+    // nothing a message offers.
     let file = rig.dir.join("data/journal.db");
     let database = rusqlite::Connection::open(&file).unwrap();
     let steps: i64 = database
@@ -493,7 +495,9 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
         .unwrap();
     database
         .execute_batch(&format!(
-            "DROP TABLE channel_pins;
+            "ALTER TABLE messages DROP COLUMN offers;
+             DROP TABLE saved_messages;
+             DROP TABLE channel_pins;
              DROP TABLE discussions;
              DROP TABLE discussing;
              ALTER TABLE messages DROP COLUMN mark;
@@ -506,7 +510,7 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 11
+            steps - 14
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

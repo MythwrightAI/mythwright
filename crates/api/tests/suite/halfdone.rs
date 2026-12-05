@@ -61,6 +61,17 @@ async fn a_place_git_was_cut_off_making_is_taken_away_and_made_whole_and_one_som
     asked(&rig, "place.make", "{ item: shop-2 }").await;
     assert!(git(&dir, &["worktree", "list", "--porcelain"]).contains("locked mine"));
     assert_eq!(git(&dir.join(".lanes/shop-2"), &["status", "--porcelain"]), "?? NOTES.md");
+
+    // As the daemon leaves one it was stopped in the middle of making
+    // (card 508): known, locked so, and with nothing checked out yet.
+    let adding = ["worktree", "add", "--quiet", "--no-checkout", "--lock", "--reason", "initializing", "-b"];
+    git(&dir, &[&adding[..], &["lane/shop-3", ".lanes/shop-3"]].concat());
+    asked(&rig, "place.make", "{ item: shop-3 }").await;
+    let listed = git(&dir, &["worktree", "list", "--porcelain"]);
+    assert_eq!(listed.matches("locked").count(), 1, "{listed}");
+    let place = dir.join(".lanes/shop-3");
+    assert_eq!(git(&place, &["status", "--porcelain"]), "");
+    assert_eq!(git(&place, &["ls-files"]), git(&dir, &["ls-files"]));
 }
 
 #[tokio::test]
@@ -115,7 +126,7 @@ async fn asking(rig: &Rig, name: &str, action: &str, with: &str) -> String {
 }
 
 /// Waits until the step of such a run has said `words` in its log.
-async fn logged(rig: &Rig, run: &str, words: &str) {
+pub(crate) async fn logged(rig: &Rig, run: &str, words: &str) {
     let (logs, id) = (rig.node().app.engine.logs().clone(), format!("{run}.go"));
     soon(&format!("the step to say {words:?}"), async {
         while !logs.read("runs", &id, 0, 1000).iter().any(|line| line.text.contains(words)) {
@@ -128,39 +139,8 @@ async fn logged(rig: &Rig, run: &str, words: &str) {
 /// What the step of such a run gave, once the run has ended well.
 async fn gave(rig: &Rig, run: &str) -> Value {
     let run = soon("the run to end", rig.node().app.engine.wait_run(run)).await.unwrap();
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{run:?}");
+    assert_eq!(run.status, runner::RunStatus::Ok, "{run:?}");
     run.steps[0].output.clone()
-}
-
-#[tokio::test]
-async fn a_merge_refused_a_lock_by_somebody_elses_git_waits_for_it_and_the_daemons_own_gits_take_turns() {
-    let rig = rig().await;
-    let (dir, _) = shop(&rig, json!({})).await;
-    worked(&rig, &dir, "shop-1").await;
-    asked(&rig, "place.make", "{ item: shop-2 }").await;
-    std::fs::write(dir.join(".lanes/shop-2/shop-2.md"), "changed\n").unwrap();
-    // Somebody's own git is at work in the project's folder, and has the
-    // lock on its index, as a `git status` has for a moment.
-    let theirs = dir.join(".git/index.lock");
-    std::fs::write(&theirs, "").unwrap();
-
-    // One card's merge is refused the lock, and waits for it.
-    let merge = "{ item: shop-1, message: \"shop-1: its work\" }";
-    let merging = asking(&rig, "merge", "place.merge", merge).await;
-    logged(&rig, &merging, "this waits for it and asks again").await;
-    // What was left for another card is to be kept meanwhile, in the same
-    // repository: the daemon's own git, which waits its turn there.
-    let keep = "{ item: shop-2, dir: .lanes/shop-2, by: shop-worker-1, message: \"shop-2: its work\" }";
-    let keeping = asking(&rig, "keep", "place.keep", keep).await;
-    logged(&rig, &keeping, "this waits its turn").await;
-    assert_eq!(git(&dir, &["log", "--format=%s", "-1", "lane/shop-2"]), "first");
-
-    // Their git is done, and both are: the merge first, as it was asked.
-    std::fs::remove_file(&theirs).unwrap();
-    assert_eq!(gave(&rig, &merging).await["came"], "merged");
-    assert_eq!(gave(&rig, &keeping).await["committed"], true);
-    assert_eq!(git(&dir, &["log", "--format=%s", "-1"]), "shop-1: its work");
-    assert_eq!(git(&dir, &["log", "--format=%s", "-1", "lane/shop-2"]), "shop-2: its work");
 }
 
 /// A lock another git holds is that program's, held in the world's time:

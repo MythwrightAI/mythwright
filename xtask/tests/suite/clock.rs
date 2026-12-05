@@ -175,9 +175,9 @@ fn each_run_cargo_made_is_the_crates_whose_program_it_said_it_was_running() {
 ";
     let programs = [
         ("api".to_string(), "/work/target/debug/deps/suite-2222222222222222".to_string()),
-        ("conductor".to_string(), "/work/target/debug/deps/suite-1111111111111111".to_string()),
+        ("runner".to_string(), "/work/target/debug/deps/suite-1111111111111111".to_string()),
     ];
     // In the order cargo ran them, which is not the order they were
     // built in; what is no test program of a crate's is nobody's.
-    assert_eq!(whose(aside, &programs), [None, Some("conductor".to_string()), Some("api".to_string()), None]);
+    assert_eq!(whose(aside, &programs), [None, Some("runner".to_string()), Some("api".to_string()), None]);
 }

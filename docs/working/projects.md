@@ -57,7 +57,7 @@ environment holds.
   installs it unasked), the themes offered to everybody (`GET /api/themes`,
   each `part-<id>` with `stands_for` where it is one that ships, which the
   client wears in its place), and what a behaviour is applied with unless
-  told (`conductor::words::Defaults`, filled in `Engine::read` for a
+  told (`runner::words::Defaults`, filled in `Engine::read` for a
   setting the request does not say, checked against the behaviour's kinds
   by `shaped::words::fitted`). A file holding the marks of a merge is not
   read.
@@ -338,6 +338,18 @@ environment holds.
 - The design row (`std/design-library`, `--with design`, `mw design init`) writes
   the design library that ships into the project's `design` folder where its
   files are not there (`design.init`; [design.md](design.md)).
+- The insights row (`std/insights`, `--with insights`, card 864) is off unless
+  chosen, and makes no table and sets no pipeline: it puts the `insights` thing
+  in the project's outline (`outline.put`), a line drawn only where an outline
+  puts it, which opens a one-screen guide (`views/insights.tsx`). There a
+  starting point (Build times, Deployments, Merge trains, from
+  `examples/insights`' contracts with their shaping left out, or a blank one)
+  is set as a pipeline that fills a table (`PUT /fills/<project>`), a key that
+  says its topic and nothing else is made and shown once, and the one line a
+  script runs is shown to copy; the table appears with its first row. Nothing a
+  factory or a project is made with fills Insights. The project's New… offers
+  it later (applying `std/insights`). The full guide is `docs/recording.md`,
+  carried as the guide `recording`.
 - The environments row (`std/environments`) makes `dev` and `prod` with no
   variables unless its `names` says others (action `environment.ensure` of
   `blocks`, as whoever adds the project). It is off unless asked for, because
@@ -365,6 +377,11 @@ environment holds.
 
 ## Pipelines and triggers
 
+- A pipeline's steps run behind the wall, as whoever applied
+  `std/pipeline`, the owner too (card 759); what they are shown besides
+  the project's folder is the project's `command-wall` setting, given
+  beside its board and kept in its `commands` settings file
+  (`docs/working/security.md`, *Commands run for somebody*).
 - What runs a project's pipelines, and its flags, are behaviours that ship
   as JavaScript (`behaviours/std/pipeline.js`, `pipeline-at.js`,
   `flags.js`; `docs/working/behaviours.md`, *As built: hosting, flags
@@ -435,6 +452,286 @@ environment holds.
   `docs/working/design.md`, *Websites*), as whoever the run is: a step like
   any other, before a step that copies the folder where it is served.
 
+### Pipelines that fill a table
+
+- A project's pipelines are of two kinds, listed together on its
+  Pipelines page as rows of one table: those that run (above: its own
+  blueprints, run as its triggers say) and those that fill a table (card
+  805; `compare/target/connect/PIPELINES.md` is the design). One that
+  fills is a **contract**: a row of the project's `fills` (model `fill`:
+  `title`, `contract`, the contract as TOML, and `on`), said in its
+  pipelines settings file beside the triggers (`settings::file::KINDS`).
+  The contract is read and checked by `typed::contract` (a pure reader, its
+  cases in the studio suite's `contracts.rs`), at every door that writes
+  the row (the model's `fits`); `source.kind` other than `event` and `when`
+  other than `each` are read and refused as not yet done, so the format is
+  fixed for what comes later.
+- Its versions are the row's history: each change of `contract` is a line
+  with who made it, its text before kept in `record_earlier`; the version
+  is one more than those lines (`Fills::show`).
+- What runs them is two blueprints that ship as JavaScript: `std/fills`,
+  one a project, applied as whoever sets the first contract
+  (`settings::Fills::set`, as `automations` applies `std/automations`),
+  declares `fills` and keeps a child `std/fill` going for each contract
+  that is on and can run (`as: fill-<row id>`, given the project, the
+  pipeline and its topic), stops it when paused or removed and starts it
+  again when the contract changes. A `std/fill` hears its contract's topic
+  (`on: "${params.topic}"`, `outside: true`: the runner fills a setting in
+  what an outside handler hears, `runner`'s `trigger/heard.rs`, and
+  only to a topic that may be said from outside). A door's write of `fills`
+  is answered once the keeper took it and the child it started has begun
+  to listen, so what is said next is heard.
+- A **round** is one run of a `std/fill` (`on.heard`): `fill.contract`
+  (the contract, checked against the table it fills: each field there
+  and of its kind, `contract::fits_table`; as it is set, `Fills::set`,
+  also each value a choice may be offered by the table's column,
+  `contract::unoffered`, and each column the table needs written by a
+  field, `contract::unwritten` (a shape blueprint is not asked: what it
+  gives back is read only through the fields), refused naming them, the
+  table never changed for it, while a column changed after is held to value by value as below;
+  and the table declared with `by_hand: false` where the project has none), the
+  contract's shape blueprint where it names one (`call`, handed `data`
+  and `with`, giving back `data` or `none`), `fill.shape` (what came made
+  into the row's fields by the closed list of changes, a value that does
+  not fit left out and said; and a value the table would refuse, asked of
+  each field as its write asks (`typed::fields::fits`, and a record it
+  names readable and there: `Collections::may_name`, `pointed`), left out
+  and said the same way, so a round fails only for what loses a row), and
+  `rows.read` by the key and `record.update` of the fields that differ, or `record.add`. What it came
+  to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
+  with `history = true`, its `diff` (each row with its fields, or each
+  field's `was` and `now`). Nothing new is kept beside runs.
+- An event said with `mw emit --from <name>` (`?from=` of the emit
+  addresses) keeps the name as `source.from` (the journal's `sender`
+  column), and is said on the device whose credential said it, else on
+  this one. A pipeline's first step shows both (`Fills::list`).
+- The doors: `/api/fills` (`?project=&since=`: each with its steps and
+  what they came to since then), `/api/fills/{project}` (PUT a contract),
+  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
+  `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
+  (printed by `settings::printed`). What each pipeline that runs came
+  to (when it last began, how often and how many failed since a moment,
+  its latest runs) is `/api/pipelines/ran?project=&since=&name=…`
+  (`settings::ran`, as far as 500 runs of each, as a fill's steps are
+  counted). The client's Pipelines page is one table of both kinds
+  (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
+  no table* in client-tables.md), each row opening the pipeline in the
+  drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
+  Runs, Run); a table's Automations says **Fed by** first
+  (`views/rowsource.tsx`). API suite `filled.rs`
+  and `outside.rs` (the insights example as four contracts), client check
+  `filled.mjs`.
+
+### Smart connect: a file made a table once (card 808)
+
+- A file of a project (CSV/TSV, JSON, JSON Lines; 50,000 rows and 16 MB
+  at most) is made a table by `std/connect` 1 (`behaviours/std/connect.js`,
+  its cases in its meta), applied as whoever asks by the door
+  (`sources::Connects`, `POST /api/connect`, `mw connect`), keyed
+  `connect-<path>` so one file is connected one at a time. The door reads
+  the file first, so what cannot be is refused at once in a sentence; one
+  a pipeline already came from is refused (take that pipeline away first).
+- Its stages are keyed decisions, each a Rust action of `sources`:
+  `source.read` (what it is, guessed: letters, format, separator, header;
+  each column with its kind guessed by `typed::guessed::kind_of`; a sample
+  of 20 rows cut to 200 letters a value, none with `names_only` or where a
+  table keeps the file private; its fingerprint), `connect.floor` (the
+  contract that guess comes to: `guessed::floor`), one agent turn in the
+  words of `prompts/connect.md` (`agent.task`, `if_available`, the file in
+  `hidden`; the path in no word sent: the floor is shown with its source
+  stripped), `connect.check` (its block of TOML, its source held to the
+  file's: `contract::read_held`, then `guessed::for_file`), once more with
+  what was wrong (`connect/again.md`), else the floor, said so;
+  `connect.shown` (says `project.connect.proposed`, giving the place the
+  wait goes on from), the asker told (`inbox.tell`, its line opening
+  `connect:<instance>`), and a `wait` for `project.connect.decided` of
+  this instance after that place, for seven days.
+- **The decision** is the door's: only whoever asked, or one holding
+  `admin`, and a person, never an agent; only while the `decided` step is
+  in hand; the text (as changed, or the proposal's) checked as the agent's
+  was, refused in a sentence; then the project's `std/fills` is applied
+  where it is not (`Fills::ready`), and the decision said. Topics are
+  under `project.`, so nobody says one from outside.
+- **Approved**: checked again (`connect.check` with the text),
+  `connect.make` (the table declared anew by the instance, `by_hand`
+  true, as private as the file: `reads` of the folder's table; its
+  columns in the contract's order, and a row known by the contract's
+  first field where that is text, declared `calls: 1`, so that its bold
+  first column is the file's first and a row is named by it wherever it
+  is named: `sources::actions::declared`, sources suite `declared.rs`;
+  the client's `titleField` takes a text field that calls a row first),
+  and
+  `source.load`: windows of 1,000 rows or 4 MB, each `Records::lay` with
+  `project.connect.loaded` said in the same write (`whole::Also`); a value
+  the contract or the table refuses is left out and said with its row, a
+  row whose key a row before said is left out whole, a row the table
+  refuses whole is taken out of its window and the rest laid. Done again
+  after a stop it goes on after the last window it finds said by its run,
+  step and doing (as `studio::left` finds what a step left). The contract
+  is kept as a row of `fills` (`record.add`), which runs nothing
+  (`fill.contracts`: a file's pipeline does not run and says nothing
+  wrong; `Fills::set` refuses a file source, which smart connect makes);
+  its one round is the run that connected it (`settings::connected`), and
+  `/api/fills` says it with `origin: connect`. What it came to is the
+  run's `said` (`came`, `added`, `refused`, `refused_count`, `diff`).
+- Nothing is migrated: no table step. API suite `connected.rs` (with the
+  simulation stopping the daemon at each place), studio suite
+  `connects.rs` (`typed::guessed`), sources suite `read.rs`.
+
+### Smart connect: a file kept in sync (card 821)
+
+- **The contract**: a file's `[sync] when` is `once` or `asked` (read
+  again each time somebody asks: Sync now), or by itself (card 822, below).
+  Any but `once` needs a `key`: a contract with none only adds rows, and is
+  read once (`contract::check`).
+  `approve` (`shape`, the default, or `every`) and `deletes` (`trash`, the
+  default, or `keep`) are read for a file kept in sync.
+- **Connecting kept in sync**: `std/connect` 2's `sync` (the door's
+  `sync`, `mw connect --sync`, the drawer's Keep in sync): the floor guesses
+  a key (`typed::reshaped::kept_in_sync`: a column every row says and none
+  shares, one named as a key is first), the agent is asked in
+  `connect/synced.md`'s words, its answer held to `when = "asked"`, and the
+  table is declared `by_hand: false`, described as kept in sync with the
+  file by its key (`sources::actions::declared`).
+- **A round** is an instance of `std/connect` 2 of its own, keyed
+  `sync-<row>-<n>`, its `pipeline` the row of `fills`, applied by the door
+  as whoever presses Sync now (`Connects::sync`, `POST
+  /api/fills/<project>/<name>/sync`, `mw pipeline sync`; a person, refused
+  where the pipeline is paused, connected once, or a round of it is under
+  way). Its steps (`sources::sync`): `sync.contract` (the contract in
+  force; from the rounds before, found by the file and the row: the
+  fingerprint of the last that left nothing undone, the columns as the
+  version in force was approved with them, when the last ended);
+  `source.read` with `empty` (a file of no rows read as none); the same
+  fingerprint ends `same`, writing nothing; `sync.shape`
+  (`typed::reshaped::reshaped` and `next`): a changed shape is proposed and
+  approved as a connect's contract is (`connect-next.md`, `connect.check`
+  with `was`, `reshaped::for_next`), then `sync.reshape` declares the
+  table again with the fields it adds (every field it has kept) and sets
+  the row's contract, its next version; `sync.plan` (adds, changes and
+  removes by the key, the rows written since the last round, the guard);
+  a `wait` (`allowed`) where the contract approves every round; `sync.write`
+  (changes, then adds, in windows each one `Records::lay` saying
+  `project.connect.synced`); a `wait` (`guarded`) where more than a fifth of
+  the table, or every row, would go; `sync.remove` (windows into the Trash,
+  `project.connect.removed`, each row's Trash entry found after); `sync.done`
+  (measures `pipeline.synced`, says `took`); the asker told. What is written
+  is worked out again from the file and the table each time a step is
+  done, so a round taken up after a stop writes only what is still to be
+  written; what it says is counted from the windows' events.
+- **Where a round waits** (`decided`, `allowed`, `guarded`), the door says it
+  waits from the step that said so (`shown`, `shown-changes`,
+  `shown-removals`) until the wait has ended: an answer given before the
+  wait begins, or while it is taken up after a stop, is heard, since a
+  wait hears what is said after where its question was. The Pipelines
+  page reads its connects again as one of those steps begins. As card
+  820 holds a connect's decision, so each of a round's waits: its answer
+  is said with what it answers (`project.connect.decided`'s `asks`:
+  `contract`, `changes`, `removals`), the wait hears only an answer of
+  its own, the door reads the kept answer of the wait it is at (so an
+  answer said as the daemon stopped is the answer), refuses a second in
+  a sentence ("the rows `<file>` has not got were let go already: a
+  decision is made once"), and is held per connect from the check to the
+  saying (`sources::Deciding`), so Take them away and Keep them sent at
+  once are said once.
+- **What a hand edit becomes**: a row written since the last round that
+  the file says otherwise is made what the file says and named
+  (`overwritten`); a row the file has not got goes to the Trash with the
+  rest. The client writes no row of a table kept in sync.
+- **Keeping one connected once in sync**: `Connects::keep` (`POST
+  .../keep`, `mw pipeline keep`, the drawer's Keep in sync…): the key a
+  field of the contract, said by every row of the table once; the
+  contract's next version, the table declared again.
+- `Fills::set` takes a file's contract where a pipeline of its name came
+  from the same file and fills the same table (so `approve = "every"` is
+  set by Edit); a new one is still refused. `/api/fills` lists a file's
+  rounds (`settings::connected::rounds_of`), each with `came`, `written`,
+  `kept`, `took` and `overwritten`.
+- No table step. API suite `synced.rs` (with the simulation stopping the
+  daemon at each place of a round), studio suite `synced.rs`
+  (`typed::reshaped`).
+
+### Smart connect: a file synced by itself (card 822)
+
+- **The contract**: `[sync] when` of a file is read by `typed::when`
+  (`of_file`, its cases in the studio suite's `contracts.rs`): `once`,
+  `asked`, `every <while>` (a minute at the least), `at <time of day with
+  its zone>` (`behaviour::at`, as a row of `triggers` says one; the daemon
+  knows no zone, so the client writes the chooser's clock zone) or `watch`;
+  `each` and `called` are refused as not yet. `Fills::set` takes it (so
+  Edit, and the drawer's Change…, set it), but never from `once` to kept
+  in sync or back: `Connects::keep` is the way in, and a file kept in sync
+  stays so. Connecting takes it (`POST /api/connect`'s `when`, `mw connect
+  --when`, Smart connect's Keep in sync), `std/connect` 3's `when`, held
+  where `asked` was: the floor (`connect.floor`'s `when`) and the agent's
+  answer (`connect.check`'s `when`).
+- **What syncs it**: `std/fills` 2 keeps a `std/synced` 2 going for each
+  file pipeline that is on and syncs by itself (`fill.contracts` says
+  `synced`, the `when`, for a file's row; `synced-<row>`), stops it as the
+  row is paused, made `asked` or taken away, and starts it again as the
+  contract changes. Its main run sets up what waits: `every`, a `std/later`
+  child (`every`, kept across a restart and begun again each time it ends,
+  heard as `instance.finished`); `at`, a `std/pipeline-at` child (`at`,
+  heard as `pipeline.due`, a time come while the daemon was away said once
+  as it is back); and stops the others. A watched file is followed
+  (`source.follow`) from the instance's own first moment (`instance.active`,
+  its handler `first`), never in its main run: what is said before an
+  instance is active is heard by nobody, so a change said between a follow
+  begun there and that moment was lost (1 did so, card 891). As it is first
+  followed a round is asked for with `first`, begun only where the file is
+  other than the last round read, so a change made before the following
+  began (as it was connected, paused or edited) is read too. On
+  `system.started` a watched file is followed again and checked.
+- **Following a file** (`sources::timed`): `source.follow` keeps the file
+  of the row followed in memory (`Followed`, one task each, spawned by the
+  engine so a halt ends it, stopped by `source.unfollow`, which the
+  blueprint's `stops` says), through `hosting::Watch::files` with
+  `or_looking_slowly`. A change begins a wait of `SETTLE` (2 s) on the
+  conductor's clock, said as it begins (`project.connect.changing`, passed
+  on, never kept) and begun again by each change; once quiet, where what the
+  file holds (its fingerprint) differs from what it was, it says
+  `project.connect.changed` (kept), which `std/synced` hears.
+- **A round asked for** (`sync.begin`): none where the pipeline no longer
+  syncs by itself or is paused; none for a change where a round began
+  after it was said (`since`, the event's time: that round read it); with
+  `check` (a watched file as the daemon starts) or `first` (as it is first
+  followed), none where the file's fingerprint is the last complete
+  round's (`sync::fingerprint_left`); only `check` says the round is late.
+  Begun as whoever last wrote the pipeline's row (`edited_by`, else who made
+  it: who connected it, changed when it syncs, or resumed it), as they hold
+  now through `Identity::holder`: a person holding what Sync now takes who
+  may read the file, else it fails in a sentence, which `std/synced` tells
+  whoever applied it in one line of the pipeline's. The round is begun by
+  `Connects::begin`, as Sync now's, holding the row's turn
+  (`Collections::changing`) from the look for a round under way to the
+  apply, so two at once begin one. A round under way: for `every` and
+  `at`, none (it reads the file as it is); for `watch`, the action waits
+  for it to end (following `instance.finished` before it looks again) and
+  begins one more, and none where one began meanwhile. One `std/synced` run
+  at a time (`one_at_a_time`), so changes heard while one waits find the
+  round begun after them and begin nothing.
+- **Late**: `every` is due its timer's start and `after`, `at` the time it
+  hands; begun after the daemon last started (`system.started`) later than
+  that, the round's `late` says so, as does a watched file found changed
+  as it starts. `std/connect` 3 takes `began` and `late`: a round begun by
+  itself says them as it ends (`said.began`, `said.late`), and its line
+  (`inbox.tell` about the pipeline's row, raised each round and saying the
+  latest, rather than one a round) says what began it and the `late`
+  sentence. `/api/fills` lists each round's `began` and `late`, and a file
+  synced by itself its `next` (its timer's end, or the next time of day:
+  `settings::connected::next_round`).
+- The client: the Pipelines table's `syncs` and `next` (`pipelinerows.ts`,
+  `whenWords` of `fills.ts`), the drawer's Syncs line with Change…
+  (`views/syncwhen.tsx`, setting the contract's next version), Smart
+  connect's Keep in sync offering the same, each round's words in Runs.
+- No table step. API suite `selfsynced.rs` (every hour, Pause and Resume,
+  an hour missed while stopped; at a time of day, two missed while
+  stopped; a burst, one more after a round under way; a watched file
+  changed while stopped; Edit and what is refused; the daemon stopped at
+  each place of a round at its time of day and of one as the file
+  changes), studio suite `contracts.rs` (`typed::when`), client
+  `fills.test.ts`, `pipelinerows.test.ts` and the check `synced.mjs`.
+
 ### Triggers and environments
 
 - A row says the environment its runs are under (`environment`, passed
@@ -470,7 +767,7 @@ environment holds.
   `Whose::Project`), so a copy and a move of the project to its own journal
   take them by that line.
 - Each change is one write with its event, holding one turn for every
-  conductor (`Engine::change_environment` in `conductor::environs`, the turn
+  conductor (`Engine::change_environment` in `runner::environs`, the turn
   `Inner.environs`), emitted by name and never by value
   (`project.environment.*`). Something new kept of an environment is a field
   of `environments::project::Environment`, read back by `read`, and changed

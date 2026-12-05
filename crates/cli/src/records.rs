@@ -200,6 +200,12 @@ fn untaken(answer: &Value, said: String) -> String {
     }
 }
 
+/// What a write asks of the daemon where it mends a row of a table written
+/// by what keeps it, by hand (`--override`, `typed::kept`): nothing else.
+fn over(args: &Args) -> &'static str {
+    if args.has("override") { "?override=true" } else { "" }
+}
+
 pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         Some("list") => {
@@ -225,8 +231,9 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("add") => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
+            let over = over(args);
             let fields = written(args, 4, &fields_of(client, project, collection).await?, None)?;
-            let path = format!("/api/collections/{}/{}/records", encode(project), encode(collection));
+            let path = format!("/api/collections/{}/{}/records{over}", encode(project), encode(collection));
             let added = client.post(&path, json!({ "fields": fields })).await?;
             show(client, &added, || {
                 untaken(&added, format!("added {} to {}", text(&added, "id"), text(&added, "collection")))
@@ -243,17 +250,20 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("set") => {
-            let id = args.need(2, "the record")?;
+            let (id, over) = (args.need(2, "the record")?, over(args));
             let path = format!("/api/records/{}", encode(id));
             let was = client.get(&path).await?;
             let declared = fields_of(client, text(&was, "project"), text(&was, "collection")).await?;
             let fields = written(args, 3, &declared, Some(&was["data"]))?;
-            let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+            let now = client
+                .call(Method::PATCH, &format!("{path}{over}"), Some(json!({ "fields": fields })))
+                .await?;
             show(client, &now, || untaken(&now, format!("changed {}", text(&now, "id"))));
         }
         Some("remove") => {
-            let id = args.need(2, "the record")?;
-            let gone = client.call(Method::DELETE, &format!("/api/records/{}", encode(id)), None).await?;
+            let (id, over) = (args.need(2, "the record")?, over(args));
+            let gone =
+                client.call(Method::DELETE, &format!("/api/records/{}{over}", encode(id)), None).await?;
             show(client, &gone, || {
                 let said = match gone["with"].as_u64() {
                     Some(1) => format!("took {id} away, with the record under it"),
@@ -266,6 +276,25 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         Some("earlier") => crate::earlier::earlier(client, args).await?,
         Some(doing @ ("attach" | "attachments" | "detach")) => {
             crate::attached::record(client, args, doing).await?
+        }
+        // What was said is edited by whoever said it, and redacted or deleted by whoever manages the factory.
+        Some("comment") if matches!(args.word(2), Some("edit" | "redact" | "delete")) => {
+            let (id, seq) = (args.need(3, "the record")?, args.need(4, "the number it was said at")?);
+            let path =
+                format!("/api/records/{}/comments/{}", encode(id), encode(seq.trim_start_matches('#')));
+            let (does, words, note) = (args.word(2).unwrap_or_default(), args.rest(5), args.value("note"));
+            let (method, asked) = match does {
+                "delete" if words.is_empty() => (Method::DELETE, json!({ "note": note })),
+                "delete" => {
+                    return Err("a comment that is deleted says nothing more: `--note` says why".into());
+                }
+                _ => (Method::PATCH, json!({ "body": words, "note": note, "redact": does == "redact" })),
+            };
+            let changed = client.call(method, &path, Some(asked)).await?;
+            show(client, &changed, || match changed["stays"].as_str() {
+                Some(stays) => format!("{}\n{stays}", text(&changed, "said")),
+                None => text(&changed, "said").to_string(),
+            });
         }
         Some("comment") => {
             let id = args.need(2, "the record")?;
@@ -358,6 +387,14 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 ),
             });
         }
+        Some("press") => {
+            // A button of a row pressed: what it does, done as whoever presses it.
+            let (record, button) =
+                (args.need(2, "the record")?, args.need(3, "the button, by its column's name")?);
+            let path = format!("/api/records/{}/press/{}", encode(record), encode(button));
+            let done = client.post(&path, json!({})).await?;
+            show(client, &done, || format!("`{button}` of `{record}` was pressed: {}", done["did"]));
+        }
         Some("views") => {
             // The views of a table whoever asks sees, each with who sees it, and whether they changed it unsaved.
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
@@ -381,11 +418,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, views, share or remove"
+                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, share or remove"
             ));
         }
         None => {
-            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record views <project> <collection>` or `record remove <record>`".into());
+            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record press <record> <button>`, `record views <project> <collection>` or `record remove <record>`".into());
         }
     }
     Ok(())

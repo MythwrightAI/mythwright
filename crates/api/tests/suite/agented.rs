@@ -29,7 +29,7 @@ async fn text_of(rig: &Rig, name: &str) -> Value {
         .as_str()
         .unwrap_or_else(|| panic!("{name} has no text"))
         .to_string();
-    rig.read(&format!("/api/instances/{id}")).await
+    rig.read(&format!("/api/processes/{id}")).await
 }
 
 /// What an agent's settings are, without when it was last written or as what.
@@ -147,12 +147,12 @@ async fn an_agent_added_by_hand_follows_its_text_applied_again_and_a_stopped_one
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
     assert_eq!(instance["project"], "cafe", "{text}");
     assert_eq!(token(), had);
-    let old = rig.read(&format!("/api/instances/{}", first.as_str().unwrap())).await;
+    let old = rig.read(&format!("/api/processes/{}", first.as_str().unwrap())).await;
     assert!(old.to_string().contains("\"stopped\""), "the one it had is stopped: {old}");
 
     // Stopping its text stops it, and keeps it.
     let id = agent(&rig, "helper").await["instance"].as_str().unwrap().to_string();
-    rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
     let stopped = agent(&rig, "helper").await;
     assert_eq!((&stopped["active"], &stopped["instance"]), (&json!(false), &Value::Null), "{stopped}");
 }
@@ -227,7 +227,7 @@ async fn an_agent_added_by_hand_is_taken_away_with_its_text() {
     assert_eq!(looked["refused"], Value::Null, "nothing counts it: {looked}");
     let removed = rig.send("/api/agents/helper/remove", json!({})).await;
     assert_eq!(removed["removed"], true, "{removed}");
-    let text = rig.read(&format!("/api/instances/{id}")).await;
+    let text = rig.read(&format!("/api/processes/{id}")).await;
     assert!(text.to_string().contains("\"stopped\""), "{text}");
 }
 
@@ -256,7 +256,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     rig.start().await;
     // Applied as the daemon came up; its step, which holds the agent, is
     // waited for.
-    let texts = rig.read("/api/instances?blueprint=std/agent").await;
+    let texts = rig.read("/api/processes?blueprint=std/agent").await;
     let listed = texts["instances"].as_array().unwrap_or_else(|| panic!("{texts}"));
     let of_older = listed.iter().find(|one| one["key"] == "older").unwrap_or_else(|| panic!("{texts}"));
     let id = of_older["id"].as_str().unwrap().to_string();
@@ -279,7 +279,7 @@ async fn an_agent_from_before_is_given_its_text_once_over_its_slot_as_it_stands(
     assert_eq!(now, was, "nothing of it changed");
     assert_eq!(agent(&rig, "resting").await["instance"], Value::Null, "a stopped one is left without");
     assert_eq!(settings(&agent(&rig, "helper").await), helper);
-    let texts = rig.read("/api/instances?blueprint=std/agent").await;
+    let texts = rig.read("/api/processes?blueprint=std/agent").await;
     let of_helper = texts.to_string().matches("\"key\":\"helper\"").count();
     assert_eq!(of_helper, 1, "the one with a text is given no second: {texts}");
 

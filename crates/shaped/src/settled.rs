@@ -142,6 +142,7 @@ async fn tell(shaped: &Shaped, path: &str, card: Option<&str>) {
         said_by: format!("once part {path} {}", modules::hash(path.as_bytes())),
         parts: Vec::new(),
         agent: String::new(),
+        bell: None,
     };
     let _ = shaped.studio().channels.tell(&Principal::system(), telling).await;
 }

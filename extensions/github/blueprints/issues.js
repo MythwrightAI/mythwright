@@ -49,7 +49,8 @@ var NAME = "github/issues";
 
 var meta = {
   name: NAME,
-  version: "5",
+  version: "6",
+  description: "Keeps the cards of a project that are linked with an issue on GitHub in step with it.",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub: a token of a bot's account or an application's, with leave to read and write this repository's issues and nothing else. Left empty, the program acts as whoever is signed in to it on this device." },
     { name: "channel", kind: "text", default: "", sentence: "Where to say that a ticket was linked, or that something could not be done. Left empty, the channel called what the project is." },

@@ -27,38 +27,51 @@
 //! Topics are open to whoever may read records for now: who may
 //! view one (its access, groups) is still to be built.
 
+pub mod asked;
+mod carried;
+pub mod comments;
 pub mod context;
 pub mod designs;
 pub mod events;
+mod filed;
+mod followed;
 mod graph;
 mod linked;
 pub mod live;
+mod made;
+pub mod named;
+mod narrowed;
 mod picked;
+pub mod printed;
 mod revised;
+mod shelf;
 mod tree;
 pub mod visuals;
 
 use std::sync::Arc;
 
-use conductor::{Apply, Engine, RunStatus};
 use journal::Journal;
 use kernel::topics::{CATEGORIES, OPEN, PARENT, Place, TOPICS, Tree};
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
+use runner::{Apply, Engine, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::collections::Say;
 use studio::models::Topic;
 use studio::records::Checking;
 use studio::{Collection, Record, Studio};
 
+pub use narrowed::Narrowed;
+
 /// The behaviour that declares the topics' tables.
 pub const BEHAVIOUR: &str = "std/topics";
 const FACTORY: &str = kernel::place::FACTORY;
 
 /// What this crate says, among what the factory describes.
-pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
+pub fn register(registry: &mut runner::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());
     visuals::register(registry, Topics::new(journal.clone(), studio.clone(), None));
     picked::register(registry, Topics::new(journal.clone(), studio.clone(), None));
+    made::register(registry, Topics::new(journal.clone(), studio.clone(), None));
 }
 
 /// A topic as it is handed out: its row, and where it is, its visuals each as an object. Its `status` is
@@ -66,6 +79,7 @@ pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &
 pub fn shown(record: &Record) -> Value {
     let mut data = Value::Object(record.data.clone());
     data["status"] = json!(kernel::topics::status_of(&record.data));
+    data[kernel::topics::DISCUSSION] = json!(kernel::topics::discussion_of(&record.data));
     // Its visuals as they are, each kept as JSON as a record keeps a list's items.
     if let Some(held) = record.data.get(kernel::topics::visual::VISUALS) {
         data[kernel::topics::visual::VISUALS] = json!(kernel::topics::visual::visuals_of(Some(held)));
@@ -81,7 +95,7 @@ pub fn shown(record: &Record) -> Value {
     })
 }
 
-/// A reply, as the topic's page and `topic show` read it: on a few words of the
+/// A reply, as the topic's page and `page show` read it: on a few words of the
 /// topic where `on` says which, marking what was said on them resolved or
 /// open again where `resolved` says so.
 fn reply_of(line: &studio::history::Line) -> Value {
@@ -94,6 +108,8 @@ fn reply_of(line: &studio::history::Line) -> Value {
         "at": line.ts,
         "on": line.data.get(studio::records::ANCHOR),
         "resolved": line.data.get(studio::records::RESOLVED),
+        "changes": line.data.get(comments::CHANGES),
+        "deleted": line.data.get(comments::GONE),
     })
 }
 
@@ -128,11 +144,11 @@ impl Topics {
             return Ok(table);
         }
         let Some(engine) = &self.engine else {
-            return Err(Error::not_found("this factory has no topics"));
+            return Err(Error::not_found("this factory has no pages"));
         };
         if !by.can("admin") {
             return Err(Error::denied(
-                "this factory has no topics yet: whoever manages it makes the first one, which sets them up",
+                "this factory has no pages yet: whoever manages it makes the first one, which sets them up",
             ));
         }
         let mut asked = Apply::new(BEHAVIOUR, by.clone());
@@ -154,42 +170,59 @@ impl Topics {
     async fn place_said(&self, workspace: Option<&str>, project: Option<&str>) -> Result<Place> {
         match (workspace.filter(|said| !said.is_empty()), project.filter(|said| !said.is_empty())) {
             (Some(_), Some(_)) => Err(Error::invalid(
-                "a topic is a workspace's or a project's, and not both: say `workspace` or `project`",
+                "a page is a workspace's or a project's, and not both: say `workspace` or `project`",
             )),
             (Some(workspace), None) => Ok(Place::Workspace(self.studio.workspaces.get(workspace).await?.id)),
             (None, Some(project)) => Ok(Place::Project(self.studio.projects.get(project).await?.id)),
             (None, None) => match self.studio.workspaces.usual().await? {
                 Some(usual) => Ok(Place::Workspace(usual)),
                 None => Err(Error::invalid(
-                    "this factory has no workspace for a topic to be in yet: its owner registers first",
+                    "this factory has no workspace for a page to be in yet: its owner registers first",
                 )),
             },
         }
     }
 
-    /// Makes a topic, called `title`, with `body`, where it is said to be:
-    /// a wiki of its own, after every page there is. It has the `status`
-    /// said (`open` or `standing`), and none where none is.
+    /// Makes a page, called `title`, with `body`, where it is said to be:
+    /// a wiki of its own, after every page there is. It has a discussion
+    /// where `discussion` says so or a `status` is said (`open` or
+    /// `standing`: a question is a discussion), and none otherwise.
     pub async fn make(
         &self,
         title: &str,
         body: &str,
         (workspace, project): (Option<&str>, Option<&str>),
-        status: Option<&str>,
+        made: (Option<&str>, bool),
+        by: &Principal,
+    ) -> Result<Value> {
+        self.make_with(title, body, (workspace, project), made, Map::new(), by).await
+    }
+
+    /// The same, with `more` of what a page holds (its icon) written as it is made.
+    pub(crate) async fn make_with(
+        &self,
+        title: &str,
+        body: &str,
+        (workspace, project): (Option<&str>, Option<&str>),
+        made: (Option<&str>, bool),
+        more: Map<String, Value>,
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
-        let status = kernel::topics::made_status(status).map_err(Error::invalid)?;
+        let status = kernel::topics::made_status(made.0).map_err(Error::invalid)?;
         let place = self.place_said(workspace, project).await?;
         let table = self.table(by).await?;
         table.may_change(by)?;
-        make_in(self, &table, (title, body, status), place, None, by).await
+        make_in(self, &table, (title, body, status, made.1), (place, None), more, by).await
     }
 
     /// The topic `named` names: its id, or its title whatever its capitals.
     pub async fn find(&self, named: &str, by: &Principal) -> Result<Record> {
         by.require("records:read")?;
+        if let Some(shelved) = self.shelved(named, by).await? {
+            return Err(shelved.refused("moved, followed, answered or given visuals as a page of a wiki is"));
+        }
         let table = self.studio.collections.get(FACTORY, TOPICS).await.map_err(|_| none(named))?;
         table.may_read(by)?;
         if named.starts_with(&format!("{FACTORY}-{TOPICS}-")) {
@@ -208,7 +241,7 @@ impl Topics {
             [one] => Ok(one.clone()),
             [] => Err(none(named)),
             several => Err(Error::conflict(format!(
-                "{} topics are called `{named}`: say which by its id ({})",
+                "{} pages are called `{named}`: say which by its id ({})",
                 several.len(),
                 several.iter().map(|record| record.id.as_str()).collect::<Vec<_>>().join(", ")
             ))),
@@ -216,22 +249,22 @@ impl Topics {
     }
 
     /// Every topic, as it is handed out, with how many replies each has.
+    /// And the pages of every library they may read, after them (`shelf`).
     pub async fn list(&self, by: &Principal) -> Result<Vec<Value>> {
         by.require("records:read")?;
-        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else {
-            return Ok(Vec::new());
-        };
-        table.may_read(by)?;
-        let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
-        let records = self.studio.collections.records(&table).await?;
-        Ok(records
-            .iter()
-            .map(|record| {
+        let mut pages = Vec::new();
+        if let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await {
+            table.may_read(by)?;
+            let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
+            let records = self.studio.collections.records(&table).await?;
+            pages.extend(records.iter().map(|record| {
                 let mut topic = shown(record);
                 topic["replies"] = json!(replies.get(&record.id).copied().unwrap_or(0));
                 topic
-            })
-            .collect())
+            }));
+        }
+        pages.extend(self.shelf(by).await?);
+        Ok(pages)
     }
 
     /// A topic whole: its row, its replies, oldest first, each with what
@@ -239,9 +272,40 @@ impl Topics {
     /// its wiki down, each its id and title) and the pages directly under
     /// it (`pages`, in the order they stand, each with how it stands).
     pub async fn read(&self, named: &str, by: &Principal) -> Result<Value> {
+        if let Some(shelved) = self.shelved(named, by).await? {
+            return self.read_shelved(shelved, by).await;
+        }
         let record = self.find(named, by).await?;
         let (path, under) = self.whereabouts(&record.id).await?;
-        let lines = self.studio.collections.history(&record.id).await?;
+        let replies = self.replies(&record.id).await?;
+        Ok(json!({ "page": shown(&record), "replies": replies, "path": path, "pages": under }))
+    }
+
+    /// What was said on a page, oldest first, each with what it answers: what it is read with.
+    async fn replies(&self, id: &str) -> Result<Vec<Value>> {
+        self.said_on(id, &self.journal).await
+    }
+
+    /// What was said on a library's document, as `replies`, from the journal of its project: and, where it was moved
+    /// (card 735), under the ids it had too, until the keeper of histories has kept those lines under its new one
+    /// (`studio::Collections::carry_lines`), each once.
+    pub(crate) async fn document_replies(&self, record: &Record) -> Result<Vec<Value>> {
+        let journal = self.studio.collections.journal_of(&record.project);
+        let mut said = self.said_on(&record.id, &journal).await?;
+        for was in were(&journal, &record.id).await? {
+            for one in self.said_on(&was, &journal).await? {
+                if !said.iter().any(|had| had["seq"] == one["seq"]) {
+                    said.push(one);
+                }
+            }
+        }
+        said.sort_by_key(|one| one["seq"].as_u64());
+        Ok(said)
+    }
+
+    /// What was said on the record `id`, oldest first, with what `journal` says was said a moment ago.
+    async fn said_on(&self, id: &str, journal: &Journal) -> Result<Vec<Value>> {
+        let lines = self.studio.collections.history(id).await?;
         let mut replies: Vec<Value> =
             lines.iter().filter(|line| line.topic == studio::records::COMMENTED).map(reply_of).collect();
         // What was said a moment ago, which the keeper of histories has not
@@ -253,8 +317,8 @@ impl Topics {
             newest_first: true,
             ..Default::default()
         };
-        for event in self.journal.read(query).await?.into_iter().rev() {
-            if event.data.get("id").and_then(Value::as_str) == Some(record.id.as_str()) {
+        for event in journal.read(query).await?.into_iter().rev() {
+            if event.data.get("id").and_then(Value::as_str) == Some(id) {
                 let actor = event.source.actor.clone().unwrap_or_default();
                 let who = actor.split_once(':').map_or(actor.as_str(), |(_, name)| name).to_string();
                 replies.push(json!({
@@ -265,7 +329,7 @@ impl Topics {
                 }));
             }
         }
-        Ok(json!({ "topic": shown(&record), "replies": replies, "path": path, "pages": under }))
+        Ok(replies)
     }
 
     /// The pages above `id` from its wiki down, and those directly under it,
@@ -289,10 +353,15 @@ impl Topics {
         Ok((above, under))
     }
 
-    /// Says something in a topic, under the reply it answers or the topic
-    /// itself: the number it was said at.
+    /// Says something in a page's discussion, under the reply it answers or
+    /// the page itself: the number it was said at. A page whose discussion is
+    /// off refuses it (`Revised::quiet`, asked of every door).
     pub async fn reply(&self, named: &str, body: &str, parent: Option<u64>, by: &Principal) -> Result<u64> {
-        let record = self.find(named, by).await?;
+        let record = match self.shelved(named, by).await? {
+            Some(shelf::Shelved::Document(_, record)) => record,
+            Some(other) => return Err(other.refused("replied to: what is said is said on its documents")),
+            None => self.find(named, by).await?,
+        };
         Ok(self.studio.records.reply(&record.id, body, parent, by, None).await?.1)
     }
 
@@ -305,16 +374,17 @@ impl Topics {
         change: impl FnOnce(&mut Map<String, Value>) -> Result<Option<(&'static str, Value)>>,
     ) -> Result<Value> {
         by.require("records:write")?;
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let _turn = self.studio.collections.changing(&found.id).await;
         let (table, mut record) = self.studio.collections.record(&found.id).await?;
         table.may_change(by)?;
+        held_as_page(&table, &mut record.data);
         let Some((topic, more)) = change(&mut record.data)? else {
-            return Ok(shown(&record));
+            return Ok(shown_of(&table, &record));
         };
         let source = Source::actor(by.actor()).taking(table.reads.as_deref());
         let said = |record: &Record| {
-            let mut data = revised::about(&record.id, &record.data);
+            let mut data = revised::about_of(record);
             data["by"] = json!(by.actor());
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();
@@ -322,14 +392,30 @@ impl Topics {
             vec![Say::new(topic, (source.clone(), data))]
         };
         let record = self.studio.collections.put_saying(&table, record, said).await?;
-        Ok(shown(&record))
+        Ok(shown_of(&table, &record))
     }
 
-    /// Whoever asks follows a topic, or follows it no longer.
+    /// Whether `by` may follow the page `id` (`follows`), or follow it no
+    /// longer: asked before anything of a follow is written, so that what is
+    /// refused leaves nothing half done.
+    pub async fn may_follow(&self, id: &str, follows: bool, by: &Principal) -> Result<()> {
+        by.require("records:write")?;
+        let (table, mut page) = self.studio.collections.record(id).await?;
+        table.may_change(by)?;
+        held_as_page(&table, &mut page.data);
+        if follows && !kernel::topics::discussion_of(&page.data) {
+            let title = Topic::read(&page.data).title;
+            return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, id)));
+        }
+        Ok(())
+    }
+
+    /// Whoever asks follows a page's discussion, or follows it no longer:
+    /// only a page that has one is begun to be followed.
     pub async fn follow(&self, named: &str, follows: bool, by: &Principal) -> Result<Value> {
         if by.kind == PrincipalKind::Agent {
             return Err(Error::invalid(
-                "an agent follows no topic: it is asked in one by being named in a reply",
+                "an agent follows no page: it is asked in one by being named in a reply",
             ));
         }
         let actor = by.actor();
@@ -337,6 +423,10 @@ impl Topics {
             let mut followers = Topic::read(data).followers;
             if followers.contains(&actor) == follows {
                 return Ok(None);
+            }
+            if follows && !kernel::topics::discussion_of(data) {
+                let title = Topic::read(data).title;
+                return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, named)));
             }
             followers.retain(|one| *one != actor);
             if follows {
@@ -354,12 +444,16 @@ impl Topics {
     /// marking an answer is not how one is given a status.
     pub async fn answered(&self, named: &str, reply: Option<u64>, by: &Principal) -> Result<Value> {
         by.require("records:write")?;
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         // How it stands is read under its turn, so that a status taken
         // away meanwhile is not given back by marking an answer.
         let _turn = self.studio.collections.changing(&found.id).await;
-        let (_, now) = self.studio.collections.record(&found.id).await?;
+        let (table, mut now) = self.studio.collections.record(&found.id).await?;
+        held_as_page(&table, &mut now.data);
         let title = Topic::read(&now.data).title;
+        if !kernel::topics::discussion_of(&now.data) {
+            return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, &now.id)));
+        }
         if kernel::topics::status_of(&now.data).is_none() {
             return Err(Error::invalid(kernel::topics::not_a_question(brand::CLI, &title, &now.id)));
         }
@@ -369,7 +463,7 @@ impl Topics {
                 // A reply said a moment ago may not be a line of the history yet (`Records::said_on`).
                 if !self.studio.records.said_on(&now, reply).await? {
                     return Err(Error::not_found(format!(
-                        "nothing was said in `{title}` at {reply}: what answered a topic is one of its replies"
+                        "nothing was said in `{title}` at {reply}: what answered a page is one of its replies"
                     )));
                 }
                 fields.insert("status".into(), json!("answered"));
@@ -384,7 +478,7 @@ impl Topics {
             Checking::Same(record) => record,
             Checking::Change(checked) => self.studio.records.write(*checked, by, None).await?,
         };
-        Ok(shown(&record))
+        Ok(shown_of(&table, &record))
     }
 
     /// Saves what a topic's page says of it, as the page saves itself while
@@ -399,8 +493,17 @@ impl Topics {
     /// it says now (`there`) and its places (`kernel::merged::places`),
     /// each place both changed with both sides, for whoever saves to
     /// choose and save again from what is there now.
+    ///
+    /// What the same sitting saved itself since its base is no change made
+    /// elsewhere (`rooms`, `live::Rooms::own`): a page saves as it is typed,
+    /// and what it sends now is newer than anything it sent before, however
+    /// the daemon came to keep that (a library's document as its file reads
+    /// it back). Only a save written as it was sent is taken so: one put
+    /// together with a change made elsewhere is merged with again, so that the
+    /// change is not lost (card 847).
     pub async fn save(
         &self,
+        rooms: &live::Rooms,
         named: &str,
         mut fields: Map<String, Value>,
         base: &Map<String, Value>,
@@ -408,10 +511,23 @@ impl Topics {
         by: &Principal,
     ) -> Result<(Record, Map<String, Value>)> {
         by.require("records:write")?;
-        let found = self.find(named, by).await?;
+        let found = match self.shelved(named, by).await? {
+            Some(shelf::Shelved::Document(_, record)) => record,
+            Some(other) => return Err(other.refused("written: what it says is its documents'")),
+            None => self.find(named, by).await?,
+        };
         let _turn = self.studio.collections.changing(&found.id).await;
         let (table, now) = self.studio.collections.record(&found.id).await?;
         table.may_change(by)?;
+        // What a page's cover may be, as the topics' model holds it at every door: a document's is held here.
+        if table.store == studio::Store::Documents {
+            let mut held = now.data.clone();
+            held.extend(fields.clone());
+            for name in fields.keys() {
+                kernel::topics::fits(&held, name).map_err(Error::invalid)?;
+            }
+        }
+        let sent = fields.clone();
         let mut conflicts = Map::new();
         for field in ["body", "summary"] {
             let (Some(Value::String(mine)), Some(Value::String(began))) =
@@ -421,6 +537,9 @@ impl Topics {
             };
             let there = now.data.get(field).and_then(Value::as_str).unwrap_or_default();
             if there == began || there == mine {
+                continue;
+            }
+            if sitting.as_deref().is_some_and(|sitting| rooms.own(&found.id, field, sitting, there)) {
                 continue;
             }
             let merged = kernel::merged::merge_both(began, mine, there);
@@ -435,14 +554,24 @@ impl Topics {
         if !conflicts.is_empty() {
             return Ok((now, conflicts));
         }
+        // Each document written as it was sent: what it reads as now is that sitting's own.
+        let unmerged: Vec<&str> = ["body", "summary"]
+            .into_iter()
+            .filter(|field| fields.get(*field).is_some() && fields.get(*field) == sent.get(*field))
+            .collect();
         let says = fields.clone();
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
             Checking::Same(record) => record,
             Checking::Change(checked) => {
-                let _asked = revised::asking(&found.id, sitting, &says);
+                let _asked = revised::asking(&found.id, sitting.clone(), &says);
                 self.studio.records.write(*checked, by, None).await?
             }
         };
+        let (_, kept) = self.studio.collections.record(&found.id).await?;
+        for field in ["body", "summary"].into_iter().filter(|field| says.contains_key(*field)) {
+            let read = kept.data.get(field).and_then(Value::as_str).unwrap_or_default();
+            rooms.wrote(&found.id, field, sitting.as_deref().filter(|_| unmerged.contains(&field)), read);
+        }
         Ok((record, conflicts))
     }
 
@@ -450,12 +579,12 @@ impl Topics {
     /// once (`live`): the text the room's steps go from and the version it is
     /// at, the steps since, the version they come to, and who is here.
     pub async fn join(&self, rooms: &live::Rooms, named: &str, field: &str, by: &Principal) -> Result<Value> {
-        let record = self.find(named, by).await?;
+        let record = self.page(named, by).await?;
         let field = live_field(field)?;
         let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
         let joined = rooms.join(&record.id, field, saved);
         Ok(json!({
-            "topic": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
+            "page": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
             "version": joined.version, "steps": joined.steps.iter().map(stepped).collect::<Vec<_>>(),
             "here": rooms.present(&record.id, self.journal.now_ms()),
         }))
@@ -475,13 +604,13 @@ impl Topics {
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
-        let record = self.find(named, by).await?;
+        let record = self.page(named, by).await?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
         table.may_change(by)?;
         let field = live_field(field)?;
         match rooms.send(&record.id, field, (room, client), version, steps) {
             Ok((now, taken)) => {
-                let mut said = revised::about(&record.id, &record.data);
+                let mut said = revised::about_of(&record);
                 said["field"] = json!(field);
                 said["from"] = json!(version);
                 said["version"] = json!(now);
@@ -513,9 +642,9 @@ impl Topics {
         here: Option<live::Said>,
         by: &Principal,
     ) -> Result<Value> {
-        let record = self.find(named, by).await?;
+        let record = self.page(named, by).await?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
-        let mut said = revised::about(&record.id, &record.data);
+        let mut said = revised::about_of(&record);
         match here {
             Some((field, anchor, head, version)) => {
                 let field = field.as_deref().map(live_field).transpose()?.map(str::to_string);
@@ -551,7 +680,16 @@ impl Topics {
 
     /// Each revision of a topic, oldest first, each with who made it by
     /// name (`who`), as a record's history names them.
+    /// A library's document's are its file's history in its project's git (`filed`); its library and a folder of it
+    /// have none.
     pub async fn revisions(&self, named: &str, by: &Principal) -> Result<Vec<Value>> {
+        match self.shelved(named, by).await? {
+            Some(shelf::Shelved::Document(library, record)) => {
+                return self.filed(&library, &record, by).await;
+            }
+            Some(_) => return Ok(Vec::new()),
+            None => {}
+        }
         let record = self.find(named, by).await?;
         let id = record.id.clone();
         let mut revisions: Vec<Value> = self
@@ -585,13 +723,51 @@ impl Topics {
     }
 }
 
+/// The ids a library's document had before it was moved, the latest first, as `journal` (its project's) said.
+async fn were(journal: &Journal, id: &str) -> Result<Vec<String>> {
+    let query = journal::EventQuery {
+        topics: "document.moved".to_string(),
+        limit: 500,
+        newest_first: true,
+        ..Default::default()
+    };
+    let mut were: Vec<String> = Vec::new();
+    let mut now = id.to_string();
+    for event in journal.read(query).await? {
+        if event.data.get("record").and_then(Value::as_str) == Some(now.as_str())
+            && let Some(was) = event.data.get("was").and_then(Value::as_str)
+        {
+            now = was.to_string();
+            were.push(now.clone());
+        }
+    }
+    Ok(were)
+}
+
+/// A page's row as a page's is read, whatever it is a row of: a library's document says whether its discussion is on
+/// as a page of a wiki does, which it reads as off where it says nothing (`typed::documents::discussion_of`).
+fn held_as_page(table: &Collection, data: &mut Map<String, Value>) {
+    if table.store == studio::Store::Documents {
+        let on = typed::documents::discussion_of(data);
+        data.insert(kernel::topics::DISCUSSION.into(), json!(on));
+    }
+}
+
+/// A page as it is handed out: a topic's row, or a document of a library as the page it is.
+fn shown_of(table: &Collection, record: &Record) -> Value {
+    match table.store {
+        studio::Store::Documents => shelf::shown(table, record, true),
+        _ => shown(record),
+    }
+}
+
 /// A document of a topic written by several at once: its body or its summary.
 fn live_field(field: &str) -> Result<&'static str> {
     match field {
         "body" => Ok("body"),
         "summary" => Ok("summary"),
         other => Err(Error::invalid(format!(
-            "a topic's page is written together as its `body` or its `summary`, not `{other}`"
+            "a page is written together as its `body` or its `summary`, not `{other}`"
         ))),
     }
 }
@@ -606,16 +782,17 @@ fn stepped(one: &live::Stepped) -> Value {
 async fn make_in(
     topics: &Topics,
     table: &Collection,
-    (title, body, status): (String, &str, Option<&str>),
-    place: Place,
-    under: Option<&str>,
+    (title, body, status, discussion): (String, &str, Option<&str>, bool),
+    (place, under): (Place, Option<&str>),
+    more: Map<String, Value>,
     by: &Principal,
 ) -> Result<Value> {
     let (workspace, project) = place.cells();
-    let mut data = Map::new();
+    let mut data = more;
     data.insert("title".into(), json!(title));
     data.insert("body".into(), json!(body));
     data.insert("status".into(), json!(status));
+    data.insert(kernel::topics::DISCUSSION.into(), json!(discussion || status.is_some()));
     data.insert("workspace".into(), workspace);
     data.insert("project".into(), project);
     data.insert(PARENT.into(), json!(under));
@@ -639,7 +816,7 @@ fn said_place(place: &Place) -> String {
 
 /// What is said of a topic that is not there.
 fn none(named: &str) -> Error {
-    Error::not_found(format!("there is no topic `{named}`: `{} topic list` says which there are", brand::CLI))
+    Error::not_found(format!("there is no page `{named}`: `{} page list` says which there are", brand::CLI))
 }
 
 /// The keeper's own tables, by the name they are migrated under, with

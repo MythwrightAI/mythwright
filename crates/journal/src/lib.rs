@@ -20,6 +20,7 @@ mod events;
 mod every;
 mod gather;
 pub mod giver;
+pub mod housekept;
 pub mod letgo;
 pub mod logs;
 pub mod metrics;
@@ -79,6 +80,12 @@ impl Downgraded {
     /// Whether nothing holds the journal any more.
     pub fn is_given_back(&self) -> bool {
         self.0.strong_count() == 0
+    }
+
+    /// The journal, where something still holds it: for what the journal
+    /// itself holds, which would otherwise hold it for ever.
+    pub fn upgrade(&self) -> Option<Journal> {
+        self.0.upgrade().map(|inner| Journal { inner })
     }
 }
 
@@ -299,6 +306,12 @@ const SCHEMA: &[&str] = &[
     UPDATE OR IGNORE metrics SET labels = replace(labels, 'behaviour=', 'blueprint=')
     WHERE labels LIKE '%behaviour=%';
     UPDATE OR IGNORE metrics SET name = 'blueprint.asked' WHERE name = 'behaviour.asked';
+",
+    "
+    -- What said an event from outside called itself, where it said
+    -- (`mw emit --from build.sh`): its own word, never checked, kept
+    -- beside who said it (`actor`) and on which device.
+    ALTER TABLE events ADD COLUMN sender TEXT;
 ",
 ];
 

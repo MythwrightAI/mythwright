@@ -59,7 +59,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
-const made = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+const made = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
 
 let failed = null;
 let lastPage = null;
@@ -113,7 +113,7 @@ try {
     const wrong = await pageCrowded(on, '.topic-page');
     expect(`nothing of the topic's page over anything else ${what}${looked}, got ${wrong.join('; ')}`, wrong.length === 0);
   };
-  const bodyOf = async (id) => JSON.parse((await cli('topic', 'show', id, '--json')).stdout).topic?.data?.body ?? '';
+  const bodyOf = async (id) => JSON.parse((await cli('page', 'show', id, '--json')).stdout).page?.data?.body ?? '';
 
   // ── The post, written: a link typed with [[, and a footnote ─────────────
   const page = await signedIn('Frogs');
@@ -140,7 +140,7 @@ try {
   expect('the source in the card', (await editorCard.innerText()).includes('Ada Lovelace'));
   await page.screenshot({ path: shot('1-writing') });
   await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const body = await bodyOf(frogs);
   expect(`the post kept as text with its link and its footnote, got ${JSON.stringify(body)}`, body.includes(`Many frogs died. Of [Chytrid fungus](topic:${fungus}).[^1]`) && body.includes(`[^1]: ${SOURCE}`));
   // Its article ends with References, the source numbered and its address a link.
@@ -162,7 +162,7 @@ try {
 
   // ── Renamed and moved, and read by somebody who may only read ───────────
   await cli('record', 'set', fungus, 'title=Batrachochytrium');
-  await cli('topic', 'move', fungus, '--top');
+  await cli('page', 'move', fungus, '--top');
   const READS = ['projects:read', 'channels', 'records:read', 'board:read', 'search'];
   const reader = await signedIn('Frogs', undefined, READS);
   const link = reader.locator('.topic-post .topic-doc-read a.page-link');
@@ -187,7 +187,7 @@ try {
   await page.locator(`.topic-page[data-topic="${frogs}"]`).waitFor();
   // Its post says something, so it is an article: its replies are in its drawer's Comments.
   await openPane(page, 'comments');
-  const replyBox = page.getByLabel('Reply to the topic', { exact: true });
+  const replyBox = page.getByLabel('Reply to the page', { exact: true });
   await replyBox.click();
   await replyBox.pressSequentially('See [[amph');
   const offered = page.locator('.tag-offered');
@@ -221,10 +221,10 @@ try {
   await crowded(page, 'on a thread');
 
   // ── A link's card: where it leads, without leaving the page ─────────────
-  const seq = JSON.parse((await cli('topic', 'reply', frogs, 'I saw three tree frogs today, all green.', '--json')).stdout).seq;
-  await cli('topic', 'reply', frogs, `Read [Toads](topic:${toads}), [what was seen](topic:${frogs}#${seq}) and [the secret](topic:@-topics-999).`);
+  const seq = JSON.parse((await cli('page', 'reply', frogs, 'I saw three tree frogs today, all green.', '--json')).stdout).seq;
+  await cli('page', 'reply', frogs, `Read [Toads](topic:${toads}), [what was seen](topic:${frogs}#${seq}) and [the secret](topic:@-topics-999).`);
   const fungusRead = [];
-  reader.on('request', (asked) => asked.url().endsWith(`/api/topics/${encodeURIComponent(fungus)}`) && fungusRead.push(asked.url()));
+  reader.on('request', (asked) => asked.url().endsWith(`/api/pages/${encodeURIComponent(fungus)}`) && fungusRead.push(asked.url()));
   await reader.goto(`${url}/topic/Frogs`);
   await reader.locator(`.topic-page[data-topic="${frogs}"]`).waitFor();
   const away = () => reader.mouse.move(2, 2);

@@ -95,11 +95,12 @@ try {
   // A row for each thing, called by its name, in the list's order; each with what it is set up with, folded.
   const rows = dialog.locator('.setup-row');
   const titles = await rows.evaluateAll((all) => all.map((row) => row.querySelector('.grow')?.firstChild?.textContent?.trim()));
-  expect(`a row for each of Board, Fleet, Docs, Pipelines, Environments, Flags and Design library, got ${titles.join(', ')}`, titles.join() === 'Board,Fleet,Docs,Pipelines,Environments,Flags,Design library');
+  expect(`a row for each of Board, Fleet, Docs, Pipelines, Environments, Flags, Design library and Insights (card 864), got ${titles.join(', ')}`, titles.join() === 'Board,Fleet,Docs,Pipelines,Environments,Flags,Design library,Insights');
   const fold = (title) => dialog.getByRole('button', { name: `Settings of ${title}`, exact: true });
-  // The design library is set up with nothing to choose: no fold, its switch still in the column.
+  // The design library and Insights (card 864) are set up with nothing to choose: no fold, their switch still in the column.
   expect('no settings to fold for the design library', (await fold('Design library').count()) === 0);
-  const folding = titles.filter((title) => title !== 'Design library');
+  expect('no settings to fold for Insights', (await fold('Insights').count()) === 0);
+  const folding = titles.filter((title) => title !== 'Design library' && title !== 'Insights');
   for (const title of folding) {
     await fold(title).waitFor();
     expect(`the settings of ${title} to be folded as it opens`, (await fold(title).getAttribute('aria-expanded')) === 'false');
@@ -193,7 +194,7 @@ try {
   // Made with what was said of each, and as its text says what nobody said.
   const asked = (path) =>
     page.evaluate(async (at) => (await fetch(at, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json(), path);
-  const live = (await asked('/api/instances?project=works&live=true')).instances;
+  const live = (await asked('/api/processes?project=works&live=true')).instances;
   // By its key: an instance of a blueprint is named with its version (`std/pipeline@5`).
   const params = (blueprint) => live.find((one) => one.key === blueprint)?.params ?? {};
   expect(`its library to be at the folder said, got ${JSON.stringify(params('std/docs'))}`, params('std/docs').folder === 'notes');
@@ -250,7 +251,7 @@ try {
   await again.getByRole('button', { name: 'Create', exact: true }).click();
   await again.waitFor({ state: 'detached' });
   // A blueprint's instance is named by its version beside its name (`std/board@16`).
-  const lab = (await asked('/api/instances?project=lab&live=true')).instances.map((one) => one.blueprint.split('@')[0]);
+  const lab = (await asked('/api/processes?project=lab&live=true')).instances.map((one) => one.blueprint.split('@')[0]);
   expect(`the project to be set up as the setup says, got ${lab.join(', ')}`, lab.includes('std/mockups') && lab.includes('std/board') && !lab.includes('std/docs'));
 
   // Chosen at the top as a project is added, a setup's rows are its own; the factory's default is the usual.
@@ -278,7 +279,7 @@ try {
   await third.getByRole('group', { name: 'Saving the table', exact: true }).getByRole('button', { name: 'Save', exact: true }).click();
   await third.getByRole('group', { name: 'Saving the table', exact: true }).waitFor({ state: 'detached' });
   const usual = (await asked('/api/setups')).usual.map((row) => `${row.name}${row.on ? '' : ' off'}`);
-  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,ab off,pipelines off,environments off,flags off,design off,mockups');
+  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,ab off,pipelines off,environments off,flags off,design off,insights off,mockups');
   await third.getByRole('button', { name: 'Cancel', exact: true }).click();
   await third.waitFor({ state: 'detached' });
 

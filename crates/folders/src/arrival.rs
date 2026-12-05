@@ -270,8 +270,8 @@ impl Plan {
             }
         }
         let root = projects.map_or_else(|| data.join(PROJECTS), Path::to_path_buf);
-        let mut placed = studio::copy::plant(&connection, &root).map_err(journal::db_error)?;
-        studio::copy::kept_beside(&mut placed, &as_files);
+        let mut placed = crate::studio_copy::plant(&connection, &root).map_err(journal::db_error)?;
+        crate::studio_copy::kept_beside(&mut placed, &as_files);
 
         // Nothing is put where there is already something: two factories
         // never share a directory, and nobody's files are written over.
@@ -318,7 +318,7 @@ impl Plan {
         }
         let kept = data.join(ATTACHMENTS);
         std::fs::create_dir_all(&kept).map_err(cannot(&kept))?;
-        attached.extend(studio::copy::attached(&connection).map_err(journal::db_error)?);
+        attached.extend(crate::studio_copy::attached(&connection).map_err(journal::db_error)?);
         for id in attached {
             let file = from.join(ATTACHMENTS).join(&id);
             if snapshot::is_name(&id) && std::fs::symlink_metadata(&file).is_ok_and(|meta| meta.is_file()) {
@@ -332,7 +332,7 @@ impl Plan {
 
         // What a scan will compare the projects' files with is what is
         // there now; and the factory is told what it was started from.
-        studio::copy::look(&connection, &apart, data).map_err(journal::db_error)?;
+        crate::studio_copy::look(&connection, &apart, data).map_err(journal::db_error)?;
         for (_, beside) in apart {
             journal::copy::seal(beside)?;
         }

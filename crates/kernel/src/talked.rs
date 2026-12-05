@@ -277,3 +277,16 @@ pub fn tops(said: &[(u64, Option<u64>)]) -> Vec<u64> {
         })
         .collect()
 }
+
+/// What the line of a comment keeps of each change made to it since it was
+/// said, that its words are gone with it, and whom it asked as it was said.
+pub const CHANGES: &str = "changes";
+pub const GONE: &str = "deleted";
+pub const AS_SAID: &str = "as_said";
+
+/// Whether words of the comment `data` is of were removed from it: such a
+/// one is not found again by what it said.
+pub fn removed(data: &serde_json::Value) -> bool {
+    let changes = data.get(CHANGES).and_then(serde_json::Value::as_array);
+    changes.into_iter().flatten().any(|change| change["kind"] != "edited")
+}

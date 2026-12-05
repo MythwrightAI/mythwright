@@ -29,13 +29,15 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("own-agent", include_str!("../../../docs/own-agent.md")),
     ("environments", include_str!("../../../docs/environments.md")),
     ("settings", include_str!("../../../docs/settings.md")),
-    ("topics", include_str!("../../../docs/topics.md")),
+    ("pages", include_str!("../../../docs/pages.md")),
     ("following", include_str!("../../../docs/following.md")),
     ("library", include_str!("../../../docs/library.md")),
     ("views", include_str!("../../../docs/views.md")),
     ("mockups", include_str!("../../../docs/mockups.md")),
     ("profiles", include_str!("../../../docs/profiles.md")),
     ("stores", include_str!("../../../docs/stores.md")),
+    // Recording what happens outside the factory: what a project's Insights guide links to (card 864).
+    ("recording", include_str!("../../../docs/recording.md")),
     // The daemon's HTTP API, for a program that connects to it.
     ("api", include_str!("../../../docs/api.md")),
 ];

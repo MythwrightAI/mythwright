@@ -1,0 +1,13 @@
+/* The search at the top of the start page (`views/startsearch.tsx`), as a browser's new tab has its box: wide and a
+   little taller than a box of a form, and what it finds listed under it as the dialog lists it, scrolling in itself. */
+.start-search { display: flex; flex-direction: column; gap: 6px; }
+.start-search-box { width: 100%; box-sizing: border-box; height: calc(40px * var(--tall)); padding: 0 14px; font-size: calc(15px * var(--size)); border-radius: calc(10px * var(--round)); }
+.start-search-hits {
+  display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow-y: auto; padding: 4px;
+  border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg1);
+}
+.start-search-found { padding: 2px 8px 4px; font-size: calc(11.5px * var(--size)); }
+.start-search-hits .hits-none { padding: 16px 10px; }
+/* What a hit says that was searched for is marked in greys here, as nothing on the start page is in the accent (the
+   owner's rule: the bell's dot, the rail's mark and a chosen tab's underline alone). */
+.start-search-hits .hit mark { background: var(--bg2); color: var(--text); font-weight: 600; }

@@ -17,13 +17,14 @@ test = false
 doctest = false
 
 [dependencies]
+resources = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 windowed = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 environments = { workspace = true }
 blocks = { workspace = true }
 comparisons = { workspace = true }
@@ -32,6 +33,8 @@ studio = { workspace = true }
 projects = { workspace = true }
 talk = { workspace = true }
 pages = { workspace = true }
+automations = { workspace = true }
+conducting = { workspace = true }
 requests = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }
@@ -50,6 +53,7 @@ gateway = { workspace = true }
 folders = { workspace = true }
 setup = { workspace = true }
 settings = { workspace = true }
+sources = { workspace = true }
 manual = { workspace = true }
 modules = { workspace = true }
 shaped = { workspace = true }

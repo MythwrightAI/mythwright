@@ -27,18 +27,18 @@ also carries the texts of those that ship as JavaScript; `modules` hosts a
 script; and the conductor asks whichever is found by a name. The
 blueprint language it ran before was removed: what a factory
 from before left running on a text is carried to the behaviour of its
-name as a conductor starts (`crates/conductor/src/upgraded.rs`).
+name as a conductor starts (`crates/runner/src/upgraded.rs`).
 
 The runner is two of them. `runs` is what it keeps on disk: the tables of
 instances, runs, steps and the places of handlers, the shapes they are
 read as, and every write of them with what is said of it as one
 (`runs::together`). It stands on the journal and has no engine in it:
 nothing there holds an instance in hand, starts a handler or knows an
-action. `conductor` is the running, and stands on `runs`: where a write
+action. `runner` is the running, and stands on `runs`: where a write
 has to ask something of what is in hand (whether a run still speaks for
 its instance, `Becomes::still`) the conductor hands it the question, and
 what `runs` holds is still offered under the names the conductor always
-gave (`conductor::InstanceInfo`, `conductor::copy`), so nothing above
+gave (`runner::InstanceInfo`, `runner::copy`), so nothing above
 knows there are two. The tables are migrated under the conductor's name,
 as they were before they were a crate's: a journal from before knows them
 by that. It came out when the conductor reached the most lines a crate
@@ -50,7 +50,7 @@ comparison is kept as and everything done with one: starting it, the
 ways and their shares, what a way reads in place of a linked file, the
 counting of what came of each thing, ending it. The conductor offers
 nothing of it. It knows only that something may answer for comparisons,
-and asks three things of whatever was installed (`conductor::Compared`,
+and asks three things of whatever was installed (`runner::Compared`,
 a struct of three functions, each handed the engine that asks):
 what a step starts in place of the behaviour it names, what an instance
 reads in place of words it names, and that a conductor is starting. With nothing installed it
@@ -72,7 +72,7 @@ the words an instance is given for a file it links and what a way of a
 comparison has it read instead, the variables set). What each works out
 was never the conductor's: who a pool gives a place to is
 `kernel::pool` and what parts come to is `blocks::parts`; the words
-themselves are found through `conductor::words`, which the node installs. It is a layer of
+themselves are found through `runner::words`, which the node installs. It is a layer of
 its own, under `comparisons`, `hosting` and `studio`, so that the suite
 of anything that stands on the conductor can register it; the
 conductor's own suite cannot, and the tests of a pool, of words
@@ -127,7 +127,7 @@ are two; what is said of accounts is described where it is said
 it always was. Its tables are made by the same steps under the same
 name (`identity`), so a factory from before starts on them with
 nothing moved, and they are still listed with the studio's
-(`studio::copy`, `studio::apart`), where a copy of a factory and the
+(`folders::studio_copy`, `studio::apart`), where a copy of a factory and the
 move of a project read them. Its tests are in its own suite, on a
 journal in memory.
 
@@ -209,7 +209,7 @@ and `MW_ENV` as the old spelling.
   The daemon reads it when asked and follows nothing.
 - **A behaviour reads it**, as `profile.name` in what a step is handed and
   `FACTORY_PROFILE` in what it runs. `profile` is a map built in one
-  place (`crates/conductor/src/profile.rs`) so that what else a
+  place (`crates/runner/src/profile.rs`) so that what else a
   profile comes to hold is added there.
 - **Its owner says what is true of it**, as variables that every expression
   reads as `profile.vars.<name>`: plain values, not secrets. They are
@@ -624,13 +624,20 @@ execution of a flow: the main steps, or one firing of a handler.
   what its step says with `as:`, or the step's name; in a `for_each`, what
   `as:` says with nothing added (so it must tell the elements apart, and
   one that does not is refused), or the step's name and the element's
-  position (`crates/conductor/src/child.rs`).
+  position (`crates/runner/src/child.rs`).
 - **A failed update puts back the text, the authority and the state** the
   instance had, and the instance stays up, saying why. A key the failed
   text no longer declared is there again, and what its steps set is as it
   was: the state is kept with the definition to go back to, so this is so
   after a restart too. A failed first apply tears down. (Rolling back a
-  canary by stopping the stable version would be the wrong lesson.)
+  canary by stopping the stable version would be the wrong lesson.) So
+  does an update that fails after one that failed: what the instance went
+  back to the first time is what it is running, and it goes back there
+  again, though its last run of steps is the first update's, failed
+  (`Engine::reapply`, `stands`). Taken as an instance with nothing to go
+  back to, the second failure tore it down with everything it had
+  started, as a project's fleet twice given a row it could not take was
+  (card 511).
 - **A failed update hands back what it started.** Kept with the
   definition to go back to is where the instance stood as the update
   began: what it held, and the newest instance there was. Going back,
@@ -638,7 +645,7 @@ execution of a flow: the main steps, or one firing of a handler.
   stops, and each child made since is stopped; then the going back is
   written down, so that a conductor stopped in between finds an update
   still under way, which fails again and comes to the same place
-  (`Engine::give_back`, `crates/conductor/src/settle.rs`). What it held
+  (`Engine::give_back`, `crates/runner/src/settle.rs`). What it held
   before is not touched, whatever the failed steps did to it under the
   same name, and a child that was there and was applied over by those
   steps keeps what it was given: each of those was an apply in its own
@@ -670,7 +677,7 @@ execution of a flow: the main steps, or one firing of a handler.
   instances may be on them.
 - **One behaviour is started several ways, side by side**, by a crate
   the conductor asks (`crates/comparisons/src/compared.rs`; what is
-  asked is `crates/conductor/src/comparing.rs`). A comparison is said
+  asked is `crates/runner/src/comparing.rs`). A comparison is said
   from outside (`/api/comparisons`, `compare` on the command line) of a
   behaviour by its name: where a step starts that name, the child is
   started one of the comparison's ways. A way may name another behaviour
@@ -696,11 +703,11 @@ execution of a flow: the main steps, or one firing of a handler.
   (`read_instead`), a restart included. A name with no comparison costs a
   start nothing but a look at a list in memory.
 - **An instance says which version it runs.** Wherever an instance is
-  shown (`/api/instances`, `/api/fleet`, `mw instances`, the client) its
+  shown (`/api/processes`, `/api/fleet`, `mw processes`, the client) its
   name carries the version (`std/review@12`).
 - **One rule says how an instance that is there takes what is applied over
   it, whoever asks.** It is written here and nowhere else, and
-  `Engine::reapply` (`crates/conductor/src/update.rs`) is what holds to it:
+  `Engine::reapply` (`crates/runner/src/update.rs`) is what holds to it:
 
   1. The same text and the same params: nothing happens. A text that
      differs from the one it runs only in how it is laid out and in its
@@ -722,7 +729,7 @@ execution of a flow: the main steps, or one firing of a handler.
 
   That is what becomes of an instance when a person applies its blueprint
   under the name and key it has, when one instance is applied again as it
-  is (`POST /api/instances/{id}/apply`, `mw apply --instance <id>`, the
+  is (`POST /api/processes/{id}/apply`, `mw apply --process <id>`, the
   button on an instance that is behind: nobody but what started a child
   knows what it was started with, so this goes by the params, the key and
   the place it has), when a step `spawn`s a child that is there, and for
@@ -764,7 +771,7 @@ execution of a flow: the main steps, or one firing of a handler.
   says that it is under way from before it does anything until it is
   written, and the rule asks that once it has the instance's turn, and
   again as it ends the generation where steps are to run again
-  (`crates/conductor/src/meets.rs`). The stop takes no turn and waits
+  (`crates/runner/src/meets.rs`). The stop takes no turn and waits
   for no apply: one that was already at work when the stop began was
   first, and is stopped as anything is. Where waiting would be the stop
   waiting for itself, the apply is refused in a sentence that says so
@@ -788,7 +795,7 @@ execution of a flow: the main steps, or one firing of a handler.
   one did: a fleet's round, under a stage not yet come to, heard the
   turn of an agent that was stopped first called off, and wrote that
   its card had failed. A stop is done whole once it has begun, whoever
-  was waiting for it (`conductor::whole`): a step that asked for one
+  was waiting for it (`runner::whole`): a step that asked for one
   and was cut short left what it was stopping half stopped. And that a
   stop has begun is kept for the top of what is stopped, whatever it
   does as it stops, so that a conductor which starts finishes it, with
@@ -806,10 +813,10 @@ execution of a flow: the main steps, or one firing of a handler.
   restart: each handler is told to take no more events and ends when it is
   next between runs, and the new text's handler of that name waits for it
   and then listens from where it had got to
-  (`crates/conductor/src/trigger.rs`). The handlers are told so before
+  (`crates/runner/src/trigger.rs`). The handlers are told so before
   the text is written as taken, and where a handler the text brings
   begins is taken before that write and written with it
-  (`take_in_place` in `crates/conductor/src/current.rs`): so
+  (`take_in_place` in `crates/runner/src/current.rs`): so
   `instance.updated` is what says the text is taken, and what is said
   once it is said is the taken text's, handled by no handler of the text
   from before and heard by a handler the text brings. Told after the
@@ -897,14 +904,14 @@ execution of a flow: the main steps, or one firing of a handler.
   taking, does not move it back (`Engine::apply_over`).
   A refusal (whoever asked may not use what the text lists) is said as
   `instance.update_failed` and leaves the child as it was
-  (`crates/conductor/src/current.rs`).
+  (`crates/runner/src/current.rs`).
 - **A text may say how a running instance takes it, in place of its steps
   running again: `on_update`.** Applying over an instance runs its steps
   again, which is what a rollout is and is wrong for something in the
   middle of long work. A text with `on_update` (a list of things to do,
   like `on_stop`) is taken another way by an instance that is active and
   whose steps were not asked for (with `force`, or by a `call`): it is
-  *carried over* (`crates/conductor/src/carry.rs`), whether or not it
+  *carried over* (`crates/runner/src/carry.rs`), whether or not it
   begins as the text before did, since it may be there to put right what
   the instance holds. In order, and with nothing of the instance ever
   running beside it: its handlers are told to take no more events and each
@@ -946,7 +953,7 @@ execution of a flow: the main steps, or one firing of a handler.
   run takes the text and the authority together when it starts and keeps
   them to its end. So no text ever runs with the authority of whoever
   applied another, and applying over a running instance gives the asker
-  nothing they did not have (`crates/conductor/src/update.rs`).
+  nothing they did not have (`crates/runner/src/update.rs`).
 - **Everything is recorded before it is done**, so the daemon can be killed
   at any point. On start it resumes runs where they were: finished steps are
   not repeated, a step that saved a checkpoint is continued, one that did
@@ -964,7 +971,7 @@ execution of a flow: the main steps, or one firing of a handler.
   conductor stopped. Picked up again, the call does not ask anew: it
   finds the child it made by that, running or not, waits for its run and
   is given what it gives, or fails as it fails
-  (`crates/conductor/src/child.rs`). Asking again by name finds a child
+  (`crates/runner/src/child.rs`). Asking again by name finds a child
   only while it runs, and one that ended between the looking and the
   asking was made a second time.
 - **A run's steps are read in the order they began.** When a step
@@ -999,7 +1006,7 @@ execution of a flow: the main steps, or one firing of a handler.
   with all of it in memory. A project moved to a journal of its own
   takes it with the rows, and a copy has it
   (`crates/runs/tests/suite/ordered.rs`,
-  `crates/conductor/tests/suite/ordered.rs`).
+  `crates/runner/tests/suite/ordered.rs`).
 - **An instance may keep nothing.** A blueprint that says `durable:
   false` is run by the same conductor doing less: `RunCx::kept` is false,
   so nothing is written for a step as it is done, no checkpoint or element
@@ -1074,7 +1081,7 @@ execution of a flow: the main steps, or one firing of a handler.
   The journal remembers the place of each of the last 65,536 such events,
   in memory. A handler does not take an event that is 100 deep in a chain
   that began less than 10 s ago (`CHAIN_DEPTH`, `CHAIN_WITHIN_MS` in
-  `crates/conductor/src/trigger.rs`): it moves past it and says
+  `crates/runner/src/trigger.rs`): it moves past it and says
   `handler.runaway`. A chain older than that begins again at one. What an
   agent says in its own turn, and what another device says, begin chains
   of their own: both are far too slow to go round.
@@ -1100,7 +1107,7 @@ what is to come); everything in this section is so of each.
   a page's. `db.wait` is how long each piece of work waited for the work
   ahead of it and `db.work` how long it then took, by whose it was
   (`caller`, the crate that asked: `runs` for the runner's own rows,
-  `conductor` for what else it keeps), by whether it wrote or only read
+  `runner` for what else it keeps), by whether it wrote or only read
   (`kind`), and by which file (`db`: the journal, or the search index, which
   is a file of its own). `mw metrics db.wait --by caller` says who is
   waiting; `mw metrics db.work --by caller,kind` says behind what. Of
@@ -1286,7 +1293,7 @@ what is to come); everything in this section is so of each.
   `call`, a `spawn` or a task: names and values of its own choosing
   (`experiment`, `variant`), kept with the instance that was started and
   carried by everything measured under it, an agent's turns among it
-  (`crates/conductor/src/labels.rs`). They are kept in a measurement beside
+  (`crates/runner/src/labels.rs`). They are kept in a measurement beside
   what it says of itself and asked by in the same way, `by=variant` and
   `labels=experiment:cart-12`, which is why a label may not have one of
   those names (`blueprint::labels::TAKEN`). `/api/metrics/labels` lists
@@ -1358,7 +1365,7 @@ and is done:
 - **What is heard is by project.** A handler or a `wait` that says
   nothing hears its own project's events and the factory's own, and
   hears every project's only by saying `scope: fleet`
-  (`crates/conductor/src/whose.rs`; *Whose an event is* in
+  (`crates/runner/src/whose.rs`; *Whose an event is* in
   [blueprints.md](blueprints.md)). So what a project's conductor has to
   be handed is what is said in its own journal and in the factory's, and
   the few things that say `fleet` are the only ones that follow every
@@ -1543,7 +1550,7 @@ and is done:
   journal), what is older goes once an hour and as the daemon starts:
   the files runs' steps printed into, judged by when the system says
   each was last written, and of the runner's own events those it says
-  of steps and runs as they go (`conductor::letgo::TOPICS`), in every
+  of steps and runs as they go (`runner::letgo::TOPICS`), in every
   journal, a piece of the database's work at a time. Where the old ones
   end is found from the index of when, as pruning finds it; events
   taken from the middle of a journal are holes the gaps do not say, so
@@ -1551,7 +1558,7 @@ and is done:
   so many are then counted from its rows. What a run came to stays: its
   row and its steps' rows, and `run.finished` and `run.failed` where
   they were kept. All of these are kept in the first place only where a
-  text in force could be owed them (`conductor::owed`, above), and are
+  text in force could be owed them (`runner::owed`, above), and are
   passed on otherwise, so what is let go is what something heard and
   has been handed; a journal that passes them on keeps that it has holes
   already. Nothing goes
@@ -1715,7 +1722,7 @@ and is done:
   instance or by run, the event that starts a run is the same seven,
   and 25.8 to 25.9 pages.
 - **What the runner says of its own steps and runs is passed on, and
-  kept only where a text could hear it** (`conductor::owed`). That a
+  kept only where a text could hear it** (`runner::owed`). That a
   step started, finished, failed, is tried again, waits, was passed over
   or cancelled, and that a run started, was taken up, failed or
   finished, is said for every step there is: half of all a factory
@@ -1907,7 +1914,7 @@ and is done:
   factory and whether or not a project has been added since.
 
 - **A project whose journal keeps what is run for it has a conductor
-  of its own** (`conductor::set`). Its instances, runs, steps and the
+  of its own** (`runner::set`). Its instances, runs, steps and the
   places of its handlers are rows in the project's file
   (`runs::Store`, opened on the project's journal), each written with
   what is said of it in the one write, by that journal's thread; and
@@ -1998,7 +2005,7 @@ and is done:
   What the crates above the runner keep of the project goes too, in
   the same two writes, as more lines of the same list: its tables,
   their records, each record's history and what a scan last saw of its
-  files (`studio::moved::tables`, over `studio::apart::KEPT_APART`),
+  files (`folders::studio_moved::tables`, over `studio::apart::KEPT_APART`),
   and what its agents were asked (`agents::moved::tables`). Each line
   says the level a journal keeps its table from, and the move is handed
   those the project's journal does not keep yet (`tables(keeps)` in
@@ -2134,7 +2141,7 @@ and is done:
   whichever has it, its own rows first, which costs a conductor
   nothing for what is its own, and then each other's hand and rows
   (`Engine::elsewhere`, remembered); a list from all of them, put
-  together as one conductor's rows would give it (`conductor::routed`).
+  together as one conductor's rows would give it (`runner::routed`).
   Any conductor answers so, so a step's own (`ActionCx::engine`) can be
   asked of anything, and nothing outside the runner knows there is
   more than one. A start takes up the factory's own and then each
@@ -2142,7 +2149,7 @@ and is done:
   which hold one another until then.
 
   **A conductor is asked once it has taken up what it keeps.** Each
-  says how far it has come (`standing` in `conductor::set`): made,
+  says how far it has come (`standing` in `runner::set`): made,
   taking up what it keeps, up, or stopped by itself. What another
   conductor, or anybody outside, asks of one that is taking up what it
   keeps waits until it has: an apply for its project, an instance or a
@@ -2273,7 +2280,7 @@ and is done:
   journal keeps (where the step began, where an element of a list did,
   where what is done as it starts was all done) mean anything. So
   where that journal had got to is kept before anything is said in it
-  (`keep_place` in `conductor::intrinsic`): in the step's record for
+  (`keep_place` in `runner::intrinsic`): in the step's record for
   the step's own action, with the element where it is done for each of
   a list; and, for an entry of what is done around a step, as a run
   ends or as an instance stops, with how far those entries have come
@@ -2338,7 +2345,7 @@ and is done:
   program first opens it notes that (a step of the runner's tables,
   which reads one small row and writes one: `runs::beside::OWED`), and
   the conductor that starts on it brings over what is its own, once,
-  before anything is taken up or tidied (`conductor::beside`): each
+  before anything is taken up or tidied (`runner::beside`): each
   thing is written in its own journal and then taken out of the
   factory's, so a conductor stopped between the two finds it in both
   and brings the same over again. The factory's own conductor starts
@@ -2923,7 +2930,7 @@ the choice is written down and a change to it is seen.
   had finished, is the same asking as the round before it (the kept
   step that asked, and below it each step that called and the name of
   what it called), and finds by that what that round said and posted
-  (`conductor::anew`; card mythwright-63). Until then it said again
+  (`runner::anew`; card mythwright-63). Until then it said again
   that its agent worked the card, in the card's history and to whatever
   counts it. So a scenario counts each line of the channel as often as
   it was said, and holds each card's history the same way
@@ -2944,7 +2951,7 @@ the choice is written down and a change to it is seen.
     it, and is not stopped at that one place.
   - A step that was passed over, whose record was held and not yet
     written when the conductor stopped, reads as cancelled where its run
-    is ended at the start (`conductor::left`). And `instance.failed`,
+    is ended at the start (`runner::left`). And `instance.failed`,
     said at a start for an instance a `call` is waiting on, may say no
     `called_by`: who waits on a call is kept in hand and not written
     down.
@@ -2979,7 +2986,7 @@ The same stop is there for whoever writes a blueprint: `mw down --at
 [blueprints.md](blueprints.md)).
 
 The runner is held the same way by itself, apart from any fleet
-(`crates/conductor/tests/suite/anywhere.rs`). A play there is a small
+(`crates/runner/tests/suite/anywhere.rs`). A play there is a small
 blueprint and what is done to it from outside: it is played once and
 what it came to is written down (how each run ended, each step and what
 it gave, what each instance keeps, what was said and how often, what was
@@ -3013,7 +3020,7 @@ conductor keeps two things is one order on any machine, and with it
 which plays are made of a scenario: the first play's order of places is
 the order the rest are made in, and a play finds its second stop among
 what is kept after a start. How many plays each scenario comes to is
-written down (`crates/conductor/tests/fixtures/played.txt`) and a
+written down (`crates/runner/tests/fixtures/played.txt`) and a
 scenario that comes to another figure fails its test: a count that
 moves says an order goes by something nobody wrote. Held only while a
 play waited to be at rest, the databases answered in between as the
@@ -3080,7 +3087,7 @@ brought into hand first, so that what its text says is done as it stops
 (`on_stop`) is done, and is then stopped like anything else. A run that
 was under way and whose instance is over, by then or because the
 instance was written as over a moment before the run had ended itself,
-is ended as a run that was cancelled (`conductor::left`): the step it
+is ended as a run that was cancelled (`runner::left`): the step it
 was in is written as cancelled, the steps it never came to likewise,
 and it says that it finished, in one write. Nothing is left reading as
 under way for good, and what is read of such a run is what is read of
@@ -3266,7 +3273,7 @@ of its `for:`. An event is looked up there and handed to the handlers found.
   handed the events of its own project and those that are nobody's, and
   one in no project only the latter; `scope: fleet` is handed every
   project's. Whose an event is, is asked in one place (`Engine::whose`
-  in `crates/conductor/src/whose.rs`): the project its data names, else
+  in `crates/runner/src/whose.rs`): the project its data names, else
   the project of the instance that said it, read from what is running
   or looked up once and kept in memory. A `wait` asks the same.
   An instance whose row says nothing of how it hears was applied before
@@ -3814,7 +3821,7 @@ follows from holding to that:
   the page was given with its key, made from the key and not the key, so
   that the cookie reads nothing alone, an address in a log is nobody's
   credential, and neither asks as the page asks (`Identity::shows`,
-  `state::shown`). What `by` is, exactly: one value for a page for as
+  `served::carried::shown`). What `by` is, exactly: one value for a page for as
   long as its person stays signed in, the same in every address that
   page makes, and another when they sign in again. Whoever holds it and
   not the cookie can do nothing with it. Whoever holds it and the cookie
@@ -4234,7 +4241,9 @@ follows from holding to that:
   article's contents are shown or hidden (`contents`), and whether an
   article and a library's document are read in sans or serif letters
   (`typeface`), and whether a tree of the side panel folds by boxes
-  with a plus or a minus or by chevrons (`folds`). It is how the client
+  with a plus or a minus or by chevrons (`folds`), and how many rows a
+  page of a table shows where its view says nothing of it (`rows`), and whether a document's
+  properties stand in a panel at its right or are hidden (`properties`). It is how the client
   looks for them, so it takes what their themes take (`themes:read`,
   `themes:write`), is said whole to them alone (`appearance.kept`), and
   is kept in a copy with the accounts. The daemon acts on none of it.
@@ -4708,10 +4717,13 @@ What still runs on a timer, in full:
 | A rung of a project's `chain` that says how long a card may wait at it (`std/later`, a `wait` on the conductor's clock, kept across a restart) | what the row says | cards waiting at such a rung |
 | What a fleet's worker asks or reports for a person, said on the card first, waiting there for an answer before it goes where the fleet reports (`std/asks`: a `wait` for what is said on the card, with a `timeout` from the stage's row or the card, `asks_wait`, on the conductor's clock, kept across a restart; it ends as soon as anybody answers there or the card moves on) | what the row or the card says (an hour unless they say), once | sayings of a worker nobody has answered yet |
 | A row of a project's `triggers` that says `every` (`std/later` under `std/pipeline-timed`, a wait on the conductor's clock, kept across a restart and begun again each time it is over) | what the row says, a minute at the least | rows of `triggers` that say `every` |
+| A file kept in sync on a timer (a contract's `[sync] when = "every 1h"`: `std/later` under the pipeline's `std/synced`, a wait on the conductor's clock, kept across a restart, a while the daemon was stopped in waited out from where it was and one round begun as it is back, begun again each time it is over) | what the contract says, a minute at the least | pipelines that fill a table from a file and say `every` |
+| A file kept in sync at a time of day (`[sync] when = "at 02:00 Europe/Zagreb"`: `std/pipeline-at` under the pipeline's `std/synced`, the `at:` handler above, a time that came while the daemon was away a round once as it is back) | once a day, or on the days it says | pipelines that fill a table from a file and say `at` |
+| A file kept in sync as it changes waiting to be quiet before a round reads it (`[sync] when = "watch"`: `sources::timed`, `SETTLE` on the conductor's clock, begun again by each change the system says of it, so a file written in bursts is read once; the file itself is followed, not looked at, and one changed while the daemon was away is found by its fingerprint as it starts) | 2 s after a change, once | pipelines that fill a table from a file and say `watch`, only while their file is being written |
 | A session's elevated access running out (`Identity::expire_elevations`: one task the node keeps, asleep on the journal's clock until the first elevation ends or another begins; elevation is in memory, and a start begins with none) | once for each, at its end (ten minutes unless the factory says) | sessions elevated now |
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, looking at what a program at work has printed (`hosting::watch`, `Changes::or_looking`), and at a file of this machine a tab follows (`hosting::machine::Followed`), which is looked at so too where the system cannot notify | 250 ms | steps, services and kept programs at work; files of this machine open in a tab |
-| Where the system gives no file notifications, looking at the folders of what people save and the daemon acts on: a followed repository's branches, the application project's parts, projects' settings files and blueprints (`hosting::watch`, `Changes::or_looking_slowly`: a stat of each file there, compared) | 1 s | repositories and projects followed, only while the system says nothing |
+| Where the system gives no file notifications, looking at the folders of what people save and the daemon acts on: a followed repository's branches, the application project's parts, projects' settings files and blueprints, and a file kept in sync as it changes (`hosting::watch`, `Changes::or_looking_slowly`: a stat of each file there, compared) | 1 s | repositories, projects and files kept in sync followed, only while the system says nothing |
 | On Windows, a wrapper looking for the word that it is to end (`hosting::group::hears`; in the wrapper, not the daemon) | 100 ms | programs at work |
 | A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |
@@ -4728,7 +4740,7 @@ What still runs on a timer, in full:
 | Git that a stopping daemon waits for | once, 10 s at most, as the daemon stops | nothing |
 | A move of a project's folder, for what is over in a moment there (git asked for a card, a file written through the factory, a look over the files) to be over (`projects::using`: woken as each use of the folder is given back, never looked at) | once, 30 s at most, per move | nothing |
 | A daemon draining to stop (`mw down --drain`, `api::drain`): the bound it stops at whatever is still in hand; what it waits for is looked at again only when a turn or a run is said to have ended | once, ten minutes unless `--within` says, a day at most | nothing |
-| Letting go of what runs' steps printed and what was said of them, older than the factory's owner said (`api::letgo`, `conductor::letgo`) | once as the daemon starts, then once an hour; where no number of days is said it reads that and does nothing more | nothing |
+| Letting go of what runs' steps printed and what was said of them, older than the factory's owner said (`api::letgo`, `runner::letgo`) | once as the daemon starts, then once an hour; where no number of days is said it reads that and does nothing more | nothing |
 | A digest of what changed in something somebody follows hourly or daily (`talk::followers::digests`, on the daemon's clock: it sleeps until the first digest that is due, the next whole hour or time of day after a change came to wait, and is woken as one comes; a digest due while the daemon was away is told as it is back, once) | once an hour or a day for each thing followed so in which something changed, and never where nothing did | things followed hourly or daily that changed |
 | Emptying the Trash of what has been there longer than the factory's owner said (`api::trash`, `trash::Trash::empty`, measured quietly as `trash.emptied`) | once as the daemon starts, after it has finished what a stop left half done with a file, then once an hour, and when the owner says how long; it reads the rows of the Trash, which are few, and does nothing more where nothing is due | what is in the Trash |
 | Writing measurements to disk | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
@@ -4813,7 +4825,7 @@ read and what was kept (`ui/src/narrowing.ts`). The daemon is told none of
 it, and no route takes a workspace: a page asks for projects. The agents
 are read whole, as they always were, and held to the projects in the
 page, so choosing reads nothing again; the activity asks for instances and runs with `project` said once
-for each (`/api/instances?project=shop&project=blog`), which answers
+for each (`/api/processes?project=shop&project=blog`), which answers
 what each alone answers put together, since a list that is cut at so
 many cannot be held to some projects after it is read; and the
 measurements ask with the label said once for each.

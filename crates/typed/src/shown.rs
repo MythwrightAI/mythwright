@@ -1,7 +1,8 @@
-//! What a table says of how it is shown, which is all it is: nothing
-//! here lets anybody in or keeps anybody out, and nothing in this
-//! program acts on it. It is kept with the table and said to whoever
-//! reads what the table is, and whoever draws the table goes by it.
+//! What a table says of how it is shown, which is nearly all it is: but
+//! for whether its rows are written by hand (below, `crate::kept`),
+//! nothing here lets anybody in or keeps anybody out. It is kept with the
+//! table and said to whoever reads what the table is, and whoever draws
+//! the table goes by it.
 //!
 //! A table may say it sits beside another of its project (`beside`):
 //! it is then reached from that table's page and is no thing of its own
@@ -20,14 +21,14 @@
 //! word on each field. A field in no group is drawn before the groups.
 //!
 //! And it may say its rows are not written by hand (`by_hand: false`):
-//! they are added and changed by the commands and behaviours that keep
-//! the table (each heavy run of a script, each deploy), and somebody who
-//! looks at it reads them. The client then offers no new row, no cell or
-//! field to change and no column to add, call something else or take
-//! away, and goes on offering what is how somebody looks at a table and
-//! taking a row away. The daemon refuses nothing for it: every door that
-//! writes a record is as it was, since a command and a behaviour are what
-//! fill such a table. Only a table of plain records says it: a board, a
+//! they are added and changed by the behaviour that keeps the table or a
+//! pipeline that fills it (each run of a command, each deploy), and
+//! somebody who looks at it reads them. The client then offers no new
+//! row, no cell or field to change and no column to add, call something
+//! else or take away, and goes on offering what is how somebody looks at
+//! a table. The daemon refuses a row added, changed or taken away by
+//! anybody else, from every door, but for a mending by somebody who may
+//! change its columns (`crate::kept`). Only a table of plain records says it: a board, a
 //! library and mockups each have a page of their own kind. Whoever may
 //! change the table's columns may say so of it too (`by_hand_chosen`,
 //! `studio::Collections::written_by`), as of a table made from the side

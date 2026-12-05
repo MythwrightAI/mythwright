@@ -22,6 +22,7 @@
 var meta = {
   name: "std/judge",
   version: "3",
+  description: "Judges a card's A/B test by picks: one judge, or a council whose picks are counted.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card." },

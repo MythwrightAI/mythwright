@@ -105,7 +105,7 @@ impl Scenario for RolledOut {
     async fn strike(&self, play: &mut Play) {
         // A daemon leaves what it hosts running: the slot is stopped, and
         // what it hosted with it.
-        let stop = format!("/api/instances/{}/stop", play.note("slot"));
+        let stop = format!("/api/processes/{}/stop", play.note("slot"));
         let _ = play.rig.post(&stop, json!({})).await;
     }
 }

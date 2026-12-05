@@ -61,6 +61,9 @@ pub struct Topic {
     pub project: Option<String>,
     /// Its pictures, each its attachment's id and the name it came with.
     pub pictures: Vec<(String, String)>,
+    /// Where its file is from the top of its project, where it is a library's document (card 735): its pictures kept
+    /// beside the file are files of the project, put out as the pages run among its words are (`_frames`).
+    pub document: Option<String>,
     /// Its cover as its row keeps it (`kernel::topics::cover`), and how far down a picture its band shows.
     pub cover: String,
     pub cover_position: Option<f64>,
@@ -272,7 +275,7 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
     }
     let asked = json!({
         "id": topic.id, "title": topic.title, "body": topic.body, "summary": topic.summary,
-        "project": topic.project, "links": links, "pictures": pictures,
+        "project": topic.project, "links": links, "pictures": pictures, "document": topic.document,
         "frames": format!("{prefix}_frames/"), "pages": pages, "root": prefix,
         "cover": cover, "coverPosition": topic.cover_position,
         "hero": topic.settings.hero.as_deref().unwrap_or("band"),

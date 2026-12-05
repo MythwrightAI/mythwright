@@ -71,6 +71,17 @@ export function show(layout: Layout, key: string, into: string): Layout {
   });
 }
 
+/**
+ * Tab `key` takes the place of tab `blank` (a new tab, `blanktab.ts`), as a browser's new tab is navigated away from:
+ * where `key` is not open it stands where `blank` stood and shows; where it is, `blank` goes and `key` is left where it
+ * is, for `show` to show there, as a browser's "Switch to this tab" closes the new tab it was chosen in.
+ */
+export function taking(layout: Layout, blank: string, key: string): Layout {
+  if (blank === key || !holding(layout, blank)) return layout;
+  if (holding(layout, key)) return close(layout, blank);
+  return each(layout, (entry) => (entry.tabs.includes(blank) ? { ...entry, tabs: entry.tabs.map((one) => (one === blank ? key : one)), active: key } : entry));
+}
+
 /** Closes a tab. The tab beside it shows instead, and an emptied group goes. */
 export function close(layout: Layout, key: string): Layout {
   return tidy(

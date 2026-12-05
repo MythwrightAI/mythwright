@@ -9,6 +9,7 @@
 //! are handed to it.
 
 mod help;
+mod help_conducted;
 mod help_copies;
 mod help_elevated;
 mod help_envs;
@@ -17,14 +18,20 @@ mod help_folders;
 mod help_history;
 mod help_limits;
 mod help_more;
+mod help_notices;
 mod help_pins;
+mod help_pipeline;
 mod help_queue;
+mod help_resource;
 mod help_steps;
+mod help_table;
 mod help_who;
 
+pub mod args;
 pub mod commands;
 pub mod guides;
 pub mod pages;
+pub mod printed;
 pub mod routes;
 
 pub use commands::EVERYWHERE;

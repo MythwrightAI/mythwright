@@ -61,7 +61,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
-const made = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+const made = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
 
 let failed = null;
 let lastPage = null;
@@ -339,7 +339,7 @@ try {
   await menu.getByText('Info box', { exact: true }).waitFor();
   await writer.keyboard.press('Enter');
   await writer.waitForFunction(() => [...document.querySelectorAll('.topic-post .ProseMirror pre[data-params="infobox"]')].some((one) => one.innerText.includes('title: What it is about')));
-  await writer.waitForFunction(() => ['Saving…', 'Saved'].includes(document.querySelector('.topic-page-head .topic-saved')?.textContent), null, { timeout: 15000 });
+  await writer.waitForFunction(() => ['Saving…', 'Saved'].includes(document.querySelector('.topic-top .topic-saved')?.dataset.said), null, { timeout: 15000 });
   expect(`nothing fetched from anywhere but the daemon, got ${JSON.stringify(elsewhere)}`, elsewhere.length === 0);
 
   await browser.close();

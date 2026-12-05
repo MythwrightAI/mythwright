@@ -22,6 +22,7 @@
 var meta = {
   name: "std/flags",
   version: "3",
+  description: "A project's feature flags, a row a flag, whose value in each environment is a variable of that environment.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose flags these are." },
     {

@@ -35,7 +35,8 @@ it listens at http://127.0.0.1:7700, on this machine only.
   --walls off                 no wall around agents' programs (`{cli} help wall`)
   --workspace off             a new factory is not given its workspace of the
                               parts it runs, nor one from before offered it
-                              (`{cli} help part`)
+                              (`{cli} help part`), nor its conductor's channel
+                              (`{cli} help conductor`)
   --way-lasts SECONDS         how long a way in to a project's page or a mockup
                               lasts, in place of an hour; a page left open asks
                               for a new one before its own runs out
@@ -239,6 +240,7 @@ words for each. `{cli} project tree <project>` lists what there is."
 {cli} design accept <card>
 {cli} design changes <card> <words...>
 {cli} design reject <card>
+{cli} design recover <card> --turn <turn> [--retries <n>]
 {cli} design publish <project> [--to <folder>]
 {cli} design history <project> [--path <file>]
 {cli} design versions <project>
@@ -279,6 +281,15 @@ the person's change is kept and the card says so. `changes` asks the
 designer again with the words; `reject` writes nothing. Each is the
 blueprint `std/design`, as the canvas's Ask the designer and the card's
 buttons are.
+
+`recover` takes up a card whose asking failed after its designer had
+answered (the card still making, the turn ended): that turn's answer,
+named by its id (`{cli} agent turns <designer>` lists them), is checked
+and held on the card for review as if it had just come, and the designer
+is not asked again, nor paid for again. Where a file is refused, the
+designer is asked again as `ask` would, twice at most, or as many times
+as `--retries` says (`--retries 0`: the card fails with the sentence and
+nobody is asked).
 
 `publish` writes the project's site (`design/site.json`: its pages, each a
 route and the screen it draws, or a topic or a wiki of the factory's drawn

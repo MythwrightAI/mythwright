@@ -11,6 +11,7 @@
 
 import { call } from './api.ts';
 import type { Tab } from './tab.ts';
+import { actorKind } from './util.ts';
 
 /** One line of the feed. */
 export interface FeedLine {
@@ -146,30 +147,6 @@ export function everyDay(days: Day[], since: number, until: number, offset: numb
   return all;
 }
 
-/** What the counts are sorted by: a column, and which way. */
-export interface Sorted {
-  by: keyof Counted;
-  down: boolean;
-}
-
-/** The counts sorted as asked: nothing asked leaves them as answered, who did anything last first. */
-export function sortCounts(counts: Counted[], sorted: Sorted | null): Counted[] {
-  if (!sorted) return counts;
-  const { by, down } = sorted;
-  return [...counts].sort((a, b) => {
-    const [x, y] = [a[by], b[by]];
-    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
-    return (down ? -order : order) || a.who.localeCompare(b.who);
-  });
-}
-
-/** What pressing a column's head does: sorts by it, most first; pressed again, least first; again, as answered. */
-export function nextSort(now: Sorted | null, by: keyof Counted): Sorted | null {
-  if (!now || now.by !== by) return { by, down: by !== 'who' };
-  if (now.down === (by !== 'who')) return { by, down: !now.down };
-  return null;
-}
-
 /** Whom the feed may be held to: everybody counted, by name, each once. */
 export function whoOf(counts: Counted[]): { actor: string; who: string }[] {
   return [...counts].sort((a, b) => a.who.localeCompare(b.who)).map(({ actor, who }) => ({ actor, who }));
@@ -204,11 +181,13 @@ export function analysedOf(tab: Tab): { project: string; name: string; button: b
 
 /**
  * Who a row of the counts or of who looked is, as a face draws them and in a word: the factory's bot, which history
- * credits as `system`, by its own face (`bot:<name>`, as the Members page's Bots tab and a column's rules draw it).
+ * credits as `system`, by its own face (`bot:<name>`, as the Members page's Bots tab and a column's rules draw it); a
+ * project's conductor, that bot in its project, by its own and its word.
  */
-export function faceOf(actor: string, who: string): { actor: string; word: 'bot' | 'agent' | null } {
+export function faceOf(actor: string, who: string): { actor: string; word: 'bot' | 'agent' | 'conductor' | null } {
   if (actor === 'system') return { actor: `bot:${who}`, word: 'bot' };
-  return { actor, word: actor.startsWith('agent:') ? 'agent' : null };
+  const kind = actorKind(actor);
+  return { actor, word: kind === 'agent' || kind === 'conductor' ? kind : null };
 }
 
 /** A number of things, said. */

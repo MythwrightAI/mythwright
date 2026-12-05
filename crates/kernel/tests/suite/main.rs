@@ -31,7 +31,6 @@ mod ranked;
 mod repository;
 mod scopes;
 mod shared;
-mod sheet;
 mod sought;
 mod talked;
 mod text;
@@ -235,10 +234,11 @@ fn leave_to_use_one_extension_package_is_not_leave_for_another_or_for_a_shell() 
     assert!(!with(&["shell"]).can("extensions:example"), "and a shell is not a package");
 
     // A person may use them unless that was taken away; an agent may not
-    // unless it was given.
+    // unless it was given. Neither runs commands unless given that
+    // (the owner holds it by their role).
     use kernel::principal::{AGENT_SCOPES, MEMBER_SCOPES, SCOPES};
     assert!(SCOPES.iter().any(|(scope, _)| *scope == "extensions"), "it is one of the scopes there are");
-    assert!(with(MEMBER_SCOPES).can("extensions:example") && with(MEMBER_SCOPES).can("shell"));
+    assert!(with(MEMBER_SCOPES).can("extensions:example") && !with(MEMBER_SCOPES).can("shell"));
     assert!(!with(AGENT_SCOPES).can("extensions:example") && !with(AGENT_SCOPES).can("shell"));
 }
 
@@ -259,7 +259,22 @@ fn git_is_asked_with_nothing_of_the_repositorys_run_for_it_and_nobody_prompted()
     let git = kernel::git::git(std::path::Path::new("/a/project"));
     assert_eq!(git.get_program(), "git");
     let (args, env) = asked(&git);
-    assert_eq!(args, ["-C", "/a/project", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]);
+    // Nor is anything left running after it: git's own upkeep, which it
+    // would start detached after a commit, a merge or a fetch, is asked
+    // for by whoever asked those, in its turn.
+    assert_eq!(
+        args,
+        [
+            "-C",
+            "/a/project",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "maintenance.auto=false"
+        ]
+    );
     // No lock is taken that the asking can do without; and a remote that
     // wants a password fails at once, where a prompt nobody sees would
     // wait for ever.
@@ -322,6 +337,32 @@ fn a_key_is_for_a_remote_reached_over_https_and_no_other() {
         "",
     ] {
         assert!(!kernel::git::takes_a_key(address), "{address}");
+    }
+}
+
+#[test]
+fn a_worktree_whose_bookkeeping_was_taken_away_as_it_was_added_is_known_from_what_git_said() {
+    use kernel::git::unmade_under;
+    // As git says it where another's upkeep took away its folder of the
+    // worktree, or the folder of them all, in the moment it made it.
+    for gone in [
+        "fatal: could not open '.git/worktrees/shop-14/locked' for writing: No such file or directory",
+        "Preparing worktree\nfatal: could not open '/a/project/.git/worktrees/shop-1/locked' for writing: No such file or directory",
+        "fatal: could not create directory of '.git/worktrees/shop-14': No such file or directory",
+        "fatal: could not create leading directories of '.git/worktrees/shop-14': No such file or directory",
+    ] {
+        assert!(unmade_under(gone), "{gone}");
+    }
+    // Anything else is why it was not added.
+    for other in [
+        "fatal: could not open '.git/worktrees/shop-14/locked' for writing: Permission denied",
+        "fatal: could not open '.lanes/shop-14/notes.md' for writing: No such file or directory",
+        "fatal: '.lanes/shop-14' already exists",
+        "fatal: a branch named 'lane/shop-14' already exists",
+        "fatal: Unable to create '/a/project/.git/index.lock': File exists.",
+        "",
+    ] {
+        assert!(!unmade_under(other), "{other}");
     }
 }
 

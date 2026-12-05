@@ -50,12 +50,12 @@
 .card .id { overflow-wrap: anywhere; }
 .ordered-note { padding: 0 12px 6px; font-size: calc(11.5px * var(--size)); line-height: 1.35; }
 .ordered-fold { width: 100%; height: auto; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 650; text-align: left; cursor: pointer; padding-bottom: 10px; }
-.ordered-fold:hover { background: transparent; color: var(--accent); }
+.ordered-fold:hover { background: transparent; color: var(--text); }
 .ordered-shut { opacity: 0.75; }
 /* A column that holds none of a band's records keeps its place and says little. */
 .ordered-none { opacity: 0.55; }
 .ordered-head, .ordered-fold { text-transform: none; }
-.ordered-ringlane { border-color: var(--accent); }
+.ordered-ringlane { border-color: var(--text); }
 
 .ordered-card { cursor: pointer; }
 .ordered-card > span:first-child { overflow-wrap: anywhere; }
@@ -65,13 +65,13 @@
 /* Pointed at, a record marks what it waits on and what waits on it: by
    its edge alone, so that nothing moves. */
 .ordered-first { border-color: var(--info); box-shadow: inset 3px 0 0 var(--info); }
-.ordered-next { border-color: var(--accent); box-shadow: inset -3px 0 0 var(--accent); }
+.ordered-next { border-color: var(--text); box-shadow: inset -3px 0 0 var(--text); }
 
 /* Bands: records gathered by what one of their fields names. */
 .bands { height: 100%; min-width: 0; overflow: auto; padding: 0 20px 20px; display: grid; gap: 14px; align-content: start; }
 .bands-band { display: grid; gap: 8px; min-width: 0; }
 .bands-head { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(100%, 90vw); height: auto; padding: 4px 8px 4px 2px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; position: sticky; left: 0; }
-.bands-head:hover { background: transparent; color: var(--accent); }
+.bands-head:hover { background: transparent; color: var(--text); }
 .bands-fold { width: 14px; color: var(--faint); }
 /* Each band's columns are the same widths, so that one band's stand under another's. */
 .bands .board { height: auto; padding: 0; overflow: visible; width: 100%; min-width: min-content; }
@@ -83,7 +83,7 @@
 .held-clear { flex: none; height: calc(24px * var(--tall)); padding: 0 8px; }
 .layout-only { padding: 6px 2px 2px; text-transform: capitalize; }
 /* What records are gathered by is chosen beside its name, which keeps its room. */
-.layout-option > select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 62%; height: calc(28px * var(--tall)); padding: 0 8px; }
+.layout-option > select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 62%; }
 .layout-option > .grow { white-space: nowrap; }
 /* A card's kind and how far its parts have come, on its face (`views/cardkind.tsx`): a line of their own, wrapping. */
 .card > .card-kind { flex-wrap: wrap; gap: 4px; min-width: 0; }
@@ -94,3 +94,19 @@
 .card-parts-list { display: grid; gap: 4px; }
 .card-parts-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .card-parts-list li { gap: 8px; min-width: 0; }
+/* A card that waits on cards not done says so quietly, and names them as it is pointed at or has the keyboard, on lines
+   of its own within the card (`cardmarks.tsx`). */
+.card-blocked-by { display: none; }
+.card > .row > .badge.card-blocked:is(:hover, :focus-visible) { display: block; white-space: normal; height: auto; padding-block: 2px; line-height: 1.45; }
+.card-blocked > svg { flex: none; vertical-align: -2px; margin-right: 4px; }
+.card-blocked:is(:hover, :focus-visible) .card-blocked-by { display: inline; }
+.blocked-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.blocked-list .id { color: var(--faint); font-variant-numeric: tabular-nums; }
+/* The release a card goes out in, on its face beside its kind (`views/cardkind.tsx`), cut short where it is long. */
+.card-release { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A release's own page, over its form (`views/releasecards.tsx`): its cards under the column each is in. */
+.release-cards { display: grid; gap: 8px; margin-bottom: 12px; }
+.release-marking { flex-wrap: wrap; gap: 8px; align-items: end; }
+.release-column { display: grid; gap: 2px; }
+.release-column ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.release-column li { min-width: 0; }

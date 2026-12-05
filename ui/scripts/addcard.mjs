@@ -169,28 +169,42 @@ try {
 
   // ---- the view being looked at is kept in sight in the row ---------------------------------
   // Each place the row is at, frame by frame, from now until the chosen view's tab is whole in it and the row has held
-  // still for three frames; and where everything that holds the row, and the page, is scrolled meanwhile.
-  const followRow = () =>
-    page.evaluate(() => {
+  // still for three frames; and where everything that holds the row, and the page, is scrolled meanwhile. Where a tab
+  // is to be pressed (`press`, its place among the tabs, from the end where it is less than nought), it is pressed here,
+  // as the following begins, and the row is at rest only once that tab is the one chosen: pressed by a call of its own
+  // after the following began, a busy machine drew three still frames of the tab chosen before, in sight at the row's
+  // start, between the two, and the following ended there before the press was made.
+  const followRow = (press = null) =>
+    page.evaluate((press) => {
       const row = document.querySelector('.view-head .view-tabs-list');
       const holders = () => {
         const all = [document.scrollingElement.scrollLeft, document.scrollingElement.scrollTop];
         for (let at = row.parentElement; at; at = at.parentElement) all.push(at.scrollLeft, at.scrollTop);
         return all.join(',');
       };
-      window.row = { at: [row.scrollLeft], held: holders(), moved: false, done: false };
+      window.row = { at: [row.scrollLeft], held: holders(), moved: false, done: false, gap: 0 };
       let still = 0;
+      let drawn = performance.now();
       const step = () => {
+        // The longest wait between two frames: a glide is seen only in the frames that are drawn.
+        const time = performance.now();
+        window.row.gap = Math.max(window.row.gap, time - drawn);
+        drawn = time;
         const now = row.scrollLeft;
         if (now === window.row.at.at(-1)) still += 1;
         else [still, window.row.at] = [0, [...window.row.at, now]];
         if (holders() !== window.row.held) window.row.moved = true;
-        const [tab, frame] = [row.querySelector('[aria-selected="true"]').getBoundingClientRect(), row.getBoundingClientRect()];
-        if (tab.left >= frame.left - 1 && tab.right <= frame.right + 1 && still >= 3) window.row.done = true;
+        const chosen = row.querySelector('[aria-selected="true"]');
+        const [tab, frame] = [chosen.getBoundingClientRect(), row.getBoundingClientRect()];
+        if ((pressed === null || chosen === pressed) && tab.left >= frame.left - 1 && tab.right <= frame.right + 1 && still >= 3) window.row.done = true;
         else requestAnimationFrame(step);
       };
+      const tabs = [...row.querySelectorAll('[role="tab"]')];
+      const pressed = press === null ? null : tabs.at(press);
+      // Pressed where it is, out of sight: a press by the page's own means would bring it into sight first.
+      pressed?.click();
       requestAnimationFrame(step);
-    });
+    }, press);
   const rowFollowed = async (what) => {
     const done = await page.waitForFunction(() => window.row.done, null, { timeout: 10000 }).then(() => true, () => false);
     const row = await page.evaluate(() => window.row);
@@ -205,16 +219,18 @@ try {
   // Chosen while the row is moved back to its start: the row glides on to it, and nothing else moves.
   const choose = async (nth, what) => {
     await list.evaluate((one) => (one.scrollLeft = 0));
-    await followRow();
-    // Pressed where it is, out of sight: a press by the page's own means would bring it into sight first.
-    await list.getByRole('tab').nth(nth).evaluate((one) => one.click());
+    await followRow(nth);
     return rowFollowed(what);
   };
   // The first looked at, the row at its start; then the last chosen.
   await list.getByRole('tab').first().evaluate((one) => one.click());
   await page.waitForFunction(() => document.querySelector('.view-head .view-tabs-list [role="tab"]').getAttribute('aria-selected') === 'true');
   const glided = await choose(-1, 'gliding');
-  expect(`the last view, chosen while out of sight, to be brought into sight by gliding there, the page not moving: ${said(glided)}`, glided.at.length >= 3 && glided.at[0] === 0 && !glided.moved && (await chosenInRow()).whole);
+  // Seen on its way where frames came often enough to see it: a machine that drew none for a quarter of a second, about
+  // as long as the browser's glide over a row takes, shows it begun and over, and nothing between (once in 30 runs, five
+  // at once on two processors beside a build).
+  const seenOnItsWay = glided.at.length >= 3 || (glided.at.length === 2 && glided.gap > 250);
+  expect(`the last view, chosen while out of sight, to be brought into sight by gliding there, the page not moving: ${said(glided)}`, seenOnItsWay && glided.at[0] === 0 && !glided.moved && (await chosenInRow()).whole);
   // Where less motion is asked for, at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await list.getByRole('tab').first().evaluate((one) => one.click());

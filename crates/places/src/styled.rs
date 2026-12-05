@@ -14,8 +14,8 @@
 
 use std::path::{Path, PathBuf};
 
-use conductor::ActionError;
 use kernel::git;
+use runner::ActionError;
 
 use super::merged::Merged;
 use super::{Place, Said, follows};

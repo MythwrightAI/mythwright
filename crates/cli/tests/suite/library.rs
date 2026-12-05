@@ -29,6 +29,11 @@ async fn a_librarys_documents_are_listed_a_line_each_written_and_spoken_on_from_
 
     let tagged = rig.run(&["record", "set", "shop-docs:guides:releases", "tags=news,first"]).await.ok();
     assert!(tagged.contains("shop-docs:guides:releases"), "{tagged}");
+    // A document is a page, whose discussion is off until it is switched on, which the refusal says how to do.
+    let refused = rig.run(&["record", "comment", "shop-docs:guides:releases", "Is", "it?"]).await;
+    assert_ne!(refused.code, 0, "{}", refused.out);
+    assert!(refused.err.contains("page discussion shop-docs:guides:releases on"), "{}", refused.err);
+    rig.run(&["page", "discussion", "shop-docs:guides:releases", "on"]).await.ok();
     let said =
         rig.run(&["record", "comment", "shop-docs:guides:releases", "Is", "this", "the", "place?"]).await;
     assert!(said.ok().contains("shop-docs:guides:releases"));
@@ -36,4 +41,31 @@ async fn a_librarys_documents_are_listed_a_line_each_written_and_spoken_on_from_
     assert!(gone.contains("shop-docs:guides:releases"), "{gone}");
     let listed = rig.run(&["record", "list", "shop", "docs"]).await.ok();
     assert!(!listed.contains("shop-docs:guides:releases"), "{listed}");
+}
+
+#[tokio::test]
+async fn a_librarys_own_page_has_no_discussion_and_a_document_is_moved_under_another_page_of_it_with_its_file()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["apply", "std/docs", "--project", "shop"]).await.ok();
+    rig.run(&["record", "add", "shop", "docs", "title=Release notes", "path=guides/releases", "body=Notes."])
+        .await
+        .ok();
+    rig.run(&["record", "add", "shop", "docs", "title=How to", "path=howto", "body=The ways."]).await.ok();
+    // A library and its folders are what their documents are under: each document has a discussion of its own.
+    for page in ["shop-docs", "shop-docs:guides"] {
+        let refused = rig.run(&["page", "discussion", page, "on"]).await;
+        assert_ne!(refused.code, 0, "{}", refused.out);
+        assert!(refused.err.contains("has no discussion of its own"), "{}", refused.err);
+        assert!(refused.err.contains(&format!("page discussion {page}:<document> on")), "{}", refused.err);
+    }
+    // Moved under another page of its library, its file goes there, and it is known by where it is now.
+    let moved =
+        rig.run(&["page", "move", "shop-docs:guides:releases", "--under", "shop-docs:howto"]).await.ok();
+    assert!(moved.contains("Release notes"), "{moved}");
+    let shown = rig.run(&["page", "show", "shop-docs:howto:releases"]).await.ok();
+    assert!(shown.contains("Notes."), "{shown}");
+    let gone = rig.run(&["page", "show", "shop-docs:guides:releases"]).await;
+    assert_ne!(gone.code, 0, "{}", gone.out);
 }

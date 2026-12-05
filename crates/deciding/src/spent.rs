@@ -15,7 +15,9 @@
 //!   it is planned, and `review:<card>:<seat>` for a seat at its review,
 //!   which is what the client reads (`heldIn` in `ui/src/heldin.ts`). One of any of
 //!   those with a seat after the card is a seat: something laid into a
-//!   round that has several look at once.
+//!   round that has several look at once. What is said on the card is a
+//!   conversation of its own ([`ANSWERING`]): a turn there answers a
+//!   comment, named or following, outside any round, and is laid apart.
 //! - **What was decided** is what the card's history says, in its order
 //!   ([`decided`]): that somebody approved it (`card.approved`); that it
 //!   was moved to a column before the one it was in, or to the board's
@@ -68,6 +70,8 @@ kernel::came! {
         Contends => "contends",
         /// It judged those pieces of work, alone or one of several.
         Judges => "judges",
+        /// It answered what was said on the card, outside its rounds ([`ANSWERING`]).
+        Answers => "answers",
     }
 }
 
@@ -99,6 +103,10 @@ pub const CONVERSATIONS: [(&str, Does); 6] = [
     ("judge", Does::Judges),
 ];
 
+/// The conversation of what is said on a card, before the card's id
+/// (`agents::carded`): a turn of it answers a comment, named or following.
+pub const ANSWERING: &str = "card:";
+
 /// Each conversation a turn of `card` may be part of, as it is written
 /// before any seat: a turn's is that, or that and `:<seat>`.
 pub fn conversations(card: &str) -> Vec<String> {
@@ -120,6 +128,9 @@ pub fn card_in(thread: &str) -> Option<&str> {
 /// seat; anywhere else it is a seat, somebody looking, whatever the
 /// conversation is called.
 pub fn does(thread: &str, card: &str) -> Option<Does> {
+    if thread.strip_prefix(ANSWERING) == Some(card) {
+        return Some(Does::Answers);
+    }
     let (word, rest) = thread.split_once(':')?;
     let (_, does) = CONVERSATIONS.iter().find(|(said, _)| *said == word)?;
     let after = rest.strip_prefix(card)?;
@@ -349,8 +360,10 @@ pub fn begun_by(asking: Option<&str>, asked_by: Option<&str>) -> Option<u64> {
 /// round still under way for those after the last. `turns` are in any
 /// order; each round has its own in the order they were written. Which
 /// were put in a round by the order they were written, no turn of the
-/// card saying what began it, is `by_order` of the round.
+/// card saying what began it, is `by_order` of the round. A turn that
+/// answered on the card is of none.
 pub fn rounds(columns: &[String], said: &[Said], mut turns: Vec<Turn>) -> Vec<Round> {
+    turns.retain(|turn| turn.does != Does::Answers);
     turns.sort_by_key(|turn| turn.nth);
     let decisions = decided(columns, said);
     // Which round each turn is of, by index; one past the decisions is the round under way.
@@ -412,10 +425,6 @@ pub fn rounds(columns: &[String], said: &[Said], mut turns: Vec<Turn>) -> Vec<Ro
     all
 }
 
-fn rounds_by_order(rounds: &[Value]) -> usize {
-    rounds.iter().map(|round| round["by_order"].as_u64().unwrap_or(0) as usize).sum()
-}
-
 fn spent_json(spent: &Spent) -> Value {
     json!({
         "turns": spent.turns, "sent": spent.sent, "wrote": spent.wrote, "cost_usd": spent.cost_usd,
@@ -423,33 +432,36 @@ fn spent_json(spent: &Spent) -> Value {
     })
 }
 
+fn turn_json(turn: &Turn) -> Value {
+    let mut one = json!({
+        "id": turn.id, "agent": turn.agent, "does": turn.does.word(), "status": turn.status,
+        "chose": turn.chose, "sent": turn.sent, "wrote": turn.wrote,
+        "cost_usd": turn.cost_usd, "cost_said": turn.cost_said, "asked": turn.asked, "took_ms": turn.took_ms,
+        "says": turn.says(),
+    });
+    if turn.kept_from {
+        one["kept_from"] = json!(true);
+    }
+    if let Some(way) = &turn.way {
+        one["way"] = json!(way);
+    }
+    one
+}
+
 /// What a card cost, laid out once for whoever writes it down (the
 /// command line and the client): its rounds, each with its turns, what
-/// they came to and what was decided, and what all of them came to.
-pub fn laid(card: &str, rounds: &[Round]) -> Value {
-    let all = Spent::of(rounds.iter().flat_map(|round| &round.turns));
+/// they came to and what was decided; the turns of `turns` (the card's,
+/// in the order written) that answered what was said on it, outside its
+/// rounds (`answering`); what the rounds came to (`rounds_spent`); and
+/// what all of it came to (`spent`).
+pub fn laid(card: &str, rounds: &[Round], turns: &[Turn]) -> Value {
+    let answering: Vec<&Turn> = turns.iter().filter(|turn| turn.does == Does::Answers).collect();
+    let worked = || rounds.iter().flat_map(|round| &round.turns);
+    let all = Spent::of(worked().chain(answering.iter().copied()));
     let rounds: Vec<Value> = rounds
         .iter()
         .map(|round| {
-            let turns: Vec<Value> = round
-                .turns
-                .iter()
-                .map(|turn| {
-                    let mut one = json!({
-                        "id": turn.id, "agent": turn.agent, "does": turn.does.word(), "status": turn.status,
-                        "chose": turn.chose, "sent": turn.sent, "wrote": turn.wrote,
-                        "cost_usd": turn.cost_usd, "cost_said": turn.cost_said, "asked": turn.asked, "took_ms": turn.took_ms,
-                        "says": turn.says(),
-                    });
-                    if turn.kept_from {
-                        one["kept_from"] = json!(true);
-                    }
-                    if let Some(way) = &turn.way {
-                        one["way"] = json!(way);
-                    }
-                    one
-                })
-                .collect();
+            let turns: Vec<Value> = round.turns.iter().map(turn_json).collect();
             let decided = &round.decided;
             let mut came = json!({ "came": decided.came.word() });
             if decided.came != Came::Open {
@@ -464,6 +476,11 @@ pub fn laid(card: &str, rounds: &[Round]) -> Value {
             })
         })
         .collect();
-    let by_order: usize = rounds_by_order(&rounds);
-    json!({ "card": card, "rounds": rounds, "spent": spent_json(&all), "by_order": by_order })
+    let by_order: u64 = rounds.iter().map(|round| round["by_order"].as_u64().unwrap_or(0)).sum();
+    let answered: Vec<Value> = answering.iter().copied().map(turn_json).collect();
+    json!({
+        "card": card, "rounds": rounds, "rounds_spent": spent_json(&Spent::of(worked())),
+        "answering": { "turns": answered, "spent": spent_json(&Spent::of(answering)) },
+        "spent": spent_json(&all), "by_order": by_order,
+    })
 }

@@ -17,15 +17,21 @@
 //!
 //! **Who is asked what** before a run is [`asked`]: running with no wall,
 //! the GPU, and a block of a page somebody else wrote in, each once.
+//!
+//! **A block's hidden tests** ([`tested`]) are kept beside its page and
+//! run after it, as one program; only whoever may change the page reads
+//! them ([`Ran::tests`]).
 
 pub mod actions;
 pub mod asked;
 pub mod blocks;
 pub mod events;
+mod hidden;
 pub mod kept;
 pub mod limited;
 mod pages;
 mod running;
+pub mod tested;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -56,9 +62,10 @@ pub type Finder = Arc<dyn Fn() -> Option<Runs> + Send + Sync>;
 pub const KNOWS: &[(&str, usize)] = &[("code", kept::SCHEMA.len())];
 
 /// The tables kept here, each of which goes into a copy as it is: the last
-/// run of each block, kept with its page; how each project keeps them; and
-/// what each person allowed once, which goes with their account.
-pub const TABLES: &[&str] = &["code_runs", "code_allowed", "code_shown"];
+/// run of each block, kept with its page; how each project keeps them;
+/// what each person allowed once, which goes with their account; and the
+/// hidden tests of pages' blocks.
+pub const TABLES: &[&str] = &["code_runs", "code_allowed", "code_shown", "code_tests"];
 
 /// How many blocks are run at once; one asked for while they run waits.
 const AT_ONCE: usize = 4;
@@ -145,7 +152,7 @@ impl Ran {
 
 /// What this crate says, among what the factory describes, and the action
 /// an agent runs a page's block with, there while running blocks is on.
-pub fn register(registry: &mut conductor::Registry, ran: &Ran) {
+pub fn register(registry: &mut runner::Registry, ran: &Ran) {
     registry.emits(events::events());
     registry.also(Arc::new(actions::Offered { ran: ran.clone() }));
 }

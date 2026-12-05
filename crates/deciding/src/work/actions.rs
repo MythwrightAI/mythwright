@@ -6,8 +6,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::Fields;
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use super::away::moved_away;

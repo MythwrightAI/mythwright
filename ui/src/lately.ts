@@ -59,6 +59,7 @@ function thingOf(read: unknown): Tab | null {
     case 'repo':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
@@ -68,8 +69,11 @@ function thingOf(read: unknown): Tab | null {
     case 'table':
       return text(project) && text(name) ? { kind, project, name } : null;
     case 'file':
-    case 'page':
+    case 'livepage':
       return text(project) && text(path) ? { kind, project, path } : null;
+    // A page run live kept before the word was a page's alone (card 734), kept again as what it is once it is read.
+    case 'page':
+      return text(project) && text(path) ? { kind: 'livepage', project, path } : null;
     default:
       return null;
   }
@@ -181,6 +185,7 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
     case 'repo':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
@@ -188,7 +193,7 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
     case 'mockups':
     case 'table':
     case 'file':
-    case 'page':
+    case 'livepage':
       return thing.project;
     default:
       return null;

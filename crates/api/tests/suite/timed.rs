@@ -156,7 +156,7 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
     // and nothing is kept twice.
     let instance = given["instance"].as_str().unwrap().to_string();
     let applied =
-        rig.send(&format!("/api/instances/{instance}/apply"), json!({ "force": true, "wait": true })).await;
+        rig.send(&format!("/api/processes/{instance}/apply"), json!({ "force": true, "wait": true })).await;
     assert!(applied["finished"].is_object(), "its steps ran again: {applied}");
     assert_eq!(rows(&rig).await, 4);
     // What it was, and a time for the column added since, in which it never was.

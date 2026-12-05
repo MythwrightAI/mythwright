@@ -10,7 +10,7 @@
 //! moved to a journal of its own. What is here is what an environment is
 //! and what a change of it comes to, as functions of plain values; the
 //! runner keeps it, takes the turns and says what changed, as one write
-//! (`conductor::environs`).
+//! (`runner::environs`).
 //!
 //! **A variable is handed to an agent only where it is marked so**
 //! ([`Variable::agents`], off unless somebody turns it on): an

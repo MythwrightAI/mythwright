@@ -15,19 +15,22 @@ import { coalesce } from '../events.ts';
 import { doingNow } from '../doing.ts';
 import { heldIn } from '../heldin.ts';
 import { hashed } from '../kept.ts';
-import { fixedWords } from '../mentions.ts';
-import { active, agents, channels, drawer, me, openTab, permissionModes, projectName, providers, showMember, speaker, working } from '../store.ts';
+import { fixedWords, handleOf } from '../mentions.ts';
+import { active, agents, channels, drawer, me, openTab, projectName, showMember, speaker, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
-import { actorKind, when } from '../util.ts';
+import { actorKind, conductorName, isBot, when } from '../util.ts';
 import { isExternal } from '../external.ts';
 import { ExternalSeen } from './external.tsx';
 import { AgentHolds, PersonHolds } from './holds.tsx';
+import { BotAutomations } from './botautomations.tsx';
 import { BotDone } from './botdone.tsx';
+import { ConductorSeen, showConductor } from './conductor.tsx';
 import { BotHolds } from './botholds.tsx';
 import { ManagerLine } from './channeldetails.tsx';
 import { LastAsked } from './lastasked.tsx';
 import { PlanBar } from './planbar.tsx';
-import { said as modelSaidOf, Sees, Standing } from './who.tsx';
+import { AgentFacts } from './agentfacts.tsx';
+import { Standing } from './who.tsx';
 
 /**
  * Shows somebody read about: beside the channel that is showing, in its
@@ -48,7 +51,9 @@ export function readAbout(actor: string, name: string): void {
 function Seen({ member }: { member: Member }) {
   const kind = actorKind(member.actor);
   if (kind === 'agent') return <AgentSeen slot={member.actor.slice('agent:'.length)} />;
-  if (kind === 'bot') return <BotSeen member={member} project={null} />;
+  // A conductor's page: what it looks after and what of its project failed (`conductor.tsx`).
+  if (kind === 'conductor') return <ConductorSeen place={member.actor.slice('conductor:'.length) || '@'} name={member.name} />;
+  if (isBot(kind)) return <BotSeen member={member} project={null} />;
   return <PersonSeen member={member} />;
 }
 
@@ -103,9 +108,6 @@ export function AgentSeen({ slot }: { slot: string }) {
   if (!kept) return <p class="faint context-agent-gone">There is no agent called {slot} any more. What it said is still under its name.</p>;
   // One the factory does not start has no program to say anything of.
   if (isExternal(kept)) return <ExternalSeen slot={kept} />;
-  const provider = providers.value.find((one) => one.name === kept.adapter);
-  const model = modelSaidOf(kept);
-  const may = permissionModes.value.find((mode) => mode.name === kept.permission_mode);
   return (
     <div class="context-about">
       <div class="row">
@@ -115,36 +117,7 @@ export function AgentSeen({ slot }: { slot: string }) {
         <span class="faint">agent</span>
       </div>
       {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
-      <dl class="context-facts">
-        <dt>Runs on</dt>
-        <dd>
-          {provider?.title ?? kept.adapter}
-          {(model || provider?.kind !== 'builtin') && <span class="muted"> · {model ?? 'its usual model'}</span>}
-        </dd>
-        <dt>May do</dt>
-        <dd>
-          {kept.permission_mode}
-          {may && <span class="muted">: {may.means}</span>}
-        </dd>
-        <Sees slot={kept} builtin={provider?.kind === 'builtin'} />
-        {kept.project && (
-          <>
-            <dt>Works on</dt>
-            <dd>{projectName(kept.project)}</dd>
-          </>
-        )}
-        {kept.web !== undefined && provider?.kind !== 'builtin' && (
-          <>
-            <dt>The web</dt>
-            <dd>
-              {kept.web ? 'may use it' : 'no'}
-              <span class="muted">: {kept.web ? 'its program searches and fetches unasked' : 'its program is not let search or fetch'}</span>
-            </dd>
-          </>
-        )}
-        <dt>Added</dt>
-        <dd class="muted">{when(kept.created)}</dd>
-      </dl>
+      <AgentFacts key={kept.name} slot={kept} />
       <AgentHolds slot={kept} />
       <h3>What it was told it is for</h3>
       {kept.instructions ? <div class="context-card-body">{kept.instructions}</div> : <p class="faint">Nothing beyond what every agent here is told.</p>}
@@ -189,23 +162,32 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
  * which blueprint had it say each.
  */
 export function BotSeen({ member, messages, onSay, project }: { member: Member; messages?: Message[]; onSay?: (words: string) => void; project: string | null }) {
-  const handle = member.actor.slice('bot:'.length);
-  const own = speaker.value?.name === handle ? speaker.value : null;
+  // A project's conductor (`conductor:<project>`) is the factory's bot as it is in that project's channels, asked by
+  // the word its name now is written as (`@shop-conductor`), whatever name what was pressed was said under.
+  const conducts = actorKind(member.actor) === 'conductor';
+  const handle = conducts ? handleOf(conductorName(member.actor, speaker.value?.name ?? '', projectName)) : member.actor.slice('bot:'.length);
+  const own = conducts || speaker.value?.name === handle ? speaker.value : null;
+  const of = conducts ? member.actor.slice('conductor:'.length).replace(/^@$/, '') || null : project;
   return (
     <div class="context-about">
       <div class="row">
         <strong class="context-card-title">{member.name}</strong>
         <span class="grow" />
-        <span class="faint">bot</span>
+        <span class="faint">{conducts ? 'conductor' : 'bot'}</span>
       </div>
       {own ? (
         <>
           <p class="muted">The factory's own voice in a channel: what its blueprints have to say is said by it. It has no model and guesses nothing. It takes the commands below, and does each as whoever asks, with what they hold.</p>
           {/* A project's channel is where that project is asked about: the daemon holds it to that, and this says so. */}
-          {project && (
+          {of && (
             <p class="muted">
-              In this channel it is {projectName(project)}'s: what it is asked here is about that project, and it does nothing to another's.
+              {conducts ? `It is ${projectName(of)}'s conductor, the factory's bot in that project's channels` : `In this channel it is ${projectName(of)}'s`}: what it is asked here is about that project, and it does nothing to another's.
             </p>
+          )}
+          {conducts && (
+            <button type="button" class="ghost seen-conductor" onClick={() => showConductor(of ?? '@', member.name)}>
+              What it looks after…
+            </button>
           )}
           <h3>Commands</h3>
           {own.commands.map((one) => (
@@ -220,13 +202,14 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
       ) : (
         <>
           <p class="muted">A bot taking part in this channel under this name. It answers by itself, the same way every time, with no model behind it.</p>
-          <p class="faint">Write @{handle} to ask it. Stopping its instance, under Activity, takes it out.</p>
+          <p class="faint">Write @{handle} to ask it. Stopping its process, under Activity, takes it out.</p>
         </>
       )}
       {/* The factory's own: what it may ask, and what it did lately anywhere the reader may read, as the records' histories say it. */}
       {own && (
         <>
           <BotHolds />
+          <BotAutomations />
           <h3>What it did lately</h3>
           <BotDone />
         </>

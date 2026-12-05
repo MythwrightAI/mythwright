@@ -114,3 +114,114 @@ async fn how_somebody_arranged_the_side_panel_is_theirs_wherever_they_sign_in_an
     assert_eq!(arranged(&copy, &mira_there).await, arranged(rig, &mira.token).await);
     assert_eq!(arranged(&copy, &copy.token).await, arranged(rig, &rig.token).await);
 }
+
+#[tokio::test]
+async fn no_group_or_workspace_is_named_so_that_two_read_the_same_from_any_door() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Orchard" })).await;
+    rig.send("/api/channels", json!({ "name": "orchard", "project": "orchard" })).await;
+    // A group called after a project, whose channels the panel heads with that name, is refused in a sentence.
+    let named = |name: &str| json!({ "groups": [{ "id": "g1", "name": name, "channels": ["ch_a"] }] });
+    let (status, refused) =
+        asked(&rig, &rig.token, Method::PUT, "/api/arranged", Some(named("orchard"))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(
+        refused.contains("the channels of the project Orchard are listed under that name already"),
+        "{refused}"
+    );
+    assert_eq!(arranged(&rig, &rig.token).await["nth"], 0, "nothing was kept");
+    assert_eq!(keeps(&rig, &rig.token, "/api/arranged", named("Work")).await["nth"], 1);
+    // A workspace called as another reads is refused the same way, as the command line and the client ask.
+    let made = rig.send("/api/workspaces", json!({ "name": "Annex" })).await;
+    let listed = rig.read("/api/workspaces").await;
+    let other =
+        listed["workspaces"].as_array().unwrap().iter().find(|one| one["id"] != made["id"]).unwrap().clone();
+    let path = format!("/api/workspaces/{}", made["id"].as_str().unwrap());
+    let body = json!({ "name": format!(" {} ", other["name"].as_str().unwrap().to_uppercase()) });
+    let (status, refused) = asked(&rig, &rig.token, Method::PATCH, &path, Some(body)).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(refused.contains("there is already a workspace called"), "{refused}");
+}
+
+/// An answer with when it was written, which is the moment it was asked, left out.
+fn timeless(answer: &(StatusCode, String)) -> (StatusCode, String) {
+    let mut said: Value = serde_json::from_str(&answer.1).unwrap();
+    said["changed"] = Value::Null;
+    (answer.0, said.to_string())
+}
+
+/// A name that only what is kept from somebody has is as free to them as
+/// any: the same calls, by somebody in the private channel and by two
+/// who are not, one of them before it was there.
+#[tokio::test]
+async fn a_name_only_what_is_kept_from_somebody_has_is_free_to_them_and_nothing_they_are_answered_says_otherwise()
+ {
+    let shared = Shared::new();
+    let registry = shared.registry();
+    let rig = Rig::with("api-unseen", move |config, _| {
+        config.profile = Some("prod".into());
+        config.registry = Some(registry);
+    })
+    .await;
+    let owned = Rig::owned(rig).await;
+    let rig = &owned;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let (mira, noor, ola) = (person(rig, "Mira").await, person(rig, "Noor").await, person(rig, "Ola").await);
+    for name in ["Quince", "Medlar"] {
+        rig.send("/api/projects", json!({ "name": name })).await;
+    }
+    let named = |name: &str| json!({ "groups": [{ "id": "g1", "name": name, "channels": [] }] });
+    let reads =
+        ["/api/channels", "/api/arranged", "/api/workspaces", "/api/projects", "/api/search?q=sorbus"];
+    async fn every(rig: &Rig, token: &str, reads: &[&str]) -> Vec<(StatusCode, String)> {
+        let mut answers = Vec::new();
+        for path in reads {
+            // The whole answer: how far the search's index has come is told to nobody who does not manage the
+            // factory by any count that moves with what is kept from them (card 781).
+            answers.push(asked(rig, token, Method::GET, path, None).await);
+        }
+        answers
+    }
+
+    // Before Quince has any channel, its name is free: to Mira, who is answered what is kept.
+    let free = asked(rig, &mira.token, Method::PUT, "/api/arranged", Some(named("quince"))).await;
+    assert_eq!(free.0, StatusCode::OK, "{}", free.1);
+    let before = every(rig, &mira.token, &reads).await;
+    let mut to_mira = Told::of(rig, &mira.token).await;
+
+    // Then it has one, kept to Noor and whoever makes it.
+    let body = json!({ "name": "Sorbus", "project": "quince", "kept": true, "members": [noor.actor] });
+    let made = rig.send("/api/channels", body).await;
+    assert_eq!(made["kept"], true, "{made}");
+
+    // Nothing Mira reads is another, to the letter, and nothing was said to her of it.
+    assert_eq!(every(rig, &mira.token, &reads).await, before);
+    // To Ola, who comes to it after, the name is as free as it was to Mira before: the same answer, the same kept.
+    let after = asked(rig, &ola.token, Method::PUT, "/api/arranged", Some(named("quince"))).await;
+    assert_eq!(timeless(&after), timeless(&free));
+    // And is answered as the name of a project with no channel at all is, kept first or after.
+    let empty = asked(rig, &ola.token, Method::PUT, "/api/arranged", Some(named("medlar"))).await;
+    let again = asked(rig, &ola.token, Method::PUT, "/api/arranged", Some(named("quince"))).await;
+    let as_medlar = |answer: &(StatusCode, String)| {
+        let mut said: Value = serde_json::from_str(&answer.1).unwrap();
+        (said["changed"], said["nth"]) = (Value::Null, Value::Null);
+        (answer.0, said.to_string().replace("quince", "medlar"))
+    };
+    assert_eq!(as_medlar(&again), as_medlar(&empty));
+
+    // Noor, who is in it, is refused the name and told which has it; and is free to call one what nobody listed has.
+    let refused = asked(rig, &noor.token, Method::PUT, "/api/arranged", Some(named("quince"))).await;
+    assert_eq!(refused.0, StatusCode::CONFLICT, "{}", refused.1);
+    assert!(refused.1.contains("the channels of the project Quince are listed under that name already"));
+    keeps(rig, &noor.token, "/api/arranged", named("Medlar")).await;
+
+    // A workspace called by the private channel's name, or the group's, is as free as any.
+    let space = rig.send("/api/workspaces", json!({ "name": "Sorbus" })).await;
+    assert_eq!(space["name"], "Sorbus", "{space}");
+
+    // Everything said to Mira until now: nothing of it, its id or its name.
+    keeps(rig, &mira.token, "/api/arranged", json!({ "pinned": ["ch_marker"] })).await;
+    to_mira.until("ch_marker").await;
+    let id = made["id"].as_str().unwrap();
+    reads_none("on what Mira is told", &to_mira.heard, &[id]);
+}

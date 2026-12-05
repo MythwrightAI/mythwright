@@ -31,12 +31,14 @@ pub mod repack;
 pub mod restarting;
 pub mod snapshot;
 pub mod startover;
+pub mod studio_copy;
+pub mod studio_moved;
 mod tree;
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
-use conductor::Registry;
+use runner::Registry;
 
 pub use events::events;
 

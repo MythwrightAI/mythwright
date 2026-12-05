@@ -8,7 +8,7 @@
 // things.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { commandsOpen, CLIENT_COMMANDS, runCommand } from '../commandlist.ts';
+import { commandsOpen, CLIENT_COMMANDS, madeCommands, runCommand } from '../commandlist.ts';
 import type { Command, On } from '../commandlist.ts';
 import { filtered } from '../commands.ts';
 import { answerOf } from '../answering.ts';
@@ -19,7 +19,7 @@ import { boundTo, KeyCaps } from './keycaps.tsx';
 
 /** The commands offered where the keyboard was: those whose context applied there, and that are offered to whoever is signed in. */
 function offeredOn(on: On): Command[] {
-  return CLIENT_COMMANDS.filter((command) => command.id !== 'palette.show' && on.here.has(command.context) && command.offered?.() !== false);
+  return [...CLIENT_COMMANDS, ...madeCommands()].filter((command) => command.id !== 'palette.show' && on.here.has(command.context) && command.offered?.() !== false);
 }
 
 /** Gives the keyboard back to what had it as the palette opened. */

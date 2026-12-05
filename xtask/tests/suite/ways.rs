@@ -41,7 +41,7 @@ fn a_program_is_told_the_word_of_the_way_it_is_played_and_nothing_of_any_other()
 #[test]
 fn a_way_only_some_suites_go_by_is_played_for_those_and_any_other_for_every_one() {
     let way = |name: &str| WAYS.iter().find(|way| way.name == name).unwrap();
-    for krate in ["journal", "conductor", "api", "xtask"] {
+    for krate in ["journal", "runner", "api", "xtask"] {
         for name in ["one", "own", "gathered"] {
             assert!(plays(way(name), krate), "{krate} {name}");
         }

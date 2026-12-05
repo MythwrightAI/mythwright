@@ -30,7 +30,7 @@ export function logBetween(run: string, step: string, after: number, limit: numb
 
 /** The instances a blueprint of a project ran as, the newest first: each Run of a pipeline is one. */
 export function ranAs(project: string, blueprint: string, limit: number): Promise<Instance[]> {
-  return call<{ instances: Instance[] }>('GET', `/instances?project=${id(project)}&blueprint=${id(blueprint)}&limit=${limit}`).then((answer) => answer.instances);
+  return call<{ instances: Instance[] }>('GET', `/processes?project=${id(project)}&blueprint=${id(blueprint)}&limit=${limit}`).then((answer) => answer.instances);
 }
 
 /** An instance's runs, the latest first. */
@@ -49,7 +49,7 @@ export function graphOf(run: Pick<Run, 'revision'>, detail: { instance: Instance
 
 /** Who applied what a run is of, as it was when the run began: as the instance's versions say, else nobody said. */
 export async function appliedBy(instance: string, began: number): Promise<string | null> {
-  const read = await call<{ versions: { applied: number; by_name: string }[] }>('GET', `/instances/${id(instance)}/versions`).catch(() => null);
+  const read = await call<{ versions: { applied: number; by_name: string }[] }>('GET', `/processes/${id(instance)}/versions`).catch(() => null);
   return read?.versions.find((one) => one.applied <= began)?.by_name ?? null;
 }
 

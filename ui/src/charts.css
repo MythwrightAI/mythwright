@@ -47,7 +47,7 @@
 .chart-kind + .chart-kind { border-left: 1px solid var(--line); }
 .chart-kind[aria-checked="true"] { background: var(--bg3); color: var(--text); }
 .chart-pick { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
-.chart-pick select { width: auto; max-width: 180px; height: calc(28px * var(--tall)); padding: 0 8px; }
+.chart-pick select { width: auto; max-width: 180px; }
 .chart-check { display: inline-flex; align-items: center; gap: 5px; color: var(--dim); white-space: nowrap; }
 .chart-full-enter { height: calc(26px * var(--tall)); padding: 0 9px; font-size: inherit; }
 .chart-series { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: calc(12.5px * var(--size)); }
@@ -106,3 +106,24 @@
   .topic-article .table-charted:not(.table-charted-under) { display: block; }
   .topic-article .table-charted:not(.table-charted-under) > .chart-toggle { position: absolute; top: 0; left: calc(100% + 8px); z-index: 1; margin: 0; white-space: nowrap; }
 }
+
+/* A view laid out as a chart (`views/chartlayout.tsx`): the page's width, as tall as suits a chart of many points, and no
+   frame, since the page is its frame. Its settings are under Layout in the Tools panel (`views/chartpart.tsx`). */
+.chart-layout > .chart-view { padding: 4px 0 0; border: 0; background: none; }
+/* It takes the page's height down to its foot, a panel never under 260 px (the owner, 2026-12-03: "much closer to the
+   bottom but still extends to the top"): the page, its view, the panels and each plot fill what is left, and the drawing
+   is laid over its plot so that its own height never grows the plot. */
+.chart-layout { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.chart-layout > .chart-view { min-height: 0; }
+.chart-layout .chart-panels { flex: 1; min-height: 0; grid-auto-rows: minmax(260px, 1fr); }
+.chart-layout .chart-panel { min-height: 0; }
+.chart-layout .chart-plot { flex: 1; min-height: 260px; }
+.chart-layout .chart-plot svg { position: absolute; inset: 0; }
+.chart-layout .chart-capped { color: var(--dim); }
+.chart-legend-head { color: var(--text); font-weight: 600; }
+.chart-tip-more { margin-top: 4px; font-size: calc(11px * var(--size)); }
+.chart-settings { display: grid; gap: 6px; margin-top: 10px; min-width: 0; }
+.chart-settings .chart-kinds { justify-self: start; max-width: 100%; }
+.chart-settings .chart-kind { font-size: calc(12.5px * var(--size)); }
+.chart-ys { padding: 2px; }
+.chart-option > select { max-width: 60%; }

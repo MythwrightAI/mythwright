@@ -14,12 +14,12 @@
 // each with a play mark beside its words in the page, which pressed opens
 // the drawer's Visual at it, saying what it shows; Quiet's page has none.
 // The drawer's Visual sets how many a page is given at most, and turns it
-// off, as `mw topic visuals` reads it. In dark and in light, and at a
+// off, as `mw page visuals` reads it. In dark and in light, and at a
 // phone's width.
 //
 // And it is a project setting (card 688), Visuals picked as a page is
 // written: found by the palette on Learn's page, where it is set to one at
-// most, which `mw topic visuals`, `mw settings show learn pages` and the
+// most, which `mw page visuals`, `mw settings show learn pages` and the
 // file `mw settings export` writes all say, with the line that asking at
 // will is never limited; opened as the table it is a row of; found by
 // Search everything as `visuals`. Learn's writer then writes a page and
@@ -89,7 +89,7 @@ case "$prompt" in
   *'Write the page '*)
     title=$(printf '%s\\n' "$prompt" | sed -n 's/.*Write the page "\\([^"]*\\)" in \\([a-z]*\\)\\..*/\\1/p' | tail -n 1)
     project=$(printf '%s\\n' "$prompt" | sed -n 's/.*Write the page "\\([^"]*\\)" in \\([a-z]*\\)\\..*/\\2/p' | tail -n 1)
-    '${binary}' topic make "$title" --body "$(cat '${join(home, 'article.md')}')" --project "$project" >/dev/null && echo "I wrote $title."
+    '${binary}' page make "$title" --body "$(cat '${join(home, 'article.md')}')" --project "$project" >/dev/null && echo "I wrote $title."
     ;;
   *) echo 'Nothing to do.' ;;
 esac
@@ -117,9 +117,9 @@ const until = async (what, ok) => {
   throw new Error(`expected ${what}`);
 };
 const visualsOf = async (title) => {
-  const shown = await cli('topic', 'show', title, '--json').catch(() => null);
+  const shown = await cli('page', 'show', title, '--json').catch(() => null);
   if (!shown) return null;
-  return (JSON.parse(shown.stdout).topic?.data?.visuals ?? []).map((one) => (typeof one === 'string' ? JSON.parse(one) : one));
+  return (JSON.parse(shown.stdout).page?.data?.visuals ?? []).map((one) => (typeof one === 'string' ? JSON.parse(one) : one));
 };
 
 let failed = null;
@@ -130,10 +130,10 @@ try {
   await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor');
   await cli('agent', 'add', 'writer', '--adapter', 'writes', '--project', 'learn');
   await cli('agent', 'add', 'scribe', '--adapter', 'writes', '--project', 'quiet');
-  await cli('topic', 'visuals', 'quiet', 'off');
-  expect('Learn giving its pages visuals as they are written, as a project does unless it says not', (await cli('topic', 'visuals', 'learn')).stdout.includes('up to 3'));
+  await cli('page', 'visuals', 'quiet', 'off');
+  expect('Learn giving its pages visuals as they are written, as a project does unless it says not', (await cli('page', 'visuals', 'learn')).stdout.includes('up to 3'));
   // The factory's topics are set up by whoever manages it, with its first page.
-  await cli('topic', 'make', 'Notes', '--body', 'First.', '--project', 'learn');
+  await cli('page', 'make', '--discussion', 'Notes', '--body', 'First.', '--project', 'learn');
   await cli('channel', 'create', 'writing');
   for (const agent of ['writer', 'scribe']) await cli('channel', 'add', 'writing', agent);
 
@@ -201,14 +201,14 @@ try {
       const most = page.getByRole('spinbutton', { name: 'How many at most a page' });
       await most.fill('2');
       await most.press('Tab');
-      await until('the most set to 2', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('up to 2'));
+      await until('the most set to 2', async () => (await cli('page', 'visuals', 'learn')).stdout.includes('up to 2'));
       const on = page.getByRole('checkbox', { name: 'Visuals picked as a page is written', exact: true });
       await shown(page.locator('.visual-written .visual-never', { hasText: 'Asking for a visual at will is never limited' }), 'the line beneath it: asking for one is never limited');
       await on.uncheck();
-      await until('turned off', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes(': off.'));
+      await until('turned off', async () => (await cli('page', 'visuals', 'learn')).stdout.includes(': off.'));
       await shown(page.locator('.visual-written input[type="number"]:disabled'), 'how many at most put away while it is off');
       await on.check();
-      await until('turned on again', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('up to 2'));
+      await until('turned on again', async () => (await cli('page', 'visuals', 'learn')).stdout.includes('up to 2'));
     }
     await context.close();
   }
@@ -235,7 +235,7 @@ try {
     const most = setting.getByRole('spinbutton', { name: 'How many at most a page' });
     await most.fill('1');
     await most.press('Tab');
-    await until('the most set to 1 as the command line reads it', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('on, up to 1 a page'));
+    await until('the most set to 1 as the command line reads it', async () => (await cli('page', 'visuals', 'learn')).stdout.includes('on, up to 1 a page'));
     // As `mw settings` says it, and as its file in Learn's folder says it once asked for.
     const said = (await cli('settings', 'show', 'learn', 'pages')).stdout;
     expect(`the setting in \`mw settings show learn pages\`, got ${said}`, said.includes('[[page-visuals]]') && said.includes('title = "Visuals picked as a page is written"\nmost = 1\non = true') && said.includes('never limited'));
@@ -256,7 +256,7 @@ try {
 
     // A page its writer writes is given as many as the setting says: one of the two it names.
     const finished = async (title) => {
-      const id = JSON.parse((await cli('topic', 'show', title, '--json')).stdout).topic.id;
+      const id = JSON.parse((await cli('page', 'show', title, '--json')).stdout).page.id;
       const ended = (await cli('events', '--topics', 'instance.finished', '--limit', '200', '--json')).stdout;
       return ended.split('\n').filter(Boolean).some((line) => JSON.parse(line).data?.key === `pick-${id}`);
     };
@@ -265,13 +265,13 @@ try {
     await until('one visual of Shards made', async () => ((await visualsOf('Shards')) ?? []).some((one) => one.status === 'made'));
     expect(`one visual of the two passages named, got ${JSON.stringify(await visualsOf('Shards'))}`, (await visualsOf('Shards')).length === 1);
 
-    // Off: the next page is given none, and Visualise on the bar over its words still makes one.
+    // Off: the next page is given none, and Simulate on the bar over its words still makes one.
     await page.keyboard.press('Control+Shift+KeyP');
     await command.fill('visuals picked');
     await shown(page.locator('[data-command="visuals.picked"][aria-selected="true"]'), 'the setting first in the palette');
     await command.press('Enter');
     await setting.getByRole('checkbox', { name: 'Visuals picked as a page is written', exact: true }).uncheck();
-    await until('turned off', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes(': off.'));
+    await until('turned off', async () => (await cli('page', 'visuals', 'learn')).stdout.includes(': off.'));
     await cli('post', 'writing', '@writer Write the page "Replicas" in learn.');
     await until('Replicas written', async () => (await visualsOf('Replicas')) !== null);
     await page.goto(`${url}/topic/${encodeURIComponent('Replicas')}`);
@@ -287,7 +287,7 @@ try {
       document.getSelection().addRange(range);
     });
     const bar = page.locator('.select-bar:not([hidden])');
-    await bar.getByRole('button', { name: 'Visualise', exact: true }).click();
+    await bar.getByRole('button', { name: 'Simulate', exact: true }).click();
     await until('the visual asked for at will made', async () => ((await visualsOf('Replicas')) ?? []).some((one) => one.status === 'made'));
     expect(`only the visual asked for at will, got ${JSON.stringify(await visualsOf('Replicas'))}`, (await visualsOf('Replicas')).length === 1 && !(await finished('Replicas')));
     await context.close();

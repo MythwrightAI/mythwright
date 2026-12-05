@@ -10,11 +10,16 @@
 // and goes on offering everything that is how somebody looks at a table
 // (sorting, holding the view to some rows, gathering them, a figure at a
 // column's foot, freezing, widths, leaving a column out, saved views),
-// opening a row to read it, and taking one away to the Trash, which is
-// tidying and not writing. Like `beside` (`sits.ts`) it is how the table
-// is shown and nothing else: the daemon refuses nothing for it, and every
-// door that writes a record (a route, `mw record`, an action) is as it
-// was. This holds nothing of the page, so that its tests can read it.
+// and opening a row to read it, its values as words (`views/readfield.tsx`),
+// and to talk about it: its comments, history and attachments are as any
+// row's. A row is not taken away here either: what happened stays what
+// happened, and what keeps the table takes away what it no longer has (a
+// file kept in sync). The daemon holds it too: every door that writes a
+// record (a route, `mw record`, an action) refuses a row written by
+// anybody but what keeps the table, and a wrong row is mended by a
+// deliberate act from `mw` or the API (`--override`, `typed::kept`), which
+// this page does not offer. This holds nothing of the page, so that its
+// tests can read it.
 
 /** As much of a table as this goes by. */
 export interface Written {
@@ -34,7 +39,7 @@ export interface Offered {
   columns: boolean;
   /** A CSV file read in, which adds and changes rows. */
   readsIn: boolean;
-  /** A row taken away to the Trash, from its form. */
+  /** A row taken away to the Trash, from its form: of a table people write, never of one what keeps it writes. */
   removes: boolean;
 }
 
@@ -70,7 +75,7 @@ export function switched<T extends Written>(table: T, by_hand: boolean): T {
 /** What of `table` is offered to be done by hand. */
 export function offered(table: Written | null | undefined): Offered {
   const hand = byHand(table);
-  return { adds: hand, changes: hand, columns: hand, readsIn: hand, removes: true };
+  return { adds: hand, changes: hand, columns: hand, readsIn: hand, removes: hand };
 }
 
 /** The few faint words at the head of such a table, beside how many rows it has. */

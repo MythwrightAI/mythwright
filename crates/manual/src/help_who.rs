@@ -187,7 +187,45 @@ whether a program has what it needs there, and what it says it lacks.
 A wall is held by a program of the system's (bubblewrap's `bwrap`, on
 Linux). Where there is none, or the system will not let it, an agent with a
 wall is not started, and says so; `{cli} status` says whether walls are held
-here. `{cli} up --walls off` starts a factory that holds none at all."
+here. `{cli} up --walls off` starts a factory that holds none at all.
+
+Commands a blueprint runs are walled the same way, the owner's too: a
+`shell` step (a pipeline's, a fleet's `command`, `after` and `gates`, a
+deploy's build), a service and its health check, and a step a hub sends
+to this device. Code that others wrote into a project (a `build.rs`, a
+Makefile, a test) runs in them. Such a command is shown the system and the
+path to read, the toolchains found as the factory started (rustup's and
+cargo's homes, nvm's and where node was installed, and the like, each
+where it is), its project's folder to change (its repository but the
+settings and hooks git runs), and a home of its own, where a build keeps
+its caches; and nothing of the factory's data folder, the home of whoever
+runs the daemon or `~/.config` there: the installation's secret signs in
+as the owner. It reaches the network as the device does. A toolchain is
+there to read: a build that fetches what is not there yet (a new crate)
+is shown where that goes to change by the project's setting.
+
+What a project's commands are shown besides is its setting, the row of
+its table `command-wall`, beside its board, and of its `commands` settings
+file ({cli} help settings):
+
+  toolchains = false                  the toolchains found are not shown
+  reads = [\"~/tools\", \"/opt/sdk\"]     shown to read
+  changes = [\"~/.cargo/registry\"]     shown to change
+  wall = \"off\"                        the owner's own run with no wall
+
+A folder is written from the top or from `~`. Showing more, or no wall,
+takes `shell`; `wall = \"off\"` counts only where the owner said it, and
+then only for the owner's own commands, each of whose logs says it ran
+with none. Nothing in the data folder or the settings home is shown,
+whatever is said.
+
+Running commands is the owner's (`shell`), given to a person by name
+(`{cli} give <email> shell`); a key holds it only where it was made asking
+for it by name. Where no wall can be held (no `bwrap`; Windows and macOS),
+the owner's commands run with none, each log saying so, and anybody
+else's are not started, and the step says so; `{cli} up --walls off` runs
+everybody's in the open. The factory's own upkeep runs with no wall: it
+runs only what the program says."
         ),
         "web" => format!(
             "{cli} agent add <name> --web | --no-web
@@ -331,7 +369,7 @@ stays done. `--leave` leaves it running with what the key held, and the
 answer lists it. That is of this device and of what was applied since a
 key was kept with what it applied: an instance applied before then names
 no key, and what a step applied on another device is that device's
-(`{cli} instances` there). `{cli} key roll <id>` gives a key another
+(`{cli} processes` there). `{cli} key roll <id>` gives a key another
 secret, printed once, and the one it had is refused from then; it is the
 same key, so what it applied goes on. A key may roll itself.
 
@@ -512,7 +550,7 @@ and the two are told apart by kind (an agent, a bot).
 The bot takes commands and nothing else: it has no model. A message that
 names it (`@conductor board`) is one of
 
-  status | instances | instance <id> | stop <id> | apply <name> ...
+  status | processes | process <id> | stop <id> | apply <name> ...
   board <project> | board columns | add | move | give | set | press | history | cost
   record list | show | add | set | comment | remove
   agent list | agent stop <name> [--idle] | agent move <name> <project>|--none
@@ -722,6 +760,12 @@ link to the same on the project's Git page."
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
+{cli} project outline <project> --link-to channel:<name> | page:<title> [--in <path>] [--before <thing>] | --unlink <the same>
+
+A project is what people read in the client as a resource group: its
+tables, libraries, board, channels, agents and processes, and its home
+folder. The commands keep the word `project`, and its address is
+`project:<id>` (`{cli} help resource`).
 
 `project create <name>` makes a project in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is
@@ -745,6 +789,9 @@ and, where it is asked for (`--with <name>`):
   pipelines     the project's own pipelines (`std/pipeline`)
   environments  where what it deploys runs (`std/environments`)
   flags         feature flags, one a row (`std/flags`)
+  insights      an Insights line and its short guide: tables the project's
+                own scripts fill, a row for each thing they say happened
+                (`std/insights`; `{cli} help pipeline`)
 
 Each is a blueprint started as you, the same as starting it by hand. What
 could not be given is said, with why. `--without <name>` leaves one out, and
@@ -769,7 +816,7 @@ projects' fleets, and makes it none of its own (`{cli} help fleet`).
 `project forget <project>` takes a project out of the factory. Its files
 are left exactly where they are. What is running for it is not stopped by
 it, and its tables and agents are not taken away: stop its fleet and its
-board first (`{cli} instances`, `{cli} stop <id>`).
+board first (`{cli} processes`, `{cli} stop <id>`).
 
 `project trust` and `project distrust` say whether a project made of a
 directory that was already there is trusted; `project list` says which are
@@ -810,7 +857,14 @@ shows it as it always was, and a table is renamed by its own title instead;
 `--forget` has the panel go back to how it is with none. Whatever nobody
 placed is drawn after what was, in the usual order, so a folder made from
 here on a project nobody arranged stands first. It takes writing the
-project's files to change."
+project's files to change.
+
+`--link` shows a channel or a page of the factory's wikis under the
+project too, by its own name, without its being the project's: it stays
+where it belongs, and who may read it is as it was (`link:channel:<id>`,
+`link:page:<id>` among the things). Whoever may not read it is not shown
+the link, and one you may not read is refused as one that is not there.
+`--unlink` takes the link out and leaves the channel or page as it is."
         ),
         "example" | "examples" => format!(
             "{cli} example list

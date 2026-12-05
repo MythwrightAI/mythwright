@@ -13,9 +13,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use conductor::{ActionError, Engine, InstanceFilter, RemoteCall};
 use hosting::Hosting;
 use kernel::{Cancel, Principal};
+use runner::{ActionError, Engine, InstanceFilter, RemoteCall};
 use serde::Serialize;
 use tokio::sync::Notify;
 
@@ -409,7 +409,7 @@ impl Member {
         Principal { scopes, key: None, ..sent }
     }
 
-    async fn perform(self, command: RunCommand, cancel: Cancel) -> conductor::ActionResult {
+    async fn perform(self, command: RunCommand, cancel: Cancel) -> runner::ActionResult {
         // What this device agreed to when it joined is checked here, on the
         // device, whatever the hub believes it may ask for.
         let needs = self

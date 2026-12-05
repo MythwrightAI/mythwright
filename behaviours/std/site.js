@@ -15,6 +15,7 @@
 var meta = {
   name: "std/site",
   version: "3",
+  description: "Writes a project's published documents out as web pages, and again whenever the library changes.",
   takes: [
     { name: "library", kind: "text", default: "docs", sentence: "The library, by its name: `docs` is what `std/docs` makes." },
     {

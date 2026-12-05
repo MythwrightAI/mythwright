@@ -13,6 +13,10 @@ pub enum PrincipalKind {
     Agent,
     Device,
     System,
+    /// A program of the factory's own that is neither the factory itself
+    /// nor anybody's: a conductor (`conductor:@`, `conductor:<project>`).
+    /// Its actor is its id, whole, and it holds only what it is given.
+    Bot,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,7 +105,12 @@ pub const SCOPES: &[(&str, &str)] = &[
         "use what the factory keeps secret, without being shown it: tell an agent to draw its sign-in from those the \
          factory holds, and have a blueprint hand a secret to a program it runs",
     ),
-    ("shell", "run commands on a device"),
+    (
+        "shell",
+        "run commands on a device: a blueprint's `shell` step, a service, a pipeline's or a fleet's command. The \
+         factory's owner holds it without being given it; nobody else does until given it, and what they run is \
+         run behind a wall that shows none of the factory's own",
+    ),
     (
         "http:send",
         "send a request to an address outside the factory, from the daemon: a saved request, or a blueprint's \
@@ -259,6 +268,13 @@ pub fn named(scope: &str) -> bool {
 }
 
 /// What a signed-in person gets by default.
+///
+/// Not `shell`: a command a member could have run, or could say for a
+/// fleet the owner runs (a segment's `command`, which takes `shell`), is
+/// run on the owner's machine, and was a road to the owner's own (the
+/// data folder signs in as them). The owner holds it by their role and
+/// gives it to whom they choose (`mw give`); what anybody but the owner
+/// runs is run behind a wall (`hosting::fenced`).
 pub const MEMBER_SCOPES: &[&str] = &[
     "projects",
     "channels",
@@ -274,10 +290,15 @@ pub const MEMBER_SCOPES: &[&str] = &[
     "fleet",
     "search",
     "secrets:use",
-    "shell",
     "emit",
     "extensions",
 ];
+
+/// What a key is never given unless it is asked for by name: running
+/// commands. A key is a bearer token that leaves its maker's hands (a
+/// script, a log, another machine), so one made with no scopes said
+/// holds what its maker holds at rest without these ([`Principal::unasked`]).
+pub const ASKED_BY_NAME: &[&str] = &["shell"];
 
 /// What an agent gets unless its slot says otherwise: what its work is
 /// done with. It reads what is running and starts and stops none of it:
@@ -324,6 +345,9 @@ pub fn covers(held: &[String], scope: &str) -> bool {
     held.iter().any(|held| held == "*" || held == scope || held == area)
 }
 
+/// What a conductor holds ([`Principal::conductor`]).
+pub const CONDUCTOR_SCOPES: &[&str] = &["blueprints:run", "blueprints:read", "projects:read"];
+
 impl Principal {
     pub fn system() -> Self {
         Self {
@@ -331,6 +355,26 @@ impl Principal {
             id: "system".into(),
             name: "system".into(),
             scopes: vec!["*".into()],
+            key: None,
+            held_back: Vec::new(),
+        }
+    }
+
+    /// The conductor of `project` (None: the factory's), as it runs: a
+    /// [`PrincipalKind::Bot`] holding no more than running and reading
+    /// blueprints and reading projects, so that nothing it begins can
+    /// need more. The factory's is `conductor:@`, at the factory's own
+    /// place, which no project's id can be.
+    pub fn conductor(project: Option<&str>) -> Self {
+        let place = project.unwrap_or(crate::place::FACTORY);
+        Self {
+            kind: PrincipalKind::Bot,
+            id: format!("conductor:{place}"),
+            name: match project {
+                Some(project) => format!("the conductor of {project}"),
+                None => "the factory's conductor".to_string(),
+            },
+            scopes: CONDUCTOR_SCOPES.iter().map(|scope| scope.to_string()).collect(),
             key: None,
             held_back: Vec::new(),
         }
@@ -357,6 +401,20 @@ impl Principal {
         Principal { held_back: Vec::new(), ..self.at_rest() }
     }
 
+    /// What a key made by this principal with no scopes said holds: what
+    /// it holds at rest, but for what a key holds only where it was asked
+    /// for by name ([`ASKED_BY_NAME`]). Everything (`*`) is said as every
+    /// area of [`SCOPES`] there is, so that leaving one out leaves it out.
+    pub fn unasked(&self) -> Vec<String> {
+        let held = self.for_later().scopes;
+        let all = held.iter().any(|scope| scope == "*");
+        let areas = areas().into_iter().map(|area| area.area.to_string()).filter(|area| !elevated(area));
+        let held: Vec<String> = if all { areas.collect() } else { held };
+        held.into_iter()
+            .filter(|scope| !ASKED_BY_NAME.contains(&scope.split(':').next().unwrap_or(scope)))
+            .collect()
+    }
+
     /// Whether this principal holds `scope` once elevated, and does not now.
     pub fn holds_back(&self, scope: &str) -> bool {
         !self.can(scope) && covers(&self.held_back, scope)
@@ -369,6 +427,7 @@ impl Principal {
             PrincipalKind::Agent => format!("agent:{}", self.id),
             PrincipalKind::Device => format!("device:{}", self.id),
             PrincipalKind::System => "system".to_string(),
+            PrincipalKind::Bot => self.id.clone(),
         }
     }
 

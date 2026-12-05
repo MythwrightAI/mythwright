@@ -25,9 +25,9 @@ use std::path::PathBuf;
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::Registry;
 use journal::{Journal, optional};
 use kernel::{Error, Principal, Result};
+use runner::Registry;
 use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;

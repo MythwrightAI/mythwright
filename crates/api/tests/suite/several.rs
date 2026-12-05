@@ -13,6 +13,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::apart::{COUNTER, ids, thing};
+use crate::conductors::listened;
 use crate::{Rig, soon};
 
 fn runs(listed: &Value) -> Vec<String> {
@@ -38,6 +39,9 @@ async fn measured(rig: &Rig, labels: &str) -> (u64, u64) {
 #[tokio::test]
 async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_together() {
     let rig = Rig::new().await;
+    // The factory's conductor has looked again once it listened before any project is made, so that it hears each
+    // made: one made before is given its conductor by that look, and has no run of the factory's of its own.
+    listened(&rig, "@").await;
     for name in ["Shop", "Yard", "Blog"] {
         rig.send("/api/projects", json!({ "name": name })).await;
     }
@@ -73,7 +77,7 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
     // Instances: each project's alone, and several together.
     let of = |query: &'static str| {
         let rig = &rig;
-        async move { ids(&rig.read(&format!("/api/instances?{query}")).await) }
+        async move { ids(&rig.read(&format!("/api/processes?{query}")).await) }
     };
     assert_eq!(of("project=shop").await, std::slice::from_ref(&shop));
     assert_eq!(of("project=yard").await, std::slice::from_ref(&yard));
@@ -89,7 +93,10 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         sorted(vec![shop.clone(), yard.clone(), blog.clone()])
     );
     // As many as were asked for, of them all.
-    assert_eq!(of("project=shop&project=yard&limit=1").await.len(), 1);
+    // Counted as handed out, conductors and all: `ids` leaves a conductor out after the limit is taken, and on a slow
+    // machine the yard's conductor can be the newest (the hosted gate, 2026-12-04).
+    let one = rig.read("/api/processes?project=shop&project=yard&limit=1").await;
+    assert_eq!(one["instances"].as_array().map(Vec::len), Some(1), "{one}");
     assert_eq!(of("project=shop&project=yard&live=true").await.len(), 2);
     // A project that is not there adds nothing, and one said twice is said once.
     assert_eq!(of("project=shop&project=nonesuch").await, std::slice::from_ref(&shop));
@@ -101,8 +108,13 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         let rig = &rig;
         async move { rig.read(&format!("/api/runs?{query}")).await }
     };
+    // Each with its conductor's first run, and the one in which it looked again once it listened, beside what it
+    // heard: that one over before anything is read.
+    for project in ["shop", "yard", "blog"] {
+        listened(&rig, project).await;
+    }
     let (of_shop, of_yard) = (ran("project=shop&limit=100").await, ran("project=yard&limit=100").await);
-    assert_eq!((runs(&of_shop).len(), runs(&of_yard).len()), (4, 3), "{of_shop} {of_yard}");
+    assert_eq!((runs(&of_shop).len(), runs(&of_yard).len()), (6, 5), "{of_shop} {of_yard}");
     let together = ran("project=shop&project=yard&limit=100").await;
     assert_eq!(sorted(runs(&together)), sorted([runs(&of_shop), runs(&of_yard)].concat()));
     // Each run is handed as it is handed alone.
@@ -123,7 +135,9 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
     assert_eq!(runs(&ran("project=shop&project=shop&limit=100").await), runs(&of_shop));
     // One instance's runs are that instance's, whatever project is said beside it.
     let its = ran("limit=100").await;
-    assert_eq!(runs(&its).len(), 4 + 3 + 2 + 1, "{its}");
+    // And eleven of the conductors': each project's first and its look once it listened, and the factory's first, its
+    // look, and one as each project came.
+    assert_eq!(runs(&its).len(), 4 + 3 + 2 + 1 + 11, "{its}");
 
     // What was measured: a label said once for each project is any of them, added up as one.
     let (shops, yards, blogs) = (
@@ -131,15 +145,16 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         measured(&rig, "&labels=project:yard").await,
         measured(&rig, "&labels=project:blog").await,
     );
-    assert_eq!((shops, yards, blogs), ((4, 0), (3, 0), (2, 0)));
-    assert_eq!(measured(&rig, "&labels=project:shop,project:yard").await, (7, 0));
-    assert_eq!(measured(&rig, "&labels=project:yard,project:blog,project:shop").await, (9, 0));
+    // Each project's with its conductor's first run and its look.
+    assert_eq!((shops, yards, blogs), ((6, 0), (5, 0), (4, 0)));
+    assert_eq!(measured(&rig, "&labels=project:shop,project:yard").await, (11, 0));
+    assert_eq!(measured(&rig, "&labels=project:yard,project:blog,project:shop").await, (15, 0));
     assert_eq!(measured(&rig, "&labels=project:shop,project:nonesuch").await, shops);
     assert_eq!(measured(&rig, "&labels=project:nonesuch,project:nowhere").await, (0, 0));
     // Another label beside them is asked of all that is found.
     assert_eq!(measured(&rig, "&labels=project:shop,project:yard,flow:on.thing").await, (5, 0));
     // Everything has what is nobody's too, which no project named takes in.
-    assert_eq!(measured(&rig, "").await, (10, 0));
+    assert_eq!(measured(&rig, "").await, (10 + 11, 0));
     let split = rig.read("/api/metrics?name=run&by=project&labels=project:shop,project:yard").await;
     let mut by: Vec<(String, u64)> = split["series"]
         .as_array()
@@ -150,7 +165,7 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         })
         .collect();
     by.sort();
-    assert_eq!(by, [("shop".to_string(), 4), ("yard".to_string(), 3)]);
+    assert_eq!(by, [("shop".to_string(), 6), ("yard".to_string(), 5)]);
     // And the labels there are to compare by are found among the same.
     let labels = |of: &'static str| {
         let rig = &rig;
@@ -249,7 +264,7 @@ async fn a_run_listed_for_several_projects_is_handed_to_whoever_asks_as_it_is_li
     let reader = crate::told::key(&rig, &["channels:read"]).await;
     for path in [
         "/api/runs?project=life&project=work",
-        "/api/instances?project=life&project=work",
+        "/api/processes?project=life&project=work",
         "/api/metrics?name=run&labels=project:life,project:work",
     ] {
         let (status, answer) = rig.call(Method::GET, path, Some(&reader), None).await;

@@ -6,7 +6,9 @@
 // tree of the side panel folds by a box with a plus or a minus (the usual)
 // or by a chevron that turns, as Notion's does (`folds`), and where a page's
 // reading column stands in the room the page has: at its left, in its
-// middle, or across all of it, as Notion offers a page full width (`page`).
+// middle, or across all of it, as Notion offers a page full width (`page`),
+// and how many rows a page of a table shows where its view says nothing of
+// its pages (`rows`, `paging.ts`).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -31,6 +33,7 @@ export interface Appearance {
   typeface: string;
   folds: string;
   page: string;
+  rows: string;
 }
 
 export type AppearanceSetting = keyof Appearance;
@@ -113,10 +116,24 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
       { word: 'full', label: 'Full width' },
     ],
   },
+  {
+    // Every table whose view says nothing of its pages (`paging.ts`): offered in Settings, and not from a reading page's head.
+    setting: 'rows',
+    label: 'Rows per page',
+    usual: '50',
+    settingsOnly: true,
+    words: [
+      { word: '25', label: '25' },
+      { word: '50', label: '50' },
+      { word: '75', label: '75' },
+      { word: '100', label: '100' },
+      { word: 'off', label: 'Off' },
+    ],
+  },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50' };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

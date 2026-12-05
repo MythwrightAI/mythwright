@@ -38,7 +38,7 @@ mod parts;
 pub use adding::New;
 pub use approved::Approval;
 pub use changing::{Changes, Doing};
-pub(crate) use legacy::LEGACY;
+pub use legacy::LEGACY;
 pub use membered::Membered;
 pub(crate) use membered::may_act;
 pub use parts::{Named, PART_OF, Parts};
@@ -46,6 +46,7 @@ pub use parts::{Named, PART_OF, Parts};
 /// The name of the collection that is a project's board, which what a
 /// table takes to read and change goes by (`typed`).
 pub use ::typed::BOARD;
+use ::typed::boarded::{check_status, lowest, own_among};
 
 /// The choice of a card that is the column it is in. A board is its cards
 /// by this; what it can be is the board's columns, which the behaviour
@@ -55,77 +56,10 @@ pub const COLUMN: &str = "status";
 /// The columns a board has when the behaviour that makes it names none.
 pub const DEFAULT_COLUMNS: &[&str] = &["draft", "ready", "doing", "review", "done"];
 
-/// A change a behaviour's step made, and not a person or an agent asking
-/// for it: which behaviour, and where in which run. Whose authority it was
-/// made with is still whoever applied the behaviour; this is what did it,
-/// so that a card's history does not say a person moved a card they never
-/// touched.
-#[derive(Clone, Debug)]
-pub struct Through {
-    pub behaviour: String,
-    pub source: Source,
-    /// The agent whose work it was done from (`agent:<name>`), where the
-    /// behaviour was handed that and knew it from what is written: the
-    /// architect whose plan a card was added from. It is said, and gives
-    /// nobody anything.
-    pub wrote: Option<String>,
-    /// The agent whose decision it was (`agent:<name>`), where the
-    /// behaviour did what an agent decided: a rung of a project's chain.
-    /// It is said, and gives nobody anything.
-    pub decided: Option<String>,
-    /// How many times the card had been moved when the step that moves it
-    /// looked at it: where it has been moved since, it is left where it
-    /// is and nothing is said. So a step that is kept, done again after a
-    /// stop, does not take back a card another stage has taken since.
-    pub had: Option<u64>,
-    /// Which of the things done under its step's name in its run did it
-    /// (`conductor::ActionCx::doing`): said with what a step adds or says
-    /// on a record, which the step looks for by it where it is done
-    /// again after a stop (`crate::left`). Nothing for no step's doing.
-    pub doing: Option<String>,
-    /// It sends a card back for something other than a verdict on its
-    /// work, which whatever counts how often a card was sent back leaves
-    /// out: said with the move.
-    pub uncounted: bool,
-}
-
-/// Where an event about a card comes from, and what it says did it.
-pub(crate) fn told(by: &Principal, through: Option<&Through>, mut data: Value) -> (Source, Value) {
-    match through {
-        Some(through) => {
-            data["through"] = json!(through.behaviour);
-            if let Some(wrote) = &through.wrote {
-                data["wrote"] = json!(wrote);
-            }
-            if let Some(decided) = &through.decided {
-                data["decided"] = json!(decided);
-            }
-            (through.source.clone(), data)
-        }
-        None => (Source::actor(by.actor()), data),
-    }
-}
-
-/// The same, of a change to a card, which says who made it (`by`): the
-/// key, where somebody made it with a key they were given (`said`) and no
-/// behaviour's step did; whoever a step acts for, where one did.
-pub(crate) fn told_as(
-    by: &Principal,
-    through: Option<&Through>,
-    said: Option<&str>,
-    mut data: Value,
-) -> (Source, Value) {
-    match (through, said) {
-        (None, Some(said)) => {
-            data["by"] = json!(said);
-            (Source::actor(said), data)
-        }
-        _ => {
-            data["by"] = json!(by.actor());
-            told(by, through, data)
-        }
-    }
-}
+// What a behaviour's step did, and who a row it wrote is credited to, are
+// plain values (`typed::through`).
+pub use ::typed::through::Through;
+pub(crate) use ::typed::through::{told, told_as};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Item {
@@ -199,32 +133,18 @@ pub(crate) fn item(record: Record) -> Item {
 /// fields, as the model has them. A behaviour that makes a board writes
 /// the same out, and is held to it.
 pub fn spec(columns: &[String], store: Store) -> Spec {
-    Spec {
-        fields: CARD
-            .fields
-            .iter()
-            .map(|has| has.field(if has.name == COLUMN { columns.to_vec() } else { Vec::new() }))
-            .collect(),
-        // The board. Whoever looks at it saves the other ways of laying
-        // the same records out: a table, a calendar and the rest.
-        views: vec![View {
-            name: BOARD.into(),
-            kind: "board".into(),
-            by: Some(COLUMN.into()),
-            ..View::default()
-        }],
-        history: rules(),
-        store,
-        at: None,
-        model: Some(CARD.name.into()),
-        takes: None,
-        reads: None,
-        steers: None,
-        fields_kept: Default::default(),
-        shown: Default::default(),
-        through: None,
-        anew: false,
-    }
+    let fields = CARD
+        .fields
+        .iter()
+        .map(|has| has.field(if has.name == COLUMN { columns.to_vec() } else { Vec::new() }))
+        .collect();
+    // The board. Whoever looks at it saves the other ways of laying
+    // the same records out: a table, a calendar and the rest.
+    let views =
+        vec![View { name: BOARD.into(), kind: "board".into(), by: Some(COLUMN.into()), ..View::default() }];
+    let mut spec = Spec::of(fields, views, store);
+    (spec.history, spec.model) = (rules(), Some(CARD.name.into()));
+    spec
 }
 
 /// What is kept of a card's journey across its board, and how it is said.
@@ -291,8 +211,8 @@ impl Board {
         // a board is when nothing is said, it would lose them, and what
         // its cards hold of those fields with them.
         let spec = match self.collections.find(project, BOARD).await? {
-            Some(board) => Spec {
-                fields: board
+            Some(board) => {
+                let fields = board
                     .fields
                     .iter()
                     .cloned()
@@ -310,20 +230,14 @@ impl Board {
                         },
                         _ => field,
                     })
-                    .collect(),
-                views: board.views.iter().filter(|view| !view.saved).cloned().collect(),
-                history: board.history.clone(),
-                store,
-                at: None,
-                model: board.model.clone(),
-                takes: board.takes.clone(),
-                reads: None,
-                steers: board.steers.clone(),
-                fields_kept: Default::default(),
-                shown: board.shown.clone(),
-                through: None,
-                anew: false,
-            },
+                    .collect();
+                let views = board.views.iter().filter(|view| !view.saved).cloned().collect();
+                let mut spec = Spec::of(fields, views, store);
+                (spec.history, spec.model, spec.takes) =
+                    (board.history.clone(), board.model.clone(), board.takes.clone());
+                (spec.steers, spec.shown) = (board.steers.clone(), board.shown.clone());
+                spec
+            }
             None => spec(&columns, store),
         };
         self.collections.ensure(project, BOARD, spec, owner, &Principal::system()).await?;
@@ -447,33 +361,9 @@ impl Board {
     }
 }
 
-/// What is said to whoever gave one of a card's own fields among the
-/// ones its board declared beyond them.
-fn own_among(name: &str, done: &str, how: &str) -> String {
-    format!("`{name}` is one of a card's own fields and is not {done} among the others; {how}")
-}
-
 /// A board's columns: what the column of a card can be, in order.
 fn columns_of(board: &Collection) -> Vec<String> {
     board.field(COLUMN).map(|field| field.of.clone()).unwrap_or_default()
-}
-
-fn check_status(columns: &[String], status: &str) -> Result<()> {
-    if columns.iter().any(|column| column == status) {
-        Ok(())
-    } else {
-        Err(Error::invalid(format!(
-            "`{status}` is not a column of this board; its columns are: {}",
-            columns.join(", ")
-        )))
-    }
-}
-
-/// The position below the lowest card of a column, that card's being
-/// `highest`: where a card goes that goes to the bottom. Where every
-/// card of the column stands above nought, it goes at one.
-fn lowest(highest: Option<f64>) -> f64 {
-    highest.map_or(0.0, |highest| highest.max(0.0)) + 1.0
 }
 
 /// A board's cards column by column and top to bottom, of two at one

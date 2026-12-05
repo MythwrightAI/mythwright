@@ -23,8 +23,12 @@ import { readsRuns } from './blueprintlist.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { active, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
 import { tabKey } from './tab.ts';
+import { newTab } from './blanktab.ts';
+import { spaceOf, spaceSpecs } from './spacecommands.ts';
+import { workspaces } from './spaces.ts';
+import { askSpace, offersSpace, switchTo } from './views/chosen.tsx';
 import { askTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
@@ -33,11 +37,13 @@ import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
+import { messageAct, messageMoved } from './messagekeys.ts';
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
 import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
+import { askProperties, propertiesOffered } from './propsasked.ts';
 
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
@@ -71,6 +77,14 @@ export function turnTabs(step: 1 | -1): boolean {
   const pane = groups(layout.value).find((entry) => entry.id === focused.value);
   const next = pane && tabAfter(pane.tabs, pane.active ?? '', step);
   if (me.value && next) select(next);
+  return true;
+}
+
+/** Closes the tab the pane that has the keyboard shows, asking first where it holds unsaved changes (`closeTab`). */
+export function closeShown(): boolean {
+  const pane = groups(layout.value).find((entry) => entry.id === focused.value);
+  if (!me.value || !pane?.active) return false;
+  closeTab(pane.active);
   return true;
 }
 
@@ -221,8 +235,15 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
     },
     offered: () => projectInFront() !== null && readsRuns(me.value?.principal.scopes ?? []),
   },
+  // In a browser, the start page in a tab of the browser's own, the browser's tabs being the tabs there.
+  'tab.new': { run: () => Boolean(me.value) && newTab() },
+  // The one start page (not a new tab), brought back where it was closed; in a browser, shown in place at `/`.
+  'start.open': { run: () => Boolean(me.value) && (openTab({ kind: 'home' }), true) },
+  // The menu of workspaces at the side panel's foot, as pressing it opens it; each workspace is a command of its own too.
+  'workspace.choose': { run: () => askSpace() },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
+  'tab.close': { run: () => closeShown() },
   // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.
   'tab.split': { run: splitTab, offered: () => !inPlace },
   'page.down': { run: () => movePage(1) },
@@ -260,6 +281,13 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'tree.top': { run: (on) => treeMoved(on.el, 'top') },
   'tree.end': { run: (on) => treeMoved(on.el, 'end') },
   'tree.menu': { run: (on) => treeMenu(on.el) },
+  'message.down': { run: (on) => messageMoved(on.el, 'down') },
+  'message.up': { run: (on) => messageMoved(on.el, 'up') },
+  'message.top': { run: (on) => messageMoved(on.el, 'top') },
+  'message.end': { run: (on) => messageMoved(on.el, 'end') },
+  'message.thread': { run: (on) => messageAct(on.el, 'thread') },
+  'message.save': { run: (on) => messageAct(on.el, 'save') },
+  'message.pin': { run: (on) => messageAct(on.el, 'pin') },
   'board.down': { run: (on) => boardMoved(on.el, 'down') },
   'board.up': { run: (on) => boardMoved(on.el, 'up') },
   'board.left': { run: (on) => boardMoved(on.el, 'left') },
@@ -279,8 +307,10 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'table.prev': { run: (on) => gridTab(on.el, -1) },
   'table.edit': { run: (on) => gridEdit(on.el) },
   'table.open': { run: (on) => gridOpen(on.el) },
-  'tools.back': { run: (on) => pressIn(on, '.tools-back') },
+  // A panel's or the drawer's way back, and else the path over what is shown in a table's place (`views/sametab.tsx`).
+  'tools.back': { run: (on) => pressIn(on, '.tools-back') || pressIn(on, '.sametab-back') },
   'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
+  'page.properties': { run: (on) => askProperties(on.el), offered: propertiesOffered },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
   'view.page-next': { run: (on) => pageTurned(on, 'next'), offered: () => paneled(active.value) !== null },
@@ -381,12 +411,20 @@ function runBlockAt(el: Element | null): boolean {
 export const CLIENT_COMMANDS: Command[] = COMMANDS.map((spec) => ({ ...spec, ...(RUNS[spec.id] ?? { run: () => false }) }));
 const byId = new Map(CLIENT_COMMANDS.map((command) => [command.id, command]));
 
-/** A command by its id: the client's, or one a package will add. */
-export const commandOf = (id: string): Command | undefined => byId.get(id);
+/** The commands made of what there is as the page has it, beside the client's list: one for each workspace (`spacecommands.ts`). */
+export function madeCommands(): Command[] {
+  return spaceSpecs(workspaces.value).map((spec) => {
+    const id = spaceOf(spec.id)!;
+    return { ...spec, run: () => switchTo(id), offered: () => offersSpace(id) };
+  });
+}
+
+/** A command by its id: the client's, one made of what there is, or one a package will add. */
+export const commandOf = (id: string): Command | undefined => byId.get(id) ?? (spaceOf(id) !== null ? madeCommands().find((one) => one.id === id) : undefined);
 
 /** Runs a command on `on`: whether it did anything. Nobody signed in runs any. */
 export function runCommand(id: string, on: On): boolean {
-  const command = byId.get(id);
+  const command = commandOf(id);
   if (!command || !me.value || command.offered?.() === false) return false;
   return command.run(on);
 }

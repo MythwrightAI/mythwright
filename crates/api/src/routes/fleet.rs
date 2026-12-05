@@ -4,9 +4,9 @@
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use conductor::InstanceFilter;
 use journal::MetricQuery;
 use kernel::{Error, Source};
+use runner::InstanceFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::{CredentialKind, Tier};
@@ -283,7 +283,7 @@ async fn search(
     }
     Ok(Json(json!({
         "hits": found,
-        "index": app.studio.search.status().await,
+        "index": app.studio.search.status_to(&who).await,
         "instead": instead,
         "unread": query.unread,
     })))
@@ -310,7 +310,7 @@ async fn search_tune(
 
 async fn search_status(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("search")?;
-    Ok(Json(json!(app.studio.search.status().await)))
+    Ok(Json(app.studio.search.status_to(&who).await))
 }
 
 /// Starts a full indexing pass and returns at once; progress arrives on the
@@ -352,24 +352,7 @@ async fn metrics(
     let asked = MetricQuery::written(query.name, since, by, step, labels, now)?;
     let since = asked.since_ms;
     let series = app.journal.query_metrics(asked).await?;
-    Ok(Json(json!({ "series": with_units(series), "since": since, "until": now })))
-}
-
-/// Series as they are handed out: each says what its values are of where
-/// its name does (`unit`: `usd`, `tokens`, ...; [`behaviour::labels::unit`]),
-/// so that whatever shows one adds it up and writes it as that, and
-/// nothing that shows measurements keeps a list of names. One that says
-/// nothing is a length of time, in milliseconds.
-pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
-    let said = |one: journal::MetricSeries| {
-        let unit = behaviour::labels::unit(&one.name);
-        let mut one = json!(one);
-        if let Some(unit) = unit {
-            one["unit"] = json!(unit);
-        }
-        one
-    };
-    series.into_iter().map(said).collect()
+    Ok(Json(json!({ "series": served::measured::with_units(series), "since": since, "until": now })))
 }
 
 #[derive(Deserialize)]
@@ -550,7 +533,7 @@ struct RevokeQuery {
 }
 
 /// An instance a key applied, as a withdrawing says it.
-fn applied_said(one: &conductor::InstanceInfo) -> Value {
+fn applied_said(one: &runner::InstanceInfo) -> Value {
     json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project })
 }
 
@@ -637,7 +620,8 @@ async fn credential_roll(
 /// The token is in the answer and nowhere else, ever.
 ///
 /// A key holds no more than whoever makes it. Told nothing, it holds what
-/// its maker does, which for a key made with a key is that key's scopes
+/// its maker does but running commands (`shell`, which a key holds only
+/// asked for by name), which for a key made with a key is that key's scopes
 /// and not a person's; anything asked for that the maker lacks is refused
 /// by name. Making one needs no scope of its own: nothing can be made
 /// this way that the maker could not already do.
@@ -661,8 +645,9 @@ async fn credential_issue(
         .into());
     }
     // Told nothing, what its maker holds at rest: a key never holds what
-    // is held only while elevated, made by somebody elevated or not.
-    let scopes = asked.unwrap_or_else(|| who.for_later().scopes);
+    // is held only while elevated, made by somebody elevated or not, nor
+    // `shell` unless it is asked for by name (`Principal::unasked`).
+    let scopes = asked.unwrap_or_else(|| who.unasked());
     let name = text(&body, "name").unwrap_or("key");
     // Made with a key, it is withdrawn with that key (`people::keys`).
     let token = app

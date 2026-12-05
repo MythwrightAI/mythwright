@@ -10,8 +10,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 kernel::came! {
@@ -75,7 +75,7 @@ pub fn register(registry: &mut Registry) {
     .output("came", &format!("{}: no command; what it printed; nothing but space; or it failed", Came::words()))
     .output("says", "the words of the answer")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
             let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);

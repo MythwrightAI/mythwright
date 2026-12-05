@@ -21,6 +21,7 @@ import { stream } from './events.ts';
 import { covers } from './holds.ts';
 import { leftOut, styledOf, wornVersion } from './ownstyle.ts';
 import type { Styled } from './ownstyle.ts';
+import { sentOnce } from './sent.ts';
 import { me } from './store.ts';
 
 export const ownStyle = {
@@ -55,7 +56,8 @@ async function wear(version: string | null): Promise<void> {
   if (had?.dataset.version === version) return;
   let text: string | null = null;
   try {
-    const answer = await fetch(shown('/api/parts/style'), { headers: pageKey(), credentials: 'same-origin', cache: 'no-store' });
+    // Sent once more where the browser dropped it (`sent.ts`): dropped, nothing read it again until the next save.
+    const answer = await sentOnce('GET', () => fetch(shown('/api/parts/style'), { headers: pageKey(), credentials: 'same-origin', cache: 'no-store' }));
     text = answer.status === 200 ? await answer.text() : '';
   } catch {
     return;
@@ -71,12 +73,21 @@ async function wear(version: string | null): Promise<void> {
 
 if (typeof document !== 'undefined') effect(() => void wear(wornVersion(styled.value, leftOutHere)));
 
+/** How many times `part.style` has been heard on this page. */
+let heard = 0;
+
 /** Reads how it stands. */
 export async function readStyled(): Promise<void> {
   const who = me.value?.actor;
   if (!who || !readsStyle()) return;
+  const before = heard;
   const read = await ownStyle.stands().catch(() => null);
-  if (read && me.value?.actor === who) styled.value = styledOf(read);
+  if (!read || me.value?.actor !== who) return;
+  // A `part.style` heard while it was on its way may say what is after it, and stands: it is read again. Drawn over
+  // it, a sheet saved as the page read how it stood was worn and then taken off at once, until the next save (eight
+  // pages at once on two processors, the read answered two seconds late).
+  if (heard !== before) return void readStyled();
+  styled.value = styledOf(read);
 }
 
 /** Switches it on or off for everybody; what is then worn is what is heard. */
@@ -85,8 +96,9 @@ export async function switchStyle(on: boolean): Promise<void> {
 }
 
 stream.on('part.style', (event) => {
-  const heard = styledOf(event.data);
-  if (heard && me.value) styled.value = heard;
+  heard += 1;
+  const said = styledOf(event.data);
+  if (said && me.value) styled.value = said;
 });
 // Read once the stream is there, and again whenever it is back, since what was said meanwhile was not heard.
 stream.onStatus((up) => {

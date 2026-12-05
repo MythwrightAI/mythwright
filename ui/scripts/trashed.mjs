@@ -151,10 +151,11 @@ try {
   await page.locator('.toast', { hasText: 'Opening hours: Moved to Trash, kept 30 days.' }).waitFor();
   await row.waitFor({ state: 'detached' });
 
-  // A file, from the drawer its gear opens (a document's, `views/docpage.tsx`), behind a question that says it goes to the Trash.
+  // A file, from the drawer its gear opens (a library's document, a page as every page is: card 735), behind a question
+  // that says it goes to the Trash.
   await go(page, '/file/shop/docs/overview.md');
-  await page.getByRole('heading', { name: 'overview.md', level: 1 }).waitFor();
-  await page.locator('.doc-top .topic-drawer-open').click();
+  await page.locator('.topic-page[data-file="docs/overview.md"] .topic-post').waitFor();
+  await page.locator('.topic-page[data-file="docs/overview.md"] .topic-drawer-open').click();
   await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Delete this file…', exact: true }).click();
   const asks = page.getByRole('dialog');
   await asks.getByRole('heading', { name: 'Move overview.md to the Trash?' }).waitFor();
@@ -262,11 +263,11 @@ try {
   // A page of a wiki deleted with the pages under it: one line, said as a page with how many pages it holds, on both
   // pages; given back with them under its page; and, its page deleted after it, given back as a wiki of its own,
   // which is said, from the page that was never read again.
-  await cli('topic', 'make', 'Handbook');
-  await cli('topic', 'make', 'Deploying', '--under', 'Handbook');
-  await cli('topic', 'make', 'To staging', '--under', 'Deploying');
-  await cli('topic', 'make', 'Rolling back', '--under', 'Deploying');
-  const topicId = async (title) => JSON.parse((await cli('topic', 'show', title, '--json')).stdout).topic.id;
+  await cli('page', 'make', '--discussion', 'Handbook');
+  await cli('page', 'make', '--discussion', 'Deploying', '--under', 'Handbook');
+  await cli('page', 'make', '--discussion', 'To staging', '--under', 'Deploying');
+  await cli('page', 'make', '--discussion', 'Rolling back', '--under', 'Deploying');
+  const topicId = async (title) => JSON.parse((await cli('page', 'show', title, '--json')).stdout).page.id;
   const [handbookId, deployingId] = [await topicId('Handbook'), await topicId('Deploying')];
   const removed = (await cli('record', 'remove', deployingId)).stdout;
   expect(`the terminal to say the pages under it went with it, got ${removed}`, removed.includes('with the 2 records under it'));
@@ -280,7 +281,7 @@ try {
   await deployingLine(page).getByRole('button', { name: 'Restore', exact: true }).click();
   await page.locator('.toast', { hasText: 'Deploying is back.' }).waitFor();
   await deployingLine(other).waitFor({ state: 'detached' });
-  const under = (await cli('topic', 'show', 'Rolling back')).stdout;
+  const under = (await cli('page', 'show', 'Rolling back')).stdout;
   expect(`its pages back under it, got ${under}`, under.startsWith('in Handbook › Deploying\n'));
   await cli('record', 'remove', deployingId);
   await cli('record', 'remove', handbookId);
@@ -289,7 +290,7 @@ try {
   await deployingLine(other).getByRole('button', { name: 'Restore', exact: true }).click();
   await other.locator('.toast', { hasText: 'The page `Deploying` was under is gone, so `Deploying` is a wiki of its own now.' }).waitFor();
   await other.screenshot({ path: `${out}/trashed-3-page-back.png` });
-  const wiki = (await cli('topic', 'show', 'Rolling back')).stdout;
+  const wiki = (await cli('page', 'show', 'Rolling back')).stdout;
   expect(`a wiki of its own with its pages under it, got ${wiki}`, wiki.startsWith('in Deploying\n'));
   await other.locator(`.trash-thing[data-thing="${handbookId}"]`).getByRole('button', { name: 'Restore', exact: true }).click();
   await page.locator(`.trash-thing[data-thing="${handbookId}"]`).waitFor({ state: 'detached' });
@@ -312,7 +313,7 @@ try {
     await fetch(`/api/board/items/${card}`, { method: 'DELETE', headers });
   }, id);
   // And a page with pages under it, whose line says so, among what is drawn.
-  await cli('topic', 'make', 'Rolling forward', '--under', 'Deploying');
+  await cli('page', 'make', '--discussion', 'Rolling forward', '--under', 'Deploying');
   await cli('record', 'remove', deployingId);
   await page.locator(`.trash-thing[data-thing="${deployingId}"]`).waitFor();
   await page.locator('.trash-thing').first().waitFor();

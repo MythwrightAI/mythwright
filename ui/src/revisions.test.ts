@@ -24,6 +24,14 @@ test('a revision is read from what the daemon hands, whatever it hands of it', (
   assert.equal(revisionOf({ by: 'user:acct_9' }).who, 'user:acct_9', 'by its actor where no name came with it');
 });
 
+test("a library's document's revision is a commit of its file, or what the file says now that is not committed yet", () => {
+  const committed = revisionOf({ nth: 1, who: 'Ada', at: 42, commit: 'a1b2c3d4e5', subject: 'Write the install guide' });
+  assert.deepEqual(committed.commit, { id: 'a1b2c3d4e5', subject: 'Write the install guide' });
+  assert.equal(committed.who, 'Ada');
+  assert.equal(revisionOf({ nth: 2, who: null, commit: null }).commit, null);
+  assert.equal('commit' in revisionOf({ nth: 1 }), false, "a page of a wiki's says nothing of commits");
+});
+
 test('a revision changed the parts that say something else than the one before; the first, every part it says', () => {
   assert.deepEqual(changedParts(null, revision(1, { summary: '' })), ['title', 'article']);
   assert.deepEqual(changedParts(revision(1), revision(2, { body: 'Roll back by the release tag.' })), ['article']);

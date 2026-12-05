@@ -204,6 +204,11 @@ async fn each_asking_by_hand_finds_the_run_it_began_and_never_another_asked_for_
     let two = begun(&rig, "two").await.expect("the second asking began a run");
     assert_ne!(one, two);
     assert_eq!(begun(&rig, "one").await.as_deref(), Some(one.as_str()));
+    // Asked only by whoever may read the project's runs.
+    let narrow = crate::told::key(&rig, &["projects:read", "records:read"]).await;
+    let path = "/api/pipelines/begun?project=shop&asked=one";
+    let (status, refused) = rig.call(Method::GET, path, Some(&narrow), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     // Each is the run of what was handed to it: the first was held, the second not.
     for (run, held) in [(&one, true), (&two, false)] {
         let read = rig.read(&format!("/api/runs/{run}")).await;
@@ -247,7 +252,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
-    let of = rig.read(&format!("/api/instances/{}", read["instance"].as_str().unwrap())).await;
+    let of = rig.read(&format!("/api/processes/{}", read["instance"].as_str().unwrap())).await;
     assert_eq!(
         (read["flow"].as_str(), of["instance"]["blueprint"].as_str().map(crate::bare).as_deref()),
         (Some("main"), Some("pipelines-gates")),
@@ -270,7 +275,17 @@ async fn the_run_an_asking_began_is_found_by_its_name_however_many_runs_there_ar
         rig.send("/api/emit/pipeline.asked", asking(format!("then-{nth}"))).await;
     }
     let last = format!("then-{}", MANY - 1);
-    rig.event("gates.ran", |event| event.data["note"] == last.as_str()).await;
+    // Each is run in turn under the one key: each is waited for as long as a wait is, so that the whole of them on a
+    // slow machine is not held to one wait's patience, and one that is stuck is still found as soon.
+    let mut left: std::collections::BTreeSet<String> = (0..MANY).map(|nth| format!("then-{nth}")).collect();
+    let mut ran = rig.follow("gates.ran");
+    while !left.is_empty() {
+        let what = format!("the next of the {} askings left to be run", left.len());
+        let event = crate::soon(&what, ran.next()).await.unwrap();
+        if let Some(note) = event.data["note"].as_str() {
+            left.remove(note);
+        }
+    }
     assert_eq!(begun(&rig, "first").await.as_deref(), Some(first.as_str()));
     let then = begun(&rig, &last).await.expect("the last asking's run");
     assert_ne!(then, first);
@@ -344,7 +359,7 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     rig.send("/api/emit/pipeline.asked", json!({ "project": "shop", "pipeline": "pipelines-where" })).await;
     let ran = rig.event("where.ran", |event| event.seq > mark).await;
     assert_eq!(ran.data["under"], "staging", "{:?}", ran.data);
-    let listed = rig.read("/api/instances?project=shop&blueprint=pipelines-where").await;
+    let listed = rig.read("/api/processes?project=shop&blueprint=pipelines-where").await;
     let under: Vec<(Value, Value)> = listed["instances"]
         .as_array()
         .unwrap()
@@ -600,7 +615,7 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
             heard += 1;
         }
     }
-    let live = rig.read("/api/instances?live=true&project=shop&limit=500").await;
+    let live = rig.read("/api/processes?live=true&project=shop&limit=500").await;
     let waits = live["instances"]
         .as_array()
         .unwrap()
@@ -615,4 +630,42 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
         let next = tokio::time::timeout(crate::PATIENCE, ran.next()).await;
         assert!(next.is_ok(), "{n} of {ROWS} rows ran their pipeline");
     }
+}
+
+#[tokio::test]
+async fn what_a_pipeline_that_runs_came_to_is_counted_since_a_moment_with_its_latest_runs_the_newest_first() {
+    let rig = Rig::new().await;
+    shop(&rig, None).await;
+    for note in ["first", "second"] {
+        let mark = rig.mark();
+        let applied = json!({ "blueprint": "pipelines-gates", "project": "shop", "params": { "note": note }, "force": true, "wait": true });
+        rig.send("/api/apply", applied).await;
+        assert_eq!(ran(&rig, mark).await["note"], note);
+    }
+    let asked = "/api/pipelines/ran?project=shop&name=pipelines-gates&name=pipelines-never";
+    let (status, all) = rig.get(&format!("{asked}&since=0")).await;
+    assert_eq!(status, StatusCode::OK, "{all}");
+    let gates = &all["pipelines"]["pipelines-gates"];
+    assert_eq!((gates["today"].as_u64(), gates["failed"].as_u64()), (Some(2), Some(0)), "{all}");
+    let latest = gates["latest"].as_array().unwrap();
+    assert_eq!(latest.len(), 2, "{all}");
+    assert!(latest[0]["started"].as_i64() >= latest[1]["started"].as_i64(), "{all}");
+    assert_eq!(gates["last"], latest[0]["started"], "{all}");
+    // One that never ran says so; and since a moment after both, none is counted, and when it last ran is still said.
+    assert_eq!(
+        all["pipelines"]["pipelines-never"],
+        json!({ "last": null, "today": 0, "failed": 0, "latest": [] })
+    );
+    let after = latest[0]["started"].as_i64().unwrap() + 1;
+    let (_, later) = rig.get(&format!("{asked}&since={after}")).await;
+    assert_eq!(later["pipelines"]["pipelines-gates"]["today"], 0, "{later}");
+    assert_eq!(later["pipelines"]["pipelines-gates"]["last"], gates["last"], "{later}");
+    // Read only by whoever may read the project's runs, and of each run
+    // nothing but what any of them is told of one kept from them.
+    let narrow = crate::told::key(&rig, &["projects:read", "records:read"]).await;
+    let (status, refused) = rig.call(Method::GET, asked, Some(&narrow), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let mut said: Vec<&String> = latest[0].as_object().unwrap().keys().collect();
+    said.sort();
+    assert_eq!(said, ["run", "started", "status"], "{all}");
 }

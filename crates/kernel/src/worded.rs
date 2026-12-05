@@ -110,7 +110,7 @@ pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
             .flatten()
             .filter(|(name, value)| {
                 !NAMES.contains(&name.as_str())
-                    && !["project", "title", "by", "through", "wrote", "once", "doing", "asker"]
+                    && !["project", "title", "by", "through", "wrote", "once", "doing", "asker", CREDIT]
                         .contains(&name.as_str())
                     && !name.contains('.')
                     && !value.is_null()
@@ -176,6 +176,23 @@ fn filled(piece: &str, data: &Value, who: &str) -> (String, bool) {
     (out, all_there)
 }
 
+/// What an event of a row says the row was written for, where it is the
+/// factory's own doing (`typed::through::credit`): a pipeline's name, or
+/// the behaviour's that keeps its table.
+pub const CREDIT: &str = "credit";
+
+/// What a line or a write says it was done for ([`CREDIT`]), where it does.
+pub fn credit(data: &Value) -> Option<&str> {
+    data.get(CREDIT).and_then(Value::as_str).filter(|credit| !credit.is_empty())
+}
+
+/// The actor a row is stamped as made or last edited by where what wrote
+/// it was the factory's own doing for something ([`credit`]):
+/// `system:Build times`, said as the factory's bot with that after it.
+pub fn credited(data: &Value) -> Option<String> {
+    credit(data).map(|credit| format!("system:{credit}"))
+}
+
 /// The behaviour a line says did what it is about, where a step of one
 /// did: nothing for anybody else's doing.
 pub fn through(data: &Value) -> Option<&str> {
@@ -217,9 +234,10 @@ pub fn from_what(data: &Value) -> String {
 /// read now: of what a behaviour's step did, the factory's bot by the name
 /// `bot` it has now, in place of the name the line was written with (the
 /// bot as it was called then, or the behaviour, as a line from before this
-/// said), with whose work it was done from after the sentence; and where
-/// the step did what an agent decided, that agent. Anybody else's line is
-/// as it was written.
+/// said), with what it was done for after the bot's name where the line
+/// says ([`credit`]) and whose work it was done from after the sentence;
+/// and where the step did what an agent decided, that agent. Anybody
+/// else's line is as it was written.
 pub fn as_called(who: &str, said: &str, data: &Value, bot: &str) -> (String, String) {
     if through(data).is_none() {
         return (who.to_string(), said.to_string());
@@ -231,15 +249,17 @@ pub fn as_called(who: &str, said: &str, data: &Value, bot: &str) -> (String, Str
         };
         return (agent.to_string(), said);
     }
+    // What it was done for, after the bot: `conductor (Build times)`.
+    let bot = credit(data).map_or_else(|| bot.to_string(), |credit| format!("{bot} ({credit})"));
     let mut said = match who {
         "" => said.to_string(),
-        written => said.replacen(written, bot, 1),
+        written => said.replacen(written, &bot, 1),
     };
     let after = from_what(data);
     if !after.is_empty() && !said.contains(after.trim_start()) {
         said.push_str(&after);
     }
-    (bot.to_string(), said)
+    (bot, said)
 }
 
 /// A line of something said on a record that is a reply, in words: the

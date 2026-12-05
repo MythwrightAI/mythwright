@@ -6,7 +6,7 @@ members = ["crates/*", "xtask", "examples/kv-cache", "desktop"]
 default-members = ["crates/*", "xtask", "examples/kv-cache"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -14,7 +14,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [workspace.lints.rust]
-unsafe_code = "deny"
+unsafe_code = "forbid"
 unused_must_use = "deny"
 
 [workspace.lints.clippy]
@@ -39,7 +39,7 @@ environments = { path = "crates/environments" }
 people = { path = "crates/people" }
 manual = { path = "crates/manual" }
 windowed = { path = "crates/windowed" }
-conductor = { path = "crates/conductor" }
+runner = { path = "crates/runner" }
 projects = { path = "crates/projects" }
 pages = { path = "crates/pages" }
 design = { path = "crates/design" }
@@ -58,6 +58,7 @@ told = { path = "crates/told" }
 outline = { path = "crates/outline" }
 analytics = { path = "crates/analytics" }
 topics = { path = "crates/topics" }
+automations = { path = "crates/automations" }
 requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }
@@ -65,12 +66,17 @@ behaviours = { path = "crates/behaviours" }
 ran = { path = "crates/ran" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
+precompiled = { path = "crates/precompiled" }
 setup = { path = "crates/setup" }
+conducting = { path = "crates/conducting" }
 settings = { path = "crates/settings" }
+sources = { path = "crates/sources" }
 served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 shaped = { path = "crates/shaped" }
+resources = { path = "crates/resources" }
 api = { path = "crates/api" }
+mcp = { path = "crates/mcp" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -205,7 +211,7 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.runs]
 opt-level = 1
-[profile.dev.package.conductor]
+[profile.dev.package.runner]
 opt-level = 1
 # And the three libraries every piece of that work goes through: the
 # runtime, the database's binding, and what reads and writes JSON.

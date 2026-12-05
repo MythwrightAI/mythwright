@@ -153,6 +153,9 @@ fn config(args: &Args) -> Result<Config, String> {
         Some("off") => false,
         Some(other) => return Err(format!("`--workspace` is `on` or `off`, and not `{other}`")),
     };
+    // And its conductor greets it in a channel of its own (`conducting::greeted`), as part of what it is given:
+    // a factory given nothing is greeted by nobody.
+    config.greets = config.gives_workspace;
     // How long a way in to a page lasts, where not an hour: to see what a page left open past its way in does.
     config.way_lasts_ms = match args.value("way-lasts") {
         None => None,

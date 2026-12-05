@@ -213,6 +213,51 @@ try {
   await choose('No group');
   expect(`a channel taken out by its menu to be in none, got ${await listed()}`, (await listed()) === 'design ops | Work[general] | Later[random]');
 
+  // Changes asked in the time one is saved, each answer and what is said of it coming in while later ones are on their
+  // way, as a busy factory answers: the page draws every change asked, whatever comes in meanwhile. Each save's answer is
+  // held until all four were asked, then let go one at a time.
+  // Drawn as it came, the answer to the first put the channels carried after it back in Work until theirs came.
+  const answers = [];
+  let woken = null;
+  await page.route('**/api/arranged', async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const answer = await route.fetch();
+    answers.push(() => route.fulfill({ response: answer }));
+    woken?.();
+  });
+  const nextHeld = (what) =>
+    answers.length > 0
+      ? Promise.resolve(answers.shift())
+      : new Promise((take, refuse) => {
+          const limit = setTimeout(() => refuse(new Error(`expected ${what} to be sent`)), 15000);
+          woken = () => {
+            clearTimeout(limit);
+            woken = null;
+            take(answers.shift());
+          };
+        });
+  for (const name of ['design', 'ops']) {
+    await row(name).click({ button: 'right' });
+    await choose('Work');
+  }
+  expect(`every channel in a group at once, got ${await listed()}`, (await listed()) === ' | Work[design general ops] | Later[random]');
+  await carriedToHead('ops', 'with the changes before it on their way');
+  await carriedToHead('design', 'with the changes before it on their way, again');
+  const asked = 'design ops | Work[general] | Later[random]';
+  expect(`the two carried onto the head to be in none at once, got ${await listed()}`, (await listed()) === asked);
+  // Each change is sent once the one before it is answered and drawn: the next one sent says the page has drawn the answer.
+  let answer = await nextHeld('the first of four changes');
+  for (const nth of [1, 2, 3]) {
+    await answer();
+    answer = await nextHeld(`the change after the ${nth} of four was answered`);
+    expect(`every change asked still drawn as the answer to the ${nth} of four comes in, got ${await listed()}`, (await listed()) === asked);
+  }
+  const last = page.waitForEvent('requestfinished', (request) => request.url().endsWith('/api/arranged') && request.method() === 'PUT');
+  await answer();
+  await last;
+  expect(`every change asked drawn once all four are answered, got ${await listed()}`, (await listed()) === asked);
+  await page.unroute('**/api/arranged');
+
   // At three widths and a phone's, plainly and at whatever look the check is told: every channel put in a group,
   // nothing in their place, and each taken out again by being carried onto the head. Under 760 wide the side panel
   // is laid out as on a phone; carried by a mouse there, since a finger does not carry a channel.

@@ -48,6 +48,12 @@ pub fn between(before: &Rows, after: &Rows) -> Vec<String> {
             after.columns.clone().unwrap_or_default().join(", ")
         ));
     }
+    if before.blocked_start != after.blocked_start {
+        said.push(format!(
+            "made a blocked card's start `{}`",
+            after.blocked_start.as_deref().unwrap_or("allow")
+        ));
+    }
     if before.channel != after.channel {
         said.push(match &after.channel {
             Some(channel) => format!("made the fleet report in #{channel}"),

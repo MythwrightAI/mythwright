@@ -196,7 +196,7 @@ async fn begun(rig: &Rig, name: &str, tag: &str) -> String {
         json!({ "blueprint": name, "project": "shop", "key": tag, "params": { "tag": tag }, "wait": false });
     let applied = rig.send("/api/apply", asked).await;
     let id = applied["instance"].as_str().unwrap_or_else(|| panic!("{applied}"));
-    rig.read(&format!("/api/instances/{id}")).await["instance"]["blueprint"].as_str().unwrap().to_string()
+    rig.read(&format!("/api/processes/{id}")).await["instance"]["blueprint"].as_str().unwrap().to_string()
 }
 
 /// A factory with a project `shop` and another, `till`.
@@ -252,10 +252,10 @@ async fn replaced(rig: &Rig, name: &str) {
     assert_eq!(listed["from"], "project", "{name}: what runs is the shop's own still: {listed}");
 
     // Stopped, so that the next name's pokes are not answered by these.
-    let live = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
+    let live = rig.read("/api/processes?project=shop&live=true&limit=1000").await;
     for one in live["instances"].as_array().unwrap() {
         if one["key"] == "standing" || one["key"] == "new" {
-            rig.send(&format!("/api/instances/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
+            rig.send(&format!("/api/processes/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
         }
     }
 }

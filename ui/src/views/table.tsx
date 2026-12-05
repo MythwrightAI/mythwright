@@ -15,12 +15,14 @@ import { isScopes } from '../scopes.ts';
 import { Select } from '../select.tsx';
 import { dayOf, dayString, heading, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
-import { actorKind, classes, initials } from '../util.ts';
+import { actorKind, classes, initials, took } from '../util.ts';
 import { worn } from '../clock.ts';
 import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
 import { Tag } from './tag.tsx';
 import { RelationPick } from './relation.tsx';
+import { NamedWords, hiddenSaid } from './pagenamed.tsx';
+import { namesPages } from '../pagerelation.ts';
 import { attachingOf } from './picturein.tsx';
 import { WriteBox } from './writebox.tsx';
 import { exactly, since } from '../stamps.ts';
@@ -28,6 +30,12 @@ import { namer } from './stamped.tsx';
 import { Twist } from '../ui.tsx';
 import { OpenFile } from './machinefile.tsx';
 import { opensFile } from '../machinefile.ts';
+import { tintClass, tintsSaid } from '../tinting.ts';
+import type { Tinted } from '../tinting.ts';
+import { declaredUnder, hueClass, hueOf } from '../hues.ts';
+import type { Hue } from '../hues.ts';
+import { dayWritten } from '../days.ts';
+import { DayPick } from './daypick.tsx';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -53,13 +61,18 @@ export interface Rows {
   people: Person[];
   /** What the fields that name a record of another collection can name, by that collection. */
   named?: Named;
-  onOpen: (row: Row) => void;
+  /** Opens a row: where it is asked to be apart (Ctrl or Cmd, or the middle button, on its Open), in a tab of its own where it has one. */
+  onOpen: (row: Row, apart?: boolean) => void;
   /** What a row is opened into, under it, where the rows of other tables name it. */
   within?: (row: Row) => ComponentChildren;
   /** The table's columns in groups, where it says any: a table is drawn with their headings over its heads (`groups.ts`). */
   groups?: Group[] | null;
   /** The rows are in the order they are to be drawn in, as the reader sorted them: a list or a gallery orders them no other way. */
   inOrder?: boolean;
+  /** What colours each row and its cells, by the view's rules (`tinting.ts`), each row worked out once; not given, none is. */
+  tint?: (row: Row) => Tinted;
+  /** How deep each row is set in under the one it is under, by its id, where the rows are a tree drawn as one (`rowtree.ts`). */
+  depth?: ReadonlyMap<string, number>;
 }
 
 /** What is in a cell, as it is read. */
@@ -67,6 +80,7 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
   // A moment every row has: how long ago, in the reader's words, and exactly when on pointing at it, in their zone.
   if (field.kind === 'time') return <When at={Number(value)} />;
+  const pages = namesPages(field);
   if (field.kind === 'record') {
     const one = named(field, value, others ?? {});
     if (!one) return null;
@@ -76,8 +90,8 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
         <s>{one.words}</s> no longer there
       </span>
     ) : (
-      <span class="cell-names" title={one.id}>
-        {one.words}
+      <span class="cell-names" title={one.hidden ? hiddenSaid : one.id}>
+        <NamedWords one={one} pages={pages} />
       </span>
     );
   }
@@ -90,15 +104,15 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
               <s>{one.words}</s>
             </span>
           ) : (
-            <span key={one.id} class="tag cell-names" title={one.id}>
-              {one.words}
+            <span key={one.id} class="tag cell-names" title={one.hidden ? hiddenSaid : one.id}>
+              <NamedWords one={one} pages={pages} />
             </span>
           ),
         )}
       </span>
     );
   }
-  if (field.kind === 'choice') return <Tag of={value} />;
+  if (field.kind === 'choice') return <Tag of={value} field={field} />;
   if (field.kind === 'list' && Array.isArray(value)) {
     return (
       <span class="cell-tags">
@@ -121,6 +135,8 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
     );
   }
   if (field.kind === 'date') return <>{dayWritten(String(value))}</>;
+  // A length of time a list's column holds in milliseconds (how long a card was in a column), as a card's times say one.
+  if (field.kind === 'duration') return <span class="cell-length">{took(Number(value))}</span>;
   return <>{said(value)}</>;
 }
 
@@ -129,15 +145,9 @@ function ownZone(field: Field, written: string): string {
   return field.zoned ? zoned(written, worn.value.zone) : written;
 }
 
-/** A day as it is read: `30 Nov 2026`. */
-function dayWritten(day: string): string {
-  const [year, month, date] = day.split('-').map(Number);
-  if (!year || !month || !date) return day;
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 /** A cell being changed: by what its field is. It says what it was changed to, or that it was left. */
-export function Editing({ project, field, value, people, others, self, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onDone: (next?: unknown) => void }) {
+export function Editing({ project, field, value, people, others, self, onHue, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onHue?: (option: string, hue: Hue | null) => void; onDone: (next?: unknown) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // Whichever comes first, Enter or the caret leaving, is the answer.
   const answered = useRef(false);
@@ -168,6 +178,10 @@ export function Editing({ project, field, value, people, others, self, onDone }:
           many={many}
           makes={many}
           focused
+          // A choice's options in their colours, each chosen from beside it by whoever may (`hues.ts`).
+          hueOf={many ? undefined : (item) => hueOf(field, item)}
+          declaredOf={many ? undefined : (item) => declaredUnder(field, item)}
+          onHue={many || !onHue ? undefined : (item, hue) => onHue(String(item), hue)}
           onChange={(next) => {
             kept.current = many ? next.map(String) : (next[0] ?? null);
           }}
@@ -243,18 +257,11 @@ export function Editing({ project, field, value, people, others, self, onDone }:
     );
   }
   if (field.kind === 'date') {
+    // The client's own calendar, open as the cell is changed (`daypick.tsx`): a day chosen is the answer, and closing it
+    // with none chosen leaves the cell as it was.
     return (
       <div class="cell-edit" ref={box}>
-        <input
-          type="date"
-          aria-label={heading(field)}
-          defaultValue={said(value)}
-          onBlur={(event) => done(event.currentTarget.value || null)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') done(event.currentTarget.value || null);
-            else if (event.key === 'Escape') done();
-          }}
-        />
+        <DayPick value={said(value)} label={heading(field)} opened onChange={(day) => done(day)} onClose={() => done()} />
       </div>
     );
   }
@@ -324,7 +331,8 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     return (
       <label>
         {name}
-        <select value={now} onChange={(event) => onChange(event.currentTarget.value || null)}>
+        {/* The option chosen is said in its colour at the box's edge (`hues.css`). */}
+        <select value={now} class={field.kind === 'choice' && now ? `hue-said ${hueClass(field, now)}` : undefined} onChange={(event) => onChange(event.currentTarget.value || null)}>
           <option value="">{field.kind === 'actor' ? 'nobody' : nothingSaid(field)}</option>
           {now && !options.some((one) => one.value === now) && <option value={now}>{now}</option>}
           {options.map((one) => (
@@ -350,7 +358,7 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     return (
       <label>
         {name}
-        <input type="date" value={said(value)} onInput={(event) => onChange(event.currentTarget.value || null)} />
+        <DayPick value={said(value)} label={name} onChange={onChange} />
       </label>
     );
   }
@@ -413,30 +421,43 @@ export function Turn({ open, called, onTurn }: { open: boolean; called: string; 
 }
 
 /** What is said of a record beside what it is known by: its choices, its labels, who, and what it names. */
-function Aside({ fields, row, people, others }: { fields: Field[]; row: Row; people: Person[]; others?: Named }) {
+/** The fields said beside what a record is known by, on its line or card. */
+const asideOf = (fields: Field[]) => fields.filter((field) => ['choice', 'list', 'actor', 'record', 'records'].includes(field.kind));
+
+function Aside({ fields, row, people, others, tinted }: { fields: Field[]; row: Row; people: Person[]; others?: Named; tinted?: Tinted }) {
   return (
     <>
-      {fields
-        .filter((field) => ['choice', 'list', 'actor', 'record', 'records'].includes(field.kind))
-        .map((field) => (
-          <Shown key={field.name} field={field} value={row.data[field.name]} people={people} others={others} />
-        ))}
+      {asideOf(fields)
+        .map((field) => {
+          const shown = <Shown key={field.name} field={field} value={row.data[field.name]} people={people} others={others} />;
+          // A cell a rule colours is coloured where the line or card shows it (`tinting.ts`).
+          const cell = tinted?.cells[field.name];
+          return cell ? (
+            <span key={field.name} class={tintClass(cell, 'cell')}>
+              {shown}
+            </span>
+          ) : (
+            shown
+          );
+        })}
     </>
   );
 }
 
 /** A line a record. */
-export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder }: Rows) {
+export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder, tint }: Rows) {
   const title = titleField(fields);
   const [opened, setOpened] = useState<string[]>([]);
+  const besides = asideOf(fields).map((field) => field.name);
   return (
     <div class="rows-list">
       {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
         const called = said(title && row.data[title.name]) || row.id;
+        const tinted = tint?.(row);
         const line = (
-          <button key={row.id} class="rows-line" onClick={() => onOpen(row)}>
+          <button key={row.id} class={classes('rows-line', tintClass(tinted?.row, 'row'))} aria-description={tintsSaid(tinted, besides) || undefined} onClick={() => onOpen(row)}>
             <span class="truncate grow">{called}</span>
-            <Aside fields={fields} row={row} people={people} others={others} />
+            <Aside fields={fields} row={row} people={people} others={others} tinted={tinted} />
             <span class="id faint">{row.id}</span>
           </button>
         );
@@ -459,21 +480,25 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
 }
 
 /** A card a record. */
-export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder }: Rows) {
+export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder, tint }: Rows) {
   const title = titleField(fields);
   // What a record says at length, if it says anything: its other text.
   const words = fields.find((field) => field.kind === 'text' && field !== title);
+  const shown = [...(words ? [words.name] : []), ...asideOf(fields).map((field) => field.name)];
   return (
     <div class="rows-gallery">
-      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => (
-        <button key={row.id} class="rows-card" onClick={() => onOpen(row)}>
-          <strong>{said(title && row.data[title.name]) || row.id}</strong>
-          {words && said(row.data[words.name]) && <span class="rows-card-words">{said(row.data[words.name])}</span>}
-          <span class="rows-card-foot">
-            <Aside fields={fields} row={row} people={people} others={others} />
-          </span>
-        </button>
-      ))}
+      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
+        const tinted = tint?.(row);
+        return (
+          <button key={row.id} class={classes('rows-card', tintClass(tinted?.row, 'row'))} aria-description={tintsSaid(tinted, shown) || undefined} onClick={() => onOpen(row)}>
+            <strong>{said(title && row.data[title.name]) || row.id}</strong>
+            {words && said(row.data[words.name]) && <span class={classes('rows-card-words', tintClass(tinted?.cells[words.name], 'cell'))}>{said(row.data[words.name])}</span>}
+            <span class="rows-card-foot">
+              <Aside fields={fields} row={row} people={people} others={others} tinted={tinted} />
+            </span>
+          </button>
+        );
+      })}
       {rows.length === 0 && <div class="faint rows-none">Nothing here yet.</div>}
     </div>
   );

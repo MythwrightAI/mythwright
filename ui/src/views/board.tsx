@@ -30,6 +30,8 @@ import { columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, le
 import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
+import { blockersOf, dependsOf } from '../blocked.ts';
+import { moveBlocked } from './blockedask.tsx';
 import { CardKind } from './cardkind.tsx';
 import { CardTypes, useKinds } from './cardtypes.tsx';
 import { useHolding } from './holding.tsx';
@@ -48,6 +50,8 @@ import { wordsOf } from '../matching.ts';
 import { soughtIn } from '../viewfind.ts';
 import { FindBox, thingCalled, useViewsKept } from './viewfind.tsx';
 import { filtered, filterOf, readerNow } from '../filtering.ts';
+import { tinter } from '../tinting.ts';
+import type { Tinted } from '../tinting.ts';
 import { orderOf, sortsOf } from '../viewfilter.ts';
 import { TuneRow } from './viewtune.tsx';
 import type { Lane } from '../table.ts';
@@ -65,6 +69,7 @@ import type { Detail } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { TableLayout } from './windowed.tsx';
+import { RowGraph } from './rowgraph.tsx';
 import { AT_FIRST, stampsOf, stampsShown, turned } from '../stamps.ts';
 import { isStamped } from './stamped.tsx';
 import { useKept } from './returned.tsx';
@@ -79,14 +84,19 @@ import { useCardSlide } from './cardslide.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { BoardColumn } from './boardcolumn.tsx';
 import { useColumnPages } from './boardpages.tsx';
+import { appearance } from '../appearancekept.ts';
+import { pageSize } from '../paging.ts';
 import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
-import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
+import { arrived, counting, dropBefore, heldOf, keptSince, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
+import { RELEASE, releaseUnmade, releasesOf } from '../releasing.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 /** How a board is looked at where nothing was saved of it: as a board, by where its cards are. */
 const FIRST: View = { name: 'board', kind: 'board', by: 'status' };
+/** No rows, the same from one drawing to the next. */
+const NONE: Row[] = [];
 /** How a board is read until its view is known: laid out in columns as placed, each column's first window (`longcolumns.ts`). */
 const FIRSTS: Firsts = { first: LONG, sort: 'placed', lanes: {} };
 /** The words of one card, which have that card read again in place of the board. */
@@ -165,11 +175,16 @@ export function BoardView({ project }: { project: string }) {
   const wanted = useRef<Firsts | null>(FIRSTS);
   const readAs = useRef<string | undefined>(undefined);
   const asking = useRef(0);
+  // The last reading asked of each card, or the word that it was taken away: an answer to an earlier reading is not
+  // kept, so a card taken away while it was being read is not put back; nor is a card read again since a reading of
+  // the whole board was asked put back as that reading has it (`keptSince`).
+  const lastOf = useMemo(() => ({ count: 0, of: new Map<string, number>() }), [project]);
   const reload: () => void = useMemo(
     () =>
       coalesce(() => {
         const asked = views.asked();
         const at = moves.asked();
+        const cardsAt = lastOf.count;
         const firsts = wanted.current;
         readAs.current = JSON.stringify(firsts);
         const mine = ++asking.current;
@@ -181,7 +196,8 @@ export function BoardView({ project }: { project: string }) {
             setNone(found === null);
             setMissing('');
             if (found) {
-              setBoard(heldOf({ ...found.board, items: moves.over(found.board.items, at) }));
+              const items = moves.over(found.board.items, at);
+              setBoard((was) => heldOf({ ...found.board, items: keptSince(items, was?.items ?? null, lastOf.of, cardsAt) }));
               setStore(found.store);
               // A reading that a change to the views overtook says how
               // they were before it: it is not kept, and is taken again.
@@ -201,9 +217,6 @@ export function BoardView({ project }: { project: string }) {
   // The cards heard of since they were read, each read again by itself in a moment and put where it is in hand: one
   // that was added or moved is put in where its column was not read whole (`came`), one changed there is not.
   const owed = useMemo(() => new Map<string, boolean>(), [project]);
-  // The last reading asked of each card, or the word that it was taken away: an answer to an earlier reading is not
-  // kept, so a card taken away while it was being read is not put back.
-  const lastOf = useMemo(() => ({ count: 0, of: new Map<string, number>() }), [project]);
   const readCards: () => void = useMemo(
     () =>
       coalesce(() => {
@@ -270,6 +283,7 @@ export function BoardView({ project }: { project: string }) {
   const keepsKinds = table?.fields.some((field) => field.name === 'kind' && field.of[0] === 'kinds') ?? false;
   const [kinded, tookKinds] = useKinds(project, keepsKinds);
   const kindRows = others.kinds?.rows ?? [];
+  const releaseRows = others[releasesOf(table?.fields ?? []) ?? '']?.rows ?? NONE;
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
   const stages = useStages(project);
   // What sits beside the board: a column's head says the rows that are about the column.
@@ -307,6 +321,7 @@ export function BoardView({ project }: { project: string }) {
   const keptRows = useRef<{ deps: unknown[]; value: Row[] } | null>(null);
   const keptAbout = useRef<{ deps: unknown[]; value: About } | null>(null);
   const keptLaid = useRef<{ deps: unknown[]; value: NonNullable<LayoutMenuProps['groups']> } | null>(null);
+  const keptTint = useRef<{ deps: unknown[]; value: ((row: Row) => Tinted) | null } | null>(null);
   const stable = useMemo(() => ({ open: (item: Item) => opening.current(item), carry: (id: string | null) => (carrying.value = id) }), []);
   const arrangement = board ? arrangementOf(board.columns.map((column) => [column, board.items.filter((item) => item.status === column).sort((a, b) => a.position - b.position).map((item) => item.id)])) : '';
   useCardSlide(slid, arrangement, carrying.peek() !== null, byHand);
@@ -324,12 +339,15 @@ export function BoardView({ project }: { project: string }) {
 
   // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
   const tabbed = offered(asDrafted(table.views, table.drafts));
-  // A board's cards are worked, not studied.
-  const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study');
+  // A board's cards are worked, not studied, nor drawn as a chart here: a table of them is.
+  const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study' && way.kind !== 'chart');
   const view = tabbed.find((one) => one.name === viewing) ?? tabbed[0] ?? FIRST;
   // What the view being looked at leaves out is not a column of it; a card is still opened to the whole of it.
   const hides = leftOut(view, table.fields);
-  const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name));
+  // A board laid out as a table has no Release column until somebody makes a release (`releasing.ts`), and keeps it
+  // while a card still names one, as a card's form does: a release taken away is then said to be gone on its card.
+  const naming = board.items.map((item) => item.more?.[RELEASE]).find((id) => typeof id === 'string' && id !== '');
+  const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name) && !releaseUnmade(field, releaseRows, naming));
   // What every row has that the view shows: columns of its table, lines on its cards (`stamps.ts`).
   const stamped = [...columnsOf(table.fields), ...stampsOf(table.fields)];
   const stamps = stampsShown(view, table.fields);
@@ -337,7 +355,7 @@ export function BoardView({ project }: { project: string }) {
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
   const layout: Layout['kind'] = (ways.find((way) => way.kind === view.kind) ?? ways[0]!).kind;
   // How many cards a page of each column shows, where the view says (`paging.ts`): a column's first page comes with the board.
-  const size = view.pages ?? null;
+  const size = pageSize(view.pages, 'board', appearance.value.rows);
   // A calendar goes by a day the cards are given where the board keeps one, and can then move them.
   const day = goesBy('calendar', table.fields, view.by) ?? 'created';
   const look = (name: string) => {
@@ -405,7 +423,11 @@ export function BoardView({ project }: { project: string }) {
     if (item) openCard(item, about, () => heard(item.id));
   };
   opening.current = (item) => openCard(item, about, () => heard(item.id));
-  const laid = { fields, groups: table.groups, rows, people, named: { ...others, board: { fields: table.fields, rows: every } }, what: 'card', onOpen: open };
+  // What colours each card by the view's rules (`tinting.ts`), worked out once a card as the board is read, and less
+  // the rules of a column that is gone.
+  const colours = (view.colours ?? []).filter((rule) => stamped.some((field) => field.name === rule.field) && (!rule.cell || stamped.some((field) => field.name === rule.cell)));
+  const tint = workedOut(keptTint, [JSON.stringify(colours), table.fields], () => tinter(colours, table.fields, readerNow(), (field, thing) => (thing === 'me' ? 'Me' : say(field, thing)))) ?? undefined;
+  const laid = { fields, groups: table.groups, rows, people, named: { ...others, board: { fields: table.fields, rows: every } }, what: 'card', onOpen: open, tint };
   // Where a board or an order gathers its cards in bands: by which field, and where what is folded is kept.
   const banded = layout === 'board' || layout === 'order' ? table.fields.find((field) => field.name === view.group) : undefined;
   // Laid out in columns with nothing searched or held to, the board is read a column's window at a time; anything else
@@ -417,8 +439,9 @@ export function BoardView({ project }: { project: string }) {
   wanted.current = layout !== 'board' || narrowed ? null : { first: size ?? LONG, sort: whole ?? 'placed', lanes };
   // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
   const windowed = board.windows !== undefined && !narrowed;
-  const partial = layout === 'order' && board.windows !== undefined;
-  const paged = columnPages({ size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
+  const partial = (layout === 'order' || layout === 'graph') && board.windows !== undefined;
+  const paging = { said: view.pages ?? null, as: 'board' as const, onPages: (pages: number | null) => void save((view) => ({ name: view.name, kind: view.kind, pages })) };
+  const paged = columnPages({ sizes: paging, size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
   // What the layout's menu offers to gather and hold the cards by, worked out of every card.
   const groupsOf = workedOut(keptLaid, [every, table.fields, banded?.name, layout], () => groupable(table.fields, 'board', 'status', banded?.name, every));
@@ -444,6 +467,8 @@ export function BoardView({ project }: { project: string }) {
     onSorts: (next: typeof sorts) => void save((view) => ({ name: view.name, kind: view.kind, sort: null, sorts: next.length > 0 ? next : null })),
     say: (field: string, thing: string) => (thing === 'me' ? 'Me' : say(field, thing)),
     what: 'card',
+    colours,
+    onColours: (next: typeof colours) => void save((view) => ({ name: view.name, kind: view.kind, colours: next.length > 0 ? next : null })),
   };
 
   // The board's Settings: the Settings tab of the Tools panel beside the board. Its card types, where it keeps them,
@@ -469,34 +494,47 @@ export function BoardView({ project }: { project: string }) {
     named: laid.named,
     group: banded?.name ?? null,
     onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
-    pages: size,
-    onPages: (pages) => save((view) => ({ name: view.name, kind: view.kind, pages })),
+    pages: view.pages ?? null,
+    onPages: paging.onPages,
   };
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
     setAdding(false);
-    if (title) await attempt(() => api.addItem(project, { title, status: board.columns[0] }));
+    return title ? (await attempt(() => api.addItem(project, { title, status: board.columns[0] })))?.id : undefined;
+  };
+  // What a card waits on that is not done, of what is in hand and what was said of what is not (`blocked.ts`).
+  const depends = dependsOf(table.fields);
+  const known = (id: string) => {
+    const one = board.items.find((item) => item.id === id);
+    if (one) return { title: one.title, column: one.status };
+    const column = board.ends?.[id];
+    return column === undefined ? undefined : { title: board.called?.[id] ?? id, column };
+  };
+  const blockersNow = (item: Item) => blockersOf(item.more, depends, known, board.columns.at(-1));
+  // A card moved by hand, shown moved at once: asked first or told after where it is blocked (`blockedask.tsx`), and
+  // put back where it was where the move was not made.
+  const moveOne = async (id: string, column: string, before: string | null) => {
+    const card = board.items.find((one) => one.id === id);
+    if (!card) return;
+    await moveBlocked(card, column, depends, blockersNow(card), async () => {
+      byHand.current = id;
+      // Show the move at once; what the change answers, and the word that follows, confirm it.
+      setBoard((was) => was && { ...was, items: moved(was.items, id, column, before) });
+      const done = await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
+      setBoard((was) => was && (done ? read(was, id, done, true) : { ...was, items: was.items.map((one) => (one.id === id ? card : one)) }));
+      return done;
+    });
   };
   // A card let go in a column goes before the card it was let go above, as the column shows them (`dropBefore`).
   const drop = async (column: string, over: string | null, shown: Item[], fromFoot: boolean) => {
     const id = carrying.peek();
     carrying.value = null;
     if (!id || over === id) return;
-    const before = dropBefore(shown.filter((card) => card.id !== id), over, fromFoot);
-    byHand.current = id;
-    // Show the move at once; what the change answers, and the word that follows, confirm it.
-    setBoard((was) => was && { ...was, items: moved(was.items, id, column, before) });
-    const card = await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
-    if (card) setBoard((was) => was && read(was, id, card, true));
+    await moveOne(id, column, dropBefore(shown.filter((card) => card.id !== id), over, fromFoot));
   };
   // Cards moved by keys (`m`, then a column's letter), each to the foot of the column, as one dropped there.
   const moveTo = async (ids: string[], column: string) => {
-    for (const id of ids) {
-      byHand.current = id;
-      setBoard((was) => was && { ...was, items: moved(was.items, id, column, null) });
-      const card = await attempt(() => api.changeItem(id, { status: column }));
-      if (card) setBoard((was) => was && read(was, id, card, true));
-    }
+    for (const id of ids) await moveOne(id, column, null);
   };
   const giveTo = async (ids: string[], to: string | null) => {
     for (const id of ids) {
@@ -517,6 +555,7 @@ export function BoardView({ project }: { project: string }) {
   const faces: Faces = {
     words,
     kinds: kindRows,
+    releases: releaseRows,
     finished: board.columns.at(-1),
     parts: partsIndex(board.items, board.rest, board.columns.at(-1)),
     parentOf: (card) => {
@@ -528,9 +567,11 @@ export function BoardView({ project }: { project: string }) {
     stamps,
     people,
     holds: (card) => holdsOf(holding, card),
+    blockers: blockersNow,
     said: (card) => talked[card],
     onOpen: stable.open,
     onCarry: stable.carry,
+    tint: tint && ((card) => { const row = byId.get(card.id); return row && tint(row); }),
   };
 
   // A card is added in the drawer, in a form that stands in the board's first column, which is the one shown first, until
@@ -689,11 +730,15 @@ export function BoardView({ project }: { project: string }) {
           {layout === 'list' ? <ListLayout {...laid} fields={inOrder} inOrder={sorts.length > 0} /> : <GalleryLayout {...laid} fields={inOrder} inOrder={sorts.length > 0} />}
         </div>
       )}
+      {/* Cards as things and what each waits on or names as lines (`rowgraph.tsx`), of every card the view holds. */}
+      {layout === 'graph' && !partial && (
+        <RowGraph of={{ project, name: 'board' }} at={at} rows={rows} fields={table.fields} named={laid.named} group={table.fields.find((field) => field.name === view.group)} what="card" onOpen={open} />
+      )}
       {layout === 'order' && !partial && (
         <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} opened={words.length > 0} above={adding && <NewCard onDone={addFirst} />} marks={(row) => (
             <>
-              <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
-              <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />
+              <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} releases={releaseRows} cards={board.items} finished={board.columns.at(-1)} />
+              <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} blockers={blockersNow(board.items.find((item) => item.id === row.id)!)} />
             </>
           )} />
       )}

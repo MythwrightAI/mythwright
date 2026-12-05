@@ -16,9 +16,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use conductor::ActionError;
 use kernel::duration;
 use kernel::{Cancel, Fields, Source};
+use runner::ActionError;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -60,6 +60,10 @@ pub struct ServiceSpec {
     /// names, read again every time it is started ([`crate::secrets`]).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub secrets: BTreeMap<String, String>,
+    /// The wall it and its health check are started behind, each time,
+    /// where it is not the owner's own ([`crate::fenced`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub walled: Option<crate::fenced::Fenced>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -345,6 +349,7 @@ impl ServiceSpec {
             stop_grace_ms: millis(args, "stop_grace", 5_000)?,
             labels: BTreeMap::new(),
             secrets: BTreeMap::new(),
+            walled: None,
         })
     }
 }
@@ -376,6 +381,7 @@ impl Hosting {
         // Read now and kept nowhere: one that has been taken away since it
         // was last started is a start that fails, saying so.
         self.hand_over(&spec.secrets, &mut env)?;
+        let walled = self.walled(spec.walled.as_ref(), cwd, &env).map_err(kernel::Error::unavailable)?;
         Ok(Launch {
             script: spec.run.clone(),
             // A program that cannot say where it is leaves nothing to
@@ -402,6 +408,7 @@ impl Hosting {
             // is written without what it was handed.
             handed: spec.secrets.clone(),
             wraps: self.wraps(),
+            walled,
         })
     }
 
@@ -705,7 +712,11 @@ impl Hosting {
                         let Some(health) = service.spec.health.as_ref() else { continue };
                         next_check = Instant::now() + Duration::from_millis(health.interval_ms);
                         let began = Instant::now();
-                        let result = probe(health, &service).await;
+                        let walled = self.walled(service.spec.walled.as_ref(), &service.cwd, &service.spec.env);
+                        let result = match walled {
+                            Ok(walled) => probe(health, &service, walled.as_ref()).await,
+                            Err(why) => Err(why),
+                        };
                         let took = began.elapsed().as_secs_f64() * 1000.0;
                         let of = service.project.as_deref().unwrap_or("");
                         let labels = [("service", service.name.as_str()), ("project", of)];
@@ -933,7 +944,11 @@ impl Hosting {
 }
 
 /// One health check.
-async fn probe(health: &Health, service: &Service) -> Result<(), String> {
+async fn probe(
+    health: &Health,
+    service: &Service,
+    walled: Option<&crate::fenced::Held>,
+) -> Result<(), String> {
     let limit = Duration::from_millis(health.timeout_ms);
     let address = ("127.0.0.1", service.port);
     let check = async {
@@ -955,7 +970,7 @@ async fn probe(health: &Health, service: &Service) -> Result<(), String> {
             }
             Probe::Cmd(command) => {
                 // The check is its user's own command, written for a shell.
-                let status = tokio::process::Command::from(crate::script::command(command)?)
+                let status = crate::fenced::checked(walled, command)?
                     .env(&service.spec.port_env, service.port.to_string())
                     .current_dir(&service.cwd)
                     .stdin(std::process::Stdio::null())

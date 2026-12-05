@@ -187,7 +187,7 @@ impl Scenario for Replaced {
             false => &["shop-worker-1"],
             true => &["shop-worker-1", "shop-reviewer-1"],
         };
-        let all = play.rig.read("/api/instances?project=shop&limit=1000").await;
+        let all = play.rig.read("/api/processes?project=shop&limit=1000").await;
         let name = self.0.name();
         let mut ran: Vec<Value> = all["instances"]
             .as_array()

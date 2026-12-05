@@ -4,7 +4,7 @@ This file covers what a card is and what happens to it outside the work a
 fleet does: what a card can do beyond being moved (`std/cards`), why
 nothing runs for an idle card, how a card's row and its events are kept in
 step, the `moved` field, buttons pressed on a card, sending a card back,
-what a card cost, assignees, kinds and parts, pools, packages that bring in work
+what a card cost, assignees, kinds and parts, releases, pools, packages that bring in work
 from a service, and the examples that ship. Read it before changing
 `std/cards`, `std/board`, the board in `studio`, or anything that moves,
 presses or counts a card. How the fleet works cards (stages, rounds,
@@ -62,6 +62,43 @@ reviews, segments and its tables) is in `fleet.md`.
   board when it is named (`Collections::pointed`), and whoever names it has
   to be able to read the board (`may_name`); one since taken away goes on
   being named. `crates/api/tests/suite/cardsnamed.rs`.
+- **A card's dependencies** (card 726, Notion's Dependencies): `after` is
+  named back by `blocking` (**Blocking** in its form), each the other's
+  `reverse`, `after` the one that `depends` (`typed::depends`; `std/board`
+  21). The daemon keeps the two in step for any table whose relations to
+  itself have reverses, in the write that changes either
+  (`studio::depended`, called by `Collections::save_also` inside the
+  journal's write): each other row is read in that transaction, given or
+  stripped of the row's id, written, and said (`board.item.updated` /
+  `record.updated` with `changed: [blocking]`, so its history says *now
+  blocks …*), all in one `Journal::write`. A write that does not say it
+  changed such a field (a move, a press, `Collections::put`) keeps what the
+  row holds there now, which a reverse may have changed since the writer
+  read it. A change that would close a ring (a card waiting, through what
+  it waits on, on itself) is refused with nothing written, the ring said
+  (`depends::ring`, with cases in the studio suite's `depends.rs`). A card
+  taken away is left named where it was, as any relation's is, and given
+  back from the Trash both sides are whole again.
+- A board from before `blocking` is given it as the daemon starts
+  (`Collections::grow` pairs `after` with it and fills it from what each
+  card waits on, in the grow's write, `paired` of `collection.grown`); a
+  table declared again with a reverse it lacked is filled the same way
+  (`added::carry`). Any other table turns its own on (**Dependencies** in
+  its Tools panel; `POST …/fields` with `kind: dependencies`): two added
+  columns, **Blocked by** and **Blocking**, refused for a table kept
+  outside the factory's database or a model's; one of them taken away
+  takes the other with it.
+- **Moving a blocked card to `doing`** (`typed::depends::BEGUN`), by any
+  door (the client, `mw`, the bot, `board.move`): `Board::moved` reads
+  what it waits on that is not in the board's last column, and goes as the
+  board's setting says (`blocked_start` on `after`, `Start`; default
+  `allow`). `allow` and `warn` move it and say `board.item.blocked` in the
+  move's write (a history line, *moved it to doing while it waits on …*);
+  `warn` is the client's to ask first. `refuse` refuses it with a sentence
+  naming the blockers. The fleet is unchanged: a round already waits for
+  what a card waits on before it takes it (`after.clear`, below), so it
+  never moves a blocked card and needs no new version for `refuse`; under
+  `allow` a person may still begin one by hand while the fleet waits.
 - A board made while the two were lists is made to name its cards as the
   daemon starts (`Collections::grow`: a `list` its declaration now says is
   `records`, never one a person added), where every word its rows hold is
@@ -87,8 +124,8 @@ reviews, segments and its tables) is in `fleet.md`.
   talked with on a card*), reading two of `std/cards`' params, `follows`
   (whether an agent named follows the card, `on` by default) and `done`.
   Changing them is applying the board's `std/cards` again with them
-  changed (`mw apply --instance <id> --param follows=off`,
-  `POST /api/instances/{id}/apply` with `params`, each over what it had),
+  changed (`mw apply --process <id> --param follows=off`,
+  `POST /api/processes/{id}/apply` with `params`, each over what it had),
   read from the next comment; beside them it takes `history` (30) and
   `comments` (40), how much of a card an agent asked on it is shown.
 - A new thing a card can do starts as a handler in `std/cards` that says
@@ -364,10 +401,35 @@ reviews, segments and its tables) is in `fleet.md`.
   pure functions with cases; `api::spent`,
   `GET /api/board/items/{id}/cost`). `mw board cost` and the drawer
   (`views/cardcost.tsx`, over `ui/src/cardcost.ts`) only render it.
+- Beside its rounds is what agents spent **answering** on the card: every
+  turn of what is said on it (`card:<card>`, `spent::ANSWERING`, the
+  conversation `agents::carded` asks in), an agent named in a comment or
+  following them. Those turns are of no round (`rounds` leaves them out,
+  and none opens a round under way); they are laid out apart
+  (`answering`: their turns, in the order written, and what they came
+  to), with what the rounds came to (`rounds_spent`) and the whole of
+  both (`spent`). `mw board cost` says the two parts under its first line
+  and lists the answering turns after the rounds; the drawer says them
+  under its figures, which are the whole, and lists them after the rounds
+  (*Answering on the card*). Where nobody answered, nothing is said of
+  parts and the whole is the rounds'. A council on a card is its review's
+  seats (`review:<card>:<seat>`), counted in its rounds. A council or a
+  discussion in a channel names no card in its conversation, and is not
+  counted with one: nothing reads its words to guess which card it was
+  about. A turn is counted once by its id: one taken up after a restart is
+  the same row, and a comment heard again after one is never asked twice
+  (`has_turn_for`; the restart play in `talkedon.rs` reads what the card
+  cost at every place). No table of a board's cards sums what they cost:
+  Card times count rounds, which answering does not change, and a
+  board's money is the factory's metrics (`agent.cost_usd`), which count
+  every turn already. The card-cost budget (`costed.rs`) is of what the
+  factory does for a card and of the steps reading its cost takes; the
+  answering conversation is one more lookup by the same index, the same
+  beside four cards and 254.
 - Nothing is stored for it: it reads the card, its board's columns, its
   history and its turns, each by key or index (`Agents::turns_in`, by the
   turns-by-conversation index; checked beside 253 cards in `costed.rs`).
-- A card's turns are those whose conversation is the card's
+- A card's turns of its rounds are those whose conversation is the card's
   (`spent::CONVERSATIONS`: `lane:<card>`, `plan:<card>`, `review:<card>`,
   each optionally with a seat; `contend:<card>:<way>`; `judge:<card>`),
   the same words the client reads (`heldIn` in `ui/src/heldin.ts`). A new
@@ -461,10 +523,20 @@ reviews, segments and its tables) is in `fleet.md`.
   column it is in counted so far by the page.
 - Every card's are a view anybody who reads the board opens: Card times
   on the board's Analytics, a window of cards at a time in the order of
-  their numbers (`GET /api/board/{project}/times`, `mw board activity
-  <project> --times`), read again as a line of the board's history is
-  written. Reading a window reads each of its cards' history and turns by
-  their indexes, and nothing of the rest of the board.
+  their numbers (`GET /api/board/{project}/times`, each card with its
+  title, column and labels; `mw board activity <project> --times`), read
+  again as a line of the board's history is written. Reading a window
+  reads each of its cards' history and turns by their indexes, and nothing
+  of the rest of the board.
+- Card times is one table laid out by the one table view (card 774,
+  `ui/src/cardrows.ts`, `views/cardtimes.tsx`; *Lists that are no table*
+  in `client-tables.md`): every window read in turn (5,000 cards at most,
+  said where there are more), a row a card with its column (a choice, in
+  the board's order), Added and Done (days), In all and a column a column
+  of the board but the last (lengths, `duration`: sorted as lengths,
+  filtered as `2h 30m` or `1d` is written), Sent back, Rounds, Worked by,
+  Labels and Columns reached (lists); filtered, sorted, gathered and saved
+  under names in this browser. Who did what beside it is the same.
 - There is no Card times switch: it was a row of what a project starts
   with, which put a table beside the board (`std/timed`). A project that
   was given it keeps that table and what keeps it; nothing new is given it.
@@ -696,6 +768,51 @@ reviews, segments and its tables) is in `fleet.md`.
   features carried from a board left as an earlier version made it) and
   `ui/scripts/kinds.mjs`.
 
+## Releases
+
+- **A board's releases are rows of a table beside it** (`releases`,
+  declared by `std/board` 22 before the board, `behaviours::board::
+  releases_table`), as GitHub's projects and Linear keep them: a `title`
+  ("0.3.0"), a `description`, a `target` day, a `state` (a choice of
+  `planned`, `staging`, `released`; `unsaid: planned`, so a row that says
+  none is planned), and once out, the day it went (`released`) and the git
+  tag it went out as (`tag`). **A board is given none**: no `rows.defaults`,
+  nothing offered. Releases are a project's data, not its settings: they
+  are not in the board's settings file. They are made and changed as any
+  rows are (`POST /api/collections/{project}/releases/records`, `mw record
+  add <project> releases title=0.3.0`, the table opened from the board's
+  Details, *Its tables*).
+- **A card's `release` is a `record` of `releases`**: at most one, checked
+  as any relation (an id of another table is refused with a sentence; a
+  list is refused). It is the card's own: nothing reads the release of the
+  card it is part of. The command line gives it by the release's name
+  (`mw board set shop-2 release=0.3.0`), as it gives a kind. **Nothing in
+  the daemon reads a release**: no model field, no event of its own; what
+  changes one is `record.updated`, said in its history.
+- The board is filtered to a release and gathered by release as by any
+  `record` field (`filter`/`only`, `group`; `groupable` offers it), counted
+  by the daemon a band at a time (`rows/counted`). The client draws a
+  card's release on its face beside its kind (`views/cardkind.tsx`,
+  `ui/src/releasing.ts`), leaves the form's Release out while the board has
+  none and the card names none (`releaseUnmade`), and a board laid out as a
+  table without its Release column until one exists, and draws a release's
+  own page over its form (`views/releasecards.tsx`): where it stands, its
+  cards counted by column ("8 of 11 done, 3 in review", done being the
+  board's last column, the other the one before it), each under its
+  column, and **Mark released**, which writes `state`, `released` (today
+  unless changed) and `tag` in one change. Who marked it and when is its
+  history's line.
+- **A board made before releases is given the table, empty**, as the
+  daemon starts (`setup::released`, after `setup::kinds` and before
+  `setup::grown`, which then gives the board its `release`, said once where
+  the project reports). A board whose instance runs anything but the board
+  that ships is left alone. `std/board` 21 stays registered.
+- Checked by the API suite's `cardreleases.rs` (none to begin with, one a
+  card, refused otherwise, a view held to and gathered by release, a board
+  from before), the CLI suite's `written.rs` (step 11 of `first-run.md` run
+  as written), `behaviours`' `fleeted.rs` (what `std/board` declares) and
+  `ui/scripts/cardreleases.mjs`.
+
 ## Pools
 
 - A place in a pool (`std/pool`) is held by an instance and freed when the
@@ -719,7 +836,7 @@ reviews, segments and its tables) is in `fleet.md`.
   back where the card has moved on, or is in hand and owed no round.
   Never have the pool drop a second asking; it cannot tell a meant one
   from an unmeant one.
-- Something holding its place is not said to wait (`conductor::pool::told`).
+- Something holding its place is not said to wait (`runner::pool::told`).
   One that gave its place back and must wait behind someone else is told
   then (`told` in the pool's `released`). One that waited holding nothing
   and is asked for again did wait, whichever asking its place is given for
@@ -738,7 +855,14 @@ reviews, segments and its tables) is in `fleet.md`.
   An instance waiting for its own place must never ask a second time
   beside its wait; so a review whose session has not begun, and which the
   listening pool lacks, ends and has its stage begin another (`unheard` in
-  `std/review`, via `review.due` with `again`). Something new that asks a
+  `std/review`, via `review.due` with `again`). A pool's handlers take
+  what they hear in order, so one that comes to say it listens late (a
+  loaded machine) says it without an ask made after it was active and not
+  yet taken in: that review ends too and another is begun, and the place
+  then given to it is handed on as it ends. So a card may have a review
+  begun and ended before anybody looks; a test counts the reviews that
+  stand from a place (`reviews_standing` in the API suite's `lanes.rs`),
+  never every review a card had. Something new that asks a
   pool from a handler does one of the two; something that asks in its
   steps is started once its pool exists. Checked in
   `crates/api/tests/suite/listening.rs`, the `blocks` suite's `pool.rs`,
@@ -748,7 +872,7 @@ reviews, segments and its tables) is in `fleet.md`.
   state is what `pool.turn` takes). A copy of `std/pool` that keeps more
   names again what `pool.turn` takes: who holds, who waits, why it is
   paused, what each asked about.
-- Who a pool gives a place to is `conductor::pool::turn` (`pool.turn`); the
+- Who a pool gives a place to is `runner::pool::turn` (`pool.turn`); the
   order of waiters is the pool's `order` (`first`, `last`, `priority`:
   `kernel::pool::Order`, cases in the `blocks` suite's `ranked.rs`), set
   for a stage by its row (`next`). `priority` is a number each asker gives

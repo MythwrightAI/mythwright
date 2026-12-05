@@ -28,6 +28,15 @@
   (`16`, `"1px solid {color.border}"`) or a word (`"display": "flex"`);
   `typography` names one typography token. No `;`, `{`, `}`, `<`, `>`
   or `\` in a literal.
+- A border: on every side, `border` (`"1px solid {color.border}"`: a
+  width, a style and a colour, a style always) or `border-width`,
+  `border-style`, `border-color`; on one side, `border-top`,
+  `border-right`, `border-bottom` or `border-left` the same way, or
+  that side's own `border-bottom-width`, `-style` and `-color` (a
+  separator, a list's rows, a tab). A side's is drawn over every
+  side's. `border-radius`, or a corner's own: `border-top-left-radius`,
+  `border-top-right-radius`, `border-bottom-right-radius`,
+  `border-bottom-left-radius`.
 - `children`, the nodes inside; on a child of an instance, `slot` names
   the slot it goes in.
 - `name`, what the layers call it.

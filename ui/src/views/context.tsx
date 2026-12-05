@@ -7,7 +7,8 @@
 // whichever channel it is opened. After them come the tabs the channel
 // pinned for everybody in it, then those the reader pinned there for
 // themselves, any page of the factory (`toolspinned.tsx`), each added from
-// the same + (`toolspicker.tsx`).
+// the same + (`toolspicker.tsx`). The messages the channel pins are one
+// tab of their own, its Pinned, first of the channel's (`marked.tsx`).
 //
 // A thread is read here too. While one is open it is the first tab, put
 // there by opening it and gone when it is closed: it is not one of the
@@ -16,11 +17,12 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import type { Attachment, Board, Channel, Member, Message } from '../api.ts';
-import { boardsShown, DEFAULT_WIDTH, firstOf, mediaKind, MEMBERS, PANELS, shown } from '../context.ts';
+import type { Board, Channel, Member, Message } from '../api.ts';
+import { boardsShown, DEFAULT_WIDTH, firstOf, MEMBERS, PANELS, shown } from '../context.ts';
 import { arrangement } from '../arrangedkept.ts';
 import { hiddenPins, panelTabs } from '../pinned.ts';
 import { pinsOf } from '../toolspins.ts';
+import { CouncilSeen } from './addcouncil.tsx';
 import { AddTab } from './toolspicker.tsx';
 import { PinnedBody, PinnedTab, pinTitle } from './toolspinned.tsx';
 import { held } from '../chosen.ts';
@@ -30,14 +32,12 @@ import { kindOf, lacking, listed } from '../members.ts';
 import { phone } from '../phone.ts';
 import { Assignee } from './assignee.tsx';
 import { agents, collections, contextAt, contextCard, contextFront, contextMember, contextTab, contextTabs, hasBoard, me, openTab, projectName, projects, setContextTabs, setContextWidth, showContextTab, showMember, speaker, working } from '../store.ts';
-import { Modal, useEvents } from '../ui.tsx';
-import { actorKind, classes, fileSize, initials, when } from '../util.ts';
+import { useEvents } from '../ui.tsx';
+import { actorKind, classes, initials, isBot } from '../util.ts';
 import { Docs } from './channeldocs.tsx';
 import { Edge } from './edge.tsx';
 import { drawn } from '../drawer.ts';
 import { TOOLS_COMING } from './toolsslide.ts';
-import { ViewFrame } from './viewframe.tsx';
-import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { MembersDoor, RemoveAgent } from './keptdoor.tsx';
 import { ChannelDetails } from './channeldetails.tsx';
@@ -50,6 +50,16 @@ import { isExternal, standingOf } from '../external.ts';
 import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
 import { ToolsBack, useSteps } from './toolsback.tsx';
+import { SlideMark } from './slidemark.tsx';
+import { PinnedList } from './marked.tsx';
+import { signs } from './signs.tsx';
+import { boundTo, keysSaid } from './keycaps.tsx';
+
+/** The » at the row's start, said with its keys where it has any. */
+const foldSaid = (): string => {
+  const [keys] = boundTo('tools.fold');
+  return keys ? `Close the tools panel (${keysSaid(keys.keys)})` : 'Close the tools panel';
+};
 
 interface ContextProps {
   channel: Channel;
@@ -91,6 +101,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
   const entry = entries.find((one) => one.id === tab) ?? null;
   const named = (id: string) => {
     const one = entries.find((each) => each.id === id);
+    if (one?.kind === 'messages') return 'Pinned';
     if (one && one.kind !== 'own') return pinTitle(one.kind === 'everyone' ? one.pin.tab : one.tab);
     return PANELS.find((panel) => panel.id === id)?.name ?? id;
   };
@@ -120,13 +131,22 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
     // It says when it is where it will be, as the drawer does: at once where nothing slides it in.
     <aside class={coming ? `context ${TOOLS_COMING}` : 'context'} aria-label="Tools" ref={placed}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={setContextWidth} />
-      <div class="context-tabs tabs-ruled">
+      {/* No line across under its row (card 837; the owner: "remove this bottom border for the channel tool window"): the tab
+          chosen keeps its own line, the row's sliding mark. */}
+      <div class="context-tabs">
         {/* On a phone the panel is over the channel, and over the button that opened it: the way back is at its own head. */}
         {phone.value && (
           <button class="ghost icon context-away" aria-label="Back to the channel" onClick={onAway}>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
+          </button>
+        )}
+        {/* At a desk, folded away from the start of its row, before Channel, as the drawer is from its head (card 873): the
+            same » in the same grey, its tip saying its keys as the keymap has them now. */}
+        {!phone.value && (
+          <button class="ghost icon context-fold-away" aria-label="Close the tools panel" title={foldSaid()} onClick={onAway}>
+            {signs.foldRight()}
           </button>
         )}
         <div role="tablist" aria-label="Tools" class="view-tabs-list" ref={row} onWheel={sideways}>
@@ -181,10 +201,16 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
                   ×
                 </span>
               </button>
+            ) : one.kind === 'messages' ? (
+              // The messages the channel pins: there while it pins any, and hidden by nobody.
+              <button key={one.id} role="tab" class="view-tab pinned-messages-tab" aria-selected={one.id === tab} onClick={() => showing(one.id)}>
+                {signs.pin()} Pinned <span class="faint">{one.pins.length}</span>
+              </button>
             ) : (
               <PinnedTab key={one.id} channel={channel} entry={one} selected={one.id === tab} onSelect={() => showing(one.id)} />
             ),
           )}
+          <SlideMark />
         </div>
         {/* Always there: the panel's own tabs not shown, a pin hidden, and any page of the factory are added from it. */}
         <AddTab channel={channel} own={tabs} hidden={hiddenPins(everyone, arrangement.value, channel.id)} shown={ids} onShow={showing} />
@@ -200,100 +226,15 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           {writing}
         </div>
       )}
-      <div class={entry && entry.kind !== 'own' ? 'context-body context-holds-pin' : 'context-body'} role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
-        {tab === 'media' && <Media messages={messages} />}
+      <div class={entry && entry.kind !== 'own' && entry.kind !== 'messages' ? 'context-body context-holds-pin' : 'context-body'} role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
         {tab === 'board' && <Plan channel={channel} />}
-        {tab === 'docs' && <Docs channel={channel} />}
+        {tab === 'docs' && <Docs channel={channel} messages={messages} />}
         {tab === MEMBERS && <Members channel={channel} messages={messages} onSay={onSay} />}
-        {entry && entry.kind !== 'own' && <PinnedBody key={entry.id} channel={channel} entry={entry} board={(project) => <Plan channel={channel} fixed={project} />} />}
+        {entry?.kind === 'messages' && <PinnedList channel={channel} pins={entry.pins} />}
+        {entry && entry.kind !== 'own' && entry.kind !== 'messages' && <PinnedBody key={entry.id} channel={channel} entry={entry} board={(project) => <Plan channel={channel} fixed={project} />} />}
         {tab === null && !reading && !drafting && <p class="faint">This panel has no tabs. Add the ones you want to hand with the +.</p>}
       </div>
     </aside>
-  );
-}
-
-/** What was attached in the channel, newest first: pictures to look at, pages and files to save. */
-function Media({ messages }: { messages: Message[] }) {
-  const [opened, setOpened] = useState<Attachment | null>(null);
-  // The page being looked at here, in place of the list it was chosen from.
-  const [page, setPage] = useState<Attachment | null>(null);
-  const full = useFullScreen();
-  const all = [...messages].reverse().flatMap((message) => (message.attachments ?? []).map((one) => ({ one, message })));
-  const of = (kind: string) => all.filter(({ one }) => mediaKind(one.media) === kind);
-  const about = (one: Attachment, message: Message) => (
-    <>
-      <span class="truncate grow">{one.name}</span>
-      <span class="faint">{fileSize(one.size)}</span>
-      <span class="faint">{when(message.created)}</span>
-    </>
-  );
-  // A page is looked at here; a file can only be saved.
-  const rows = (kind: 'page' | 'file', heading: string) =>
-    of(kind).length > 0 && (
-      <>
-        <h3>{heading}</h3>
-        {of(kind).map(({ one, message }) =>
-          kind === 'page' ? (
-            <button key={one.id} class="context-row" title="Look at it here" onClick={() => setPage(one)}>
-              {about(one, message)}
-            </button>
-          ) : (
-            <a key={one.id} class="context-row" href={api.attachmentUrl(one.id)} download={one.name} title="Save a copy of it">
-              {about(one, message)}
-            </a>
-          ),
-        )}
-      </>
-    );
-  if (page) {
-    return (
-      <div class="context-page">
-        <div class="row">
-          <button class="ghost icon context-back" aria-label="Back to the media" title="Back to the media" onClick={() => setPage(null)}>
-            ‹
-          </button>
-          <strong class="truncate grow">{page.name}</strong>
-          <FullButton full={full} class="ghost link" />
-          <a href={api.attachmentUrl(page.id)} download={page.name}>
-            Save a copy
-          </a>
-        </div>
-        {/* As tall as it asks to be, up to what the panel has; in full screen, the screen. */}
-        <FullBox key={page.id} full={full} class="view-box">
-          <ViewFrame attachment={page} tallest={Math.max(240, window.innerHeight - 170)} fill={full.on} />
-        </FullBox>
-      </div>
-    );
-  }
-  if (all.length === 0) return <p class="faint">Nothing has been attached here yet. A picture, a page or a file attached to a message is listed here.</p>;
-  return (
-    <>
-      {of('picture').length > 0 && (
-        <>
-          <h3>Pictures</h3>
-          <div class="context-pictures">
-            {of('picture').map(({ one }) => (
-              <button key={one.id} title={`${one.name} · ${fileSize(one.size)}`} onClick={() => setOpened(one)}>
-                <img src={api.attachmentUrl(one.id)} alt={one.name} loading="lazy" />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {rows('page', 'Pages')}
-      {rows('file', 'Files')}
-      {opened && (
-        <Modal wide onClose={() => setOpened(null)}>
-          <div class="picture-opened">
-            <img src={api.attachmentUrl(opened.id)} alt={opened.name} />
-            <div class="row">
-              <strong class="truncate">{opened.name}</strong>
-              <span class="faint">{fileSize(opened.size)}</span>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </>
   );
 }
 
@@ -353,12 +294,14 @@ function PersonRow({ member }: { member: Member }) {
 /** A bot where everybody is listed: the factory's own, or a blueprint's taking part under a name of its own. */
 function BotRow({ member }: { member: Member }) {
   const own = speaker.value?.name === member.actor.slice('bot:'.length);
+  // A project's conductor is the factory's bot as it is in this project's channels, and says so by its own word.
+  const said = actorKind(member.actor) === 'conductor' ? 'conductor' : own ? "the factory's bot" : 'bot';
   return (
     <MemberCard member={member}>
       <span class="row">
         <span class="context-name truncate">{member.name}</span>
         <span class="grow" />
-        <span class="faint">{own ? "the factory's bot" : 'bot'}</span>
+        <span class="faint">{said}</span>
       </span>
     </MemberCard>
   );
@@ -525,7 +468,8 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
         </nav>
         {kind === 'agent' && <RemoveAgent channel={channel} slot={member.actor.slice('agent:'.length)} />}
         {kind === 'agent' && <AgentSeen slot={member.actor.slice('agent:'.length)} />}
-        {kind === 'bot' && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
+        {isBot(kind) && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
+        {kind === 'council' && <CouncilSeen member={member} channel={channel.id} />}
         {kind === 'user' && <PersonSeen channel={channel} member={member} messages={messages} />}
       </div>
     );
@@ -543,8 +487,16 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
             <AgentRow key={one.actor} member={one} slot={one.slot} />
           ) : one.kind === 'person' ? (
             <PersonRow key={one.actor} member={one} />
-          ) : one.kind === 'bot' ? (
+          ) : isBot(one.kind) ? (
             <BotRow key={one.actor} member={one} />
+          ) : one.kind === 'council' ? (
+            <MemberCard key={one.actor} member={one}>
+              <span class="row">
+                <span class="context-name truncate">{one.name}</span>
+                <span class="grow" />
+                <span class="faint">council</span>
+              </span>
+            </MemberCard>
           ) : (
             <MemberCard key={one.actor} member={one}>
               <span class="row">

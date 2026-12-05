@@ -10,12 +10,12 @@
 //! measurement comes to are the kernel's, with their cases; what is here
 //! is the reading.
 
-use conductor::{Engine, InstanceFilter};
 use environments::last;
 use journal::{Journal, MetricQuery};
 use kernel::parts::{Chosen, Measures, Rows, Runs, RunsOf};
 use kernel::rows::{Asked, Cell};
 use kernel::{Error, Principal, Result};
+use runner::{Engine, InstanceFilter};
 use serde_json::{Map, Value, json};
 use studio::Studio;
 
@@ -100,7 +100,7 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
         RunsOf::Key(key) => {
             // Every instance of the project under the key, a pipeline applied
             // again being another each time its steps are over: theirs, the newest first.
-            let mut under: Vec<conductor::InstanceInfo> = engine
+            let mut under: Vec<runner::InstanceInfo> = engine
                 .instances(of(&runs.project))
                 .await?
                 .into_iter()
@@ -158,7 +158,7 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
 }
 
 /// Runs of one instance, as a part of runs lists them.
-fn shown(info: &conductor::InstanceInfo, ran: Vec<conductor::RunInfo>) -> Vec<Value> {
+fn shown(info: &runner::InstanceInfo, ran: Vec<runner::RunInfo>) -> Vec<Value> {
     ran.into_iter()
         .map(|run| {
             json!({

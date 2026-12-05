@@ -7,7 +7,8 @@
 
 var meta = {
   name: "tracker/tickets-timer",
-  version: "2",
+  version: "3",
+  description: "Asks the tracker once a minute which tickets changed, and has the tickets blueprint look when any did.",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that our tracker's command acts as." },
   ],

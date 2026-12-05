@@ -97,7 +97,7 @@ async fn what_is_applied_under_an_environment_reads_it_is_told_it_and_is_handed_
     );
     let text = applied.to_string();
     assert!(!text.contains(PROD) && !text.contains(FACTORY), "{text}");
-    let instances = rig.read("/api/instances?project=shop&live=true").await;
+    let instances = rig.read("/api/processes?project=shop&live=true").await;
     let under: Vec<(&str, &str)> = instances["instances"]
         .as_array()
         .unwrap()
@@ -197,7 +197,7 @@ fn under(
     named: &str,
     environment: &str,
     key: &str,
-) -> tokio::task::JoinHandle<kernel::Result<conductor::Applied>> {
+) -> tokio::task::JoinHandle<kernel::Result<runner::Applied>> {
     let engine = rig.node().app.engine.clone();
     let named = named.to_string();
     let (environment, key, identity) =
@@ -205,11 +205,11 @@ fn under(
     let token = rig.token.clone();
     tokio::spawn(async move {
         let who = identity.authenticate(&token).await?;
-        let request = conductor::Apply {
+        let request = runner::Apply {
             key: Some(key),
             project: Some("shop".into()),
             environment: Some(environment),
-            ..conductor::Apply::new(named, who)
+            ..runner::Apply::new(named, who)
         };
         engine.apply(request).await
     })
@@ -263,7 +263,7 @@ async fn nothing_is_applied_under_an_environment_between_the_look_that_nothing_r
     assert_eq!(removal.await.unwrap().expect("taken away"), "stage");
     let refused = apply.await.unwrap().unwrap_err();
     assert!(refused.message.contains("has no environment called `stage`"), "{}", refused.message);
-    let live = rig.read("/api/instances?project=shop&live=true").await;
+    let live = rig.read("/api/processes?project=shop&live=true").await;
     assert!(!live.to_string().contains("\"second\""), "{live}");
 }
 
@@ -277,7 +277,7 @@ async fn what_a_project_starts_with_is_given_it_under_no_environment_though_it_h
     assert!(given["left"].is_null(), "{given}");
     for start in ["board", "fleet", "ab"] {
         let instance = given[start].as_str().unwrap_or_else(|| panic!("{start}: {given}"));
-        let info = rig.read(&format!("/api/instances/{instance}")).await;
+        let info = rig.read(&format!("/api/processes/{instance}")).await;
         assert_eq!(info["instance"]["environment"], "", "{start}: {info}");
     }
     // Saying none on purpose is the daemon's own, and no request's.

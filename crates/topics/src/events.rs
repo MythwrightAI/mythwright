@@ -1,5 +1,6 @@
-//! What is said of a topic beyond what is said of any record: that what it
-//! says was revised, what its status came to, that it was put somewhere
+//! What is said of a topic (a page) beyond what is said of any record: that
+//! what it says was revised, what its status came to, that its discussion
+//! was switched on or off, that it was put somewhere
 //! else or moved in its wiki's tree, and who follows it. Each is said in the write that keeps the topic's row, in
 //! the factory's own journal whatever it names (`journal::HERE`), and
 //! carries `project` where the topic is a project's, so that it is heard
@@ -12,36 +13,72 @@ use behaviour::ValueType::*;
 
 fn topic(name: &str, says: &str) -> EventSpec {
     EventSpec::new(name, says)
-        .field("record", String, "the topic, by its id")
+        .field("record", String, "the page, by its id")
         .field("title", String, "what it is called")
         .maybe("project", String, "the project it is of, where it is a project's")
         .maybe("workspace", String, "the workspace it is the own of, where it is a workspace's")
+        .maybe(
+            "library",
+            String,
+            "the library it is a document of, where it is one: a page in its project's journal",
+        )
         .maybe("by", String, "who did it, as an actor")
+}
+
+/// What is said of a comment changed after it was said: none of its words.
+fn comment(name: &str, says: &str) -> EventSpec {
+    EventSpec::new(name, says)
+        .field("record", String, "the record it was said on")
+        .field("project", String, "the project of that record")
+        .field("collection", String, "the table the record is of")
+        .field("comment", Int, "the number it was said at, its place in the record's history")
+        .maybe("author", String, "who said it, as an actor")
+        .field("by", String, "who changed it, as an actor")
 }
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
+        comment("comment.edited", "A comment was edited by whoever said it: the line of it says what it says now."),
+        comment(
+            "comment.redacted",
+            "A comment was written again by a person who manages the factory, and what it said before is removed.",
+        )
+        .maybe("note", String, "why, as they said it"),
+        comment(
+            "comment.deleted",
+            "A comment was deleted by a person who manages the factory: its place stays, and its words are removed.",
+        )
+        .maybe("note", String, "why, as they said it"),
+        EventSpec::new(
+            "comment.settled",
+            "Nothing more is owed of a comment whose words were removed: they are gone from everything the factory \
+             holds and can change, and nothing at work holds them.",
+        )
+        .field("record", String, "the record it was said on")
+        .field("project", String, "the project of that record")
+        .field("collection", String, "the table the record is of")
+        .field("comment", Int, "the number it was said at"),
         topic(
             "topic.revised",
-            "What a topic says was changed (its title, its body or its summary): a revision of it, kept whole, \
+            "What a page says was changed (its title, its body or its summary): a revision of it, kept whole, \
              numbered from its first, which was its making.",
         )
-        .field("nth", Int, "which revision it is, the first being the topic as it was made"),
-        topic("topic.answered", "A topic was answered: a reply was marked as what answered it, or its status said so.")
+        .field("nth", Int, "which revision it is, the first being the page as it was made"),
+        topic("topic.answered", "A page was answered: a reply was marked as what answered it, or its status said so.")
             .maybe("answer", String, "the reply that answered it, by the number it was said at"),
-        topic("topic.closed", "A topic was closed."),
+        topic("topic.closed", "A page's discussion was closed."),
         topic(
             "topic.opened",
-            "A topic is open: made so, opened again once it was answered, closed or standing, or given a status where \
-             it had none.",
+            "A page's discussion is open: made so, opened again once it was answered, closed or standing, or given a \
+             status where it had none.",
         ),
-        topic("topic.standing", "A topic is standing: it is never answered, and is kept up to date."),
+        topic("topic.standing", "A page is standing: it is never answered, and is kept up to date."),
         topic(
             "topic.untracked",
-            "A topic's status was taken away: it is not tracked as a question, and stands nowhere until it is \
+            "A page's status was taken away: it is not tracked as a question, and stands nowhere until it is \
              given one again.",
         ),
-        topic("topic.placed", "A topic was put somewhere else: in a workspace of its own, or in a project.")
+        topic("topic.placed", "A page was put somewhere else: in a workspace of its own, or in a project.")
             .maybe("was", String, "where it was, as `workspace:<id>` or `project:<id>`; nothing where it was nowhere"),
         topic(
             "topic.moved",
@@ -51,12 +88,22 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("parent", String, "the page it is under now, by its id; nothing where it is a wiki")
         .field("position", Number, "where it stands among the pages beside it now")
         .field("was", Object, "where it was: `parent`, the page it was under, and `position`"),
-        topic("topic.followed", "Somebody follows a topic now, or follows it no longer.")
+        topic(
+            "topic.discussion.on",
+            "A page's discussion was switched on: its replies, its answer, where it stands and who follows it, as \
+             they were when it was switched off.",
+        ),
+        topic(
+            "topic.discussion.off",
+            "A page's discussion was switched off: what was said is kept, and nothing more is said, answered or \
+             followed there until it is switched on again.",
+        ),
+        topic("topic.followed", "Somebody follows a page now, or follows it no longer.")
             .field("follows", Bool, "whether they follow it now"),
         topic(
             "topic.live.steps",
-            "Steps a page writing a topic with others sent, taken by the daemon at the version they come to: passed on \
-             to whoever reads the topic, and never kept (`live`).",
+            "Steps a page writing it with others sent, taken by the daemon at the version they come to: passed on \
+             to whoever reads the page, and never kept (`live`).",
         )
         .field("field", String, "the document they are of: `body` or `summary`")
         .field("from", Int, "the version they were taken at")
@@ -66,8 +113,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("room", String, "the room they were taken in, as the page joined it"),
         topic(
             "topic.live.here",
-            "Somebody with a topic's page open said where they are in it (the document, their cursor and selection), or \
-             that the page went: passed on to whoever reads the topic, and never kept.",
+            "Somebody with a page open said where they are in it (the document, their cursor and selection), or \
+             that the page went: passed on to whoever reads it, and never kept.",
         )
         .field("client", String, "their page")
         .field("gone", Bool, "whether the page went")
@@ -87,6 +134,14 @@ pub fn events() -> Vec<EventSpec> {
         .field("status", String, "how it stands now: `making`, `made`, `failed`, or `removed`")
         .field("kind", String, "what it is of: a `passage`, or a `simulation`")
         .field("file", String, "its file, from the top of its project"),
+        topic(
+            "document.moved",
+            "A library's document was moved in the tree of pages: its file was moved to the folder of the page it \
+             is under now, and what was the old id's (what was said on it, what it has of a page) is its new id's.",
+        )
+        .field("was", String, "the id it had, by where it was")
+        .field("from", String, "where its file was, from the top of its project")
+        .field("file", String, "where its file is now"),
         design(
             "design.live.here",
             "Somebody with a project's design canvas open said where they are on it (its page, their pointer in the \
@@ -118,7 +173,15 @@ pub fn events() -> Vec<EventSpec> {
         .field("written", List, "the files written back, each from the top of the project")
         .field("removed", List, "the files the version had not, put into the Trash"),
     ];
-    behaviour::events::heard(all, &[("topic", "records:read"), ("design", "projects:read")])
+    behaviour::events::heard(
+        all,
+        &[
+            ("topic", "records:read"),
+            ("document", "records:read"),
+            ("design", "projects:read"),
+            ("comment", "records:read"),
+        ],
+    )
 }
 
 fn design(name: &str, says: &str) -> EventSpec {

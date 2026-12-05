@@ -144,6 +144,26 @@ async fn a_card_can_be_changed_and_only_real_changes_are_announced() {
 }
 
 #[tokio::test]
+async fn a_change_asked_of_a_card_as_it_was_read_is_made_only_where_it_is_still_so() {
+    let rig = Rig::new().await;
+    rig.board("Shop").await;
+    let board = &rig.studio.board;
+    board.add("shop", "Add a cart", "Read first.", None, vec![], &ada()).await.unwrap();
+    let read = json!({ "body": "Read first." }).as_object().cloned().unwrap();
+    let written = |body: &str| Changes { body: Some(body.into()), ..Changes::default() };
+    // Somebody wrote on it since it was read: what was decided from the
+    // reading is not written over that.
+    board.update("shop-1", written("Written meanwhile."), &ada()).await.unwrap();
+    let left = board.update_if("shop-1", written("Decided."), &read, &ada(), None).await.unwrap();
+    assert!(left.is_none());
+    assert_eq!(board.get("shop-1").await.unwrap().body, "Written meanwhile.");
+    // As it was read, it is changed.
+    let now = json!({ "body": "Written meanwhile." }).as_object().cloned().unwrap();
+    let changed = board.update_if("shop-1", written("Decided."), &now, &ada(), None).await.unwrap();
+    assert_eq!(changed.map(|item| item.body.clone()), Some("Decided.".to_string()));
+}
+
+#[tokio::test]
 async fn two_changes_to_one_card_at_the_same_moment_are_both_kept() {
     let rig = Rig::new().await;
     rig.board("Shop").await;

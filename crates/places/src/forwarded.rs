@@ -20,8 +20,8 @@
 //! sent nothing. So asked again after any stop, it answers what it would
 //! have, and does only what was left.
 
-use conductor::{ActionError, ActionResult};
 use kernel::{Fields, git};
+use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::{Place, flag, text};
@@ -110,9 +110,17 @@ pub(super) async fn forward(it: &Place, args: &Fields) -> ActionResult {
         _ => return Err(ActionError::new(has.why())),
     }
     let now = it.does(project, &["rev-parse", "--short", &head]).await?.out.trim().to_string();
-    let Some(remote) = remote else { return came("forwarded", &onto, &now, false, "", "", "") };
+    // Where it was before, for what follows up the item's work after it
+    // (`place.follows`), which reads only what came since.
+    let forwarded = |came: ActionResult| {
+        came.map(|mut came| {
+            came["was"] = json!(was);
+            came
+        })
+    };
+    let Some(remote) = remote else { return forwarded(came("forwarded", &onto, &now, false, "", "", "")) };
     let key = send(it, &onto, &remote, &to).await?;
-    came("forwarded", &onto, &now, true, &remote, key.as_deref().unwrap_or_default(), "")
+    forwarded(came("forwarded", &onto, &now, true, &remote, key.as_deref().unwrap_or_default(), ""))
 }
 
 async fn short(it: &Place, commit: &str) -> Result<String, ActionError> {

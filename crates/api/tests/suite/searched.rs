@@ -94,7 +94,7 @@ fn pair(kind: &str, title: &str) -> (String, String) {
 /// A topic whole once `replies` replies of it are in its history.
 async fn with_replies(rig: &Rig, topic: &str, replies: usize) -> Value {
     loop {
-        let read = rig.read(&format!("/api/topics/{topic}")).await;
+        let read = rig.read(&format!("/api/pages/{topic}")).await;
         if read["replies"].as_array().map_or(0, Vec::len) >= replies {
             return read;
         }
@@ -159,17 +159,19 @@ async fn a_row_of_any_table_is_found_by_its_words_in_its_table_and_by_nobody_it_
 #[tokio::test]
 async fn a_topic_and_what_was_said_on_it_are_found_under_its_wiki_and_a_reply_by_its_number() {
     let rig = Rig::new().await;
-    let wiki = rig.send("/api/topics", json!({ "title": "Handbook", "body": "Everything we do." })).await;
+    let wiki = rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Handbook", "body": "Everything we do." }))
+        .await;
     let wiki = wiki["id"].as_str().unwrap().to_string();
     let page = rig
         .send(
-            "/api/topics",
-            json!({ "title": "Rolling back", "body": "Restore the quince snapshot.", "under": wiki }),
+            "/api/pages",
+            json!({ "discussion": true, "title": "Rolling back", "body": "Restore the quince snapshot.", "under": wiki }),
         )
         .await;
     let page = page["id"].as_str().unwrap().to_string();
     let replied =
-        rig.send(&format!("/api/topics/{page}/replies"), json!({ "body": "the medlar way is faster" })).await;
+        rig.send(&format!("/api/pages/{page}/replies"), json!({ "body": "the medlar way is faster" })).await;
     let seq = replied["seq"].as_u64().expect("the number it was said at");
 
     let hits = found(&rig, None, "quince").await;
@@ -214,7 +216,7 @@ async fn words_in_a_colour_are_found_by_what_they_say_and_the_colour_is_no_word_
     let rig = Rig::new().await;
     let body =
         "Restore the <span data-color=\"blue\">quince</span> snapshot <mark data-bg=\"amber\">first</mark>.";
-    rig.send("/api/topics", json!({ "title": "Rolling back", "body": body })).await;
+    rig.send("/api/pages", json!({ "discussion": true, "title": "Rolling back", "body": body })).await;
 
     let hits = found(&rig, None, "quince").await;
     assert_eq!(called(&hits), [pair("topic", "Rolling back")]);
@@ -330,4 +332,51 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
     );
     let channels = key(&rig, &["search", "channels:read"]).await;
     assert_eq!(called(&found(&rig, Some(&channels), "flint").await), []);
+}
+
+#[tokio::test]
+async fn a_page_of_a_wiki_is_found_at_the_heading_nearest_what_matched_as_a_document_is() {
+    let rig = Rig::new().await;
+    let body = "Take the tools out.\n\n## Restoring\n\nRestore the bullace snapshot.\n";
+    rig.send("/api/pages", json!({ "title": "Rolling back", "body": body })).await;
+    let hits = found(&rig, None, "bullace").await;
+    let page = hits.iter().find(|hit| hit["kind"] == "topic").unwrap_or_else(|| panic!("{hits:?}"));
+    assert_eq!(
+        page["link"]["heading"], "Restoring",
+        "the client brings what matched under it into view: {page}"
+    );
+    assert!(page["link"]["line"].as_u64().is_some(), "{page}");
+}
+
+/// How far the index has come counts everything in it, whoever may read
+/// it (card 781): whoever manages the factory is told the counts, and
+/// anybody else only whether it is still being built, in a search's
+/// answer, in the index's status and on the event stream alike.
+#[tokio::test]
+async fn how_many_things_the_index_holds_is_told_only_to_whoever_manages_the_factory() {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    life(&rig).await;
+    let mira = person(&rig, "Mira", "mira@example.com").await;
+    let search = &rig.node().app.studio.search;
+    search.reindex().await.unwrap();
+    search.catch_up().await.unwrap();
+
+    let owners = rig.read("/api/search?q=quince").await;
+    assert!(owners["index"]["docs"].as_u64().is_some_and(|docs| docs > 0), "{owners}");
+    assert_eq!(owners["index"]["phase"], "idle", "{owners}");
+    assert_eq!(rig.read("/api/search/status").await, owners["index"]);
+
+    for path in ["/api/search?q=quince", "/api/search/status"] {
+        let (status, said) = rig.call(Method::GET, path, Some(&mira.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        let index = if path.ends_with("status") { &said } else { &said["index"] };
+        assert_eq!(index, &json!({ "phase": "idle" }), "{path}: {said}");
+    }
+
+    let topics = "/api/events/recent?topics=search.indexed&limit=50";
+    let heard = |said: &Value| said["events"].as_array().map_or(0, Vec::len);
+    assert!(heard(&rig.read(topics).await) > 0, "whoever manages the factory hears it brought up to date");
+    let (status, said) = rig.call(Method::GET, topics, Some(&mira.token), None).await;
+    assert_eq!((status, heard(&said)), (StatusCode::OK, 0), "{said}");
 }

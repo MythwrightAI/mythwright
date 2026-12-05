@@ -4,7 +4,7 @@
 //!
 //! **A keymap** is a list of sections, as an editor's `keymap.json` is:
 //! each a `context` the keys are bound in (one of [`CONTEXTS`]: anywhere,
-//! a page, the side panel, a board, a table, a card, a box being written
+//! a page, the side panel, a board, a table, a card, a message, a box being written
 //! in, words chosen in one, a design canvas, a prototype being played, a visual
 //! or a simulation being played, a line of a
 //! tree in the side panel, the drawer) and its `bindings`, each keys to press bound
@@ -64,6 +64,7 @@ pub const CONTEXTS: &[&str] = &[
     "board",
     "table",
     "card",
+    "message",
     "editor",
     "selection",
     "canvas",

@@ -9,9 +9,9 @@
 //! under that way, and not as one more thing given it.
 
 use comparisons::{ACCEPTED, CAME, Compare, Counted};
-use conductor::Apply;
 use journal::MetricQuery;
 use kernel::Source;
+use runner::Apply;
 use serde_json::{Value, json};
 use std::sync::Arc;
 

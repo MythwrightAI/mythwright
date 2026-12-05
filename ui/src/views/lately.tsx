@@ -24,7 +24,8 @@ import { heldStill, pinnedNow, projectOf, recentAll, recentNow, said } from '../
 import type { Line } from '../lately.ts';
 import { knownNow, lately, pinning, removeFromRecents } from '../latelykept.ts';
 import { workspaces } from '../spaces.ts';
-import { active, openTab, projects } from '../store.ts';
+import { isCurrent } from '../panelcurrent.ts';
+import { openTab, projects } from '../store.ts';
 import type { Tab } from '../tab.ts';
 import { tabKey } from '../tab.ts';
 import { classes } from '../util.ts';
@@ -48,7 +49,7 @@ import { RowActs } from './rowacts.tsx';
  */
 function Kept({ line, recent }: { line: Line; recent?: boolean }) {
   const { thing, key, title, whose } = line;
-  const current = active.value === key;
+  const current = isCurrent(key);
   const items = () => [pinning(thing), ...(recent ? [{ label: 'Remove from Recents', act: () => removeFromRecents(thing) }] : []), ...newTabLines(thing)];
   return (
     // Each in a place of its own, as a project's row is in its tree: a row directly in the list is what a project is found by.

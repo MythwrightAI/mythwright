@@ -150,16 +150,18 @@ try {
   await page.locator('.rail').waitFor({ state: 'attached' });
 
   // ---- opened: how long until it is drawn and still, and whether it was ever drawn moving ----
-  // Each frame the stage was drawn moving, as it says once the frame's drawing is done (after every callback of the
-  // frame, the page's own among them): not still (`no`) and not being laid out before it is drawn (`laying`).
+  // Each frame the stage drew with things where they stood while they were still being laid out, as the stage counts them as
+  // it draws them (`graph moving`, `drawn.ts`), up to when it is first still. Read off the stage between frames instead (not
+  // still, and not being laid out), it once counted the moment between the places coming from the worker and the frame that
+  // draws them, still: the stage says it is not still from when a frame is asked for, before anything is drawn (card 803).
   await page.addInitScript(() => {
-    window.__drawnMoving = 0;
     const next = () => requestAnimationFrame(() => setTimeout(seen, 0));
     const seen = () => {
       const stage = document.querySelector('.graph-stage');
-      if (stage?.dataset.drawn === 'flat' && stage.dataset.settled === 'no' && stage.dataset.nodes !== undefined && stage.dataset.laying === undefined) window.__drawnMoving += 1;
-      if (!window.__stillAt && stage?.dataset.settled === 'yes' && stage.dataset.nodes !== undefined) window.__stillAt = performance.now();
-      else next();
+      if (!window.__stillAt && stage?.dataset.settled === 'yes' && stage.dataset.nodes !== undefined) {
+        window.__stillAt = performance.now();
+        window.__drawnMoving = window.__drawn?.['graph moving'] ?? 0;
+      } else next();
     };
     next();
   });
@@ -284,7 +286,9 @@ try {
   const made = await add({ title: 'A note made while it was open', about: hub });
   await until(page, 'the note made drawn', (count) => document.querySelector('.graph-stage')?.dataset.nodes === String(count), THINGS + 1);
   await until(page, 'still again', () => document.querySelector('.graph-stage')?.dataset.settled === 'yes', undefined, 20_000);
-  console.log(`a new title ${renamedSaid}; a note made (${made}) drawn with ${reads - readsBeforeMade} readings`);
+  // What the stage counts, said where frames drawn moving are to be had: a note made comes in as the rest make room for it.
+  const movingSince = (await page.evaluate(() => window.__drawn?.['graph moving'] ?? 0)) - (await page.evaluate(() => window.__drawnMoving));
+  console.log(`a new title ${renamedSaid}; a note made (${made}) drawn with ${reads - readsBeforeMade} readings, ${movingSince} frames drawn moving as it came in`);
   await page.screenshot({ path: `${out}/graphspeed-3-changed.png` });
   if (!MEASURE) {
     if (readsForTitles > 0) held.push(`the graph not read whole for new titles, it was read ${readsForTitles} times`);

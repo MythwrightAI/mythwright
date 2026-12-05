@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { App } from './app.tsx';
 import { framed } from './desktop.ts';
 import { boot } from './store.ts';
+import { booted } from './booting.ts';
 // What keeps the open tabs, a set for each workspace, says so to the store before anybody enters.
 import './tabsof.ts';
 // A flow asked to be played in a tab of its own, read before the address bar follows the tab shown.
@@ -16,11 +17,16 @@ import './appearancekept.ts';
 import './envsheld.ts';
 // What reads and follows the factory's own stylesheet, worn after every style of the client's.
 import './ownstylekept.ts';
+import './startscreenkept.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
+import './panefade.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
+import './writer.css';
+import './links.css';
+import './dialogs.css';
 import './docwith.css';
 import './keys.css';
 import './edges.css';
@@ -29,10 +35,13 @@ import './themepanel.css';
 import './peoplegroups.css';
 import './colourpick.css';
 import './drawer.css';
+import './tree.css';
+import './booting.css';
 import './graph.css';
 import './talked.css';
 import './external.css';
 import './projectenvs.css';
+import './insights.css';
 import './branchpick.css';
 import './flags.css';
 import './gitpage.css';
@@ -67,6 +76,7 @@ import './sits.css';
 import './groups.css';
 import './agentlist.css';
 import './agentedit.css';
+import './council.css';
 import './planbar.css';
 import './agentspill.css';
 import './settingup.css';
@@ -79,6 +89,8 @@ import './archived.css';
 import './topic.css';
 import './topicpage.css';
 import './pagetop.css';
+import './pagewhere.css';
+import './sametab.css';
 import './contents.css';
 import './inks.css';
 import './topiclive.css';
@@ -93,9 +105,11 @@ import './charts.css';
 import './mentioned.css';
 import './wikis.css';
 import './relation.css';
+import './daypick.css';
 import './direct.css';
 import './members.css';
 import './agenthistory.css';
+import './outlinelinks.css';
 import './cardcost.css';
 import './cardpath.css';
 import './analytics.css';
@@ -109,6 +123,8 @@ import './runs.css';
 import './pipelines.css';
 import './design.css';
 import './designtogether.css';
+import './designbar.css';
+import './designlibrary.css';
 import './blueprints.css';
 import './activity.css';
 import './icons.css';
@@ -127,20 +143,30 @@ import './turning.css';
 import './code.css';
 import './finder.css';
 import './tabletools.css';
+import './automations.css';
+import './connect.css';
+import './buttons.css';
+import './tints.css';
+import './hues.css';
 import './palette.css';
 import './commands.css';
 import './extensions.css';
+import './types.css';
 import './study.css';
 // Last, so that what it says of a narrow screen is said over the rest.
 import './panelseek.css';
 import './searchside.css';
 import './viewfind.css';
 import './folding.css';
+import './slidemark.css';
 import './phone.css';
 import './navhint.css';
 import './tabstrip.css';
 import './receipt.css';
 import './bell.css';
+import './marked.css';
+import './startsearch.css';
+import './startscreen.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.
@@ -152,6 +178,8 @@ const couldNotStart = (window as { couldNotStart?: (said: string) => void }).cou
 boot()
   .then(() => {
     render(<App />, root);
+    // The first view drawn whole: the start's quiet screen goes (`booting.ts`).
+    booted();
     // Started: a page that fails to open later is tried again by itself once more.
     try {
       sessionStorage.removeItem('client.started-again');
@@ -160,6 +188,8 @@ boot()
     }
   })
   .catch((err) => {
+    // Nothing over what is said of it.
+    booted(true);
     const said = `The daemon is not answering: ${err instanceof Error ? err.message : err}.`;
     if (couldNotStart) return couldNotStart(said);
     root.textContent = `${said} Reload to try again.`;

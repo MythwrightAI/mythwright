@@ -30,9 +30,10 @@ use journal::Journal;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
-use crate::board::{BOARD, Through, told};
+use crate::board::{BOARD, Through};
 use crate::collections::{Collection, Collections, Record, Say};
 use crate::history::rule_for;
+use ::typed::changed::{carry, now_says};
 
 /// What is said when something is said on a record.
 pub const COMMENTED: &str = "record.commented";
@@ -137,19 +138,14 @@ impl Checked {
 pub struct Records {
     pub(crate) journal: Journal,
     pub(crate) collections: Collections,
+    /// How what it writes stands to what keeps a table ([`Records::mending`]).
+    writing: ::typed::kept::Writing,
 }
 
-/// What is told of a record, and by whom: as of a card, and, of a record
-/// of a table that is kept private, with what hearing of it takes.
-pub(crate) fn said_of(
-    collection: &Collection,
-    by: &Principal,
-    through: Option<&Through>,
-    data: Value,
-) -> (kernel::Source, Value) {
-    let (source, data) = told(by, through, data);
-    (source.taking(collection.reads.as_deref()), data)
-}
+// What is told of a record, and by whom: as of a card, with what it is
+// credited to where it is the factory's own doing, and, of a record of a
+// table that is kept private, with what hearing of it takes.
+pub(crate) use ::typed::through::said_of;
 
 /// Says that a collection is not a board, whose cards are the board's to write.
 fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
@@ -164,7 +160,18 @@ fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
 
 impl Records {
     pub(crate) fn new(journal: Journal, collections: Collections) -> Records {
-        Records { journal, collections }
+        Records { journal, collections, writing: Default::default() }
+    }
+
+    /// The same, whose writes are a deliberate mending (`on`) of a kept row (`typed::kept::Writing`).
+    pub fn mending(&self, on: bool) -> Records {
+        let writing = if on { ::typed::kept::Writing::Mending } else { self.writing };
+        Records { writing, ..self.clone() }
+    }
+
+    /// The same, as the factory's own door of a table with a page of its own (`typed::kept::Writing`).
+    pub fn keeping(&self) -> Records {
+        Records { writing: ::typed::kept::Writing::Keeping, ..self.clone() }
     }
 
     /// What every event about a record says of it.
@@ -186,6 +193,7 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         not_a_board(&collection, "added")?;
         collection.may_change(by)?;
+        let mended = self.collections.kept_from(&collection, by, through, (self.writing, "added")).await?;
         crate::models::own_refused(&collection, fields.keys())?;
         crate::models::values_refused(&collection, fields.keys(), &fields)?;
         self.attached_own(&collection, None, &fields).await?;
@@ -193,6 +201,7 @@ impl Records {
         let created = |record: &Record| {
             let mut about = Self::about(record);
             crate::left::mark(through, &mut about);
+            ::typed::kept::mark(mended, &mut about);
             vec![Say::new("record.created", said_of(&collection, by, through, about))]
         };
         self.collections.add_saying(&collection, fields, last + 1.0, by, created).await
@@ -214,6 +223,7 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         not_a_board(&collection, "kept")?;
         collection.may_change(by)?;
+        self.collections.kept_from(&collection, by, through, (self.writing, "added")).await?;
         let id = crate::collections::record_id(project, &collection.name, number);
         if self.collections.one(&collection, &id, number).await?.is_none() {
             let last = self.collections.last_position(&collection).await?;
@@ -402,10 +412,12 @@ impl Records {
         (more, also): (Value, Option<crate::whole::Also>),
     ) -> Result<Record> {
         let Checked { collection, record, changed, was } = checked;
+        let mended = self.collections.kept_from(&collection, by, through, (self.writing, "changed")).await?;
         let updated = |record: &Record| {
             let mut data = Self::about(record);
+            ::typed::kept::mark(mended, &mut data);
             now_says(&collection, &changed, &record.data, &mut data);
-            crate::became::carry(&collection, &changed, &was, &record.data, &mut data);
+            carry(&collection, &changed, &was, &record.data, &mut data);
             data["changed"] = json!(changed);
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();
@@ -532,6 +544,14 @@ impl Records {
         if !answered {
             collection.may_change(by)?;
         }
+        // An agent's answer is to what was asked when it could be; the rest said of the whole is its keeper's to refuse.
+        let quiet = self.collections.keeper_of(&collection).and_then(|keeper| keeper.quiet(&record));
+        let quiet = quiet.or_else(|| ::typed::documents::quiet(&collection, &record));
+        if let Some(why) = quiet.filter(|_| anchor.is_none() && !answered)
+            && !self.on_words(&record, parent).await?
+        {
+            return Err(Error::invalid(why));
+        }
         let body = words(body)?;
         if rule_for(&collection.history, COMMENTED).is_none() {
             return Err(Error::invalid(unkept(&collection)));
@@ -649,6 +669,24 @@ impl Records {
         Ok(record)
     }
 
+    /// The rows of a project's table whose relation `field` names the record
+    /// `id`, for whoever may read that table (card 851).
+    pub async fn naming(
+        &self,
+        project: &str,
+        table: &str,
+        field: &str,
+        id: &str,
+        by: &Principal,
+    ) -> Result<Vec<Record>> {
+        if !by.can("board:read") {
+            by.require("records:read")?;
+        }
+        let collection = self.collections.get(project, table).await?;
+        collection.may_read(by)?;
+        self.collections.naming(&collection, field, id).await
+    }
+
     /// The records of a project's collection, in the order they were made.
     pub async fn list(&self, project: &str, collection: &str, by: &Principal) -> Result<Vec<Record>> {
         if !by.can("board:read") {
@@ -717,7 +755,11 @@ impl Records {
         not_a_board(&collection, "taken away")?;
         collection.may_change(by)?;
         self.collections.not_its_own(&collection, id, by).await?;
-        let removed = Say::new("record.removed", said_of(&collection, by, through, Self::about(&record)));
+        let mended =
+            self.collections.kept_from(&collection, by, through, (self.writing, "taken away")).await?;
+        let mut about = Self::about(&record);
+        ::typed::kept::mark(mended, &mut about);
+        let removed = Say::new("record.removed", said_of(&collection, by, through, about));
         self.collections.trash_saying(&collection, &record, vec![removed], by).await
     }
 }
@@ -760,7 +802,7 @@ impl Records {
         now_says(&collection, &changed, &holds, &mut data);
         // What it held before, read as the library reads a document.
         let held = crate::documents::read(&collection, &path, was, (0, 0), 0).data;
-        crate::became::carry(&collection, &changed, &held, &holds, &mut data);
+        carry(&collection, &changed, &held, &holds, &mut data);
         data["changed"] = json!(changed);
         let (source, data) =
             crate::fieldsaid::onto(&collection, &holds, said_of(&collection, by, None, data));
@@ -788,36 +830,6 @@ impl Records {
         let data = json!({ "id": id, "project": project, "collection": collection.name });
         let (source, data) = said_of(&collection, by, None, data);
         let _ = self.journal.emit("record.removed", source, data).await;
-    }
-}
-
-/// What each changed cell now says, for the two kinds of cell that say
-/// one of a few things: a choice (`chose`) and a flag (`flags`), each by
-/// the field's name, and each left out where no such cell changed.
-/// Whatever does something for a record having been changed (a
-/// feature's plan accepted by its being moved on, somebody told that a
-/// document was marked public) goes by these, which are of the change
-/// itself: the record as it is when the event is heard may have been
-/// changed again, by somebody else, and what that one did would be
-/// taken for this one's doing. Both ways a record's change is said ask
-/// it: a record changed, and a document's file written through the
-/// daemon, which said neither before.
-pub(crate) fn now_says(
-    collection: &Collection,
-    changed: &[String],
-    holds: &Map<String, Value>,
-    said: &mut Value,
-) {
-    for (word, kind) in [("chose", "choice"), ("flags", "flag")] {
-        let now: Map<String, Value> = collection
-            .fields
-            .iter()
-            .filter(|field| field.kind == kind && changed.contains(&field.name))
-            .map(|field| (field.name.clone(), holds.get(&field.name).cloned().unwrap_or(Value::Null)))
-            .collect();
-        if !now.is_empty() {
-            said[word] = Value::Object(now);
-        }
     }
 }
 

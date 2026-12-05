@@ -1,7 +1,7 @@
 //! A way of a comparison that reads other words where a file is named.
 //!
 //! What an agent is told is a file of words a behaviour names as it
-//! decides `text.put` (`conductor::words`), and the question somebody
+//! decides `text.put` (`runner::words`), and the question somebody
 //! running a fleet asks first of it is whether other words would do
 //! better. That is a comparison whose ways differ in nothing else: the
 //! same behaviour, the same agents, and under one way the decision that
@@ -34,7 +34,7 @@ use crate::compared::Way;
 /// Where what each thing started under a way reads instead is kept: by
 /// the instance that started it and the key it was started under. It is
 /// that instance's, and is kept beside its rows, in the journal of the
-/// conductor that runs it (`conductor::Engine::kept_beside`): a project's
+/// conductor that runs it (`runner::Engine::kept_beside`): a project's
 /// in the project's own file.
 pub(crate) const NAMESPACE: &str = "compared.reads";
 
@@ -55,10 +55,10 @@ impl Comparisons {
     /// place is there; and it has no blank that the first has not. What
     /// was found is kept on the way.
     pub(crate) async fn reads_checked(&self, way: &mut Way, project: Option<&str>) -> Result<()> {
-        let folder = conductor::words::FOLDER;
+        let folder = runner::words::FOLDER;
         for (linked, reads) in way.prompts.iter_mut() {
             for name in [linked, &reads.name] {
-                if !conductor::words::is_words(name) || !projects::own::is_safe_name(name) {
+                if !runner::words::is_words(name) || !projects::own::is_safe_name(name) {
                     return Err(Error::invalid(format!(
                         "the way `{}` reads another file where one is named, and `{name}` is not the name of \
                          such a file: it is one of a `{folder}/`, such as `std/{folder}/review-seat.md`",
@@ -191,7 +191,7 @@ impl Comparisons {
         if places.is_empty() {
             return;
         }
-        let live = conductor::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
+        let live = runner::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
         let Ok(alive) = self.engine.instances_written(live).await else { return };
         let alive: std::collections::HashSet<&str> = alive.iter().map(|one| one.id.as_str()).collect();
         for place in places {

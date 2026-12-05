@@ -1,7 +1,8 @@
-// A document's properties, at the top of its page as Notion has them: the
-// fields its library declares beyond its title, its text and where it is,
-// each a row of its name and its value (`docprops.ts` decides which, and
-// what each offers). One that says nothing says Empty. The block of
+// A document's properties, at the top of Details in its page's tool window
+// (`topicdrawer.tsx`, card 840), rows of the list the rest of Details is: the
+// fields its library declares beyond its title, its text and where it is, each a
+// row of its name and its value
+// (`docprops.ts` decides which, and what each offers). One that says nothing says Empty. The block of
 // settings at the head of the file is set aside from what is written in
 // blocks (`write/blocks.ts`), so this is where it is read and changed in
 // Write.
@@ -27,11 +28,13 @@ import { RENAMING, heading, names, renames } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
+import { DayPick } from './daypick.tsx';
 import { Editing, Shown } from './table.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { rowsOf } from './within.tsx';
 
+/** The rows, each a name and its value, of the list (`dl`) they are put in. */
 export function DocProps({ project, library, record, dirty }: { project: string; library: Collection; record: string; dirty: boolean }) {
   // Kept by the tab, so that a document shown again has its properties from its first frame, and so the room its text
   // has under them, as the text is scrolled back where it was (`returned.tsx`).
@@ -52,24 +55,18 @@ export function DocProps({ project, library, record, dirty }: { project: string;
       all.read();
     }
   };
-  return (
-    <div class="page doc-props-band">
-    <dl class="doc-props" aria-label="Properties">
-      {fields.map((field) => (
-        <div key={field.name} class="doc-prop" data-prop={field.name}>
-          <dt class="faint" title={keptWhere(field, library)}>{heading(field)}</dt>
-          <dd>
-            {names(field) ? (
-              <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />
-            ) : (
-              <Value field={field} value={row.data[field.name]} offered={offeredFor(field, all.rows.value ?? [])} closed={closed} onChange={(next) => void change(field, next)} />
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+  return fields.map((field) => (
+    <div key={field.name} class="doc-prop" data-prop={field.name}>
+      <dt class="faint" title={`${heading(field)}. ${keptWhere(field, library)}`}>{heading(field)}</dt>
+      <dd>
+        {names(field) ? (
+          <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />
+        ) : (
+          <Value field={field} value={row.data[field.name]} offered={offeredFor(field, all.rows.value ?? [])} closed={closed} onChange={(next) => void change(field, next)} />
+        )}
+      </dd>
     </div>
-  );
+  ));
 }
 
 /** One property's value, and what it is changed with, there: a switch for a yes or no, and the cell's editor for anything else. */
@@ -95,6 +92,10 @@ function Value({ field, value, offered, closed, onChange }: { field: Field; valu
         <input type="checkbox" role="switch" class="switch" aria-label={name} checked={on} disabled={closed !== null} onChange={(event) => onChange(event.currentTarget.checked)} />
       </label>
     );
+  }
+  // A day reads as any other value, a calendar's mark before it, and is chosen from the client's calendar (card 849).
+  if (field.kind === 'date') {
+    return <DayPick class="doc-prop-value doc-prop-day" value={typeof value === 'string' ? value : null} label={name} closed={closed} onChange={(next) => onChange(next)} />;
   }
   if (editing && !closed) {
     return (

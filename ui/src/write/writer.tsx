@@ -17,11 +17,15 @@ import type { Handing } from './handle.ts';
 import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
-import { RENDERERS } from '../views/codeblock.tsx';
+import { CodeBox, RENDERERS } from '../views/codeblock.tsx';
+import { Diagram } from '../views/diagram.tsx';
+import { HeldApart } from '../views/heldapart.tsx';
 import { drawRun } from '../views/ranblock.tsx';
 import type { Running } from './ran.ts';
 import { drawerOf } from '../codeblocks.ts';
 import type { Drawing } from './drawn.ts';
+import { pageNotesOf, tableNotesSign } from './noted.ts';
+import type { Node as Doc } from 'prosemirror-model';
 import { read } from '../prose.ts';
 import { boxedOf, isBoxLanguage } from '../boxes.ts';
 import { Prose } from '../ui.tsx';
@@ -268,9 +272,11 @@ function apartSaid(lang: string, text: string): string {
 
 /**
  * What the page read draws in place of a block's text, drawn so in the editor wherever the caret is not in it
- * (`drawn.ts`): a table as `Prose` draws one (its cells' links and marks, full width, its Chart button and chart); a
- * diagram as its renderer does, and under its text while it is written; a box as it is drawn where it is written, or,
- * where the page round it draws boxes apart (a topic's article), a line saying where it is drawn.
+ * (`drawn.ts`): a table as `Prose` draws one (its cells' links and marks, full width, its Chart button and chart, its
+ * footnotes the page's); a diagram as its renderer does, and under its text while it is written; a box as it is drawn
+ * where it is written, or, where the page round it draws boxes apart (a topic's article), a line saying where it is
+ * drawn. Each is held apart (`HeldApart`): one that cannot be drawn, or throws, is its text with a line saying why, and
+ * the rest are drawn.
  */
 function drawingOf(record: string | null, apart: boolean): Drawing {
   return {
@@ -280,15 +286,32 @@ function drawingOf(record: string | null, apart: boolean): Drawing {
       const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '') : '';
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
-    draw: (host, kind, text) => {
-      if (kind === 'table') render(<Prose text={text} attached={record ?? undefined} />, host);
-      else if (apart && isBoxLanguage(kind) && apartSaid(kind, text)) render(<p class="writer-drawn-apart faint">{apartSaid(kind, text)}</p>, host);
-      else {
-        const draw = drawerOf(kind, RENDERERS);
-        if (draw) render(<>{draw(text, null, record)}</>, host);
-      }
+    draw: (host, kind, text, written, page) => {
+      // Its text, shown where it cannot be drawn; under the text being written, that text is in sight already.
+      const code = written ? null : <CodeBox text={text} />;
+      render(
+        <HeldApart text={written ? null : text} lang={kind}>
+          {drawnAs(kind, text, code, record, apart, page)}
+        </HeldApart>,
+        host,
+      );
       return () => render(null, host);
     },
+    around: (page, kind, text) => (kind === 'table' ? tableNotesSign(pageNotesOf(page), text) : ''),
     under: (kind) => kind === 'mermaid',
   };
+}
+
+/**
+ * What a block is drawn as in the editor, of its kind, its text and its text as code (`code`, where it is not in sight).
+ * A table's footnotes are the page's (`page`): numbered as the page read numbers them, their sources the page's, listed
+ * where the page's are and not under it.
+ */
+function drawnAs(kind: string, text: string, code: ComponentChildren, record: string | null, apart: boolean, page: Doc): ComponentChildren {
+  if (kind === 'table') return <Prose text={text} attached={record ?? undefined} notes="apart" noted={pageNotesOf(page)} />;
+  if (apart && isBoxLanguage(kind) && apartSaid(kind, text)) return <p class="writer-drawn-apart faint">{apartSaid(kind, text)}</p>;
+  // Until a diagram is drawn it is nothing here, not its code: code shown meanwhile would read as a diagram that was
+  // not drawn. Its text is shown where it cannot be, and by Code.
+  if (kind === 'mermaid') return <Diagram text={text} code={code} waiting={null} />;
+  return drawerOf(kind, RENDERERS)?.(text, code, record) ?? null;
 }

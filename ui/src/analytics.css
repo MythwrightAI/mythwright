@@ -24,11 +24,10 @@
 .analytics-key { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--size)); margin-bottom: 4px; }
 .analytics-key-views { display: inline-block; width: 10px; height: 10px; border-radius: calc(2px * var(--round)); background: var(--series); }
 .analytics-key-viewers { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--text); }
-.analytics-viewers, .analytics-who { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.analytics-viewers th, .analytics-who th { text-align: left; font-weight: 500; color: var(--dim); }
-.analytics-viewers td, .analytics-viewers th, .analytics-who td, .analytics-who th { padding: 6px 10px; border-bottom: 1px solid var(--line); }
-.analytics-viewers .num, .analytics-who .num { text-align: right; }
-.analytics-who th .analytics-sort { padding: 0; font: inherit; color: inherit; }
+.analytics-viewers { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.analytics-viewers th { text-align: left; font-weight: 500; color: var(--dim); }
+.analytics-viewers td, .analytics-viewers th { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.analytics-viewers .num { text-align: right; }
 .analytics-agent { margin-left: 6px; }
 /* Somebody of a row: a small face, as a column's rules draw the factory's bot, then their name. */
 .analytics-whom { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
@@ -47,12 +46,11 @@
 @media (max-width: 640px) {
   .analytics-line { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
-/* How long each card of a board took (`cardtimes.tsx`): scrolled sideways in its own box where it is wider than the page. */
-.analytics-times-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.analytics-times-table th { text-align: left; font-weight: 500; color: var(--dim); white-space: nowrap; }
-.analytics-times-table td, .analytics-times-table th { padding: 6px 10px; border-bottom: 1px solid var(--line); }
-.analytics-times-table td { white-space: nowrap; vertical-align: middle; }
-.analytics-times-table .num { text-align: right; }
-.analytics-times-table td.here { color: var(--accent); }
-/* A card's name on one line, cut with an ellipsis and whole where it is pointed at: a button's height is one line's. */
-.analytics-times-card { display: block; padding: 0; text-align: left; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Card times and who did what (`cardtimes.tsx`, `cardrows.ts`): each one table, laid out by the one table view under a
+   head of its own, with its views, search, Filter and Sort; the table scrolls sideways inside its panel. */
+.analytics-list-head { padding: 10px 16px 0; flex-wrap: wrap; row-gap: 6px; }
+.analytics-list-head h2 { font-size: calc(15px * var(--size)); margin: 0; }
+.analytics-head-said { margin-left: 8px; font-weight: 400; font-size: calc(12px * var(--size)); }
+.analytics-list { padding: 0 0 8px; max-height: 70vh; }
+/* Card times is as wide as the page: a column for each of the board's, and more. */
+.analytics-body:has(.analytics-times) { max-width: none; }

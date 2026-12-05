@@ -164,8 +164,14 @@ async fn attached(rig: &Rig, channel: &str, body: &str) -> Value {
 async fn a_file_an_agent_writes_into_its_project_and_attaches_with_the_command_is_posted_as_that_file() {
     // It writes what it was asked for among its project's files, where it
     // works, and posts it with the command, as an agent was seen to do.
+    // It writes the file once: what a person says in the channel after it
+    // names nobody, so it is the agent's to answer, and an answer that
+    // wrote the file again emptied it (`>`) while the person's command
+    // read it to post it, which then had nothing to attach (seen on the
+    // hosted machines).
     let posts = format!(
-        "cat >/dev/null; mkdir -p docs; printf '# Distribution\\n\\nBy the river.\\n' > docs/distribution.md; \
+        "cat >/dev/null; mkdir -p docs; [ -e docs/distribution.md ] \
+           || printf '# Distribution\\n\\nBy the river.\\n' > docs/distribution.md; \
          \"{BINARY}\" post shop-talk --attach docs/distribution.md The distribution. >/dev/null \
            || echo It could not be posted.; \
          echo Posted."

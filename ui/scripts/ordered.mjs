@@ -84,7 +84,7 @@ try {
     ['Write the returns policy', [], 'backlog', 0],
     ['Print the signs', [], 'ready', 0],
     ['Which came first', [12], 'backlog', 0],
-    ['The other one', [11], 'backlog', 0],
+    ['The other one', [], 'backlog', 0],
     ['Hang the lights', [14], 'backlog', 0],
     ['Take the old lights down', [], 'backlog', 0],
   ];
@@ -95,6 +95,9 @@ try {
     const set = [...(after.length ? [`after=${after.map((one) => `shop-${one}`).join(',')}`] : []), ...(part ? [`part_of=shop-${cards.length + part}`] : [])];
     if (set.length) await cli('board', 'set', `shop-${nth + 1}`, ...set);
   }
+  // A ring is refused as it would be closed (card 726): the two would each wait on the other for ever. What waits in a
+  // ring is still set apart in the order where a board from before holds one (ordered.test.ts, "a ring of two").
+  const ring = await cli('board', 'set', 'shop-12', 'after=shop-11').then(() => '', (failed) => String(failed.stderr ?? failed));
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -211,14 +214,15 @@ try {
   expect('the one that waits on both to come after them', (await inLane(basket, 'After that')).join() === 'A button to pay');
   expect('a card to say what it waits on, by what those are called', (await basket.locator('.card', { hasText: 'A button to pay' }).locator('.ordered-waits').innerText()).trim() === 'waits on A page for the basket; What the basket comes to');
 
-  // Of none: two that wait on nothing, one of them given to be worked; one that waits on a card that is not there; and a ring.
+  // Of none: two that wait on nothing, one of them given to be worked; one that waits on a card that is not there; and two
+  // that would have waited on each other, the ring refused as it was closed.
+  expect(`a ring to be refused as it would be closed, got "${ring.trim()}"`, ring.includes('cannot wait on what waits on it'));
   const loose = band('Ungrouped');
-  expect(`those that wait on nothing, and the one that waits only on what is not there, to be first, got ${await inLane(loose, 'Can begin now')}`, (await inLane(loose, 'Can begin now')).join() === 'Write the returns policy,Print the signs,Hang the lights');
+  expect(`those that wait on nothing, and the one that waits only on what is not there, to be first, got ${await inLane(loose, 'Can begin now')}`, (await inLane(loose, 'Can begin now')).join() === 'Write the returns policy,Print the signs,The other one,Hang the lights');
   expect('one that waits on a card that is not there to say so', (await loose.locator('.card', { hasText: 'Hang the lights' }).locator('.ordered-waits').innerText()).trim() === 'waits on shop-14, which is not here');
-  expect(`the two that wait on each other to be set apart, got ${await inLane(loose, 'Waits in a ring')}`, (await inLane(loose, 'Waits in a ring')).join() === 'Which came first,The other one');
-  expect('each of them to be marked as in a ring', (await lane(loose, 'Waits in a ring').locator('.badge', { hasText: 'in a ring' }).count()) === 2);
+  expect(`the one that waited on it to come after it, got ${await inLane(loose, 'Then')}`, (await inLane(loose, 'Then')).join() === 'Which came first');
   const sum = (await page.locator('.ordered-sum').innerText()).trim();
-  expect(`what is said above them to count what can be begun, got "${sum}"`, sum === '3 cards can be begun now, side by side · 2 more under way · 2 steps after them · 3 done · 2 waiting in a ring');
+  expect(`what is said above them to count what can be begun, got "${sum}"`, sum === '4 cards can be begun now, side by side · 2 more under way · 2 steps after them · 3 done');
   expect(`twelve cards to be drawn, got ${await apart('in the order, in bands')}`, (await apart('in the order, in bands')) === 12);
   await still('with the order in bands');
   await page.screenshot({ path: `${out}/ordered-0-in-bands.png` });
@@ -264,12 +268,12 @@ try {
   await groupBy('nothing');
   await page.locator('.bands-band').first().waitFor({ state: 'detached' });
   const all = page.locator('.ordered');
-  expect(`everything that waits on nothing to be side by side, got ${await inLane(all, 'Can begin now')}`, (await inLane(all, 'Can begin now')).join() === 'Put the shelves up,Draw the basket,Write the returns policy,Print the signs,Hang the lights');
+  expect(`everything that waits on nothing to be side by side, got ${await inLane(all, 'Can begin now')}`, (await inLane(all, 'Can begin now')).join() === 'Put the shelves up,Draw the basket,Write the returns policy,Print the signs,The other one,Hang the lights');
   expect(
     `the head to say how many of them nobody has begun, got "${(await lane(all, 'Can begin now').locator('.ordered-note').innerText()).trim()}"`,
-    (await lane(all, 'Can begin now').locator('.ordered-note').innerText()).trim() === '3 to begin, side by side; 2 more under way (1 doing, 1 ready)',
+    (await lane(all, 'Can begin now').locator('.ordered-note').innerText()).trim() === '4 to begin, side by side; 2 more under way (1 doing, 1 ready)',
   );
-  expect('the count on the head to be of those nobody has begun', (await lane(all, 'Can begin now').locator('[data-ordered-count]').innerText()).trim() === '3');
+  expect('the count on the head to be of those nobody has begun', (await lane(all, 'Can begin now').locator('[data-ordered-count]').innerText()).trim() === '4');
   await apart('in the order, ungrouped');
   await still('with the order ungrouped');
   await page.screenshot({ path: `${out}/ordered-4-ungrouped.png` });

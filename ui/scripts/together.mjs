@@ -57,8 +57,8 @@ try {
   await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
-  const topic = JSON.parse((await cli('topic', 'make', 'Together', '--body', BODY, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', topic, '--json')).stdout).topic?.data?.body ?? '';
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Together', '--body', BODY, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -143,7 +143,7 @@ try {
   await writerOf(ada).evaluate((one) => (window.liveWriter = one));
 
   // ── Who is here ─────────────────────────────────────────────────────────
-  const faceOn = (page, name) => page.locator('.topic-page-head .live-faces .live-face', { hasText: name });
+  const faceOn = (page, name) => page.locator('.topic-top .live-faces .live-face', { hasText: name });
   await shown(faceOn(ada, 'NE'), "Nell's face at the head of Ada's page");
   await shown(faceOn(her, 'AD'), "Ada's face at the head of Nell's page");
   expect(`Nell's face saying who she is, got ${await faceOn(ada, 'NE').getAttribute('title')}`, (await faceOn(ada, 'NE').getAttribute('title')).startsWith('Nell, '));

@@ -39,6 +39,7 @@ import { useInviting } from './invite.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
 export function MembersView({ at }: { at?: string }) {
@@ -63,13 +64,14 @@ export function MembersView({ at }: { at?: string }) {
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
-        <div class="view-tabs tabs-ruled members-tabs">
+        <div class="view-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (
               <button key={one} type="button" role="tab" class="view-tab members-tab" data-members-tab={one} aria-selected={one === tab} aria-controls={`members-panel-${one}`} onClick={() => setTab(one)}>
                 {MEMBERS_CALLED[one]}
               </button>
             ))}
+            <SlideMark />
           </div>
           {/* Whose agents are shown, at the end of the tabs' row while the agents show: the head stays as it is from one tab to the other. */}
           {tab === 'agents' && <AgentsNarrow />}
@@ -134,7 +136,7 @@ function PersonLine({ line }: { line: MemberLine }) {
             Message
           </button>
         )}
-        <More label={`More that can be done with ${line.name}`} items={() => offeredFor(line)} keys />
+        <More label={`More that can be done with ${line.name}`} items={() => offeredFor(line)} />
       </span>
     </li>
   );

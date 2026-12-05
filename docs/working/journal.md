@@ -63,7 +63,9 @@ each point and restarted, then compared with a run never stopped.
 - What belongs to the factory for good stays in its journal whatever project
   it names: channels and messages (`Writing::say_here` for `channel.message`
   with its row, `Journal::emit_here` for other `channel.*`) and which
-  workspace a project is in (`project.placed`). Their topic prefixes are the
+  workspace a project is in (`project.placed`), and that a project was made
+  or removed (`project.created`, `project.removed`, said in the write of its
+  row, which is the factory's: card 861). Their topic prefixes are the
   list `journal::HERE`: `said_in` checks it, `say_here`/`emit_here` refuse a
   topic not on it in test builds, and moving a project apart leaves those
   events in place (`journal::moved::said`).
@@ -91,6 +93,10 @@ each point and restarted, then compared with a run never stopped.
 - Turns go through `crates/agents/src/together.rs` (`queue`, `begin`, `end`,
   `call_off_unbegun`), checked at every point by the agents' suite
   (`together.rs`, with `Journal::shut_after_saying`).
+- `Writing::clear_words` empties named texts of one event where it stands,
+  for a comment whose words are removed and nothing else (*The record* in
+  security.md). It changes no number, count, gap or index; a follower that
+  reads the event again reads it cleared, and one that heard it has heard it.
 - The exception: an agent's answer posted in a channel is kept first with
   the turn still in hand (`answered`, `Agents::answered`), then emitted
   (`say_answer`), then the turn ends (`conclude`). Whatever asks for turns in
@@ -127,7 +133,10 @@ each point and restarted, then compared with a run never stopped.
 - To count the newest N events (pruning), the journal records each gap with
   the first event after it (`numbered::keep_gap`) and counts over them
   (`numbered::floor`). A journal with events removed from its middle records
-  that it has holes (`numbered::HOLES`) and counts from its rows.
+  that it has holes (`numbered::HOLES`) and counts from its rows: a move
+  (`moved`), letting go (`let_go_of`) and forgetting what was said in
+  something taken away (`forget_events`) each record it in the same
+  transaction as they remove (card 797).
 - The giver's mark (`giver::DRAWN` in the `kv` of the journal that keeps it)
   is stored before any number at or below it is used: raised in the
   transaction that writes a run's first event (`Giver::draw_here`). A journal
@@ -189,13 +198,13 @@ each point and restarted, then compared with a run never stopped.
 - Whose an event is, is decided with the journal it was heard in
   (`whose_heard`).
 - A project whose journal keeps runs has its own conductor
-  (`crates/conductor/src/set.rs`), with rows in its file and its own tasks,
+  (`crates/runner/src/set.rs`), with rows in its file and its own tasks,
   waiters and instance lock. The factory's conductor runs everything else and
   is the front other crates call.
 - A call is answered by the conductor that keeps the thing: an apply by
   project (`Engine::of`), an instance or run by own rows then elsewhere
   (`Engine::elsewhere`, `elsewhere_run`), lists from all
-  (`conductor::routed`). Inside the runner, `self.inner.store` and
+  (`runner::routed`). Inside the runner, `self.inner.store` and
   `self.live(..)` mean this conductor's own; code handed an outside id calls
   a routing public method or `elsewhere`. A new public `Engine` method that
   names an instance, run or project routes the same way, and one that lists
@@ -211,7 +220,7 @@ each point and restarted, then compared with a run never stopped.
 - A conductor is called once it has taken up what it keeps (`standing`).
   Reaching another conductor goes through a door that waits while it starts
   or was halted (`Engine::of`, `elsewhere`, `elsewhere_run`, `keeper`,
-  `conductor::routed`); row-only reads by key (`whose`, `alive_everywhere`)
+  `runner::routed`); row-only reads by key (`whose`, `alive_everywhere`)
   never wait. `Engine::is_there` is awaited and answers from rows for a
   conductor that is not up.
 - A start never waits on a conductor that starts after it. Conductors start
@@ -237,7 +246,7 @@ each point and restarted, then compared with a run never stopped.
 ## What a conductor keeps beside its rows
 
 - A conductor's `kv` state is kept where its rows are (`runs::beside`,
-  `crates/conductor/src/beside.rs`). Every key is a line of
+  `crates/runner/src/beside.rs`). Every key is a line of
   `runs::beside::KEPT` saying whose it is (comparisons' in
   `comparisons::copy::KEPT`): an instance's, a project's, the conductor's own
   (pinned texts by revision) or the factory's (text taking, profile
@@ -256,7 +265,7 @@ each point and restarted, then compared with a run never stopped.
   the factory's (`runs::beside::OWED`); the conductor brings them over once
   (`Engine::bring_over`) before taking anything up. Never tidy over less than
   may still be kept, and never move keys by an unnoted look.
-- A copy drops all of it in every file (`conductor::copy::leave_out`).
+- A copy drops all of it in every file (`runner::copy::leave_out`).
 
 ## What is kept where, by project
 
@@ -356,7 +365,7 @@ each point and restarted, then compared with a run never stopped.
   on a stopped factory, never by a start or migration.
 - The move knows no table (`journal::moved`). Crates hand it their tables
   with how a row says whose it is (`runs::moved::tables`,
-  `studio::moved::tables`, `agents::moved::tables`) and say what blocks a
+  `folders::studio_moved::tables`, `agents::moved::tables`) and say what blocks a
   move (`runs::moved::under_way`, `agents::moved::in_hand`; `answered`
   counts as in hand). Anything new that can be mid-way with no run or turn is
   added where blockers are gathered (`looked` in
@@ -393,7 +402,7 @@ each point and restarted, then compared with a run never stopped.
 
 - A copy (`std/snapshot`, then `up --from`) takes only what is listed: a new
   table, `kv` namespace or data folder is left out until its crate's
-  `copy.rs` lists it (`TABLES`, `studio::copy::KEPT`, folders in
+  `copy.rs` lists it (`TABLES`, `folders::studio_copy::KEPT`, folders in
   `crates/folders/src/snapshot.rs`). `crates/api/tests/suite/snapshots.rs`
   fails on an unlisted table.
 - A copy is the factory's database plus each project journal (`JOURNALS`),
@@ -511,9 +520,9 @@ each point and restarted, then compared with a run never stopped.
 - Two settings in the factory's journal (`journal::letgo`): `logs.kept`
   (days; copied) and `logs.folder` (where step output goes; not copied).
 - After the days set, step files and the runner's own step and run events
-  (`conductor::letgo::TOPICS`) are removed, never what a run resulted in.
+  (`runner::letgo::TOPICS`) are removed, never what a run resulted in.
   Those events are kept at all only where a text in force could be owed them
-  (`conductor::owed`); tests keep them as a listener would
+  (`runner::owed`); tests keep them as a listener would
   (`Engine::keeps_all_it_says`).
 - Nothing owed is removed. Pruning asks how far every listener got
   (`Engine::held_back`; everything is held while a handler is awaited, an

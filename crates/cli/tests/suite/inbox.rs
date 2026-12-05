@@ -41,11 +41,12 @@ async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_ter
     assert!(theirs.contains("unread  #general  [Ada] @walls hang the gate"), "{theirs}");
     assert!(theirs.ends_with("1 unread\n"), "{theirs}");
     let gate = line_of(&theirs, "hang the gate");
-    // And naming somebody back, it puts a line in theirs.
+    // And naming somebody back, it rings their bell: news, which waits on nobody, and is not in their inbox.
     as_walls(&["post", "general", "@ada", "the", "gate", "is", "hung"]).await.ok();
-    let mine = rig.run(&["inbox"]).await.ok();
+    let mine = rig.run(&["notices"]).await.ok();
     assert!(mine.contains("unread  #general  [walls] @ada the gate is hung"), "{mine}");
     assert!(mine.ends_with("1 unread\n") && !mine.contains("hang the gate"), "{mine}");
+    assert!(rig.run(&["inbox"]).await.ok().starts_with("nothing waits in your inbox"));
     let hung = line_of(&mine, "the gate is hung");
 
     // Neither reads the other's: a line that is not one's own is one
@@ -61,16 +62,16 @@ async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_ter
 
     // Read, then put away: listed no longer, and with everything still.
     assert_eq!(rig.run(&["inbox", "read", &hung]).await.ok().trim(), format!("read {hung}; 0 unread"));
-    let read = rig.run(&["inbox"]).await.ok();
+    let read = rig.run(&["notices"]).await.ok();
     assert!(read.contains(&format!("{hung}  read    #general")) && read.ends_with("0 unread\n"), "{read}");
     // Made to wait unread again, it is counted with the rest; and read once more.
     let again = rig.run(&["inbox", "unread", &hung]).await.ok();
     assert_eq!(again.trim(), format!("{hung} waits unread again; 1 unread"));
-    assert!(rig.run(&["inbox"]).await.ok().contains(&format!("{hung}  unread  #general")));
+    assert!(rig.run(&["notices"]).await.ok().contains(&format!("{hung}  unread  #general")));
     assert_eq!(rig.run(&["inbox", "read", &hung]).await.ok().trim(), format!("read {hung}; 0 unread"));
     assert_eq!(rig.run(&["inbox", "away", &hung]).await.ok().trim(), format!("put {hung} away; 0 unread"));
-    assert!(rig.run(&["inbox"]).await.ok().starts_with("nothing waits in your inbox"));
-    let all = rig.run(&["inbox", "--all"]).await.ok();
+    assert!(rig.run(&["notices"]).await.ok().starts_with("nothing has rung your bell"));
+    let all = rig.run(&["notices", "--all"]).await.ok();
     assert!(all.contains(&format!("{hung}  away    #general  [walls] @ada the gate is hung")), "{all}");
     // Every line at once, and what the daemon answered as it is.
     assert_eq!(as_walls(&["inbox", "read", "--all"]).await.ok().trim(), "1 line read; 0 unread");

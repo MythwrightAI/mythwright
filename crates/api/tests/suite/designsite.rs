@@ -376,3 +376,40 @@ steps:
         rig.call(Method::POST, "/api/projects/shop/design/publish", Some(&rig.token), body).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
 }
+
+#[tokio::test]
+async fn a_border_said_on_one_side_is_kept_and_published_after_every_sides_and_one_with_no_style_is_refused()
+{
+    let rig = shop().await;
+    // A cart's line: a separator under it as an agent writes it, every side's colour laid under it, and a corner of its own.
+    put(&rig, "design/screens/home.json", &screen("home", json!({
+        "id": "page", "kind": "frame", "children": [
+            { "id": "line", "kind": "frame",
+              "style": { "border-bottom": "1px solid {color.accent}", "border-color": "transparent", "border-top-left-radius": 4 },
+              "at": { "phone": { "border-bottom-width": 2 } } }
+        ]
+    }))).await;
+    rig.send("/api/projects/shop/design/publish", json!({})).await;
+    let index = read(&rig, "site/index.html").await;
+    assert!(
+        index.contains(
+            ".n2 { border-color: transparent; border-bottom: 1px solid var(--color-accent); border-top-left-radius: 4px; }\n\
+             @media (max-width: 1279.98px) { .n2 { border-bottom-width: 2px; } }"
+        ),
+        "{index}"
+    );
+    let wrong = screen(
+        "home",
+        json!({ "id": "page", "kind": "frame", "style": { "border-bottom": "1px {color.accent}" } }),
+    );
+    let body = json!({ "path": "design/screens/home.json", "content": serde_json::to_string_pretty(&wrong).unwrap() });
+    let (status, said) = rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(
+        said.to_string().contains(
+            "`page` sets `border-bottom` to `1px {color.accent}`, which says no style, and a border with none is not drawn: \
+             say `solid`, `dashed`, `dotted` or `double` in it, or `none`."
+        ),
+        "{said}"
+    );
+}

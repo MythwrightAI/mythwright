@@ -12,7 +12,8 @@
 // whoever may reply resolves it, or opens it again.
 
 import type { Ref } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { chainOf, counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
 import type { Node, Reply } from '../replies.ts';
@@ -24,9 +25,10 @@ import { Prose } from '../ui.tsx';
 import { classes, when } from '../util.ts';
 import { usePicturesIn } from './picturein.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
+import { ChangedMark, ChangedWords, ChangeMenu } from './changing.tsx';
 import { TagBox } from './tagbox.tsx';
 import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '../threadfold.ts';
-import { isFolded, turnFold } from '../threadfoldkept.ts';
+import { isFolded, sawOpen, turnFold } from '../threadfoldkept.ts';
 import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
 
@@ -39,6 +41,18 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
   }, [props.asked]);
   const [draft, setDraft] = useKept<string>(`reply:${props.parent ?? 'topic'}`, '');
   const [busy, setBusy] = useState(false);
+  // A reply to the page as a whole begun elsewhere (a block's Comment): taken up here, after what was being written.
+  const begun = props.parent === null ? replyBegun.value : null;
+  useEffect(() => {
+    if (!begun || begun.topic !== props.topic) return;
+    replyBegun.value = null;
+    const next = begun.begun(draft);
+    setDraft(next);
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(next.length, next.length);
+    });
+  }, [begun]);
   // A picture pasted, dropped or chosen is attached to the topic and written in where the caret is.
   const pictures = usePicturesIn(props.topic, draft, setDraft);
   const send = async (event: Event) => {
@@ -59,7 +73,7 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
         among="topic"
         page={props.topic}
         label={props.label}
-        placeholder={props.parent === null ? 'Say something in this topic' : 'Write a reply'}
+        placeholder={props.parent === null ? 'Say something on this page' : 'Write a reply'}
         value={draft}
         rows={3}
         onInput={setDraft}
@@ -123,6 +137,7 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
   const isAnswer = props.answer === reply.seq;
   const folded = props.folded.has(reply.seq);
   const asked = props.asked === reply.seq;
+  const of = { seq: reply.seq, actor: reply.by, words: reply.body, through: false, changes: reply.changes ?? [], deleted: reply.deleted === true };
   const drawn = useRef<HTMLLIElement>(null);
   // Brought into view once, as it is first drawn: a tab shown again is scrolled where it was left.
   const broughtTo = useKeptRef<number | null>('replies:brought', null);
@@ -163,6 +178,9 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
   const chainUsual = chain !== null && threadStartsFolded(chain) && !held;
   const chainFolds = chain !== null && folds(chain, handle);
   const chainFolded = chainFolds && isFolded(chainKey, chainUsual);
+  useLayoutEffect(() => {
+    if (chain !== null && !chainFolded) sawOpen(chainKey);
+  }, [chainKey, chain !== null, chainFolded]);
   const longWords = wordsFold(props.topic, reply.seq, reply.body, handle);
   const stand = async () => {
     if (on === null) return;
@@ -188,6 +206,8 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
           </time>
           {isAnswer && <span class="topic-answered-mark">answered it</span>}
           {resolved && <span class="topic-resolved-mark">resolved</span>}
+          <ChangedMark of={of} />
+          <ChangeMenu record={props.topic} of={of} who={reply.who || 'somebody'} />
         </header>
         {on !== null &&
           (props.words!.found(on) ? (
@@ -199,16 +219,18 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
               <q>{props.words!.about(on)}</q> <span class="faint">about words no longer there</span>
             </p>
           ))}
-        <Clamped class="topic-reply-words" fold={longWords}>
-          <Prose text={reply.body} attached={props.topic} />
-        </Clamped>
+        <ChangedWords record={props.topic} of={of}>
+          <Clamped class="topic-reply-words" fold={longWords}>
+            <Prose text={reply.body} attached={props.topic} />
+          </Clamped>
+        </ChangedWords>
         <footer class="topic-reply-acts">
           {props.mayReply && (
             <button type="button" class="ghost" aria-expanded={props.open === reply.seq} onClick={() => props.setOpen(props.open === reply.seq ? null : reply.seq)}>
               Reply
             </button>
           )}
-          {props.mayMark && (
+          {props.mayMark && !of.deleted && (
             <button type="button" class="ghost" onClick={() => void mark()}>
               {isAnswer ? 'Not the answer' : 'Mark as the answer'}
             </button>
@@ -298,4 +320,16 @@ export function Replies(props: Props) {
       ))}
     </ul>
   );
+}
+
+/**
+ * A reply to a page as a whole begun elsewhere (card 735: a block's Comment in a page's editor, as a library's
+ * document's was): what it begins with, by its page, taken up by the page's reply box once it is drawn; the page
+ * opens its drawer's Comments for it.
+ */
+export const replyBegun = signal<{ topic: string; begun: (draft: string) => string } | null>(null);
+
+/** Begins a reply to the page `topic` as a whole with what `begun` makes of what is being written there. */
+export function beginReply(topic: string, begun: (draft: string) => string): void {
+  replyBegun.value = { topic, begun };
 }

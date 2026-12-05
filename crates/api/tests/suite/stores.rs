@@ -249,11 +249,11 @@ async fn when_the_store_service_is_not_answering_the_board_says_so_and_works_aga
         "{}",
         unmade["finished"]
     );
-    // Nothing of the board is declared but the table of its kinds, declared before it, with none in it.
+    // Nothing of the board is declared but the tables of its kinds and its releases, declared before it, with none in them.
     let declared = rig.read("/api/collections?project=blog").await["collections"].clone();
     let names: Vec<&str> =
         declared.as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["kinds"], "{declared}");
+    assert_eq!(names, ["kinds", "releases"], "{declared}");
 
     // Back where it was, with what it had, and the board is as it was left.
     let store = StoreServer::start(&file(&rig), address).await.unwrap();

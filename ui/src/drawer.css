@@ -1,3 +1,23 @@
+/* A panel attached to the right of the workbench, under its first row of tabs and down to its foot, flush with the
+   window's edge: square, with no shadow and one rule at its left, as the Tools panel beside a channel is. The page
+   beside it is narrower by as much (`--drawer-room`, which the workbench takes off whatever reaches its right edge),
+   and is never under it while the workbench is wide enough for both (800 px, the drawer's usual 400 and as much
+   again); narrower, as a tablet's beside the side panel, it lies over the page as it always did. Its width is as it
+   always was, never wider than the workbench less 20 px. */
+.drawer, .drawer-leaving {
+  position: absolute; top: 37px; right: 0; bottom: 0; width: var(--drawer-room);
+  background: var(--bg1); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column; overflow: hidden; z-index: 5;
+}
+.main { container: main / inline-size; --drawer-room: min(var(--drawer-width, 400px), calc(100% - 20px)); }
+/* What the workbench takes off, only while one is open and there is room for both: given back at once as it is put
+   away, its copy going out over it. */
+.panes { --drawer-room: 0px; }
+@container main (min-width: 800px) {
+  .main:has(> .drawer) > .panes { --drawer-room: inherit; }
+}
+/* A page shown in place, with no row of tabs (`barless`), has the drawer from its top. */
+.main:has(.panes.barless) > :is(.drawer, .drawer-leaving) { top: 0; }
 /* The drawer comes in from the right edge of the workbench it lies over,
    and is then where it always was. It is moved by `transform` and nothing
    else (it is as clearly seen all the way, so nothing under it shows
@@ -70,9 +90,13 @@
 @keyframes scrim-in { from { opacity: 0; } }
 .shell.side-coming > .side-under { animation: scrim-in var(--slide); }
 .side-under-leaving { position: fixed; z-index: 15; inset: 0; background: var(--scrim); pointer-events: none; animation: scrim-in var(--slide) reverse forwards; }
+/* What a drawer's or a Tools panel's tab showed, fading out over what the tab chosen shows, which fades in beneath it
+   (`panefade.ts`, card 871): opacity alone, fixed where the old content was seen, cut to it, never pressed. */
+.pane-leaving { position: fixed; z-index: 6; overflow: hidden; contain: layout paint; pointer-events: none; animation: pane-leaving 140ms ease-out forwards; }
+@keyframes pane-leaving { to { opacity: 0; } }
 /* Where less movement is asked for it appears, as it always did, and is gone at once: no copy is left where nothing moves it. */
 @media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .table-tools.table-tools-coming, .table-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
+  .pane-leaving, .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .table-tools.table-tools-coming, .table-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
 }
 
 /* A card that moves to another column slides there in the same time and easing (`views/cardslide.ts`): from
@@ -88,3 +112,7 @@
   .card-sliding, .card-flying { animation: none; }
   .card-landing { visibility: visible; }
 }
+/* A document peeked at in the drawer (`views/docpeek.tsx`, card 872): its page as it is, at the drawer's width. */
+.doc-peek { display: flex; flex-direction: column; min-width: 0; }
+.doc-peek > .topic-page { min-width: 0; }
+.doc-peek-props { padding: 0 calc(var(--page-pad, 20px)) calc(10px * var(--density)); }

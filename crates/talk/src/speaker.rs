@@ -28,6 +28,7 @@
 //! changes until somebody narrows it. What a behaviour says as the bot is
 //! whoever applied it, and is not narrowed by it.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::Journal;
@@ -58,7 +59,7 @@ pub struct SaidBy {
     /// Which of the things done under the step's name in its run said
     /// it: the step's own action or an entry of what is done around it,
     /// at which try, for which of a list, inside which steps done as one
-    /// (`conductor::ActionCx::doing`). What tells what one of them said
+    /// (`runner::ActionCx::doing`). What tells what one of them said
     /// from what another did. Nothing, on a message a program from before
     /// this kept, which is told by its element alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -87,6 +88,9 @@ pub struct Speaker {
     /// What it was called before, each until when, the earliest first.
     was: Arc<Mutex<Vec<Was>>>,
     hearing: Arc<OnceLock<Hearing>>,
+    /// What each project is called, by its id, as the daemon keeps it
+    /// told: what a project's conductor is named after.
+    projects: Arc<Mutex<HashMap<String, String>>>,
 }
 
 /// A name the factory's bot had, and until when: what it said under it
@@ -111,7 +115,7 @@ impl Speaker {
             .unwrap_or_default();
         let (name, holds, was) =
             (Arc::new(Mutex::new(name)), Arc::new(Mutex::new(holds)), Arc::new(Mutex::new(was)));
-        Ok(Speaker { journal, name, holds, was, hearing: Arc::default() })
+        Ok(Speaker { journal, name, holds, was, hearing: Arc::default(), projects: Arc::default() })
     }
 
     /// What it may ask at most, as scopes; nothing where nobody narrowed
@@ -202,6 +206,41 @@ impl Speaker {
         Ok((was, name))
     }
 
+    /// Says that the project `id` is called `name` now, or, with none,
+    /// that it is gone: what its conductor is named after.
+    pub fn project_called(&self, id: &str, name: Option<&str>) {
+        let mut projects = self.projects.lock().expect("speaker lock");
+        match name {
+            Some(name) => projects.insert(id.to_string(), name.to_string()),
+            None => projects.remove(id),
+        };
+    }
+
+    /// What the factory's bot is called in `project` (none: the
+    /// factory's own), which is that project's conductor there: the
+    /// project's name and the bot's ("Shop conductor"), the project's id
+    /// where its name has not been told.
+    pub fn name_in(&self, project: Option<&str>) -> String {
+        let Some(project) = project else { return self.name() };
+        let called = self.projects.lock().expect("speaker lock").get(project).cloned();
+        format!("{} {}", called.as_deref().unwrap_or(project), self.name())
+    }
+
+    /// The project a record's id `record` is of, by the projects told:
+    /// the longest of their ids it begins with, then a dash (an id like
+    /// `shop-2-5` may be `shop`'s or `shop-2`'s).
+    pub fn project_of(&self, record: &str) -> Option<String> {
+        let projects = self.projects.lock().expect("speaker lock");
+        let of = |id: &&String| record.starts_with(&format!("{id}-"));
+        projects.keys().filter(of).max_by_key(|id| id.len()).cloned()
+    }
+
+    /// What names the bot in `project` after `@` (`shop-conductor`); the
+    /// bot's name for none.
+    pub fn handle_in(&self, project: Option<&str>) -> String {
+        kernel::text::slug(&self.name_in(project))
+    }
+
     /// Every actor it has taken part as, now and before.
     pub fn actors(&self) -> Vec<String> {
         let mut all: Vec<String> = self
@@ -237,7 +276,12 @@ impl Speaker {
     /// not worked out later from the name on the message.
     pub(crate) fn heard(&self, by: &Principal, message: &Message) {
         let Some(hearing) = self.hearing.get() else { return };
-        if mentions(&message.body).contains(&self.name()) {
+        // Itself, or a project's conductor (`<project>-<name>`): which
+        // one, and whether it is that channel's, is answered where the
+        // channel is read (`bidden::answer`).
+        let name = self.name();
+        let conductor = format!("-{name}");
+        if mentions(&message.body).iter().any(|one| *one == name || one.ends_with(&conductor)) {
             tokio::spawn(hearing(by.clone(), message.clone()));
         }
     }

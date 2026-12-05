@@ -42,6 +42,31 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
         "where such leave is made: it reads nothing",
     ),
     (
+        "crates/conducting/src/told.rs",
+        "talk::Channels::daemon(\"a conductor says in its project's channel, or its own, what failed\");",
+        1,
+        "a conductor saying a failure of its own in its project's channel, or the factory's in its own: it finds \
+         the channel named after the project where the conductor is a member, or the factory's conductor's own \
+         by the id kept for it, and says there its name and that it failed, never why; nothing of any channel is \
+         handed to whoever asked",
+    ),
+    (
+        "crates/conducting/src/greeted.rs",
+        "talk::Channels::daemon(\"the factory's conductor says once what it offers, in its own channel\");",
+        1,
+        "the factory's conductor saying once what it offers in its own channel, which the daemon made as the \
+         owner with the two of them in it: the channel's id is kept by the daemon, what is said is the words that \
+         ship or the factory's own, and nothing of the channel is handed to anybody",
+    ),
+    (
+        "crates/talk/src/channels.rs",
+        "Channels::daemon(\"the factory's bot hands its place in a project's channels to its conductor\")",
+        1,
+        "the bot's place in a project's channels handed to its conductor, kept ones too, as a project's \
+         conductor starts: it leaves and the conductor joins only where it was a member, each said to that \
+         channel's members; whoever asked is handed how many, and nothing of any channel",
+    ),
+    (
         "crates/talk/src/channels.rs",
         "Channels::daemon(\"the factory's bot is called something else in every channel it is in\")",
         1,
@@ -96,6 +121,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          that are open are named",
     ),
     (
+        "crates/outline/src/gone.rs",
+        "studio::Channels::daemon(\"whether a channel a project links to is there at all\")",
+        1,
+        "whether a project's link names a channel deleted for good: read to say only whether there is such a \
+         channel, private or not, and handed to nobody; a link to one that is there stays hidden from whoever \
+         may not read it",
+    ),
+    (
         "crates/agents/src/picking.rs",
         "let own = studio::Channels::daemon(",
         1,
@@ -107,6 +140,21 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// Where this crate reads or follows what was said, and why nothing
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
+    (
+        "crates/served/src/removed.rs",
+        "let mut follow = self.journal.follow_every(self.journal.now(), topics);",
+        1,
+        "what does what is owed of a comment whose words were removed (`served::removed`): it hears only that a \
+         comment was changed, a run ended or a turn ended, to look again at what it owes, and hands nothing on",
+    ),
+    (
+        "crates/served/src/removed.rs",
+        "let said = journal.read(query).await?.into_iter().find(|event| event.seq == seq);",
+        1,
+        "what does what is owed of a comment whose words were removed (`served::removed`): it reads the events \
+         that carried them, already cleared, to wait until the handlers that hear them are past them, and hands \
+         nothing on",
+    ),
     (
         "crates/api/src/filed.rs",
         "app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed,project.moved\");",
@@ -127,8 +175,24 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "let mut heard = journal.follow_every(from, HEARD);",
         1,
         "what tells whoever follows something (`talk::followers::tell`): it hands no event on, and tells a \
-         follower of a change only where `followers::may` in `api` (`Journal::may_tell_as` and \
+         follower of a change only where `Told::may` in `served::told` (`Journal::may_tell_as` and \
          `Engine::may_hear`) says they may hear it, as they hold things then",
+    ),
+    (
+        "crates/talk/src/noticing.rs",
+        "let mut heard = journal.follow_every(from, topics.into_iter().collect::<Vec<_>>().join(\",\"));",
+        1,
+        "what rings each person's bell (`talk::noticing::tell`): it hands no event on, and tells somebody a notice of \
+         one only where `Told::may` in `served::told` (`Journal::may_tell_as` and `Engine::may_hear`) says they may \
+         hear it, as they hold things then; the notice keeps its own words and what the event took, and is asked again \
+         as it is read",
+    ),
+    (
+        "crates/served/src/ran.rs",
+        "let last = journal.read(query).await.ok()?.into_iter().next()?;",
+        1,
+        "which version the factory last ran, where it kept none (`served::ran`): the last `system.started`, \
+         which anybody signed in hears; only its version is read, and nothing is handed on",
     ),
     (
         "crates/api/src/routes/mod.rs",
@@ -150,40 +214,11 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          channel's, and nothing handed on",
     ),
     (
-        "crates/api/src/loaded.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
-        1,
-        "what an environment's load comes to: that Run began one, and that an instance ended, as a sign to look \
-         at the environment it was loaded as, and nothing handed on",
-    ),
-    (
         "crates/served/src/drain.rs",
         "let mut ended = app.journal().follow_every(app.journal().now(), ENDINGS);",
         1,
         "a daemon draining to stop: that a run or a turn ended, as a sign to look again at what is in hand, and \
          nothing handed on",
-    ),
-    (
-        "crates/api/src/routes/topics.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"project.removed,workspace.removed\");",
-        1,
-        "where topics are as projects and workspaces are taken away: two topics, neither a channel's, and nothing \
-         handed on",
-    ),
-    (
-        "crates/api/src/routes/topics.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"collection.ensured\");",
-        1,
-        "a project whose board was declared, so that it is given the table of its setting of visuals picked as its \
-         pages are written: one topic, never a private table's records, and nothing of it is handed to anybody",
-    ),
-    (
-        "crates/api/src/routes/topics.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
-        1,
-        "who wrote a page of a project, so that its writer, where it is an agent, is asked as the factory for the \
-         passages to make visuals of (`topics::picked`): it reads the page's id and who wrote it, and hands no event \
-         on",
     ),
     (
         "crates/served/src/library.rs",

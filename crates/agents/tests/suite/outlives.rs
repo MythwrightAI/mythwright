@@ -367,14 +367,14 @@ fn asks(name: &str, forgets: bool, with: Value) -> Arc<Plan> {
     }
 }
 
-async fn asked_by_a_step(rig: &Rig, source: Arc<Plan>) -> conductor::Applied {
+async fn asked_by_a_step(rig: &Rig, source: Arc<Plan>) -> runner::Applied {
     let applied = rig.apply(source, json!({})).await;
     let asked = rig.dir.join("asked");
     until(rig, &asked, |file| std::fs::read_to_string(file).is_ok_and(|said| said.ends_with('\n'))).await;
     applied
 }
 
-fn step<'a>(run: &'a conductor::RunInfo, id: &str) -> &'a conductor::StepInfo {
+fn step<'a>(run: &'a runner::RunInfo, id: &str) -> &'a runner::StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap()
 }
 
@@ -389,7 +389,7 @@ async fn a_step_that_waited_for_an_agent_that_outlives_the_daemon_has_its_answer
 
     let run = soon("the run", rig.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap();
     let work = step(&run, "work");
-    assert_eq!(work.status, conductor::StepStatus::Ok, "{work:?}");
+    assert_eq!(work.status, runner::StepStatus::Ok, "{work:?}");
     assert_eq!((work.output["reply"].clone(), work.output["again"].clone()), (json!("I did it."), json!(1)));
     assert_eq!(asked(&rig), 1);
 }

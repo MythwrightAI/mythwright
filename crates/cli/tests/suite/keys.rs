@@ -28,7 +28,7 @@ async fn key(rig: &Rig, name: &str) -> (String, String) {
 
 /// The ids of the instances that are alive.
 async fn alive(rig: &Rig) -> Vec<String> {
-    let listed: Value = serde_json::from_str(&rig.run(&["instances", "--json"]).await.ok()).unwrap();
+    let listed: Value = serde_json::from_str(&rig.run(&["processes", "--json"]).await.ok()).unwrap();
     let all = listed["instances"].as_array().or(listed.as_array()).cloned().unwrap_or_default();
     all.iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
 }

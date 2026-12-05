@@ -37,6 +37,7 @@ pub mod chain;
 pub mod chosen;
 pub mod column;
 pub mod contested;
+pub mod council;
 pub mod counted;
 pub mod decided;
 pub mod discussed;
@@ -56,6 +57,7 @@ pub mod rounds;
 pub mod rules;
 pub mod segments;
 pub mod setups;
+mod sided;
 pub mod sides;
 pub mod signin;
 pub mod spent;
@@ -70,8 +72,8 @@ pub mod unkept;
 pub mod work;
 
 use behaviour::ActionSpec;
-use conductor::{ActionCx, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionResult, Registry};
 
 /// Adds every block here to what a behaviour can do, in the order they
 /// always were: `between` is asked where the agents' own `agent.present`
@@ -106,6 +108,8 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     flagsdue::register(registry);
     // Whether an item waits behind others worked before it and not merged.
     ahead::register(registry);
+    // What a council's seats came to (`std/council-session`).
+    council::register(registry);
 }
 
 /// Adds one action to what a behaviour can do: handed what its step was

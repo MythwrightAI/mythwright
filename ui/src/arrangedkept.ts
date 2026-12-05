@@ -25,8 +25,8 @@
 
 import { effect, signal } from '@preact/signals';
 import { ApiError, call } from './api.ts';
-import { arrangementOf, copyOf, copyRead, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withHidden } from './arranged.ts';
-import type { Arrangement, KeptArrangement } from './arranged.ts';
+import { arrangementOf, copyOf, copyRead, drawnOver, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withHidden } from './arranged.ts';
+import type { Arrangement, ArrangementChange, KeptArrangement } from './arranged.ts';
 import { groupingOf } from './channelgroups.ts';
 import type { Grouping } from './channelgroups.ts';
 import { stream } from './events.ts';
@@ -64,6 +64,8 @@ export const goneThing = signal<(thing: Tab) => boolean>(() => false);
 
 /** What the account keeps, as far as the page was told, a change at a time. */
 let kept = new InTurn<KeptArrangement>({ arrangement: null, nth: 0 });
+/** The changes asked here and not yet answered, in the order they were asked: drawn over whatever is said of the account meanwhile (`drawnOver`). */
+let waiting: ArrangementChange[] = [];
 
 function storage(): Storage | null {
   try {
@@ -101,11 +103,16 @@ function shown(next: Arrangement): void {
   arrangement.value = next;
 }
 
+/** What the account keeps, as the page is told it, drawn with the changes still on their way made over it. */
+function shownKept(account: Arrangement): void {
+  shown(drawnOver(account, waiting));
+}
+
 /** What the account keeps, as the page is told it: the later of what it had and this. */
 function heard(told: KeptArrangement): void {
   if (!isLater(kept.now.nth, told.nth)) return;
   kept.read(told);
-  shown(told.arrangement ?? NOTHING_ARRANGED);
+  shownKept(told.arrangement ?? NOTHING_ARRANGED);
 }
 
 let reading: Promise<void> | null = null;
@@ -136,7 +143,7 @@ export function readArranged(): Promise<void> {
         }
       } else if (read.arrangement) dropBefore(who);
       if (!kept.read(read, asked)) again = true;
-      else shown(read.arrangement ?? arrangement.peek());
+      else if (read.arrangement) shownKept(read.arrangement);
       arrangedRead.value = true;
     } while (again);
   })().finally(() => {
@@ -151,9 +158,16 @@ export function readArranged(): Promise<void> {
  * there where whoever is signed in may. What the daemon refuses is said in
  * its sentence, and the page draws what is kept.
  */
-export function arrange(change: (now: Arrangement) => Arrangement): Promise<void> {
+export function arrange(change: ArrangementChange): Promise<void> {
   shown(change(arrangement.peek()));
   if (!me.peek() || !writesArranged()) return Promise.resolve();
+  // On its way until it is answered, or not sent: whatever is said of the account meanwhile is drawn with it.
+  const mine = waiting;
+  mine.push(change);
+  const answered = () => {
+    const at = mine.indexOf(change);
+    if (at >= 0) mine.splice(at, 1);
+  };
   return kept
     .change(async (now) => {
       if (!arrangedRead.peek()) await readArranged();
@@ -164,14 +178,17 @@ export function arrange(change: (now: Arrangement) => Arrangement): Promise<void
       if (JSON.stringify(next) === JSON.stringify(base)) return null;
       try {
         const answer = await arranging.keep(next);
-        if (isLater(kept.now.nth, answer.nth) || answer.nth === kept.now.nth) shown(answer.arrangement ?? NOTHING_ARRANGED);
+        answered();
+        if (isLater(kept.now.nth, answer.nth) || answer.nth === kept.now.nth) shownKept(answer.arrangement ?? NOTHING_ARRANGED);
         return isLater(kept.now.nth, answer.nth) ? answer : null;
       } catch (error) {
-        shown(kept.now.arrangement ?? NOTHING_ARRANGED);
+        answered();
+        shownKept(kept.now.arrangement ?? NOTHING_ARRANGED);
         toast(error instanceof Error ? error.message : String(error), true);
         return null;
       }
     })
+    .finally(answered)
     .then(() => undefined);
 }
 
@@ -195,6 +212,7 @@ effect(() => {
   if (actor === signedIn) return;
   signedIn = actor;
   kept = new InTurn<KeptArrangement>({ arrangement: null, nth: 0 });
+  waiting = [];
   arrangedRead.value = false;
   if (!actor) {
     shown(NOTHING_ARRANGED);

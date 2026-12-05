@@ -24,6 +24,8 @@ pub struct Reply {
     /// The number it was said at, which its topic's talk is opened at.
     pub seq: u64,
     pub body: String,
+    /// How many times it was changed since it was said.
+    pub changed: usize,
 }
 
 /// A row as the index takes it in.
@@ -84,6 +86,8 @@ pub trait Rows: Send + Sync {
     /// a page of a wiki (what each is under is said of each): without what
     /// was said on any. Nothing where it is not one the index holds.
     fn row<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Row>>;
+    /// What was said on a topic, by its id, as it says it now.
+    fn replies<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Reply>>;
     /// Whether `who` may read the rows of the table `table` kept at `at`.
     fn may_read<'a>(&'a self, at: &'a str, table: &'a str, who: &'a Principal) -> Asked<'a, bool>;
 }
@@ -130,7 +134,10 @@ pub(crate) fn reply_entry(row: &Row, reply: &Reply) -> Entry {
     link["reply"] = json!(reply.seq);
     Entry {
         reference: format!("{}/r{}", row_ref(&row.id), reply.seq),
-        stamp: reply.seq.to_string(),
+        stamp: match reply.changed {
+            0 => reply.seq.to_string(),
+            times => format!("{}:{times}", reply.seq),
+        },
         kind: kind(row).into(),
         project: row.project.clone(),
         title: row.title.clone(),
@@ -179,6 +186,9 @@ const HEARS: &[&str] = &[
     "record.updated",
     "record.removed",
     "record.commented",
+    "comment.edited",
+    "comment.redacted",
+    "comment.deleted",
     "topic.moved",
     "topic.placed",
 ];
@@ -238,10 +248,26 @@ impl Source for Tables {
                     // the event says, as the topic's history may not have it yet.
                     let read = self.read(&text(event, "id")).await;
                     let Some(row) = read.first().filter(|row| row.topic) else { return Ok(rows(read)) };
-                    let reply = Reply { seq: event.seq, body: text(event, "body") };
+                    let reply = Reply { seq: event.seq, body: text(event, "body"), changed: 0 };
                     let mut changes = rows(read.clone());
                     changes.put.push(Pending::ready(reply_entry(row, &reply)));
                     changes
+                }
+                // Changed after it was said: as its line says it now, or gone with its words.
+                topic if topic.starts_with("comment.") => {
+                    let read = self.read(&text(event, "record")).await;
+                    let Some(row) = read.first().filter(|row| row.topic) else {
+                        return Ok(Changes::default());
+                    };
+                    let seq = event.data.get("comment").and_then(Value::as_u64).unwrap_or_default();
+                    let replies = match self.kept.rows() {
+                        Some(rows) => rows.replies(&row.id).await?,
+                        None => Vec::new(),
+                    };
+                    match replies.iter().find(|reply| reply.seq == seq) {
+                        Some(reply) => Changes::put(vec![Pending::ready(reply_entry(row, reply))]),
+                        None => Changes::gone(vec![Gone::One(format!("{}/r{seq}", row_ref(&row.id)))]),
+                    }
                 }
                 _ => Changes::default(),
             })

@@ -1,7 +1,8 @@
-//! `topic`: a forum's topics beside the channels, each a page of a wiki,
-//! named by its title or its id. What a topic says (its body, its summary, where it stands)
-//! is changed as any record is (`record set <topic> body=...`); `icon`
-//! changes its icon that way too, naming the topic as these commands do,
+//! `page`: the factory's pages beside the channels, each a page of a wiki,
+//! named by its title or its id, each with a discussion or without one
+//! (`discussion`). What a page says (its body, its summary, where it stands)
+//! is changed as any record is (`record set <page> body=...`); `icon`
+//! changes its icon that way too, naming the page as these commands do,
 //! and `cover` its cover, attaching a picture from a file to it first.
 
 use reqwest::Method;
@@ -13,54 +14,78 @@ use crate::work::{list, show, text};
 
 fn usage() -> String {
     format!(
-        "usage: {} topic list | make <title...> [--body TEXT] [--status open|standing] \
-         [--workspace W | --project P | --under <page>] | show <topic> | reply <topic> <words...> [--to <reply>] | \
-         answer <topic> <reply>|--none | \
-         move <topic> --under <page>|--top [--before <page>] | move <wiki> --workspace W|--project P | \
-         follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
-         icon <topic> <emoji>|<name>[:<colour>]|none [--colour C] | \
-         cover <topic> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
-         visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <topic> --again <visual> [--changes W] | visualise <topic> --stop <visual> | visualise <topic> --pick [--agent A] | visuals <project> [on|off] [--most N] | \
-         unvisualise <topic> <visual>",
+        "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
+         [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
+         discussion <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
+         move <page> --under <page>|--top [--before <page>] | move <wiki> --workspace W|--project P | \
+         follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
+         icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
+         cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
+         visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A] | visualise <page> --again <visual> [--changes W] | visualise <page> --stop <visual> | visualise <page> --pick [--agent A] | visuals <project> [on|off] [--most N] | \
+         unvisualise <page> <visual>",
         brand::CLI
     )
 }
 
-/// A topic's line: its id, where it stands (a blank column where it has no
-/// status) and what it is called.
-fn line(topic: &Value) -> String {
-    let data = &topic["data"];
-    let place = match (data["project"].as_str(), data["workspace"].as_str()) {
-        (Some(project), _) => format!("project {project}"),
-        (None, Some(workspace)) => format!("workspace {workspace}"),
-        _ => "nowhere".to_string(),
-    };
-    let replies = match topic["replies"].as_u64() {
-        Some(0) | None => String::new(),
-        Some(1) => ", 1 reply".to_string(),
-        Some(many) => format!(", {many} replies"),
-    };
-    format!("{}  {:<9} {}  ({place}{replies})", text(topic, "id"), text(data, "status"), text(data, "title"))
-}
-
-/// The replies under `parent`, each further in than what it answers.
-fn replies(all: &[Value], parent: Option<u64>, depth: usize, out: &mut Vec<String>) {
-    for reply in all.iter().filter(|reply| reply["parent"].as_u64() == parent) {
-        let words = text(reply, "body").replace('\n', " ");
-        out.push(format!("{}{}  [{}] {words}", "  ".repeat(depth), reply["seq"], text(reply, "who")));
-        replies(all, reply["seq"].as_u64(), depth + 1, out);
-    }
-}
-
-pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
+pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
     let named = || args.word(2).ok_or_else(usage);
     let place = || json!({ "workspace": args.value("workspace"), "project": args.value("project") });
     match args.word(1) {
         None | Some("list") => {
-            let found = client.get("/api/topics").await?;
+            // The forum's views: the pages with a discussion, at a status, or that whoever asks follows.
+            let mut narrowed: Vec<String> = Vec::new();
+            if args.has("discussions") {
+                narrowed.push("discussion=on".into());
+            }
+            if let Some(status) = args.value("status") {
+                narrowed.push(format!("status={}", encode(status)));
+            }
+            if args.has("followed") {
+                narrowed.push("followed=true".into());
+            }
+            let found = client.get(&format!("/api/pages?{}", narrowed.join("&"))).await?;
             show(client, &found, || {
-                let lines: Vec<String> = list(&found["topics"]).iter().map(line).collect();
-                if lines.is_empty() { "there are no topics yet".to_string() } else { lines.join("\n") }
+                let lines: Vec<String> = list(&found["pages"]).iter().map(topics::printed::line).collect();
+                if !lines.is_empty() {
+                    lines.join("\n")
+                } else if narrowed.is_empty() {
+                    "there are no pages yet".to_string()
+                } else {
+                    "no page is so".to_string()
+                }
+            });
+        }
+        Some("discussion") => {
+            let on = match args.word(3) {
+                Some("on") => true,
+                Some("off") => false,
+                _ => return Err(usage()),
+            };
+            // Switched as any field of its row is, its page named as every command here names one.
+            let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
+            // A library and its folders are what their documents are under: each document has a discussion of its own.
+            let kind = text(&read["page"]["data"], "kind");
+            if kind == "library" || kind == "folder" {
+                let id = text(&read["page"], "id");
+                let what = if kind == "library" { "a project's library" } else { "a folder of a library" };
+                return Err(format!(
+                    "`{}` is {what}, which has no discussion of its own: each of its documents has one. Name a \
+                     document under it, as `{} page discussion {id}:<document> {}` (`{} page show {id}` lists them)",
+                    text(&read["page"]["data"], "title"),
+                    brand::CLI,
+                    if on { "on" } else { "off" },
+                    brand::CLI,
+                ));
+            }
+            let path = format!("/api/records/{}", encode(text(&read["page"], "id")));
+            let fields = json!({ (kernel::topics::DISCUSSION): on });
+            let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+            show(client, &now, || {
+                format!(
+                    "its discussion is {}: {}",
+                    if on { "on" } else { "off" },
+                    topics::printed::line(&now)
+                )
             });
         }
         Some("make") => {
@@ -77,21 +102,22 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
             asked["title"] = json!(title);
             asked["body"] = json!(body.unwrap_or_default());
             asked["status"] = json!(args.value("status"));
-            let made = client.post("/api/topics", asked).await?;
-            show(client, &made, || format!("made {}", line(&made)));
+            asked["discussion"] = json!(args.has("discussion"));
+            let made = client.post("/api/pages", asked).await?;
+            show(client, &made, || format!("made {}", topics::printed::line(&made)));
         }
         Some("show") => {
-            let read = client.get(&format!("/api/topics/{}", encode(named()?))).await?;
+            let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
             show(client, &read, || {
-                let topic = &read["topic"];
+                let page = &read["page"];
                 let mut out = Vec::new();
                 let path: Vec<&str> = list(&read["path"]).iter().map(|page| text(page, "title")).collect();
                 if !path.is_empty() {
                     out.push(format!("in {}", path.join(" › ")));
                 }
-                out.push(line(topic));
+                out.push(topics::printed::line(page));
                 for (part, said) in
-                    [("", text(&topic["data"], "body")), ("summary: ", text(&topic["data"], "summary"))]
+                    [("", text(&page["data"], "body")), ("summary: ", text(&page["data"], "summary"))]
                 {
                     if !said.is_empty() {
                         out.push(format!("{part}{said}"));
@@ -109,7 +135,7 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                         ));
                     }
                 }
-                replies(list(&read["replies"]), None, 0, &mut out);
+                topics::printed::replies(list(&read["replies"]), None, 0, &mut out);
                 out.join("\n")
             });
         }
@@ -127,7 +153,7 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
             };
             let said = client
                 .post(
-                    &format!("/api/topics/{}/replies", encode(named()?)),
+                    &format!("/api/pages/{}/replies", encode(named()?)),
                     json!({ "body": words, "parent": parent }),
                 )
                 .await?;
@@ -136,9 +162,9 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
         Some("answer") => {
             let reply = if args.has("none") { Value::Null } else { json!(args.word(3).ok_or_else(usage)?) };
             let done = client
-                .post(&format!("/api/topics/{}/answer", encode(named()?)), json!({ "reply": reply }))
+                .post(&format!("/api/pages/{}/answer", encode(named()?)), json!({ "reply": reply }))
                 .await?;
-            show(client, &done, || line(&done));
+            show(client, &done, || topics::printed::line(&done));
         }
         Some("move") => {
             let (under, top, before) = (args.value("under"), args.has("top"), args.value("before"));
@@ -149,18 +175,18 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                 (None, false) if before.is_some() => {
                     return Err("`--before` goes with `--under <page>` or `--top`".to_string());
                 }
-                (None, false) => client.post(&format!("/api/topics/{path}/place"), asked).await?,
+                (None, false) => client.post(&format!("/api/pages/{path}/place"), asked).await?,
                 (under, _) => {
                     let asked = json!({ "under": under, "before": before });
-                    client.post(&format!("/api/topics/{path}/move"), asked).await?
+                    client.post(&format!("/api/pages/{path}/move"), asked).await?
                 }
             };
             show(client, &moved, || {
                 let under = moved["data"]["parent"].as_str().map_or("the top", |page| page);
                 match (args.has("top") || args.value("under").is_some(), under) {
-                    (true, "the top") => format!("a wiki of its own: {}", line(&moved)),
-                    (true, page) => format!("under {page}: {}", line(&moved)),
-                    (false, _) => line(&moved),
+                    (true, "the top") => format!("a wiki of its own: {}", topics::printed::line(&moved)),
+                    (true, page) => format!("under {page}: {}", topics::printed::line(&moved)),
+                    (false, _) => topics::printed::line(&moved),
                 }
             });
         }
@@ -168,7 +194,7 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
             let follows = !args.has("not");
             let mut asked = crate::follows::how(args);
             asked["follows"] = json!(follows);
-            let done = client.post(&format!("/api/topics/{}/follow", encode(named()?)), asked).await?;
+            let done = client.post(&format!("/api/pages/{}/follow", encode(named()?)), asked).await?;
             show(client, &done, || match (follows, args.has("with-pages")) {
                 (true, true) => "you follow it, with every page under it".to_string(),
                 (true, false) => "you follow it".to_string(),
@@ -183,20 +209,20 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                 None => said.to_string(),
             };
             let icon = kernel::topics::icon_said(&said)?;
-            // Named as every command here names a topic, by its title or its id, and then
+            // Named as every command here names a page, by its title or its id, and then
             // changed as any record is: one change of its row, with its line of history.
-            let read = client.get(&format!("/api/topics/{}", encode(named()?))).await?;
-            let path = format!("/api/records/{}", encode(text(&read["topic"], "id")));
+            let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
+            let path = format!("/api/records/{}", encode(text(&read["page"], "id")));
             let fields = json!({ (kernel::topics::ICON): &icon });
             let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
             show(client, &now, || match &icon {
-                Some(icon) => format!("its icon is {icon}: {}", line(&now)),
-                None => format!("it has the plain page's icon: {}", line(&now)),
+                Some(icon) => format!("its icon is {icon}: {}", topics::printed::line(&now)),
+                None => format!("it has the plain page's icon: {}", topics::printed::line(&now)),
             });
         }
         Some("cover") => cover(client, args, named()?).await?,
         Some("visualise") if args.has("pick") => {
-            let path = format!("/api/topics/{}/visuals/pick", encode(named()?));
+            let path = format!("/api/pages/{}/visuals/pick", encode(named()?));
             let picked = client.post(&path, json!({ "agent": args.value("agent").unwrap_or("") })).await?;
             show(client, &picked, || {
                 format!(
@@ -239,12 +265,12 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("visualise") if args.value("stop").is_some() => {
             let visual = args.value("stop").unwrap_or_default();
-            let path = format!("/api/topics/{}/visuals/{}/stop", encode(named()?), encode(visual));
+            let path = format!("/api/pages/{}/visuals/{}/stop", encode(named()?), encode(visual));
             let stopped = client.post(&path, json!({})).await?;
             show(client, &stopped, || format!("{visual} stopped, and its agent's turn with it"));
         }
         Some("visualise") => {
-            let path = format!("/api/topics/{}/visuals", encode(named()?));
+            let path = format!("/api/pages/{}/visuals", encode(named()?));
             let asked = match args.value("again") {
                 Some(again) => {
                     json!({ "again": again, "asked": args.value("changes").unwrap_or(""), "agent": args.value("agent").unwrap_or("") })
@@ -254,6 +280,7 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                     "passage": args.rest(3),
                     "heading": args.value("heading").unwrap_or(""),
                     "agent": args.value("agent").unwrap_or(""),
+                    "asked": args.value("changes").unwrap_or(""),
                 }),
             };
             let made = client.post(&path, asked).await?;
@@ -269,16 +296,18 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("unvisualise") => {
             let visual = args.word(3).ok_or_else(usage)?;
-            let path = format!("/api/topics/{}/visuals/{}", encode(named()?), encode(visual));
+            let path = format!("/api/pages/{}/visuals/{}", encode(named()?), encode(visual));
             let gone = client.call(Method::DELETE, &path, None).await?;
-            show(client, &gone, || format!("{visual} taken away, its file into the Trash: {}", line(&gone)));
+            show(client, &gone, || {
+                format!("{visual} taken away, its file into the Trash: {}", topics::printed::line(&gone))
+            });
         }
         Some(_) => return Err(usage()),
     }
     Ok(())
 }
 
-/// `topic cover`: one of the gallery's by its name, a picture of a file
+/// `page cover`: one of the gallery's by its name, a picture of a file
 /// attached to the page and made its cover, a picture of its project's
 /// library by its path, or none; and where the band stands on a picture
 /// (`--position`, from 0 at its top to 100 at its foot), alone or with it.
@@ -295,8 +324,8 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
     };
     // Every flag is read before anything is sent.
     let (file, library) = (args.value("file"), args.value("library"));
-    let read = client.get(&format!("/api/topics/{}", encode(named))).await?;
-    let id = text(&read["topic"], "id").to_string();
+    let read = client.get(&format!("/api/pages/{}", encode(named))).await?;
+    let id = text(&read["page"], "id").to_string();
     let said = match (file, library, args.word(3)) {
         (Some(file), None, None) => {
             // Attached to the page first, so that it is read by whoever reads the page and nobody else.
@@ -329,9 +358,11 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
     let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
     let kept = text(&now["data"], COVER).to_string();
     show(client, &now, || match (kept.is_empty(), now["data"][COVER_POSITION].as_f64()) {
-        (true, _) => format!("it has no cover: {}", line(&now)),
-        (false, Some(at)) => format!("its cover is {kept}, shown from {at}% down: {}", line(&now)),
-        (false, None) => format!("its cover is {kept}: {}", line(&now)),
+        (true, _) => format!("it has no cover: {}", topics::printed::line(&now)),
+        (false, Some(at)) => {
+            format!("its cover is {kept}, shown from {at}% down: {}", topics::printed::line(&now))
+        }
+        (false, None) => format!("its cover is {kept}: {}", topics::printed::line(&now)),
     });
     Ok(())
 }

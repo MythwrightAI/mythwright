@@ -7,6 +7,10 @@
 //! of the client wears: read as a theme is (`themes:read`), its text, what
 //! it names beside it and how it stands; switched on or off by whoever
 //! manages the factory.
+//!
+//! And the start screen (`shaped::started`), what a window shows where no
+//! tab is open: read as a theme is, as the file says it where it reads, and
+//! as it ships otherwise, with why.
 
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
@@ -31,6 +35,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/parts/style", get(style))
         .route("/parts/style/file", get(style_file))
         .route("/parts/css", get(styled).put(switch))
+        .route("/parts/start", get(start))
 }
 
 #[derive(serde::Deserialize)]
@@ -78,7 +83,7 @@ async fn answer(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 
 #[derive(serde::Deserialize)]
 struct Styled {
-    /// What the page shows beside the cookie (`api::state::SHOWN`), said
+    /// What the page shows beside the cookie (`served::carried::SHOWN`), said
     /// again in the address of each file the sheet names, which the browser
     /// fetches by itself.
     #[serde(default)]
@@ -150,4 +155,10 @@ async fn switch(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         )
     })?;
     Ok(Json(app.shaped.switch_style(on, &who).await?))
+}
+
+/// The start screen a window shows where no tab is open, and how its file stands.
+async fn start(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require(READ)?;
+    Ok(Json(app.shaped.start_screen()))
 }

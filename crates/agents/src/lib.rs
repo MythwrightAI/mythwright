@@ -22,6 +22,7 @@
 mod actions;
 mod again;
 pub mod allowed;
+mod answer;
 pub mod apart;
 mod asked;
 mod assign;
@@ -69,7 +70,6 @@ pub mod real;
 pub mod removed;
 pub mod repository;
 pub mod rule;
-mod rules;
 mod schema;
 pub mod shown;
 pub mod signins;
@@ -86,9 +86,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use conductor::{Engine, InstanceFilter, InstanceInfo, Registry};
 use journal::{Journal, optional};
 use kernel::{Cancel, Error, Principal, PrincipalKind, Result, Source};
+use runner::{Engine, InstanceFilter, InstanceInfo, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
 use studio::Studio;
@@ -147,6 +147,13 @@ pub struct Config {
     pub home: PathBuf,
     /// A directory holding the command-line client, put first on an agent's PATH.
     pub bin: PathBuf,
+    /// The program the daemon was started from, by the path it was started
+    /// from, found as it started (`hosting::program`): what the client in
+    /// `bin` leads to, and so what is shown behind a wall at that path.
+    /// Asked of the system again later, a program installed again since is
+    /// a name that leads nowhere, and a turn walled then would find nothing
+    /// there but what the wall left in its home before: an empty file.
+    pub program: Option<PathBuf>,
     /// The adapter a slot gets when it does not name one. Left unset, that is
     /// the first installed package whose program is here, else the built-in
     /// assistant.
@@ -339,7 +346,7 @@ struct Inner {
     /// The sign-ins the factory holds, and who has which.
     pool: signins::Pool,
     /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
-    engine: OnceLock<conductor::Downgraded>,
+    engine: OnceLock<runner::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
     /// What the built-in assistant gives a project its fleet by, once the
     /// daemon has handed it in.
@@ -500,6 +507,10 @@ impl Agents {
         let in_hand = left.into_iter().map(|(turn, ..)| (turn, asked::Left::Open));
         let left_in_hand =
             in_hand.chain(waiting.into_iter().map(|turn| (turn, asked::Left::Waiting))).collect();
+        // The client its programs call, leading to the program this daemon is.
+        if let Some(program) = &config.program {
+            hosting::placed::place(&config.bin, program);
+        }
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {
             let data = json!({ "problem": problem });
@@ -654,7 +665,7 @@ impl Agents {
     /// for each time one is done: there while a package is installed, gone
     /// when it is removed. `hosting` says what a program started here is
     /// told about where it runs.
-    pub fn actions(&self, hosting: &hosting::Hosting) -> Arc<dyn conductor::Brought> {
+    pub fn actions(&self, hosting: &hosting::Hosting) -> Arc<dyn runner::Brought> {
         Arc::new(performed::Offered::new(self.clone(), hosting.clone()))
     }
 
@@ -744,7 +755,7 @@ impl Agents {
     /// What is said of a slot, with the project the slot is in where it
     /// is in one: an event of an agent's names no instance, so this is
     /// what says whose it is to whatever hears events by project
-    /// (`conductor::whose`). Without it an agent's turn in one project
+    /// (`runner::whose`). Without it an agent's turn in one project
     /// was nobody's, and so everybody's to hear.
     pub(crate) async fn of_slot(&self, slot: &str, mut data: Value) -> Value {
         if let Ok(Some(Slot { project: Some(project), .. })) = self.find(slot).await {
@@ -816,6 +827,7 @@ impl Agents {
     /// language for editors lists the actions in the order they are added.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        answer::register(registry, self);
         assign::register(registry, self);
         letgo::register(registry, self);
         lead::register(registry, self);

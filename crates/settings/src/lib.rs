@@ -26,20 +26,30 @@
 //!
 //! Begun by asking for the files once (`settings export`); a project that
 //! never asked has no files written into its folder.
+//!
+//! A project's pipelines that fill a table are rows of its `fills`, said
+//! in its pipelines file beside its triggers, and run as [`fills`] says.
 
+pub mod connected;
 pub mod events;
 pub mod file;
+pub mod fills;
 mod followed;
 mod kept;
 mod named;
+pub mod printed;
+pub mod printed_connect;
+pub mod ran;
 pub mod reports;
 pub mod versions;
 
+pub use fills::Fills;
 pub use followed::{Following, NEVER, allowed};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 pub use reports::Reports;
 
-/// Says what this crate emits.
-pub fn register(registry: &mut conductor::Registry) {
+/// Says what this crate emits, and the actions of the pipelines that fill a table ([`fills`]).
+pub fn register(registry: &mut runner::Registry, studio: &studio::Studio) {
     registry.emits(events::events());
+    fills::register(registry, studio);
 }

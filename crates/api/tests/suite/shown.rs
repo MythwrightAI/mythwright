@@ -218,17 +218,23 @@ async fn a_table_that_sits_beside_the_board_is_read_and_written_by_whoever_read_
     // kept from leaves it out, beside the board or not.
     let reads = key(&rig, keys[2]).await;
     rig.event("record.created", |event| event.data["collection"] == "page-visuals").await;
+    rig.event("record.created", |event| event.data["collection"] == "command-wall").await;
     let (status, tables) = rig.call(Method::GET, "/api/collections?project=shop", Some(&reads), None).await;
     assert_eq!(status, StatusCode::OK, "{tables}");
     let mut names: Vec<&str> =
         tables["collections"].as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap()).collect();
     names.sort_unstable();
-    // The board's setting of visuals picked as pages are written sits beside it too, open to whoever reads the project.
-    assert_eq!(names, ["apart", "beside", "board", "kinds", "page-visuals"], "{tables}");
+    // The board's settings of visuals picked as pages are written and of what its commands are shown sit beside it too,
+    // open to whoever reads the project, and its releases.
+    assert_eq!(
+        names,
+        ["apart", "beside", "board", "command-wall", "kinds", "page-visuals", "releases"],
+        "{tables}"
+    );
 }
 
 #[tokio::test]
-async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_writes_its_rows_as_it_writes_any_tables()
+async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_but_what_keeps_it_is_refused_a_row()
  {
     let rig = shop().await;
     // Said where it is declared, read back with the table; `true` is what
@@ -239,25 +245,36 @@ async fn a_table_whose_rows_are_not_written_by_hand_says_so_and_every_door_write
     let loose = table("loose", "      by_hand: true\n      history: [\"record.*\"]\n");
     assert_eq!(applied(&rig, &rig.token, &loose).await.0, "ok");
     assert!(declared(&rig, "loose").await.get("by_hand").is_none());
-    // A behaviour's step adds a row to it, as a script's command does.
-    let adds = "blueprint: adds\nsteps:\n  added:\n    do: record.add\n    with:\n      collection: runs\n      fields: { title: review, column: passed }\n";
+    // The blueprint that keeps it adds a row to it; somebody adds one to the other.
+    let adds = "blueprint: runs\nsteps:\n  added:\n    do: record.add\n    with:\n      collection: runs\n      fields: { title: review, column: passed }\n";
     assert_eq!(applied(&rig, &rig.token, adds).await, ("ok".to_string(), String::new()));
     rig.send(
         "/api/collections/shop/loose/records",
         json!({ "fields": { "title": "review", "column": "passed" } }),
     )
     .await;
-    // Whoever may write records, whoever may only read them and whoever
-    // holds nothing of them are each answered alike of the two tables, by
-    // every route that adds, changes, reads, says something on and takes
-    // away a row.
-    for scopes in [&["projects", "records", "board"][..], &["projects:read", "records:read"], &["search"]] {
+    // Whoever may only read records and whoever holds nothing of them are
+    // each answered alike of the two tables, by every route that adds,
+    // changes, reads, says something on and takes away a row.
+    for scopes in [&["projects:read", "records:read"][..], &["search"]] {
         let token = key(&rig, scopes).await;
         assert_eq!(asked(&rig, "runs", &token).await, asked(&rig, "loose", &token).await, "{scopes:?}");
     }
+    // Whoever may write records is refused adding or changing a row of the
+    // kept one, in a sentence naming what keeps it (`asked` says a table's
+    // name as `the table`), and does the rest of
+    // it as of the other: reads it, says something on a row, saves a view.
     let writes = key(&rig, &["projects", "records", "board"]).await;
-    let wrote = asked(&rig, "runs", &writes).await;
+    let wrote = asked(&rig, "loose", &writes).await;
     assert!(wrote.iter().all(|(_, status, _)| *status == StatusCode::OK), "{wrote:?}");
+    for (what, status, said) in asked(&rig, "runs", &writes).await {
+        if what == "add" || what.starts_with("PATCH") {
+            assert_eq!(status, StatusCode::CONFLICT, "{what}: {said}");
+            assert!(said.contains("written by the blueprint `the table` and nothing else"), "{what}: {said}");
+        } else {
+            assert_eq!(status, StatusCode::OK, "{what}: {said}");
+        }
+    }
     // Declared again saying nothing, by whoever may declare a table, it
     // is any table again; and saying something that is no `true` or
     // `false` is refused as the step is done, and changes nothing.

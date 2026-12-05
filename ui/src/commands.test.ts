@@ -62,12 +62,15 @@ test('every key the client answered before is bound to the command that does wha
   assert.deepEqual(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].map((code) => heard(alt(code))), ['side.channels', 'side.topics', 'side.resources', 'side.inbox', 'search.side', 'side.packages', null]);
   assert.equal(heard(press('1', { code: 'Digit1' })), null, 'a number typed is a number');
   assert.equal(heard(press('Tab', { ctrlKey: true })), 'tab.next');
+  assert.equal(heard(press('t', { ctrlKey: true })), 'tab.new', 'a new tab, as a browser opens its own');
+  assert.equal(heard(press('t', { metaKey: true }), contexts(), { mac: true, typing: false }), 'tab.new', '⌘ on a Mac');
   assert.equal(heard(press('Tab', { ctrlKey: true, shiftKey: true })), 'tab.prev');
   assert.equal(heard(press('Tab')), null, 'Tab by itself moves among what is on the page');
   assert.equal(heard(press('Tab', { ctrlKey: true, metaKey: true })), null);
   assert.equal(heard(press('ISO_Left_Tab', { ctrlKey: true, shiftKey: true })), 'tab.prev');
   assert.equal(heard(press('PageDown', { ctrlKey: true })), 'tab.next');
   assert.equal(heard(press('PageUp', { ctrlKey: true })), 'tab.prev');
+  assert.equal(heard(press('w', { altKey: true })), 'tab.close', 'the tab shown closed with Alt and W, wherever the page is');
   assert.equal(heard(press('PageUp')), null, 'Page Up by itself scrolls');
   assert.equal(heard(press('.', { ctrlKey: true })), 'tab.next');
   assert.equal(heard(press(',', { ctrlKey: true })), 'tab.prev');

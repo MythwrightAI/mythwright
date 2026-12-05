@@ -2,7 +2,10 @@
 // wiki a line at the top in the order it stands, the pages under it to any
 // depth, every page that holds pages a fold of the panel's (`TOPICS.page`,
 // folded as it starts), a closed page faint where it is and a closed wiki
-// under Closed at the panel's end. What is listed, and what the panel's
+// under Closed at the panel's end. After the wikis the projects' libraries
+// are one fold, Project documents (card 787), a line a project called by
+// the project's name: it is its library's line where it has one, and holds
+// a line for each where it has several. What is listed, and what the panel's
 // box finds, is `topics.tsx`; the plain values are `wikis.ts`. Each page
 // has its icon where a line has its glyph (`pageicon.tsx`), after the box
 // that folds it where it holds pages, as every line of a project's tree
@@ -36,6 +39,7 @@
 // and what is drawn is the reading after it (`topicsread.ts`).
 
 import { effect, signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { held } from '../chosen.ts';
 import { TOPICS, topicFoldsGone } from '../folds.ts';
@@ -44,30 +48,37 @@ import { phone } from '../phone.ts';
 import { holds, ofTopics, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
 import { api } from '../api.ts';
-import { active, attempt, openTab, projects, tabKey, toast, turn, turned, turnedTo } from '../store.ts';
+import { isCurrent } from '../panelcurrent.ts';
+import { attempt, openTab, projects, tabKey, toast, turn, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
-import { statusSaid, titled, whereSaid } from '../topicpage.ts';
+import { lineOf, statusSaid, titled, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
+import { calledInProject, documentLands, isShelved, libraryPageOf, tabOfPage } from '../shelf.ts';
+import type { ProjectDocuments } from '../shelf.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { landing, UNTITLED } from '../wikis.ts';
+import { PROJECT } from '../linemarks.ts';
+import { landing, listedWikis, UNTITLED } from '../wikis.ts';
 import type { Drawn } from '../wikis.ts';
 import { More } from './grouped.tsx';
 import { RowActs } from './rowacts.tsx';
 import { TreeIcon } from './treeicon.tsx';
+import { showInProject } from './outlinelinks.tsx';
 import { appearance } from '../appearancekept.ts';
-import { Fold } from './navtree.tsx';
+import { Fold, MarkOf } from './navtree.tsx';
 import type { Offered } from './grouped.tsx';
 import { newTabLines } from './newtab.tsx';
 import { Named, unfolded } from './outline.tsx';
 import { NothingFound } from './panelseek.tsx';
 import { signs } from './signs.tsx';
+import { removeLine } from './tableremoved.tsx';
 import { FieldIcon } from './pageicon.tsx';
 import { mayMakeTopic, topicsListedNow } from './topics.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useTreeCarry } from './treedrag.tsx';
-import { WikiMoved } from './wikimoved.tsx';
+import { followMoved, WikiMoved } from './wikimoved.tsx';
+import { offer } from './rowmenu.tsx';
 
 /** What the daemon said, as a page says it: its own sentence, without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
@@ -75,25 +86,30 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 /** The page just made whose title is being written in its line, until it is saved or let be. */
 const writing = signal<string | null>(null);
 
-/** What is being asked of a page, until it is answered or put away. */
-const asking = signal<{ kind: 'rename' | 'move'; id: string } | null>(null);
+/** What is being asked of a page, until it is answered or put away: a library's page asks a new page's title first (`new`). */
+const asking = signal<{ kind: 'rename' | 'move' | 'new'; id: string; discussion?: boolean } | null>(null);
 
 // The fold of a page that is not there is dropped once the topics are read: nothing else would take it away.
 effect(() => {
   if (!topicsRead.value) return;
-  const gone = topicFoldsGone(turned.value, topics.value.map((one) => one.id));
+  const libraries = topics.value.flatMap((one) => (one.kind === 'library' && one.project ? [one.project] : []));
+  const gone = topicFoldsGone(turned.value, topics.value.map((one) => one.id), libraries);
   if (gone.length > 0) turnedTo([...turned.value].filter((one) => !gone.includes(one)));
 });
 
 /**
  * Makes a page under `under`, or a wiki of the workspace the panel is of
- * where nothing, called Untitled: read, unfolded where it is, opened, and
- * its title in its line to be written. What the daemon refuses is said.
+ * where nothing, called Untitled, with its discussion on where it is made
+ * as one (New discussion) and off otherwise (New page): read, unfolded
+ * where it is, opened, and its title in its line to be written. What the
+ * daemon refuses is said.
  */
-async function makePage(under: TopicLine | null): Promise<void> {
+async function makePage(under: TopicLine | null, discussion = false): Promise<void> {
   try {
     const now = held.value;
-    const made = under ? await topicsApi.makeUnder(UNTITLED, under.id) : await topicsApi.make(UNTITLED, now.kind === 'space' ? { workspace: now.id } : {});
+    const made = under
+      ? await topicsApi.makeUnder(UNTITLED, under.id, discussion)
+      : await topicsApi.make(UNTITLED, now.kind === 'space' ? { workspace: now.id } : {}, '', discussion);
     await readTopics();
     if (under) unfolded(TOPICS.page(under.id));
     // On a phone the panel is put away as a page is opened, and the title is written in it first: the page is
@@ -107,9 +123,12 @@ async function makePage(under: TopicLine | null): Promise<void> {
 
 /** Moves `page` under `under` (the top where nothing), before `before` (the end where nothing): whether it came there; a refusal is said. */
 async function movePage(page: string, under: string | null, before: string | null): Promise<boolean> {
+  const was = topics.value.find((one) => one.id === page);
+  const folds = turned.peek();
   try {
-    await topicsApi.move(page, under, before);
+    const moved = lineOf(await topicsApi.move(page, under, before));
     await readTopics();
+    followMoved(was, moved, folds);
     return true;
   } catch (refused) {
     toast(said(refused), true);
@@ -117,10 +136,52 @@ async function movePage(page: string, under: string | null, before: string | nul
   }
 }
 
+/**
+ * What a library's page's menu offers (`shelf.ts`): a page under it, which is a document of the library named by the
+ * title asked for first, since its file is named by it; and a document's, it called something else and moved to the
+ * Trash, or moved under another page of its library, which moves its file (`topics::carried`).
+ */
+function shelfLines(line: TopicLine): Offered[] {
+  const tab = tabOfPage(line);
+  // The library itself, removed into the Trash with its documents behind a question, for whoever may (`tableremoved.tsx`).
+  const removal = line.kind === 'library' && line.project && line.library ? removeLine(line.project, line.library) : [];
+  if (!mayMakeTopic()) return [...newTabLines(tab), ...removal];
+  const trash = async () => {
+    const gone = await attempt(() => api.removeRecord(line.id));
+    if (gone === undefined) return;
+    saidDeleted(gone as { trash?: string; kept?: number | null }, line.title);
+    await readTopics();
+  };
+  const document = line.kind === 'document';
+  return [
+    { label: 'New page', mark: signs.plus(), act: () => (asking.value = { kind: 'new', id: line.id }) },
+    { label: 'New discussion', mark: signs.chat(), act: () => (asking.value = { kind: 'new', id: line.id, discussion: true }) },
+    ...(document ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) }] : []),
+    ...(document ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : []),
+    ...newTabLines(tab),
+    ...(document ? [{ label: 'Move to Trash', mark: signs.bin(), look: 'grave' as const, apart: true, act: () => void trash() }] : []),
+    ...removal,
+  ];
+}
+
+/** Makes a document called `title` under a library's page, its discussion on where asked: read, unfolded where it is, and opened as its file. */
+async function makeShelved(under: string, title: string, discussion: boolean): Promise<void> {
+  const made = await topicsApi.makeUnder(title, under, discussion);
+  await readTopics();
+  unfolded(TOPICS.page(under));
+  openTab(tabOfPage(lineOf(made)));
+}
+
+/** Whether any of the pages named is a library's, which nothing is carried to or from. */
+const shelvedAmong = (ids: (string | null | undefined)[]): boolean => ids.some((id) => id && topics.value.some((one) => one.id === id && isShelved(one)));
+
 /** What a page's menu offers: for whoever may write records, a page under it, it called something else, moved and moved to the Trash; and in a browser, it opened in a tab of its own. */
 function pageLines(line: TopicLine): Offered[] {
+  if (isShelved(line)) return shelfLines(line);
   const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
-  if (!mayMakeTopic()) return newTabLines(tab);
+  // Shown under a project too, staying in its wiki, by whoever may arrange projects (`outlinelinks.tsx`).
+  const shown = showInProject({ kind: 'page', id: line.id }, line.title || 'Untitled');
+  if (!mayMakeTopic()) return [...shown, ...newTabLines(tab)];
   const trash = async () => {
     const gone = await attempt(() => api.removeRecord(line.id));
     if (gone === undefined) return;
@@ -130,18 +191,32 @@ function pageLines(line: TopicLine): Offered[] {
   };
   return [
     { label: 'New page', mark: signs.plus(), act: () => void makePage(line) },
+    { label: 'New discussion', mark: signs.chat(), act: () => void makePage(line, true) },
     { label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) },
     { label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) },
+    ...shown,
     ...newTabLines(tab),
     { label: 'Move to Trash', mark: signs.bin(), look: 'grave', apart: true, act: () => void trash() },
   ];
 }
 
-/** New topic, at the panel's head, for whoever may make one: a wiki of the workspace the panel is of, made at once. */
+/**
+ * New, at the panel's head, for whoever may make one: a wiki of the workspace the panel is of, made at once as a page
+ * (New page) or with its discussion on (New discussion), chosen from a menu.
+ */
 export function NewWikiButton() {
   if (!mayMakeTopic()) return null;
+  const choose = (event: MouseEvent) => {
+    const from = event.currentTarget as HTMLElement;
+    const box = from.getBoundingClientRect();
+    const items = [
+      { label: 'New page', mark: signs.page(), act: () => void makePage(null) },
+      { label: 'New discussion', mark: signs.chat(), act: () => void makePage(null, true) },
+    ];
+    offer({ x: box.left, y: box.bottom + 2 }, items, { from, label: 'New' });
+  };
   return (
-    <button class="ghost icon brand-act" aria-label="New topic" title="New topic" onClick={() => void makePage(null)}>
+    <button class="ghost icon brand-act pages-new" aria-label="New page or discussion" aria-haspopup="menu" title="New page or discussion" onClick={choose}>
       +
     </button>
   );
@@ -198,96 +273,173 @@ function TitleField({ line }: { line: TopicLine }) {
   );
 }
 
+/** A project's mark, in the square a page's icon is drawn in. */
+const ProjectIcon = () => (
+  <span class="page-icon plain" style="width:14px;height:14px" aria-hidden="true">
+    <MarkOf mark={PROJECT.mark} />
+  </span>
+);
+
+/** What a line's fold is, as its button says it. */
+interface Folding {
+  'aria-label': string;
+  'aria-expanded': boolean;
+  'aria-disabled': boolean | undefined;
+  onClick: () => void;
+}
+
+/** The fold kept as `fold` of the line called `label`: one that is held open by what is typed is not turned. */
+function foldingOf(label: string, fold: string, open: boolean, hold: boolean): Folding {
+  return { 'aria-label': open ? `Fold ${label}` : `Unfold ${label}`, 'aria-expanded': open, 'aria-disabled': hold || undefined, onClick: () => !hold && turn(fold) };
+}
+
+/**
+ * A line's row: what folds it where anything is under it, its icon and its
+ * name, as its reader chose their folds. Boxes are a column of their own
+ * before the icons; of chevrons, a line that folds has its icon in its
+ * fold's square, which turns into the arrow where the line is pointed at,
+ * as Notion's does (`pageicons.css`). `own` is an icon that is a button of
+ * its own, drawn before the name; any other is part of the name.
+ */
+function TreeRow(props: { any: boolean; open: boolean; current: boolean; icon: ComponentChildren; own: ComponentChildren; folding: Folding; named: (glyph: ComponentChildren) => ComponentChildren; acts?: ComponentChildren }) {
+  const { any, open, current, icon, own, folding, named, acts } = props;
+  const glyph = own ? null : <span class="glyph">{icon}</span>;
+  if (appearance.value.folds === 'chevrons') {
+    if (any)
+      return (
+        <div class={classes('nav-row', 'inner', current && 'current')}>
+          <button class="nav-twist page-fold" {...folding}>
+            <span class="page-fold-mark">
+              {icon}
+              <Twist open={open} />
+            </span>
+          </button>
+          {named(null)}
+          {acts}
+        </div>
+      );
+    return (
+      <div class={classes('nav-row', 'nav-line', 'wiki-leaf', current && 'current')}>
+        {own}
+        {named(glyph)}
+        {acts}
+      </div>
+    );
+  }
+  return (
+    <div class={classes('nav-row', 'nav-line', 'marked', 'inner', current && 'current')}>
+      {any ? (
+        <button class="nav-twist" {...folding}>
+          <Twist open={open} />
+        </button>
+      ) : (
+        <span class="nav-twist" aria-hidden="true" />
+      )}
+      {own}
+      {named(glyph)}
+      {acts}
+    </div>
+  );
+}
+
 /**
  * A page's line, and the pages under it where it holds any: its title,
  * which opens it, faintly how it stands where it is not open (a wiki's project said
- * where it is pointed at); the menu and the `+` at its end. A page with
+ * where it is pointed at); the menu at its end, whose New page makes one under it. A page with
  * pages folds them by its arrow, and is held open while something under it
- * is found by the panel's box.
+ * is found by the panel's box. A library's line is called `called`: its
+ * project's name, with the project's mark (`ofProject`), where it is the
+ * project's one library, and its own name under its project's line.
  */
-function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: Found | null; may: boolean; apart?: boolean }) {
+function PageLine({ page, found, may, apart, inProject, called, ofProject }: { page: Drawn<TopicLine>; found: Found | null; may: boolean; apart?: boolean; inProject?: boolean; called?: string; ofProject?: boolean }) {
   const { line } = page;
   if (!shows(found, ofTopics.topic(line.id))) return null;
   const fold = TOPICS.page(line.id);
   const hold = holds(found, ofTopics.topic(line.id));
   const any = page.pages.length > 0;
   const open = any && (hold || turned.value.has(fold));
-  const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
-  const current = active.value === tabKey(tab);
+  const tab = tabOfPage(line);
+  const current = isCurrent(tabKey(tab)) && line.kind !== 'folder';
+  // A library's page is where its file is, and is no place a line is carried to or from (`shelf.ts`).
+  const shelved = isShelved(line);
   // A wiki under Closed is not said to be closed again: the branch it is under says it. The project a wiki is of is
   // said where its line is pointed at, and not in the line, where it read as the title again (the owner, 2026-11-30).
   const hint = (apart ? null : statusSaid(line.status)) ?? undefined;
   const where = line.parent ? null : whereSaid(line, projects.value);
-  const title = line.summary || where ? `${line.summary ? `${line.title}: ${line.summary}` : line.title}${where ? ` (${where})` : ''}` : undefined;
+  // A library's title says its project already.
+  const title = called ? line.title : line.summary || where ? `${line.summary ? `${line.title}: ${line.summary}` : line.title}${where ? ` (${where})` : ''}` : undefined;
+  const label = called ?? line.title;
   const acts = (
     <RowActs>
-      {(may || inPlace) && <More label={`${line.title}: more`} items={() => pageLines(line)} />}
-      {may && (
-        <button class="ghost icon row-more wiki-add" aria-label={`New page in ${line.title}`} title={`New page in ${line.title}`} data-untipped onClick={() => void makePage(line)}>
-          +
-        </button>
-      )}
+      {(may || inPlace) && <More label={`${label}: more`} items={() => pageLines(line)} />}
     </RowActs>
   );
-  // Where its reader chose chevrons, a page that holds pages has its icon in its fold's square, and nowhere else.
-  const chevrons = appearance.value.folds === 'chevrons';
-  const iconInFold = chevrons && any;
   // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
-  const ownIcon = may && !iconInFold;
-  const named =
+  // Under a project in Resources its icon is its mark, as every line of a project's tree has one (`linemarks.ts`).
+  const ownIcon = may && !inProject && line.kind !== 'library' && line.kind !== 'folder';
+  const icon = ofProject ? <ProjectIcon /> : <FieldIcon said={line.icon} size={14} />;
+  const named = (glyph: ComponentChildren) =>
     writing.value === line.id ? (
       <TitleField line={line} />
     ) : (
       <button class="nav-item" aria-current={current} data-names={names(tab)} title={title} onClick={() => openTab(tab)}>
-        {!ownIcon && !iconInFold && (
-          <span class="glyph">
-            <FieldIcon said={line.icon} size={14} />
-          </span>
-        )}
-        <span class="truncate">{line.title}</span>
+        {glyph}
+        <span class="truncate">{label}</span>
         {hint && <span class="nav-hint">{hint}</span>}
       </button>
     );
-  const folding = { 'aria-label': open ? `Fold ${line.title}` : `Unfold ${line.title}`, 'aria-expanded': open, 'aria-disabled': hold || undefined, onClick: () => !hold && turn(fold) };
+  const folding = foldingOf(label, fold, open, hold);
   return (
-    <div class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed')} data-topic={line.id} data-place={line.id} data-outline={line.id}>
-      {iconInFold ? (
-        <div class={classes('nav-row', 'inner', current && 'current')}>
-          {/* Its icon, which turns into the arrow where the line is pointed at, as Notion's does (`pageicons.css`). */}
-          <button class="nav-twist page-fold" {...folding}>
-            <span class="page-fold-mark">
-              <FieldIcon said={line.icon} size={14} />
-              <Twist open={open} />
-            </span>
-          </button>
-          {named}
-          {acts}
-        </div>
-      ) : chevrons ? (
-        <div class={classes('nav-row', 'nav-line', 'wiki-leaf', current && 'current')}>
-          {ownIcon && <TreeIcon line={line} />}
-          {named}
-          {acts}
-        </div>
-      ) : (
-        // The box that folds it, or its room where it holds nothing, then its icon, then its name.
-        <div class={classes('nav-row', 'nav-line', 'marked', 'inner', current && 'current')}>
-          {any ? (
-            <button class="nav-twist" {...folding}>
-              <Twist open={open} />
-            </button>
-          ) : (
-            <span class="nav-twist" aria-hidden="true" />
-          )}
-          {ownIcon && <TreeIcon line={line} />}
-          {named}
-          {acts}
-        </div>
-      )}
+    <div
+      class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed', shelved && `shelf-${line.kind}`)}
+      data-topic={line.id}
+      data-place={shelved && line.kind !== 'document' ? undefined : line.id}
+      data-outline={line.id}
+    >
+      <TreeRow any={any} open={open} current={current} icon={icon} own={ownIcon ? <TreeIcon line={line} /> : null} folding={folding} named={named} acts={acts} />
       {open && (
         <div class="tree">
           {page.pages.map((one) => (
-            <PageLine key={one.line.id} page={one} found={found} may={may} />
+            <PageLine key={one.line.id} page={one} found={found} may={may} inProject={inProject} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A project's line among the projects' documents: its library's, called by
+ * the project, where it has one; and where it has several a line that
+ * folds them, each called by its own name under it.
+ */
+function ProjectLine({ of, found, may }: { of: ProjectDocuments<TopicLine>; found: Found | null; may: boolean }) {
+  if (of.libraries.length === 1) return <PageLine page={of.libraries[0]!} found={found} may={may} called={of.name} ofProject />;
+  if (!shows(found, ofTopics.project(of.project))) return null;
+  const fold = TOPICS.project(of.project);
+  const hold = holds(found, ofTopics.project(of.project));
+  const open = hold || turned.value.has(fold);
+  const folding = foldingOf(of.name, fold, open, hold);
+  return (
+    <div class="documents-project" data-documents={of.project}>
+      <TreeRow
+        any
+        open={open}
+        current={false}
+        icon={<ProjectIcon />}
+        own={null}
+        folding={folding}
+        named={(glyph) => (
+          <button class="nav-item" aria-expanded={open} aria-disabled={hold || undefined} onClick={folding.onClick}>
+            {glyph}
+            <span class="truncate">{of.name}</span>
+          </button>
+        )}
+      />
+      {open && (
+        <div class="tree">
+          {of.libraries.map((one) => (
+            <PageLine key={one.line.id} page={one} found={found} may={may} called={calledInProject(one.line.library ?? '')} />
           ))}
         </div>
       )}
@@ -297,14 +449,15 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
 
 /**
  * The wikis of the workspace the panel is of, directly in the panel's list
- * as the channels are in theirs, and the closed ones under Closed. What is
+ * as the channels are in theirs, the projects' documents under Project
+ * documents, and the closed wikis under Closed. What is
  * typed in the panel's box (`found`) leaves out what does not say it, and
  * holds open what something found is under; nothing more is read for it.
  */
 export function WikiTree({ found, text }: { found: Found | null; text: string }) {
   // Read once the panel is first shown, and followed (`topicsread.ts`).
   useEffect(wantTopics, []);
-  const { tree, listed, closed } = topicsListedNow();
+  const { tree, listed, documents, closed } = topicsListedNow();
   const may = mayMakeTopic();
   const carried = useTreeCarry(
     may
@@ -314,7 +467,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
             if (came && by === 'keys' && to.into) unfolded(TOPICS.page(to.into));
             return came;
           },
-          allows: (node, to) => !('refused' in landing(tree, node, to.into ?? null, to.before ?? null)),
+          allows: (node, to) => documentLands(topics.value, node, to.into ?? null) ?? (!shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null))),
         }
       : null,
   );
@@ -323,14 +476,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
       {listed.map((one) => (
         <PageLine key={one.line.id} page={one} found={found} may={may} />
       ))}
-      {closed.length > 0 && shows(found, ofTopics.closed) && (
-        <Fold at={TOPICS.closed} label="Closed" hint={String(closed.length)} held={holds(found, ofTopics.closed)} title={`The wikis of this workspace that are closed: ${closed.length}`}>
-          {closed.map((one) => (
-            <PageLine key={one.line.id} page={one} found={found} may={may} apart />
-          ))}
-        </Fold>
-      )}
-      {!found && !topicsRead.value && <span class="nav-who faint">Reading the topics</span>}
+      {!found && !topicsRead.value && <span class="nav-who faint">Reading the pages</span>}
       {!found &&
         topicsRead.value &&
         listed.length === 0 &&
@@ -338,12 +484,46 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
         (may ? (
           <button class="nav-item topics-first" onClick={() => void makePage(null)}>
             <span class="glyph">+</span>
-            <span>Start the first topic</span>
+            <span>Start the first page</span>
           </button>
         ) : (
           <span class="nav-who faint">No wikis here yet</span>
         ))}
+      {documents.length > 0 && shows(found, ofTopics.documents) && (
+        <Fold at={TOPICS.documents} label="Project documents" hint={String(documents.length)} held={holds(found, ofTopics.documents)} title="The documents of this workspace's projects, a line a project">
+          {documents.map((one) => (
+            <ProjectLine key={one.project} of={one} found={found} may={may} />
+          ))}
+        </Fold>
+      )}
+      {closed.length > 0 && shows(found, ofTopics.closed) && (
+        <Fold at={TOPICS.closed} label="Closed" hint={String(closed.length)} held={holds(found, ofTopics.closed)} title={`The wikis of this workspace that are closed: ${closed.length}`}>
+          {closed.map((one) => (
+            <PageLine key={one.line.id} page={one} found={found} may={may} apart />
+          ))}
+        </Fold>
+      )}
       {found && found.shown.size === 0 && <NothingFound text={text} />}
+    </div>
+  );
+}
+
+/**
+ * A project's library as pages, where its line in the project's tree is unfolded: the pages under the library's own,
+ * drawn as the Pages panel draws them (`shelf.ts`), read as the pages are and followed.
+ */
+export function LibraryPages({ project, library }: { project: string; library: string }) {
+  useEffect(wantTopics, []);
+  const id = libraryPageOf(topics.value, project, library);
+  if (!topicsRead.value) return <span class="nav-who faint">Reading the pages</span>;
+  if (!id) return null;
+  const { listed } = listedWikis(topics.value, () => null, (line) => line.id === id);
+  const may = mayMakeTopic();
+  return (
+    <div class="wikis library-pages" data-library={id}>
+      {(listed[0]?.pages ?? []).map((one) => (
+        <PageLine key={one.line.id} page={one} found={null} may={may} inProject />
+      ))}
     </div>
   );
 }
@@ -356,6 +536,20 @@ export function WikiAsked() {
   const line = topics.value.find((one) => one.id === now.id);
   if (!line) return null;
   if (now.kind === 'move') return <WikiMoved key={`move-${line.id}`} page={line} onClose={close} />;
+  if (now.kind === 'new')
+    return (
+      <Named
+        key={`new-${line.id}`}
+        title={`New page in ${line.title}`}
+        label="Title"
+        typed=""
+        says="A document of the library, its file named by its title in the folder this page holds its pages in."
+        check={(typed) => titled(typed).refused}
+        same={() => false}
+        save={(typed) => makeShelved(line.id, titled(typed).title, now.discussion === true)}
+        onClose={close}
+      />
+    );
   return (
     <Named
       key={`rename-${line.id}`}

@@ -28,10 +28,39 @@ checks in `client-checks.md`.
 - **The daemon stores it and acts on none of it.** Nothing in the daemon may read a group or a pin
   to decide anything (who reads a channel, what a workspace lists, who is told what). A group is not
   something a channel has. An id naming something gone or unreadable is not refused (a channel may
-  come back from the Trash); the client skips it.
+  come back from the Trash); the client skips it. Two things it does about the arrangement alone:
+  it refuses a name (below), and it adds a project's new channel to a group (next).
+- **A project's new channel goes where its owner keeps the project's other channels** (card 769):
+  in the write that makes it (`talk::arranging`, filled by `people::arranged::followed`), every
+  account whose arrangement has all of the project's other channels it may read (not archived) in
+  one group has the new one put at that group's end, said to them as `arranged.kept`. Any door
+  makes it so (`mw`, the client, a blueprint), seen or not. A private one is placed for those it is made with and changes nothing
+  for anybody else; somebody let in later has it under its project. Not all together, or none of them in a
+  group, it is listed under its project as before; taken out again (No group), it stays out. Only
+  a channel made, not one moved to the project, and only for whoever may read it.
+- **No two headings of the Channels panel are the same** (card 769, `headed` in
+  `ui/src/channelgroups.ts`), whatever their capitals and spaces, worked out for each viewer from
+  the channels listed for them and nothing else. A group made or called something else is refused
+  the name of a project that has a channel listed for whoever asks (or Pinned or Archived, the
+  panel's own), in the daemon (`people::arranged::misnamed`, told those names by the route, the
+  first handing over included) and in the dialog, which stays with the sentence. A group kept under
+  a name from before refuses no other change. A project named as a group is that group: its
+  channels are listed in it after the group's own. Two projects of one name: the second says its
+  id. A group named as the panel's own headings says `(group)`.
+- **Private and open are not put together under one name** (the owner, card 769): where one of the
+  two headings lists nothing but private channels for the viewer and the other does not, both stay,
+  called what they were, and the private one has the lock and is read out as private (`HeadLock`).
+  Who is not in the private channel has one heading, unmarked, and may call a group by the name;
+  let in, they have both; out of it again, what they had. Nothing is renamed for anybody.
+- A workspace is no heading of this panel, so one named as a project of it makes no second
+  heading. Two workspaces never read the same (`called_so` in `workspaces`), made or renamed: each is
+  listed to everybody who reads projects, so the refusal says nothing that is kept from anybody.
 - Client: `ui/src/arrangedkept.ts` reads and follows, over plain functions in `ui/src/arranged.ts`;
   changes go one at a time from the account's current arrangement (`arrange`, over `InTurn`); of two
-  events, the later `nth` wins. The browser keeps a copy only to draw before reading, leaving out
+  events, the later `nth` wins. A change is drawn at once, and what is said of the account while
+  changes are on their way (an answer, a reading, another page's event) is drawn with each of them
+  made over it (`drawnOver`): drawn as it came, the answer to one took off the page every change
+  asked after it until those were answered. `groups.mjs` holds the answers back to play it. The browser keeps a copy only to draw before reading, leaving out
   unlisted and gone channels (`copyOf`).
 - What an older client kept in the browser (`client.channel.groups`, `client.side.lately` pins) is
   uploaded once, the first time the account's arrangement is read and only where the account has
@@ -88,17 +117,19 @@ checks in `client-checks.md`.
   everybody who reads the project (`kernel::outline` for the plain values, the `outline` crate for
   the keeper, `ui/src/outline.ts` for the client).
 - A thing is one line the panel draws for a project, keyed by its search-id suffix (`board`,
-  `table:<name>`, `library:<name>`, `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`,
-  `git`, `repo`, and `entry:<path>` reserved for a file). A folder is the outline's own: an id the
+  `table:<name>`, `library:<name>`, `mockups:<name>`, `design`, `environments`, `pipelines`, `insights`,
+  `blueprints`, `git`, `repo`, `entry:<path>` reserved for a file, and links: below). `insights`, a project's
+  Insights guide (card 864, `views/insights.tsx`), is drawn only where its outline puts it, as a link is: its setup
+  row and its New… put it there (`std/insights`). A folder is the outline's own: an id the
   factory gives (`f1`, never reused while kept), a name, and contents. It is on no disk.
 - **It only says where a thing is shown.** Nothing a thing is known by changes, nothing moves on
   disk, and nothing in the daemon reads a folder to decide anything.
 - It is kept in the factory's small durable state (`kernel::outline::NAMESPACE`, by project): taken
-  into a copy (`studio::copy::KEPT`), left in place when a project moves to its own journal, kept
+  into a copy (`folders::studio_copy::KEPT`), left in place when a project moves to its own journal, kept
   with a project in the Trash, gone with one deleted for good; a project made anew under the same id
   starts with none. A project nobody arranged has none and is drawn as before (`laidOut`).
 - **It is changed by operations, never written back whole** (`make`, `put`, `rename`, `remove`,
-  `restore`, `name`, `forget`; `POST /api/projects/{id}/outline`, `mw project outline`), by whoever holds
+  `restore`, `name`, `unlink`, `forget`; `POST /api/projects/{id}/outline`, `mw project outline`), by whoever holds
   `projects:write`, each one write emitting `project.arranged` (on `journal::HERE`), which carries
   no outline.
 - It is read as the reader may see it (unreadable tables, libraries and mockups removed, folders
@@ -118,7 +149,12 @@ checks in `client-checks.md`.
   anybody's own: *A line's toggle and mark*): a project's row offers New… (Folder…,
   a dialog that refuses a name a sibling folder has; Table…), Rename…, and, where arranged, Forget
   the arrangement… behind a question. A folder line offers New…, Rename…, Move to… and Remove folder
-  (no question; its contents take its place; Undo calls `restore`). Other lines offer Move to…
+  (no question; its contents take its place; Undo calls `restore`). A table's, a library's or mockups'
+  line ends with Remove… (`views/tableremoved.tsx`, for whoever holds `projects:write`, `records:write`
+  and `columns`), as a library's line does in the Pages panel's Project documents and a table's settings
+  (Remove table…): one question says what goes into the Trash with it and how it comes back; done, its
+  tabs close and Moved to Trash is said with Undo; what the daemon refuses is said in the question.
+  Other lines offer Move to…
   (`placesFor`: the top and each folder by depth, the current place marked; a folder is not offered
   itself or its contents; `indent` draws depth), and Rename… above it: a table's sets its title
   (`called.ts`), anything else's its shown name (below).
@@ -136,6 +172,46 @@ checks in `client-checks.md`.
   at once by the same `apply`, sent with `seenOf`. A line with a menu is in a `.nav-line`, so a
   check finds a line's button by `:scope > button.nav-item` or `:scope > .nav-line >
   button.nav-item`. `arranged-tree.mjs` checks the menus.
+- **A link shows a channel or a page under a project without its being the project's** (card 810, the
+  owner, 2026-12-02: "a page/channel shouldn't have to be owned by a particular project"). It is a
+  thing of the outline, `link:channel:<id>` or `link:page:<id>` (a page of the factory's wikis; a
+  library's page is its project's and is linked nowhere), put, carried and moved as anything is, and
+  taken out only by `unlink` (Remove link on its menu, with Undo; `mw project outline <id> --link-to
+  channel:<name> | page:<title> [--in <path>]`, `--unlink`). What it links to stays where it belongs
+  (its workspace, its group, its wiki) and who may read it is as it was; nothing is added under the
+  project but the line. It is never renamed: it is called what it links to is called (`name` of a
+  link is refused).
+- **Read as its reader may read what it links to** (`outline::Outlines::read`): a link to a private
+  channel they are not in, or to a channel archived, a conversation, a page in the Trash or one they
+  may not read, is left out of what they are handed, so that neither its id nor its name reaches them;
+  it is kept, and handed again as it comes back. Naming one (to put, move before, or unlink) is
+  refused in the words said of one that is not there. API suite `outlinelinks.rs`.
+- **A link to what was deleted for good** (card 818; `outline::gone`): a channel or page that is
+  not there for anybody and not in the Trash (emptied, deleted there, or deleted at once where the
+  factory keeps nothing) names nothing anybody may read, so it is left out of what everybody is
+  handed as before, and kept. Whoever may arrange the project (`projects:write`) is told it beside the
+  outline (`gone` of `GET /api/projects/{id}/outline`, `Outlines::reading`: the links' keys alone,
+  in the outline's order, nothing to name), and may `unlink` it, which is let through for a link the
+  outline has to what is gone and for nothing else: a private, archived or trashed thing's link is
+  refused when named as before, in the words of one that is not there. Plainer than dropping links
+  as things go for good: those paths are several and below the outline, and a link left before is
+  taken out the same way. The client lists each under *Linked here* on the project's page as *A
+  channel deleted for good* (or page) with Remove link (`unlinkGone` in `outlined.ts`, asked of the
+  daemon alone, since it is drawn nowhere in the side panel); the page reads the outline again as it
+  opens and as `trash.gone` or `channel.removed` is heard. `mw project outline <id> --unlink
+  link:channel:<id>` takes one out from a terminal.
+- Client: `ui/src/outlinelinks.ts` (plain values, with tests) and `ui/src/linksheld.ts` (what is drawn
+  of a project's links from its outline and the channels and pages the page has now; Listing's
+  `links`, drawn in the outline's order and never seen unplaced). A channel the page did not have
+  before, or a page it had and lost, has every project's outline read again, since the outline it was
+  handed left that link out and nothing else says so. `views/outlinelinks.tsx` draws a link's line
+  (`LinkLine`: the channel's `#` or lock, the page's own icon, its name, and a small link mark
+  `.link-mark` after the name, in the panel's faint ink; it opens the channel or page as a tab where it
+  is), the picker New… offers on a project's or folder's line (Link a channel…, Link a page…: what the
+  reader may read and is not linked here yet, found by typing, Enter or the pointer choosing), Show in
+  a project… on a channel's menu (`grouped.tsx`) and a page's (`wikitree.tsx`), and *Linked here* on
+  the project's page, each marked as a link. The panel's box finds a link by what it links to is
+  called. `outlinelinks.mjs` checks it.
 - **A blueprint places a thing in a folder** with `outline.put` (as whoever applied it,
   `projects:write`): `things` into the folder `folder` names by path (`Insights/Runs`,
   case-insensitive), creating missing folders at the end (`kernel::outline::placed_in`); idempotent;
@@ -149,7 +225,7 @@ checks in `client-checks.md`.
 - **The carry belongs to a tree, not to the outline** (`views/treedrag.tsx`, `useTreeCarry`, over
   `ui/src/treedrag.ts` with cases: `landing`, `stepped`, `steppedRows`). It reads lines from the
   page (`data-place` on a line's own row, `data-outline` on a line that holds lines) and is handed
-  what a landing does (`land`), and optionally `step` and `allows`. The Topics panel uses it for a
+  what a landing does (`land`), and optionally `step` and `allows`. The Pages panel uses it for a
   wiki's pages (`views/wikitree.tsx`). Something else drawn as a tree whose lines are carried uses
   it the same way. `outlinedrag.mjs` checks it.
 - **A table is made from the side panel** with New… then Table… on a project or folder line
@@ -162,6 +238,13 @@ checks in `client-checks.md`.
   `collection.ensure`, which refuses a table something else declared. Something new that makes a
   table for somebody passes `anew`. Where the project runs under environments, the environment is
   asked. API suite `tablemade.rs` and `tablemade.mjs` check it.
+
+- **A project that is not trusted** says so at the end of its row (`TrustMark`, `views/trusted.tsx`),
+  outside its name's button and before its menu, whose room the row then keeps (`rowacts.css`): for
+  whoever manages the factory it is a button that asks the same question as the gear of its page; for
+  anybody else a plain mark whose words say who may trust it. The project's menu there offers Trust this
+  project… or Stop trusting… to whoever may. One question for all three, drawn once (`TrustAsked`).
+  `trustmark.mjs` checks it.
 
 ## Tables that name one another
 
@@ -287,9 +370,17 @@ checks in `client-checks.md`.
   projects on the disk, each thing a project lists (Board, a table, a library, mockups, Design
   where it has `design/tokens.json`, Environments, Pipelines, Blueprints, Git, Repo), a folder of its files, a tree of tables and its
   rows, and the Factory's lines.
+- The line showing (`.nav-row.current`, a line's `aria-current`) is the client's grey of a thing chosen
+  (`--bg3`, as a chosen line of a list is), and so is the rail's sliding mark (the words' colour): never the
+  accent, which the owner keeps out of the chrome but for the bell's dot (card 809).
+- A mark is a letter its tab is drawn with too (`MARKS`), or one of the client's drawn signs where a
+  letter says the wrong thing: Pipelines is `signs.pipeline` (two steps joined by the way work goes
+  from one to the next, card 809; it was ▶, which read as Play), on its line, its tab, its page's
+  head and the project page's list.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
-  what would be in it would stand. A board, a table, a library and mockups unfold into their first
+  what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
+  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board, a table and mockups unfold into their first
   rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
   again as the table's records change while it is, `More…` opening the page that holds the rest);
   a row opens as it does elsewhere (a card on its board, a document as its file, any other row its
@@ -303,9 +394,9 @@ checks in `client-checks.md`.
   page; its pipelines (`pipelinesheld.ts`, shared with the Pipelines page: what its triggers' rows
   name and its own blueprints, and each one's latest runs, again as a run of the project begins or
   ends and as a triggers row changes), each saying how its newest run went (`succeeded`, `failed`,
-  `running`, `never run`), pressed opening the Pipelines page with it marked and in view
+  `running`, `never run`), pressed opening the Pipelines page with its row marked and in view
   (`showPipeline`, `pipelineAsked`); the blueprints it runs (`blueprintsheld.ts`, shared with the Blueprints page), each saying
-  whether it runs and on how many instances, pressed opening its details in the drawer beside that
+  whether it runs and as how many processes, pressed opening its details in the drawer beside that
   page (`openBlueprint`); its own branches (`githeld.ts`, `GET /api/projects/{id}/git` as the Git
   page reads it, followed by `project.git.changed`), the one the folder is on first with `here` and
   how it stands against what it follows (`↑2 ↓1`), pressed opening the Git page listing that
@@ -372,7 +463,7 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the bell at the top right says them (a dot where nothing waits in the inbox, and its
+  card 706): the bell at the top right says them (a dot where nothing rings on the bell, and its
   name), and its log has a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
   `elsewhereOf` in `ui/src/bell.ts`), the most first, which shows that workspace. Each workspace in
   the menu shows its count too.
@@ -444,6 +535,83 @@ checks in `client-checks.md`.
   Tabs that no longer exist are dropped from what a browser kept (`TAKEN_OUT` in
   `ui/src/tabskept.ts`, `tabsOf` in `ui/src/context.ts`).
 
+## Activity's Processes and the conductors
+
+- Wherever a person sees one, a blueprint at work is a **process** (card 858): Activity's tab
+  Processes, `/api/processes`, `mw processes`; the code keeps `instance` (the tab kind
+  `instance`, its address `/instance/<id>`, which `kernel::paths::RESERVED` holds with the
+  client's `RESERVED`, the event topics `instance.*`, the JSON keys `instances` and `instance`).
+  "Programs" is what the agents' own programs are called, so that a process is always a blueprint
+  at work.
+- **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of
+  *Lists that are no table* in `client-tables.md`, its views kept in this browser under `@` and
+  `@processes`): filter, sort, gather, Chart, Graph and saved views as any table. Its columns are
+  Blueprint, Status (a choice in its colours: failed red, active green), Decided, Note, Labels, Key,
+  Project (none where it is of one project), Environment, Looked after by, Under (hidden, the
+  relation the Graph draws), Holds, Updated and a Details… button; Note and Decided are no column
+  until a row says something in them. Its first views are All processes and **Pipelines**, held to
+  the label `pipeline`; each colours the note's cell red where the process failed and amber where
+  it went on past what it says (`NOTE_COLOURS`, the view's own colours).
+- **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
+  with cases): under it each project's conductor and what was applied for no project; under a
+  project's conductor what it looks after, and what of the project nothing looks after (so that
+  there is one root); under each, what it started (`parent`), which stands over who looks after it.
+  Of several conductors of a place the live one is its conductor. Narrowed to a project, the
+  factory's conductor is not read, and that project's conductor is the root. The rows are handed in
+  the tree's order, and the one table view sets each in under the row it is under where the view is
+  neither sorted nor gathered (`under` of `Laid`, `depthsOf` in `ui/src/rowtree.ts` with cases:
+  under the nearest row above that the view shows; `data-depth` and `grid-nested` on the title cell).
+- **What was decided** of a failure is said in words (`decidedSaid`): `failed; told`, `failed on its
+  first run` (decided `nothing` with no newer process of its project under its key),
+  `failed; a newer one stands in its place`, `failed; not decided yet` (looked after, nothing
+  decided), `failed before it was looked after` (no conductor looks after it). A child's failure is
+  what started it's to look after, and says nothing.
+- **Labels**: a blueprint says in its meta the labels its processes carry (`std/fill`,
+  `std/connect`, `std/synced`, `std/pipeline`: `pipeline`; `std/conductor`: `conductor`). A
+  process's details in the drawer (Details… of its row, Details of its page) show them as tags,
+  each with Remove, and add one by its word (`labelWord`: lowercase letters, digits and `-`), for
+  whoever holds `blueprints:run` (`views/processlabels.tsx`, `PUT /api/processes/{id}/labels`); one of
+  its blueprint's may be removed from this process and given back by adding it. The list follows
+  `instance.labelled`.
+- A row opens the process in the page's place; a conductor's row opens its page.
+- What a list's rows are called comes to its plural by `many` of `util.ts` wherever a table says how
+  many (`3 of 12 processes`, not `processs`).
+- Activity reads once and again on `instance.*`, `process.*` and runs, never on a timer. Its Log
+  says what the conductors did and what was done to a process's labels beside what the factory
+  says of itself (`CONDUCTED`, `conductedLine`): Looked after (`process.adopted`), A failure told
+  (`process.told`), A failure let be (`process.let_be`), Taken over (`process.taken_over`) and
+  Labelled (`instance.labelled`, with who), each process by its name (`WithRunning`).
+- **A project's Pipelines page is its Processes** (card 858, `views/pipelines.tsx` over
+  `pipelineprocesses.ts`): one table of the project's processes, its first views **Pipelines** (held
+  to the label `pipeline`) and **All processes**; nothing is folded under it. A pipeline (a contract
+  that fills, a name its triggers say, a file being connected; `pipelinerows.ts`) is said on the row
+  of the process that runs it (a fill's `instance`, a connect's own, the latest root process of a
+  blueprint its triggers run), and keeps its pipeline's id (`fill:<name>`, `runs:<name>`) so that it
+  is found as it was before it ran; one nothing has run yet is a row of its own, labelled a
+  pipeline. What it says of each (its source, reads and refused, its contract's version, today's
+  tallies, when it syncs) is read from `/api/fills`, `/api/pipelines/ran`, the triggers table and
+  `/api/connect` beside `/api/processes`. Pipelines hides what only a process says (its key, what
+  looks after it, what it holds), All processes what only a pipeline says. A view held to the
+  label calls its rows pipelines; with none, the page says No pipelines yet (its conductor is no
+  pipeline). A view added begins with no filter, as Notion's does. A pipeline's row opens its
+  drawer, a file being connected where it is approved, any other process as Activity opens it.
+  Its head's buttons stay where they are: card 883 (link, pin and gear only, the rest in the gear's
+  settings) is for the client's queue.
+- **A conductor's page** (`views/conductor.tsx`, `ConductorSeen`) is how a conductor is read about
+  (`readAbout` with `conductor:<project>` or `conductor:@`, in the drawer; `showConductor` from a
+  channel's Tools panel, What it looks after… on the bot): from the Bots tab's Conductors (the
+  factory's first, read from `GET /api/conductors`, then each project's, each saying how much it
+  looks after) and from a conductor's row in Processes. It says its name, the channels it speaks in,
+  its process and **Apply again** (`POST /api/conductors/{project}/apply`, for `blueprints:run`);
+  What it looks after, each with how it stands and what was decided; What nothing looks after,
+  where anything; Undecided (normally nothing); Failed on its first run and Failed before it was
+  looked after, each with `mw apply --process <id>` to copy, which applies it again as whoever runs
+  it; and What it did lately, the factory's bot's history held to its project (`doneBy`: a record of
+  the project, or said in a channel of it; the factory's, what is of no project). It reads
+  `GET /api/conductors/{project}` once and again on `process.*` and `instance.*` of its project,
+  never on a timer.
+- `processes.mjs`, `conductor.mjs`, `noted.mjs` and `bots.mjs` check them.
+
 ## Activity, Measurements and Agents narrowed
 
 - These three pages (the agents being the Members page's Agents tab, whose choice is in the page's
@@ -464,6 +632,14 @@ checks in `client-checks.md`.
 - `narrowTo(project)` in the store (from a project's page or gear) chooses the project and moves the
   panel to its workspace if needed: the one place opening something moves the panel. It narrows
   first and then opens, so the page opens in the right tab set; keep that order.
+- **The address says a project chosen** (card 799): `/activity?project=shop`, `/measurements?project=shop`
+  (`Shown.project` in `tab.ts`, said by `shownNow` in `address.ts` from `narrowed.ts`'s `shown`, and
+  `narrowTo` when an address is opened by `show`). A tab of the browser's own opened by Ctrl, Cmd or the
+  middle button on a line that narrows (`Activity of Shop` in a table's Details: `data-narrowed`, read
+  by `openApart`), and a reload of it, are of that project, though the press never ran the line's own
+  `narrowTo` and nothing the browser kept says so. The window's middle button narrows likewise
+  (`views/sametab.tsx`). With no `?project=` the choice is what was kept, as before: the whole
+  workspace and All workspaces are not said.
 - **Nothing in the daemon learns which workspace somebody is looking at, and no route takes a
   workspace** but the graph's (`GET /api/workspaces/{id}/graph`, whose wikis may be the workspace's own and no
   project's: *A workspace's graph* in `client.md`) and Activity's History (`GET /api/history?workspace=`,
@@ -484,7 +660,8 @@ checks in `client-checks.md`.
 - The foot (`SpaceFoot`) holds the workspace alone; before workspaces are read it says nothing.
 - **Help is at the top right of the window** (`ui/src/views/help.tsx`, card 706, where Split was):
   in the desktop window at the end of the row of tabs that reaches the window's right, in
-  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both;
+  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both
+  (the + that opens a new tab stands just before it, `client.md`);
   in a browser at the right of the bar over what is shown (which is therefore always drawn:
   `barShown`). Its menu holds a support link, what to say in a report, and what is new, and opens
   downward with its right edge at the button's, kept inside the window by `RowMenu`.
@@ -648,9 +825,8 @@ checks in `client-checks.md`.
   the list's place, with a chevron). In one order: the view's name in place and View settings
   (client-tables.md); what the page has of its own (a board's A/B testing from `startDetails` in
   `views/starts.tsx`, under its own name with Off or On by its switch); the table's settings (Board
-  settings, Library settings, Table settings: a board's Card types, a table's Rename…, Source (the
-  blueprint that declares it, its name as the hint), Edit properties, Automations, View archived
-  rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
+  settings, Library settings, Table settings: a board's Card types, a table's Rename…, Edit properties, Automations
+  (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
   its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
@@ -720,7 +896,8 @@ checks in `client-checks.md`.
 ## A page's top row
 
 - A page read or written in place has one interface, whatever it is of (`views/pagetop.tsx`): a page
-  of a wiki (`topicpage.tsx`), a document (`docpage.tsx`) and a project's page run live
+  of a wiki or a library's document (`topicpage.tsx`, one view for both since card 735), a Markdown
+  file of no library (`docpage.tsx`) and a project's page run live
   (`PageView` in `livepage.tsx`). **Its top row** (`PageTop`, `.topic-top.page-top`) has where it is
   at the left and, at the right, words after words and icons after icons in the theme's greys,
   ending in **the gear** (`DrawerGear`, `.topic-drawer-open`, `aria-expanded` while its drawer is
@@ -730,25 +907,75 @@ checks in `client-checks.md`.
   is kept by the page's tab. On a page that is not scrolled whole (a document, a page run), the
   row's right is left in the part the drawer leaves in sight while it is open (`pagetop.css`), so
   the gear that puts it away is pressed there.
-- **A document** (`views/docpage.tsx`; any Markdown file, of a library or not): where it is
+- **A library's document** is a page (card 735): its file tab draws `DocumentPage` (in
+  `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's
+  tables are read (`FileView` in `views/file.tsx` says Opening until then). Its row is a page's
+  (its library and folders as the path, Follow while its discussion is on), with what a file has
+  between the page's words and Aa: Pictures (n), Share, Preview while it is seen as published and
+  Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
+  Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
+  file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
+  its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`), the two one list (card 842: one
+  column of labels `--detail-label` wide, each cut where it is long with its whole name its tip, every value at one
+  point, the groups as far apart as two lines; its links, the page it is under and Its history, text links in the
+  text's colour, underlined: `docdetails.mjs`). `onepage.mjs`
+  checks that a document and a page of a wiki show the same parts. At a phone's width a page's top
+  row lets its buttons go under its path where they leave it under 10em (`.topic-top` wraps), so a
+  document's longer row never breaks its path a letter at a time.
+- **A Markdown file of no library** (`views/docpage.tsx`): where it is
   (`Crumbs`: project, folders, its name as the page's `h1`) with how saving stands beside it
-  (`SavedMark`, the topic's); then Pictures (n) where it uses any, Share where its library marks
-  documents public, Source (pressed while its Markdown shows, pressed again to go back), Preview
-  only while it is seen as published; then Appearance, Copy link, Pin and the gear. The drawer
-  (`views/doctools.tsx` over `ui/src/doctools.ts`, with cases) has Details, Comments and History
-  for a document of a library and Details alone for any other; Details holds what the file's gear
-  held (`useFileDoings`). It is written in place with no mode and no Save, saving itself as a
-  topic does (`useSavingItself`: `SAVE_AFTER_MS` after typing stops, at once on Ctrl and S, as the
-  tab gives way, the window is hidden, or the page goes, then by `api.writeFileLeaving`, a
-  `keepalive` save); its text is read and saved by `useFileText` (`views/filetext.tsx`), which a
-  file that is no document uses with its View, Edit and Save. What is not saved is said to the
-  rest of the page (the tab's mark, what is asked before it is left) only where a save failed.
-  When it was changed is in Details. `docpage.mjs` checks it.
+  (`SavedMark`, the topic's); then Pictures (n) where it uses any, Source (pressed while its Markdown
+  shows, pressed again to go back), Preview only while it is seen as published; then Appearance,
+  Copy link, Pin and the gear, whose drawer has Details alone (`Details` of `views/doctools.tsx`, over
+  `ui/src/doctools.ts`, with cases), what the file's gear held (`useFileDoings`). It is written in
+  place with no mode and no Save, saving itself as a page does (`useSavingItself` of `pagefile.tsx`:
+  `SAVE_AFTER_MS` after typing stops, at once on Ctrl and S, as the tab gives way, the window is
+  hidden, or the page goes, then by `api.writeFileLeaving`, a `keepalive` save); its text is read and
+  saved by `useFileText` (`views/filetext.tsx`). What is not saved is said to the rest of the page
+  (the tab's mark, what is asked before it is left) only where a save failed. A line asked for (a
+  search hit) is where its Source opens. `docpage.mjs` checks it.
 - **A page run live** (`PageView`): where it is (`Place`, the file's name opening its source) with
   `running` and the width it is shown at; Reload, Source and Open in a browser tab; Copy link, Pin
   and the gear, whose drawer (`views/livedrawer.tsx`) has Settings first (Shown at: Phone, Tablet,
   Whole, kept by the tab) and Details (where it is, its size, when changed, where it is served). It
   has no Aa: nothing of it is read in a reading column. `livepages.mjs` checks it.
+
+## A page's title at the end of its path
+
+- On every page the page view draws (`TopicPage`: a wiki's page, a library's document, a thread; card
+  848, which replaced card 789's title that came there only once scrolled past) the title is the path's
+  last part, always, and the page's one heading (`PageWhere` and `Title` in `views/pagewhere.tsx`,
+  `pagewhere.css`): "Systems design › Foundations › Latency and throughput". There is no title row over
+  the text: under the top row the composer's tools are a row of their own (`.topic-page-head`, its
+  tools beginning where the column's text begins, `useOverColumn` in `views/topicheld.tsx`), held in
+  sight while a document has the keyboard, and nothing for whoever only reads. After the title stand
+  its status where it is tracked, who is here, and how saving stands.
+- Whoever may change the page renames it there: pressed, or Enter on it, its words become a field in
+  the part's own box, all of it chosen, as wide as what is written in it (the field and its words,
+  unseen, in one cell: `.topic-path-sized`), with no edge of its own on the pointer's grey; Enter keeps
+  it, and so does the person leaving the field (a press elsewhere, Tab); Escape leaves it as it was. The
+  keyboard taken from it by anything else (the article's editor given it as it joins its room, the window
+  going behind another) keeps nothing: the field stays open with what is written in it and has the
+  keyboard back. A page just made from another's foot
+  opens with its field so (`freshPages`). Pressed when the page is scrolled it renames, and the page
+  stays where it is: nothing takes it to its top any more.
+- A long title gives way first, its whole name its tip; under 420px of room the pages above it do, to
+  their icons; under 190px only the title is there (container queries on `.topic-top > .topic-path`).
+- The view (`.view`) scrolls a page, with Contents or with none: `.topic-page` has no overflow of its
+  own, which kept its row and its tools from staying in sight on a page with no Contents.
+- A page run live and a Markdown file of no library (`views/docpage.tsx`, `Crumbs`) end their path in
+  their own name already; they have heads of their own and are not changed by this. A document seen as
+  its source or as published keeps its path and title in the top row. `pagecrumb.mjs` checks it.
+- What a table's lines open in its place (card 799) has a path of its own over its head (`Trail` in
+  `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place
+  (a blueprint by its name, the Pipelines page by the project's word for it, a run under either as Run),
+  and what shows last, unpressable; each part goes back to what it names, and the one before the last
+  is the way back (`.sametab-back`, Alt and the left arrow). It is in the page's flow and scrolls with
+  it, as a page's path does; on a phone its parts are as tall as a touch. While something shows so,
+  the side panel keeps the table's line marked as the line showing (`isCurrent` in
+  `ui/src/panelcurrent.ts`, read by `navtree.tsx`, `lately.tsx` and `wikitree.tsx` in place of
+  comparing with `active`: the path's first part is where the reader is), and the panel stays on the
+  table's workspace (`near` in `chosen.ts` goes by the path's first part). *Tabs* in client.md says the rest.
 
 ## A topic's page head
 
@@ -761,7 +988,7 @@ checks in `client-checks.md`.
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in
   place and saves itself, with no Edit, Done or Cancel); while a document has the keyboard, the
-  tools on a line of their own last, and the head sticky (`views/topicheld.tsx`, `inbox.md`).
+  tools last on its line, and that line sticky (`views/topicheld.tsx`, `inbox.md`).
   Where it is, who made it and its followers are in Details, not in the head.
 - The page has no tabs: an article's page is the article, a thread's the thread. The article has a
   slot for a column of contents at its left and boxes at its right (`contents`, `boxes` of
@@ -772,8 +999,8 @@ checks in `client-checks.md`.
   way from the article read (`headingsOf`) and from the editor (`Writer.headings`), so that the two
   find the same heading. Beside the article where `.topic-article` (a size container) is at least
   800px wide, by a container query in `contents.css`, so the article is laid out once; the column
-  is sticky in the view's frame (`.view`), which is what scrolls, so `.topic-page` drops its own
-  overflow while it has Contents (`reading.mjs` holds it in view after 3000px). Narrower, a box above it, folded by the tab (`contents:open`). Hidden is `contents` of the reader's appearance, kept with the
+  is sticky in the view's frame (`.view`), which is what scrolls (`reading.mjs` holds it in view after
+  3000px). Narrower, a box above it, folded by the tab (`contents:open`). Hidden is `contents` of the reader's appearance, kept with the
   account (`people::appearance`), so it holds after a reload and in every article.
 - `Prose` draws a heading in a `.prose-heading-line` with `data-section` and whatever `Headed` (a
   context of `ui.tsx`) hands beside it; only the article read provides it, so channels, replies and
@@ -785,6 +1012,24 @@ checks in `client-checks.md`.
   said in the address bar as `#s/<slug>` (`Shown.section`) while the drawer is put away, and not
   while it is open. In the article written, the headings it is taken to are the editor's.
 
+## A workspace's tree
+
+- **Above each group's outline, the workspace's own arrangement** (card 865, G3; `ui/src/tree.ts`,
+  `views/treeview.tsx`, the daemon's `resources::tree`): its resource groups, its own pages and
+  channels, folders of its own (`w1`, ...) and links to any resource by address. Each workspace's
+  tree is read as the workspaces are, whichever is shown, so that choosing one asks the daemon
+  nothing that says which is looked at (`tabbed.mjs`), and again as `workspace.arranged` (or a
+  group or channel coming or going) says. A tree nobody arranged (`nth` 0) is drawn as Projects always was; once arranged,
+  Projects is the tree, each group drawn as always with its outline.
+- A folder is made by the folder button of Projects' heading (New folder, a dialog that names it,
+  `NewFolderAsk`), for whoever may arrange the workspace; a group, a line or a folder is
+  dragged onto a folder to put it there, or onto the list to put it back at the top. A resource's
+  own menu offers Link in this workspace (`pagehead.tsx`, `addressOfTab`), and a link's × takes it
+  out. A link is drawn by its resource's own name and mark, asked of `/api/resources`, and opens
+  its page. What the reader may not follow is not drawn; a link to something gone for good is said
+  under the tree to whoever arranges it, with Unlink. What is drawn is one table of cases with the
+  daemon's (`treecases.json`). `tree.mjs` checks it.
+
 ## Addresses are paths
 
 - **A thing's address is a path**, with how it is shown after the `#`: `/shop/test-runs#newest`. One
@@ -795,6 +1040,11 @@ checks in `client-checks.md`.
   document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`. (`reference` and
   `blueprint` stay words no project takes, and `blueprints` a word under a project that is no
   table's, so that an address of the Reference or of a blueprint from before opens nothing.)
+- **An address of a resource** (card 865, `resource/<address>`: `/resource/table:shop/notes`,
+  `ui/src/resourced.ts`) is asked of the daemon (`GET /api/resources/<address>`) as it is opened,
+  and the page it says opens it (`open`) is opened, the bar saying that page's address; what is
+  kept from the reader is said as nothing there. `mw resource <address> --open` opens a browser
+  at it, signed in, its link's secret after the `#`. `resource` is a word no project takes.
 - After `#`: a view by name (`ui/src/viewshown.ts`), a line (`L12`), a document's comments
   (`comments`), a card and a comment of it (`shop-17/c-482`), or a row of another table by id
   (`shop-test-runs-4`, valid only for that project and table), which opens the row's form over its
@@ -937,19 +1187,19 @@ checks in `client-checks.md`.
 
 - What runs in a project is its **Blueprints** page (`views/blueprints.tsx`, `blueprintlist.ts`,
   `GET /api/projects/{id}/blueprints`): a row a behaviour the project runs, with its version, its
-  settings as the project has them (those of its running instances, or of its newest where none
+  settings as the project has them (those of its running processes, or of its newest where none
   runs) and its latest run; what it is written in and where it is from are said in its details. It is read once and follows `/api/events`
-  (instances of the project beginning, ending or changing, their runs, a behaviour loaded or made
+  (processes of the project beginning, ending or changing, their runs, a behaviour loaded or made
   current; `blueprintsheld.ts`, which the side panel's line reads by too). Its line is under a
   project in the side panel for whoever may read what runs, where
   something runs in the project (`listsRuns`); its outline key is `blueprints` (as 0.1.0's line was), and
   `behaviours`, what it was keyed for a while, is still read and names nothing drawn. A text of
   0.1.0 applied is no blueprint and is not listed: the page says how many run so (`texts`).
-- **One opened in the drawer** says what it says of itself, its settings, its instances and its
+- **One opened in the drawer** says what it says of itself, its settings, its processes and its
   latest runs (each opening the run's page). It is where a person does what made sense on a
   blueprint's page before:
-  - **Settings…** beside an instance opens the form of what it takes (`views/applying.tsx`, fed by
-    `paramsOf` of `behaving.ts` from its meta), starting at what the instance is set to; Apply
+  - **Settings…** beside a process opens the form of what it takes (`views/applying.tsx`, fed by
+    `paramsOf` of `behaving.ts` from its meta), starting at what the process is set to; Apply
     applies it again by the behaviour's name under its key, project, environment and labels
     (`againOf`). One that something else started is changed where that is. What is a row of the
     project's tables (its team, the board's stages and steps, the pipelines' triggers, its flags)
@@ -960,8 +1210,17 @@ checks in `client-checks.md`.
     counted are as a comparison's always were. Comparisons are then read where the measurements
     are.
   - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
-- An instance's own page (`views/behaving.tsx`) says the same of one instance, with what its newest
-  run decided. One of a blueprint from before says it runs a text that is no longer shown, and
+- A process's own page (`views/behaving.tsx`) says the same of one process, with what its newest
+  run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
+  `description`, where it says one), what it is written in and what that means for changing it
+  (`writtenSaid`: Rust, the core the program ships, changed by one of your own in JavaScript; or
+  JavaScript, yours to change; from `GET /api/blueprints/{name}`), its version, and Open its file where
+  the factory keeps it as a file of its application project (`blueprints/<name>.js`, `parts.ts`). What
+  it takes is a table (Name in code, Kind, Default as a value or Must be given, What it is): those that
+  must be given and the first of the rest at once (`FIRST_SETTINGS`, `settingsShown`), the others under
+  More settings, and over eight a box that finds one by its name, kind or sentence. What it may do,
+  holds and ends with are chips, each with what it means as its tip (an action's summary from `GET
+  /api/actions`). One of a blueprint from before says it runs a text that is no longer shown, and
   lists its runs.
 - `ui/scripts/blueprints.mjs` checks it.
 

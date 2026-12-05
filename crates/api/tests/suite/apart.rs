@@ -34,9 +34,13 @@ pub(crate) async fn rig(label: &str) -> (Rig, PathBuf) {
 
 /// How many rows `table` has in the database `file`, read while the
 /// daemon runs: none, where the file has no such table.
+///
+/// Of `instances`, what is run for somebody: each place's conductor, which
+/// every factory has beside what is applied in it, is left out.
 pub(crate) fn rows(file: &Path, table: &str) -> i64 {
     let connection = journal::copy::Connection::open(file).unwrap();
-    connection.query_row(&format!("SELECT count(*) FROM {table}"), [], |row| row.get(0)).unwrap_or(0)
+    let but = if table == "instances" { " WHERE key IS NOT 'conductor'" } else { "" };
+    connection.query_row(&format!("SELECT count(*) FROM {table}{but}"), [], |row| row.get(0)).unwrap_or(0)
 }
 
 /// Applies the counter for `project` and gives its instance and the run
@@ -59,12 +63,16 @@ pub(crate) async fn thing(rig: &Rig, project: &str, n: u64) {
 
 /// What the counter `id` last heard, as its state says.
 pub(crate) async fn heard(rig: &Rig, id: &str) -> Value {
-    rig.read(&format!("/api/instances/{id}")).await["instance"]["state"]["heard"].clone()
+    rig.read(&format!("/api/processes/{id}")).await["instance"]["state"]["heard"].clone()
 }
 
+/// The ids of what is listed, but each place's conductor.
 pub(crate) fn ids(listed: &Value) -> Vec<String> {
     let all = listed["instances"].as_array().unwrap();
-    all.iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
+    all.iter()
+        .filter(|one| one["key"] != "conductor")
+        .map(|one| one["id"].as_str().unwrap().to_string())
+        .collect()
 }
 
 #[tokio::test]
@@ -95,7 +103,9 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
         let started = started.clone();
         async move {
             let all = journal.read(started).await.unwrap();
-            all.into_iter().filter_map(|event| event.source.instance).collect::<Vec<_>>()
+            // But each place's conductor, which every journal that runs anything has.
+            let theirs = all.into_iter().filter(|event| event.data["key"] != "conductor");
+            theirs.filter_map(|event| event.source.instance).collect::<Vec<_>>()
         }
     };
     assert_eq!(said(journal.of_project("shop").unwrap()).await, std::slice::from_ref(&shop));
@@ -104,11 +114,11 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
 
     // Asked through the factory's as ever: one, its run, a project's,
     // and all of them.
-    let one = rig.read(&format!("/api/instances/{shop}")).await;
+    let one = rig.read(&format!("/api/processes/{shop}")).await;
     assert_eq!(one["instance"]["project"], "shop", "{one}");
     assert_eq!(rig.read(&format!("/api/runs/{run}")).await["instance"], json!(shop));
-    assert_eq!(ids(&rig.read("/api/instances?project=shop").await), std::slice::from_ref(&shop));
-    let mut all = ids(&rig.read("/api/instances?limit=1000").await);
+    assert_eq!(ids(&rig.read("/api/processes?project=shop").await), std::slice::from_ref(&shop));
+    let mut all = ids(&rig.read("/api/processes?limit=1000").await);
     all.sort();
     let mut meant = vec![shop.clone(), yard.clone(), nobodys.clone()];
     meant.sort();
@@ -125,10 +135,10 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
     assert_eq!((heard(&rig, &shop).await, heard(&rig, &yard).await), (json!(3), json!(2)));
 
     // And stopped through the factory's: written where it is kept.
-    rig.send(&format!("/api/instances/{yard}/stop"), json!({})).await;
-    let stopped = rig.read(&format!("/api/instances/{yard}")).await;
+    rig.send(&format!("/api/processes/{yard}/stop"), json!({})).await;
+    let stopped = rig.read(&format!("/api/processes/{yard}")).await;
     assert_eq!(stopped["instance"]["status"], "stopped", "{stopped}");
-    let mut live = ids(&rig.read("/api/instances?live=true&limit=1000").await);
+    let mut live = ids(&rig.read("/api/processes?live=true&limit=1000").await);
     live.sort();
     let mut meant = vec![shop, nobodys];
     meant.sort();
@@ -158,13 +168,13 @@ async fn a_project_whose_journal_says_nothing_of_what_is_run_stays_with_the_fact
     rig.restart().await;
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 0));
     thing(&rig, "shop", 2).await;
-    let one = rig.read(&format!("/api/instances/{shop}")).await;
+    let one = rig.read(&format!("/api/processes/{shop}")).await;
     assert_eq!(one["instance"]["state"]["heard"], json!(2), "{one}");
     // A project added now is run by a conductor of its own, beside it.
     rig.send("/api/projects", json!({ "name": "Yard" })).await;
     let (yard, _) = counter(&rig, "yard").await;
     assert_eq!(rows(&data.join("journals").join("yard.db"), "instances"), 1);
-    assert_eq!(ids(&rig.read("/api/instances?project=yard").await), [yard]);
+    assert_eq!(ids(&rig.read("/api/processes?project=yard").await), [yard]);
 }
 
 #[tokio::test]
@@ -194,20 +204,23 @@ async fn a_project_given_such_a_journal_while_something_of_it_runs_is_not_run_by
     let again = rig.send("/api/apply", asked.clone()).await;
     assert_eq!((again["instance"].as_str(), again["created"].as_bool()), (Some(shop.as_str()), Some(false)));
     thing(&rig, "shop", 1).await;
-    assert_eq!(ids(&rig.read("/api/instances?project=shop&live=true").await), std::slice::from_ref(&shop));
+    assert_eq!(ids(&rig.read("/api/processes?project=shop&live=true").await), std::slice::from_ref(&shop));
     let (factory, own) = (data.join("journal.db"), data.join("journals").join("shop.db"));
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 0));
 
     // Once nothing of it is alive there as the daemon starts, what is
-    // applied for it is run by its own; what ran before is still read.
-    rig.send(&format!("/api/instances/{shop}/stop"), json!({})).await;
+    // applied for it is run by its own; what ran before is still read. Its
+    // conductor is alive there too, and is stopped with it.
+    rig.send(&format!("/api/processes/{shop}/stop"), json!({})).await;
+    let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
+    rig.send(&format!("/api/processes/{conductor}/stop"), json!({})).await;
     rig.restart().await;
     let now = rig.send("/api/apply", asked).await["instance"].as_str().unwrap().to_string();
     assert_ne!(now, shop);
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 1));
     thing(&rig, "shop", 2).await;
     assert_eq!(heard(&rig, &now).await, json!(2));
-    let mut all = ids(&rig.read("/api/instances?project=shop").await);
+    let mut all = ids(&rig.read("/api/processes?project=shop").await);
     all.sort();
     let mut meant = vec![shop, now];
     meant.sort();
@@ -269,7 +282,7 @@ pub(crate) async fn held_to_the_lists(journal: &journal::Journal) {
                 (None, None) => {}
                 // Where the keeper of histories has read to in a
                 // project's journal is kept there, with its lines.
-                (None, Some(_)) if studio::copy::KEPT_BESIDE.contains(&name.as_str()) => {}
+                (None, Some(_)) if folders::studio_copy::KEPT_BESIDE.contains(&name.as_str()) => {}
                 (None, Some(_)) => panic!("{at} is on no list of what is kept beside a project's rows"),
                 (Some((_, Whose::Factory, _)), _) => assert!(project.is_none(), "{at} is the factory's"),
                 (Some((_, Whose::Instance, _)), _) => {
@@ -354,4 +367,16 @@ pub(crate) async fn rows_are_kept_where_their_lines_say(rig: &Rig) -> Vec<(Strin
         }
     }
     held
+}
+
+/// Every table the studio tells apart by project goes into a copy of the factory, or is spoken for there, by being
+/// listed where a copy is made (`folders::studio_copy::TABLES`, which was `studio::copy` and held so in the studio's
+/// suite until it came out of the studio).
+#[test]
+fn every_table_told_apart_goes_into_a_copy_or_is_spoken_for_there() {
+    let mut told: Vec<&str> = studio::apart::TABLES.iter().map(|(table, _)| *table).collect();
+    told.sort_unstable();
+    let mut copied = folders::studio_copy::TABLES.to_vec();
+    copied.sort_unstable();
+    assert_eq!(copied, told);
 }

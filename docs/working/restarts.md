@@ -14,7 +14,7 @@ started again*); the runner itself is in [runner.md](runner.md).
 
 - A behaviour's run stopped anywhere ends as one that was never stopped. This is
   checked in the conductor's own suite, with no fleet in it
-  (`crates/conductor/tests/suite/anywhere.rs`, scenarios in `plays.rs`).
+  (`crates/runner/tests/suite/anywhere.rs`, scenarios in `plays.rs`).
 - A *play* is a scripted run: a small behaviour and what is done to it,
   played once, then once more for every place it passed, with the conductor
   stopped at that place and started again. There are two ways to stop
@@ -29,7 +29,7 @@ started again*); the runner itself is in [runner.md](runner.md).
   (`kept_nothing`, `left_behind`), never by a looser comparison.
 - A change to the runner is tried against the plays first; a new way a run
   can go is a new play.
-- The plays are of behaviours of the suite's own (`crates/conductor/tests/suite/plays/`,
+- The plays are of behaviours of the suite's own (`crates/runner/tests/suite/plays/`,
   each module with the behaviours it plays): every feature of the runner,
   each reached from a behaviour as the table below says, is played
   stopped and started at every place. A feature of the runner is reached
@@ -45,7 +45,7 @@ started again*); the runner itself is in [runner.md](runner.md).
 
 ## Every feature of the runner, how a behaviour reaches it, and its play
 
-Each play is in `crates/conductor/tests/suite/plays/`, by module and
+Each play is in `crates/runner/tests/suite/plays/`, by module and
 test. Every word a blueprint could use at `67fab12b` is here; what
 was only the text machinery's own is at the end.
 
@@ -83,7 +83,7 @@ was only the text machinery's own is at the end.
 | Under an environment, and a child under one a step names | apply under one; `with.environment` | `children::what_runs_under_an_environment…`, `children::what_runs_under_none…` |
 | A parent at rest for its children | `start` | `children::a_parent_whose_child_ended_before…`, `children::a_parent_whose_child_ends_after…`, `children::what_a_behaviour_starts_is_started_once…`, `waits::what_was_started_side_by_side…` |
 | What keeps nothing, begun again by a kept step | meta `keeps_nothing` | `chained::what_keeps_nothing_and_is_begun_again…`, `children::others_called_and_started…` |
-| `stop`, by name, missing; from outside | the decision `stop` | `stopped::something_stopped_by_a_decision_and_from_outside…`, `stopped::a_run_under_way_of_something_stopped…` |
+| `stop`, by name, missing, told what to leave be (`unless`); from outside | the decision `stop` | `stopped::something_stopped_by_a_decision_and_from_outside…`, `stopped::something_a_stop_by_name_leaves_be…`, `stopped::a_run_under_way_of_something_stopped…` |
 | What a failed instance started, stopped | `start`, then failing | `children::what_a_failed_instance_started_is_stopped…` |
 | What is called off first, taking nothing in | a tree stopped | `left::what_is_stopped_later…`, `left::what_is_stopped_sooner…`, `left::what_was_called_off…`, `left::nor_does_what_is_stopped_sooner…` |
 | An apply that comes to what is being stopped | `call`, `start`, an action that applies, or somebody | `meets::*` |
@@ -109,6 +109,7 @@ was only the text machinery's own is at the end.
 | What is attached, hearing its host | meta `uses`, `scope: target` | `handlers::what_is_attached_hears_its_host…` |
 | One that cannot be begun | `uses` handed what does not fit | `handlers::an_instance_that_cannot_be_begun…` |
 | One conductor stopped alone; what one asks of another | a project with a journal of its own | `alone::*` |
+| Who looks after an instance: written as it is made at the top, taken up by another (`Engine::supervise`), said on `instance.finished` from hand and from the row | what the factory installs (`Supervisors`); an action that supervises | `supervised::what_is_applied_at_the_top_is_made_looked_after…`, `supervised::an_instance_is_taken_up_by_another_once…`, `supervised::an_instance_whose_text_cannot_be_read_at_a_start…` |
 
 What was only the text machinery's own, and gave a behaviour nothing:
 the look below a parent (what brought a shipped text's child to the text
@@ -137,7 +138,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   sides, never by timing, and checks that the order came about
   (`Found::came_by_the_step`, from the `instance.begun` measurement).
 - The plays of one scenario run several at a time, each on its own thread,
-  runtime and conductor (`crates/conductor/tests/suite/anywhere/abreast.rs`),
+  runtime and conductor (`crates/runner/tests/suite/anywhere/abreast.rs`),
   and produce the same plays as running them one after another (checked by
   `the_plays_made_several_at_a_time_are_those_made_one_after_another`). Each
   runtime always polls what its own thread woke first (`runtime`, `first`),
@@ -146,7 +147,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   processors). What the harness reads of a finished play is read on its own
   thread and returned as plain values (`Made`).
 - How many plays each scenario makes is recorded in
-  `crates/conductor/tests/fixtures/played.txt` and checked by `counted.rs`
+  `crates/runner/tests/fixtures/played.txt` and checked by `counted.rs`
   (`Found::held`). If the plays or the runner changed,
   `WRITE_PLAYED=1 cargo test -p conductor` writes the new counts, committed
   with the change; if nothing changed, a count that moves means an order now
@@ -221,6 +222,11 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   instance that owes (`Engine::take_down_owed`, via an index of those rows
   only). Something new that does something slow between two things it emits
   records what it owes the same way; never look by a window of time.
+- A table's automation that is due is owed as a ticket written with the row
+  that set it off (`automation_acts`, card 158), and what it does is done
+  by that ticket, each thing once: a daemon stopped anywhere between the row
+  and what was said of it takes the run up as any run, and nobody is told
+  twice (`automations.rs` of the API suite stops one after each row).
 - At a start nothing is in hand, and an instance stopped without being in
   hand is only written as stopped (its `on_stop` does nothing). So what is
   alive under an instance that owes its taking down is brought into hand
@@ -239,7 +245,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   including `run.finished`), then `notify_run_finished`. A test of this has
   several items in hand, not one.
 - A run found under way whose instance is over is ended as cancelled
-  (`conductor::left`, `Engine::end_left`): unsettled steps written as
+  (`runner::left`, `Engine::end_left`): unsettled steps written as
   cancelled, `run.finished` emitted, waiters told, in one write. Never end a
   run by writing its status alone; nothing in the store writes a run's or an
   instance's status by itself. A handler run whose handler the text no
@@ -273,7 +279,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 
 - A start never fails for one instance. One that cannot be begun (what it
   attaches cannot be brought up, its first run cannot be written) is settled
-  as failed (`conductor::unbegun`). Anything new in `Engine::resume` that can
+  as failed (`runner::unbegun`). Anything new in `Engine::resume` that can
   fail for one instance settles that instance and goes on.
 - An instance that was being given another text when it could not be begun
   has not failed; the text has. It goes back to its previous text, authority
@@ -288,7 +294,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   names (`Engine::compile`); an instance whose source names none is over
   before anything is compiled (`Engine::folded`), and one a factory from
   before left on a text is carried to its behaviour first
-  (`crates/conductor/src/upgraded.rs`). Measured as `system.resumed` and
+  (`crates/runner/src/upgraded.rs`). Measured as `system.resumed` and
   `system.resumed_count`. A wrapper over a whole start is boxed, as `for_a_start`
   boxes what it is handed, to keep stack frames small.
 - An instance written but not yet begun is begun one way only
@@ -373,7 +379,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   `crates/api/tests/suite/stopped.rs`.
 - An apply that reaches an instance being stopped takes nothing and changes
   nothing: it waits until the stop is over and then applies as where nothing
-  runs under the key, making the instance anew (`crates/conductor/src/meets.rs`).
+  runs under the key, making the instance anew (`crates/runner/src/meets.rs`).
   Both happen, in the order asked. A stop announces itself from before it
   does anything until it is written (`Stops`, in `Engine::stop_as`), and
   `Engine::reapply` checks it twice: once it has the turn and has read the
@@ -489,12 +495,12 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 - An idempotent step that leaves something behind looks for it when done
   again: `emit` for its event (`said_before` in `intrinsic.rs`), `stop` for
   what it stopped. A `set` writes its value in the same transaction as the
-  record that its step acted (`conductor::state`), so it needs no look.
+  record that its step acted (`runner::state`), so it needs no look.
   Something new that changes instance state goes through `Engine::set_state`
   naming its record; never a "who set last" mark.
 - What keeps nothing as it goes and is begun again by the kept step that
   asked for it is the same asking, and finds by that what the run before
-  it said (`crates/conductor/src/anew.rs`, card mythwright-63). Its run is
+  it said (`crates/runner/src/anew.rs`, card mythwright-63). Its run is
   another run of another instance under the same name, so it cannot find
   what it said by its run, as a kept step done again does: a card's round
   begun again said again that its agent worked it. Where a kept step

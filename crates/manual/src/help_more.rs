@@ -1,6 +1,6 @@
 //! What the command line says of things that each have a file of their
 //! own in the command line: what a card cost, groups of people and
-//! agents, a project's feature flags, and a board's kinds.
+//! agents, a project's feature flags, and a board's kinds and releases.
 
 /// `help cost`.
 pub fn cost() -> String {
@@ -14,7 +14,13 @@ and the work looked over: the turns agents took on it in that while
 program said it took (tokens sent to it and written by it, and what that
 cost) and how long it was at work, and what was decided at the round's
 end, in the words of the card's history: passed, sent back with what was
-said, or left for a person. Last comes what all of it came to.
+said, or left for a person.
+
+Beside its rounds is what agents took answering what was said on the
+card: named in a comment, or following its comments. Those turns are of
+no round. Where there are any, what the rounds came to and what
+answering came to are each said under the first line, and the turns are
+listed after the rounds. The first line is always all of it.
 
 Which round a turn is of is what is written of the asking it was taken
 for (the event that gave the card its turn, or that asked for its
@@ -204,51 +210,76 @@ away leaves every group it was in."
 }
 
 /// `help topic`: a forum's topics beside the channels.
-pub fn topics() -> String {
+pub fn pages() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} topic list
-{cli} topic make <title...> [--body TEXT] [--status open|standing] [--workspace W | --project P | --under <page>]
-{cli} topic show <topic>
-{cli} topic reply <topic> <words...> [--to <reply>]
-{cli} topic answer <topic> <reply> | --none
-{cli} topic move <topic> --under <page> | --top [--before <page>]
-{cli} topic move <wiki> --workspace W | --project P
-{cli} topic follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
-{cli} topic icon <topic> <emoji> | <name>[:<colour>] | none [--colour C]
-{cli} topic cover <topic> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
-{cli} topic visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A]
-{cli} topic visualise <topic> --again <visual> [--changes W]
-{cli} topic visualise <topic> --stop <visual>
-{cli} topic visualise <topic> --pick [--agent A]
-{cli} topic visuals <project> [on|off] [--most N]
-{cli} topic unvisualise <topic> <visual>
+        "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed]
+{cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
+{cli} page show <page>
+{cli} page discussion <page> on | off
+{cli} page reply <page> <words...> [--to <reply>]
+{cli} page answer <page> <reply> | --none
+{cli} page move <page> --under <page> | --top [--before <page>]
+{cli} page move <wiki> --workspace W | --project P
+{cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
+{cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
+{cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
+{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]
+{cli} page visualise <page> --again <visual> [--changes W]
+{cli} page visualise <page> --stop <visual>
+{cli} page visualise <page> --pick [--agent A]
+{cli} page visuals <project> [on|off] [--most N]
+{cli} page unvisualise <page> <visual>
 
-A topic is made for one purpose and carries what makes it useful: a title,
-a body written as a document, a summary of what is known now, and, where
-it is a question, where it stands (open, answered, closed or standing). It
-is a workspace's or a project's, as a channel is, and is named by its
-title, whatever its capitals, or by its id (`@-topics-3`).
+A page is made for one purpose and carries what makes it useful: a title,
+a body written as a document and a summary of what is known now. It is a
+workspace's or a project's, as a channel is, and is named by its title,
+whatever its capitals, or by its id (`@-topics-3`).
 
-A topic has no status unless one is said: a wiki's page or a thread that
-gathers what is known needs none. `make --status open` makes a question,
-`--status standing` one that is kept up to date and never answered;
-`{cli} record set <topic> status=open` gives one later, and `status=` with
-nothing takes it away. `show` and `list` leave its column blank.
+A page may have a discussion: replies, each under the page or under the
+reply it answers, an answer, where it stands (open, answered, closed or
+standing) and who follows it. A page is made without one, and `make
+--discussion` makes one with it (New discussion in the client, beside New
+page); `discussion <page> on` or `off` switches it later, as its Details
+do, and `{cli} record set <page> discussion=false` would. Switched off,
+what was said is kept and comes back as it was switched on again, and
+nothing more is said, answered or followed there until then; comments on
+a few of its words are the page's own, and taken either way. `list
+--discussions` lists the pages with a discussion, `--status open` what is
+asked, `--status answered` what was answered and `--followed` what you
+follow.
 
-A topic may hold topics under it, to any depth: each is a page of a wiki,
-which is a page with nothing above it. `make --under` makes one under a
-page; `move --under` moves one there and `--top` makes it a wiki of its
-own, before the page `--before` names or at the end, with every page
-under it. A page is where its wiki is: a wiki is put in a workspace or a
-project with every page under it, and moves only within its workspace
-otherwise. `show` says where a page is and the pages under it.
+A discussion has no status unless one is said: a thread that gathers what
+is known needs none. `make --status open` makes a question,
+`--status standing` one that is kept up to date and never answered, each
+with its discussion on; `{cli} record set <page> status=open` gives one
+later, and `status=` with nothing takes it away. `show` and `list` leave
+its column blank.
 
-What is said in it is its replies, each under the topic or under the reply
-it answers (`--to`, the number `show` prints before it), nested eight deep;
-a reply to one at the eighth stands beside it. `answer` marks the reply
-that answered the topic, which is then answered; `--none` opens it again.
-A topic with no status is answered by nothing until it is given one.
+A page may hold pages under it, to any depth: a page with nothing above
+it is a wiki. `make --under` makes one under a page; `move --under` moves
+one there and `--top` makes it a wiki of its own, before the page
+`--before` names or at the end, with every page under it. A page is where
+its wiki is: a wiki is put in a workspace or a project with every page
+under it, and moves only within its workspace otherwise. `show` says where
+a page is and the pages under it.
+
+A project's library is a wiki too, its folders and documents the pages
+under it, each document still the Markdown file it is: `shop-docs` is
+Shop's `docs`, `shop-docs:guides` its folder and `shop-docs:guides:install`
+the file `guides/install.md`. `show` reads one, `make --under` one of them
+writes a document named by its title in that folder, and what it has of a
+page (icon, cover, summary, discussion, status, followers, visuals) is kept
+beside its file, never in it. A document's discussion is off until it is
+switched on; a library and its folders have none of their own. A
+document's history is its file's git history. `move <document> --under <page>`
+moves it under another page of its library, and its file with it: what was
+said on it and the links to it go with it to its new id.
+
+Its replies are nested eight deep (`--to`, the number `show` prints before
+one); a reply to one at the eighth stands beside it. `answer` marks the
+reply that answered the page, which is then answered; `--none` opens it
+again. A page with no status is answered by nothing until it is given one.
 
 A page links another as `[words](topic:<id>)`, or one of its replies as
 `topic:<id>#<reply>`; a new title or a move leaves it leading there, and
@@ -257,16 +288,16 @@ footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 
 A page's icon stands before its title wherever it is named: an emoji
-(`topic icon Handbook 📘`), or the name of an icon of the client's set in
-small letters and dashes (`topic icon Handbook book-open`, as the client's
+(`page icon Handbook 📘`), or the name of an icon of the client's set in
+small letters and dashes (`page icon Handbook book-open`, as the client's
 picker names them), or `none` for the plain page's. An icon of the set is
 drawn in the colour of the text, or in one of the theme's said after a
 colon or with `--colour` (`book-open:blue`): grey, accent, amber, green,
-blue, red, purple, rose or olive. It is the topic's `icon` field, which
-`icon` sets as `record set <topic> icon=📘` would.
+blue, red, purple, rose or olive. It is the page's `icon` field, which
+`icon` sets as `record set <page> icon=📘` would.
 
 A page's cover is a wide picture across the top of its page, above its
-icon and title: a picture from a file (`topic cover Handbook --file
+icon and title: a picture from a file (`page cover Handbook --file
 map.png`), attached to the page and so read by whoever may read it; a
 picture of its project's library, by its path from the top of the project
 (`--library guides/map.png`), read by whoever may read the library; or one
@@ -274,8 +305,8 @@ of the gallery's, made of the theme's colours: a gradient (dusk, dawn, sea,
 forest, ember, orchid, slate, meadow; `gradient:dusk` or `dusk`) or a
 colour (`colour:blue` or `blue`). `none` takes it away. `--position` says
 how far down a picture the band shows, from 0 at its top to 100 at its
-foot, the middle where nothing is said. They are the topic's `cover` and
-`cover_position` fields (`record set <topic> cover=gradient:dusk`);
+foot, the middle where nothing is said. They are the page's `cover` and
+`cover_position` fields (`record set <page> cover=gradient:dusk`);
 nothing written there is ever fetched from anywhere.
 
 A page of a project may have visuals: short moving pictures one of the
@@ -283,9 +314,11 @@ project's agents makes of some of its words, or simulations of a
 section's ideas at work, each an HTML file of the project
 (`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
 (and of the section `--heading` names), or of a section with `--simulation
---heading H`; the project's agent in the role `tutor` makes it unless
-`--agent` names another, which costs one turn. `--again` asks for one
-made before again, with the changes `--changes` says. `--stop` stops one
+--heading H`, with what to show said in `--changes`; the project's agent
+in the role `tutor` makes it unless `--agent` names another, which costs
+one turn. An agent asked in a reply on the page may ask for one so, and is
+let do it there; how it came out is said under that reply. `--again` asks
+for one made before again, with the changes `--changes` says. `--stop` stops one
 being made, and its agent's turn with it. `--pick` asks the agent named
 (the tutor where none is) to name the passages of the page a moving
 picture would help most, and makes a visual of each. An agent that writes
@@ -296,18 +329,19 @@ an agent's turn. That is the project's setting Visuals picked as a page is
 written, the row of its table `page-visuals` and of its `pages` settings
 file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
 each stands (making, made or failed, and why). `unvisualise` takes one
-away, its file into the Trash. In the client they are Visualise on the bar
+away, its file into the Trash. In the client they are Simulate on the bar
 over words chosen, and the drawer's Visual.
 
-Its title, body, summary and status are changed as any record's are:
-`{cli} record set <topic> body=...`, from any door alike. Each change of
+Its title, body, summary, status and discussion are changed as any
+record's are: `{cli} record set <page> body=...`, from any door alike. Each change of
 what it says is a revision of it, kept whole. Where it is and the page it
 is under (`move`, `make --under`), and who follows it (`follow`), are
 written by these commands and by nothing else.
 
 Whoever follows a page has one line of it in their inbox, raised by each
 change somebody else makes: a reply, a new title, body or summary, its
-being answered, closed, opened again or marked standing, and its being
+being answered, closed, opened again or marked standing, its discussion
+switched on or off, and its being
 moved under another page, to the top or (a wiki) elsewhere. It says who
 changed it last and what that did, and opens the page at the reply where
 that was a reply. Following a page follows no page under it, unless it is
@@ -316,8 +350,8 @@ made under it later, raises the same line, opening the page that changed.
 A follower named in a reply is told by that line alone. How often you are
 told, and everything else that can be followed, is `{cli} help follow`.
 
-The first topic is made by whoever manages the factory: it sets the
-topics up, applying `std/topics`, which takes `admin`."
+The first page is made by whoever manages the factory: it sets the
+pages up, applying `std/topics`, which takes `admin`."
     )
 }
 
@@ -333,11 +367,24 @@ Lists every bot, as the Members page's Bots does. First the factory's own,
 many channels you read it is in. Then each other bot of a channel you read:
 what it is called, the channel (and its project), what it answers to
 (`@uptime`), and, where you may read what is applied, whether what runs it
-runs, which instance that is (`{cli} instance <id>`, `{cli} stop <id>`) and
+runs, which instance that is (`{cli} process <id>`, `{cli} stop <id>`) and
 its blueprint (`std/bot`, or one of your own that joins a channel as a
 name). One applied that has not come into its channel yet is said to be
 coming in; one in a channel that nothing runs any more says so.
-`--json` has each as the API hands it (`GET /api/bots`)."
+`--json` has each as the API hands it (`GET /api/bots`).
+
+A council is listed here too, its blueprint `std/council`: a member of a
+channel that several seats sit on, asked as `@<name> <what to look at>`,
+which holds a session in the thread under that message, has each seat
+answer there and says what they came to (a verdict, a score or a
+summary). Its settings are what it was applied with:
+
+  {cli} apply std/council --key council-shop-review --param channel=shop \\
+    --param name=review --param 'seats=[\"agent:shop-a\", \"agent:shop-b\"]'
+
+An agent's seat works in its project's folder, so a branch or commit of
+the project's repository named in what was asked is there for it to read.
+`--json` says a council's `settings` to whoever may read what is applied."
     )
 }
 
@@ -374,7 +421,7 @@ How often is yours to say, for each thing:
 Following what you follow already changes how, and keeps what is not said.
 `{cli} following` lists everything you follow, each with how often;
 `{cli} inbox` shows what each told, and a line of something followed lists
-the changes it told of in the client. `{cli} topic follow` follows a page
+the changes it told of in the client. `{cli} page follow` follows a page
 the same way."
     )
 }
@@ -494,7 +541,7 @@ taking and taking away, `blueprints:run`, and loading also what the
 blueprint may use, since it runs as whoever starts what it is used in.
 
 `show` and `{cli} explain` say what a blueprint says of itself, one that
-ships (`std/review`) as well as one the factory keeps; `{cli} instance <id>`
+ships (`std/review`) as well as one the factory keeps; `{cli} process <id>`
 says it of what runs, and `{cli} run <id>` each decision a run made with the
 action it was decided as. To race one against another, name each as a way
 of a comparison (`help compare`). The guide `blueprints` (`docs/blueprints.md`,
@@ -565,9 +612,10 @@ pub fn settings() -> String {
 A project's settings are rows of its tables: who is in its fleet
 (`agents`), what is done with a card in each column (`stages`), what more
 is done with one (`segments`), what is pressed on one (`actions`), who is
-told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
-flags (`flags`). Each kind of them is also a TOML file of the project's
-folder, which says the rows and nothing else:
+told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
+its commands are shown (`command-wall`) and its flags (`flags`). Each
+kind of them is also a TOML file of the project's folder, which says the
+rows and nothing else:
 
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
@@ -577,6 +625,9 @@ folder, which says the rows and nothing else:
   {folder}/pages/<project>.toml       page-visuals: Visuals picked as a page
                                       is written, `on` and `most` (0 to 10);
                                       asking for one at will is never limited
+  {folder}/commands/<project>.toml    command-wall: What its commands are
+                                      shown behind their wall: `toolchains`,
+                                      `reads`, `changes`, `wall` (help wall)
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
@@ -642,6 +693,36 @@ adds one that is part of a card and waits on another, and
 is part of (a kind by its name or its id). `board parts` says what a card
 is part of and its parts, with how many of them are in the board's last
 column (\"1 of 2 done\")."
+    )
+}
+
+/// `help releases`.
+pub fn releases() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} record add <project> releases title=<name> [target=<day>] [description=<words>]
+{cli} board set <card> release=<name>
+{cli} record set <release> state=released released=<day> [tag=<git tag>]
+
+The releases a board's cards go out in, as issue trackers keep them.
+They are rows of the table beside the board called `releases`, made and
+changed by the board's people as any rows are (`{cli} record list
+<project> releases`): each a name (\"0.3.0\"), a line on it, the day it is
+meant for (`target`), and where it stands (`state`: planned, staging or
+released; one that says none is planned). A board starts with none, and
+nothing on it changes until somebody makes one.
+
+A card goes out in at most one release, its `release`, of its own board's,
+given by the release's name or its id; it is the card's own, whatever the
+card it is part of goes out in. A view of the board is held to a release
+or gathered by release as by any field (help views), and a card's face
+says the release it goes out in. A release's own page in the client lists
+its cards by the column each is in (\"8 of 11 done, 3 in review\").
+
+Marking one released says the day it went out (`released`) and may name
+the git tag it went out as (`tag`): the client's Mark released writes the
+three in one change, and the release's history says who did it and when.
+A board made before releases is given the table, with none in it."
     )
 }
 
@@ -764,18 +845,21 @@ pub fn part() -> String {
 {cli} part take|keep|leave|hand <path>
 {cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
+{cli} part start
 
 A new factory is given the {product} workspace: an application project whose
 folder holds every part the factory runs as a file, and an internal project
 of your own. The parts are the blueprints that ship written in JavaScript
 (`blueprints/`), the words agents are asked in (`prompts/`), the manifests of
 the packages that came with this installation (`packages/`), the client's
-themes (`themes/`) and what the blueprints that ship written in Rust are
-applied with unless told (`settings/`). A file you change there is what the
+themes (`themes/`), what the blueprints that ship written in Rust are
+applied with unless told (`settings/`), and the start screen
+(`start/screen.toml`). A file you change there is what the
 factory runs from then on, with no restart: a blueprint is loaded as the
 factory's own, words are read from it, a package's manifest is what came (and
 `{cli} package update <name>` installs it), a theme is offered to everybody,
-a setting is what a blueprint is applied with where nothing else is said.
+a setting is what a blueprint is applied with where nothing else is said,
+and the start screen is what every window shows where no tab is open.
 A file put back as it shipped is as it ships again.
 
 Among the words are those {product} tells agents itself, each read as it is
@@ -833,6 +917,17 @@ the client, so nothing leaves the machine.
                               client (`?nocss` in the client's address leaves
                               it out of that one window)
   {cli} part css on           every page wears it again
+
+The start screen is what a window of the client shows once every tab is
+closed, as an editor's empty window does: a header with the product's mark,
+and sections, each `buttons` (each runs a command of the client by its id,
+shown with its keys), `recent` (what was lately opened), `pinned` or `setup`
+(the Setup Guide). The file itself says how each is written. Saved, every
+open window shows it at once; one that cannot be read is passed over for the
+screen as it ships, which then says why. The Start page opens again from
+the command palette (Open the Start page).
+
+  {cli} part start            whether the file is used, and its sections
 
 Saying what becomes of a part, giving the workspace and switching the
 stylesheet take admin. A

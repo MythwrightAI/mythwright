@@ -174,7 +174,7 @@ async fn an_environment_is_loaded_from_a_branch_by_the_blueprint_it_says_and_say
     assert_eq!(finished["status"], "ok", "{finished}");
     assert_eq!(finished["outputs"]["address"], "http://127.0.0.1:9/preview");
     let instance =
-        rig.read(&format!("/api/instances/{}", ran["applied"]["instance"].as_str().unwrap())).await;
+        rig.read(&format!("/api/processes/{}", ran["applied"]["instance"].as_str().unwrap())).await;
     let instance = if instance["instance"].is_object() { &instance["instance"] } else { &instance };
     assert_eq!(
         (&instance["key"], &instance["environment"]),

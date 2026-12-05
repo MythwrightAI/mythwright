@@ -5,7 +5,8 @@
 // itself, which its head's gear held before the panel had a place for it:
 // what the page has of its own (a board's A/B testing), the table's
 // settings (what declares it, its properties, what acts on it by itself,
-// its rows in the Trash: `tableparts.tsx`), what is done to a board, how
+// its rows in the Trash: `tableparts.tsx`; it removed into the Trash:
+// `tableremoved.tsx`), what is done to a board, how
 // its records are written out and read in, the tables that sit beside it,
 // pinning it to a channel, what is known of it and its project elsewhere,
 // and when it was last changed.
@@ -30,7 +31,7 @@ import { toCsv } from '../csv.ts';
 import { saidOf } from '../edited.ts';
 import { besideLines } from '../gear.ts';
 import { mayChoose } from '../icons.ts';
-import { attempt, collections, me, narrowTo, openTab, projectName, toast } from '../store.ts';
+import { attempt, collections, me, narrowTo, projectName, toast } from '../store.ts';
 import type { Tab } from '../tab.ts';
 import { columns as columnsOf } from '../table.ts';
 import type { Row } from '../table.ts';
@@ -42,12 +43,16 @@ import { openAside } from './records.tsx';
 import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered, Said } from './rowmenu.tsx';
 import { whatIs } from './running.tsx';
+import { saveLine, typeLine } from './typeused.tsx';
+import { typeOf } from '../typesof.ts';
 import { signs } from './signs.tsx';
+import { removeDetail } from './tableremoved.tsx';
 import type { Sat } from '../sits.ts';
 import { useBeside } from './sits.tsx';
+import { placeFrom, placing } from './sametab.tsx';
 
-/** A line of the Details that opens a part of the panel in the list's place (`tabletools.ts`), by its path. */
-export type ToolLine = Offered & { opens?: string };
+/** A line of the Details that opens a part of the panel in the list's place (`tabletools.ts`), by its path; or a thing in the table's place (`places`, `views/sametab.tsx`). */
+export type ToolLine = Offered & { opens?: string; places?: Tab; narrows?: string };
 
 /** A group of the Details: its heading, and the lines under it. */
 export interface Detail {
@@ -59,11 +64,13 @@ export interface Detail {
 export const BLIND = 'The newest change among its records and its views; a record that was taken away is not counted.';
 
 /** The line that opens the instance whose blueprint declared `table`, by that blueprint's name where it is known; none where nothing declared it. */
-export function blueprintLine(table: Collection): Offered | null {
+export function blueprintLine(table: Collection): ToolLine | null {
+  // A table of a type is said as the type's, and its owner is never asked of the daemon as an instance (`typeused.tsx`).
+  if (typeOf(table.owner)) return typeLine(table);
   const declared = table.owner ? whatIs(table.owner) : 'gone';
   if (!table.owner || declared === 'gone') return null;
-  const owner = table.owner;
-  return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, act: () => openTab({ kind: 'instance', id: owner }) };
+  const places: Tab = { kind: 'instance', id: table.owner };
+  return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, places, act: () => placeFrom(places) };
 }
 
 /**
@@ -80,11 +87,12 @@ export function writtenLine(tab: Tab, table: Collection): ToolLine | null {
     if (kept) collections.value = { ...collections.value, [table.project]: kept.map((one) => (one.name === table.name ? switched(one, by_hand) : one)) };
   };
   const may = mayShape(me.value?.principal.scopes ?? [], table);
+  const typed = typeOf(table.owner);
   return {
     label: WRITTEN_BY,
     mark: signs.person(),
     hint: byHand(table) ? BY_PEOPLE : BY_KEEPER,
-    closed: may ? undefined : 'Saying who writes its rows takes changing its columns.',
+    closed: typed ? `A table of the type ${typed} is always written by hand: people and its blueprint write its rows.` : may ? undefined : 'Saying who writes its rows takes changing its columns.',
     sub: writtenChoices(table).map((one) => ({ label: one.label, chosen: one.chosen, closed: one.closed, act: () => void write(one.by_hand) })),
     act: () => {},
   };
@@ -167,19 +175,19 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     }
   };
   const groups: Detail[] = [view.group, ...(lead?.() ?? [])];
-  // The table itself: what declares it, its properties, what acts on it by itself, and its rows in the Trash.
-  const blueprint = blueprintLine(table);
+  // The table itself: its properties, how its rows get here and what acts on them by itself, and its rows in the Trash.
   const changeable = columnsOf(table.fields).length;
   groups.push({
     heading: settingsCalled(tab),
     lines: [
       ...(settings ?? []),
       ...(own?.() ?? []),
-      ...[writtenLine(tab, table)].filter((line) => line !== null),
-      blueprint ? { ...blueprint, label: 'Source' } : { said: <span class="faint">Declared by no blueprint that is running</span> },
+      ...[typeLine(table), writtenLine(tab, table), tab.kind === 'table' ? saveLine(table) : null].filter((line) => line !== null),
       { label: 'Edit properties', mark: signs.pencil(), hint: `${changeable} ${changeable === 1 ? 'property' : 'properties'}`, opens: 'edit', act: () => open('edit') },
       { label: 'Automations', mark: signs.bolt(), opens: 'automations', act: () => open('automations') },
       { label: `View archived ${what}s`, mark: signs.archive(), opens: 'archived', act: () => open('archived') },
+      // Removed into the Trash, whole, behind a question: never the board.
+      ...(tab.kind === 'board' ? [] : removeDetail(table)),
     ],
   });
   if (tabular && (rows || every)) {
@@ -200,17 +208,25 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   // What is known of it elsewhere: its Analytics where its head has no button for them (a board's has), and what runs
   // and what was measured in its project, held to that project as the project's own page holds them.
   const analysed = analysedOf(tab);
-  const narrowed = (to: Tab) => () => {
-    narrowTo(table.project);
-    openTab(to);
-  };
+  // Each is shown in the table's place, with the way back to it over it (`views/sametab.tsx`).
   const called = projectName(table.project);
+  const narrowed = (places: Tab): ToolLine => ({
+    label: `${places.kind === 'activity' ? 'Activity' : 'Measurements'} of ${called}`,
+    mark: glyph(places.kind === 'activity' ? '↻' : '◔'),
+    places,
+    narrows: table.project,
+    act: () => {
+      narrowTo(table.project);
+      placeFrom(places);
+    },
+  });
+  const analytics: Tab | null = analysed && !analysed.button ? { kind: 'analytics', project: analysed.project, name: analysed.name } : null;
   groups.push({
     heading: 'Activity',
     lines: [
-      ...(analysed && !analysed.button ? [{ label: 'Analytics', mark: glyph('◑'), hint: 'who looked, who did what', act: () => openTab({ kind: 'analytics', project: analysed.project, name: analysed.name }) }] : []),
-      { label: `Activity of ${called}`, mark: glyph('↻'), act: narrowed({ kind: 'activity' }) },
-      { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
+      ...(analytics ? [{ label: 'Analytics', mark: glyph('◑'), hint: 'who looked, who did what', places: analytics, act: () => placeFrom(analytics) }] : []),
+      narrowed({ kind: 'activity' }),
+      narrowed({ kind: 'metrics' }),
     ],
   });
   const said = edited ? saidOf(edited) : null;
@@ -319,6 +335,7 @@ export function DetailLine({ line, heading, open, onSwitched }: { line: ToolLine
       aria-haspopup={sub ? 'menu' : undefined}
       aria-disabled={line.closed ? true : undefined}
       data-line={opens}
+      {...(line.places ? placing(line.places, line.narrows) : {})}
       title={line.closed}
       onClick={line.closed ? undefined : press}
     >

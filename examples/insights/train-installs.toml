@@ -1,0 +1,31 @@
+# An install marks the train of its commit installed, where that train is kept (`release.installed`).
+name = "Train installs"
+fills = "merge-trains"
+
+[source]
+kind = "event"
+topic = "release.installed"
+
+[sync]
+when = "each"
+key = "release"
+# It only marks the train another pipeline (Merge trains) made: an install of a
+# train not kept writes nothing.
+makes = false
+approve = "shape"
+deletes = "trash"
+history = true
+
+[shape]
+blueprint = "insights-shaping"
+with = { shapes = "install" }
+
+[[fields]]
+from = "release"
+to = "release"
+kind = "text"
+
+[[fields]]
+from = "installed"
+to = "installed"
+kind = "text"

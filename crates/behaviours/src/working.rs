@@ -28,7 +28,9 @@ use crate::stage::{
 use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/working";
-pub const VERSION: &str = "21";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
+pub const VERSION: &str = "22";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -88,19 +90,22 @@ pub fn behaviour() -> Stands {
         "agent.assign",
         "text.put",
     ]);
-    Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
+    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
 /// The same under the versions before: before what a card's worker asks
 /// or reports for a person went where its row and the card say (18),
 /// before a stage was a rule of the bot's that gives each card it takes to
-/// an agent and may be paused or moved on by hand (19), and before a card
-/// left said whose words its why is (20). A stage begun under any of them
-/// goes on, with what it keeps, under what it is now: what its row says
-/// nothing of is what it always did, and what it does that it did not is
-/// to say whom a card is given to and whose words a card left is.
+/// an agent and may be paused or moved on by hand (19), before a card
+/// left said whose words its why is (20), and before a card moved away
+/// stopped its round only where that round was begun before the move, and
+/// kept that only where the card was as it read it (21). A stage begun
+/// under any of them goes on, with what it keeps, under what it is now:
+/// what its row says nothing of is what it always did, and what it does
+/// that it did not is to say whom a card is given to and whose words a card
+/// left is, and to leave a round begun since a move be.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20"]
+    ["18", "19", "20", "21"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
@@ -872,9 +877,19 @@ fn away(steps: &mut Steps) -> Option<()> {
         });
         came = steps.decided("away", "work.away", asked)?;
     }
+    // Its round may end, and another be begun for a later move, between
+    // the card read here and what is done of it: neither what that round
+    // keeps on the card nor that round is what this move was away from.
     if came.text_or("/came", "") == "stop" {
-        steps.step("kept", "board.update", json!({ "id": id, "fields": { "again": came.at("/again") } }))?;
-        steps.must("stopped", "stop", json!({ "instance": format!("round-{id}"), "missing_ok": true }))?;
+        let fields = json!({ "again": came.at("/again") });
+        let was = json!({ "again": card.or("/more/again", json!([])) });
+        steps.step("kept", "board.update", json!({ "id": id, "fields": fields, "was": was }))?;
+        let mut stop = json!({ "instance": format!("round-{id}"), "missing_ok": true });
+        let moves = heard(steps, "/data/moves");
+        if moves.is_u64() {
+            stop["unless"] = json!({ "param": "heard", "at_least": moves });
+        }
+        steps.must("stopped", "stop", stop)?;
     }
     if row_text(steps, "next_after") == "merged" && staffed_now(steps) {
         stage::look(steps, "look", false)?;

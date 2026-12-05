@@ -1,18 +1,22 @@
-// A project's Design page: its design library, the files of its `design`
-// folder (`docs/working/design.md`). Its tokens, editable, in the Tokens
-// panel (`designtokens.tsx`); and each component drawn in every variant,
-// in light and in dark, with its props and its notes, by the one renderer
-// (`designrender.ts`) in frames of their own that run nothing.
+// A project's Design page (`docs/working/design.md`): one bar across its top
+// (`designbar.tsx`: what it is called, the switch between Canvas, Library
+// and Site, its own buttons), and under it the part chosen. The Canvas
+// fills the page under the bar (`designcanvas.tsx`). The Library is its
+// components as a grid of pictures (`designcomponentgrid.tsx`) and its
+// tokens, read first and changed on demand (`designtokens.tsx`).
 //
-// A token changed is checked as it is typed, as the daemon checks it
-// (`designtokens.ts`), and everything is drawn again with it at once;
-// what does not check is said in its sentence and the frames keep what
-// last did. Save writes the file, which the daemon checks again; every
-// page that has the library open reads it again as it hears the file
-// changed (`project.file.changed`, `fileVersions`), as it does when an
-// agent or another program writes it.
+// A token changed in its editor is checked as it is changed, as the daemon
+// checks it (`designtokens.ts`), and everything is drawn again with it at
+// once; what does not check is said in its sentence in the editor and the
+// frames keep what last did. Enter writes the file, which the daemon checks
+// again; every page that has the library open reads it again as it hears
+// the file changed (`project.file.changed`, `fileVersions`), as it does
+// when an agent or another program writes it.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Chrome, DesignPart } from './designbar.tsx';
+import { DesignBar, DesignSwitch } from './designbar.tsx';
+import { ComponentGrid } from './designcomponentgrid.tsx';
 import { api, ApiError } from '../api.ts';
 import { CANVAS, componentsIn, COMPONENTS, SCREENS, screensIn, TOKENS, withValue } from '../designlib.ts';
 import { CanvasView } from './designcanvas.tsx';
@@ -21,7 +25,6 @@ import { checkedTokens } from '../designtokens.ts';
 import type { Component } from '../designtree.ts';
 import { leaves, readComponent } from '../designtree.ts';
 import type { Library } from '../designrender.ts';
-import { propLine, variantsPage } from '../designrender.ts';
 import type { Json } from '../designvalues.ts';
 import { isMapping } from '../designvalues.ts';
 import { covers } from '../holds.ts';
@@ -131,7 +134,9 @@ export function DesignView({ project }: { project: string }) {
     return () => void (gone = true);
   }, [project, hasSite, siteRead]);
   // Where a project has a canvas, it is what is shown first.
-  const [part, setPart] = useState<'library' | 'canvas' | 'site' | null>(null);
+  const [part, setPart] = useState<DesignPart | null>(null);
+  // The component opened in the Library, in place of the grid of them all.
+  const [openComponent, setOpenComponent] = useState<string | null>(null);
   // A version opened on the canvas to look at, read-only (D8), and whether it is being compared with now.
   const [viewing, setViewing] = useState<{ name: string; files: Record<string, string> } | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -170,20 +175,32 @@ export function DesignView({ project }: { project: string }) {
     setRefused(null);
     setDraft(withValue(raw, path, mode, value));
   };
-  const save = async () => {
-    if (!draft || wrong) return;
+  /** The tokens written whole, checked here as the daemon checks them first: why they were not, where they were not. */
+  const write = async (next: Record<string, Json>): Promise<string | null> => {
+    const checks = checkedTokens(next);
+    if ('wrong' in checks) return checks.wrong;
+    const left = leavesWrong(checks, parsed(saved), texts);
+    if (left) return left;
     setBusy(true);
-    const text = `${JSON.stringify(draft, null, 2)}\n`;
+    const text = `${JSON.stringify(next, null, 2)}\n`;
     try {
       await api.writeFile(project, TOKENS, text);
       setSaved(text);
       setDraft(null);
-      toast('Saved the tokens.');
+      setRefused(null);
+      return null;
     } catch (error) {
-      setRefused(error instanceof ApiError ? error.message : String(error));
+      return error instanceof ApiError ? error.message : String(error);
     } finally {
       setBusy(false);
     }
+  };
+  const save = async (): Promise<boolean> => {
+    if (!draft) return true;
+    if (wrong) return false;
+    const why = await write(draft);
+    setRefused(why);
+    return why === null;
   };
   const make = async () => {
     setBusy(true);
@@ -197,96 +214,82 @@ export function DesignView({ project }: { project: string }) {
     }
   };
 
+  const chrome: Chrome = {
+    title: (
+      <h1 class="truncate design-title">
+        {name} {headWord(project, 'design', 'design')}
+        <ThingWas project={project} thing="design" />
+      </h1>
+    ),
+    switcher: has ? <DesignSwitch showing={showing} onPart={setPart} /> : null,
+    acts: <PageActs tab={{ kind: 'design', project }} last />,
+  };
+  if (has && showing === 'canvas' && !(viewing && comparing))
+    return (
+      <div class="design-page design-on-canvas">
+        {viewing ? (
+          <CanvasView
+            key={viewing.name}
+            project={project}
+            library={libraryOf(viewing.files)}
+            text={viewing.files[CANVAS] ?? null}
+            texts={named(viewing.files, SCREENS)}
+            componentTexts={named(viewing.files, COMPONENTS)}
+            writes={false}
+            site={viewing.files[SITE_FILE] ?? null}
+            version={viewing.name}
+            chrome={chrome}
+            notice={<VersionBar name={viewing.name} comparing={comparing} writes={writes} onCompare={() => setComparing((was) => !was)} onRestore={() => void restore(viewing.name)} onBack={() => setViewing(null)} />}
+          />
+        ) : (
+          <CanvasView project={project} library={library} text={hasCanvas ? canvas : null} texts={screenTexts} componentTexts={texts} writes={writes} site={hasSite ? site : null} onVersion={openVersion} chrome={chrome} />
+        )}
+      </div>
+    );
   return (
     <div class="design-page">
-      <div class="view-head">
-        <h1 class="grow truncate">
-          {name} {headWord(project, 'design', 'design')}
-          <ThingWas project={project} thing="design" />
-        </h1>
-        <PageActs tab={{ kind: 'design', project }} last />
-      </div>
-      <div class="view-body stack design-body">
+      <DesignBar chrome={chrome} />
+      <div class="view-body design-body design-scroll">
         {!has ? (
-          <div class="panel">
-            <Empty title="No design library yet">
-              <p class="muted">A design library is the project's tokens (colours, type, spacing, light and dark) and its components drawn with them, as files of its design folder that people and agents change alike.</p>
-              {holds('blueprints:run') && (
-                <button class="primary" type="button" disabled={busy} onClick={() => void make()}>
-                  Make a design library
-                </button>
-              )}
-            </Empty>
-          </div>
+          <Empty title="No design library yet">
+            <p class="muted">A design library is the project's tokens (colours, type, spacing, light and dark) and its components drawn with them, as files of its design folder that people and agents change alike.</p>
+            {holds('blueprints:run') && (
+              <button class="primary" type="button" disabled={busy} onClick={() => void make()}>
+                Make a design library
+              </button>
+            )}
+          </Empty>
+        ) : showing === 'site' ? (
+          <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} components={slottedOf(names, texts)} writes={writes} />
+        ) : viewing && comparing ? (
+          <>
+            <VersionBar name={viewing.name} comparing={comparing} writes={writes} onCompare={() => setComparing((was) => !was)} onRestore={() => void restore(viewing.name)} onBack={() => setViewing(null)} />
+            <CompareVersion
+              name={viewing.name}
+              files={viewing.files}
+              now={{
+                ...Object.fromEntries(Object.entries(screenTexts).map(([one, text]) => [`${SCREENS}${one}.json`, text])),
+                ...Object.fromEntries(Object.entries(texts).map(([one, text]) => [`${COMPONENTS}${one}.json`, text])),
+              }}
+              library={library}
+            />
+          </>
         ) : (
-          <>
-            <div class="view-tabs-list design-parts" role="tablist" aria-label="Design">
-              {(['canvas', 'library', 'site'] as const).map((one) => (
-                <button key={one} type="button" role="tab" class="view-tab" aria-selected={showing === one} onClick={() => setPart(one)}>
-                  {one === 'canvas' ? 'Canvas' : one === 'library' ? 'Library' : 'Site'}
-                </button>
-              ))}
-            </div>
-            {showing === 'site' ? (
-              <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} components={slottedOf(names, texts)} writes={writes} />
-            ) : showing === 'canvas' && viewing ? (
-              <VersionShown
-                project={project}
-                viewing={viewing}
-                comparing={comparing}
-                now={{
-                  ...Object.fromEntries(Object.entries(screenTexts).map(([one, text]) => [`${SCREENS}${one}.json`, text])),
-                  ...Object.fromEntries(Object.entries(texts).map(([one, text]) => [`${COMPONENTS}${one}.json`, text])),
-                }}
-                library={library}
-                writes={writes}
-                onCompare={() => setComparing((was) => !was)}
-                onRestore={() => void restore(viewing.name)}
-                onBack={() => setViewing(null)}
-              />
-            ) : showing === 'canvas' ? (
-              <CanvasView
-                project={project}
-                library={library}
-                text={hasCanvas ? canvas : null}
-                texts={screenTexts}
-                componentTexts={texts}
-                writes={writes}
-                site={hasSite ? site : null}
-                onVersion={openVersion}
-              />
-            ) : (
-          <>
-            <section class="panel design-panel" aria-label="Tokens">
-              <div class="panel-head">
-                <h2 class="grow">Tokens</h2>
-                {draft && writes && (
-                  <>
-                    <button type="button" disabled={busy} onClick={() => (setDraft(null), setRefused(null))}>
-                      Discard
-                    </button>
-                    <button class="primary" type="button" disabled={busy || !!wrong} title={wrong ?? undefined} onClick={() => void save()}>
-                      Save
-                    </button>
-                  </>
-                )}
-              </div>
-              {(wrong ?? refused) && (
+          <div class="design-library">
+            <ComponentGrid names={names} read={components} library={library} open={openComponent} onOpen={setOpenComponent} />
+            <section class="design-panel" aria-label="Tokens">
+              {wrong && !draft && (
                 <p class="design-wrong" role="alert">
-                  {wrong ?? refused}
+                  {wrong}
                 </p>
               )}
-              {raw && tokens ? <TokensPanel raw={raw} tokens={tokens} onSet={set} writes={writes} /> : !wrong && <p class="muted design-reading">Reading the tokens…</p>}
+              {raw && tokens ? (
+                <TokensPanel raw={raw} tokens={tokens} writes={writes} wrong={draft ? (wrong ?? refused) : null} busy={busy} onSet={set} onSave={save} onCancel={() => (setDraft(null), setRefused(null))} onWrite={write} />
+              ) : (
+                !wrong && <p class="muted design-reading">Reading the tokens…</p>
+              )}
             </section>
-            <section class="design-components" aria-label="Components">
-              {names.length === 0 && <Empty title="No components yet">{`Each is a file of ${COMPONENTS}, a tree of nodes with its props and variants.`}</Empty>}
-              {names.map((one) => (
-                <ComponentCard key={one} name={one} read={components.get(one)!} library={library} />
-              ))}
-            </section>
-          </>
-            )}
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -297,117 +300,22 @@ export function DesignView({ project }: { project: string }) {
 const named = (files: Record<string, string>, folder: string) =>
   Object.fromEntries(Object.entries(files).filter(([path]) => path.startsWith(folder) && path.endsWith('.json')).map(([path, text]) => [path.slice(folder.length, -'.json'.length), text]));
 
-/** A version opened on the canvas, read-only: what it is, Compare with now, Restore and Back to now over it. */
-function VersionShown(props: {
-  project: string;
-  viewing: { name: string; files: Record<string, string> };
-  comparing: boolean;
-  now: Record<string, string>;
-  library: Library;
-  writes: boolean;
-  onCompare: () => void;
-  onRestore: () => void;
-  onBack: () => void;
-}) {
-  const { viewing, comparing } = props;
-  const library = useMemo(() => libraryOf(viewing.files), [viewing]);
+/** What is said over a version opened to look at, read-only: what it is, Compare with now, Restore and Back to now. */
+function VersionBar(props: { name: string; comparing: boolean; writes: boolean; onCompare: () => void; onRestore: () => void; onBack: () => void }) {
   return (
-    <>
-      <div class="design-version-bar row" role="status" data-version={viewing.name}>
-        <strong class="grow">Viewing “{viewing.name}”, read-only</strong>
-        <button type="button" aria-pressed={comparing} onClick={props.onCompare}>
-          Compare with now
+    <div class="design-version-bar row" role="status" data-version={props.name} onPointerDown={(event) => event.stopPropagation()}>
+      <strong class="grow">Viewing “{props.name}”, read-only</strong>
+      <button type="button" aria-pressed={props.comparing} onClick={props.onCompare}>
+        Compare with now
+      </button>
+      {props.writes && (
+        <button type="button" onClick={props.onRestore}>
+          Restore
         </button>
-        {props.writes && (
-          <button type="button" class="primary" onClick={props.onRestore}>
-            Restore
-          </button>
-        )}
-        <button type="button" onClick={props.onBack}>
-          Back to now
-        </button>
-      </div>
-      {comparing ? (
-        <CompareVersion name={viewing.name} files={viewing.files} now={props.now} library={props.library} />
-      ) : (
-        <CanvasView
-          key={viewing.name}
-          project={props.project}
-          library={library}
-          text={viewing.files[CANVAS] ?? null}
-          texts={named(viewing.files, SCREENS)}
-          componentTexts={named(viewing.files, COMPONENTS)}
-          writes={false}
-          site={viewing.files[SITE_FILE] ?? null}
-          version={viewing.name}
-        />
       )}
-    </>
+      <button type="button" onClick={props.onBack}>
+        Back to now
+      </button>
+    </div>
   );
-}
-
-/** One component: what it is called and said to be for, its props, and every variant of it in light and in dark. */
-function ComponentCard({ name, read, library }: { name: string; read: Component | { wrong: string }; library: Library }) {
-  if ('wrong' in read)
-    return (
-      <article class="panel design-component" data-component={name}>
-        <div class="panel-head">
-          <h2 class="grow">{name}</h2>
-        </div>
-        <p class="design-wrong" role="alert">
-          {read.wrong}
-        </p>
-      </article>
-    );
-  const title = read.title ?? name;
-  return (
-    <article class="panel design-component" data-component={name}>
-      <div class="panel-head">
-        <h2 class="grow">{title}</h2>
-        <code class="faint">{name}</code>
-      </div>
-      <div class="design-about">
-        {read.notes && <p>{read.notes}</p>}
-        {read.props.length > 0 && (
-          <ul class="design-props">
-            {read.props.map((prop) => (
-              <li key={prop.name}>
-                <code>{propLine(prop)}</code>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div class="design-frames">
-        {(['light', 'dark'] as const).map((theme) => (
-          <figure key={theme} class="design-frame">
-            <figcaption>{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
-            <Drawn title={`${title} in ${theme}`} page={variantsPage(read, library, theme)} />
-          </figure>
-        ))}
-      </div>
-    </article>
-  );
-}
-
-/**
- * A page drawn in a frame of its own that runs nothing (no `allow-scripts`),
- * as tall as what is in it: measured as it loads and as its width changes,
- * which the page beside it may do since nothing in the frame can.
- */
-function Drawn({ title, page }: { title: string; page: string }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const fit = () => {
-    const shown = frame.current;
-    const inside = shown?.contentDocument?.documentElement;
-    if (shown && inside) shown.style.height = `${Math.ceil(inside.scrollHeight)}px`;
-  };
-  useEffect(() => {
-    const shown = frame.current;
-    if (!shown || typeof ResizeObserver === 'undefined') return;
-    const watching = new ResizeObserver(fit);
-    watching.observe(shown);
-    return () => watching.disconnect();
-  }, []);
-  return <iframe ref={frame} class="design-drawn" title={title} sandbox="allow-same-origin" srcdoc={page} onLoad={fit} />;
 }

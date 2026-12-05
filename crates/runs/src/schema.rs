@@ -541,6 +541,29 @@ pub(crate) const SCHEMA: &[&str] = &[
     UPDATE instance_versions SET params = replace(replace(replace(replace(replace(params, '\"behaviour.loaded\"', '\"blueprint.loaded\"'), '\"behaviour.current\"', '\"blueprint.current\"'), '\"behaviour.refused\"', '\"blueprint.refused\"'), '\"behaviour.removed\"', '\"blueprint.removed\"'), '\"behaviour\"', '\"blueprint\"')
     WHERE params LIKE '%\"behaviour%';
 ",
+    "
+    -- Who looks after an instance (`supervisor`: the instance that does,
+    -- a conductor), and what was decided of its failure (`decided`: told
+    -- or nothing). Nothing is filled in: a row from before is looked after
+    -- by nobody until something takes it up. Two indexes kept small by
+    -- what they hold: the failures not decided of a supervisor, which a
+    -- decision takes out in its own write, and the failures at the top
+    -- that nobody looked after, by project and when. Columns added to the
+    -- table, which rewrite nothing and read no row of it.
+    ALTER TABLE instances ADD COLUMN supervisor TEXT;
+    ALTER TABLE instances ADD COLUMN decided TEXT;
+    CREATE INDEX instances_undecided ON instances (supervisor)
+        WHERE status = 'failed' AND decided IS NULL AND supervisor IS NOT NULL;
+    CREATE INDEX instances_unlooked ON instances (project, updated)
+        WHERE status = 'failed' AND supervisor IS NULL AND parent IS NULL;
+",
+    "
+    -- What a person added to the labels of a process, and took from them,
+    -- beside what its blueprint labels its processes (`labelled`: JSON,
+    -- `{ \"added\": [...], \"removed\": [...]}`). Nothing is filled in: a
+    -- process from before has only its blueprint's.
+    ALTER TABLE instances ADD COLUMN labelled TEXT;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

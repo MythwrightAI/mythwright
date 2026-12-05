@@ -42,7 +42,7 @@ export function slottedOf(names: string[], texts: Record<string, string>): Slott
 type Draws = 'screen' | 'topic' | 'wiki';
 const DRAWS: { is: Draws; said: string }[] = [
   { is: 'screen', said: 'Screen' },
-  { is: 'topic', said: 'Topic' },
+  { is: 'topic', said: 'Page' },
   { is: 'wiki', said: 'Wiki' },
 ];
 const drawsOf = (page: SitePage): Draws => (page.topic !== undefined ? 'topic' : page.wiki !== undefined ? 'wiki' : 'screen');
@@ -142,13 +142,18 @@ export function SitePanel({ project, text: told, screens, components = null, wri
 
   if (text === null || read === null)
     return (
-      <section class="panel design-site" aria-label="Site">
-        <p class="muted">This project has no site yet: its screens published as pages, each at a route, with breakpoints, forms and pages drawn from its tables.</p>
-        {writes && (
-          <button type="button" class="primary" disabled={screens.length === 0} onClick={() => void write(started(screens))}>
-            Make a site
-          </button>
-        )}
+      <section class="design-site" aria-label="Site">
+        {/* As the client's other empty places are: a line of what is not here, one of what it would be, and a quiet
+            button sized to its words (the owner, 2026-12-02: a box with a full-width orange button was too much). */}
+        <div class="empty design-site-none">
+          <strong>No site yet</strong>
+          <span>Publish this project's screens as pages, each at its own address, with breakpoints, forms and pages drawn from its tables.</span>
+          {writes && (
+            <button type="button" disabled={screens.length === 0} title={screens.length === 0 ? 'Make a screen on the canvas first' : undefined} onClick={() => void write(started(screens))}>
+              Make a site
+            </button>
+          )}
+        </div>
       </section>
     );
   if (!site)
@@ -228,7 +233,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
             <li key={page.route} class="site-page" data-route={page.route} data-draws={kind}>
               {field('Route', page.route, (value) => changePage(at, (one) => ({ ...one, route: value.trim() })))}
               {kind === 'screen' && field('Screen', page.screen, (value) => changePage(at, (one) => ({ ...one, screen: value.trim() })), { list: 'site-screens' })}
-              {kind !== 'screen' && field(kind === 'topic' ? 'Topic' : 'Wiki', words, (value) => changePage(at, (one) => ({ ...one, [kind]: value.trim() })), { list: 'site-topics' })}
+              {kind !== 'screen' && field(kind === 'topic' ? 'Page' : 'Wiki', words, (value) => changePage(at, (one) => ({ ...one, [kind]: value.trim() })), { list: 'site-topics' })}
               {kind !== 'screen' && field('Template', page.template ?? '', (value) => changePage(at, (one) => ({ ...one, template: said(value) })), { list: 'site-templates' })}
               {titled && (
                 <span class="site-page-words faint" title={kind === 'wiki' ? 'This page and every page under it, each at its own address under the route' : undefined}>
@@ -281,7 +286,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
               ))}
             </select>
           </label>
-          {field(draws === 'screen' ? 'Its screen' : draws === 'topic' ? 'Its topic' : 'Its wiki', screen, setScreen, { list: draws === 'screen' ? 'site-screens' : 'site-topics' })}
+          {field(draws === 'screen' ? 'Its screen' : draws === 'topic' ? 'Its page' : 'Its wiki', screen, setScreen, { list: draws === 'screen' ? 'site-screens' : 'site-topics' })}
           <button type="submit">Add page</button>
         </form>
       )}

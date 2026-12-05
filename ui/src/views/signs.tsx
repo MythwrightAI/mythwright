@@ -36,6 +36,8 @@ const SHEETS = 'M3.4 2.6h9.2v10.8H3.4zM5.6 5.6h4.8M5.6 8h4.8M5.6 10.4h2.8';
 // saved from the page and one read into it, where a file is, and what anybody may read.
 const LINK = 'M6.9 9.1a2.5 2.5 0 0 0 3.5 0l2.3-2.3a2.5 2.5 0 0 0-3.5-3.5l-.9.9M9.1 6.9a2.5 2.5 0 0 0-3.5 0L3.3 9.2a2.5 2.5 0 0 0 3.5 3.5l.9-.9';
 const PIN = 'M9.6 2.4l4 4-1.2.5-2.2 2.2-.3 2.5-5.5-5.5 2.5-.3 2.2-2.2zM7.1 8.9L2.8 13.2';
+// A message saved to come back to (card 707): a bookmark, filled while it is saved.
+const BOOKMARK = 'M4.5 2.5h7v11l-3.5-2.7-3.5 2.7z';
 const SHARE = 'M8 10V2.6M5.3 5.2L8 2.5l2.7 2.7M3.5 8.6v4.6h9V8.6';
 // A bell: what is followed tells whoever follows it.
 const BELL = 'M4.2 11.2V7.4a3.8 3.8 0 0 1 7.6 0v3.8l1.2 1.2H3zM6.6 13.4a1.5 1.5 0 0 0 2.8 0';
@@ -57,6 +59,8 @@ const ARCHIVE = 'M2.4 3h11.2v2.8H2.4zM3.4 5.8v7.2h9.2V5.8M6.4 8.4h3.2';
 // Two bars, for pausing something; a wedge, for letting it go on.
 const PAUSE = 'M5.8 3.6v8.8M10.2 3.6v8.8';
 const PLAY = 'M5.2 3.4v9.2L12.6 8z';
+// A pipeline: one step and the next, joined by the way work goes from it to the next; read as one at 12px beside a table's mark.
+const PIPELINE = 'M3.3 2h2.7a1.3 1.3 0 0 1 1.3 1.3v2.7a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 6V3.3A1.3 1.3 0 0 1 3.3 2zM4.7 7.3v2.7a1.3 1.3 0 0 0 1.3 1.3h2.7M10 8.7h2.7a1.3 1.3 0 0 1 1.3 1.3v2.7a1.3 1.3 0 0 1-1.3 1.3H10a1.3 1.3 0 0 1-1.3-1.3V10A1.3 1.3 0 0 1 10 8.7z';
 const STOP = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM6.2 6.2h3.6v3.6H6.2z';
 const MOVE = 'M2.6 8h7.2M7.4 5.4L10 8l-2.6 2.6M8.8 3.2h4.6v9.6H8.8';
 const SHIELD = 'M8 1.9l5.2 1.9v3.9c0 3.1-2.2 5.4-5.2 6.4-3-1-5.2-3.3-5.2-6.4V3.8z';
@@ -78,6 +82,8 @@ const SET_UP = 'M2.4 3.6h8.2M2.4 7.2h6M2.4 10.8h3.6M11.6 8.6a2.2 2.2 0 1 0 0 4.4
 const OPEN_OUT = 'M7 3.5H3.5v9h9V9M9.5 3.5h3v3M12.5 3.5L8 8';
 // Two arrows to the right: what lies at the right is put away that way (the drawer).
 const FOLD_RIGHT = 'M8 4l4 4-4 4M4 4l4 4-4 4';
+// A page of a calendar: its rings at the top, its days under a line (a date's, `daypick.tsx`).
+const CALENDAR = 'M3 4h10v9.2H3zM3 6.8h10M5.8 2.6v2.6M10.2 2.6v2.6';
 // A folder: its tab and its body, as a folder of a project's outline or files is drawn in the side panel.
 const FOLDER = 'M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h2.9l1.4 1.6h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z';
 // A sheet with its corner turned down and two lines on it: a page of a wiki that has no icon of its own.
@@ -95,6 +101,11 @@ const MARK = [
 const SEEK = 'M7 2.6a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 1 0 0-8.8zM10.2 10.2l3.4 3.4';
 // Lines that grow shorter: what holds a view to some of its records.
 const FILTER = 'M2.4 4h11.2M4.4 8h7.2M6.4 12h3.2';
+// A drop of paint: what colours a view's rows by rules.
+const DROP = 'M8 2.4C6.2 4.8 4.2 7.1 4.2 9.5a3.8 3.8 0 0 0 7.6 0C11.8 7.1 9.8 4.8 8 2.4z';
+// An arrow up and an arrow down alone: what moves a line of a list one place.
+const RAISE = 'M8 12.6V3.4M4.6 6.8L8 3.4l3.4 3.4';
+const LOWER = 'M8 3.4v9.2M4.6 9.2L8 12.6l3.4-3.4';
 // An arrow up beside one down: the order a view shows its records in.
 const SORT = 'M5 13V3M2.8 5.2L5 3l2.2 2.2M11 3v10M8.8 10.8L11 13l2.2-2.2';
 // Three things and what links them: a workspace's graph.
@@ -107,6 +118,16 @@ const BOLT = 'M9 1.8L3.6 9h4l-.8 5.2L12.4 7h-4z';
 const BARS = 'M2.6 13.2h10.8M4.2 13.2V8.4M7.2 13.2V4M10.2 13.2V6.6M13.2 13.2V9.8';
 const BACK = 'M10 3.6L5.6 8l4.4 4.4';
 const ON = 'M6 3.6L10.4 8 6 12.4';
+// Of the Design canvas's bar: a frame added (a frame's corners), the prototype (two frames and what links them),
+// the minimap (a small box in a large one), the theme drawn (a moon for dark, a sun for light), a comment (a bubble
+// with its tail at the foot), and more (three dots).
+const FRAME = 'M4.6 2.4v11.2M11.4 2.4v11.2M2.4 4.6h11.2M2.4 11.4h11.2';
+const PROTOTYPE = 'M2.4 3.4h4.2v4.2H2.4zM9.4 8.4h4.2v4.2H9.4zM6.6 5.5h2.2a1.8 1.8 0 0 1 1.8 1.8v1.1';
+const MINIMAP = 'M2.2 3.4h11.6v9.2H2.2zM8.6 8.2h3.6v2.8H8.6z';
+const MOON = 'M12.8 9.8A5.4 5.4 0 0 1 6.2 3.2a5.4 5.4 0 1 0 6.6 6.6z';
+const SUN = 'M8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2zM8 1.6v1.4M8 13v1.4M1.6 8h1.4M13 8h1.4M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1';
+const COMMENT = 'M8 2.6c3.1 0 5.6 2.1 5.6 4.8S11.1 12.2 8 12.2c-.8 0-1.5-.1-2.2-.4L2.6 13.2l.9-2.6C2.8 9.7 2.4 8.6 2.4 7.4 2.4 4.7 4.9 2.6 8 2.6z';
+const DOTS = 'M3.4 8h.01M8 8h.01M12.6 8h.01';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -126,9 +147,10 @@ export const signs = {
   graph: (size = 15) => <Sign d={GRAPH} size={size} />,
   foldAll: () => <Sign d={FOLD_ALL} size={14} />,
   unfoldAll: () => <Sign d={UNFOLD_ALL} size={14} />,
-  link: () => <Sign d={LINK} />,
+  link: (size = 15) => <Sign d={LINK} size={size} />,
   /** Filled once the thing is pinned. */
   pin: (on = false) => <Sign d={PIN} filled={on} />,
+  bookmark: (on = false) => <Sign d={BOOKMARK} filled={on} />,
   share: () => <Sign d={SHARE} />,
   clock: () => <Sign d={CLOCK} />,
   bell: (on = false) => <Sign d={BELL} filled={on} />,
@@ -147,6 +169,18 @@ export const signs = {
   stop: () => <Sign d={STOP} />,
   pause: () => <Sign d={PAUSE} />,
   play: () => <Sign d={PLAY} />,
+  pipeline: (size = 15) => <Sign d={PIPELINE} size={size} />,
+  frame: () => <Sign d={FRAME} />,
+  prototype: () => <Sign d={PROTOTYPE} />,
+  minimap: () => <Sign d={MINIMAP} />,
+  moon: () => <Sign d={MOON} />,
+  sun: () => <Sign d={SUN} />,
+  comment: () => <Sign d={COMMENT} />,
+  dots: () => (
+    <svg class="sign" viewBox="0 0 16 16" width={15} height={15} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d={DOTS} />
+    </svg>
+  ),
   move: () => <Sign d={MOVE} />,
   chat: () => <Sign d={CHAT} />,
   person: () => <Sign d={PERSON} />,
@@ -154,6 +188,9 @@ export const signs = {
   setUp: (size = 14) => <Sign d={SET_UP} size={size} />,
   seek: (size = 15) => <Sign d={SEEK} size={size} />,
   filter: () => <Sign d={FILTER} />,
+  drop: () => <Sign d={DROP} />,
+  raise: () => <Sign d={RAISE} size={13} />,
+  lower: () => <Sign d={LOWER} size={13} />,
   eye: () => <Sign d={EYE} />,
   bands: () => <Sign d={BANDS} />,
   bolt: () => <Sign d={BOLT} />,
@@ -166,6 +203,7 @@ export const signs = {
   folder: (size = 14) => <Sign d={FOLDER} size={size} />,
   openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,
   foldRight: (size = 16) => <Sign d={FOLD_RIGHT} size={size} />,
+  calendar: (size = 13) => <Sign d={CALENDAR} size={size} />,
   /** The product's mark, filled in the colour of what is beside it. */
   mark: (size = 15) => (
     <svg class="sign mark" viewBox={MARK_BOX} width={size} height={size} fill="currentColor" aria-hidden="true">

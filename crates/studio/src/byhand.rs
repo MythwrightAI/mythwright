@@ -1,10 +1,10 @@
 //! Whether people write a table's rows, said of it by whoever may change
 //! its columns (`by_hand_chosen`, [`crate::shown`]): a table made from
 //! the side panel is written by hand until somebody says its rows are
-//! written by what keeps it (a script's runs, say), and back again. It is
-//! how the table is shown and nothing more, as `by_hand: false` declared
-//! is: the client then offers nothing that writes a row, and every door
-//! that writes a record is as it was.
+//! written by what keeps it, and back again. As `by_hand: false` declared
+//! does, it has the client offer nothing that writes a row, and the
+//! daemon refuse a row written by anybody but what keeps the table
+//! (`crate::kept`).
 //!
 //! What a behaviour declares stands over a person's choice. A table it
 //! declares `by_hand: false` is refused being said to be written by hand,
@@ -48,6 +48,9 @@ impl Collections {
             )));
         }
         Self::shapes(&table, by)?;
+        if !by_hand {
+            crate::typedrule::always_by_hand(&table)?;
+        }
         if by_hand && table.shown.by_hand == Some(false) {
             let declares = match &table.owner {
                 Some(owner) => self.said_by.behaviour(owner, &self.factory().every()).await,

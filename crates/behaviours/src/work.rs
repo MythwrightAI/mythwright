@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Did, Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/work";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Gives a card to an agent to work on, where the card is worked.";
 pub const VERSION: &str = "13";
 
 pub fn behaviour() -> Stands {
@@ -101,6 +103,7 @@ pub fn behaviour() -> Stands {
     let meta = meta(
         NAME,
         VERSION,
+        DESCRIPTION,
         takes,
         &does,
         &["board", "channels", "agents", "shell", "projects", "secrets", "blueprints", "records:read"],

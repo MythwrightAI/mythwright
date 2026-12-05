@@ -14,7 +14,8 @@ import { startsUnfolded } from '../folds.ts';
 import { names } from '../inplace.ts';
 import { NOTHING_INSIDE } from '../linemarks.ts';
 import type { Mark } from '../linemarks.ts';
-import { active, openTab, tabKey, turn, turned } from '../store.ts';
+import { isCurrent } from '../panelcurrent.ts';
+import { openTab, tabKey, turn, turned } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
@@ -66,7 +67,7 @@ export function Fold(props: {
   const hint = props.hint ? <span class="nav-hint">{props.hint}</span> : null;
   if (props.tab) {
     const tab = props.tab;
-    const current = active.value === tabKey(tab);
+    const current = isCurrent(tabKey(tab));
     const called = props.called ?? props.label;
     return (
       <div data-place={props.place}>
@@ -116,6 +117,8 @@ export function MarkOf({ mark }: { mark: Mark }) {
   if (mark.sign === 'mark') return signs.mark(13);
   if (mark.sign === 'person') return signs.person();
   if (mark.sign === 'bin') return signs.bin();
+  if (mark.sign === 'pipeline') return signs.pipeline(14);
+  if (mark.sign === 'bars') return signs.bars();
   return signs.folder(14);
 }
 
@@ -138,6 +141,8 @@ export function MarkOf({ mark }: { mark: Mark }) {
 export function Line(props: {
   at?: string;
   mark: Mark;
+  /** What is drawn where its mark is, where it is more than a mark: a page's own icon, a private channel's lock. */
+  icon?: ComponentChildren;
   label: string;
   tab?: Tab;
   press?: () => void;
@@ -158,6 +163,8 @@ export function Line(props: {
   title?: string;
   /** What stands after its name, inside it (a mark that a project is not trusted). */
   after?: ComponentChildren;
+  /** What stands after its name, outside it and before its menu: a button of its own (a mark that a project is not trusted, which asks whether to trust it). */
+  beside?: ComponentChildren;
   /** Its menu, at the line's end. */
   more?: ComponentChildren;
   place?: string;
@@ -182,7 +189,7 @@ export function Line(props: {
     if (folds && !props.held) turn(props.at!);
   };
   const tab = props.tab;
-  const current = props.current ?? (tab !== undefined && active.value === tabKey(tab));
+  const current = props.current ?? (tab !== undefined && isCurrent(tabKey(tab)));
   const called = props.called ?? props.label;
   const pressed = () => {
     if (tab) {
@@ -215,13 +222,14 @@ export function Line(props: {
           {...drop}
         >
           <span class="glyph" aria-hidden="true">
-            <MarkOf mark={props.mark} />
+            {props.icon ?? <MarkOf mark={props.mark} />}
           </span>
           <span class={classes('truncate', props.strong && 'project-name')}>{props.label}</span>
           {props.after}
           {props.hint ? <span class={classes('nav-hint', props.tone && `tone-${props.tone}`)}>{props.hint}</span> : null}
           {!open && props.count ? <span class="count">{props.count}</span> : null}
         </button>
+        {props.beside}
         {props.more && <RowActs>{props.more}</RowActs>}
       </div>
       {open && (

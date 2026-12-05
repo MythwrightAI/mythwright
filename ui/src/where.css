@@ -1,8 +1,8 @@
 /* Where the page is: the profile of the factory it is in, and the list
  * of the others (`views/where.tsx`).
  *
- * It is said in the theme's accent, so that it is seen without being
- * looked for, and as words. Every profile is drawn alike, whatever
+ * It is said on a grey ground, so that it is seen without being looked
+ * for, and as words (never the accent: the owner, 2026-12-03). Every profile is drawn alike, whatever
  * it is called: the colours are the theme's and no name has one of its
  * own. How it is drawn on a narrow screen is in `phone.css`; on a wide
  * one it is said in the browser tab's title and in Settings, and at the
@@ -12,10 +12,10 @@
 .where-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Across the top, where there is no side panel beside the page: only on a narrow screen. */
-.where-band { display: none; background: var(--accent); color: var(--accent-ink); }
+.where-band { display: none; background: var(--bg3); color: var(--text); }
 
 /* Beside a name, or in the list: a word in a pill. */
-.where-chip { display: inline-flex; align-items: center; max-width: 180px; height: calc(20px * var(--tall)); padding: 0 8px; border-radius: calc(10px * var(--round)); font-size: calc(11px * var(--size)); background: var(--accent); color: var(--accent-ink); }
+.where-chip { display: inline-flex; align-items: center; max-width: 180px; height: calc(20px * var(--tall)); padding: 0 8px; border-radius: calc(10px * var(--round)); font-size: calc(11px * var(--size)); background: var(--bg3); color: var(--text); }
 
 /* In Settings: the factories on this device. */
 .where-about { margin: 0; }
@@ -25,11 +25,11 @@
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px;
   border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg0); color: var(--text); text-decoration: none;
 }
-a.where-place:hover { border-color: var(--accent); background: var(--bg2); }
+a.where-place:hover { border-color: var(--dim); background: var(--bg2); }
 a.where-place:focus-visible { border-color: var(--dim); background: var(--bg2); }
 .where-place.here { border-color: var(--line-strong); }
 .where-says { min-width: 0; overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
-.where-go { color: var(--accent); font-size: calc(12.5px * var(--size)); white-space: nowrap; }
+.where-go { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; font-size: calc(12.5px * var(--size)); white-space: nowrap; }
 /* A line with Start over beside it (`views/profilereset.tsx`): the place takes what is left of the line. */
 .where-line { display: flex; align-items: center; gap: 6px; }
 .where-line > .where-place { flex: 1; min-width: 0; }

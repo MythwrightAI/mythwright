@@ -64,9 +64,9 @@ the blueprint and its version (`std/review@12`); one started for a piece
 of work, as a card's review, is keyed by that card.
 
 ```sh
-mw instances                           # what runs, each by its blueprint
-mw instance <id>                       # what the blueprint says of itself: what it takes, hears, may do and ends with
-mw runs --instance <id>                # each of its runs
+mw processes                           # what runs, each by its blueprint
+mw process <id>                       # what the blueprint says of itself: what it takes, hears, may do and ends with
+mw runs --process <id>                # each of its runs
 mw run <run>                           # what that run decided, a step a decision, with the action each was
 mw logs <run>                          # what each decision printed and gave
 mw blueprint show std/review           # its versions, and what the current one says of itself
@@ -192,7 +192,7 @@ refused, saying which.
 | `description` | What it is for, in a sentence: `mw blueprint show` says it first. |
 | `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list`, `table`, `any`, `int` or `duration`, and one with no `default` must be given (or says `optional: true`); `choices` lists the values it may be. What it was started with is `view.about`. |
 | `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`); or `at` a time of day, or a `poll`; with `scope` (`project`, `fleet`, `own`, `target`), `turn` and `outside` where it says them. The event is `view.heard`, and which of these it was `view.by`. |
-| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. |
+| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. One written with a `?` after it (`"code.run?"`) it uses only where it is here (*An action it uses only where it is*, below). |
 | `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
@@ -211,6 +211,49 @@ factory's), `labels` (what everything measured under it says, as
 blueprint and wait for what it ends with: `{ key: "ask", do: "call",
 with: { blueprint: "research-answer", with: { … } } }`; `start` begins
 one and does not wait.
+
+### An action it uses only where it is
+
+An action another package brings, or a setting turns on (`code.run`, there
+while running blocks of code is on), is not there in every factory. A
+blueprint whose `does` names one is refused wherever it is not, unless it
+names it with a `?` after it:
+
+```js
+var meta = {
+  name: "practice",
+  does: ["fs.write", "code.run?"],
+  holds: ["extensions"],
+  // …
+};
+```
+
+Then it loads and starts wherever it is, and deciding `code.run` where it
+is not here fails that decision (one that does not say `must: true`) with
+why, which begins `` `code.run` is not here, and this blueprint uses it
+only where it is: `` and says what would bring it. The blueprint answers it
+as any decision that failed, from `status` and `why` in its next view, and
+a case of its meta can hold it to that:
+
+```js
+{ name: "with no code run here, the challenge is kept unchecked",
+  view: { about: { … }, done: [{ key: "check", do: "code.run", status: "failed",
+    why: "`code.run` is not here, and this blueprint uses it only where it is: …" }] },
+  answer: { … } }
+```
+
+`mw blueprint show <name>` says which of these are here now (`may do only
+where it is here code.run (not here)`; `here` beside `optional` in its
+meta, over the API). Since one may come after whoever loaded the blueprint
+vouched for what it takes, what it takes is held by what the blueprint
+holds: where it is here as the blueprint is loaded or started, what it
+takes is to be among what the blueprint `holds` (`extensions` for a
+package's action) or what its other actions take, or it is refused saying
+so; one that comes later and takes more is refused as it is decided.
+
+A mark on the name, rather than a mapping (`{ action, optional: true }`),
+keeps `does` a list of names wherever it is read and written: the
+interface `--source` writes, `mw process`, the API.
 
 ### Starting one by hand
 
@@ -235,8 +278,55 @@ each with its cases:
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
 | `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
 | `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
-| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand, from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
+| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand: four pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
+
+### A table whose rows name pages
+
+A field that names records names rows of a table of its own project
+(`of: sprints`). One that says `of: '@pages'` names pages instead: a page
+of a wiki (`@-topics-12`) or a document of a project's library
+(`learn-docs:practice:rates`), wherever it is, as long as whoever writes
+the row may read it:
+
+```js
+{ key: "quiz", do: "collection.ensure", with: { name: "quiz", fields: {
+  title: { type: "text", required: true },
+  page: { type: "record", of: "@pages" },
+  also: { type: "records", of: "@pages" },
+} } }
+```
+
+`@pages` is no table's name (a table's name is a slug, which holds no
+`@`), so a project's own table called `pages` is still named by `of:
+pages`. A row is written with a page's id, as `mw page list` prints it;
+one the writer may not read, or that is not there, is refused in the same
+sentence. The client shows each by its title and icon, as a link to it,
+and a page whoever looks may not read as a hidden page, never by its
+title. A wiki's pages are named anywhere, not only in the table's
+workspace: pages are the factory's own, and the page a row comes from (a
+quiz's question, a card's reading) is often in another workspace than the
+project the table is in.
+
+### Running a page's block, and its hidden tests
+
+While running blocks is on, `code.run` runs a page's block behind the
+wall (`page`: `topic:<id>` or `file:<project>:<path>`; `block`, counted
+from nought among those that name their language). Given `code`, it runs
+that in place of the block as the page keeps it, with the block's hidden
+tests: what checks that a challenge's solution passes and its starter
+fails without writing either into a page. A block's fence names its hidden
+tests (```` ```python tests=rate ````), and `code.tests` keeps them beside
+the page (`page`, `name`, `tests`; empty tests take them away), which takes
+being able to change the page. `code.run` then outputs `tests`: `passed`,
+`total` and what each that failed said ([Pages](pages.md), *Blocks of code
+and hidden tests*).
+
+```js
+{ key: "tests", do: "code.tests", with: { page: "file:learn:docs/practice/rates.md", name: "rate", tests: tests } }
+{ key: "right", do: "code.run", with: { page: "file:learn:docs/practice/rates.md", block: 0, code: solution } }
+{ key: "wrong", do: "code.run", with: { page: "file:learn:docs/practice/rates.md", block: 0 } }
+```
 
 ### Loading it
 
@@ -330,7 +420,7 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
 - **What stands** (a stage, a pool, the fleet) goes on with the version it
   runs until it is applied again by hand: `mw blueprint take <name>
   --project <project>` applies again each of that name there that runs
-  another version, and `mw apply --instance <id> --take` one. Nothing else
+  another version, and `mw apply --process <id> --take` one. Nothing else
   moves it, a change of the project's rows included.
 - **Taken away** (`mw blueprint remove`), what begins in the project finds
   what ships again; what stands keeps yours until it is taken.
@@ -381,6 +471,54 @@ mw settings follow shop                # each file applied as it is saved
 The rows are what the factory goes by; the file says them, and changing
 either changes the other. [settings.md](settings.md) has the files, what
 is checked as one is applied, and what following them may and may not do.
+
+## Pages, and their visuals
+
+A blueprint makes a page as a person does (`page make`, New page), with
+`page.make`, as whoever it runs as, which takes what the command takes
+(`records:write`):
+
+```js
+{ key: "page", do: "page.make", with: {
+  title: "Write-back caches",
+  body: "# Write-back caches\n\nA write lands in the cache first…",
+  under: "Caching",            // a page by its id or title; or a library's page, or a folder of one
+  discussion: true,            // replies under it; none where not said
+  icon: "flask:blue",          // one emoji, or an icon of the client's set and a colour
+} }
+```
+
+It gives the page's `id`, its `title`, and for a document its `file`, with
+the page whole as `page`. Under a project's library (`learn-docs`), or a
+folder of one (`learn-docs:practice`), it is a document of the library: a
+Markdown file of the project, as `page make --under` makes one. Under
+nothing, it is a wiki of its own, of the `project` or `workspace` it says,
+or of the usual workspace. It is said as the person's is
+(`record.created`). `record.add` on `topics` refuses `parent`, which only a
+page's own doors write.
+
+It asks for a visual of a page as Visualise and Simulate do, with
+`topic.visualise`: a moving picture of a passage, or with `simulation:
+true` a simulation of a section's ideas at work, made by the project's
+tutor (or the `agent` named) in one turn, through `std/visualise`, kept with
+the page and marked beside its words or its heading:
+
+```js
+{ key: "lab", do: "topic.visualise", with: {
+  topic: view.about.page,      // by its id or its title
+  simulation: true,
+  heading: "Write-back caches", // the section, whatever its capitals; refused, naming those there are, where none is so
+  shows: "Dirty lines pile up until the cache evicts them.",
+} }
+```
+
+Of words rather than a section, it says `passage` (the words as the page
+says them), or `on` (the words as a comment on words keeps them, where the
+same words are said twice); of a section, `heading`, whose words are what
+it is of where none are said. It gives the page's `visual`, being made
+(`status: making`, its `file`); the page says how it came out
+(`topic.visual`). Asked so, it is held to all a person's asking is held to:
+who may ask, one turn, the page's limits.
 
 ## What an action reads of its arguments
 
@@ -491,22 +629,34 @@ How to read the table:
 | `collection.ensure` | `fields.*.type.record` | word | a record of the collection `of` names, by its id |
 | `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `collection.ensure` | `fields.*.type.button` | word | nothing: a button pressed from each row, which opens something or does something as whoever presses it |
 | `collection.ensure` | `fields.*.required` | bool | a record cannot be without it |
-| `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names, or `@pages` for pages: a wiki's or a library's documents, any its writer may read |
 | `collection.ensure` | `fields.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
 | `collection.ensure` | `fields.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
 | `collection.ensure` | `fields.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
 | `collection.ensure` | `fields.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
 | `collection.ensure` | `fields.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `collection.ensure` | `fields.*.least` | number | for a number, the least it may be: a write of less is refused, saying so |
+| `collection.ensure` | `fields.*.most` | number | for a number, the most it may be: a write of more is refused, saying so |
+| `collection.ensure` | `fields.*.beyond` | string | with `most`, what to do for more, in words said after the refusal of more: `add another row of the same role` |
 | `collection.ensure` | `fields.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
 | `collection.ensure` | `fields.*.file` | bool | for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, until somebody who looks at the table says otherwise |
 | `collection.ensure` | `fields.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
 | `collection.ensure` | `fields.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
 | `collection.ensure` | `fields.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
+| `collection.ensure` | `fields.*.colours` | object | for a choice the colour each option is drawn in, by the option (`failed: red`): default, grey, brown, orange, yellow, green, blue, purple, pink or red, until somebody who may change its columns chooses another |
 | `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `collection.ensure` | `fields.*.button` | object | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer |
 | `collection.ensure` | `fields.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `collection.ensure` | `fields.*.button.label` | string | the words on it: its column's heading where none |
+| `collection.ensure` | `fields.*.button.open` | string | what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` names), `link` (the web address `link` makes) or `row` (the row itself) |
+| `collection.ensure` | `fields.*.button.field` | string | for `file` and `record`, the column of the row that says what it opens |
+| `collection.ensure` | `fields.*.button.link` | string | for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings in braces: `https://ci.example/runs/{Run}` |
+| `collection.ensure` | `fields.*.button.in` | string | where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a web address opens in a tab, `new` where nothing is said |
+| `collection.ensure` | `fields.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
 | `collection.ensure` | `views.*` | each | a way of looking at the collection, by its name |
 | `collection.ensure` | `views.*.kind` | string | how its records are laid out: `table` where it is not said |
 | `collection.ensure` | `views.*.kind.table` | word | rows and columns |
@@ -516,6 +666,8 @@ How to read the table:
 | `collection.ensure` | `views.*.kind.study` | word | a record at a time, asked by its title, answered by the text `by` names |
 | `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
 | `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
+| `collection.ensure` | `views.*.kind.chart` | word | its records drawn as bars, lines or points, as `chart` says |
+| `collection.ensure` | `views.*.kind.graph` | word | its records as nodes, and what their record fields name as the lines between them |
 | `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it, for a study the text that answers |
 | `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
@@ -528,7 +680,9 @@ How to read the table:
 | `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
 | `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
 | `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
-| `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled |
+| `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200), or 0 for no pages, read as they are scrolled; nothing said, a table shows as many as each reader's own setting says (50 as it usually is) and a board's columns are read as they are scrolled |
+| `collection.ensure` | `views.*.chart` | object | what it draws laid out as a chart, kept however it is laid out |
+| `collection.ensure` | `views.*.colours` | list | what colours its rows and cells, in order, the first a row meets colouring it: each a condition as a filter has (`field`, `is`, `value`), a `colour` (grey, amber, green, blue, red, purple, rose or olive) and, to colour one cell and not the row, the column of that cell (`cell`), as in `colours: [{ field: result, is: any, value: [failed], colour: red }]` |
 | `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
 | `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
 | `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
@@ -540,6 +694,13 @@ How to read the table:
 | `collection.ensure` | `views.*.figures.*.ticked` | word | how many rows a flag is ticked in |
 | `collection.ensure` | `views.*.figures.*.different` | word | how many different things are said, of what is neither a number nor a flag |
 | `collection.ensure` | `views.*.widths.*` | each | a column, with how wide it is: whole pixels at the usual size of text, from 60 to 2000 |
+| `collection.ensure` | `views.*.chart.kind` | string | `bars`, `lines`, `scatter` or `stacked`; a first guess where none is said |
+| `collection.ensure` | `views.*.chart.x` | string | the column along the x axis: a date or `created` is drawn as time, its ticks hours, days, weeks or months as the span asks |
+| `collection.ensure` | `views.*.chart.time` | string | where `x` is a date, the text column that says the time of day on it (`6:05 PM`, `18:05:12`), the two read as one time |
+| `collection.ensure` | `views.*.chart.y` | list | the columns of numbers drawn up the y axis, at most eight |
+| `collection.ensure` | `views.*.chart.colour` | string | the column whose values colour its points: a choice, a text, somebody or a flag, a line of the legend for each |
+| `collection.ensure` | `views.*.chart.count` | bool | its rows counted by the value of the x axis, a bar for each |
+| `collection.ensure` | `views.*.chart.log` | bool | its y axis by powers of ten |
 | `record.add` | `declaring.*` | each | a field of the collection, by its name |
 | `record.add` | `declaring.*.type` | string | what it holds: `text` where it is not said |
 | `record.add` | `declaring.*.type.text` | word | words |
@@ -552,22 +713,34 @@ How to read the table:
 | `record.add` | `declaring.*.type.record` | word | a record of the collection `of` names, by its id |
 | `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `record.add` | `declaring.*.type.button` | word | nothing: a button pressed from each row, which opens something or does something as whoever presses it |
 | `record.add` | `declaring.*.required` | bool | a record cannot be without it |
-| `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names, or `@pages` for pages: a wiki's or a library's documents, any its writer may read |
 | `record.add` | `declaring.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
 | `record.add` | `declaring.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
 | `record.add` | `declaring.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
 | `record.add` | `declaring.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
 | `record.add` | `declaring.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `record.add` | `declaring.*.least` | number | for a number, the least it may be: a write of less is refused, saying so |
+| `record.add` | `declaring.*.most` | number | for a number, the most it may be: a write of more is refused, saying so |
+| `record.add` | `declaring.*.beyond` | string | with `most`, what to do for more, in words said after the refusal of more: `add another row of the same role` |
 | `record.add` | `declaring.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
 | `record.add` | `declaring.*.file` | bool | for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, until somebody who looks at the table says otherwise |
 | `record.add` | `declaring.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
 | `record.add` | `declaring.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
 | `record.add` | `declaring.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
+| `record.add` | `declaring.*.colours` | object | for a choice the colour each option is drawn in, by the option (`failed: red`): default, grey, brown, orange, yellow, green, blue, purple, pink or red, until somebody who may change its columns chooses another |
 | `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `record.add` | `declaring.*.button` | object | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer |
 | `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `record.add` | `declaring.*.button.label` | string | the words on it: its column's heading where none |
+| `record.add` | `declaring.*.button.open` | string | what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` names), `link` (the web address `link` makes) or `row` (the row itself) |
+| `record.add` | `declaring.*.button.field` | string | for `file` and `record`, the column of the row that says what it opens |
+| `record.add` | `declaring.*.button.link` | string | for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings in braces: `https://ci.example/runs/{Run}` |
+| `record.add` | `declaring.*.button.in` | string | where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a web address opens in a tab, `new` where nothing is said |
+| `record.add` | `declaring.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
 | `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
 | `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
 | `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
@@ -584,3 +757,8 @@ How to read the table:
 | `record.comment` | `anchor.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
 | `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
+| `topic.visualise` | `on.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
+| `topic.visualise` | `on.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
+| `topic.visualise` | `on.after` | string | a few words just after them in the same block (of a passage, in its last) |
+| `topic.visualise` | `on.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
+| `topic.visualise` | `on.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |

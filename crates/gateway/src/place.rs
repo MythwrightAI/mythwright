@@ -20,7 +20,7 @@
 
 use std::sync::Mutex;
 
-use conductor::InstanceFilter;
+use runner::InstanceFilter;
 use serde::Serialize;
 
 use crate::Gateway;

@@ -28,21 +28,31 @@ function read(actor: string | null): Record<string, boolean> {
   }
 }
 
+/** The threads seen open here since the page was opened, whole for being short or opened by hand: growing folds none of them. */
+const open = new Set<string>();
+
 // What is kept for whoever is signed in now, read again as somebody else signs in.
 effect(() => {
   turned.value = read(me.value?.actor ?? null);
+  open.clear();
 });
 const current = (): Record<string, boolean> => turned.value;
 
-/** Whether what `key` folds is folded: as it was turned, else as it starts (`usual`). */
+/** Whether what `key` folds is folded: as it was turned, else as it starts (`usual`), but for a thread seen open here. */
 export function isFolded(key: string, usual: boolean): boolean {
-  return current()[key] ?? usual;
+  return current()[key] ?? (usual && !open.has(key));
+}
+
+/** Says the thread of `key` is drawn open: a comment said in it, by anybody, does not fold it under whoever reads it. */
+export function sawOpen(key: string): void {
+  open.add(key);
 }
 
 /** Folds what `key` folds where it is open, and opens it where it is folded (`usual` saying how it starts). */
 export function turnFold(key: string, usual: boolean): void {
   const was = current();
-  const now = !(was[key] ?? usual);
+  const now = !(was[key] ?? (usual && !open.has(key)));
+  if (now) open.delete(key);
   const { [key]: _gone, ...rest } = was;
   const entries = Object.entries(rest);
   // Turned back to how it starts is nothing to keep.

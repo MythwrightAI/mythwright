@@ -123,7 +123,7 @@ pub const LEFT: &str = "(it was left for a person, and why)";
 
 /// How many instances of each behaviour are alive, in a project or anywhere.
 pub async fn alive(rig: &Rig, project: Option<&str>) -> Value {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: project.map(str::to_string),
         limit: 100_000,
@@ -139,7 +139,7 @@ pub async fn alive(rig: &Rig, project: Option<&str>) -> Value {
 /// How many runs are under way: at rest, none.
 pub async fn under_way(rig: &Rig) -> Value {
     let runs = rig.node().app.engine.recent_runs(500, None).await.unwrap();
-    json!(runs.iter().filter(|run| run.status == conductor::RunStatus::Running).count())
+    json!(runs.iter().filter(|run| run.status == runner::RunStatus::Running).count())
 }
 
 /// What is still being done in a factory: how many runs of the runner are
@@ -181,7 +181,7 @@ pub async fn at_work(rig: &Rig) -> (usize, usize, Vec<String>) {
 /// looking cost more the more runs a factory had made, up to the five
 /// hundred read, and a count of what a card's move costs (`costed.rs`)
 /// grew with every row another table had that a run wrote.
-async fn runs_under_way(rig: &Rig) -> Vec<conductor::RunInfo> {
+async fn runs_under_way(rig: &Rig) -> Vec<runner::RunInfo> {
     let app = &rig.node().app;
     let mut under_way: Vec<String> = Vec::new();
     for journal in app.journal.every_keeping(journal::keeps::RUNS) {
@@ -195,7 +195,7 @@ async fn runs_under_way(rig: &Rig) -> Vec<conductor::RunInfo> {
     let mut runs = Vec::new();
     for run in under_way {
         if let Ok(run) = app.engine.run(&run).await
-            && run.status == conductor::RunStatus::Running
+            && run.status == runner::RunStatus::Running
         {
             runs.push(run);
         }
@@ -214,7 +214,7 @@ pub async fn waiting(rig: &Rig) -> Vec<String> {
     for run in runs_under_way(rig).await {
         let of = app.engine.instance(&run.instance).await.map(|instance| instance.behaviour);
         let of = format!("{} ({})", of.unwrap_or_else(|_| run.instance.clone()), run.flow);
-        for step in run.steps.iter().filter(|step| step.status == conductor::StepStatus::Running) {
+        for step in run.steps.iter().filter(|step| step.status == runner::StepStatus::Running) {
             let last = app.engine.logs().tail("runs", &format!("{}.{}", run.id, step.step), 1);
             let last = last.first().map_or("nothing", |line| line.text.as_str()).to_string();
             said.push(format!("{of}, step `{}`, which last wrote: {last}", step.step));

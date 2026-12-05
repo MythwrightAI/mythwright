@@ -1,5 +1,5 @@
 // std/visualise: one of a project's agents makes a visual of a page, as
-// its page asked (`POST /api/topics/<id>/visuals`, `kernel::topics::visual`):
+// its page asked (`POST /api/pages/<id>/visuals`, `kernel::topics::visual`):
 // a short moving picture of a passage that plays like an explainer, or a
 // simulation of a real-world scenario that puts a section's ideas to work.
 //
@@ -13,12 +13,25 @@
 // such agent or its answer held no page. Asked again after a stop, the agent
 // is given the turn it had (`asking`).
 //
+// However else a run of it fails (the agent's turn failing above all: its
+// program out of what its account may spend, or signed out), the page is told
+// it was not made and why, the first line of what failed (`on_fail`); and
+// its instance stopped (`mw stop`, a restart that does not take it up), that
+// it was stopped (`stops`). Before 5 neither was said, and a visual whose
+// turn failed was said to be made for ever.
+//
+// Asked for with what to show (`asked`, as `mw page visualise --changes`
+// says it, or an agent answering a reply on the page asks), the agent is
+// told it (`visualise/asked.md`); before 6 what a new visual was asked
+// with was said only of one made again.
+//
 //   mw apply std/visualise --project learn --param topic=@-topics-3 \
 //       --param visual=v1 --param file=visuals/frogs-1.html --param passage='…'
 
 var meta = {
   name: "std/visualise",
-  version: 4,
+  version: 6,
+  description: "Has one of a project's agents make a visual of a page: a short moving explainer, or a simulation.",
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },
@@ -30,7 +43,7 @@ var meta = {
     { name: "heading", kind: "text", default: "", says: "The heading of the section it is of." },
     { name: "around", kind: "text", default: "", says: "What is around the passage on the page." },
     { name: "agent", kind: "text", default: "", says: "The agent asked, by its name; the project's tutor where none is named." },
-    { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some." },
+    { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some; of a new one, what whoever asked for it wants to see." },
     { name: "again", kind: "flag", default: false, says: "Whether it is made again, from the one made before." },
     { name: "shows", kind: "text", default: "", says: "What it is to show and why that helps, where the page's writer named its passage." },
     { name: "have", kind: "number", default: 0, says: "With `pick`: how many visuals the page has, counted against the most its project's setting says (`page-visuals`)." },
@@ -40,6 +53,14 @@ var meta = {
   does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise", "rows.read"],
   holds: ["agents", "records", "projects"],
   ends: ["made", "failed", "picked"],
+  // Each kept only while the visual is still being made, as it was asked for then (`asked_at`): a pick, which makes
+  // no visual of its own, names none, and the page says nothing of it.
+  on_fail: [{ do: "topic.visual", when: "${params.kind != 'pick'}", with: {
+    topic: "${params.topic}", visual: "${params.visual}", asked_at: "${params.asked_at}", status: "failed", why: "${run.error}",
+  } }],
+  stops: [{ do: "topic.visual", when: "${params.kind != 'pick'}", with: {
+    topic: "${params.topic}", visual: "${params.visual}", asked_at: "${params.asked_at}", status: "failed", why: "Stopped.",
+  } }],
   cases: [
     {
       name: "the tutor is asked, and the page it answers is written and the visual said to be made",
@@ -101,6 +122,24 @@ var meta = {
       ] },
     },
     {
+      name: "a new one asked for with what to show is asked so, with nothing made before to read",
+      view: {
+        about: about({ kind: "simulation", asked: "Show what happens as load rises." }),
+        done: [{ key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } }],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/simulation.md" }],
+          changes: [{ from: "visualise/asked.md", with: { asked: "Show what happens as load rises." } }], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+      ] },
+    },
+    {
       name: "with no such agent, the visual is said not to be made, and why",
       view: {
         about: about({}),
@@ -122,6 +161,27 @@ var meta = {
           topic: "@-topics-3", visual: "v1", asked_at: 7, status: "failed",
           why: "This project has no tutor to make it: give it an agent in the role `tutor`, or ask one by its name.",
         } },
+      ] },
+    },
+    {
+      name: "a turn that fails fails the run, whose failure the page is told of with why (`on_fail`)",
+      view: {
+        about: about({}),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "failed", why: "learn-tutor-1 could not do it: You have hit your spend limit." },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+        { key: "turn-failed", do: "fail", with: { message: "learn-tutor-1 could not do it: You have hit your spend limit." } },
       ] },
     },
     {
@@ -283,7 +343,7 @@ function next(view) {
   }
   var changes = before
     ? [{ from: "visualise/changes.md", with: { asked: about.asked, before: before.exists ? before.content : "" } }]
-    : [];
+    : about.asked ? [{ from: "visualise/asked.md", with: { asked: about.asked } }] : [];
   var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise.md", with: {
     title: about.title, passage: about.passage, heading: about.heading, around: about.around, file: about.file,
     how: [{ from: about.kind === "simulation" ? "visualise/simulation.md" : "visualise/passage.md" }], changes: changes,

@@ -17,6 +17,7 @@ import { classes } from '../util.ts';
 import { FieldMark } from './mark.tsx';
 import { signs } from './signs.tsx';
 import { Tag, worded } from './tag.tsx';
+import { DayPick as Calendar } from './daypick.tsx';
 
 /** The columns a view can be filtered or sorted by, to choose one from: what is typed narrows them, the arrows go through them, Enter chooses. */
 export function ColumnPick({ fields, label, onPick }: { fields: Field[]; label: string; onPick: (field: Field) => void }) {
@@ -86,10 +87,12 @@ interface EditorProps {
   condition: Condition;
   onChange: (next: Condition) => void;
   onRemove: () => void;
+  /** What the condition is of, as Remove says it: a filter, or a colour rule (`colourpart.tsx`). */
+  what?: string;
 }
 
 /** The editor of one condition of a view's filter: its column, what it is to be, what it is given, and Remove. */
-export function FilterEditor({ fields, rows, say, condition, onChange, onRemove }: EditorProps) {
+export function FilterEditor({ fields, rows, say, condition, onChange, onRemove, what = 'filter' }: EditorProps) {
   const field = fields.find((one) => one.name === condition.field);
   const kind = field?.kind ?? 'text';
   const all = conditionsOf(kind).filter((one) => one.offered !== false || one.is === condition.is);
@@ -107,12 +110,13 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove 
             </option>
           ))}
         </select>
-        <button type="button" class="ghost icon tune-remove" aria-label={`Remove the filter by ${name}`} title="Remove this filter" onClick={onRemove}>
+        <button type="button" class="ghost icon tune-remove" aria-label={`Remove the ${what} by ${name}`} title={`Remove this ${what}`} onClick={onRemove}>
           {signs.bin()}
         </button>
       </div>
       {takes === 'words' && <Typed key={`${condition.field}.${condition.is}`} label={`What ${name} ${conditionCalled(kind, condition.is)?.says}`} kind="text" value={condition.value} onValue={(value) => onChange({ ...condition, value })} />}
       {takes === 'number' && <Typed key={`${condition.field}.${condition.is}`} label={`The number ${name} is compared to`} kind="number" value={condition.value} onValue={(value) => onChange({ ...condition, value: value === '' ? undefined : Number(value) })} />}
+      {takes === 'length' && <Typed key={`${condition.field}.${condition.is}`} label={`The length ${name} is compared to`} kind="length" value={condition.value} onValue={(value) => onChange({ ...condition, value: value.trim() === '' ? undefined : value })} />}
       {takes === 'day' && <DayPick name={name} value={condition.value} onValue={(value) => onChange({ ...condition, value })} />}
       {takes === 'reach' && (
         <select class="tune-value" aria-label={`How far back ${name} reaches`} value={typeof condition.value === 'string' ? condition.value : ''} onChange={(event) => onChange({ ...condition, value: event.currentTarget.value || undefined })}>
@@ -129,8 +133,8 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove 
   );
 }
 
-/** Words or a number typed: kept here as they are typed, and given to the filter a moment after the last key, and at once on Enter or leaving. */
-function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 'number'; value: unknown; onValue: (value: string) => void }) {
+/** Words, a number or a length of time typed: kept here as they are typed, and given to the filter a moment after the last key, and at once on Enter or leaving. */
+function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 'number' | 'length'; value: unknown; onValue: (value: string) => void }) {
   const [typed, setTyped] = useState(value === undefined || value === null ? '' : String(value));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sent = useRef(typed);
@@ -149,7 +153,7 @@ function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 
   const typing = {
     class: 'tune-value',
     'aria-label': label,
-    placeholder: kind === 'number' ? 'A number…' : 'Type a value…',
+    placeholder: kind === 'number' ? 'A number…' : kind === 'length' ? 'A length, as 2h or 1d 4h…' : 'Type a value…',
     value: typed,
     onInput: (event: { currentTarget: HTMLInputElement }) => {
       const now = event.currentTarget.value;
@@ -188,7 +192,7 @@ function DayPick({ name, value, onValue }: { name: string; value: unknown; onVal
         ))}
         <option value="exact">Exact date</option>
       </select>
-      {exact && <input type="date" class="tune-value" aria-label={`The date ${name} is compared to`} value={word ? '' : said} onChange={(event) => onValue(event.currentTarget.value || undefined)} />}
+      {exact && <Calendar class="tune-value" value={word ? '' : said} label={`The date ${name} is compared to`} empty="Choose a day" onChange={(day) => onValue(day ?? undefined)} />}
     </div>
   );
 }
@@ -205,7 +209,7 @@ function Things({ field, rows, say, chosen, onChosen }: { field: Field; rows: Ro
         {shown.map((thing) => (
           <label key={thing} class="tune-thing">
             <input type="checkbox" checked={chosen.includes(thing)} onChange={(event) => onChosen(event.currentTarget.checked ? [...chosen, thing] : chosen.filter((one) => one !== thing))} />
-            {worded(field) ? <Tag of={thing} small /> : <span class="truncate">{say(thing)}</span>}
+            {worded(field) ? <Tag of={thing} field={field} small /> : <span class="truncate">{say(thing)}</span>}
           </label>
         ))}
         {all.length === 0 && <span class="faint">No row holds anything here yet.</span>}

@@ -149,10 +149,14 @@ async fn a_conversation_is_one_line_in_the_box_of_each_of_its_members_which_what
     let scout = agent("scout", &["channels", "inbox"]);
     let line_of = |by: &Principal| {
         let by = by.clone();
-        async move { channels.inbox_of(&by, false).await.unwrap() }
+        async move { crate::whole::shown(channels, &by, false).await }
     };
     assert_eq!(line_of(&mira).await, (Vec::new(), 0));
-    assert!(channels.inbox.list(&agent("builder", &["channels", "inbox"]), true).await.unwrap().is_empty());
+    assert!(
+        crate::whole::whole(&channels.inbox, &agent("builder", &["channels", "inbox"]), true)
+            .await
+            .is_empty()
+    );
     for by in [&nell, &odo, &scout] {
         let (shown, unread) = line_of(by).await;
         assert_eq!((shown.len(), unread), (1, 1), "{}", by.id);
@@ -225,7 +229,9 @@ async fn a_conversation_is_one_line_in_the_box_of_each_of_its_members_which_what
     // An agent the factory starts that is brought in has none.
     let writes = channels.may_write(&conversation.id, &mira).await.unwrap();
     channels.bring(&writes, &conversation.id, "clerk").await.unwrap();
-    assert!(channels.inbox.list(&agent("clerk", &["channels", "inbox"]), true).await.unwrap().is_empty());
+    assert!(
+        crate::whole::whole(&channels.inbox, &agent("clerk", &["channels", "inbox"]), true).await.is_empty()
+    );
 
     // What is said in a channel that is no conversation raises no such
     // line, kept to its members or not, and costs what it always did.
@@ -375,7 +381,7 @@ async fn a_conversation_is_opened_as_a_channel_by_one_of_its_members_with_what_i
 
     // The lines it raised are as they were, and open it still; what is
     // said there from now on raises none, and names whom it names.
-    let (shown, unread) = channels.inbox_of(&mira, false).await.unwrap();
+    let (shown, unread) = crate::whole::shown(channels, &mira, false).await;
     assert_eq!((shown.len(), unread, shown[0].line.kind), (1, 1, Kind::Message));
     let of_it = shown[0].said.as_ref().unwrap();
     assert_eq!(
@@ -385,7 +391,7 @@ async fn a_conversation_is_opened_as_a_channel_by_one_of_its_members_with_what_i
     let before = rig.events("inbox.*").await.len();
     channels.post(&opened.id, &nell, "sloe", None).await.unwrap();
     assert_eq!(rig.events("inbox.*").await.len(), before);
-    assert_eq!(channels.inbox_of(&mira, false).await.unwrap().0[0].line.count, 1);
+    assert_eq!(crate::whole::shown(channels, &mira, false).await.0[0].line.count, 1);
     // Done twice it is as it was, and nothing is said; it is not undone.
     let again =
         channels.open_as_channel(&writes(&mira).await, &opened.id, Some("Other"), &mira).await.unwrap();

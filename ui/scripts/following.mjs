@@ -59,8 +59,8 @@ try {
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  const wiki = JSON.parse((await cli('topic', 'make', 'Frogs: a field guide', '--json')).stdout).id;
-  const tree = JSON.parse((await cli('topic', 'make', 'Tree frogs', '--under', wiki, '--json')).stdout).id;
+  const wiki = JSON.parse((await cli('page', 'make', '--discussion', 'Frogs: a field guide', '--json')).stdout).id;
+  const tree = JSON.parse((await cli('page', 'make', '--discussion', 'Tree frogs', '--under', wiki, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -96,6 +96,10 @@ try {
     expect(`${what} in the window, got ${JSON.stringify(box)} of ${width}`, box && box.x >= -0.5 && box.x + box.width <= width + 0.5);
   };
 
+  // What she follows rings her bell once she chooses it (card 760).
+  await nell('notices', 'on', 'followed');
+  await nell('notices', 'on', 'following');
+
   // ── Nell follows the wiki with its pages, from its head ────────────────
   const page = await signedIn('nell@example.com', { width: 1280, height: 860 });
   await at(page, `#/topic/${encodeURIComponent(wiki)}`);
@@ -115,17 +119,18 @@ try {
   expect('Following said once followed', (await bell.innerText()).includes('Following'));
   await page.screenshot({ path: `${out}/following-1-following${looked}.png` });
 
-  // ── A page under it changes: one line in her box ───────────────────────
+  // ── A page under it changes: one line on her bell, which is news, and nothing in her inbox ─────
   await cli('record', 'set', tree, 'body=They climb.');
-  await page.locator('.rail .rail-inbox[aria-label="Inbox, 1 unread"]').waitFor();
-  await page.locator('.rail .rail-inbox').click();
-  const line = page.locator('.inbox-line[data-kind="followed"]');
-  await line.waitFor();
+  await page.locator('button.bell[aria-label^="Notifications, unread"] .bell-unread').waitFor();
+  expect('nothing of it in her inbox', (await page.locator('.rail .rail-inbox').getAttribute('aria-label')) === 'Inbox');
+  await page.locator('button.bell').click();
+  const line = page.locator('.bell-log .bell-line[data-line]');
+  await line.first().waitFor();
   expect('one line of the wiki', (await line.count()) === 1);
   const says = (await line.innerText()).replace(/\s+/g, ' ');
   expect(`the line to say the page under it, got "${says}"`, says.includes('Tree frogs') && says.includes('Revised the page'));
   await page.screenshot({ path: `${out}/following-2-told${looked}.png` });
-  await line.locator('.inbox-open').click();
+  await line.click();
   await page.locator(`.topic-page[data-topic="${tree}"]`).waitFor();
 
   // ── The board from its head ─────────────────────────────────────────────

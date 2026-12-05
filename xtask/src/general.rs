@@ -28,7 +28,7 @@ const WORDS: &[&str] =
 /// and what a behaviour is (`behaviour`) and the host that runs one loaded
 /// (`modules`), which the runner is handed as it is handed the comparisons.
 const RUNNER: &[&str] = &[
-    "crates/conductor/src/",
+    "crates/runner/src/",
     "crates/runs/src/",
     "crates/comparisons/src/",
     "crates/blocks/src/",
@@ -40,24 +40,24 @@ const RUNNER: &[&str] = &[
 /// the line holds, and why.
 const LET_THROUGH: &[(&str, &str, &str)] = &[
     (
-        "crates/conductor/src/step.rs",
+        "crates/runner/src/step.rs",
         "fleet:write",
         "a scope a key holds: sending a step to another device takes it. The word is of devices, and older than \
          a fleet of agents",
     ),
     (
-        "crates/conductor/src/trigger.rs",
+        "crates/runner/src/trigger.rs",
         "TriggerScope::Fleet",
         "the word for a handler that hears what every project says (`scope: fleet`), kept from the language",
     ),
-    ("crates/conductor/src/intrinsic.rs", "Some(\"fleet\") =>", "the same word, where a `wait` is given it"),
+    ("crates/runner/src/intrinsic.rs", "Some(\"fleet\") =>", "the same word, where a `wait` is given it"),
     (
         "crates/runs/src/asked.rs",
         "Some(\"fleet\") =>",
         "the same word, where a behaviour says what it hears is every project's",
     ),
     (
-        "crates/conductor/src/intrinsic.rs",
+        "crates/runner/src/intrinsic.rs",
         "or `fleet`, every project's",
         "the same word, in what is said of a wrong one",
     ),
@@ -79,13 +79,13 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
          of anything the runner does",
     ),
     (
-        "crates/conductor/src/upgraded.rs",
+        "crates/runner/src/upgraded.rs",
         "pub const FLEET: &str = \"fleet\";",
         "what a project's own text from before was called, which a start of this program ends by that name: a \
          name in a factory's rows, not anything the runner does",
     ),
     (
-        "crates/conductor/src/upgraded.rs",
+        "crates/runner/src/upgraded.rs",
         "one.behaviour == FLEET",
         "the same name, where an instance of that text is found",
     ),

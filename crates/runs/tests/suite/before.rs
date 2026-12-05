@@ -18,6 +18,12 @@ use crate::{run, scratch, told_apart};
 const BEFORE: &str = include_str!("../fixtures/before.sql");
 /// The version that program left them at, and knew.
 const KNEW: usize = 12;
+/// The indexes made over a table from before since that program, each by
+/// a step of its own: `conductor 26`'s two partial indexes over
+/// `instances` for what a supervisor reads. Making one reads `instances`
+/// once, which holds a row for each thing applied and called, and none of
+/// `runs` or `steps`, which grow with every run.
+const MADE_SINCE: &[&str] = &["instances_undecided", "instances_unlooked"];
 /// How many runs of something long over there are, each with a step, in
 /// a journal that has not kept much.
 const ENDED: usize = 300;
@@ -202,14 +208,16 @@ async fn a_journal_from_before_is_taken_up_as_it_is_and_its_rows_are_told_apart_
 
     let store = Store::open(&journal).await.unwrap();
 
-    // No table was written out again and no index made over one. Of all
+    // No table was written out again and no index made over one but
+    // those made since ([`MADE_SINCE`]). Of all
     // the rows there were, only what was under way was written to: the
     // two runs told whose they are. Beside them, three instances noted as
     // alive and two runs as under way, two places brought over, the
     // version, and one note: it had something alive, so what is kept
     // beside its rows may still be in the factory's journal
     // (`runs::beside::OWED`). What had ended says nothing, and is reached.
-    let (now_at, now_changed) = stood(&journal).await;
+    let (mut now_at, now_changed) = stood(&journal).await;
+    now_at.retain(|(name, _)| !MADE_SINCE.contains(&name.as_str()));
     assert_eq!(now_changed - changed, 11, "rows written to as it was taken up");
     assert_eq!(say_theirs(&journal).await, 2);
     found_by_project(&journal, &store, ENDED).await;
@@ -275,7 +283,8 @@ async fn a_journal_from_before_that_has_kept_much_keeps_what_taking_away_would_r
     // The same eleven rows, however many there are; and every table and
     // index it had is where it was, those that nothing reads any more
     // among them: taking an index away reads all of it.
-    let (now_at, now_changed) = stood(&journal).await;
+    let (mut now_at, now_changed) = stood(&journal).await;
+    now_at.retain(|(name, _)| !MADE_SINCE.contains(&name.as_str()));
     assert_eq!(now_changed - changed, 11, "rows written to as it was taken up");
     assert_eq!(now_at, at);
     assert_eq!(left(&journal).await, ["instances_status", "runs_status", "trigger_cursors"]);

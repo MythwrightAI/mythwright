@@ -140,6 +140,24 @@ export function isLater(had: number, heard: number): boolean {
   return heard > had;
 }
 
+/** A change of an arrangement, worked out from it as the account keeps it (`arrangedkept.ts`). */
+export type ArrangementChange = (now: Arrangement) => Arrangement;
+
+/**
+ * What the page draws while changes asked here are on their way: the
+ * arrangement as the account keeps it (an answer, a reading, or what
+ * another page said), with each of those changes made over it in the
+ * order they were asked. Drawn as it came, the answer to one change took
+ * every change asked after it off the page until that one was answered:
+ * two channels carried out of their group in the time one is saved, the
+ * first was back in its group as the second was let go. A change is a
+ * function of what the account keeps, so made over what already holds it
+ * (said before its answer came) it comes to the same.
+ */
+export function drawnOver(kept: Arrangement, waiting: readonly ArrangementChange[]): Arrangement {
+  return waiting.reduce((now, change) => change(now), kept);
+}
+
 /**
  * The arrangement as a browser keeps a copy of it, only so that the panel
  * is drawn at once before the account's is read: without the channels the

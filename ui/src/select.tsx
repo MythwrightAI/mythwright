@@ -13,9 +13,11 @@
 // reaches past its edge.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Hue } from './hues.ts';
 import { add, begin, colour, making, matching, move, offeredNow, only, toggle, value } from './pills.ts';
 import type { Item, Picked } from './pills.ts';
 import { classes } from './util.ts';
+import { HueOpen, HuePick } from './views/huepick.tsx';
 
 export interface SelectProps {
   /** What is being chosen, said to whoever cannot see the field's own label. */
@@ -36,12 +38,18 @@ export interface SelectProps {
   focused?: boolean;
   /** What the field says while nothing is chosen, where that is not how to choose (what applies when nothing is: `cardfields.ts`). */
   placeholder?: string;
+  /** The colour each option is drawn in, where its field says one (`hues.ts`); else the one its word comes to. */
+  hueOf?: (item: Item) => Hue | null;
+  /** The colour an option's table declares, where somebody chose another: offered as As declared (`hues.ts`, `declaredUnder`). */
+  declaredOf?: (item: Item) => Hue | null;
+  /** Each option's colour is chosen from beside it, as Notion's option menu has it, and said here (`null`: as declared). */
+  onHue?: (item: Item, hue: Hue | null) => void;
   onChange: (chosen: Item[]) => void;
 }
 
-function Tag({ item, onRemove }: { item: Item; onRemove?: () => void }) {
+function Tag({ item, hue, onRemove }: { item: Item; hue?: Hue | null; onRemove?: () => void }) {
   return (
-    <span class={`tag tag-${colour(item)}`}>
+    <span class={hue ? `tag hue-${hue}` : `tag tag-${colour(item)}`}>
       <span class="truncate">{String(item)}</span>
       {onRemove && (
         // Not to take the caret out of the field, which would close what is under it.
@@ -63,6 +71,9 @@ export function Select(props: SelectProps) {
   // Until it is, Enter with nothing typed is the form's, not this field's:
   // a dialog that opens with the caret here must not lose an option to it.
   const [aimed, setAimed] = useState(false);
+  // The option whose colours are shown in the options' place, while they are.
+  const [huing, setHuing] = useState<Item | null>(null);
+  const hueOf = (item: Item) => props.hueOf?.(item) ?? null;
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -170,12 +181,13 @@ export function Select(props: SelectProps) {
           setOpen(false);
           setTyped('');
           setAimed(false);
+          setHuing(null);
         }
       }}
     >
       <div class="select-field" onMouseDown={(event) => event.target === event.currentTarget && (event.preventDefault(), input.current?.focus())}>
         {value(picked).map((item) => (
-          <Tag key={String(item)} item={item} onRemove={props.many || props.clears ? () => change(toggle(picked, item)) : undefined} />
+          <Tag key={String(item)} item={item} hue={hueOf(item)} onRemove={props.many || props.clears ? () => change(toggle(picked, item)) : undefined} />
         ))}
         <input
           ref={input}
@@ -189,7 +201,11 @@ export function Select(props: SelectProps) {
             setMarked(0);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && open) {
+            if (event.key === 'Escape' && huing !== null) {
+              // From an option's colours, back to the options.
+              event.stopPropagation();
+              setHuing(null);
+            } else if (event.key === 'Escape' && open) {
               // The dialog this is in closes on Escape too; this one is for what is open here.
               event.stopPropagation();
               settled.current = true;
@@ -212,7 +228,21 @@ export function Select(props: SelectProps) {
           }}
         />
       </div>
-      {open && (
+      {open && huing !== null && props.onHue && (
+        <div class="select-menu">
+          <HuePick
+            option={String(huing)}
+            hue={hueOf(huing)}
+            declared={props.declaredOf?.(huing) ?? null}
+            held
+            onPick={(hue) => {
+              props.onHue?.(huing, hue);
+              setHuing(null);
+            }}
+          />
+        </div>
+      )}
+      {open && huing === null && (
         <div class="select-menu">
           <div class="select-hint">{props.makes ? 'Select an option or create one' : 'Select an option'}</div>
           <div ref={list} role="listbox" aria-label={`${props.label} options`}>
@@ -221,6 +251,8 @@ export function Select(props: SelectProps) {
                 key={String(item)}
                 class={classes('select-option', index === at && 'marked', index === dragged && 'dragged')}
                 role="option"
+                // Called by its word alone: the tick and the button of its colour beside it are no part of its name.
+                aria-label={String(item)}
                 aria-selected={isChosen(item)}
                 // Not to take the caret out of the field.
                 onMouseDown={(event) => event.preventDefault()}
@@ -238,8 +270,9 @@ export function Select(props: SelectProps) {
                     ⠿
                   </span>
                 )}
-                <Tag item={item} />
+                <Tag item={item} hue={hueOf(item)} />
                 {isChosen(item) && <span class="select-check">✓</span>}
+                {props.onHue && <HueOpen option={String(item)} hue={hueOf(item)} held onOpen={() => setHuing(item)} />}
               </div>
             ))}
             {made && (

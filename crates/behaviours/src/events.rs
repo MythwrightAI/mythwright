@@ -53,6 +53,26 @@ pub fn events() -> Vec<EventSpec> {
             "the agent whose words `why` is, by its name, as it was when it was left: kept with what tells of it \
              (`agent` of a told line), whoever the card is given to since",
         ),
+        EventSpec::new(
+            "train.landed",
+            "A merge train landed a card: its work is merged into the branch the train merges into, with the cards \
+             that rode with it (`std/merge-train`). Said from outside too, of a train somebody's own tools ran \
+             (`examples/insights`), with what those say of it.",
+        )
+        .maybe("card", String, "the card that landed")
+        .maybe("project", String, "the project whose board it is on")
+        .maybe("train", String, "the train, `train-<column>`")
+        .maybe("into", String, "the branch it was merged into")
+        .maybe("why", String, "nothing: what a train that did not land says why")
+        .maybe("said", String, "when it landed, as the merge said it")
+        .maybe("with", String, "the first card of those that rode with it")
+        .maybe(
+            "was",
+            String,
+            "the commit the branch was at before the train landed, where it was moved: what the card's merge is \
+             looked for after (`place.follows`)",
+        )
+        .open(),
     ];
-    heard(all, &[("card", "board:read")])
+    heard(all, &[("card", "board:read"), ("train", "board:read")])
 }

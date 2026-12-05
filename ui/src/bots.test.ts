@@ -16,7 +16,7 @@ const instance = (more: Partial<Instance> = {}): Instance => ({
   key: 'bot-uptime',
   target: null,
   project: null,
-  labels: {},
+  labels: [],
   holds: [],
   error: null,
   created: 1,
@@ -45,6 +45,7 @@ test("where a bot is is said as its channel is named, with the channel's project
   assert.equal(whereSaid(bot(), named), '#general');
   assert.equal(whereSaid(bot({ kept: true, called: 'Pay review' }), named), 'Pay review');
   assert.equal(whereSaid(bot({ called: 'shop', project: 'shop' }), named), '#shop · Shop');
+  assert.equal(whereSaid(bot({ called: 'shop', project: 'shop', kind: 'conductor' }), named), "Shop's conductor · #shop");
 });
 
 test('whether a bot runs is said in a word, and nothing where what is applied is not read', () => {
@@ -82,6 +83,17 @@ test("the panel lists the factory's own bot first, then the bots of the workspac
     ],
   );
   assert.equal(botLines(all, { kind: 'all' }, spaces, []).length, 4);
+  // A project's conductor, the factory's bot in its channels, before the rest, said to be one.
+  const shop = bot({ actor: 'conductor:shop', kind: 'conductor', name: 'Shop conductor', answers: '@shop-conductor', called: 'shop', project: 'shop', channel: 'c1' });
+  assert.deepEqual(
+    botLines({ ...all, bots: [...all.bots, shop] }, { kind: 'space', id: 'home' }, spaces, []).map((line) => [line.key, line.said]),
+    [
+      ['bot:conductor@factory', "the factory's bot"],
+      ['conductor:shop@c1', 'conductor · #shop'],
+      ['bot:uptime@c3', 'bot · Few'],
+      ['bot:uptime@c1', 'bot · #general'],
+    ],
+  );
   assert.deepEqual(botLines(null, { kind: 'all' }, spaces, []), []);
 });
 

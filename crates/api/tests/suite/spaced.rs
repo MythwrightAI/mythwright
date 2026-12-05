@@ -130,7 +130,7 @@ async fn a_graded_card_is_given_its_next_day_by_sm2_in_its_zone_and_its_grade_cl
     let rig = maths().await;
     let applied = scheduled(&rig).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    // The table a person made kept no history; it keeps one of a change to its rows now, and nothing else of it changed.
+    // The table a person made keeps a history of its rows; nothing else of it changed.
     let tables = rig.read("/api/collections?project=maths").await;
     let table = tables["collections"]
         .as_array()
@@ -154,8 +154,9 @@ async fn a_graded_card_is_given_its_next_day_by_sm2_in_its_zone_and_its_grade_cl
     let (due, interval, ease) = graded(&rig, &id, "good").await;
     assert_eq!((due, interval, ease), (json!("2026-01-01"), json!(1), json!(2.5)));
     let lines = said_once(&rig, &id, "studied: good, next in 1 day").await;
-    // Who graded it, and then what the factory's bot made of it, as one line.
-    assert_eq!(lines[0], "Ada changed its grade from nothing to good", "{lines:?}");
+    // Who added it and who graded it, as a table made from the side panel keeps them, and then what the factory's
+    // bot made of it, as one line.
+    assert_eq!(lines[..2], ["Ada added it", "Ada changed its grade from nothing to good"], "{lines:?}");
     let studied: Vec<&String> = lines.iter().filter(|line| line.contains("studied")).collect();
     assert_eq!(studied.len(), 1, "{lines:?}");
     assert!(!studied[0].contains("changed"), "one line, saying nothing else of the write: {lines:?}");

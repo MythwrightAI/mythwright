@@ -1,0 +1,39 @@
+[package]
+name = "resources"
+description = "What a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to, and who may follow it, answered in the words of nothing where it is kept from the reader; served under /api/resources as a router of its own."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+agents = { workspace = true }
+axum = { workspace = true }
+behaviour = { workspace = true }
+behaviours = { workspace = true }
+brand = { workspace = true }
+runner = { workspace = true }
+hosting = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+settings = { workspace = true }
+shaped = { workspace = true }
+studio = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+topics = { workspace = true }
+typed = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

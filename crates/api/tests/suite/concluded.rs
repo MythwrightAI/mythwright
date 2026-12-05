@@ -470,7 +470,7 @@ async fn review_of(rig: &Rig, card: &str, topic: &str, mark: u64) -> u64 {
     rig.event(topic, of).await.seq
 }
 
-async fn runs(rig: &Rig) -> Vec<conductor::RunInfo> {
+async fn runs(rig: &Rig) -> Vec<runner::RunInfo> {
     rig.node().app.engine.recent_runs(500, Some("shop".into())).await.unwrap()
 }
 
@@ -481,10 +481,9 @@ async fn stage_run(
     flow: &str,
     of: Option<&str>,
     by: impl Fn(&Value) -> bool,
-) -> Option<conductor::RunInfo> {
-    let reviewing = |run: &&conductor::RunInfo| {
-        run.flow == flow && of.is_none_or(|of| run.instance == of) && by(&run.event)
-    };
+) -> Option<runner::RunInfo> {
+    let reviewing =
+        |run: &&runner::RunInfo| run.flow == flow && of.is_none_or(|of| run.instance == of) && by(&run.event);
     runs(rig).await.iter().filter(reviewing).min_by_key(|run| run.started).cloned()
 }
 

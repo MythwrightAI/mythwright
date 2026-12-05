@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::client::{Client, now_ms};
-use crate::work::show;
+use crate::work::{list, show};
 
 /// Asks the daemon to drain and stop, and waits until it has drained or
 /// come to its bound, saying what it waits for and how it came out.
@@ -94,10 +94,6 @@ fn left(until: i64) -> String {
         0..120 => format!("in {seconds}s"),
         _ => format!("in {}m", seconds / 60),
     }
-}
-
-fn list(value: &Value) -> &[Value] {
-    value.as_array().map_or(&[], Vec::as_slice)
 }
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {

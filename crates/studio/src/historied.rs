@@ -14,8 +14,8 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::Registry;
 use kernel::{Error, Principal, Result, Source};
+use runner::Registry;
 use rusqlite::params;
 use serde_json::{Value, json};
 

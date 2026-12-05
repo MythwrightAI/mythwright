@@ -8,5 +8,6 @@ mod events;
 mod inside;
 mod labels;
 mod named;
+mod passed;
 mod read;
 mod shipped;

@@ -1,0 +1,109 @@
+//! One's own bell from a terminal, with the real program: a card an agent
+//! from outside adds to a board of a project one works in rings it, listed
+//! by `notices`, read there, once its kind is turned on (the work's news
+//! is off until chosen); which kinds ring is said there too, and a kind
+//! turned off rings nothing until it is on again.
+
+use crate::external::{handed, invitation};
+use crate::fleets::{event_after, now};
+use crate::{Rig, run_in};
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_card_added_by_an_agent_rings_the_bell_of_whoever_works_in_its_project_and_a_kind_turned_off_does_not()
+ {
+    let rig = Rig::signed_in().await;
+    let cli = brand::CLI;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
+    // Ada works in it: she is in one of its channels.
+    rig.run(&["channel", "create", "shop-talk", "--project", "shop"]).await.ok();
+    assert!(rig.run(&["notices"]).await.ok().starts_with("nothing has rung your bell"));
+    let invited = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
+    handed(&rig.dir, &rig.url, &["agent", "join"], &invited).await.ok();
+    let as_walls =
+        async |args: &[&str]| run_in(&rig.dir, &rig.url, &[], &[&["--as", "walls"], args].concat()).await;
+
+    // The work's news rings only once chosen (card 760): she turns on cards added and come to Review.
+    let kinds = rig.run(&["notices", "kinds"]).await.ok();
+    assert!(
+        kinds.contains("card.added  off  A card is added to a board  [from board.item.created]")
+            && kinds.contains("factory.upgraded  on   A new version of the program is running"),
+        "{kinds}"
+    );
+    assert_eq!(rig.run(&["notices", "on", "card.added"]).await.ok().trim(), "card.added: on for you");
+    rig.run(&["notices", "on", "card.review"]).await.ok();
+
+    let before = now(&rig);
+    as_walls(&["board", "add", "shop", "Hang", "the", "gate"]).await.ok();
+    event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "notice").await;
+    let listed = rig.run(&["notices"]).await.ok();
+    assert!(
+        listed.contains("unread  walls added “Hang the gate” to the Shop board  (card:shop-1)"),
+        "{listed}"
+    );
+    assert!(listed.ends_with("1 unread\n"), "{listed}");
+    // It is news, and nothing of it waits in her inbox.
+    assert!(rig.run(&["inbox"]).await.ok().starts_with("nothing waits in your inbox"));
+    assert_eq!(rig.run(&["notices", "read", "--all"]).await.ok().trim(), "1 notice read; 0 unread");
+
+    // Which kinds ring, and one turned off again: the next card rings nothing, a card moved to Review still does.
+    let kinds = rig.run(&["notices", "kinds"]).await.ok();
+    assert!(
+        kinds.contains(
+            "card.added  on   A card is added to a board  [from board.item.created]  (you chose on)"
+        ),
+        "{kinds}"
+    );
+    assert_eq!(rig.run(&["notices", "off", "card.added"]).await.ok().trim(), "card.added: off for you");
+    assert!(
+        rig.run(&["notices", "kinds"]).await.ok().contains(
+            "card.added  off  A card is added to a board  [from board.item.created]  (you chose off)"
+        )
+    );
+    as_walls(&["board", "add", "shop", "Oil", "the", "hinge"]).await.ok();
+    let before = now(&rig);
+    as_walls(&["board", "move", "shop-1", "review"]).await.ok();
+    event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "notice").await;
+    let listed = rig.run(&["notices"]).await.ok();
+    assert!(
+        listed.contains("walls moved “Hang the gate” to Review") && !listed.contains("Oil the hinge"),
+        "{listed}"
+    );
+    assert_eq!(
+        rig.run(&["notices", "usual", "card.added"]).await.ok().trim(),
+        "card.added: you as it stands without a choice"
+    );
+
+    // A kind made from a terminal keeps its words and what it opens, each flag read with its value.
+    rig.run(&[
+        "notices",
+        "kind",
+        "card.left",
+        "--topic",
+        "board.item.moved",
+        "--fits",
+        "to=backlog",
+        "--whom",
+        "members",
+        "--says",
+        "{who} put {title} back",
+        "--opens",
+        "card:id",
+    ])
+    .await
+    .ok();
+    let kept = rig.run(&["api", "GET", "/api/notices/kinds"]).await.ok();
+    assert!(
+        kept.contains("\"says\": \"{who} put {title} back\"")
+            && kept.contains("\"opens\": \"card:id\"")
+            && kept.contains("\"fits\": \"to=backlog\""),
+        "{kept}"
+    );
+
+    // A kind made of an event nobody describes is refused, with what to do.
+    let refused = rig.run(&["notices", "kind", "nothing.here", "--topic", "nothing.said"]).await;
+    assert!(refused.code != 0 && refused.err.contains("no event this factory describes"), "{}", refused.err);
+    let odd = rig.run(&["notices", "ring"]).await;
+    assert!(odd.code != 0 && odd.err.contains(&format!("`{cli} help notices`")), "{}", odd.err);
+    assert!(rig.run(&["help", "notices"]).await.ok().starts_with(&format!("{cli} notices [--all]")));
+}

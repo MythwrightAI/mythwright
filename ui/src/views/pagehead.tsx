@@ -31,7 +31,10 @@ import { edited as editedOf, lastOf, newest, saidOf } from '../edited.ts';
 import type { Edited, Last } from '../edited.ts';
 import { isPinned } from '../lately.ts';
 import { lately, pinThing } from '../latelykept.ts';
-import { narrowTo, openTab, projects, toast } from '../store.ts';
+import { attempt, me, narrowTo, openTab, projects, toast } from '../store.ts';
+import { held } from '../chosen.ts';
+import { covers } from '../holds.ts';
+import { addressOfTab, linkHere } from '../tree.ts';
 import type { Tab } from '../tab.ts';
 import { useEvents } from '../ui.tsx';
 import { offer, offeredBy, putAway } from './grouped.tsx';
@@ -41,6 +44,7 @@ import { FollowButton } from './followbutton.tsx';
 import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
 import { analysedOf } from '../analytics.ts';
+import { placeFrom, placing } from './sametab.tsx';
 
 /** How wide what the gear and Share open is. */
 const WIDE = 252;
@@ -190,9 +194,9 @@ export async function opensMenu(from: HTMLButtonElement | null, label: string, i
 export function ShareButton({ share }: { share: () => Lines | Promise<Lines> }) {
   const sharing = useRef<HTMLButtonElement>(null);
   return (
-    <button ref={sharing} type="button" class="ghost head-share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opensMenu(sharing.current, 'Share', share)}>
+    <button ref={sharing} type="button" class="ghost head-share" aria-label="Share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opensMenu(sharing.current, 'Share', share)}>
       {signs.share()}
-      Share
+      <span class="head-share-words">Share</span>
     </button>
   );
 }
@@ -241,6 +245,11 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   const lines = (): Lines => {
     const all: Lines = [];
     if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
+    // Linked in the workspace the side panel is of, at the top of its tree, where it is not kept (card 865, G3).
+    const address = addressOfTab(tab);
+    const space = held.value.kind === 'space' ? held.value.id : null;
+    if (address && space && !own && covers(me.value?.principal.scopes ?? [], 'projects:write'))
+      all.push({ label: 'Link in this workspace', mark: signs.link(), act: () => void attempt(() => linkHere(space, address)) });
     all.push(...(menu?.() ?? []));
     // To a channel's Tools panel, for the reader or for everybody in it (`pinto.tsx`); not in a gear of the page's own lines.
     if (!own) all.push(...pinLines(tab).map((line, at) => (at === 0 ? { ...line, apart: all.length > 0 } : line)));
@@ -266,7 +275,8 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   // A board, a table, a library and a project are followed from their head; a channel and a page of a wiki from their own.
   const followable = followableOf(tab);
   const analysed = analysedOf(tab);
-  const openAnalytics = () => analysed && openTab({ kind: 'analytics', project: analysed.project, name: analysed.name });
+  // Shown in the place of the page it is of, with the way back over it (`sametab.tsx`); a line of a gear's menu likewise.
+  const openAnalytics = () => analysed && placeFrom({ kind: 'analytics', project: analysed.project, name: analysed.name });
   return (
     <>
       <div class="head-acts">
@@ -281,7 +291,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
           </span>
         )}
         {analysed?.button && (
-          <button type="button" class="ghost head-analytics" aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
+          <button type="button" class="ghost head-analytics" {...placing({ kind: 'analytics', project: analysed.project, name: analysed.name })} aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
             <span class="glyph" aria-hidden="true">
               ◑
             </span>

@@ -3,9 +3,12 @@
 //!
 //! An outline is a nested list of nodes. A **thing** is one line the
 //! panel draws for a project, named by a key ([`KEYS`]): its board, a
-//! table, a library, mockups, its environments, its pipelines, the behaviours it runs,
-//! its Git page, its Repo, and (reserved for later) one entry of its
-//! folder. A **folder** is the outline's own: an id the factory gives it
+//! table, a library, mockups, its environments, its pipelines, its Insights (a guide drawn only where its outline
+//! puts it, `std/insights`), the behaviours it runs,
+//! its Git page, its Repo, (reserved for later) one entry of its folder,
+//! and a **link**: a channel or a page that is not the project's, shown
+//! under it by its id and its own name, which only [`Op::Unlink`] takes
+//! out (`link:channel:<id>`, `link:page:<id>`). A **folder** is the outline's own: an id the factory gives it
 //! (`f1`, `f2`, … never given twice in a project), a name, and the nodes
 //! in it in order. Nothing a thing is known by anywhere else changes by
 //! its being put in a folder: the outline only says where it is shown.
@@ -59,9 +62,9 @@ pub const MOST_FOLDERS: usize = 500;
 /// while before they were called blueprints again: an outline that places
 /// it is still read, and it names nothing drawn.
 pub const KEYS: &[&str] =
-    &["board", "design", "environments", "pipelines", "blueprints", "behaviours", "git", "repo"];
+    &["board", "design", "environments", "pipelines", "insights", "blueprints", "behaviours", "git", "repo"];
 /// The keys of a thing that are a word and then a name.
-pub const NAMED: &[&str] = &["table:", "library:", "mockups:", "entry:"];
+pub const NAMED: &[&str] = &["table:", "library:", "mockups:", "entry:", "link:channel:", "link:page:"];
 
 /// One node of an outline.
 #[derive(Clone, Debug, PartialEq)]
@@ -188,7 +191,8 @@ pub fn unfit_key(key: &Value) -> Option<String> {
     }
     Some(format!(
         "`{text}` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, \
-         `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."
+         `mockups:<name>`, `design`, `environments`, `pipelines`, `insights`, `blueprints`, `git`, `repo`, `entry:<path>`, \
+         `link:channel:<id>` or `link:page:<id>`."
     ))
 }
 
@@ -407,9 +411,16 @@ pub enum Op {
     },
     /// The whole outline, back to the panel as it is with none.
     Forget,
+    /// A link taken out: what it links to stays as it is.
+    Unlink {
+        thing: String,
+    },
 }
 
-const NOT_AN_OP: &str = "An outline is changed by one of `make`, `put`, `rename`, `remove`, `restore`, `name` and `forget`, said as `op`.";
+const NOT_AN_OP: &str = "An outline is changed by one of `make`, `put`, `rename`, `remove`, `restore`, `name`, `unlink` and `forget`, said as `op`.";
+
+const UNLINKED: &str = "What is unlinked is a link, said as `thing` (`link:channel:<id>`, `link:page:<id>`): \
+                        anything else of a project is moved, and is shown while the project has it.";
 
 fn text_of(said: &Map<String, Value>, key: &str) -> Option<String> {
     said.get(key).and_then(Value::as_str).map(str::to_string)
@@ -477,8 +488,20 @@ impl Op {
                          calls it by one name: rename the table itself."
                     ));
                 }
+                if thing.starts_with("link:") {
+                    return Err(format!(
+                        "`{thing}` is a link, which is shown by the name of what it links to: rename the channel or \
+                         page itself."
+                    ));
+                }
                 Op::Name { thing, name: shown_name(said.get("name").unwrap_or(&Value::Null))? }
             }
+            Some("unlink") => match text_of(said, "thing") {
+                Some(thing) if thing.starts_with("link:") && unfit_key(&json!(thing)).is_none() => {
+                    Op::Unlink { thing }
+                }
+                _ => return Err(UNLINKED.to_string()),
+            },
             Some("forget") => Op::Forget,
             _ => return Err(NOT_AN_OP.to_string()),
         })
@@ -707,6 +730,10 @@ pub fn apply(kept: Option<&Outline>, op: &Op, seen: &[String]) -> Result<Applied
             }
             _ => {}
         },
+        Op::Unlink { thing } => match take(&mut outline.items, thing, None) {
+            Some((Node::Thing { .. }, ..)) => {}
+            _ => return Err(format!("There is no link `{thing}` in the outline.")),
+        },
         Op::Forget => unreachable!("forgetting is done before"),
     }
     let outline = checked(&outline.to_value())?;
@@ -734,65 +761,4 @@ fn find_node<'a>(items: &'a mut [Node], named: &str) -> Option<&'a mut Node> {
 
 fn find_folder<'a>(items: &'a mut [Node], folder: &str) -> Option<&'a mut Node> {
     find_node(items, folder).filter(|node| matches!(node, Node::Folder { .. }))
-}
-
-/// The folder at `path` (names from the top, each matched whatever its
-/// capitals), by id, where every folder of it is there.
-pub fn folder_at(items: &[Node], path: &[String]) -> Option<String> {
-    let (mut level, mut found) = (items, None);
-    for name in path {
-        let (id, inside) = level.iter().find_map(|node| match node {
-            Node::Folder { id, name: called, items, .. } if called.to_lowercase() == name.to_lowercase() => {
-                Some((id, items))
-            }
-            _ => None,
-        })?;
-        (level, found) = (inside.as_slice(), Some(id.clone()));
-    }
-    found
-}
-
-/// `things` put in the folder at `path` (names from the top; the top
-/// where it is empty), each folder of the path that is not there made at
-/// the end of the one before it, as a behaviour asks it: the same done
-/// twice. A thing that is in that folder already stays where it is there,
-/// so that asking again moves nothing. What is handed back says the
-/// folder they were put in (`folder`, nothing for the top).
-pub fn placed_in(kept: Option<&Outline>, path: &[String], things: &[String]) -> Result<Applied, String> {
-    if things.is_empty() && path.is_empty() {
-        return Err("Say what is to be put: a thing's key, or the folder it is to be put in.".to_string());
-    }
-    let names = path.iter().map(|name| named_folder(&json!(name))).collect::<Result<Vec<_>, _>>()?;
-    let (mut now, mut changed, mut into) = (kept.cloned(), false, None::<String>);
-    for (n, name) in names.iter().enumerate() {
-        let items = now.as_ref().map(|outline| outline.items.as_slice()).unwrap_or_default();
-        if let Some(there) = folder_at(items, &names[..=n]) {
-            into = Some(there);
-            continue;
-        }
-        let made = apply(now.as_ref(), &Op::Make { name: name.clone(), at: At { into, before: None } }, &[])?;
-        into = made.done["made"].as_str().map(str::to_string);
-        (now, changed) = (made.outline, true);
-    }
-    let level: Vec<String> = match (&now, &into) {
-        (Some(outline), Some(folder)) => {
-            let mut items = outline.items.clone();
-            level(&mut items, Some(folder))
-                .map(|level| level.iter().map(|node| node.named().to_string()).collect())
-        }
-        (Some(outline), None) => Some(outline.items.iter().map(|node| node.named().to_string()).collect()),
-        _ => None,
-    }
-    .unwrap_or_default();
-    let nodes: Vec<String> = things.iter().filter(|thing| !level.contains(thing)).cloned().collect();
-    if !nodes.is_empty() {
-        let put = apply(now.as_ref(), &Op::Put { nodes, at: At { into: into.clone(), before: None } }, &[])?;
-        changed |= put.changed;
-        now = put.outline;
-    }
-    Ok(Applied {
-        outline: if changed { now } else { kept.cloned() },
-        changed,
-        done: json!({ "folder": into }),
-    })
 }

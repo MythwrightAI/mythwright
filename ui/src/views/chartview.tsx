@@ -13,9 +13,9 @@
 
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { KINDS, MOST_SERIES, chartKey, choiceOf, columnsOf, countable, drawnFrom, keepChart, keptChart, plotted, unplaced } from '../charts.ts';
+import { KINDS, MOST_SERIES, chartKey, choiceOf, columnsOf, countable, drawnFrom, keepChart, keptChart, placeable, plotted, unplaced } from '../charts.ts';
 import type { Choice, Column, Kept } from '../charts.ts';
-import { classes } from '../util.ts';
+import { classes, many } from '../util.ts';
 import { Legend, Panels, colourOf } from './charted.tsx';
 import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 
@@ -33,7 +33,8 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
   const from = drawnFrom(columns, choice);
   const offered = from.filter((one) => one.numeric && one.name !== choice.x);
   const x = columns.find((one) => one.name === choice.x);
-  const canScatter = columns.filter((one) => one.numeric).length >= 2;
+  // Points are placed by a number or a time along, and a number up.
+  const canScatter = columns.some((one) => one.numeric) && columns.filter(placeable).length >= 2;
   const away = choice.log && choice.kind !== 'stacked' ? unplaced(plot) : 0;
   const drawn = plot.panels.length > 0 && plot.labels.length > 0;
   return (
@@ -49,7 +50,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
                 class="ghost chart-kind"
                 aria-checked={choice.kind === one.id}
                 disabled={one.id === 'scatter' && !canScatter}
-                title={one.id === 'scatter' && !canScatter ? 'A scatter places points by two columns of numbers, and this table has fewer' : undefined}
+                title={one.id === 'scatter' && !canScatter ? 'A scatter places points by two columns of numbers, or a date and a number, and this table has fewer' : undefined}
                 onClick={() => change({ kind: one.id })}
               >
                 {one.name}
@@ -60,7 +61,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
             <span class="faint">X axis</span>
             <select value={choice.x} onChange={(event) => change({ x: (event.currentTarget as HTMLSelectElement).value, series: [] })}>
               {columns
-                .filter((one) => choice.kind !== 'scatter' || one.numeric)
+                .filter((one) => choice.kind !== 'scatter' || placeable(one))
                 .map((one) => (
                   <option key={one.name} value={one.name}>
                     {one.name}
@@ -71,7 +72,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
           {countable(x) && (
             <label class="chart-check">
               <input type="checkbox" checked={choice.count} onChange={(event) => change({ count: (event.currentTarget as HTMLInputElement).checked, series: [] })} />
-              Count {what === 'table' ? 'rows' : `${what}s`}
+              Count {what === 'table' ? 'rows' : many(what)}
             </label>
           )}
           <label class="chart-check" title={choice.kind === 'stacked' ? 'Stacked bars are drawn on a scale that starts at nothing' : 'Each ruling ten times the one under it, for values far apart'}>
@@ -115,7 +116,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
             <Panels plot={plot} kind={choice.kind} log={choice.log} tall={full.on} />
           </>
         ) : (
-          <p class="faint chart-none">{plot.labels.length === 0 ? `There are no ${what === 'table' ? 'rows' : `${what}s`} to draw.` : 'No column of this table is numbers to draw. Count its rows by a column of words, or choose another x axis.'}</p>
+          <p class="faint chart-none">{plot.labels.length === 0 ? `There are no ${what === 'table' ? 'rows' : many(what)} to draw.` : 'No column of this table is numbers to draw. Count its rows by a column of words, or choose another x axis.'}</p>
         )}
         {away > 0 && (
           <p class="faint chart-note">

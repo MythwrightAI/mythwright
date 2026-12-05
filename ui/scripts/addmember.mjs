@@ -15,13 +15,13 @@
 // in, and added; a bot, with nothing to set; an agent made with what it
 // may ask changed in the dialog and held so by the daemon; and somebody
 // who holds less offered less, with a model's usual one and its name one
-// line (`choices` in `models.ts`); and somebody who may change agents and
+// line, chosen and saving that model's id (`choices` in `models.ts`); and somebody who may change agents and
 // not apply, offered no choice of which agent and inviting alone, an
 // agent this factory runs that is there brought in as a member is, and
 // the route that would bring it in by applying its text refusing them.
 
 import { unfoldChannels } from './folded.mjs';
-import { openAdding } from './adding.mjs';
+import { linesListed, openAdding, pickLine, shownForm, unfoldMay } from './adding.mjs';
 import { confirmItsYou } from './confirming.mjs';
 
 /** Asks the daemon from inside the page, as the page asks it. */
@@ -140,10 +140,10 @@ export async function offeredUnder(page, { out, expect, inChannel, widths }) {
   await list.waitFor({ state: 'detached' });
 }
 
-/** Opens the dialog in the channel showing, choosing who it is where there is a choice. */
+/** Opens the dialog in the channel showing, picking what is added where `who` says (card 829: pick, then fill). */
 const opened = async (on, who) => {
   const dialog = await openAdding(on);
-  if (who) await dialog.getByRole('radio', { name: new RegExp(`^${who}`) }).check();
+  if (who) await pickLine(dialog, who);
   return dialog;
 };
 
@@ -170,13 +170,13 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
     expect(`Grace to have registered, got ${joined.status}`, joined.ok);
   }
 
-  // ---- who it is, at the dialog's head ---------------------------------------------------------
+  // ---- what is added, the dialog's first step -----------------------------------------------------
   let dialog = await opened(page);
-  const kinds = await dialog.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
-  expect(`an agent, a person and a bot to be offered to the owner, got ${kinds}`, kinds.join() === 'An agent,A person,A bot');
+  const kinds = await linesListed(dialog);
+  expect(`an agent run here or from outside, a person, a bot and a council to be offered to the owner, got ${kinds}`, kinds.join() === 'An agent run here,An agent from outside,A person,A bot,A council');
 
   // ---- a person: chosen, what they hold, given more, invited, added ------------------------------
-  await dialog.getByRole('radio', { name: /^A person/ }).check();
+  await pickLine(dialog, 'A person');
   const grace = dialog.getByRole('radio', { name: 'Grace', exact: true });
   await grace.waitFor();
   expect('the first person not in it to be chosen', await grace.isChecked());
@@ -220,11 +220,12 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
 
   // ---- an agent made, with what it may ask set in the dialog ----------------------------------
   await channelOf(page, 'yard');
-  dialog = await opened(page, 'An agent');
+  dialog = await opened(page, 'An agent run here');
   await dialog.getByLabel('Name', { exact: true }).fill('Mason');
   await page.locator('.agents-offered').waitFor();
   await dialog.getByLabel('Name', { exact: true }).press('Escape');
   await page.locator('.agents-offered').waitFor({ state: 'detached' });
+  await unfoldMay(dialog);
   const table = dialog.locator('.member-setting .holds-table');
   await table.getByLabel('What it may do with board').selectOption({ label: 'read' });
   await atWidths(page, 'the dialog making an agent', '12-made');
@@ -267,19 +268,23 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   await signIn(theirs);
   await channelOf(theirs, 'yard');
   dialog = await opened(theirs);
-  const theirKinds = await dialog.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
-  expect(`a member, who holds no shell, to be offered no bot, got ${theirKinds}`, theirKinds.join() === 'An agent,A person');
+  const theirKinds = await linesListed(dialog);
+  expect(`a member, who holds no shell, to be offered no bot and a council, got ${theirKinds}`, theirKinds.join() === 'An agent run here,An agent from outside,A person,A council');
+  await pickLine(dialog, 'An agent run here');
   await dialog.getByLabel('Runs on').selectOption('stand-in');
   const model = dialog.locator('label', { hasText: /^Model/ }).locator('select');
   await theirs.waitForFunction(() => [...document.querySelectorAll('.modal select')].some((one) => [...one.options].some((option) => option.textContent === 'Quick')));
   const models = await model.locator('option').allTextContents();
-  expect(`the usual model and its name to be one line, got ${models}`, models.join('|') === 'Model 5.5 (recommended)|Quick|Another model');
-  expect('choosing it to name no model', (await model.inputValue()) === '');
+  expect(`the usual model and its name to be one line, got ${models}`, models.join('|') === 'Model 5.5 (recommended)|Quick|Default|Another model');
+  // The line shows a model by its name, so it saves that model: what is shown is what runs (card 832).
+  await theirs.waitForFunction(() => [...document.querySelectorAll('.modal select')].some((one) => one.value === 'm55'));
+  expect('choosing it to name that model by its id', (await model.inputValue()) === 'm55');
   await sound(theirs, 'the dialog for a member, with a model chosen');
   await theirs.screenshot({ path: `${out}/external-12-member-models.png` });
   // Invited from outside, it begins on what such an agent usually holds as far as they hold that, and nothing more is offered.
-  await dialog.getByRole('radio', { name: /^From outside/ }).check();
-  const theirTable = dialog.locator('.member-setting .holds-table');
+  await pickLine(dialog, 'An agent from outside');
+  await unfoldMay(dialog);
+  const theirTable = shownForm(dialog).locator('.member-setting .holds-table');
   const inbox = theirTable.getByLabel('What it may do with inbox');
   const inboxNow = await inbox.evaluate((one) => one.options[one.selectedIndex].textContent.trim());
   expect(`what they do not hold not to be begun on, got "${inboxNow}"`, inboxNow === 'nothing');
@@ -309,9 +314,11 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   });
   await signIn(inviter);
   await channelOf(inviter, 'yard');
-  dialog = await opened(inviter, 'An agent');
+  dialog = await opened(inviter);
+  const theyMay = await linesListed(dialog);
+  expect(`them to be offered an agent from outside alone of the two, got ${theyMay}`, theyMay.includes('An agent from outside') && !theyMay.includes('An agent run here'));
+  await pickLine(dialog, 'An agent from outside');
   await dialog.locator('form.add-agent').waitFor();
-  expect('them to be offered no choice of which agent it is', (await dialog.getByRole('radiogroup', { name: 'Which agent it is' }).count()) === 0);
   expect(`what an agent from outside is to be said, got "${await dialog.locator('.add-agent-said').innerText()}"`, (await dialog.locator('.add-agent-said').innerText()).startsWith('An agent from outside is a program'));
   const name = dialog.getByLabel('Name', { exact: true });
   await name.fill('Gate');

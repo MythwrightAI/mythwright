@@ -69,7 +69,7 @@ pub(crate) fn comment(
 
 /// Who a card's Members say is told of everything said on it, and who of
 /// nothing (`kernel::members::notify`): its people, each an actor.
-pub(crate) fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
+pub fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
     let lines: Vec<String> = data
         .get(crate::models::MEMBERS)
         .and_then(Value::as_array)
@@ -128,10 +128,15 @@ pub(crate) fn change(
     })
 }
 
+/// Whether the records of `collection` are pages: a wiki's, or a library's documents (card 735).
+pub(crate) fn paged(collection: &Collection) -> bool {
+    collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
+}
+
 /// Who follows a record of `collection` that holds `data`: nobody, but of a
-/// page of a wiki.
+/// page of a wiki or a library's document.
 pub(crate) fn followers(collection: &Collection, data: &Map<String, Value>) -> Vec<String> {
-    match collection.model.as_deref() == Some(kernel::topics::MODEL) {
+    match paged(collection) {
         true => crate::models::Topic::read(data).followers,
         false => Vec::new(),
     }

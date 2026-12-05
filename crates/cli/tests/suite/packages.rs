@@ -435,7 +435,7 @@ impl Stage {
             }
             if let Some(of) = step["in"].as_str() {
                 let instance = run["instance"].as_str().unwrap_or_default();
-                let shown = self.read(&format!("/api/instances/{instance}"), &[]).await;
+                let shown = self.read(&format!("/api/processes/{instance}"), &[]).await;
                 if !runs_as(&shown["instance"]["blueprint"], of) {
                     continue;
                 }
@@ -652,7 +652,7 @@ impl Stage {
             &["remote", "add", "origin", remote],
         ];
         for args in asked {
-            let ran = crate::keyed::asking(&dir).args(*args).output().unwrap();
+            let ran = crate::asking(&dir).args(*args).output().unwrap();
             assert!(
                 ran.status.success(),
                 "{}: git {args:?}: {}",

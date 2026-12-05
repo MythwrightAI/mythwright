@@ -9,8 +9,8 @@
 use std::path::PathBuf;
 
 use agents::{SlotSpec, TurnRequest};
-use conductor::{Apply, RunStatus};
 use kernel::{Error, ErrorKind, Event, Principal, PrincipalKind};
+use runner::{Apply, RunStatus};
 
 use std::sync::Arc;
 
@@ -305,7 +305,8 @@ async fn an_agent_with_no_wall_is_in_no_kept_channel() {
     assert!(there.members.iter().all(|member| member.actor != "agent:builder"), "{:?}", there.members);
     let said_there = channels.messages(&own(), &kept.id, None, 10).await.unwrap();
     let note = said_there.last().unwrap();
-    assert_eq!(note.author, "bot:conductor");
+    // Said by the factory's bot, which in a project's channel is its conductor.
+    assert!(matches!(note.author.as_str(), "bot:conductor" | "conductor:shop"), "{}", note.author);
     assert!(note.body.contains("`builder` works with no wall") && note.body.contains("it has left this one"));
     let left = rig.events("channel.left").await;
     assert_eq!(left.len(), 1);
@@ -348,7 +349,11 @@ async fn an_agent_in_a_kept_channel_of_a_factory_that_is_then_started_holding_no
         }
     })
     .await;
-    let note = rig.event("channel.message", |event| event.data["author_kind"] == "bot").await;
+    let note = rig
+        .event("channel.message", |event| {
+            matches!(event.data["author_kind"].as_str(), Some("bot" | "conductor"))
+        })
+        .await;
     let said = note.data["body"].as_str().unwrap();
     assert!(said.contains("this factory was started holding no walls"), "{said}");
     assert!(
@@ -452,7 +457,11 @@ async fn an_agent_of_a_channel_whose_agents_are_asked_nowhere_else_is_given_no_w
     // Said to it by name in the open channel: it is not asked, and the
     // factory says so there, naming no channel.
     rig.say("@builder what is on the board?").await;
-    let note = rig.event("channel.message", |event| event.data["author_kind"] == "bot").await;
+    let note = rig
+        .event("channel.message", |event| {
+            matches!(event.data["author_kind"].as_str(), Some("bot" | "conductor"))
+        })
+        .await;
     let said = note.data["body"].as_str().unwrap();
     assert!(said.starts_with("builder was not asked: "), "{said}");
     assert!(said.contains("whose agents are asked nowhere else") && said.contains("ask it there"), "{said}");

@@ -21,10 +21,11 @@ export const TYPING = 120;
 /** How many answers a search is read on through where each fell short of what was asked: each looks at so many rows. */
 export const READ_ON = 8;
 
-/** One row offered: its id, and what it is called. */
+/** One row offered: its id, and what it is called; a page's icon too, where it is a page (`pagerelation.ts`). */
 export interface Offer {
   id: string;
   words: string;
+  icon?: string | null;
 }
 
 /** The most a window is asked for at once (`windowed::window::MOST`). */

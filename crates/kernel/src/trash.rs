@@ -124,6 +124,9 @@ pub enum Kind {
     /// Something attached to a record, taken away from it: its record is
     /// what it is known by, and what is kept of it says which it was.
     Attachment,
+    /// A table, its rows and what is kept of each staying where they are
+    /// while its own row is here (`trash::tabled`).
+    Table,
 }
 
 impl Kind {
@@ -134,6 +137,7 @@ impl Kind {
             Kind::Project => "project",
             Kind::Channel => "channel",
             Kind::Attachment => "attachment",
+            Kind::Table => "table",
         }
     }
 
@@ -143,6 +147,7 @@ impl Kind {
             "project" => Kind::Project,
             "channel" => Kind::Channel,
             "attachment" => Kind::Attachment,
+            "table" => Kind::Table,
             _ => Kind::Record,
         }
     }
@@ -231,7 +236,7 @@ impl Trashed {
     pub fn taking(&self, board: &str) -> Option<&str> {
         let kind = match (self.kind, self.table.as_deref()) {
             (Kind::Record | Kind::Attachment, Some(table)) if table == board => Some("board:read"),
-            (Kind::Record | Kind::Attachment, _) => Some("records:read"),
+            (Kind::Record | Kind::Attachment | Kind::Table, _) => Some("records:read"),
             _ => None,
         };
         self.reads.as_deref().or(kind)

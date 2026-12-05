@@ -9,8 +9,10 @@
 //! hands its rows out (`studio::window`), and which offers what is here
 //! under the names it had (`studio::window::Asked`, `studio::Record`).
 
+pub mod acts;
 pub mod files;
 pub mod lane;
+pub mod tables;
 pub mod window;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -114,6 +116,19 @@ pub fn put_record(connection: &rusqlite::Connection, row: &Record, over: bool) -
             row.edited_by
         ],
     )
+}
+
+/// The newest rows of a table kept here, at most `most`, the newest first.
+pub fn newest(
+    connection: &rusqlite::Connection,
+    project: &str,
+    table: &str,
+    most: usize,
+) -> rusqlite::Result<Vec<Record>> {
+    let mut asked = connection.prepare_cached(&format!(
+        "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 ORDER BY number DESC LIMIT ?3"
+    ))?;
+    asked.query_map(rusqlite::params![project, table, most as i64], read_record)?.collect()
 }
 
 /// Where a window is read from, as it is asked.
@@ -289,11 +304,61 @@ pub fn commented(
     ids: &[String],
     topic: &str,
 ) -> rusqlite::Result<Vec<u64>> {
-    let mut asked =
-        connection.prepare("SELECT count(*) FROM record_history WHERE record = ?1 AND topic = ?2")?;
+    // One that was deleted keeps its place there and is not counted.
+    let mut asked = connection.prepare(
+        "SELECT count(*) FROM record_history
+         WHERE record = ?1 AND topic = ?2 AND json_extract(data, '$.deleted') IS NULL",
+    )?;
     ids.iter()
         .map(|id| asked.query_row(rusqlite::params![id, topic], |row| row.get::<_, i64>(0)).map(|n| n as u64))
         .collect()
+}
+
+/// How many things were said (`topic`) on each record whose id is between
+/// two: but one that was deleted, which keeps its place and is not counted.
+pub fn commented_between(
+    connection: &rusqlite::Connection,
+    begins: &str,
+    end: &str,
+    topic: &str,
+) -> rusqlite::Result<Vec<(String, u64)>> {
+    connection
+        .prepare(
+            "SELECT record, COUNT(*) FROM record_history
+             WHERE record >= ?1 AND record < ?2 AND topic = ?3 AND json_extract(data, '$.deleted') IS NULL
+             GROUP BY record",
+        )?
+        .query_map([begins, end, topic], |row| Ok((row.get(0)?, row.get::<_, i64>(1)? as u64)))?
+        .collect()
+}
+
+/// Who said something (`topic`) on each record whose id is between two:
+/// each once, in the order they first did.
+pub fn talked_between(
+    connection: &rusqlite::Connection,
+    begins: &str,
+    end: &str,
+    topic: &str,
+) -> rusqlite::Result<Vec<(String, Talker)>> {
+    connection
+        .prepare(
+            "SELECT record, actor, who, MIN(seq) AS first FROM record_history
+             WHERE record >= ?1 AND record < ?2 AND topic = ?3 AND actor IS NOT NULL
+               AND json_extract(data, '$.deleted') IS NULL
+             GROUP BY record, actor ORDER BY record, first",
+        )?
+        .query_map([begins, end, topic], |row| {
+            Ok((row.get(0)?, Talker { actor: row.get(1)?, who: row.get(2)? }))
+        })?
+        .collect()
+}
+
+/// Somebody who said something on a record: their actor (`user:<id>`,
+/// `agent:<name>`), and the name they said it under.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct Talker {
+    pub actor: String,
+    pub who: String,
 }
 
 /// What a window of a table kept in the database read.

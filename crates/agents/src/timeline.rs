@@ -27,6 +27,10 @@ use crate::turns::TurnInfo;
 /// The most cards a window of a board's times holds.
 pub const MOST: usize = 100;
 
+/// What each card's own row says beside its times: its title, the column it
+/// is in and its labels, which a view of the times is filtered by.
+const SAID: [&str; 3] = ["title", "status", "labels"];
+
 /// What a card's history and turns come to, on a board whose columns are
 /// `columns`: `lines` its history, oldest first, as the journal keeps it.
 pub fn times_of(columns: &[String], lines: &[studio::history::Line], turns: Vec<spent::Turn>) -> Value {
@@ -102,7 +106,7 @@ impl Agents {
         let asked = Asked {
             reading: after.map_or(Reading::Start, Reading::After),
             limit: limit.clamp(1, MOST),
-            fields: Some(vec!["title".into(), "status".into()]),
+            fields: Some(SAID.iter().map(|field| field.to_string()).collect()),
             ..Asked::default()
         };
         let window = studio.collections.window(&table, &asked, by).await?;
@@ -115,8 +119,7 @@ impl Agents {
             if let Some(said) = times.as_object_mut() {
                 said.insert("card".into(), json!(id));
                 said.insert("number".into(), row["number"].clone());
-                said.insert("title".into(), row["data"]["title"].clone());
-                said.insert("status".into(), row["data"]["status"].clone());
+                said.extend(SAID.iter().map(|field| (field.to_string(), row["data"][*field].clone())));
             }
             cards.push(times);
         }

@@ -1,0 +1,114 @@
+# A row for each build: what a build wrapper, a CI job or a pipeline says of it (`build.ran`).
+# With an epoch (`with = { shapes = "build", epoch = "2026-11-22" }`), add a field from `days`, a number.
+name = "Build times"
+fills = "build-times"
+
+[source]
+kind = "event"
+topic = "build.ran"
+
+[sync]
+when = "each"
+approve = "shape"
+deletes = "trash"
+history = true
+
+[shape]
+blueprint = "insights-shaping"
+with = { shapes = "build" }
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "run"
+to = "run"
+kind = "text"
+
+[[fields]]
+from = "date"
+to = "date"
+kind = "date"
+
+[[fields]]
+from = "began"
+to = "began"
+kind = "text"
+
+[[fields]]
+from = "kind"
+to = "kind"
+kind = "choice"
+of = ["build", "check", "lints", "client", "install", "package", "measured"]
+
+[[fields]]
+from = "built"
+to = "built"
+kind = "text"
+
+[[fields]]
+from = "seconds"
+to = "seconds"
+kind = "number"
+
+[[fields]]
+from = "seconds"
+to = "took"
+kind = "text"
+change = "duration"
+
+[[fields]]
+from = "card"
+to = "card"
+kind = "record"
+of = "board"
+
+[[fields]]
+from = "branch"
+to = "branch"
+kind = "text"
+
+[[fields]]
+from = "result"
+to = "result"
+kind = "choice"
+of = ["passed", "failed"]
+colours = { passed = "green", failed = "red" }
+
+[[fields]]
+from = "where"
+to = "where"
+kind = "text"
+
+[[fields]]
+from = "whose"
+to = "whose"
+kind = "text"
+
+[[fields]]
+from = "commit"
+to = "commit"
+kind = "text"
+
+[[fields]]
+from = "lane"
+to = "lane"
+kind = "text"
+
+[[fields]]
+from = "command"
+to = "command"
+kind = "text"
+change = "first:200"
+
+[[fields]]
+from = "load"
+to = "load"
+kind = "number"
+
+[[fields]]
+from = "log"
+to = "log"
+kind = "text"

@@ -7,8 +7,8 @@ use behaviour::ActionSpec;
 use kernel::duration;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use crate::Hosting;
@@ -135,6 +135,14 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             // Its folder is not moved while it is being started; once it is
             // running, a move asks the services there.
             let (workdir, _use) = cx.workdir_briefly("service.start").await;
+            // Behind a wall unless it is the factory's own, or its log says why not (`crate::fenced`),
+            // each time it is started.
+            let fence = hosting.fence(by, cx.project()).await.map_err(ActionError::new)?;
+            spec.walled = fence.walled(|said| cx.log('s', said));
+            let workdir = crate::fenced::working(spec.walled.as_ref(), workdir, cx.project());
+            if let Some(walled) = spec.walled.as_mut() {
+                walled.base = Some(workdir.clone());
+            }
             let cwd = match merged.get("cwd").and_then(Value::as_str) {
                 Some(relative) => workdir.join(relative),
                 None => workdir,
@@ -250,6 +258,39 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
                 }
                 None => json!({ "name": name, "status": "missing", "healthy": false }),
             })
+        },
+    );
+
+    add(
+        registry,
+        hosting,
+        ActionSpec::new(
+            "service.list",
+            "The services that the instance asking is attached to runs now, it and what it started, without what \
+             the asker started itself: for what is attached to an instance and begins to listen after that \
+             instance started some.",
+        )
+        .capability("fleet:read")
+        .output("services", "each running service, with its `name` and the `log` its output is written to")
+        .idempotent(),
+        |hosting, cx, _| async move {
+            let engine = cx.engine();
+            let me = engine.instance(cx.instance()).await.map_err(|err| ActionError::new(err.message))?;
+            let Some(target) = me.target else {
+                return Err(ActionError::new(format!(
+                    "`{}` is attached to nothing, so it has no services to list",
+                    cx.instance()
+                )));
+            };
+            let mut services = Vec::new();
+            for one in hosting.services() {
+                let running = matches!(one.status, Status::Starting | Status::Healthy | Status::Unhealthy);
+                if running && within(engine, &one.instance, &target).await && !within(engine, &one.instance, &me.id).await
+                {
+                    services.push(json!({ "name": one.name, "log": one.log }));
+                }
+            }
+            Ok(json!({ "services": services }))
         },
     );
 
@@ -386,4 +427,18 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             Ok(json!({ "removed": removed }))
         },
     );
+}
+
+/// Whether `id` is `root` or under it, by the rows' parents.
+async fn within(engine: &runner::Engine, id: &str, root: &str) -> bool {
+    let mut current = Some(id.to_string());
+    // As deep as the runner looks (`Engine::is_within`).
+    for _ in 0..64 {
+        let Some(one) = current else { return false };
+        if one == root {
+            return true;
+        }
+        current = engine.instance(&one).await.ok().and_then(|info| info.parent);
+    }
+    false
 }

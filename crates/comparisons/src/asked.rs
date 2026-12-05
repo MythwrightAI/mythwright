@@ -17,8 +17,8 @@
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviour::inside::Row;
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Error};
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use crate::Comparisons;

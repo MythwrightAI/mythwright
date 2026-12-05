@@ -22,11 +22,10 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: calc(20px * var(--size)); font-weight: 650; letter-spacing: -0.01em; }
 h2 { font-size: calc(15px * var(--size)); font-weight: 650; }
 h3 { font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
 code, pre, .mono { font-family: var(--mono); font-size: calc(12px * var(--size)); }
 pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
-::selection { background: var(--accent-soft); }
+/* What is chosen is grey (the owner, 2026-12-03), never the accent. */
+::selection { background: color-mix(in srgb, var(--text) 22%, transparent); }
 /* What has the keyboard is marked by a ring in a strong neutral of the theme, never in its accent: the accent is for
    what is chosen or pressed, and a ring of it round whatever was last touched read as something being wrong. The same
    ring everywhere, and only where keys moved the keyboard (`:focus-visible`, `keys.css`). */
@@ -52,12 +51,35 @@ button.ghost:hover { background: var(--bg3); color: var(--text); }
 button.danger:hover { border-color: var(--bad); color: var(--bad); }
 button.icon { width: calc(28px * var(--tall)); padding: 0; justify-content: center; }
 
+/* A field's text is the field's own size, and not the smaller size of the label it is in (`label`, below): so a select
+   and a field side by side, in a label or not, are one size and one height (card 854). */
 input, textarea, select {
+  font-size: calc(13px * var(--size));
   width: 100%; padding: calc(6px * var(--density)) 9px;
   border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round));
   background: var(--bg0);
 }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--dim); box-shadow: none; }
+/* A select is drawn as the text field beside it is (card 854): the same box, border, corners, background, padding and
+   size of text, and no box of the browser's own, which was taller and filled; what says it opens is a small caret in
+   the muted text's grey, drawn by two halves of a square so that it takes the theme's colour. The menu it opens is
+   still the browser's, where the client has none of its own. The caret is drawn by the background's image alone:
+   anything that gives a select another background says only its colour (`background-color`), or the caret goes. As
+   much as an element's name says and no more (`:where`), so that a phone's (`phone.css`) and any part's own (a token's
+   editor's, a finger's size) stand over it. */
+select:where(:not([multiple])) {
+  appearance: none; -webkit-appearance: none;
+  /* As tall as a field: a line of its text, its padding and its border. The browser draws a select's line by the
+     letters' own measure and not the line's height, which left it a pixel or two short of the field beside it. */
+  height: calc(1lh + 2 * 6px * var(--density) + 2px);
+  padding-right: calc(9px + 14px);
+  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+select:disabled { cursor: default; }
 textarea { resize: vertical; min-height: 64px; }
 label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var(--dim); }
 
@@ -73,11 +95,11 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* Choosing from options shown as tags: the field with what is chosen, and
    under it, while it has the caret, the options. */
 .select { position: relative; width: 100%; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg0); }
-.select.open { border-color: var(--accent); border-radius: calc(8px * var(--round)) calc(8px * var(--round)) 0 0; }
+.select.open { border-color: var(--dim); border-radius: calc(8px * var(--round)) calc(8px * var(--round)) 0 0; }
 .select-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: calc(34px * var(--tall)); padding: 5px 8px; cursor: text; }
 .select-field input { flex: 1; min-width: 60px; height: calc(22px * var(--tall)); padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: calc(13px * var(--size)); }
 .select-field input:focus { border: 0; box-shadow: none; }
-.select-menu { position: absolute; z-index: 6; top: 100%; left: -1px; right: -1px; padding: 6px 4px 4px; background: var(--bg0); border: 1px solid var(--accent); border-top-color: var(--line); border-radius: 0 0 calc(8px * var(--round)) calc(8px * var(--round)); box-shadow: var(--shadow); }
+.select-menu { position: absolute; z-index: 6; top: 100%; left: -1px; right: -1px; padding: 6px 4px 4px; background: var(--bg0); border: 1px solid var(--dim); border-top-color: var(--line); border-radius: 0 0 calc(8px * var(--round)) calc(8px * var(--round)); box-shadow: var(--shadow); }
 .select-hint { padding: 2px 8px 6px; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--faint); }
 .select-menu [role="listbox"] { max-height: 232px; overflow: auto; }
 .select-option { display: flex; align-items: center; gap: 8px; height: calc(29px * var(--tall)); padding: 0 8px; border-radius: calc(6px * var(--round)); cursor: pointer; color: var(--text); }
@@ -96,7 +118,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .tag-x { width: 14px; height: 14px; padding: 0; justify-content: center; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: inherit; opacity: 0.6; font-size: calc(13px * var(--size)); line-height: 1; }
 .tag-x:hover { opacity: 1; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .tag-0 { --tag: var(--faint); }
-.tag-1 { --tag: var(--accent); }
+.tag-1 { --tag: color-mix(in srgb, var(--faint), var(--info)); }
 .tag-2 { --tag: var(--card); }
 .tag-3 { --tag: var(--ok); }
 .tag-4 { --tag: var(--info); }
@@ -118,10 +140,13 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* Where a blueprint's head says how its text checks: as wide whichever it says, so that nothing after it moves as the answer comes. */
 .check-slot { display: inline-flex; min-width: calc(76px * var(--size)); }
 .badge.running::before, .badge.starting::before { animation: pulse 1.2s ease-in-out infinite; }
-.badge.warning, .badge.cancelled { background: var(--accent-soft); color: var(--accent); }
+.badge.warning, .badge.cancelled { background: var(--bg3); color: var(--text); }
 /* In the side panel it keeps to the end of its row and gives the name the room. */
 .badge.not-trusted { flex: none; white-space: nowrap; }
 .badge.not-trusted.brief { margin-left: auto; height: calc(16px * var(--tall)); padding: 0 5px; font-size: calc(10px * var(--size)); }
+/* For whoever may trust it, the mark is the button that asks (`views/trusted.tsx`): drawn as the mark, said as one. */
+.badge.trust-mark { border: none; cursor: pointer; }
+.badge.trust-mark:hover { text-decoration: underline; }
 .badge.idle { background: color-mix(in srgb, var(--card) 16%, transparent); color: var(--card); }
 @keyframes pulse { 50% { opacity: 0.25; } }
 
@@ -154,15 +179,15 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .shell:has(> .across-line) { grid-template-rows: auto minmax(0, 1fr); }
 .across-line {
   grid-column: 1 / -1; position: relative; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
-  padding: calc(4px * var(--density)) 12px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg1); color: var(--text);
-  border-bottom: 1px solid var(--accent); font-size: calc(12.5px * var(--size)); text-align: center; min-width: 0;
+  padding: calc(4px * var(--density)) 12px; background: var(--bg2); color: var(--text);
+  border-bottom: 1px solid var(--line-strong); font-size: calc(12.5px * var(--size)); text-align: center; min-width: 0;
 }
 .across-said { min-width: 0; overflow-wrap: anywhere; }
-.across-said::before { content: "▲ "; color: var(--accent); }
+.across-said::before { content: "▲ "; color: var(--dim); }
 .across-refused { color: var(--bad); }
 .across-line .across-quiet { height: auto; padding: 1px 8px; font-size: calc(12px * var(--size)); }
 /* The rail: which view the side panel shows. One strip, always there. */
-.rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 0 8px; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
+.rail { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 0 8px; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
 .rail-button { width: 36px; height: calc(34px * var(--tall)); padding: 0; display: grid; place-items: center; border: 0; border-radius: calc(7px * var(--round)); background: transparent; color: var(--faint); font-size: calc(15px * var(--size)); position: relative; }
 .rail-button:hover { color: var(--text); background: var(--bg2); }
 .rail-button[aria-pressed="true"] { color: var(--text); }
@@ -186,9 +211,8 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 }
 /* Where the rest of what a tip says only the start of is (`data-tip-more`): a last line, faint. */
 .tip-said .tip-more { display: block; margin-top: 4px; color: var(--dim); }
-/* Something unread in a channel, when the channels are not what is showing. */
-.rail-button.waiting::before { content: ""; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.rail-button[aria-pressed="true"]::before { content: ""; position: absolute; right: auto; left: -4px; top: 7px; bottom: 7px; width: 2px; border-radius: calc(2px * var(--round)); background: var(--accent); }
+/* Something unread in a channel, when the channels are not what is showing: grey, as the accent is the bell's dot's. */
+.rail-button.waiting::before { content: ""; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
 .sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 9px; padding: 12px 14px 10px; font-weight: 700; font-size: calc(14px * var(--size)); }
 /* What the panel is called gives way only where the panel is dragged as narrow as it goes: what is pressed at its head stays inside it. */
@@ -212,7 +236,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .nav h3 { display: flex; align-items: center; padding: calc(14px * var(--density)) 8px calc(4px * var(--density)); }
 .nav h3 button { margin-left: auto; height: calc(20px * var(--tall)); width: calc(20px * var(--tall)); }
 /* Whose things a view of the factory shows. */
-select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall)); padding: 0 8px; }
+select.narrow { width: auto; max-width: 220px; }
 .nav-item {
   display: flex; align-items: center; gap: 7px; width: 100%; height: calc(27px * var(--tall)); padding: 0 var(--mark-in, 8px);
   border: 0; border-radius: calc(6px * var(--round)); background: transparent; color: var(--dim); text-align: left; justify-content: flex-start;
@@ -223,7 +247,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
    the arrow only stands out when it is the arrow that is pointed at. */
 .nav-row { display: flex; align-items: center; border-radius: calc(6px * var(--round)); }
 .nav-row:hover { background: var(--bg2); }
-.nav-row.current { background: var(--accent-soft); }
+/* The line showing is the client's grey of a thing chosen, as a chosen line of a list is: never the accent, which the
+   owner keeps out of the chrome but for the bell's dot. */
+.nav-row.current { background: var(--bg3); }
 .nav-row .nav-item, .nav-row .nav-item:hover, .nav-row .nav-item[aria-current="true"] { padding-left: 1px; background: transparent; }
 /* The name is what gives way in a row, and never the row: left as wide as what it holds, a long name with a mark
    after it pushed the mark, and the row's menu, out past the panel's edge, where they were cut off. */
@@ -241,9 +267,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 .twist .twist-box { width: 11px; height: 11px; fill: var(--bg1); stroke: currentColor; stroke-width: 1; stroke-linecap: square; }
 .twist .twist-chevron { display: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.12s ease; }
 .nav-item:hover .twist { color: var(--text); }
-.nav-item[aria-current="true"] { background: var(--accent-soft); color: var(--text); }
+.nav-item[aria-current="true"] { background: var(--bg3); color: var(--text); }
 .nav-item .glyph { width: 14px; text-align: center; color: var(--faint); flex: none; }
-.nav-item[aria-current="true"] .glyph { color: var(--accent); }
+.nav-item[aria-current="true"] .glyph { color: var(--text); }
 .nav-item .count { margin-left: auto; font-size: calc(11px * var(--size)); color: var(--faint); }
 /* The head of the dialog that adds a project: what it is, and under it in a faint line the workspace it is made in. */
 .ask-head { display: grid; gap: 2px; min-width: 0; }
@@ -255,8 +281,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 .panel-edge { position: absolute; z-index: 5; left: -5px; top: 0; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; }
 /* Its tabs are on the line of the channel's own buttons beside them: the head of the channel and the head of the panel read as one row.
    They are a page's tabs (`.view-tab`, as the About page's and the Git page's are): words on the panel, the one showing in the text's
-   own colour with the accent's line under it, the others dimmer. Under the whole row is a thin line
-   (`.tabs-ruled`), and the tabs reach down to it, so that the accent's line under the one showing lies on it. */
+   own colour with the accent's line under it, the others dimmer. Beside a channel there is no line across under the
+   row (card 837): the one showing has its own line, and that is all. A table's Tools panel has one (`.tabs-ruled`), on
+   which that line lies; the tabs reach down to the row's foot either way. */
 .context-tabs { display: flex; align-items: center; gap: 6px; padding: calc(14px * var(--density)) 10px 0; }
 /* At least as tall as the line of the channel's name beside it (a heading's 20px, on its 1.45), so that the two are level whatever
    size text is; its tabs are as tall as it is, down to the line. */
@@ -282,13 +309,13 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 /* Somebody there is nothing to open about is not lit as something to press. */
 .context-row.nobody-to-open:hover { background: transparent; }
 /* A card's id where it is written, pressed to see the card: words among the words, in the accent. */
-.card-link { display: inline; height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: var(--accent); font: inherit; white-space: normal; cursor: pointer; }
-.card-link:hover { background: transparent; text-decoration: underline; }
+.card-link { display: inline; height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; font: inherit; white-space: normal; cursor: pointer; }
+.card-link:hover { background: transparent; text-decoration-color: var(--text); }
 .card-link code { color: inherit; }
 /* A file of a project named in what somebody wrote (`views/pathlink.tsx`): a link on the words themselves, which may break where a path does. */
-.path-link, .commit-link { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
-.path-link:hover, .commit-link:hover { text-decoration: underline; }
-code .path-link, .code-block-text .path-link, code .commit-link, .code-block-text .commit-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); }
+.path-link, .commit-link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.path-link:hover, .commit-link:hover { text-decoration-color: var(--text); }
+code .path-link, .code-block-text .path-link, code .commit-link, .code-block-text .commit-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); }
 /* An agent being read about in it. */
 .context-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .context-about h3 { margin-top: 6px; }
@@ -306,7 +333,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .journey ol { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 1px solid var(--line-strong); display: grid; gap: 7px; }
 .journey li { position: relative; display: grid; gap: 1px; }
 .journey li::before { content: ""; position: absolute; left: -16px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg0); border: 1px solid var(--faint); }
-.journey li:last-child::before { border-color: var(--accent); background: var(--accent); }
+.journey li:last-child::before { border-color: var(--text); background: var(--text); }
 .journey-when { font-size: calc(11px * var(--size)); }
 .journey-said { overflow-wrap: anywhere; }
 /* Its words by their paragraphs (`paragraphsOf`): the first beside whoever did it, each after it a line of its own. */
@@ -314,7 +341,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .journey-para + .journey-para { display: block; margin-top: 6px; }
 /* Something said on the card, among what happened to it: whose words, and the words, set apart as words. */
 .journey li.journey-spoken { padding: 6px 9px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg2); }
-.journey li.journey-spoken.asks { border-color: var(--accent); }
+.journey li.journey-spoken.asks { border-color: var(--dim); }
 .journey li.journey-spoken::before { left: -16px; }
 .journey-who { color: var(--text); font-weight: 600; }
 .journey-words { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -322,9 +349,9 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .card-actions { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .card-action { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 .card-action-done { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.card-action-done strong::before { content: '✓ '; color: var(--accent); }
+.card-action-done strong::before { content: '✓ '; color: var(--ok); }
 /* On the board: what a card waits for to be pressed, under its name. */
-.card-waits { font-size: calc(12px * var(--size)); color: var(--accent); overflow-wrap: anywhere; }
+.card-waits { font-size: calc(12px * var(--size)); color: var(--text); overflow-wrap: anywhere; }
 .card-plan { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .card-plan p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* What a card's form holds, closed as one to whoever may not change a card (`cardform.tsx`): no box of its own, its parts laid out as the form's. */
@@ -338,7 +365,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .card-following { margin: 0; font-size: calc(12px * var(--size)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .say-public { display: inline-flex; align-items: center; gap: 5px; font-size: calc(12px * var(--size)); color: var(--faint); cursor: pointer; }
 .say-public input { margin: 0; }
-.journey-public { margin-left: 6px; padding: 0 5px; border: 1px solid var(--accent); border-radius: calc(8px * var(--round)); color: var(--accent); font-size: calc(10px * var(--size)); }
+.journey-public { margin-left: 6px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(10px * var(--size)); }
 
 /* Someone in a channel, under it in the side panel. */
 .nav-who { display: flex; align-items: center; gap: 8px; min-height: calc(26px * var(--tall)); padding: 0 8px 0 calc(var(--mark-in, 8px) + 2.5px); border-radius: calc(6px * var(--round)); font-size: calc(12.5px * var(--size)); color: var(--dim); cursor: default; }
@@ -367,6 +394,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
   position: absolute; height: var(--strip); box-sizing: border-box;
   display: flex; align-items: stretch; background: var(--bg1); overflow-x: auto; scrollbar-width: none;
 }
+.tabs-gap { box-sizing: border-box; flex: 0 1 168px; min-width: 76px; padding: 0 6px 0 12px; }
 .tab {
   display: flex; align-items: center; gap: 7px; flex: 0 1 168px; min-width: 76px; height: auto; padding: 0 6px 0 12px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim);
@@ -383,7 +411,8 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 /* What brings the side panel back: a tab's place and size, without being one. */
 .tabs-side { flex: none; width: 38px; height: auto; padding: 0; display: grid; place-items: center; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--faint); }
 .tabs-side:hover { background: var(--bg2); color: var(--text); }
-.tab-edited { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+/* A tab holding what is not saved: a grey dot, as the accent is the bell's dot's, the rail's mark's and a chosen tab's underline's alone. */
+.tab-edited { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
 /* What is left of the row after its tabs, and never taken from them. */
 .tabs-end { flex: 1 0 28px; }
 /* Split stays at the row's end, whole, while its tabs scroll under it: a block of the row's own ground with an edge, and never over a tab's words, since the row scrolls far enough for its last tab to clear it. */
@@ -401,41 +430,28 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .view-head { display: flex; align-items: center; gap: 10px; padding: calc(14px * var(--density)) 20px calc(10px * var(--density)); flex-wrap: wrap; }
 .view-body { padding: 4px 20px 24px; }
 /* What a table is for, as its blueprint says: a line of its own at the foot of its head. */
-.view-head > .table-said { flex: 1 0 100%; order: 99; margin: 0; color: var(--dim); font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .split { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; }
 
-/* A panel that floats over the right of the workbench, clear of its edges
-   and of the first row of tabs. */
-.drawer, .drawer-leaving {
-  position: absolute; top: calc(37px + 10px); right: 10px; bottom: 10px; width: min(var(--drawer-width, 400px), calc(100% - 20px));
-  background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow);
-  display: flex; flex-direction: column; overflow: hidden; z-index: 5;
-}
 /* Its left edge, which is dragged: inside it, since what is past its border is cut off. */
 .drawer-edge { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
 .drawer-edge::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 0; width: 2px; border-radius: calc(2px * var(--round)); background: transparent; transition: background 0.12s; }
 .drawer-edge:focus-visible::after { background: var(--line-strong); }
 .drawer-edge:focus-visible { outline: none; }
 .drawer-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.drawer-body { flex: 1; overflow: auto; padding: 14px; display: grid; gap: 16px; align-content: start; }
+/* Its body scrolls. Its grid's rows are as tall as their content may be made (auto): what scrolls in a box of its own
+   (a file's log, `.machinefile-text`) is held to the drawer's height and scrolls itself. So whatever stands above a
+   record's tabs keeps the height of what is in it (`.row-acts`, `sits.css`): an auto row of something that may be as
+   short as nothing was squeezed to nothing whenever Details was taller than the drawer, and the tabs moved as another
+   tab was shown. Room for its scroll bar is kept whether it scrolls or not, so that what it holds is as wide on a
+   short tab as on a long one. */
+.drawer-body { flex: 1; overflow: auto; scrollbar-gutter: stable; padding: 14px; display: grid; gap: 16px; align-content: start; }
 .field { display: grid; gap: 4px; }
 .field > span:first-child { font-size: calc(11px * var(--size)); letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
 .code-box { padding: 8px 10px; border-radius: calc(6px * var(--round)); background: var(--bg0); border: 1px solid var(--line); overflow: auto; max-height: 260px; }
 /* A sentence the daemon says of something (why an instance failed, or what it went on with) is read whole: kept to one line it scrolled sideways inside a box one line tall, and read as cut off. */
 .code-box.said-whole { white-space: pre-wrap; overflow-wrap: anywhere; flex: none; }
 
-.scrim { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: start center; padding-top: 12vh; z-index: 20; }
-/* Signing in: nothing is behind it, so it is a page, not a dialog over one.
- * It sits a little above the middle, where a lone form reads as centred. */
-.scrim.plain { background: var(--bg0); place-items: center; padding: var(--bar) 0 8vh; }
-.modal { width: min(420px, 92vw); background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 14px; }
-.modal.wide { width: min(620px, 94vw); padding: 0; gap: 0; overflow: hidden; }
-.modal.wide.search-dialog { width: min(780px, 94vw); }
-/* A dialog is never taller than the window it is over: one that asks many
-   things (a blueprint with many settings) is gone through by scrolling, and what it is
-   left by stays in reach at its foot. */
-.modal:not(.wide):has(.modal-foot) { max-height: calc(100vh - 12vh - 24px); overflow-y: auto; }
-.modal-foot { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--bg1); border-top: 1px solid var(--line); justify-content: flex-end; }
+/* Dialogs, where they sit and how one too tall for the window scrolls: `dialogs.css`. */
 /* In from the corner and up beside where things are written: level with
    a composer and the row over it, not under them. */
 .toasts { position: fixed; right: 40px; bottom: 60px; display: grid; gap: 8px; z-index: 30; }
@@ -443,14 +459,14 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .toast.bad { border-color: var(--bad); }
 /* Something that can be taken back says so at its end, and is pressed there. */
 .toast.undoable { display: flex; align-items: center; gap: 12px; }
-.toast .toast-undo { margin-left: auto; padding: 2px 8px; color: var(--accent); font-weight: 600; }
+.toast .toast-undo { margin-left: auto; padding: 2px 8px; font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 /* Its line is already as thin as a line can be drawn, so it is made lighter
    instead: the accent, most of the way back to an ordinary line. */
-.toast.notice { display: grid; gap: 8px; border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong)); }
+.toast.notice { display: grid; gap: 8px; border-color: var(--line-strong); }
 .toast.notice button { border-radius: calc(4px * var(--round)); }
 .toast.notice p { margin: 0; }
-button.link { padding: 0; border: 0; background: none; color: var(--accent); justify-self: start; }
-button.link:hover { background: none; text-decoration: underline; }
+button.link { padding: 0; border: 0; background: none; justify-self: start; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+button.link:hover { background: none; text-decoration-color: var(--text); }
 
 /* ---- channel ----------------------------------------------------------- */
 
@@ -484,7 +500,7 @@ button.link:hover { background: none; text-decoration: underline; }
 .message .earlier-updates { display: block; height: auto; padding: 2px 0; font-size: calc(12px * var(--size)); }
 /* What stands for whoever said it is as tall as their picture and no taller: the rest of that column, beside a long message, is not them, and pointing at it shows nothing. */
 .message > .who-anchor { align-self: start; justify-self: start; }
-.message.in-thread { background: var(--accent-soft); }
+.message.in-thread { background: var(--bg2); }
 /* What can be done with a message, shown while it is pointed at: on the
    line that says who said it and when, after them. Its room is kept when
    it is not shown, so the line is no longer or taller for being pointed at. */
@@ -522,12 +538,12 @@ button.link:hover { background: none; text-decoration: underline; }
 .thread-count::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .avatar { width: calc(30px * var(--tall)); height: calc(30px * var(--tall)); border-radius: calc(8px * var(--round)); display: grid; place-items: center; font-weight: 700; font-size: calc(12px * var(--size)); background: var(--bg3); color: var(--dim); }
 .avatar.agent { background: color-mix(in srgb, var(--agent) 22%, transparent); color: var(--agent); }
-.avatar.bot { background: var(--info-soft); color: var(--info); }
+.avatar.bot, .avatar.conductor { background: var(--info-soft); color: var(--info); }
 /* Who is in a channel and who wrote a message: an agent and a bot each in a colour of its own. */
 .badge.plain.agent, .message .who.agent, .mentions .glyph.agent { color: var(--agent); }
-.badge.plain.bot, .message .who.bot, .mentions .glyph.bot { color: var(--info); }
+.badge.plain.bot, .message .who.bot, .mentions .glyph.bot, .badge.plain.conductor, .message .who.conductor, .mentions .glyph.conductor { color: var(--info); }
 .message .when .model { font-family: var(--mono, ui-monospace, monospace); }
-.avatar.system { background: var(--accent-soft); color: var(--accent); }
+.avatar.system { background: var(--bg3); color: var(--text); }
 .message .who { font-weight: 650; }
 .message .when { font-size: calc(11px * var(--size)); color: var(--faint); margin-left: 6px; }
 .message .body { white-space: pre-wrap; word-break: break-word; }
@@ -553,7 +569,7 @@ button.link:hover { background: none; text-decoration: underline; }
 /* Over one another they must not show through, and need an edge to be told apart by. */
 .faces .avatar.face { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); font-size: calc(8.5px * var(--size)); box-shadow: 0 0 0 2px var(--bg0); background: var(--bg3); }
 .faces .avatar.face.agent { background: color-mix(in srgb, var(--agent) 30%, var(--bg1)); }
-.faces .avatar.face.bot { background: color-mix(in srgb, var(--info) 28%, var(--bg1)); }
+.faces .avatar.face.bot, .faces .avatar.face.conductor { background: color-mix(in srgb, var(--info) 28%, var(--bg1)); }
 /* Who is in a channel: never wider than the window and never scrolled sideways. Each is a name and under it, fainter,
    what they are; a name longer than the list is wide wraps, whole, where a cut one could not be read under a finger. */
 .menu.people { width: calc(280px * var(--size)); max-width: calc(100vw - 16px); max-height: 320px; overflow: hidden; display: flex; flex-direction: column; }
@@ -604,7 +620,7 @@ button.link:hover { background: none; text-decoration: underline; }
 .mentions button { display: flex; align-items: flex-start; gap: 8px; height: auto; min-height: calc(30px * var(--tall)); padding: 5px 8px; border: 0; background: transparent; text-align: left; justify-content: flex-start; white-space: normal; }
 .mentions button > .glyph { margin-top: 1px; }
 .mentions.commands button { align-items: center; }
-.mentions button.marked { background: var(--accent-soft); }
+.mentions button.marked { background: var(--bg3); }
 .mentions .glyph { width: 14px; text-align: center; color: var(--faint); flex: none; }
 /* What the factory's bot takes, offered while it is written to: as it is written, and what it does. */
 .mentions.commands code { flex: none; font-size: calc(12px * var(--size)); }
@@ -663,9 +679,9 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .picture-opened img { max-width: 100%; max-height: 70vh; justify-self: center; border-radius: calc(6px * var(--round)); }
 /* Sending is a mark, not a word, and always in the accent: it is what the
    box is for. With nothing to send it only does not answer the pointer. */
-.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); color: var(--accent); }
-.composer-box .send:hover:not(:disabled) { background: var(--accent-soft); }
-.composer-box .send:disabled { color: var(--accent); opacity: 1; cursor: default; }
+.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); color: var(--text); }
+.composer-box .send:hover:not(:disabled) { background: var(--bg3); }
+.composer-box .send:disabled { color: var(--faint); opacity: 1; cursor: default; }
 /* The keys the client answers to: by where, each with what it does. */
 .shortcuts-head { padding: 14px 18px; font-weight: 700; border-bottom: 1px solid var(--line); }
 .shortcuts { max-height: min(64vh, 620px); overflow: auto; padding: 4px 18px 14px; }
@@ -675,7 +691,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .key { min-width: 24px; padding: 2px 7px; text-align: center; font: calc(11.5px * var(--size)) var(--sans); color: var(--dim); background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(5px * var(--round)); }
 .composer-box .attach { align-self: flex-end; width: calc(30px * var(--tall)); height: calc(30px * var(--tall)); color: var(--faint); }
 .composer-box .attach:hover { color: var(--text); }
-.composer-box.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.composer-box.over { outline: 2px dashed var(--dim); outline-offset: 2px; }
 /* No line round it and no shade of its own, with the caret in it or not: it is part of the channel, where the next
    thing said will be. */
 .composer-box { display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 8px; border: 0; border-radius: calc(12px * var(--round)); background: transparent; }
@@ -720,7 +736,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 /* A column is only its head and its cards: no ground and no outline of its own, so the cards stand out; the outline
    (kept transparent, so nothing moves) shows only while a card is carried over it. */
 .column { display: flex; flex-direction: column; min-height: 0; background: transparent; border: 1px solid transparent; border-radius: calc(10px * var(--round)); }
-.column.over { border-color: var(--accent); background: var(--accent-soft); }
+.column.over { border-color: var(--dim); background: var(--bg2); }
 .column-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; text-transform: capitalize; font-weight: 650; }
 .cards { flex: 1; overflow-y: auto; padding: 4px 8px 10px; display: grid; gap: 7px; align-content: start; }
 .card { padding: 9px 10px; border-radius: calc(8px * var(--round)); background: var(--bg2); border: 1px solid var(--line); cursor: grab; display: grid; gap: 5px; }
@@ -740,9 +756,9 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-scroller { font-family: var(--mono); line-height: 1.55; }
 .editor .cm-gutters { background: var(--bg0); border-right: 1px solid var(--line); color: var(--faint); }
 .editor .cm-activeLine, .editor .cm-activeLineGutter { background: var(--bg1); }
-.editor .cm-content { caret-color: var(--accent); }
-.editor .cm-cursor { border-left-color: var(--accent); }
-.editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: var(--accent-soft) !important; }
+.editor .cm-content { caret-color: var(--text); }
+.editor .cm-cursor { border-left-color: var(--text); }
+.editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--text) 22%, transparent) !important; }
 .editor .cm-tooltip { background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); }
 
 /* A text in the editor's colours. The words of its syntax, the names somebody chose
@@ -753,13 +769,13 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .bp-field { color: var(--agent); }
 .bp-name { color: var(--text); font-weight: 650; }
 .bp-key { color: var(--info); }
-.bp-action { color: var(--accent); font-weight: 600; }
+.bp-action { color: var(--info); font-weight: 600; }
 .bp-string { color: var(--ok); }
-.bp-number, .bp-atom { color: var(--accent); }
+.bp-number, .bp-atom { color: var(--info); }
 .bp-held { background: color-mix(in srgb, var(--agent) 13%, transparent); }
 .bp-hole { color: var(--agent); font-weight: 650; }
 .bp-root { color: var(--info); font-weight: 600; }
-.bp-function { color: var(--accent); }
+.bp-function { color: var(--info); }
 .bp-member { color: var(--text); }
 .bp-operator { color: var(--agent); }
 
@@ -767,20 +783,20 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-tooltip.cm-tooltip-autocomplete { box-shadow: var(--shadow); }
 .editor .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--mono); font-size: calc(12px * var(--size)); max-height: 272px; min-width: 260px; max-width: 460px; border-radius: calc(5px * var(--round)); }
 .editor .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: baseline; gap: 14px; padding: 3px 10px; line-height: 1.5; }
-.editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent-soft); color: var(--text); }
+.editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--bg3); color: var(--text); }
 .editor .cm-completionLabel { flex: none; }
 .editor .cm-completionMatchedText { text-decoration: none; font-weight: 700; }
 .editor .cm-completionDetail { margin-left: auto; font: calc(11px * var(--size)) var(--sans); font-style: normal; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-option-field .cm-completionLabel { color: var(--agent); }
 .bp-option-argument .cm-completionLabel { color: var(--info); }
-.bp-option-action .cm-completionLabel, .bp-option-function .cm-completionLabel { color: var(--accent); }
+.bp-option-action .cm-completionLabel, .bp-option-function .cm-completionLabel { color: var(--info); }
 .editor .cm-tooltip.cm-completionInfo { padding: 0; max-width: 360px; box-shadow: var(--shadow); }
 
 /* What something is, beside a suggestion or over a word that is pointed at. */
 .bp-note { padding: 9px 12px; max-width: 360px; max-height: 340px; overflow: auto; font: calc(12px * var(--size))/1.5 var(--sans); color: var(--dim); white-space: normal; }
 .bp-note-title { font: 600 calc(12px * var(--size)) var(--mono); color: var(--text); margin-bottom: 4px; }
 .bp-note p { margin: 0; color: var(--text); }
-.bp-note code { font: calc(11.5px * var(--size)) var(--mono); color: var(--accent); }
+.bp-note code { font: calc(11.5px * var(--size)) var(--mono); color: var(--info); }
 .bp-note h4 { margin: 9px 0 3px; font-size: calc(10.5px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .bp-note dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
 .bp-note dt { font: calc(11.5px * var(--size)) var(--mono); color: var(--info); }
@@ -806,6 +822,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .panel { background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: calc(10px * var(--density)) 14px; border-bottom: 1px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+/* What a resource group's page is, beside its name (`views/project.tsx`, card 865): a quiet word, as a kind is said. */
+.project-kind { font-size: calc(12px * var(--size)); white-space: nowrap; }
 .tile { padding: 12px 14px; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); display: grid; gap: 2px; }
 .tile .value { font-size: calc(22px * var(--size)); font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .tile .value small { font-size: calc(12px * var(--size)); font-weight: 400; color: var(--dim); letter-spacing: 0; }
@@ -856,13 +874,13 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .project-readme.whole { height: auto; display: block; }
 .page-frame.whole { display: block; height: auto; min-height: 120px; overflow: hidden; }
 .bar { height: 6px; border-radius: calc(3px * var(--round)); background: var(--bg3); overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--accent); border-radius: calc(3px * var(--round)); transition: width 0.2s; }
+.bar > i { display: block; height: 100%; background: var(--text); border-radius: calc(3px * var(--round)); transition: width 0.2s; }
 .log { font: calc(12px * var(--size))/1.5 var(--mono); padding: 10px 12px; background: var(--bg0); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: auto; max-height: 340px; }
 .log .e { color: var(--bad); }
 .log .s { color: var(--faint); }
 .spark { display: block; width: 100%; height: calc(36px * var(--tall)); }
-.spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-.spark .area { fill: var(--accent-soft); stroke: none; }
+.spark path { fill: none; stroke: var(--info); stroke-width: 1.5; }
+.spark .area { fill: color-mix(in srgb, var(--info) 18%, transparent); stroke: none; }
 
 /* ---- search palette ------------------------------------------------------ */
 
@@ -879,7 +897,7 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .hit .snippet { color: var(--dim); font-size: calc(12px * var(--size)); }
 .hit .row { min-width: 0; }
 .hit .hit-where { max-width: 50%; flex-shrink: 1; }
-.hit mark { background: var(--accent-soft); color: var(--accent); border-radius: calc(3px * var(--round)); padding: 0 1px; }
+.hit mark { background: var(--bg3); color: var(--text); border-radius: calc(3px * var(--round)); padding: 0 1px; }
 .palette-foot { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--faint); font-size: calc(12px * var(--size)); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -951,21 +969,14 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .ext-dot.ok { background: var(--ok); }
 .ext-dot.off { background: var(--faint); }
 button.small { padding: 2px 9px; font-size: calc(12px * var(--size)); }
-/* A tab being moved, and where it would land: before another tab, or in
-   the half of a group that the shaded box covers. */
-.tab.dragged { opacity: 0.45; }
-.tab.drop-before, .tabs .tab.drop-before[aria-selected="true"], .tabs-end.drop-before { box-shadow: inset 2px 0 0 var(--accent); }
+/* Where a tab carried over a group's page would land: the half of it, or the whole, the shaded box covers. In the
+   theme's greys, as the rest of a drag is (`tabstrip.css`): no accent. */
 .panes.dragging { cursor: grabbing; }
 .panes.dragging .tab { cursor: grabbing; }
 .landing {
   position: absolute; z-index: 7; pointer-events: none; box-sizing: border-box;
-  background: var(--accent-soft); border: 1px solid var(--accent); border-radius: calc(4px * var(--round));
+  background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid var(--line-strong); border-radius: calc(4px * var(--round));
   transition: left 80ms, top 80ms, width 80ms, height 80ms;
-}
-.tab-ghost {
-  position: fixed; z-index: 60; pointer-events: none; box-sizing: border-box; padding: 4px 10px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: var(--bg2); color: var(--text); border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); box-shadow: var(--shadow); font-size: calc(12px * var(--size));
 }
 /* The line between two groups. It is wider to the pointer than to the eye. */
 .divider { position: absolute; z-index: 6; touch-action: none; }
@@ -974,19 +985,3 @@ button.small { padding: 2px 9px; font-size: calc(12px * var(--size)); }
 .divider::after { content: ""; position: absolute; background: var(--line); }
 .divider-row::after { left: 3px; top: 0; bottom: 0; width: 1px; }
 .divider-column::after { top: 3px; left: 0; right: 0; height: 1px; }
-
-/* ---- writing a document --------------------------------------------------------- */
-
-/* The document itself is drawn by page.css, the same rules as its published
- * page. What is here is only what belongs to editing it. */
-/* Room for a scrollbar at both sides, whether or not there is anything to scroll: the column stays where it is as a document grows long. */
-.writer { overflow: auto; min-height: 0; position: relative; scrollbar-gutter: stable both-edges; }
-.writer .ProseMirror { outline: none; min-height: 60vh; white-space: pre-wrap; overflow-wrap: anywhere; }
-.writer .ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: calc(3px * var(--round)); }
-.writer .empty-line::before { content: attr(data-hint); float: left; height: 0; color: var(--faint); pointer-events: none; }
-.page > .block-menu { position: absolute; z-index: 15; margin: 0; width: 264px; max-width: none; max-height: 320px; overflow: auto; padding: 4px; border-radius: calc(9px * var(--round)); background: var(--bg2); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: calc(13px * var(--size))/1.4 var(--sans); }
-.block-menu button { display: grid; gap: 0; width: 100%; height: auto; justify-items: start; padding: 6px 9px; border: 0; border-radius: calc(6px * var(--round)); background: transparent; text-align: left; }
-.block-menu button strong { color: var(--text); font-weight: 600; }
-.block-menu button span { color: var(--faint); font-size: calc(12px * var(--size)); }
-.block-menu button.chosen, .block-menu button:hover { background: var(--bg3); }
-.page-frame { width: 100%; height: 100%; min-height: 0; border: 0; background: var(--bg0); }

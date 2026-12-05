@@ -16,8 +16,8 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use conductor::InstanceFilter;
 use kernel::{Error, Source};
+use runner::InstanceFilter;
 use serde_json::{Value, json};
 
 use super::text;
@@ -63,7 +63,7 @@ async fn stage_of(
 }
 
 /// The train that stands for the stage of `column`, where one does.
-async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<conductor::InstanceInfo>, Error> {
+async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<runner::InstanceInfo>, Error> {
     let filter = InstanceFilter {
         live_only: true,
         roots_only: true,

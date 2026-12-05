@@ -9,7 +9,7 @@ import { useContext } from 'preact/hooks';
 import type { Collection, Entry, Project } from '../api.ts';
 import { openedByName, outlineFold, projectFold } from '../folds.ts';
 import { FILE, FILES_FOLDER, NOTHING_INSIDE, OUTLINE_FOLDER, PROJECT, tableOfThing, thingFold, thingLine } from '../linemarks.ts';
-import { keysOf, laidOut, usualOf } from '../outline.ts';
+import { isLink, keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
@@ -19,19 +19,21 @@ import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
-import { NotTrusted } from '../ui.tsx';
 import { parentOf } from '../util.ts';
 import { More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
+import { LibraryPages } from './wikitree.tsx';
 import { Inside } from './inside.tsx';
 import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
-import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
+import { folderLines, hideLine, listingOf, mayArrange, removalLines, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
+import { TrustMark } from './trusted.tsx';
+import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 import { refreshCollections, tablesUnread } from '../tablesread.ts';
 
@@ -79,7 +81,7 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
       onName={opened}
       held={hold}
       empty={!any && !found}
-      after={<NotTrusted project={id} brief />}
+      beside={<TrustMark project={id} />}
       more={more}
       onContextMenu={projectMenu(project)}
       under={carried}
@@ -138,10 +140,15 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 function Thing({ project, thing }: { project: Project; thing: string }) {
   const found = useContext(Sought);
   if (!shows(found, ofProject.thing(project.id, thing))) return null;
+  // A channel or a page that belongs elsewhere, shown here too (`outlinelinks.tsx`): called what it is called there.
+  if (isLink(thing)) {
+    const called = linkCalled(project.id, thing);
+    return <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />} />;
+  }
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);
   // Hiding it from the tree is anybody's own, and so its menu is anybody's.
-  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />;
+  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange()), ...removalLines(project, thing)]} />;
   if (tree) return <Tree project={project} thing={thing} tree={tree} more={more} />;
   // The Repo's menu is its own, with what can be made in it.
   if (thing === 'repo') return <Repo project={project} />;
@@ -197,6 +204,7 @@ function pageOf(id: string, thing: string): Tab | null {
   if (thing === 'design') return { kind: 'design', project: id };
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return { kind: 'environments', project: id };
+  if (thing === 'insights') return { kind: 'insights', project: id };
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
   if (thing === 'pipelines') return { kind: 'pipelines', project: id };
   // What runs in it: each blueprint, its settings and its runs (`blueprints.tsx`).
@@ -227,7 +235,9 @@ function ThingLine({ project, thing, more }: { project: Project; thing: string; 
   return (
     <Line at={thingFold(id, thing)} place={thing} mark={lined.mark} label={label} tab={tab} more={more} onFiles={onFiles} empty={lined.under === 'nothing'}>
       {/* While something is typed the panel draws what its box found, which no row of these is among. */}
-      {table && !found && <ThingRows project={id} name={table} page={tab} />}
+      {/* A library unfolds into its pages, as the Pages panel draws them (`shelf.ts`); any other table into its first rows. */}
+      {tab.kind === 'library' && !found && <LibraryPages project={id} library={tab.name} />}
+      {table && tab.kind !== 'library' && !found && <ThingRows project={id} name={table} page={tab} />}
       {lined.under === 'held' && !found && <Inside project={id} thing={thing} page={tab} />}
     </Line>
   );

@@ -12,6 +12,11 @@
 // and then as the daemon answers, which is the outline as whoever asked
 // may see it. A reading asked before a change was answered says how it
 // was, and is not kept.
+//
+// Whoever may arrange a project is also told which of its links name a
+// channel or page deleted for good (`gone`: their keys alone, kept out of
+// the outline as any link nobody may read is), so that they may unlink
+// them (`unlinkGone`).
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
@@ -23,6 +28,9 @@ import { projects, turned, turnedTo } from './store.ts';
 
 /** Each project's outline, by the project's id, as last read: nothing where nobody arranged it. */
 export const outlines = signal<Record<string, Outline | null>>({});
+
+/** Each project's links to a channel or page deleted for good, by the project's id, as last read: none for whoever may not arrange it. */
+export const linksGone = signal<Record<string, string[]>>({});
 
 /** `project`'s outline, as far as it was read. */
 export const outlineOf = (project: string): Outline | null => outlines.value[project] ?? null;
@@ -37,9 +45,10 @@ const asked: Record<string, number> = {};
 export async function readOutline(project: string): Promise<void> {
   const mine = (asked[project] = (asked[project] ?? 0) + 1);
   try {
-    const read = await call<{ outline: Outline | null }>('GET', `/projects/${encodeURIComponent(project)}/outline`);
+    const read = await call<{ outline: Outline | null; gone?: string[] }>('GET', `/projects/${encodeURIComponent(project)}/outline`);
     if (mine !== asked[project]) return;
     outlines.value = { ...outlines.value, [project]: read.outline };
+    linksGone.value = { ...linksGone.value, [project]: read.gone ?? [] };
     // A folder that is not there any more is folded for whoever later makes one of its id.
     const gone = outlineFoldsGone(turned.value, project, foldersOf(read.outline?.items ?? []));
     if (gone.length > 0) turnedTo([...turned.value].filter((one) => !gone.includes(one)));
@@ -55,6 +64,8 @@ effect(() => {
   const held = outlines.peek();
   const kept = Object.fromEntries(Object.entries(held).filter(([project]) => listed.includes(project)));
   if (Object.keys(kept).length !== Object.keys(held).length) outlines.value = kept;
+  const gone = linksGone.peek();
+  if (Object.keys(gone).some((project) => !listed.includes(project))) linksGone.value = Object.fromEntries(Object.entries(gone).filter(([project]) => listed.includes(project)));
   for (const project of listed) if (!(project in asked)) void readOutline(project);
   for (const project of Object.keys(asked)) if (!listed.includes(project)) delete asked[project];
 });
@@ -71,6 +82,23 @@ const turns: Record<string, Promise<unknown>> = {};
 export interface Changed {
   outline: Outline | null;
   done: Record<string, unknown>;
+}
+
+/**
+ * Unlinks `key`, a link of `project` to a channel or page deleted for
+ * good: not drawn here, so asked of the daemon alone, after what is on its
+ * way, and gone from what is told once it answers; what it refuses is
+ * thrown in its sentence.
+ */
+export function unlinkGone(project: string, key: string): Promise<void> {
+  const done = (turns[project] ?? Promise.resolve()).then(async () => {
+    asked[project] = (asked[project] ?? 0) + 1;
+    const answer = await call<Changed>('POST', `/projects/${encodeURIComponent(project)}/outline`, { op: 'unlink', thing: key, seen: [] });
+    outlines.value = { ...outlines.value, [project]: answer.outline };
+    linksGone.value = { ...linksGone.value, [project]: (linksGone.value[project] ?? []).filter((one) => one !== key) };
+  });
+  turns[project] = done.catch(() => {});
+  return done;
 }
 
 /**

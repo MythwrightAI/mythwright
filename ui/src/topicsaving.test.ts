@@ -26,3 +26,10 @@ test('a save taken where nothing was typed since, shown where it was put togethe
 test('typed since it was sent, the next save goes from what was sent, so that the change elsewhere is put together again', () => {
   assert.deepEqual(afterSave('a b', 'a b c', 'z a b'), { base: 'a b', show: null, again: true });
 });
+
+test('typed on while a save was on its way, kept by the daemon in its own form, the next save still goes from what was sent', () => {
+  // The daemon reads the sitting's own save back as its own (`Topics::save`, card 847): nothing to choose between.
+  assert.deepEqual(afterSave('Open late ', 'Open late on Fridays', 'Open late'), { base: 'Open late ', show: null, again: true });
+  // Nothing typed since: what the daemon keeps is shown, and is the base.
+  assert.deepEqual(afterSave('Open late ', 'Open late ', 'Open late'), { base: 'Open late', show: 'Open late', again: false });
+});

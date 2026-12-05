@@ -22,9 +22,9 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use conductor::environs::{Environment, Flagging};
 use kernel::flags::{self, Came, Kind};
 use kernel::{Error, Principal, PrincipalKind, Source};
+use runner::environs::{Environment, Flagging};
 use serde_json::{Value, json};
 use studio::collections::Record;
 
@@ -210,12 +210,12 @@ async fn set(
 /// Refused where nothing looks after the project's flags, which is what
 /// asks a go-ahead and writes a change once it is let go on.
 async fn looked_after(app: &App, project: &str) -> kernel::Result<()> {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),
         behaviour: Some("std/flags".to_string()),
         limit: 1,
-        ..conductor::InstanceFilter::default()
+        ..runner::InstanceFilter::default()
     };
     match app.engine.instances(filter).await?.is_empty() {
         false => Ok(()),

@@ -22,7 +22,7 @@ behaviour = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 blocks = { workspace = true }
 environments = { workspace = true }
 hosting = { workspace = true }

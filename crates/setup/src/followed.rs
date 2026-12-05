@@ -28,9 +28,9 @@
 //! is, and that is said too.
 
 use agents::{Agents, Slot, SlotSpec};
-use conductor::{Engine, InstanceFilter, InstanceInfo};
 use journal::Journal;
 use kernel::{Fields, Source};
+use runner::{Engine, InstanceFilter, InstanceInfo};
 use serde_json::{Value, json};
 
 use crate::byhand::TEXT;

@@ -10,7 +10,8 @@
 //! by whoever may read projects, a file by whoever may read its project's
 //! files and that file, a card by whoever may read the board, and a row
 //! of a table by whoever may read records and, where the table was kept
-//! private, its scope, and a channel by whoever reads channels and, where
+//! private, its scope, a table by whoever may read its rows
+//! (`tabled`), and a channel by whoever reads channels and, where
 //! it was kept to its members, the one expression of a kept channel's
 //! readers over who was in it as it went. One they could not read answers
 //! as one that is not there, and a kept channel's name is said to nobody
@@ -18,7 +19,9 @@
 //! given back with its project.
 
 mod attached;
+pub mod events;
 pub mod kept;
+mod tabled;
 
 use journal::Journal;
 use kernel::trash::{Keeping, Whence, goes};
@@ -50,7 +53,7 @@ pub struct Trash {
     secrets: Option<hosting::secrets::Secrets>,
     /// The runner, where there is one: what it holds of a project's
     /// environments for what runs under them goes with the project.
-    engine: Option<conductor::Engine>,
+    engine: Option<runner::Engine>,
     /// What more goes with a project deleted for good that is kept above
     /// the Trash (what runs for it and its agents, which the agents keep),
     /// where whoever opens the Trash says it ([`Trash::with_also`]).
@@ -111,7 +114,7 @@ impl Trash {
 
     /// The same, telling the runner when a project's environments go
     /// with it for good.
-    pub fn with_engine(mut self, engine: conductor::Engine) -> Trash {
+    pub fn with_engine(mut self, engine: runner::Engine) -> Trash {
         self.engine = Some(engine);
         self
     }
@@ -227,7 +230,7 @@ impl Trash {
             Kind::Record | Kind::Attachment if entry.table.as_deref() == Some(BOARD) => {
                 reads && by.can("board:read")
             }
-            Kind::Record | Kind::Attachment => reads && by.can("records:read"),
+            Kind::Record | Kind::Attachment | Kind::Table => reads && by.can("records:read"),
         }
     }
 
@@ -241,10 +244,23 @@ impl Trash {
             Kind::Record | Kind::Attachment if entry.table.as_deref() == Some(BOARD) => {
                 by.require("board:write")
             }
+            // As removing it does; what more giving it back takes is asked as it is given back.
+            Kind::Table => {
+                by.require("projects:write")?;
+                by.require("records:write")?;
+                by.require(kernel::added::SCOPE)?;
+                entry.reads.as_deref().map_or(Ok(()), |scope| by.require(scope))
+            }
             Kind::Record | Kind::Attachment => {
                 by.require("records:write")?;
                 let table = entry.table.as_deref().unwrap_or_default();
                 match self.collections.get(&entry.project, table).await {
+                    // A row of a table written by what keeps it is given back or
+                    // deleted for good by a mending of it, as it was taken away (`typed::kept`).
+                    Ok(collection) if entry.kind == Kind::Record && !collection.shown.written_by_hand() => {
+                        collection.may_change(by)?;
+                        studio::kept::may_mend(&collection, by)
+                    }
                     Ok(collection) => collection.may_change(by),
                     Err(_) => Ok(()),
                 }
@@ -319,6 +335,10 @@ impl Trash {
                 self.projects.restore_project(&entry, by).await?;
                 entry.thing.clone()
             }
+            Kind::Table => {
+                self.restore_table(&journal, &entry, by).await?;
+                entry.thing.clone()
+            }
             Kind::Channel => {
                 let project = entry.kept["channels"][0]["project"].as_str();
                 let there = match project {
@@ -381,6 +401,11 @@ impl Trash {
             },
             _ => None,
         };
+        // A table's rows that went into the Trash by themselves go with it; its own go in the write below.
+        if entry.kind == Kind::Table {
+            self.trashed_of_table(journal, entry).await?;
+        }
+        let table = (entry.kind == Kind::Table).then(|| (entry.project.clone(), entry.thing.clone()));
         let folder = self.projects.trash_folder().map(|folder| folder.join(&entry.id));
         // Marked first, so that a start that finds the folder with no row
         // takes it away and does not keep it again.
@@ -388,15 +413,27 @@ impl Trash {
             let _ = std::fs::write(folder.join(trash::GOING), b"");
         }
         let (row, actor, why) = (entry.clone(), by.actor(), json!({ "why": why }));
+        let rows = table.clone();
         let written = journal.write(move |writing| {
             if let Some(forgotten) = forgotten {
                 forgotten(writing)?;
             }
-            trash::take_out(writing, &row, "trash.gone", &actor, why)
+            let attached = match &rows {
+                Some((project, name)) => tabled::forget_rows(writing, project, name)?,
+                None => Vec::new(),
+            };
+            trash::take_out(writing, &row, "trash.gone", &actor, why)?;
+            Ok(attached)
         });
-        written.await?;
+        let (attached, _) = written.await?;
         if let Some(folder) = folder {
             remove_kept(folder);
+        }
+        if let Some((project, name)) = &table {
+            if let Ok(dir) = self.collections.attached_in() {
+                attached.iter().for_each(|id| drop(std::fs::remove_file(dir.join(id))));
+            }
+            self.collections.let_go(project, name);
         }
         match whole {
             Some(whole) if whole.kind == Kind::Channel => self.channels.forget_trashed(&whole).await?,
@@ -497,6 +534,8 @@ impl Trash {
                 // An attachment's is its file, moved there after its row was kept: given
                 // back or deleted for good with the row, from there or from where it was.
                 (Some((_, entry)), _) if entry.kind == Kind::Attachment => {}
+                // A table's holds its files, moved there after its row was kept, and given back before it goes.
+                (Some((_, entry)), _) if entry.kind == Kind::Table => {}
                 (Some((journal, entry)), _) => {
                     // Its file is gone from here: given back, or going.
                     let (row, why) = (entry.clone(), json!({ "why": "settled" }));

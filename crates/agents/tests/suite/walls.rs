@@ -52,6 +52,7 @@ fi
 asked=$(cat)
 { env > "HERE/env"; printf '%s\n' "$*" > "HERE/args"; } 2>/dev/null
 case "$asked" in *crash*) echo "cannot find my settings" >&2; exit 3 ;; esac
+case "$asked" in *spent*) echo "You have hit your spend limit. It resets at 5pm." >&2; exit 1 ;; esac
 said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
 printf '{"text":"%s"}\n' "$said"
 "#;
@@ -601,6 +602,17 @@ async fn a_program_that_fails_behind_a_wall_is_said_to_have_been_behind_one() {
     assert!(why.contains("cannot find my settings"), "{why}");
     assert!(why.contains("Its program works behind a wall"), "{why}");
     assert!(why.contains(&format!("`{} help wall` says how to show it", brand::CLI)), "{why}");
+}
+
+#[tokio::test]
+async fn a_program_behind_a_wall_that_says_why_it_failed_is_said_so_alone_and_nothing_of_the_wall() {
+    let (walls, _) = stand_in();
+    let walled = Walled::holding(walls).await;
+    let turn = walled.does("builder", "spent", None).await;
+    assert_eq!(turn.status, "failed");
+    let why = turn.error.unwrap();
+    assert!(why.contains("You have hit your spend limit. It resets at 5pm."), "{why}");
+    assert!(!why.contains("behind a wall") && !why.contains("help wall"), "{why}");
 }
 
 #[tokio::test]

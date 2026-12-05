@@ -13,7 +13,7 @@ import { daySaid } from '../filtering.ts';
 import { thingSaid } from '../stamps.ts';
 import type { Field, Named } from '../table.ts';
 import { marks } from '../viewfind.ts';
-import { classes } from '../util.ts';
+import { classes, many } from '../util.ts';
 import { calledIn } from './layouts.tsx';
 import { useScope } from './returned.tsx';
 import { signs } from './signs.tsx';
@@ -46,7 +46,7 @@ export function useViewsKept(): (at: string) => KeptView {
 /** The row under a view's tabs, on its left, that holds the view's search, Filter and Sort. */
 export function ViewTools({ children }: { children: ComponentChildren }) {
   return (
-    <div class="view-tools" role="toolbar" aria-label="Search, filter and sort this view">
+    <div class="view-tools" role="toolbar" aria-label="Filter, sort and search this view">
       {children}
     </div>
   );
@@ -84,7 +84,7 @@ export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTy
   }, []);
   return (
     <div class={classes('view-find', open && 'open')} ref={here}>
-      <button type="button" class="ghost icon board-act view-find-button" aria-label={`Search ${what}s`} title={`Search ${what}s (Ctrl F)`} aria-expanded={open}
+      <button type="button" class="ghost icon board-act view-find-button" aria-label={`Search ${many(what)}`} title={`Search ${many(what)} (Ctrl F)`} aria-expanded={open}
         // Pressed, the box keeps the keyboard until the press is done: it would otherwise put itself away as it lost it, and
         // the press open it again. Pressed while open, it is put away and what was typed with it, as Escape does.
         onMouseDown={(event) => open && event.preventDefault()}
@@ -100,7 +100,7 @@ export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTy
           ref={box}
           type="search"
           class="view-find-box"
-          aria-label={`Search the ${what}s of this view`}
+          aria-label={`Search the ${many(what)} of this view`}
           placeholder="Type to search…"
           value={typed}
           onInput={(event) => onTyped(event.currentTarget.value)}

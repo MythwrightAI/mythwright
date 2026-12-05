@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use conductor::{RunStatus, StepStatus};
+use runner::{RunStatus, StepStatus};
 
 use serde_json::json;
 

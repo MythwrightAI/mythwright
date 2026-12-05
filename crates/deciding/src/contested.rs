@@ -33,7 +33,7 @@ pub mod talked;
 pub mod tally;
 pub mod ways;
 
-use conductor::Registry;
+use runner::Registry;
 use serde_json::Value;
 
 /// What an entry is known by where it is judged: its way, and the letter

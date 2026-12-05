@@ -7,8 +7,10 @@
 // Doing, where it stays. The board's Details offer no Card times switch. The done card's Stages tab says, under its
 // path, when it was added and done and how long in all, that it was sent back once, who worked it (Ada, who moved it
 // into Doing), and a line for each column it was in; the other says how long so far, with the column it is in marked
-// as where it is. The board's Analytics has Card times: a row a card, its columns' times, sent back, rounds and who
-// worked it; a card's name opens it in the drawer. Nothing of either lies over anything else or scrolls the page
+// as where it is. The board's Analytics has Card times as one table: a row a card, its columns' times, sent back,
+// rounds and who worked it; filtered by how long in all as a length is written (`1d`, `2h 30m`) and by whether it is
+// done, the filter kept with the view in this browser across the page read again; sorted by its column in the board's
+// order; a card's name opens it in the drawer. Nothing of either lies over anything else or scrolls the page
 // sideways, at a phone's width and in the light theme. The terminal says the same (`mw board activity --times`). The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -121,22 +123,77 @@ try {
   await page.locator('.head-acts button.head-analytics').click();
   await page.locator('.analytics-page').getByRole('tab', { name: 'Card times', exact: true }).click();
   const section = page.locator('.analytics-page .analytics-times');
-  await section.locator('tbody tr').nth(2).waitFor({ timeout: 20000 });
-  const heads = await section.locator('thead th').allTextContents();
-  expect(`a column for each of the board's but the last, got ${heads.join(' | ')}`, heads.slice(heads.indexOf('In all') + 1, heads.indexOf('Sent back')).join() === 'Backlog,Ready,Doing,Review' && heads.at(-1) === 'Worked by');
-  const table = await section.locator('tbody tr').evaluateAll((all) => all.map((one) => ({ card: one.dataset.card, cells: [...one.querySelectorAll('td')].map((cell) => cell.textContent) })));
-  expect(`a row a card, with what it was sent back and who worked it; got ${JSON.stringify(table)}`, table.map((one) => one.card).join() === 'shop-1,shop-2,shop-3' && table[0].cells.at(-3) === '1' && table[0].cells.at(-1) === 'Ada' && table[1].cells.at(-3) === '0');
-  const spilled = await section.locator('tbody tr').evaluateAll((all) =>
+  await section.locator('tbody tr[data-row]').nth(2).waitFor({ timeout: 20000 });
+  /** What the table shows: each row by its card, each cell by its column. */
+  const cellsOf = (within) =>
+    within.evaluate((at) => {
+      const heads = [...at.querySelectorAll('table.grid thead tr:last-child th')].map((th) => th.dataset.column ?? '');
+      return [...at.querySelectorAll('tbody tr[data-row]')].map((tr) => ({ card: tr.dataset.row, ...Object.fromEntries(heads.map((column, nth) => [column, tr.children[nth]?.textContent?.trim() ?? '']).filter(([column]) => column)) }));
+    });
+  const heads = await section.evaluate((at) => [...at.querySelectorAll('table.grid thead tr:last-child th[data-column]')].map((th) => th.dataset.column));
+  expect(`a column for each of the board's but the last, after In all, got ${heads.join(' | ')}`, heads.slice(heads.indexOf('all') + 1, heads.indexOf('back')).join() === 'in-backlog,in-ready,in-doing,in-review' && heads.includes('worked') && heads.includes('labels'));
+  expect('the times of a column marked as lengths', (await section.locator('th[data-column="in-doing"]').innerText()).includes('Doing'));
+  const table = await cellsOf(section);
+  expect(`a row a card, with what it was sent back and who worked it; got ${JSON.stringify(table)}`, table.map((one) => one.card).join() === 'shop-1,shop-2,shop-3' && table[0].back === '1' && table[0].worked === 'Ada' && table[1].back === '0' && table[0].status === 'Done' && table[1].done === '');
+  const spilled = await section.locator('tbody tr[data-row]').evaluateAll((all) =>
     all
-      .map((row) => ({ row: row.getBoundingClientRect(), name: row.querySelector('.analytics-times-card').getBoundingClientRect(), card: row.dataset.card }))
+      .map((row) => ({ row: row.getBoundingClientRect(), name: row.querySelector('.cell-opens').getBoundingClientRect(), card: row.dataset.row }))
       .filter(({ row, name }) => name.top < row.top - 0.5 || name.bottom > row.bottom + 0.5)
       .map(({ card }) => card),
   );
   expect(`every card's name inside its own row, got ${spilled.join(', ') || 'none'} spilling over`, spilled.length === 0);
-  const long = section.locator('tr[data-card="shop-3"] .analytics-times-card');
-  expect('a long name cut short on one line, whole where it is pointed at', (await long.evaluate((one) => one.scrollWidth > one.clientWidth)) && (await long.getAttribute('title')).startsWith('Report how many changes'));
   await page.screenshot({ path: `${out}/cardtimes-3-analytics.png`, fullPage: true });
-  await section.getByRole('button', { name: 'Sell the loaves' }).click();
+
+  // ── Filtered and sorted as a table's rows are: a length as people write it, a day, a number ──
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  const shown = async (what, wanted) => {
+    const done = await page
+      .waitForFunction((want) => [...document.querySelectorAll('.analytics-times tbody tr[data-row]')].map((tr) => tr.dataset.row).join() === want, wanted.join(), { timeout: 10_000 })
+      .then(() => true, () => false);
+    if (!done) throw new Error(`expected ${what}: ${wanted.join()}, got ${(await cellsOf(section)).map((one) => one.card).join()}`);
+  };
+  const addFilter = async (name) => {
+    const more = section.locator('.view-chip-add');
+    await ((await more.count()) > 0 ? more : section.locator('.view-filter-open')).click();
+    await dropdown.locator('.tune-pick-box').fill(name);
+    await page.keyboard.press('Enter');
+    await dropdown.locator('.tune-editor').waitFor();
+  };
+  await addFilter('In all');
+  expect('a length compared as a length', (await dropdown.locator('.tune-is').inputValue()) === 'gt' && (await dropdown.locator('input.tune-value').getAttribute('placeholder')).startsWith('A length'));
+  await dropdown.locator('input.tune-value').fill('1d');
+  await dropdown.locator('input.tune-value').press('Enter');
+  await shown('none longer than a day in all', []);
+  await dropdown.locator('.tune-is').selectOption('le');
+  await dropdown.locator('input.tune-value').fill('2h 30m');
+  await dropdown.locator('input.tune-value').press('Enter');
+  await shown('every card at most two and a half hours', ['shop-1', 'shop-2', 'shop-3']);
+  const lengthChip = await section.locator('.view-chip[data-chip="all"] .view-chip-said').getAttribute('aria-label');
+  expect(`the chip says the length as written, got ${lengthChip}`, lengthChip === 'In all: is at most 2h 30m');
+  await page.keyboard.press('Escape');
+  await section.locator('.view-chip[data-chip="all"] .view-chip-out').click();
+  await addFilter('Done');
+  await dropdown.locator('.tune-is').selectOption('filled');
+  await shown('the cards that are done', ['shop-1']);
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: `${out}/cardtimes-4-filtered.png` });
+  // Kept with the view in this browser: there when the page is read again.
+  await page.reload();
+  await page.locator('.analytics-page').getByRole('tab', { name: 'Card times', exact: true }).waitFor({ timeout: 20000 });
+  await page.locator('.analytics-page').getByRole('tab', { name: 'Card times', exact: true }).click();
+  await shown('the done cards still, after the page was read again', ['shop-1']);
+  await section.locator('.view-chip[data-chip="done"] .view-chip-out').click();
+  await shown('every card again', ['shop-1', 'shop-2', 'shop-3']);
+  await section.locator('.view-sort-open').click();
+  await dropdown.locator('.tune-pick-box').fill('Column');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('.tune-sort').first().waitFor();
+  await dropdown.locator('.tune-sort').first().locator('select').nth(1).selectOption('down');
+  await shown("the board's order, the last column first", ['shop-1', 'shop-2', 'shop-3']);
+  await dropdown.locator('.tune-sort').first().locator('select').nth(1).selectOption('up');
+  await shown("the board's order, the first column first", ['shop-3', 'shop-2', 'shop-1']);
+  await page.keyboard.press('Escape');
+  await section.locator('tr[data-row="shop-2"] .cell-opens').click();
   await drawerAtRest(page).locator('.card-tabs').waitFor({ timeout: 10000 });
   const titled = await drawerAtRest(page).textContent();
   expect(`the card opened in the drawer, got ${titled.slice(0, 80)}`, titled.includes('shop-2'));
@@ -149,11 +206,11 @@ try {
   const small = await times(phone, 'Bake the bread', true);
   expect('the times on a phone', (await rows(small)).length >= 2);
   await laid(phone, '.drawer', "in the drawer at a phone's width");
-  await phone.screenshot({ path: `${out}/cardtimes-4-phone.png` });
+  await phone.screenshot({ path: `${out}/cardtimes-4-phone-card.png` });
   await phone.keyboard.press('Escape');
   await phone.locator('button.head-analytics').tap();
   await phone.locator('.analytics-page').getByRole('tab', { name: 'Card times', exact: true }).tap();
-  await phone.locator('.analytics-page .analytics-times tbody tr').nth(1).waitFor({ timeout: 20000 });
+  await phone.locator('.analytics-page .analytics-times tbody tr[data-row]').nth(1).waitFor({ timeout: 20000 });
   await laid(phone, '.analytics-page', "on Analytics at a phone's width");
   await phone.screenshot({ path: `${out}/cardtimes-5-phone-analytics.png`, fullPage: true });
   const light = await signedIn({ viewport: { width: 1280, height: 900 } }, 'light');

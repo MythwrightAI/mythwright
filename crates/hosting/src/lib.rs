@@ -12,11 +12,15 @@ mod actions;
 pub mod apart;
 pub mod copy;
 pub mod events;
+pub mod fenced;
 pub mod group;
 mod here;
 pub mod kept;
 pub mod machine;
 pub mod named;
+pub mod outlives;
+pub mod owned;
+pub mod placed;
 pub mod ports;
 mod proc;
 pub mod repository;
@@ -30,6 +34,7 @@ mod service;
 pub mod shares;
 mod shell;
 mod system;
+pub mod toolchains;
 pub mod unsaid;
 mod waited;
 pub mod wall;
@@ -40,15 +45,16 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use conductor::{Engine, InstanceInfo, Registry};
 use journal::{Journal, Logs};
 use kernel::{Result, Source};
+use runner::{Engine, InstanceInfo, Registry};
 use serde_json::json;
 use tokio::task::AbortHandle;
 
 pub use actions::HEALTH;
+pub use fenced::{Apart, Fenced, Ruled, Rules, Shows};
 pub use here::end_under;
-pub use proc::{ADDRESS_ENV, ENVIRONMENT_ENV, PROFILE_ENV, PROGRAM_ENV, cleared_env};
+pub use proc::{ADDRESS_ENV, ENVIRONMENT_ENV, PROFILE_ENV, PROGRAM_ENV, cleared_env, program};
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};
 pub use service::{Health, Probe, Restart, ServiceInfo, ServiceSpec, Status};
 pub use system::{Resources, resources, unplaced, volume};
@@ -84,6 +90,10 @@ struct Inner {
     /// How walls are held here, once whoever started the factory has
     /// said; by the system's own program, if they said nothing.
     walls: OnceLock<Walls>,
+    /// What a command walled here is never shown, once said ([`fenced`]).
+    apart: OnceLock<fenced::Apart>,
+    /// Who a command is run with no wall for, once said ([`fenced`]).
+    rules: OnceLock<fenced::Rules>,
 }
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
@@ -123,6 +133,8 @@ impl Hosting {
                 secrets: OnceLock::new(),
                 wraps: OnceLock::new(),
                 walls: OnceLock::new(),
+                apart: OnceLock::new(),
+                rules: OnceLock::new(),
             }),
         })
     }

@@ -118,7 +118,7 @@ impl Agents {
                 }
                 return true;
             }
-            Some("bot") | Some("system") => "bot",
+            Some("bot" | "council" | "conductor" | "system") => "bot",
             _ => "agent",
         };
         let key = format!("started/{kind}/{}", channel.id);
@@ -170,6 +170,7 @@ impl Agents {
             said_by: format!("answering {} {kind}", channel.id),
             parts: vec![json!({ "kind": "message", "channel": channel.id, "message": said.id })],
             agent: String::new(),
+            bell: None,
         };
         let _ = channels.tell(&Principal::system(), told).await;
     }

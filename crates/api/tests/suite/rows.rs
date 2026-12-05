@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use crate::fleets::{add, change, shop};
-use crate::lanes::{history, move_card, moved};
+use crate::lanes::{history, move_card, moved, reviews_of};
 use crate::{Rig, soon};
 
 /// What a worker does first that waits for its card's gate: it reads what
@@ -68,7 +68,7 @@ async fn let_go(at: &Path, id: &str) {
 /// each is over in a moment, and may still be there as the fleet's apply
 /// answers, which is not the fleet at rest.
 pub(crate) async fn alive(rig: &Rig) -> Vec<(String, String)> {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
     let passing = crate::PASSING;
     let mut alive: Vec<(String, String)> = all["instances"]
@@ -102,11 +102,11 @@ async fn said_what_it_waits_for(rig: &Rig, id: &str, after: u64) {
 /// The pool the stage that works cards asks: who holds a place in it and
 /// who waits for one.
 async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut found = None;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let one =
-            rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"].clone();
+            rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == "shop/ready" {
             found = Some(one);
         }
@@ -240,7 +240,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     let_go(&at, &first).await;
     moved(&rig, &first, "review", now).await;
     rig.event("run.finished", move |event| {
-        event.seq > now && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go"
+        event.seq > now && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
     })
     .await;
     assert_eq!(alive(&rig).await, before, "its round is over, and nothing is running for any card");
@@ -337,15 +337,15 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
 
     // What looks after the board's cards is stopped, and the board applied
     // again starts another, which remembers nothing.
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let of = |behaviour: &str| -> String {
         let one = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == behaviour);
         one.unwrap()["id"].as_str().unwrap().to_string()
     };
-    rig.send(&format!("/api/instances/{}/stop", of("std/cards@8")), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", of("std/cards@8")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/instances/{}/apply", of("std/board@20")), json!({ "force": true })).await;
+        rig.send(&format!("/api/processes/{}/apply", of("std/board@22")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.
@@ -408,7 +408,7 @@ async fn work_that_could_not_be_committed_does_not_go_on_and_its_worker_is_given
         asked[1]
     );
     // The card says what happened to it, and its work is kept.
-    let said = history(&rig, &id, "conductor moved it from doing to review").await;
+    let said = history(&rig, &id, "Shop conductor moved it from doing to review").await;
     let unkept: Vec<&String> = said.iter().filter(|line| line.contains("could not be committed")).collect();
     assert_eq!(unkept.len(), 1, "{said:?}");
     assert!(
@@ -445,7 +445,7 @@ async fn where_git_has_no_name_to_commit_as_the_card_is_left_for_a_person_at_onc
         "{body}"
     );
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
     })
     .await;
     assert_eq!(stands(&rig, &id).await.0, "doing");
@@ -501,7 +501,7 @@ async fn a_card_whose_move_to_done_was_written_and_never_said_is_tidied_when_the
     let_go(&at, &id).await;
     moved(&rig, &id, "review", 0).await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
     })
     .await;
     assert!(dir.join(".lanes").join(&id).exists());
@@ -520,7 +520,7 @@ async fn a_card_whose_move_to_done_was_written_and_never_said_is_tidied_when_the
     // late, and the stage that worked the card hears that it is finished
     // and tidies its place away.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());
@@ -676,7 +676,7 @@ async fn looked_at_each_time(rig: &Rig, id: &str) -> usize {
     let mut over = rig.follow_after(rig.mark(), "run.finished");
     soon("the card to have been looked at each time it was said to be due", async {
         loop {
-            let looked = runs_over(rig, "std/working@21", "on.begun").await;
+            let looked = runs_over(rig, "std/working@22", "on.begun").await;
             let due = said_of(rig, "stage.due", "card", id).await;
             if due >= 2 && looked == due {
                 return due;
@@ -685,20 +685,6 @@ async fn looked_at_each_time(rig: &Rig, id: &str) -> usize {
         }
     })
     .await
-}
-
-/// The reviews there have been of a card, each by its key.
-async fn reviews_of(rig: &Rig, id: &str) -> Vec<String> {
-    let all = rig.read("/api/instances?project=shop&all=true").await;
-    let named = format!("review-{id}-");
-    let mut keys: Vec<String> = all["instances"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|one| one["key"].as_str().filter(|key| key.starts_with(&named)).map(str::to_string))
-        .collect();
-    keys.sort();
-    keys
 }
 
 #[tokio::test]
@@ -734,7 +720,8 @@ async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
-    assert_eq!(reviews_of(&rig, &id).await.len(), 1, "one review of the card");
+    let standing = crate::lanes::reviews_standing(&rig, &id, before).await;
+    assert_eq!(standing.len(), 1, "one review of the card: {standing:?}");
 
     // Let go, its reviewer approves it, and was asked once.
     crate::let_go("a reviewer to be waiting", &pipe).await;
@@ -755,8 +742,9 @@ async fn a_card_taken_out_of_review_while_it_is_looked_at_and_put_straight_back_
         |event: &kernel::Event| event.data["thread"].as_str().is_some_and(|of| of.starts_with(&seat));
     let thread = rig.event("agent.turn.started", looking).await.seq;
 
-    // Out and straight back: the review it had ends itself, and its
-    // stage, which heard it leave before it heard it come, begins another.
+    // Out and straight back: every review it had ends itself (one or more:
+    // `reviews_standing` says why), and its stage, which heard it leave
+    // before it heard it come, begins one more.
     move_card(&rig, &id, "draft", None).await;
     move_card(&rig, &id, "review", None).await;
     let back = moved(&rig, &id, "review", thread).await;
@@ -764,7 +752,18 @@ async fn a_card_taken_out_of_review_while_it_is_looked_at_and_put_straight_back_
         event.seq > back && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
-    assert_eq!(reviews_of(&rig, &id).await.len(), 2, "the one it had, and the one begun as it came back");
+    let begun = crate::lanes::reviews_standing(&rig, &id, back).await;
+    let had: Vec<String> =
+        reviews_of(&rig, &id).await.into_iter().filter(|key| !begun.contains(key)).collect();
+    if begun.len() != 1 || had.is_empty() {
+        panic!(
+            "one review was to be begun as it came back, after those it had: {begun:?} after {had:?}\n{}",
+            crate::lanes::reviewed(&rig).await
+        );
+    }
+    for key in had {
+        rig.event("instance.finished", move |event| event.data["key"] == key.as_str()).await;
+    }
 
     crate::let_go("a reviewer to be waiting", &pipe).await;
     moved(&rig, &id, "done", back).await;
@@ -848,11 +847,11 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
 
     // Somebody stops the review while it is in session. It says nothing
     // of how it came out, and the card stays where it is.
-    let all = rig.read("/api/instances?project=shop&all=true").await;
-    let key = reviews_of(&rig, &id).await.remove(0);
+    let all = rig.read("/api/processes?project=shop&all=true").await;
+    let key = crate::lanes::reviews_standing(&rig, &id, 0).await.remove(0);
     let review = all["instances"].as_array().unwrap().iter().find(|one| one["key"] == key.as_str()).unwrap();
     let stopped = rig.mark();
-    rig.send(&format!("/api/instances/{}/stop", review["id"].as_str().unwrap()), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", review["id"].as_str().unwrap()), json!({})).await;
     let its = review["id"].as_str().unwrap().to_string();
     rig.event("instance.finished", move |event| event.source.instance.as_deref() == Some(its.as_str())).await;
     // The stage has taken that in when the handler that hears a review
@@ -878,7 +877,8 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
         event.seq > stopped && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
-    assert_eq!(reviews_of(&rig, &id).await.len(), 2, "the one that was stopped, and one begun now");
+    let begun = crate::lanes::reviews_standing(&rig, &id, stopped).await;
+    assert_eq!(begun.len(), 1, "one begun now, beside the one stopped: {begun:?}");
     crate::let_go("a reviewer to be waiting", &pipe).await;
     moved(&rig, &id, "done", stopped).await;
 }
@@ -982,7 +982,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_anything_has_heard_of_it_
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go";
         go && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;

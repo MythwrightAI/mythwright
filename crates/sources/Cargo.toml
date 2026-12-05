@@ -1,0 +1,34 @@
+[package]
+name = "sources"
+description = "Where a table's rows come from beside events: a file of a project read (CSV, TSV, JSON, JSON Lines; its letters, separator and header guessed), the actions smart connect's blueprint decides (read, the floor contract, the agent's contract checked, the table made, its rows loaded in windows each one write; a round of a file kept in sync, by its key; and by itself, on a timer, at a time of day or as the file changes, the file followed), and the door a person asks, approves and syncs at."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+brand = { workspace = true }
+runner = { workspace = true }
+hosting = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+studio = { workspace = true }
+tokio = { workspace = true }
+typed = { workspace = true }
+windowed = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

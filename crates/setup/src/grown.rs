@@ -17,11 +17,13 @@
 //! not, that too is said once. Which tables are whose is the behaviours'
 //! (`behaviours::tables::declared`): a table is grown only where the
 //! instance that declared it runs the behaviour that ships under that
-//! name.
+//! name. A table a pipeline made, or one made from the side panel, is
+//! given the rules of its history such a table now keeps
+//! (`typed::through::HISTORY`), the same way.
 
-use conductor::{Engine, InstanceFilter};
 use deciding::setups::FLEET_SHIPS;
 use journal::Journal;
+use runner::{Engine, InstanceFilter};
 use serde_json::{Value, json};
 use studio::{Place, Studio};
 
@@ -59,9 +61,39 @@ pub async fn take_up(engine: &Engine, studio: &Studio, journal: &Journal) {
                 Err(why) => refused(engine, studio, journal, id, name, &why.to_string()).await,
             }
         }
+        kept_talked(engine, studio, journal, id).await;
         // What is owed is said even where this start grew nothing: a
         // start stopped after the write and before the saying owes it.
         say_owed(engine, studio, id).await;
+    }
+}
+
+/// Gives each table of `project` a pipeline made, or made from the side
+/// panel (`typed::through::KEEPING`), the rules of its history it lacks:
+/// one made before kept nothing of what people do on a row (one from the
+/// side panel kept no history at all), and refused something said on
+/// one. Only a table with no rule for `record.commented`, whose declaring
+/// instance runs such a behaviour, is asked; nothing it has, and no row,
+/// is changed.
+async fn kept_talked(engine: &Engine, studio: &Studio, journal: &Journal, project: &str) {
+    let Ok(tables) = studio.collections.list(Some(project)).await else { return };
+    let history = typed::through::history();
+    for table in tables {
+        let said = kernel::worded::rule_for(&table.history, "record.commented").is_some();
+        let Some(owner) = table.owner.as_deref().filter(|_| !said) else {
+            continue;
+        };
+        let Ok(instance) = engine.instance(owner).await else { continue };
+        let Some(behaviour) =
+            instance.behaviour.split('@').next().filter(|one| typed::through::KEEPING.contains(one))
+        else {
+            continue;
+        };
+        // No field: only the rules of its history it lacks.
+        let grown = studio.collections.grow(project, &table.name, (&Value::Null, &history), behaviour);
+        if let Err(why) = grown.await {
+            refused(engine, studio, journal, project, &table.name, &why.to_string()).await;
+        }
     }
 }
 
@@ -115,8 +147,21 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
                 listed(&worded)
             ),
         };
+        // A relation now named back: the field given for it is filled, not empty.
+        let paired = match named("paired").as_slice() {
+            [] => String::new(),
+            said => format!(
+                "; and {} {} now named back, each row naming back the rows that name it",
+                listed(said),
+                if said.len() == 1 { "is" } else { "are" }
+            ),
+        };
+        let given = match paired.is_empty() {
+            true => given,
+            false => given.replace(", with nothing in them", ""),
+        };
         let body = format!(
-            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}{worded}. Every row, value and \
+            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}{worded}{paired}. Every row, value and \
              view, every column somebody added and the words of its history somebody wrote, are as they were."
         );
         post(engine, studio, project, &body).await;

@@ -3,7 +3,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, ActionResult, Registry};
+use runner::{ActionError, ActionResult, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sysinfo::{Disks, System};

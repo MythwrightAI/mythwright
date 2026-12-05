@@ -25,6 +25,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { ApiError } from '../api.ts';
 import { fromOf, isOf, offeredOf, recordSaid, sentenceOf, thingOf, toldWhen, wordsOf } from '../inbox.ts';
+import { showConnect } from './connect.tsx';
 import { FollowedChanges } from './followedchanges.tsx';
 import type { AboutRow, Changed, Line, Thing } from '../inbox.ts';
 import { cardTitles, inbox, opened } from '../inboxed.ts';
@@ -77,6 +78,7 @@ export async function showThing(thing: Thing): Promise<void> {
   if (thing.kind === 'running') return showLatestRun(thing.id);
   if (thing.kind === 'run') return openTab({ kind: 'run', id: thing.id });
   if (thing.kind === 'settings') return openTab({ kind: 'settings' });
+  if (thing.kind === 'connect') return showConnect(thing.id);
   const row = await inbox.about(thing.id).catch(() => null);
   if (!row?.project || !row.collection) return;
   // A card is shown on its board, with its drawer; a row of any other table in the drawer, over its table.
@@ -122,6 +124,16 @@ function About({ thing, row }: { thing: Thing | null; row: RowRead }) {
         <button type="button" class="ghost inbox-page-opens" title={thing.kind === 'run' ? 'Open this run' : 'Open its latest run'} onClick={() => void showThing(thing)}>
           {thing.kind === 'run' ? <span class="inbox-page-opens-says">{runTitle(thing.id)}</span> : <Running id={thing.id} plain />}
           <span class="faint">{thing.kind === 'run' ? 'a run, as a page of its own' : 'its latest run'}</span>
+        </button>
+      </section>
+    );
+  }
+  if (thing.kind === 'connect') {
+    return (
+      <section class="inbox-page-about">
+        {head}
+        <button type="button" class="ghost inbox-page-opens" onClick={() => void showThing(thing)}>
+          A file being made a table
         </button>
       </section>
     );
@@ -229,8 +241,9 @@ export function InboxPage({ id }: { id: string }) {
   const now = Date.now();
   const told = toldWhen(line, now);
   const offered = offeredOf(line);
-  const bot = actorKind(line.from) === 'bot';
-  const from = line.kind === 'following' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
+  const kind = actorKind(line.from);
+  // A project's conductor is said by the name its message says (`Shop conductor`): its actor names only its project.
+  const from = line.kind === 'following' || kind === 'conductor' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
   const state = stateOf(line);
   // Whose words the bot tells, where the line kept that they are an agent's: never whoever has the card now.
   const agent = agentOf(line);
@@ -272,7 +285,8 @@ export function InboxPage({ id }: { id: string }) {
           <span class="inbox-page-said">
             <span class="inbox-page-from">
               <strong>{from}</strong>
-              {bot && <span class="faint"> · the factory's bot</span>}
+              {kind === 'bot' && <span class="faint"> · the factory's bot</span>}
+              {kind === 'conductor' && <span class="faint"> · the project's conductor</span>}
             </span>
             {agent && (
               <span class="inbox-page-agent faint">

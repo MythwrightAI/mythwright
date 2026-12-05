@@ -35,9 +35,9 @@
 //! event got to the handlers it is for ([`delivery`]), turns taken by key
 //! ([`turns`]), handlers that hear one event taking it in the order they
 //! are written ([`written`]) and work done whole once it is begun
-//! ([`whole`]). And
-//! two things of plain values the runner asks: which stops are under way
-//! ([`stops`]), and what the steps of a run left under way come to
+//! ([`whole`]). And three things of plain values the runner asks: which
+//! stops are under way ([`stops`]), what a stop by name is to leave be
+//! ([`unless`]), and what the steps of a run left under way come to
 //! ([`left`]).
 
 pub mod address;
@@ -53,6 +53,7 @@ pub mod held;
 mod holders;
 pub mod holes;
 mod instances;
+pub mod labelled;
 pub mod left;
 pub mod model;
 pub mod moved;
@@ -64,8 +65,10 @@ mod schema;
 pub mod sink;
 pub mod stops;
 mod store;
+mod supervised;
 mod together;
 pub mod turns;
+pub mod unless;
 mod upgraded;
 pub mod whole;
 pub mod written;

@@ -51,7 +51,7 @@ function wantWhole(id: string): void {
     keep(id, since ? null : whole);
   };
   topicsApi.read(id).then(
-    (read) => answered({ topic: wholeOf(read.topic), replies: read.replies.map(replyOf) }),
+    (read) => answered({ topic: wholeOf(read.page), replies: read.replies.map(replyOf) }),
     () => answered('failed'),
   );
 }

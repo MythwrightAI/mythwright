@@ -18,6 +18,9 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/project";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "What a project is set up with: its board, its fleet, its library and what else its settings name.";
 pub const VERSION: &str = "4";
 
 /// What a project is set up with unless somebody says, a row for each
@@ -72,6 +75,12 @@ pub fn rows() -> Value {
             "says": "Tokens with light and dark, a button, an input, a card and a nav bar drawn with them, and a sign-in screen on a canvas, as files of its design folder, shown on its Design page.",
             "blueprint": "std/design-library", "on": false,
         },
+        // Nothing fills it as a project is made: its tables are each the project's own, made from its guide (card 864).
+        {
+            "name": "insights", "title": "Insights", "said": "insights",
+            "says": "Tables your own scripts fill, a row for each thing they say happened: build times, deployments and the like. Starts empty, with a short guide to adding one.",
+            "blueprint": "std/insights", "on": false,
+        },
     ])
 }
 
@@ -90,7 +99,7 @@ pub fn behaviour() -> Stands {
             "Whether the project was there before it is set up: what it has then counts.",
         ),
     ]);
-    let mut meta = meta(NAME, VERSION, takes, &["project.set_up"], &["blueprints"]);
+    let mut meta = meta(NAME, VERSION, DESCRIPTION, takes, &["project.set_up"], &["blueprints"]);
     // Kept as it goes: a project stopped half set up is set up the rest of
     // the way, as the text's step was taken up.
     meta.keeps_nothing = false;

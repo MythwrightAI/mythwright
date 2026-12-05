@@ -93,11 +93,13 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_elevated.rs",
         "help_folders.rs",
         "help_pins.rs",
+        "help_table.rs",
         "help_history.rs",
         "help_limits.rs",
         "help_steps.rs",
         "help_limits.rs",
         "help_queue.rs",
+        "help_notices.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
@@ -393,20 +395,29 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("board", "history"),
     ("channel", "docs"),
     ("channel", "open"),
+    // A page's blocks of code run (`code page`), older than `page` the command.
+    ("code", "page"),
+    // A conductor applied again (`conductor apply shop`), its own word as `apply` is for a blueprint.
+    ("conductor", "apply"),
     ("design", "ask"),
     ("design", "history"),
     ("device", "invite"),
     ("file", "read"),
     ("fleet", "channel"),
     ("inbox", "read"),
+    ("notices", "read"),
     ("part", "decline"),
     ("project", "git"),
+    // A group's own tree of what it holds (`project tree`), beside a workspace's arrangement (`tree`).
+    ("project", "tree"),
+    // A resource type kept from its file or a table (`type save`), beside a message saved to come back to (`save`).
+    ("type", "save"),
     ("settings", "apply"),
     ("settings", "follow"),
     ("site", "serve"),
     ("store", "serve"),
     ("texts", "follow"),
-    ("topic", "follow"),
+    ("page", "follow"),
 ];
 
 #[tokio::test]

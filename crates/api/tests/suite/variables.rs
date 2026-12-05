@@ -125,7 +125,7 @@ outputs:
 
     // No instance is left alive holding them: they are the factory's, and
     // are there until they are set again. Applied with none, there are none.
-    assert_eq!(rig.read("/api/instances?live=true").await["instances"], json!([]));
+    assert_eq!(crate::but_conductors(&rig.read("/api/processes?live=true").await["instances"]), json!([]));
     let finished = rig.send("/api/apply", json!({ "blueprint": "std/profile", "wait": true })).await;
     assert_eq!(finished["finished"]["outputs"]["removed"], json!(["api", "region"]));
     assert_eq!(read(&rig).await["all"], json!({}));
@@ -170,7 +170,7 @@ async fn a_members_key_and_an_agent_may_not_set_the_variables_or_take_them_away(
         }
         // And there is nothing of the owner's to stop: stopping the
         // instance that set them, which has finished, takes nothing away.
-        let stop = format!("/api/instances/{}/stop", owners["instance"].as_str().unwrap());
+        let stop = format!("/api/processes/{}/stop", owners["instance"].as_str().unwrap());
         let (status, _) = rig.call(Method::POST, &stop, Some(token), Some(json!({}))).await;
         assert_eq!(status, StatusCode::OK);
     }

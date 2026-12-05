@@ -5,9 +5,9 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::{BoxFut, Principal};
 use projects::Projects;
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 /// What it is asked as.
@@ -27,7 +27,7 @@ pub fn register(registry: &mut Registry, projects: Projects) {
         .output("written", "the files written, each from the top of the project")
         .output("kept", "the files that were there already and were left as they are")
         .idempotent(),
-        move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |cx, args| -> BoxFut<'static, runner::ActionResult> {
             let projects = projects.clone();
             Box::pin(async move {
                 let project = match args.get("project").and_then(Value::as_str) {

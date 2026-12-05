@@ -6,14 +6,18 @@
 import { isSlug } from './contents.ts';
 
 export type Tab =
-  | { kind: 'home' }
+  /**
+   * The start page. `n` is said of a new tab (`blanktab.ts`): a start page of its own, known as `home:<n>`, which what is
+   * opened from it takes the place of, as a browser's new tab is. The start page there always was has none.
+   */
+  | { kind: 'home'; n?: number }
   | { kind: 'channel'; id: string }
   | { kind: 'file'; project: string; path: string }
   /**
    * A page of a project's files run as the page it is: an `.html` file, with what it uses from anywhere in the project,
    * served through a way in and held apart from the client (`views/livepage.tsx`). Its file is the `file` of the same path.
    */
-  | { kind: 'page'; project: string; path: string }
+  | { kind: 'livepage'; project: string; path: string }
   | { kind: 'board'; project: string }
   /** A library of a project: the collection called `name`, whose records are documents. */
   | { kind: 'library'; project: string; name: string }
@@ -22,14 +26,14 @@ export type Tab =
   /** Any other table of a project: the collection called `name`, as its rows. */
   | { kind: 'table'; project: string; name: string }
   /** A table's Analytics (`views/analytics.tsx`): everything that happened to its records, who looked at it, and who did what. A board's is of its table `board`. */
-  | { kind: 'analytics'; project: string; name: string }
+  | ({ kind: 'analytics'; project: string; name: string } & ShownFrom)
   /** A project's own page. */
   | { kind: 'project'; id: string }
-  | { kind: 'instance'; id: string }
+  | ({ kind: 'instance'; id: string } & ShownFrom)
   /** One run of any blueprint, as a pipeline run: its stages, each step's status, time and whole output. By the run's id. */
-  | { kind: 'run'; id: string }
-  | { kind: 'activity' }
-  | { kind: 'metrics' }
+  | ({ kind: 'run'; id: string } & ShownFrom)
+  | ({ kind: 'activity' } & ShownFrom)
+  | ({ kind: 'metrics' } & ShownFrom)
   /** Every route of the factory's own HTTP API, by area, each tried from there (`views/apipage.tsx`): the factory's page, under Resources. */
   | { kind: 'api' }
   /**
@@ -39,6 +43,11 @@ export type Tab =
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
+  /**
+   * A resource type the factory keeps (card 865, G4, `views/typepage.tsx`): what it declares, what keeps it, and Use in a
+   * resource group. Its address is the resource's (`/resource/type:<name>`, `resourced.ts`).
+   */
+  | { kind: 'type'; name: string }
   /** A project's files. Kept under the word open tabs were first kept by, which a browser may still hold. */
   | { kind: 'repo'; project: string }
   /**
@@ -49,8 +58,15 @@ export type Tab =
   | { kind: 'git'; project: string; at?: string }
   /** A project's environments (`dev`, `staging`, `prod`), each with its variables and secrets. */
   | { kind: 'environments'; project: string }
-  /** A project's pipelines (its own blueprints under `pipelines/`), each with its latest runs and Run, and what else runs there. */
-  | { kind: 'pipelines'; project: string }
+  /** A project's Insights: a short guide to tables its own scripts fill, and adding one (card 864, `views/insights.tsx`). */
+  | { kind: 'insights'; project: string }
+  /**
+   * A project's pipelines (its own blueprints under `pipelines/`, and those that fill a table), each with its latest runs
+   * and Run, and what else runs there. `at` is the pipeline it is opened at, brought into view and marked
+   * (`pipelinesheld.ts`), said after the `#` of its address and no part of what the tab is known by. Shown in a table's
+   * place from the table's Fed by (card 805).
+   */
+  | ({ kind: 'pipelines'; project: string; at?: string } & ShownFrom)
   /** A project's design library: its tokens and its components, each drawn in every variant in light and dark (`designlib.ts`). */
   | { kind: 'design'; project: string }
   /** The blueprints a project runs, each with its version, what it is written in, its settings and its runs. */
@@ -88,7 +104,7 @@ export type Tab =
    * A forum's topic, a page of a wiki, by its id
    * (`@-topics-3`), which says nothing: `title` is what it was called as
    * it was opened and `wiki` what its wiki was called, where it is under
-   * one, said in its address (`/topic/<wiki>/<title>`, `/topic/<title>`
+   * one, said in its address (`/page/<wiki>/<title>`, `/page/<title>`
    * for a wiki), and no part of what the tab is known by.
    */
   | { kind: 'topic'; id: string; title?: string; wiki?: string }
@@ -100,14 +116,60 @@ export type Tab =
    */
   | { kind: 'machine'; path: string };
 
+/**
+ * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
+ * place (a blueprint, from whose page one of its runs was opened). It is shown with a way back along them
+ * (`views/sametab.tsx`), and it is part of what the tab is known by, so that the same thing opened in a tab of its own is
+ * another tab, and the table it took the place of is kept by its own key as it was left.
+ */
+export interface ShownFrom {
+  from?: Tab;
+}
+
+/** How a tab is known, and what is kept for it by: what it shows, and after ` ‹ ` what it was shown in the place of. */
 export function tabKey(tab: Tab): string {
+  const from = 'from' in tab ? tab.from : undefined;
+  return from ? `${keyOf(tab)} \u2039 ${tabKey(from)}` : keyOf(tab);
+}
+
+/** The kinds of thing shown in a table's place, from one of its lines (card 799): its blueprint and its runs, its Analytics, Activity and Measurements, and the Pipelines page of a pipeline that fills it. */
+export const WITHIN = ['instance', 'run', 'analytics', 'activity', 'metrics', 'pipelines'] as const;
+
+/** One of the kinds shown in a table's place. */
+export type Placed = Extract<Tab, { kind: (typeof WITHIN)[number] }>;
+
+/** Whether a thing is of a kind shown in a table's place. */
+export const isPlaced = (tab: Tab): tab is Placed => (WITHIN as readonly string[]).includes(tab.kind);
+
+/** What a thing was shown in the place of: nothing where it was opened as itself. */
+export const fromOf = (tab: Tab): Tab | undefined => ('from' in tab ? tab.from : undefined);
+
+/** A thing shown in the place of `from`: one of a kind that is never shown so is itself. */
+export const placed = (tab: Tab, from: Tab): Tab => (isPlaced(tab) ? { ...tab, from } : tab);
+
+/** A thing as itself, as it is opened in a tab of its own: without what it was shown in the place of. */
+export function bare(tab: Tab): Tab {
+  if (!('from' in tab)) return tab;
+  const { from: _, ...rest } = tab;
+  return rest as Tab;
+}
+
+/** Where a thing shown in a table's place is: the table first, then each thing shown in its place, the thing itself last. */
+export function trailOf(tab: Tab): Tab[] {
+  const from = fromOf(tab);
+  return from ? [...trailOf(from), tab] : [tab];
+}
+
+function keyOf(tab: Tab): string {
   switch (tab.kind) {
+    case 'home':
+      return tab.n === undefined ? 'home' : `home:${tab.n}`;
     case 'channel':
       return `channel:${tab.id}`;
     case 'file':
       return `file:${tab.project}:${tab.path}`;
-    case 'page':
-      return `page:${tab.project}:${tab.path}`;
+    case 'livepage':
+      return `livepage:${tab.project}:${tab.path}`;
     case 'board':
       return `board:${tab.project}`;
     case 'library':
@@ -130,12 +192,16 @@ export function tabKey(tab: Tab): string {
       return `topic:${tab.id}`;
     case 'extension':
       return `extension:${tab.name}`;
+    case 'type':
+      return `type:${tab.name}`;
     case 'repo':
       return `repo:${tab.project}`;
     case 'git':
       return `git:${tab.project}`;
     case 'environments':
       return `environments:${tab.project}`;
+    case 'insights':
+      return `insights:${tab.project}`;
     case 'pipelines':
       return `pipelines:${tab.project}`;
     case 'design':
@@ -148,6 +214,9 @@ export function tabKey(tab: Tab): string {
       return tab.kind;
   }
 }
+
+/** Whether a tab's key is a new tab's (`home:<n>`): a start page that what is opened from it takes the place of. */
+export const isNewTab = (key: string): boolean => key.startsWith('home:');
 
 const part = (text: string) => text.split('/').map(encodeURIComponent).join('/');
 
@@ -181,12 +250,14 @@ export function keptAs(tab: Tab): string | null {
       return `/git/${part(tab.project)}`;
     case 'environments':
       return `/environments/${part(tab.project)}`;
+    case 'insights':
+      return `/insights/${part(tab.project)}`;
     case 'library':
     case 'mockups':
     case 'table':
       return `/${tab.kind}/${part(tab.project)}/${part(tab.name)}`;
     case 'file':
-    case 'page':
+    case 'livepage':
       return `/${tab.kind}/${part(tab.project)}/${part(tab.path)}`;
     case 'topic':
       return `/topic/${encodeURIComponent(tab.id)}`;
@@ -231,14 +302,19 @@ export function fromKept(hash: string): Tab | null {
     case 'git':
       return more ? null : { kind, project: first };
     case 'environments':
+    case 'insights':
       return more ? null : { kind, project: first };
     case 'library':
     case 'mockups':
     case 'table':
       return rest.length === 1 ? { kind, project: first, name: more } : null;
     case 'file':
-    case 'page':
+    case 'livepage':
       return more ? { kind, project: first, path: more } : null;
+    // A project's page run live, as it was kept before the word was a page's alone (card 734): read as what it is, and
+    // kept again so (`keptAs`) the next time what is kept is written.
+    case 'page':
+      return more ? { kind: 'livepage', project: first, path: more } : null;
     case 'machine':
       return more ? null : { kind, path: first };
     default:
@@ -263,7 +339,7 @@ export const RESERVED = {
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */
-  grammar: ['run', 'instance', 'inbox', 'reference', 'topic'],
+  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page', 'resource'],
   /**
    * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`packages/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
@@ -286,7 +362,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'design', 'blueprints', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'insights', 'pipelines', 'design', 'blueprints', 'tables', 'analytics'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -317,11 +393,17 @@ export interface Shown {
   at?: number;
   /**
    * Of a project's Git page, and of the page about the program: the tab it shows, by what the tab is known by
-   * (`gittabs.ts`, `about.ts`); of a topic, the tab its drawer is open at (`comments`, `history`, `details`).
+   * (`gittabs.ts`, `about.ts`); of a topic, the tab its drawer is open at (`comments`, `history`, `details`); of a
+   * project's Pipelines page, the pipeline it is at, by its name.
    */
   part?: string;
   /** Of a topic's article, the heading it is read at, by its slug. */
   section?: string;
+  /**
+   * Of the factory's Activity and Measurements: the one project they are narrowed to (`narrowing.ts`), by its id. Said
+   * after the `?`, not the `#` (`/activity?project=shop`), as what is shown and not where on it.
+   */
+  project?: string;
 }
 
 const libraryOf = (tables: ReturnType<Known>, name: string) => tables?.find((one) => one.name === name && one.store === 'documents');
@@ -343,6 +425,7 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'repo':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
@@ -351,6 +434,8 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'mockups':
     case 'table':
       return at(UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? `/tables/${part(tab.name)}` : `/${part(tab.name)}`);
+    case 'analytics':
+      return at(`/analytics/${part(tab.name)}`);
     case 'file': {
       // A document is named by its library and where it is in it; any other file by where it is in the project.
       for (const library of (known(tab.project) ?? []).filter((one) => one.store === 'documents')) {
@@ -362,7 +447,7 @@ function pathOf(tab: Tab, known: Known): string | null {
       }
       return at(`/repo/${part(tab.path)}`);
     }
-    case 'page':
+    case 'livepage':
       return at(`/run/${part(tab.path)}`);
     case 'instance':
     case 'run':
@@ -371,12 +456,14 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'topic':
       // By its wiki's title and its own, each whole in one part of the path whatever it holds: never the pages between,
       // so that a page moved within its wiki keeps its address. Said by its id where it has no title to be said by.
-      if (tab.title && tab.wiki) return `/topic/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
-      return `/topic/${encodeURIComponent(tab.title ?? tab.id)}`;
+      if (tab.title && tab.wiki) return `/page/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
+      return `/page/${encodeURIComponent(tab.title ?? tab.id)}`;
     case 'channel':
       return `/channels/${part(tab.id)}`;
     case 'extension':
       return `/packages/${part(tab.name)}`;
+    case 'type':
+      return `/resource/type:${part(tab.name)}`;
     case 'machine':
       return `/#${keptAs(tab)}`;
     default: {
@@ -412,6 +499,8 @@ function shownOf(tab: Tab, shown: Shown): string {
   if ((tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library' || tab.kind === 'mockups') && shown.view) return way(shown.view);
   // A commit's view is said as it is written (`#commit:8f340d97…`), its colon kept.
   if (tab.kind === 'git' && shown.part) return way(shown.part).replace(/^commit%3A/, 'commit:');
+  // The pipeline a project's Pipelines page is at, by its name: `#Build%20times`.
+  if (tab.kind === 'pipelines' && shown.part) return way(shown.part);
   // A guide is under the docs of the page about the program, with its `/` kept: `#docs/blueprints`.
   if (tab.kind === 'about' && shown.part) return part(shown.part);
   if (tab.kind === 'topic' && shown.part === 'comments') return shown.at !== undefined ? `comments/r-${shown.at}` : 'comments';
@@ -436,11 +525,12 @@ function shownOf(tab: Tab, shown: Shown): string {
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
  * id after the `#`. Of what is no project's: `run/<id>`, `instance/<id>`,
- * `inbox/<line>`, `topic/<wiki>` and `topic/<wiki>/<page>` (a wiki
+ * `inbox/<line>`, `page/<wiki>` and `page/<wiki>/<page>` (a wiki
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
- * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`), with
+ * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`; Activity
+ * and Measurements narrowed to a project with `?project=<id>`), with
  * the Members page at `agents` (its Agents tab), `/#/members` (its People) and
  * `/#/members/bots` (its Bots):
  * a browser keeps each by its address, so that a thing is shown again by
@@ -456,8 +546,66 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
   }
   const path = pathOf(tab, known);
   if (path === null) return null;
-  const after = path.startsWith('/#') ? '' : shownOf(tab, shown);
-  return after ? `${path}#${after}` : path;
+  if (path.startsWith('/#')) return path;
+  const after = shownOf(tab, shown);
+  const asked = [...fromsOf(tab, known), ...narrowedOf(tab, shown)];
+  const whole = asked.length > 0 ? `${path}?${asked.join('&')}` : path;
+  return after ? `${whole}#${after}` : whole;
+}
+
+/** Whether a thing is one of the factory's pages that are narrowed to a project (`Shown.project`). */
+const narrows = (tab: Tab): boolean => tab.kind === 'activity' || tab.kind === 'metrics';
+
+/** What follows the `?` for the project the factory's Activity or Measurements are narrowed to: `project=shop`. */
+function narrowedOf(tab: Tab, shown: Shown): string[] {
+  return narrows(tab) && shown.project ? [`project=${encodeURIComponent(shown.project)}`] : [];
+}
+
+/** The project the `?project=` of an address narrows Activity or Measurements to: nothing for anything else. */
+function narrowedIn(tab: Tab, query: string): Shown {
+  if (!narrows(tab)) return {};
+  const pair = query.split('&').find((one) => one.startsWith('project='));
+  if (!pair) return {};
+  try {
+    const project = decodeURIComponent(pair.slice('project='.length));
+    return project ? { project } : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * What follows the `?` of a thing shown in a table's place: `from=` and the path of each thing it was opened from,
+ * the table first (`/run/r-9?from=/shop/build-times&from=/instance/in-4`), their `/` kept. Nothing where one of them
+ * has no path of its own.
+ */
+function fromsOf(tab: Tab, known: Known): string[] {
+  const ways = trailOf(tab)
+    .slice(0, -1)
+    .map((one) => pathOf(one, known));
+  if (ways.length === 0 || ways.some((way) => way === null || way.startsWith('/#'))) return [];
+  return ways.map((way) => `from=${encodeURIComponent(way!).replace(/%2F/g, '/')}`);
+}
+
+/** What the `?from=` of an address says a thing was opened from (`fromsOf`): the tables it needs read first, or nothing where it says no place, the thing then being shown as itself. */
+function fromIn(query: string, known: Known): { tab: Tab } | { reads: string } | null {
+  let from: Tab | null = null;
+  for (const pair of query.split('&')) {
+    if (!pair.startsWith('from=')) continue;
+    let way: string;
+    try {
+      way = decodeURIComponent(pair.slice('from='.length));
+    } catch {
+      return null;
+    }
+    const got = way.includes('?') ? null : tabAt(way, known);
+    if (got && 'reads' in got) return got;
+    // A table, a library or a board first, and then only what is shown in the place of one: anything else is no place.
+    const fits = got && (from ? isPlaced(got.tab) : got.tab.kind === 'table' || got.tab.kind === 'library' || got.tab.kind === 'board');
+    if (!fits) return null;
+    from = from ? placed(got.tab, from) : got.tab;
+  }
+  return from && { tab: from };
 }
 
 /** What an address asks for: a thing and how it is shown, or that a project's tables have to be read first to say which thing it is. */
@@ -480,7 +628,7 @@ function shownAt(tab: Tab, after: string): Shown {
     if (text === 'comments') return { comments: true };
     return {};
   }
-  if (tab.kind === 'git' || tab.kind === 'about') return { part: text };
+  if (tab.kind === 'git' || tab.kind === 'about' || tab.kind === 'pipelines') return { part: text };
   if (tab.kind === 'topic') {
     // Its comments were called its talk before, and an address of then still opens them.
     const comments = /^(?:comments|talk)(?:\/r-([0-9]+))?$/.exec(text);
@@ -517,7 +665,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     const tab = fromKept(after);
     return tab ? { tab, shown: {} } : null;
   }
-  const [way = ''] = path.split('?');
+  const [way = '', query = ''] = path.split('?');
   if (!way.startsWith('/')) return null;
   let parts: string[];
   try {
@@ -526,7 +674,10 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     return null;
   }
   if (parts.some((one) => one === '')) return null;
-  const named = (tab: Tab): Asked => ({ tab, shown: shownAt(tab, after) });
+  // What it was shown in the place of, where it says: whose tables are read first where they have to be.
+  const from = fromIn(query, known);
+  if (from && 'reads' in from) return from;
+  const named = (tab: Tab): Asked => ({ tab: from ? placed(tab, from.tab) : tab, shown: { ...shownAt(tab, after), ...narrowedIn(tab, query) } });
   const [first, second, ...rest] = parts;
   if (!first) return null;
   const more = rest.join('/');
@@ -535,6 +686,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'instance':
     case 'inbox':
       return second && !more ? named({ kind: first, id: second }) : null;
+    // A page's address, and what it was before topics were called pages, which a bookmark or a link may still say.
+    case 'page':
     case 'topic': {
       // By its title, or its id, and its wiki's before it where it is under one: which page that is, is the page's to
       // find among the topics it read (`address.ts`).
@@ -546,6 +699,9 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
       return second && !more ? named({ kind: 'channel', id: second }) : null;
     case 'packages':
       return second && !more ? named({ kind: 'extension', name: second }) : null;
+    // A type's page, at its address as a resource: any other resource's address is asked of the daemon (`address.ts`).
+    case 'resource':
+      return second?.startsWith('type:') && second.length > 5 && !more ? named({ kind: 'type', name: second.slice(5) }) : null;
   }
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;
@@ -558,6 +714,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'board':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
@@ -565,7 +722,9 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });
     case 'run':
-      return more ? named({ kind: 'page', project, path: more }) : null;
+      return more ? named({ kind: 'livepage', project, path: more }) : null;
+    case 'analytics':
+      return rest.length === 1 ? named({ kind: 'analytics', project, name: rest[0]! }) : null;
   }
   const tables = known(project);
   const name = second === 'tables' ? rest[0] : second;
@@ -603,7 +762,7 @@ export function thingOfLink(href: string, here: { origin: string }, known: Known
   const served = /^\/pages\/([^/]+)\/(.+)$/.exec(to.pathname);
   if (served && served[1] !== 'in') {
     try {
-      return { tab: { kind: 'page', project: decodeURIComponent(served[1]!), path: served[2]!.split('/').map(decodeURIComponent).join('/') }, shown: {} };
+      return { tab: { kind: 'livepage', project: decodeURIComponent(served[1]!), path: served[2]!.split('/').map(decodeURIComponent).join('/') }, shown: {} };
     } catch {
       return null;
     }
@@ -623,5 +782,5 @@ export function isPage(path: string): boolean {
  * live, and its source is a press away there; anything else is what it names.
  */
 export function asOpened(tab: Tab): Tab {
-  return tab.kind === 'file' && isPage(tab.path) ? { kind: 'page', project: tab.project, path: tab.path } : tab;
+  return tab.kind === 'file' && isPage(tab.path) ? { kind: 'livepage', project: tab.project, path: tab.path } : tab;
 }

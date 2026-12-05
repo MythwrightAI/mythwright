@@ -29,7 +29,7 @@ mw following
 mw unfollow board:shop
 ```
 
-`mw topic follow <page> --with-pages` follows a page the same way.
+`mw page follow <page> --with-pages` follows a page the same way.
 Following what you follow already changes only what you say, and keeps the
 rest.
 

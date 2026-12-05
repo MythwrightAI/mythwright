@@ -94,6 +94,15 @@ fn branches(dir: &Path) -> Vec<String> {
     git(dir, &["branch", "--format=%(refname:short)"]).lines().map(str::to_string).collect()
 }
 
+/// Waits until the line of what a card's test came to is in its history: the keeper of histories writes it as it
+/// reads the journal, after whatever was waited for.
+async fn contested_line(rig: &Rig, id: &str) {
+    rig.event("collection.history", |event| {
+        event.data["record"] == id && event.data["topic"] == "card.contested"
+    })
+    .await;
+}
+
 #[tokio::test]
 async fn a_card_worked_two_ways_at_once_is_judged_and_the_winners_work_is_reviewed_merged_and_counted() {
     let (rig, at, dir) = tested(1).await;
@@ -146,6 +155,7 @@ async fn a_card_worked_two_ways_at_once_is_judged_and_the_winners_work_is_review
     // The card is the winner's agent's from now.
     assert_eq!(card(&rig, &id).await["assignee"], format!("agent:shop-{winner}-1"));
     // And its history says what the test came to, once, naming that nothing held them apart.
+    contested_line(&rig, &id).await;
     let history = rig.read(&format!("/api/records/{id}/history")).await.to_string();
     assert_eq!(history.matches("\"topic\":\"card.contested\"").count(), 1, "{history}");
     assert!(history.contains("not held apart"), "{history}");
@@ -387,7 +397,7 @@ async fn a_card_sent_back_while_its_list_still_says_its_test_is_worked_by_the_wi
     assert!(given(&rig, "shop-worker-1").await.is_empty());
     assert!(dir.join(".lanes").join(&id).exists());
     // Worked from the test's own segment, the card's list not yet saying otherwise.
-    let ran = rig.read("/api/instances?limit=500").await.to_string();
+    let ran = rig.read("/api/processes?limit=500").await.to_string();
     assert!(ran.contains(&format!("again-{id}")), "{ran}");
 }
 
@@ -462,6 +472,7 @@ async fn a_shadow_tests_incumbent_goes_on_though_the_judge_takes_the_challenger_
     assert!(branches(&dir).contains(&format!("lane/{key}")), "{:?}", branches(&dir));
     assert!(!dir.join(".lanes").join(key).exists());
     // Its history says it was a shadow test, what the judge took and that the incumbent went on, once.
+    contested_line(&rig, &id).await;
     let history = rig.read(&format!("/api/records/{id}/history")).await.to_string();
     assert_eq!(history.matches("\"topic\":\"card.contested\"").count(), 1, "{history}");
     assert!(
@@ -530,6 +541,7 @@ async fn a_shadow_test_beside_the_usual_setup_whose_challengers_are_only_counted
     let slate = entries.iter().find(|entry| entry["data"]["way"] == "slate").unwrap()["data"]["key"].clone();
     let slate = slate.as_str().unwrap();
     assert!(!branches(&dir).contains(&format!("lane/{slate}")), "{:?}", branches(&dir));
+    contested_line(&rig, &id).await;
     let history = rig.read(&format!("/api/records/{id}/history")).await.to_string();
     assert!(history.contains("was counted and not judged"), "{history}");
 }

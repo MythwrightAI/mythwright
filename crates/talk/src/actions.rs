@@ -13,8 +13,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use crate::Channels;
@@ -55,6 +55,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .capability("channels:write")
             .output("id", "the channel's id")
             .output("name", "its name: for one kept to its members, its own id")
+            .output("project", "the project it belongs to; nothing for a channel that is no project's")
             .output("speaker", "what the factory's bot is called now: the name what a blueprint says there is said under, and by which it is written to")
             .output(
                 "archived",
@@ -78,7 +79,9 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             let channel = channels.ensure_as(asked, cx.principal()).await?;
             let speaker = channels.speaker.name();
             let archived = channel.archived.is_some();
-            Ok(json!({ "id": channel.id, "name": channel.name, "speaker": speaker, "archived": archived }))
+            Ok(json!({
+                "id": channel.id, "name": channel.name, "project": channel.project, "speaker": speaker, "archived": archived,
+            }))
         },
     );
 
@@ -93,6 +96,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 T::String,
                 "the bot to speak as (default: the factory's own, with this blueprint as what said it)",
             )
+            .arg("kind", T::String, "with `as`: what it takes part as, `bot` (the usual) or `council`")
             .arg("reply_to", T::String, "the id of the message this answers")
             .arg("thread", T::String, "the id of a message to say it under, in that message's thread")
             .arg("view", T::String, "a page to show with it, as HTML: a chart, a diagram, anything drawn")
@@ -172,7 +176,11 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 ..crate::Place::default()
             };
             let message = match text(&args, "as") {
-                Some(bot) => channels.post_bot(&reader, &channel, &bot, &body, place).await?,
+                Some(name) => {
+                    let actor = crate::channels::taking_part(&text(&args, "kind").unwrap_or_default(), &name)
+                        .map_err(ActionError::new)?;
+                    channels.post_as(&reader, &channel, (&actor, &name), &body, place).await?
+                }
                 // Said by the factory's one bot: a behaviour is no member
                 // of a channel, and a dozen of them are not a dozen voices.
                 None => channels.post_speaker(&reader, &channel, &body, place).await?,
@@ -188,6 +196,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "what the bot is called; people address it as @name")
+            .arg("kind", T::String, "what it takes part as: `bot` (the usual) or `council`")
             .capability("channels:write")
             .output("actor", "what the bot is known as in the channel")
             .output("called", "what it is named by after `@`, as a message's `mentions` say it")
@@ -195,13 +204,22 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         |channels, cx, args| async move {
             let (channel, name) =
                 (text(&args, "channel").unwrap_or_default(), text(&args, "name").unwrap_or_default());
-            let actor = crate::channels::bot_actor(&name);
-            if actor == "bot:" {
+            let kind = text(&args, "kind").unwrap_or_default();
+            let actor = crate::channels::taking_part(&kind, &name).map_err(ActionError::new)?;
+            if actor.ends_with(':') {
                 return Err(ActionError::new("a bot needs a name with at least one letter or digit"));
+            }
+            // What names the factory's bot, or a project's conductor, is said to that and nothing else.
+            let (called, speaker) = (kernel::text::slug(&name), channels.speaker.name());
+            if called == speaker || called.ends_with(&format!("-{speaker}")) {
+                return Err(ActionError::new(format!(
+                    "a bot cannot be called `{called}`: `@{speaker}`, and `@<project>-{speaker}` in a project's \
+                     channel, name the factory's bot and each project's conductor. Choose another name"
+                )));
             }
             let reader = channels.may_write(&channel, cx.principal()).await?;
             channels.join(&reader, &channel, &actor, &name).await?;
-            let called = actor.strip_prefix("bot:").unwrap_or(&actor);
+            let called = actor.split_once(':').map_or(actor.as_str(), |(_, called)| called);
             Ok(json!({ "actor": actor, "called": called }))
         },
     );
@@ -212,13 +230,16 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         ActionSpec::new("channel.leave", "Stop taking part in a channel as a bot.")
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "the bot's name")
+            .arg("kind", T::String, "what it took part as: `bot` (the usual) or `council`")
             .capability("channels:write")
             .idempotent(),
         |channels, cx, args| async move {
             let (channel, name) =
                 (text(&args, "channel").unwrap_or_default(), text(&args, "name").unwrap_or_default());
+            let actor = crate::channels::taking_part(&text(&args, "kind").unwrap_or_default(), &name)
+                .map_err(ActionError::new)?;
             let reader = channels.may_write(&channel, cx.principal()).await?;
-            channels.leave(&reader, &channel, &crate::channels::bot_actor(&name)).await?;
+            channels.leave(&reader, &channel, &actor).await?;
             Ok(json!({}))
         },
     );
@@ -300,10 +321,12 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 parts: kernel::parts::read(args.get("parts").unwrap_or(&Value::Null), cx.project())
                     .map_err(ActionError::new)?,
                 agent: text(&args, "agent").unwrap_or_default(),
+                bell: None,
             };
             let came = channels.tell(cx.principal(), asked).await?;
             Ok(json!({ "told": came.told, "passed": came.passed }))
         },
     );
     crate::discussed::register(registry, channels);
+    crate::councilled::register(registry);
 }

@@ -299,10 +299,13 @@ outputs:
     assert_eq!(left["records"][0]["data"], json!({ "title": "Winter", "size": 8 }));
     assert_eq!(
         history(&rig, "shop-sprints-1", 2).await,
-        ["conductor planned it", "conductor changed its size from 3 to 8"],
+        ["Shop conductor planned it", "Shop conductor changed its size from 3 to 8"],
         "the factory's bot, and not whoever applied the blueprint"
     );
-    assert_eq!(history(&rig, "shop-sprints-2", 2).await, ["conductor planned it", "conductor took it away"]);
+    assert_eq!(
+        history(&rig, "shop-sprints-2", 2).await,
+        ["Shop conductor planned it", "Shop conductor took it away"]
+    );
 
     // One may not write a card this way.
     let card = "blueprint: sneak\npermissions: [records]\nsteps:\n  add:\n    do: record.add\n    with: { collection: board, fields: { title: Till, status: todo } }\n";
@@ -346,7 +349,11 @@ outputs:
     assert_eq!(ran["finished"]["status"], "ok", "{ran}");
     let all = json!(["shop-sprints-1", "shop-sprints-2", "shop-sprints-3"]);
     assert_eq!(ran["finished"]["outputs"], json!({ "added": all, "count": 3, "there": 0 }), "{ran}");
-    assert_eq!(history(&rig, "shop-sprints-2", 1).await, ["conductor planned it"], "added as a record is");
+    assert_eq!(
+        history(&rig, "shop-sprints-2", 1).await,
+        ["Shop conductor planned it"],
+        "added as a record is"
+    );
 
     // Somebody changes a row, and it is asked a second time: nothing is
     // added, and the row holds what they gave it.

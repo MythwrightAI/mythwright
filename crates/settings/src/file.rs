@@ -1,8 +1,8 @@
 //! A settings file as text, and as the rows it says.
 //!
 //! A file is of one kind ([`KINDS`]: the team, the board, the pipelines,
-//! the pages, the hosting), a table of rows for each table of the project it
-//! mirrors, each row written `[[agents]]` with a cell to a line. A row is
+//! the pages, the commands, the hosting), a table of rows for each table
+//! of the project it mirrors, each row written `[[agents]]` with a cell to a line. A row is
 //! known by its title (its `name` where its table has no title), so a
 //! file names no record's number and carries from one project to
 //! another. A cell that says nothing is left out, and so is what the
@@ -65,8 +65,9 @@ pub const KINDS: &[Kind] = &[
     Kind {
         name: "pipelines",
         folder: "pipelines",
-        tables: &["triggers"],
-        about: "What runs the project's pipelines, and when.",
+        tables: &["triggers", "fills"],
+        about: "What runs the project's pipelines, and when; and the pipelines that fill its tables, each with its \
+                contract (`mw help pipeline`).",
         columns: false,
         channel: false,
     },
@@ -77,6 +78,26 @@ pub const KINDS: &[Kind] = &[
         about: "How the project's pages are written: whether a page's writer picks the passages a moving picture \
                 would help most as it writes or revises the page, each made a visual, and how many at most a page. \
                 Asking for a visual at will is never limited.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
+        name: "commands",
+        folder: "commands",
+        tables: &[kernel::fenced::TABLE],
+        about: "What the commands the project's steps run are shown behind their wall: the toolchains found as the \
+                factory started (`toolchains`), folders to read (`reads`) and to change (`changes`) besides, each \
+                written from the top or from `~`, and whether its owner's own run with no wall (`wall = \"off\"`, \
+                which counts only where the owner said it).",
+        columns: false,
+        channel: false,
+    },
+    Kind {
+        name: "automations",
+        folder: "automations",
+        tables: &["automations"],
+        about: "What is done by itself when a row of one of the project's tables is added, changed or comes to match: \
+                `if` and `then` as JSON, as `mw help automations` says.",
         columns: false,
         channel: false,
     },
@@ -204,6 +225,10 @@ pub struct Rows {
     pub columns: Option<Vec<String>>,
     /// By its name; nothing for the project's own.
     pub channel: Option<String>,
+    /// What moving a card that waits on cards not done to where cards are
+    /// begun does (`blocked_start`, `typed::depends::Start`), where the
+    /// board has dependencies: the board's file says it.
+    pub blocked_start: Option<String>,
     pub tables: Vec<Table>,
 }
 
@@ -283,6 +308,9 @@ pub fn body(rows: &Rows) -> String {
     }
     if let Some(channel) = &rows.channel {
         let _ = writeln!(out, "channel = {}", quoted(channel));
+    }
+    if let Some(start) = &rows.blocked_start {
+        let _ = writeln!(out, "blocked_start = {}", quoted(start));
     }
     for table in &rows.tables {
         if table.unnamed > 0 {
@@ -588,12 +616,30 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
                 said.rows.channel = (!named.is_empty()).then(|| named.to_string());
             }
             ("channel", _) if kind.channel => wrong.push(format!("line {line}: {CHANNEL_IS}")),
+            // The board's file, which says its columns, says this of it too.
+            ("blocked_start", Top::Value(toml::Value::String(word))) if kind.columns => {
+                match typed::depends::Start::read(&word) {
+                    // The usual is what saying nothing says, and is written so.
+                    Ok(start) => {
+                        said.rows.blocked_start =
+                            (start != typed::depends::Start::Allow).then(|| start.word().to_string());
+                    }
+                    Err(_) => wrong.push(format!("line {line}: {}", typed::depends::Start::wrong(&word))),
+                }
+            }
+            ("blocked_start", other) if kind.columns => {
+                let other = match other {
+                    Top::Value(value) => written(&kept(value)),
+                    Top::Rows(_) => "a list".into(),
+                };
+                wrong.push(format!("line {line}: {}", typed::depends::Start::wrong(&other)));
+            }
             (name, value) => match kind.tables.iter().position(|table| *table == table_called(name)) {
                 None => {
                     let said = kind.tables.iter().map(|table| said_as(table));
-                    let tops = ["kind", "name", "version", "columns", "channel"];
+                    let tops = ["kind", "name", "version", "columns", "channel", "blocked_start"];
                     let near = nearest(name, said.clone().chain(tops.into_iter().filter(|top| match *top {
-                        "columns" => kind.columns,
+                        "columns" | "blocked_start" => kind.columns,
                         "channel" => kind.channel,
                         _ => true,
                     })));

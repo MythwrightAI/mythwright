@@ -17,6 +17,9 @@ import { useFileText } from './filetext.tsx';
 import { Titled } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
 import { DocPage } from './docpage.tsx';
+import { DocumentPage } from './topicpage.tsx';
+import { libraryOf } from './pagefile.tsx';
+import { collections, tablesUnread } from '../tablesread.ts';
 import { KeptFile, PdfFile, PictureFile, PlayedFile } from './shownfile.tsx';
 import { ModelFile } from './modelview.tsx';
 import { offerTry } from './tryrows.ts';
@@ -30,8 +33,13 @@ export function FileView({ project, path }: { project: string; path: string }) {
   if (shown === 'model') return <ModelFile project={project} path={path} head={head} />;
   if (shown === 'video' || shown === 'sound') return <PlayedFile project={project} path={path} head={head} video={shown === 'video'} />;
   if (shown === 'file') return <KeptFile project={project} path={path} head={head} />;
-  // A document (a Markdown file) is written in place, as a page of a wiki is (`docpage.tsx`).
-  if (/\.(md|markdown)$/i.test(path)) return <DocPage project={project} path={path} />;
+  // A document of a library is a page, drawn as every page is (`topicpage.tsx`, card 735); any other Markdown file is
+  // written in place as a file (`docpage.tsx`). Which it is, is known once the project's tables are read.
+  if (/\.(md|markdown)$/i.test(path)) {
+    if (!(project in collections.value) && !(project in tablesUnread.value)) return <div class="empty">Opening {path}</div>;
+    const of = libraryOf(project, path);
+    return of ? <DocumentPage key={of.record} project={project} path={path} record={of.record} /> : <DocPage project={project} path={path} />;
+  }
   return <TextFile project={project} path={path} />;
 }
 

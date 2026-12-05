@@ -14,7 +14,7 @@
 .table-tools-part > p { margin: 0; }
 .table-tools-clear { justify-self: start; }
 .table-tools-order { width: 100%; justify-content: flex-start; font-weight: 400; }
-.table-tools-order[aria-checked="true"] { color: var(--accent); }
+.table-tools-order[aria-checked="true"] { color: var(--text); }
 .table-tools-draft { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .layout-to-panel { justify-content: flex-start; gap: 6px; margin: -2px 0 4px; padding: 0 2px; color: var(--dim); }
 /* Its head: the way back where a part shows, what shows (Details, or the part's name), and the way it is put away. */
@@ -31,8 +31,8 @@
 .table-details-lines.table-details-lines { display: grid; gap: 1px; justify-items: stretch; font-size: calc(13px * var(--size)); }
 /* A line is never cut short: where its name and its word do not fit on one line, the word goes under at the right, and
    a long name goes on as many lines as it takes. */
-.table-tools-body .table-detail { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0; width: 100%; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); margin: 0; padding: 3px 6px; border-radius: calc(6px * var(--round)); color: var(--text); font-weight: 400; font-size: calc(13px * var(--size)); line-height: 1.35; text-align: left; justify-content: flex-start; }
-.table-tools-body .table-detail:hover { background: var(--bg3); }
+:is(.table-tools-body, .dropdown) .table-detail { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0; width: 100%; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); margin: 0; padding: 3px 6px; border-radius: calc(6px * var(--round)); color: var(--text); font-weight: 400; font-size: calc(13px * var(--size)); line-height: 1.35; text-align: left; justify-content: flex-start; }
+:is(.table-tools-body, .dropdown) .table-detail:hover { background: var(--bg3); }
 .table-detail > .truncate { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .table-detail > .hint { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow-wrap: anywhere; text-align: right; color: var(--faint); font-size: calc(12px * var(--size)); }
 .table-detail-mark { display: inline-flex; flex: none; width: 16px; justify-content: center; color: var(--dim); }
@@ -61,10 +61,13 @@
 .tools-archived-what > .faint { font-size: calc(12px * var(--size)); }
 .tools-archived-back { flex: none; }
 @media (max-width: 480px) {
-  .table-tools-body .table-detail { min-height: calc(40px * var(--tall)); }
+  :is(.table-tools-body, .dropdown) .table-detail { min-height: calc(40px * var(--tall)); }
   .tools-name { height: calc(40px * var(--tall)); }
   .table-detail-edited { line-height: calc(38px * var(--tall)); }
 }
 /* Load limit's own number (`views/loadpart.tsx`): a line as the others are, the box at its end. */
 .tools-load-own > .tools-load-number { width: calc(72px * var(--size)); margin-left: auto; padding: 2px 6px; font-size: calc(13px * var(--size)); }
 .tools-load-own > .tools-chosen { color: var(--dim); }
+/* A board's ways with a card that is blocked, each its name over what it does (`DependenciesPart`). */
+.dependencies-choice { display: grid; gap: 1px; min-width: 0; flex: 1; text-align: left; white-space: normal; }
+.dependencies-part .tools-choice { height: auto; padding-block: 4px; align-items: start; }

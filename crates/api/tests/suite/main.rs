@@ -9,6 +9,18 @@
 /// and in no module, since tests of every system list what is running.
 pub(crate) const PASSING: [&str; 3] = ["std/looked", "std/due", "std/resumed"];
 
+/// What is listed as running, but each place's conductor (`std/conductor`):
+/// every factory has one, and one for each project, beside what is applied
+/// in it, and a test of what else runs holds that and not them.
+pub(crate) fn but_conductors(listed: &serde_json::Value) -> serde_json::Value {
+    let all = listed.as_array().cloned().unwrap_or_default();
+    let conductor = |one: &serde_json::Value| {
+        one["key"] == "conductor"
+            || one["blueprint"].as_str().is_some_and(|name| name.starts_with("std/conductor"))
+    };
+    serde_json::Value::Array(all.into_iter().filter(|one| !conductor(one)).collect())
+}
+
 /// The scenarios played with the daemon stopped at each place. They are
 /// the longest thing the program does, a few plays at a time for all of
 /// it, and a test program begins its tests in the order of their names:
@@ -45,6 +57,7 @@ mod about;
 mod accepted;
 mod access;
 mod actions;
+mod actors;
 mod added;
 mod addresses;
 mod aftermath;
@@ -61,7 +74,9 @@ mod around;
 mod asked;
 mod assigned;
 mod athand;
+mod atonce;
 mod authority;
+mod automations;
 mod awaited;
 mod away;
 mod became;
@@ -70,9 +85,12 @@ mod beyond;
 mod boardwindows;
 mod botdone;
 mod bots;
+mod brought;
 mod builders;
+mod buttons;
 mod byhand;
 mod carded;
+mod cardreleases;
 mod cardsnamed;
 mod chained;
 mod checked;
@@ -86,6 +104,9 @@ mod commented;
 mod commits;
 mod compared;
 mod concluded;
+mod conducted;
+mod conductedraced;
+mod conductors;
 mod conflicted;
 mod contested;
 mod conversed;
@@ -93,7 +114,9 @@ mod copies;
 mod costed;
 mod councilled;
 mod councils;
+mod credited;
 mod cut;
+mod dependencies;
 mod deploys;
 mod deputised;
 mod designagent;
@@ -107,6 +130,7 @@ mod differed;
 mod discussed;
 mod docsed;
 mod documented;
+mod documentpages;
 mod doing;
 mod dropped;
 mod earlier;
@@ -118,20 +142,27 @@ mod emitted;
 mod environs;
 mod envmembers;
 mod envrules;
+mod examples;
 mod experiments;
 mod extensions;
 mod external;
+mod fenced;
 mod fetched;
 mod fieldsaid;
 mod fieldsbeside;
 mod fileholders;
+mod ownwalled;
 pub use fileholders::holding;
+mod connected;
+mod filled;
+mod filledkept;
 mod filtered;
 mod finishing;
 mod flags;
 mod fleets;
 mod folders;
 mod followed;
+mod followedup;
 mod followers;
 mod following;
 mod forgotten;
@@ -142,13 +173,16 @@ mod given;
 mod given_back;
 mod goahead;
 mod graphed;
+mod greeted;
 mod grouped;
 mod guarded;
 mod halfdone;
 mod held;
+mod hiddentests;
 mod histories;
 mod holding;
 mod hostscripts;
+mod hued;
 mod icons;
 mod inbox;
 mod inside;
@@ -156,7 +190,9 @@ mod journals;
 mod kept;
 mod kept_agents;
 mod kept_door;
+mod kept_ways;
 mod keptby;
+mod keptrows;
 mod keyed;
 mod keymap;
 mod kinded;
@@ -166,6 +202,7 @@ mod late;
 mod leads;
 mod letgo;
 mod library;
+mod librarypages;
 mod limited;
 mod listening;
 mod livepages;
@@ -183,12 +220,16 @@ mod models;
 mod moment;
 mod moved;
 mod noted;
+mod notices;
 mod observed;
 mod opened;
 mod ordered;
 mod out_of_hand;
 mod outlined;
+mod outlinelinks;
+mod outnumbered;
 mod outside;
+mod overfull;
 mod ownjudge;
 mod ownprompt;
 mod ownround;
@@ -196,6 +237,8 @@ mod ownscript;
 mod ownstyle;
 mod ownviews;
 mod paged;
+mod pagediscussions;
+mod pagerelations;
 mod passed;
 mod passedwhole;
 mod pathed;
@@ -204,6 +247,7 @@ mod pieces;
 mod pinnedtabs;
 mod pipelined;
 mod pipelines;
+mod plain;
 mod planned;
 mod played;
 mod pooled;
@@ -216,11 +260,15 @@ mod posting;
 mod pressed;
 mod prioritised;
 mod private;
+mod processes;
 mod profiles;
+mod projectbots;
+mod projectsaid;
 mod proposalraced;
 mod queued;
 mod quiet;
 mod ran;
+mod readme;
 mod reapplied;
 mod recorded;
 mod recordfiles;
@@ -228,10 +276,12 @@ mod records;
 mod redeclared;
 mod references;
 mod refused;
+mod refused_alike;
 mod related;
 mod releases;
 mod relocated;
 mod removed;
+mod removedwords;
 mod renamed;
 mod repacked;
 mod replaced;
@@ -239,6 +289,7 @@ mod replacing;
 mod replied;
 mod rerouted;
 mod rescanned;
+mod resources;
 mod restarted;
 mod restarting;
 mod retitled;
@@ -253,12 +304,15 @@ mod routed;
 mod rows;
 mod ruled;
 mod running;
+mod sat;
 mod saved;
+mod savedpinned;
 mod scoped;
 mod scripted;
 mod searched;
 mod secrets;
 mod segments;
+mod selfsynced;
 mod sent;
 mod sentback;
 mod settled;
@@ -270,6 +324,7 @@ mod shells;
 mod shifted;
 mod shippedjs;
 mod shown;
+mod shownon;
 mod shutting;
 mod sidekept;
 mod signins;
@@ -287,13 +342,18 @@ mod spoken;
 mod staged;
 mod stamped;
 mod standin;
+mod startscreen;
 mod steering;
 mod steps;
 mod stopped;
 mod stopping;
 mod stores;
+mod studiomoved;
 mod styled;
+mod synced;
+mod syncedraced;
 mod tablemade;
+mod tableremoved;
 mod tagged;
 mod taken;
 mod talkedon;
@@ -302,7 +362,6 @@ mod tells;
 mod texted;
 mod texts;
 mod themed;
-mod thousand;
 mod threaded;
 mod tidied;
 mod timed;
@@ -310,6 +369,7 @@ mod timedplayed;
 mod timeline;
 mod together;
 mod told;
+mod toldruns;
 mod toldtabs;
 mod topiccovers;
 mod topicicons;
@@ -319,15 +379,20 @@ mod topics;
 mod topicstatus;
 mod topicvisuals;
 mod trashed;
+mod tree;
 mod twice;
+mod typefiles;
+mod types;
 mod under;
 mod updated;
 mod upgraded;
 mod usual;
 mod variables;
+mod visualasked;
 mod waited;
 mod walkthrough;
 mod walled;
+mod watched;
 mod watches;
 mod whole;
 mod wholes;
@@ -415,26 +480,7 @@ pub const PATIENCE: Duration = Duration::from_secs(30);
 /// apply that says `wait`), so this is longer than the wait for an event.
 pub(crate) const ANSWERED: Duration = Duration::from_secs(180);
 
-/// `said` with the versions of the suite's own behaviours taken out
-/// (`keeper@44fe46a7cdd4d96b` read as `keeper`): what a test wrote as a
-/// text is applied as a behaviour of its own, and named with its version.
-pub fn bare(said: &str) -> String {
-    let mut out = String::new();
-    let mut rest = said;
-    while let Some(at) = rest.find('@') {
-        let after = &rest[at + 1..];
-        let hex = after.chars().take_while(char::is_ascii_hexdigit).count();
-        out.push_str(&rest[..at]);
-        if hex == 16 {
-            rest = &after[16..];
-        } else {
-            out.push('@');
-            rest = after;
-        }
-    }
-    out.push_str(rest);
-    out
-}
+pub use plain::{bare, played};
 
 pub async fn soon<T>(what: &str, work: impl Future<Output = T>) -> T {
     match tokio::time::timeout(PATIENCE, work).await {
@@ -456,21 +502,6 @@ pub async fn in_time<T>(what: &str, work: impl Future<Output = T>) -> T {
 // (`crates/hosting/standin/holds.rs`): what a pipe with a name was,
 // where there are such pipes, and the same on every system.
 pub use standin::{Listening, hold, let_go, pass};
-
-/// Writes down how many places the test this is asked from passed and
-/// how many plays it made of them, where whatever runs the suite to time
-/// it asked to be told (`PLAYED_TO`, a file: the gates and `cargo xtask
-/// build-times`, which keep it beside what each test took). Told nothing,
-/// as a program run by anybody else is, it writes nothing. The test is
-/// known by its thread, which is called what it is.
-pub fn played(places: usize, plays: usize) {
-    let Ok(to) = std::env::var("PLAYED_TO") else { return };
-    let test = std::thread::current().name().unwrap_or_default().to_string();
-    let line = format!("{}\t{places}\t{plays}\t{test}\n", env!("CARGO_PKG_NAME"));
-    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(to) {
-        let _ = std::io::Write::write_all(&mut file, line.as_bytes());
-    }
-}
 
 /// The stand-in for a program, which the tests here start where they
 /// need one that says, reads, writes, waits and ends as they tell it
@@ -740,6 +771,16 @@ impl Rig {
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     }
 
+    /// Switches on the discussion of the page `id` (a library's document has none until it is, card 734), so that
+    /// what is said on it as a whole is taken.
+    pub async fn discussed(&self, id: &str) {
+        let fields = serde_json::json!({ "fields": { "discussion": true } });
+        let (status, answer) = self
+            .call(reqwest::Method::PATCH, &format!("/api/records/{id}"), Some(&self.token), Some(fields))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{id}: {answer}");
+    }
+
     pub async fn send(&self, path: &str, body: Value) -> Value {
         let (status, answer) = self.post(path, body).await;
         assert_eq!(status, StatusCode::OK, "POST {path}: {answer}");
@@ -888,43 +929,12 @@ impl Rig {
     }
 }
 
+pub use kept_ways::{one_journal, one_write};
+
 /// Leave to read and write any channel, for what a test here does to
 /// the channels its own rig holds.
 pub fn own() -> studio::Reader {
     studio::Channels::daemon("a test reads and writes what its own rig holds")
-}
-
-/// Whether the suite is played with every project kept in the factory's
-/// own journal (`PROJECT_JOURNALS=one`, `journal::apart`), as a factory
-/// from before keeps them. A test of a project's own journal holds
-/// nothing then, and is not played: it asks first, and says so.
-pub fn one_journal() -> bool {
-    let one = journal::apart() == Some(false);
-    if one {
-        println!("not played: it is of a project's own journal, and the suite is played with one journal");
-    }
-    one
-}
-
-/// Whether a card of `project`, and what is said of it, are kept by one
-/// journal, and so are one write: so of what is kept in the factory's
-/// own, and of a project whose own journal keeps its records. A project
-/// whose journal keeps what is run for it and not its records has the
-/// row in one file and what is said of it in another: the row is
-/// written and then said. A test of the one write asks first, and says
-/// so where it holds nothing.
-pub fn one_write(rig: &Rig, project: &str) -> bool {
-    let journal = &rig.node().app.journal;
-    let (row, said) =
-        (journal.records_of(Some(project)), journal.kept_at(Some(project), journal::keeps::RUNS));
-    let one = row.db().is(said.db());
-    if !one {
-        println!(
-            "not played: a card of `{project}` is kept in one journal and what is said of it in another, \
-             so the two are not one write"
-        );
-    }
-    one
 }
 
 /// An event as the rig hands it over: with where it came among

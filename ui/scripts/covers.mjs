@@ -94,7 +94,7 @@ function LAID() {
     acts: box(acts),
     actsShown: acts ? Number(getComputedStyle(acts).opacity) > 0 : false,
     icon: box(document.querySelector('.topic-icon-row .topic-icon')),
-    title: box(document.querySelector('.topic-page-head .topic-page-title')),
+    title: box(document.querySelector('.topic-top .topic-page-title')),
     page: box(document.querySelector('.topic-page')),
     add: (() => {
       const add = document.querySelector('.topic-add-cover');
@@ -113,8 +113,8 @@ try {
   await writeFile(join(docs, 'chapter-one.md'), '# Chapter one\n\nThe coast, as it was drawn before the road.\n');
   await writeFile(join(docs, 'pictures', 'harbour.png'), png(1200, 900, [47, 133, 90], [43, 108, 176]));
   await cli('apply', 'std/docs', '--project', 'atlas');
-  const handbook = JSON.parse((await cli('topic', 'make', 'Handbook', '--project', 'atlas', '--body', ARTICLE, '--json')).stdout).id;
-  await cli('topic', 'icon', handbook, '📘');
+  const handbook = JSON.parse((await cli('page', 'make', '--discussion', 'Handbook', '--project', 'atlas', '--body', ARTICLE, '--json')).stdout).id;
+  await cli('page', 'icon', handbook, '📘');
   const upload = join(out, 'covers-sunset.png');
   await writeFile(upload, png(1600, 1200, [221, 107, 32], [85, 60, 154]));
 
@@ -161,12 +161,13 @@ try {
     expect(`the topic's fields to hold ${what}, got ${JSON.stringify(now)}`, holds(now));
     return now;
   };
-  /** The cover's band as the page's width, of the height it is kept at; the icon over its foot; the title under both. */
+  /** The cover's band as the page's width, of the height it is kept at; the icon over its foot; the title over both, in the top row. */
   const placed = (now, what, [low, high] = [200, 280]) => {
     expect(`the cover as wide as the page ${what}: ${JSON.stringify(now)}`, Math.abs(now.cover.width - now.page.width) <= 1 && Math.abs(now.cover.left - now.page.left) <= 1);
     expect(`the cover ${low}–${high}px tall ${what}, got ${now.cover.height}`, now.cover.height >= low && now.cover.height <= high);
     expect(`the icon over the cover's foot ${what}: ${JSON.stringify([now.cover, now.icon])}`, now.icon.top < now.cover.bottom && now.icon.bottom > now.cover.bottom && now.icon.top > now.cover.top);
-    expect(`the title under the cover and the icon ${what}`, now.title.top >= now.cover.bottom && now.title.top >= now.icon.bottom - 1);
+    // The title is the end of the page's path, in the top row over the cover (card 848).
+    expect(`the title in the top row, over the cover and the icon ${what}: ${JSON.stringify([now.title, now.cover])}`, now.title.bottom <= now.cover.top + 0.5 && now.title.bottom <= now.icon.top);
   };
   const laid = async (on, what) => {
     const wrong = await pageCrowded(on, '.topic-page');
@@ -187,7 +188,7 @@ try {
   let now = await until(page, (laid) => laid.add === false && laid.icon !== null, 'Add cover unseen where nothing points at the head');
   expect('no cover to begin with', now.cover === null);
   const titleAt = now.title.top;
-  await page.locator('.topic-page-head .topic-page-title').hover();
+  await page.locator('.topic-icon-row').hover();
   now = await until(page, (laid) => laid.add === true, 'Add cover shown as the head is pointed at');
   expect('nothing to move as Add cover shows', now.title.top === titleAt);
   await page.screenshot({ path: `${out}/covers-01-add.png` });
@@ -277,8 +278,8 @@ try {
   await page.getByRole('button', { name: 'Add cover', exact: true }).waitFor({ state: 'attached' });
   await field((data) => !data.cover, 'no cover');
   now = await laidOf(page);
-  expect('the icon above the title again, over nothing', now.icon.bottom <= now.title.top);
-  await cli('topic', 'cover', 'Handbook', 'sea');
+  expect('the icon under the top row its title is the end of, over nothing', now.icon.top >= now.title.bottom);
+  await cli('page', 'cover', 'Handbook', 'sea');
   now = await until(page, (laid) => laid.said === 'gradient:sea', 'the sea gradient given from a terminal, with nothing read again');
   placed(now, 'given from a terminal');
   await laid(page, 'with a cover');

@@ -71,10 +71,10 @@ impl Driver {
     }
 }
 
-/// Whether `assignee`, as a card says who it is given to, names a person
-/// (`user:<id>`): an agent is `agent:<name>`, and nobody is nothing.
+/// Whether `assignee`, as a card says who it is given to, names a person (`user:<id>`), and no program.
 pub fn a_person(assignee: &str) -> bool {
-    !assignee.is_empty() && !assignee.starts_with("agent:")
+    !assignee.is_empty()
+        && !matches!(assignee.split(':').next(), Some("agent" | "bot" | "council" | "conductor"))
 }
 
 /// The agent `assignee` names, where it names one.
@@ -353,7 +353,7 @@ pub fn assigned_words(agent: &str, column: &str) -> String {
 
 /// What `rules.takes` answers for what it is handed: the word, and why a
 /// card that is not taken waits (`why`), of the rule's column (`column`).
-pub fn takes_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn takes_said(args: &kernel::Fields) -> runner::ActionResult {
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     let asked = Taking {
         driven: text("driven"),
@@ -361,6 +361,6 @@ pub fn takes_said(args: &kernel::Fields) -> conductor::ActionResult {
         gives: text("gives"),
         assignee: text("assignee"),
     };
-    let came = takes(&asked).map_err(conductor::ActionError::new)?;
+    let came = takes(&asked).map_err(runner::ActionError::new)?;
     Ok(json!({ "came": came.word(), "why": came.why(&text("column")) }))
 }

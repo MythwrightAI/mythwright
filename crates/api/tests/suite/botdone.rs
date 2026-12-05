@@ -60,8 +60,8 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let record = |said: &str| ("record".to_string(), said.to_string());
     let said = |words: &str| ("said".to_string(), words.to_string());
-    let card = record("conductor added it to draft");
-    let note = record("conductor: created (collection notes)");
+    let card = record("Shop conductor added it to draft");
+    let note = record("Shop conductor: created (collection notes)");
     let (open, among) = (said("Said where anybody reads."), said("Said among few."));
     // Its lines are written a moment after what they say: waited for.
     crate::soon("the bot's lines to be written", async {
@@ -112,7 +112,7 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     // and what it said under the old one is still its own.
     rig.send("/api/system/speaker", json!({ "name": "foreman" })).await;
     let renamed = done(&rig, &grace.token).await;
-    assert!(renamed.contains(&record("foreman added it to draft")), "{renamed:?}");
+    assert!(renamed.contains(&record("Shop foreman added it to draft")), "{renamed:?}");
     assert!(renamed.contains(&open), "what it said as conductor: {renamed:?}");
 
     // A bot given its old name since is another: what that one says is not the factory's bot's.

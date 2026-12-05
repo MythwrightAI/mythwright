@@ -1,13 +1,13 @@
 //! What a behaviour's step left (a row added, a card added, something
 //! said on a record), found again where the step is done again because
-//! the daemon stopped in the middle of it ([`conductor::ActionCx::again`]):
+//! the daemon stopped in the middle of it ([`runner::ActionCx::again`]):
 //! so that `record.add`, `board.add` and `record.comment` are the same
 //! done twice, as `channel.post` is.
 //!
 //! What is left is said in the write that keeps it (`record.created`,
 //! `board.item.created`, `record.commented`), and what an action says
 //! names its run and its step, as everything said of a step's doing does
-//! ([`conductor::ActionCx::source`]); it says too which of the things done
+//! ([`runner::ActionCx::source`]); it says too which of the things done
 //! under the step's name it is ([`DOING`], `ActionCx::doing`), as a
 //! message keeps it. So a step done again looks among what was said on
 //! that topic in the journal that keeps what is said of the project,
@@ -23,9 +23,9 @@
 //! a step done again that finds nothing there is refused as it always
 //! was, and not given a second record.
 
-use conductor::ActionCx;
 use journal::{EventQuery, Journal};
 use kernel::{Error, Result};
+use runner::ActionCx;
 use serde_json::Value;
 
 use crate::Studio;

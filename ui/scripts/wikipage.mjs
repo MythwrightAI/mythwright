@@ -62,7 +62,7 @@ endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
 const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(hers) });
-const made = async (title, ...more) => JSON.parse((await cli('topic', 'make', title, ...more, '--json')).stdout).id;
+const made = async (title, ...more) => JSON.parse((await cli('page', 'make', '--discussion', title, ...more, '--json')).stdout).id;
 const at = (...titles) => `${url}/topic/${titles.map(encodeURIComponent).join('/')}`;
 
 let failed = null;
@@ -84,7 +84,7 @@ try {
   let under = null;
   for (let nth = 1; nth <= 7; nth += 1) {
     const words = nth === 7 ? '@nell which tag do we roll back to?' : `Step ${nth} of rolling back, which is one of many.`;
-    under = (await cli('topic', 'reply', back, words, ...(under ? ['--to', under] : []))).stdout.trim().replace('said at ', '');
+    under = (await cli('page', 'reply', back, words, ...(under ? ['--to', under] : []))).stdout.trim().replace('said at ', '');
   }
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -166,7 +166,7 @@ try {
   // ── A page three deep by its address, its wiki's title and its own ──────
   const page = await signedIn('ada@example.com', at('Handbook', 'Rolling back'));
   const deep = await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'the page three deep opened by its address');
-  await addressed(page, '/topic/Handbook/Rolling%20back');
+  await addressed(page, '/page/Handbook/Rolling%20back');
   await shown(deep.locator('.topic-pages-line', { hasText: 'With a database' }), 'the pages in it');
   expect('the pages in it in the order they stand', (await deep.locator('.topic-pages-title').allInnerTexts()).join(' | ') === 'With a database | Without one');
   await page.screenshot({ path: `${out}/wikipage-01-deep.png` });
@@ -178,7 +178,7 @@ try {
   ]) {
     await page.goto(old);
     await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], `the page opened by ${what}`);
-    await addressed(page, '/topic/Handbook/Rolling%20back');
+    await addressed(page, '/page/Handbook/Rolling%20back');
   }
   await page.goto(at('Rolling back'));
   const which = page.locator('.topic-page', {
@@ -196,7 +196,7 @@ try {
   // ── A wiki's title two wikis share ──────────────────────────────────────
   await page.goto(at('Runbook', 'Escalation'));
   await opened(page, escalation, 'Escalation', ['Runbook'], 'a page by its title under a wiki title two wikis share');
-  await addressed(page, `/topic/${encodeURIComponent(second)}/Escalation`);
+  await addressed(page, `/page/${encodeURIComponent(second)}/Escalation`);
   await page.goto(at('Runbook'));
   const wikis = page.locator('.topic-page', {
     hasText: '2 pages are called “Runbook”',
@@ -204,17 +204,17 @@ try {
   await shown(wikis, 'the wiki title two wikis share saying which they are');
   await wikis.locator('.topic-pages-line').nth(0).click();
   await shown(page.locator(`.topic-page[data-topic="${first}"], .topic-page[data-topic="${second}"]`), 'one of them opened');
-  await addressed(page, `/topic/${encodeURIComponent(await page.locator('.topic-page[data-topic]').getAttribute('data-topic'))}`);
+  await addressed(page, `/page/${encodeURIComponent(await page.locator('.topic-page[data-topic]').getAttribute('data-topic'))}`);
 
   // ── Moved within its wiki, it keeps its address ─────────────────────────
   await page.goto(at('Handbook', 'Rolling back'));
   await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'the page three deep again');
-  await cli('topic', 'move', back, '--under', handbook);
+  await cli('page', 'move', back, '--under', handbook);
   await opened(page, back, 'Rolling back', ['Handbook'], 'the page left open saying where it is now, never read again');
-  await addressed(page, '/topic/Handbook/Rolling%20back');
+  await addressed(page, '/page/Handbook/Rolling%20back');
   const theirs = await signedIn('nell@example.com', at('Handbook', 'Rolling back'));
   await opened(theirs, back, 'Rolling back', ['Handbook'], 'the address it kept opening it on another page');
-  await cli('topic', 'move', back, '--under', deploying);
+  await cli('page', 'move', back, '--under', deploying);
   await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'moved back where it was');
 
   // ── A page that says nothing and holds pages ────────────────────────────

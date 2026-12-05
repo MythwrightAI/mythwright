@@ -1,7 +1,7 @@
 //! The catalog of actions a behaviour may decide: what each takes, says
 //! and needs, as the crate that adds it describes it. A behaviour's `does`
 //! is checked against it as it is loaded, and a decision's arguments as
-//! it is done (`conductor::check_args`).
+//! it is done (`runner::check_args`).
 
 use serde::Serialize;
 
@@ -25,7 +25,7 @@ pub struct ActionSpec {
     /// twice (one that leaves something looks for it then). So its
     /// step's ending is held, and written with the next thing its run
     /// writes: a stop before that is taken up as one in the middle of
-    /// its action is (`conductor::holds`).
+    /// its action is (`runner::holds`).
     pub idempotent: bool,
     /// Says nothing, writes nothing and does nothing outside the factory:
     /// what it gives is worked out from what it is handed and what it
@@ -404,6 +404,11 @@ pub fn intrinsics() -> Vec<ActionSpec> {
                 "missing_ok",
                 Bool,
                 "with the key of a child: nothing alive under this instance being called that is no failure, and `stopped` is then false",
+            )
+            .arg(
+                "unless",
+                Object,
+                "what leaves the instance found be, asked of it as it is found: one of its params (`param`) or labels (`label`) by its name, compared with a value (`is`, `below` or `at_least`), as `{ param: heard, at_least: 5 }`; one that says nothing of it is stopped. Left be, `stopped` is false and `left` true",
             )
             .idempotent(),
     ]

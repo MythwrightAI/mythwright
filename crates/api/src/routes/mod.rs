@@ -23,6 +23,7 @@ mod appearance;
 mod archived;
 mod arranged;
 mod asked;
+mod automated;
 mod begun;
 pub(crate) mod behaved;
 mod bot;
@@ -33,6 +34,8 @@ mod clocked;
 mod coded;
 mod collab;
 mod compared;
+mod conductors;
+mod connected;
 mod conversed;
 mod deploys;
 mod designed;
@@ -43,6 +46,7 @@ mod examples;
 mod experiments;
 mod external;
 mod files;
+mod filled;
 mod flags;
 mod fleet;
 pub(crate) mod follows;
@@ -57,6 +61,7 @@ mod lanes;
 mod limits;
 mod machine;
 mod membered;
+mod offered;
 mod outlined;
 mod outside;
 mod parts;
@@ -65,6 +70,7 @@ mod profiles;
 mod recordfiles;
 mod releases;
 mod renamed;
+pub(crate) mod resourced;
 mod reviewed;
 mod routed;
 mod rows;
@@ -114,6 +120,10 @@ pub fn router(app: App) -> Router {
         .merge(examples::routes())
         .merge(work::routes())
         .merge(files::routes())
+        .merge(filled::routes())
+        .merge(connected::routes())
+        .merge(conductors::routes())
+        .merge(offered::routes())
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())
@@ -166,6 +176,7 @@ pub fn router(app: App) -> Router {
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
         .merge(crate::trash::routes())
@@ -175,6 +186,11 @@ pub fn router(app: App) -> Router {
         .merge(about::routes())
         .merge(workspaces::routes())
         .merge(crate::mockups::api())
+        // What an address names, by the crate below that resolves it (`resources`), behind who is asking.
+        .nest_service("/resources", resourced::routes(&app))
+        // A workspace's tree, by the same crate (G3).
+        .route_service("/workspaces/{id}/tree", resourced::trees(&app))
+        .nest_service("/types", resourced::types(&app))
         .fallback(no_such_route);
     Router::new()
         .nest("/api", api)
@@ -240,6 +256,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         "name": brand::DISPLAY,
         "id": brand::ID,
         "cli": brand::CLI,
+        // What a script says a key in, before the command line's name (`<it>=<key> mw emit …`, card 864).
+        "token_var": brand::env_var("TOKEN"),
         // Where support is asked for, as whoever built this said: the empty
         // text where they said nowhere, and then the client draws no way there.
         "support": brand::SUPPORT,
@@ -273,6 +291,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         "needs_setup": app.studio.identity.needs_setup().await?,
         // The factory's own projects (`shaped`), which the first steps of a new factory are not about.
         "own_projects": if signed_in { json!([app.shaped.application(), app.shaped.state().internal]) } else { json!([]) },
+        // The factory's conductor's own channel, where it greets a new factory: what its first steps point to.
+        "conductor_channel": if signed_in { json!(app.conducting.own_channel()) } else { Value::Null },
         // What every page says across its top to whoever is signed in: a
         // copy of another factory, and of what (`folders::across`).
         "across": if signed_in { json!(folders::across::read(&app.journal, app.place.profile.as_deref()).await) } else { Value::Null },
@@ -312,7 +332,7 @@ pub(crate) async fn signed_in(
         app.studio.identity.for_page(signed, kernel::cookie::sent(cookies, &app.place.cookie)).await?;
     let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30);
     // With its key, what the page says in the address of what its browser
-    // fetches by itself (`state::SHOWN`).
+    // fetches by itself (`served::carried::SHOWN`).
     let shows = signed.page.as_deref().map(studio::Identity::shows);
     let body = json!({ "account": signed.account, "page": signed.page, "shows": shows });
     Ok((StatusCode::OK, [(SET_COOKIE, cookie)], Json(body)).into_response())
@@ -557,10 +577,7 @@ async fn events(
 /// missing, moves no place and says nothing anybody may not hear. A page
 /// reads again whatever it shows that it follows on one of those.
 fn behind() -> SseEvent {
-    SseEvent::default()
-        .event("behind")
-        .json_data(json!({ "topics": conductor::PASSED_ON }))
-        .unwrap_or_default()
+    SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.

@@ -4,6 +4,7 @@
 // shows a column of the chart (`rowcharts.ts`). Drawn again as the rows
 // are read again, so a row changed beside it is a bar changed.
 
+import { many } from '../util.ts';
 import { useMemo } from 'preact/hooks';
 import { filtered, readerNow } from '../filtering.ts';
 import { rowColumns } from '../rowcharts.ts';
@@ -20,7 +21,7 @@ export function RowsChart({ views, rows, what }: { views: Views; rows: Row[] | n
     const held = filtered(rows, views.filter, views.fields, readerNow());
     return rowColumns(fields, sorted(held, views.heads.fields, views.sorts));
   }, [rows, JSON.stringify(views.filter), views.fields, fields.map((field) => field.name).join(','), JSON.stringify(views.sorts)]);
-  if (!columns) return <p class="faint">A chart is drawn of a table of {WHOLE.toLocaleString()} {what}s or fewer, every one of which is read; this one has more, or is still being read.</p>;
+  if (!columns) return <p class="faint">A chart is drawn of a table of {WHOLE.toLocaleString()} {many(what)} or fewer, every one of which is read; this one has more, or is still being read.</p>;
   return (
     <section class="table-tools-part" aria-label="Chart">
       <ChartView columns={columns} keyed={`client.chart.table:${views.of.project}/${views.of.name}/${views.view.name}`} what={what} />

@@ -90,7 +90,7 @@ export async function boardDetails({ page, out, expect }) {
   await page.locator('.column').first().waitFor();
   // The table beside the board has been read by the time its line says how many rows it has.
   const tables = await detailTables(page);
-  expect(`the board's tables in its Details, each with how many rows it has, got ${tables.join(' | ')}`, tables.join(' | ') === 'Extras 1 extra | Kinds 4 kinds');
+  expect(`the board's tables in its Details, each with how many rows it has, got ${tables.join(' | ')}`, tables.join(' | ') === 'Extras 1 extra | Kinds 4 kinds | Releases no releases yet');
   await page.locator('.table-details .tools-group[data-heading="Last edited"]').waitFor();
   const groups = await said(page);
   const at = (heading) => groups.findIndex((one) => one.startsWith(`${heading}:`));
@@ -106,7 +106,7 @@ export async function boardDetails({ page, out, expect }) {
       groups[at('Board')] === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.' &&
       groups[at('Activity')] === 'Activity: Activity of Shop | Measurements of Shop' &&
       /^Last edited: /.test(groups.at(-1)) &&
-      /^Board settings: (Card types \| )?Source \S+ \| Edit properties \d+ properties \| Automations \| View archived cards$/.test(groups[at('Board settings')]) &&
+      /^Board settings: (Card types \| )?Edit properties \d+ properties \| Automations \| View archived cards$/.test(groups[at('Board settings')]) &&
       !groups.some((one) => /Copy link(?! to view)/.test(one)),
   );
   // Every line that is pressed has a drawing before it.

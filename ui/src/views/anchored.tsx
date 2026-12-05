@@ -117,12 +117,12 @@ export function useThreads(record: string | null, text: string, shown: Shown, as
     if (!opened) return;
     const away = (event: Event) => {
       const on = event.target as Element | null;
-      if (on?.closest?.('.writer-card, .commented, .cm-commented, .select-bar')) return;
+      if (on?.closest?.('.writer-card, .commented, .cm-commented, .select-bar, .row-menu')) return;
       setOpened(null);
     };
     const escape = (event: KeyboardEvent) => {
       // A list of names offered in its box is put away first, by the box (`TagBox`).
-      if (event.key !== 'Escape' || document.querySelector('.tag-offered')) return;
+      if (event.key !== 'Escape' || document.querySelector('.tag-offered, .comment-changing, .row-menu')) return;
       // It is the card's alone: the frame would put a drawer away on the same key.
       event.stopPropagation();
       setOpened(null);

@@ -8,8 +8,8 @@
 //! while the item is worked names the branches of items begun after it.
 //! What was always called so is written nowhere, and is found as it was.
 
-use conductor::ActionError;
 use kernel::Fields;
+use runner::ActionError;
 
 use super::{BRANCHES, Place, text};
 
@@ -57,7 +57,10 @@ impl Place {
     /// Writes down the item's branch where it is not called as always.
     pub(super) async fn keep_name(&self) -> Result<(), ActionError> {
         if self.branch() != usual(&self.item) {
-            self.does(&self.project, &["config", "--local", &key(&self.item), &self.branch()]).await?;
+            let kept = self.listed(&["config", "--local", &key(&self.item), &self.branch()]).await?;
+            if !kept.ok() {
+                return Err(ActionError::new(kept.why()));
+            }
         }
         Ok(())
     }
@@ -65,11 +68,7 @@ impl Place {
     /// Forgets the name written down for `item`'s branch, once it is gone.
     pub(super) async fn forget_name(&self, item: &str) -> Result<(), ActionError> {
         if self.named_branch(item).await? != usual(item) {
-            self.ask(
-                &self.project,
-                &["config", "--local", "--remove-section", &format!("{BRANCHES}.{item}")],
-            )
-            .await?;
+            self.listed(&["config", "--local", "--remove-section", &format!("{BRANCHES}.{item}")]).await?;
         }
         Ok(())
     }

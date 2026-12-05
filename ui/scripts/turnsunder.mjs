@@ -78,7 +78,7 @@ try {
   await cli('agent', 'add', 'broken', '--adapter', 'breaker', '--project', 'learn');
   await cli('agent', 'add', 'sleepy', '--project', 'learn');
   await cli('agent', 'stop', 'sleepy');
-  const topic = JSON.parse((await cli('topic', 'make', 'Weighing', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Weighing', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

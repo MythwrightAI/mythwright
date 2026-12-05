@@ -1,7 +1,8 @@
 // The view's own lines of the Tools panel's list (`tabletools.tsx`), and the
 // parts they open, as Notion's view settings are: the view's name written in
 // place at the top, then Layout, Property visibility, Filter, Sort, Group,
-// Chart where the page has one, Copy link to view, and Remove this view.
+// Load limit, Conditional colour (`colourpart.tsx`), Chart where the page has
+// one, Copy link to view, and Remove this view.
 //
 // Each part draws what the page's own controls draw: Layout and Property
 // visibility are the layout popover's panel (`LayoutPanel`) held to what
@@ -13,6 +14,12 @@
 // saved for everybody (`drafted.tsx`). Nothing is decided here.
 
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import { asShown } from '../cardfields.ts';
+import { BEGUN, STARTS, dependsOf } from '../blocked.ts';
+import type { Start } from '../blocked.ts';
+import { startBlocked, turnOnDependencies } from '../shaped.ts';
+import { attempt } from '../store.ts';
 import { viewLink } from '../address.ts';
 import { begun, conditionSaid } from '../filtering.ts';
 import { heading, titled } from '../table.ts';
@@ -25,7 +32,9 @@ import { copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { SortEditor } from './sortmenu.tsx';
 import { LoadPart } from './loadpart.tsx';
-import { loadSaid } from '../paging.ts';
+import { ColoursPart } from './colourpart.tsx';
+import { appearance } from '../appearancekept.ts';
+import { loadSaid, pageSize } from '../paging.ts';
 import type { Detail, ToolLine } from './tabledetails.tsx';
 import { sortsSaid } from './viewtune.tsx';
 import type { Tuned } from './viewtune.tsx';
@@ -55,16 +64,20 @@ function shownOf(layout: LayoutMenuProps): string | null {
 /** Whether the view can be gathered in groups as it is laid out, by something its rows name. */
 const groups = (layout: LayoutMenuProps) => GROUPED.includes(layout.layout) && !!layout.groups && layout.groups.length > 0 && !!layout.onGroup;
 
-/** Whether the view can be read a page at a time as it is laid out: a table's rows and a board's columns (`paging.ts`). */
-const loads = (layout: LayoutMenuProps) => (layout.layout === 'table' || layout.layout === 'board') && !!layout.onPages;
+/** How the view is laid out where it can be read a page at a time so: a table's rows and a board's columns (`paging.ts`). */
+const loads = (layout: LayoutMenuProps) => ((layout.layout === 'table' || layout.layout === 'board') && layout.onPages ? layout.layout : null);
+
+/** Whether the view's rows can be coloured by rules as it is laid out: a table, a list, a gallery and a board draw them (`tinting.ts`). */
+const colours = (view: ViewOf) => !!view.tune.onColours && ['table', 'list', 'gallery', 'board'].includes(view.layout.layout);
 
 /** The parts of the view's lines the page has, as it is laid out now. */
 export function viewHas(view: ViewOf, part: string): boolean {
   if (part === 'properties') return shownOf(view.layout) !== null;
   if (part === 'group') return groups(view.layout);
-  if (part === 'load') return loads(view.layout);
-  if (part === 'chart') return view.chart;
-  return part === 'layout' || part === 'filter' || part === 'sort';
+  if (part === 'load') return loads(view.layout) !== null;
+  if (part === 'chart') return view.chart && view.layout.layout !== 'chart';
+  if (part === 'colours') return colours(view);
+  return part === 'layout' || part === 'filter' || part === 'sort' || part === 'dependencies';
 }
 
 /** The view's name, written in place: Enter or leaving the field keeps it, Escape leaves it as it was. */
@@ -105,8 +118,14 @@ export function viewLines(view: ViewOf, open: (at: string) => void): { top: Comp
   lines.push({ label: 'Filter', mark: signs.filter(), hint: filters === 0 ? 'None' : `${filters} ${filters === 1 ? 'filter' : 'filters'}`, ...opens('filter') });
   lines.push({ label: 'Sort', mark: signs.sort(), hint: tune.sorts.length === 0 ? 'None' : sortsSaid(tune.fields, tune.sorts), ...opens('sort') });
   if (groups(layout)) lines.push({ label: 'Group', mark: signs.bands(), hint: layout.group ? namedIn(layout.groups ?? [], layout.group) : 'None', ...opens('group') });
-  if (loads(layout)) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(layout.pages), ...opens('load') });
-  if (view.chart) lines.push({ label: 'Chart', mark: signs.bars(), ...opens('chart') });
+  // Whether a row can wait on others, as Notion's Dependencies: turned on here for any table (`DependenciesPart`).
+  lines.push({ label: 'Dependencies', mark: signs.lock(), hint: dependsOf(tune.fields) ? 'On' : 'Off', ...opens('dependencies') });
+  const paged = loads(layout);
+  if (paged) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(pageSize(layout.pages, paged, appearance.value.rows)), ...opens('load') });
+  const rules = tune.colours?.length ?? 0;
+  if (colours(view)) lines.push({ label: 'Conditional colour', mark: signs.drop(), hint: rules === 0 ? 'None' : `${rules} ${rules === 1 ? 'rule' : 'rules'}`, ...opens('colours') });
+  // A glance at the rows as a chart, the reader's own in this browser; a view laid out as one is set up under Layout.
+  if (view.chart && layout.layout !== 'chart') lines.push({ label: 'Chart', mark: signs.bars(), ...opens('chart') });
   lines.push({
     label: 'Copy link to view',
     mark: signs.link(),
@@ -217,6 +236,68 @@ function SortPart({ tune }: { tune: Tuned }) {
   return <SortEditor fields={tune.fields} sorts={tune.sorts} single={tune.single} onChange={(next) => tune.onSorts(next)} />;
 }
 
+/** The table that is a project's board. */
+const BOARD = 'board';
+
+/**
+ * A table's dependencies: turned on with two columns, Blocked by and Blocking, each naming the other back; once on,
+ * which they are, and of a board, what moving a card that is blocked to Doing does (`blocked.ts`). The daemon keeps the
+ * two in step and refuses a ring; what it refuses is said in its own sentence.
+ */
+function DependenciesPart({ view }: { view: ViewOf }) {
+  const { fields } = view.tune;
+  const { project, name } = view.of;
+  const depends = dependsOf(fields);
+  // The one chosen and not yet said back: the choice shown is the table's as the page has it, once the daemon says so.
+  const [asked, setAsked] = useState<Start | null>(null);
+  if (!depends) {
+    return (
+      <div class="tools-part-lines dependencies-part">
+        <p class="faint tools-said">A row can wait on others of this table, as Notion's dependencies: two properties, Blocked by and Blocking, each naming the other back, kept in step as either is changed.</p>
+        <button type="button" class="primary" onClick={() => void attempt(() => turnOnDependencies(project, name))}>
+          Turn on dependencies
+        </button>
+      </div>
+    );
+  }
+  const now = depends.start;
+  const choose = async (next: Start) => {
+    setAsked(next);
+    await attempt(() => startBlocked(project, name, depends.by, next));
+    setAsked(null);
+  };
+  // A board's are called what its cards' forms call them (**Waits on**, **Blocking**).
+  const called = (field: string) => {
+    const one = fields.find((each) => each.name === field);
+    return one ? heading(name === BOARD ? asShown(one) : one) : field;
+  };
+  // Only a board begins its cards: what moving a blocked one does is its setting.
+  const board = name === BOARD;
+  const row = board ? 'card' : 'row';
+  return (
+    <div class="tools-part-lines dependencies-part">
+      <p class="faint tools-said">
+        {called(depends.by)} says what a {row} waits on, and {called(depends.blocking)} what waits on it: each names the other back. A {row} waiting
+        on one that would wait on it is refused.
+      </p>
+      {board && (
+        <div class="tools-choices" role="radiogroup" aria-label={`Moving a blocked card to ${BEGUN}`}>
+          <p class="faint tools-said">Moving a card that waits on cards not done to {BEGUN}:</p>
+          {STARTS.map((one) => (
+            <button key={one.start} type="button" role="radio" aria-checked={now === one.start} aria-busy={asked === one.start} class="ghost table-detail tools-choice" title={one.says} onClick={() => void choose(one.start)}>
+              <span class="dependencies-choice">
+                <span>{one.label}</span>
+                <span class="faint">{one.says}</span>
+              </span>
+              {now === one.start && <span class="tools-chosen" aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The part a line of the view's opened, where `at` is one of them; nothing where it is not. */
 export function ViewPart({ at, view, open }: { at: string; view: ViewOf; open: (at: string) => void }) {
   const first = at.split('/')[0];
@@ -224,8 +305,10 @@ export function ViewPart({ at, view, open }: { at: string; view: ViewOf; open: (
   if (first === 'layout') return <LayoutPanel {...view.layout} onPanel={undefined} onClose={never} inPanel part="layout" />;
   if (first === 'properties') return <LayoutPanel {...view.layout} onPanel={undefined} onClose={never} inPanel part="properties" />;
   if (first === 'group') return <GroupPart layout={view.layout} />;
-  if (first === 'load') return <LoadPart layout={view.layout} />;
+  if (first === 'load') return <LoadPart said={view.layout.pages ?? null} as={loads(view.layout) ?? 'table'} onPages={(said) => view.layout.onPages?.(said)} />;
   if (first === 'filter') return <FilterPart at={at} tune={view.tune} open={open} />;
   if (first === 'sort') return <SortPart tune={view.tune} />;
+  if (first === 'colours') return <ColoursPart at={at} tune={view.tune} open={open} />;
+  if (first === 'dependencies') return <DependenciesPart view={view} />;
   return null;
 }

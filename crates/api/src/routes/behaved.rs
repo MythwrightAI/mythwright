@@ -22,8 +22,8 @@ use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use behaviour::Kind;
-use conductor::InstanceFilter;
 use kernel::Error;
+use runner::InstanceFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -93,7 +93,7 @@ struct Load {
 /// what it lists is what anything it calls may use at the most, not what
 /// it uses.
 pub(crate) fn vouch_as(
-    engine: &conductor::Engine,
+    engine: &runner::Engine,
     who: &kernel::Principal,
 ) -> impl Fn(&behaviour::Meta) -> kernel::Result<()> + Sync + use<> {
     let (engine, vouching) = (engine.clone(), who.clone());
@@ -177,6 +177,13 @@ async fn show(
             "name": meta.name, "version": meta.version, "kind": "shipped", "meta": shown(meta), "by": "the program",
             "current": !factory, "shipped": true,
         }));
+    }
+    // Of what each uses only where it is, which are here now.
+    let here = |name: &Value| name.as_str().is_some_and(|name| app.engine.registry().get(name).is_some());
+    for meta in versions.iter_mut().map(|one| &mut one["meta"]) {
+        if let Some(optional) = meta["optional"].as_array().cloned() {
+            meta["here"] = json!(optional.into_iter().filter(here).collect::<Vec<_>>());
+        }
     }
     let mut answer = json!({ "name": name, "shipped": shipped.is_some(), "versions": versions });
     // One that ships in Rust is made somebody's own by writing one in
@@ -499,7 +506,7 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
         let ids: Vec<&str> = instances.iter().map(|one| one.id.as_str()).collect();
         let mine =
             recent.iter().filter(|run| ids.contains(&run.instance.as_str())).take(RUNS).cloned().collect();
-        let runs = crate::handed::runs(&app, &who, mine);
+        let runs = crate::handed::runs(&app, &who, mine).await;
         let (written_in, from) = written(&app, &shipped, &project, &name, version.as_deref());
         let live = instances.iter().filter(|one| one.status.is_live()).count();
         let each: Vec<Value> = instances

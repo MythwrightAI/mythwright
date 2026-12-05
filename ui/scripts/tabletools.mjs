@@ -13,7 +13,7 @@
 //     and on a board and a library alike; the row of tabs over the page is
 //     as it was;
 //   - it opens at its list, Details, the view's settings first: Layout,
-//     Property visibility, Filter, Sort, Load limit, Chart and a link to the view; a
+//     Property visibility, Filter, Sort, Load limit, Conditional colour, Chart and a link to the view; a
 //     column left out under Property visibility is gone from the table
 //     beside it at once, the view laid out as a list under Layout is a list
 //     beside it, and laid out as a table again a table;
@@ -100,6 +100,10 @@ try {
   await loaded(cli, home, TABLES);
   await cli('apply', 'stock', '--project', 'shop');
   for (const [title, status, points] of STOCK) await cli('record', 'add', 'shop', 'stock', `title=${title}`, `status=${status}`, `points=${points}`, `aisle=A${points}`, `maker=Maker ${points}`);
+  // A channel of the shop's workspace and one of another, Ada in both: a shop table is pinned only among its own.
+  await cli('channel', 'create', 'aisles', '--project', 'shop');
+  await cli('workspace', 'create', 'Elsewhere');
+  await cli('channel', 'create', 'far', '--workspace', 'elsewhere');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -226,7 +230,7 @@ try {
   await shownTab(page, 'Details');
   expect('no tabs in the panel: it is one list', (await panel(page).getByRole('tab').count()) === 0);
   const viewLines = await groupsWhen(page, (now) => now.length > 0);
-  expect(`the view's settings first, in Notion's order, got ${viewLines[0]}`, /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Load limit None \| Chart \| Copy link to view$/.test(viewLines[0]));
+  expect(`the view's settings first, in Notion's order, got ${viewLines[0]}`, /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Dependencies (On|Off) \| Load limit 50 per page \| Conditional colour None \| Chart \| Copy link to view$/.test(viewLines[0]));
   expect('no gear in the head of a page with a Tools panel', (await page.locator('.view .view-head').getByRole('button', { name: 'More for this page', exact: true }).count()) === 0);
   await besideIt(page, 'opened');
   await page.screenshot({ path: `${out}/tabletools-1-opened.png` });
@@ -313,17 +317,23 @@ try {
   await openDetails(page);
   await shownTab(page, 'Details');
   // What declared it and who edited it last are read as the list is drawn, and said once they are.
-  const stock = await groupsWhen(page, (now) => now.some((one) => one.includes('Source stock')));
+  const stock = await groupsWhen(page, (now) => now.some((one) => one.startsWith('Last edited')));
+  expect(`a shop table pinned to a channel of the shop's workspace and none of another's, got ${JSON.stringify(stock.filter((one) => one.startsWith('Pin')))}`, stock.some((one) => one.startsWith('Pin: Pin to #aisles')) && !stock.some((one) => one.includes('#far')));
   expect(
     `the table's Details in their order, with no Copy link but the view's, got ${stock.join(' || ')}`,
-    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Source stock | Edit properties 5 properties | Automations | View archived rows' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
+    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Save as type… | Edit properties 5 properties | Automations | View archived rows | Remove table…' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
   );
   await besideIt(page, 'on Details');
   await page.screenshot({ path: `${out}/tabletools-6b-details.png` });
-  await panel(page).getByRole('button', { name: /^Source/ }).click();
-  await page.locator('.tab', { hasText: 'stock' }).first().waitFor();
-  await page.locator('.tab', { hasText: 'Shop stock' }).click();
+  await openPart(page, 'Automations');
+  await panel(page).getByText('People write its rows', { exact: true }).waitFor();
+  // What declared it is shown in the table's place, under a path back to it (card 799), which brings the panel back as it was.
+  await panel(page).locator('[data-source]').click();
+  await page.locator('.view .blueprint-page[data-blueprint^="stock"]').waitFor();
+  await page.locator('.view .sametab-trail .sametab-back').click();
   await atRest(page).waitFor();
+  await shownTab(page, 'Automations');
+  await panel(page).getByRole('button', { name: 'Back to Details' }).click();
   await shownTab(page, 'Details');
   // Put away, the command opens it again at Details, from the palette.
   await panel(page).getByRole('button', { name: 'Close the tools panel' }).click();
@@ -362,11 +372,11 @@ try {
   const boardSays = await groups(page);
   const SAYS = "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.";
   expect(
-    `the board's Details: no A/B testing without a fleet, its data, blueprint, tables and what is done to it, got ${boardSays.join(' || ')}`,
+    `the board's Details: no A/B testing without a fleet, its data, tables and what is done to it, got ${boardSays.join(' || ')}`,
     boardSays.some((one) => one === 'Data: Export as CSV 2 cards | Import or merge a CSV…') &&
       boardSays.some((one) => /^Its tables: /.test(one)) &&
       boardSays.some((one) => one === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.') &&
-      boardSays.some((one) => /^Board settings: (Card types \| )?Source /.test(one)) &&
+      boardSays.some((one) => /^Board settings: (Card types \| )?Edit properties /.test(one)) &&
       !boardSays.some((one) => /Copy link(?! to view)/.test(one)),
   );
   expect('the board\'s A/B testing said to need a fleet, or not offered', !boardSays.some((one) => one.startsWith('A/B testing:')) || boardSays.some((one) => one.startsWith('A/B testing:') && !one.includes(SAYS)));
@@ -395,7 +405,7 @@ try {
   await openDetails(page);
   await panel(page).locator('.table-details .tools-group[data-heading="Activity"]').waitFor();
   const docSays = await groups(page);
-  expect(`the library's Details: its source and what is known of it, with no data to write out, got ${docSays.join(' || ')}`, !docSays.some((one) => one.startsWith('Data:')) && docSays.some((one) => /^Library settings: Source /.test(one)) && docSays.some((one) => /^Activity: Analytics/.test(one)));
+  expect(`the library's Details: what is known of it, with no data to write out, got ${docSays.join(' || ')}`, !docSays.some((one) => one.startsWith('Data:')) && docSays.some((one) => /^Library settings: Edit properties /.test(one)) && docSays.some((one) => /^Activity: Analytics/.test(one)));
   await page.screenshot({ path: `${out}/tabletools-8b-library-details.png` });
   await openLayout(page);
 

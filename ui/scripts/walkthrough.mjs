@@ -24,7 +24,7 @@ import { blueprint } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { droppedByNetwork } from './networked.mjs';
-import { openAdding } from './adding.mjs';
+import { openAdding, pickLine } from './adding.mjs';
 import { unfoldAll } from './folded.mjs';
 import { closeTools, detailLine, headButtons, openDetails, openLayout, openProperties } from './gear.mjs';
 import { pickColour } from './picked.mjs';
@@ -121,14 +121,20 @@ await page.goto(daemon ? await daemon.link() : process.env.LINK);
 await page.getByText('Setup Guide').waitFor();
 await shot('start-page');
 
+// The factory's conductor greets a new factory in its own channel, with what it offers to begin: the guide's first
+// step opens it (`greeting.mjs` takes each offer).
+await page.locator('[data-guide="setup"] [data-step="next"]').getByRole('button', { name: 'Open its channel', exact: true }).click();
+await page.locator('.message [data-offers] [data-offer="tutorial"]').waitFor();
+if ((await page.locator('.message [data-offers] [data-offer]').count()) !== 2) problems.push('the conductor greets a new factory with other than its two offers');
+await shot('greeted-by-the-conductor');
+
 // 5. First channel, and an agent brought into it.
 await side(page, 'Channels');
 await page.getByRole('button', { name: 'New channel' }).click();
 await page.getByLabel('Name').fill('general');
 await page.getByRole('button', { name: 'Create', exact: true }).click();
 await page.getByRole('heading', { name: '# general' }).waitFor();
-await openAdding(page);
-await page.getByRole('radio', { name: /^An agent/ }).check();
+await pickLine(await openAdding(page), 'An agent run here');
 await shot('add-an-agent');
 await page.getByRole('button', { name: 'Add agent', exact: true }).click();
 await page.getByText('builder is listening').waitFor();
@@ -457,7 +463,7 @@ await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
 // A card's own, and with them what the standard board keeps of a card besides: the cards it waits on, how often it was sent back, what is asked on it, what it waits for. What is kept on its row for whatever looks after the cards (who asked, where it was taken from, what its agent is next to be told) the board says is left out of a view to begin with.
 // A new view shows when its rows were made and last edited too, after the rest (`stamps.ts`).
-const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
+const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Blocking,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
 await openLayout(page);
@@ -477,12 +483,12 @@ await columnsShown.getByRole('switch', { name: 'Taken' }).click();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 await columnsShown.getByRole('switch', { name: 'Due' }).click();
 await page.locator('.grid thead th', { hasText: 'Due' }).waitFor({ state: 'detached' });
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Blocking,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
 await shot('board-table-columns');
 await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Blocking,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
 await openProperties(page);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
@@ -524,8 +530,9 @@ await line.locator('.tag', { hasText: 'shop' }).waitFor();
 const now = new Date();
 const due = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`;
 await line.getByRole('button', { name: /^Due of/ }).click();
-await page.locator('.grid tbody input[type=date]').fill(due);
-await page.keyboard.press('Enter');
+// The client's own calendar (card 849): a day typed in its box, and Enter.
+await page.locator('.day-pop').getByLabel('Type a date').fill(due);
+await page.locator('.day-pop').getByLabel('Type a date').press('Enter');
 await line.getByRole('button', { name: /^Due of/ }).filter({ hasText: '15' }).waitFor();
 // A new row is a new card.
 await page.getByRole('button', { name: '+ New card' }).click();
@@ -630,7 +637,7 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
     const read = async (path) => (await fetch(path, { headers })).json();
     const tables = await read('/api/collections?project=riverside-shop');
     const holder = (tables.collections ?? tables).find((one) => one.name === 'board').owner;
-    const held = await read(`/api/instances/${encodeURIComponent(holder)}`);
+    const held = await read(`/api/processes/${encodeURIComponent(holder)}`);
     const params = { ...held.instance.params, columns: ['backlog', 'ready', 'doing', 'review', 'done', 'blocked'] };
     const body = { project: 'riverside-shop', blueprint: 'std/board', key: held.instance.key, params, wait: true };
     return (await fetch('/api/apply', { method: 'POST', headers, body: JSON.stringify(body) })).json();

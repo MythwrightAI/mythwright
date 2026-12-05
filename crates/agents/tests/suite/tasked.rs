@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use conductor::{InstanceStatus, RunStatus, StepStatus};
+use runner::{InstanceStatus, RunStatus, StepStatus};
 use serde_json::json;
 
 use crate::plan::{plan, step as step_of, tolerated};
@@ -11,7 +11,7 @@ async fn shop(rig: &Rig) {
     rig.studio.channels.create("shop", Some("shop"), "", &ada()).await.unwrap();
 }
 
-fn step<'a>(run: &'a conductor::RunInfo, id: &str) -> &'a conductor::StepInfo {
+fn step<'a>(run: &'a runner::RunInfo, id: &str) -> &'a runner::StepInfo {
     run.steps.iter().find(|step| step.step == id).unwrap()
 }
 

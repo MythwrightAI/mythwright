@@ -7,6 +7,7 @@
 var meta = {
   name: "std/pipeline-at",
   version: "3",
+  description: "Says that a row of a project's triggers is due at the time of day it names, for its pipeline to run.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose pipelines these are." },
     { name: "row", kind: "text", sentence: "The row, by its id." },

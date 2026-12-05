@@ -23,6 +23,8 @@ import type { Route } from './tryroute.ts';
 import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
 export type { SentAnswer } from './saved.ts';
 import { type Elevation, elevating } from './elevate.ts';
+import { ApiError, sentOnce } from './sent.ts';
+export { ApiError } from './sent.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -34,12 +36,14 @@ export interface Meta {
   most_file_bytes?: number;
   id: string;
   cli: string;
+  /** What a script says a key in before the command line's name (`MW_TOKEN`), as the daemon names it (card 864). */
+  token_var?: string;
   version: string;
   /** The build of the client the daemon is serving now; it changes without the daemon restarting. */
   client_build: string | null;
   device: string;
-  /** What this factory's profile is called, when it has one; a daemon from before profiles says nothing. */
-  profile?: string | null;
+  profile?: string | null; // what this factory's profile is called, when it has one; nothing from a daemon from before
+  conductor_channel?: string | null; // the factory's conductor's own channel, where it greets a new factory
   needs_setup: boolean;
   /** The factory's own projects, its parts and the person's notes on them, which its first steps are not about: nothing where it has none, or a daemon from before. */
   own_projects?: (string | null)[];
@@ -158,8 +162,8 @@ export interface Message {
   model?: string | null;
   /** The message this one is said under, when it is part of a thread. */
   thread?: string | null;
-  /** How many messages have been said under this one. */
-  replies?: number;
+  replies?: number; // how many messages have been said under this one
+  offers?: { key: string; title: string; says?: string; blueprint: string }[] | null; // a conductor's, each a button (`views/offers.tsx`)
   /** What is attached to it. */
   attachments?: Attachment[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
@@ -222,8 +226,10 @@ export interface Board {
   windows?: Record<string, ColumnWindow>;
   /** Of the cards left out, those part of another: `[id, column, part_of]`. */
   rest?: [string, string, string][];
-  /** What the cards answered are part of, where it was left out, by its id: what it is called. */
+  /** What the cards answered are part of or wait on, where it was left out, by its id: what it is called. */
   called?: Record<string, string>;
+  /** What the cards answered wait on, where it was left out, by its id: the column it is in (`blocked.ts`). */
+  ends?: Record<string, string>;
   /** Read a page at a time: the page of each column in hand where it is not the first, and the cards read as it (`longcolumns.ts`). */
   pages?: Record<string, number>;
   held?: Record<string, string[]>;
@@ -252,7 +258,7 @@ export interface Collection extends Sits, Guarded {
   store: 'local' | 'files' | 'service' | 'documents' | 'mockups';
   /** For one kept by a store service: the address the service answers at. For a library: the folder its documents are in. */
   at?: string | null;
-  /** The instance whose blueprint declared it. */
+  /** The instance whose blueprint declared it; or the type it is of, as `type:<name>` (`typesof.ts`), which is no instance. */
   owner: string | null;
   /** For a library: `beside` where its documents' own fields are kept in the factory's own data and not written into the files. */
   fields_kept?: 'beside';
@@ -389,8 +395,14 @@ export interface Instance {
   target: string | null;
   project: string | null;
   environment?: string;
+  /** Its labels (`pipeline`): its blueprint's, with what a person added, less what they removed (`labelsOf` reads them). */
+  labels: string[];
   /** What everything measured under it also carries, as the step that started it said with `labels:`. */
-  labels: Record<string, string>;
+  measured?: Record<string, string>;
+  /** The conductor that looks after it, by its process's id, where one does. */
+  supervisor?: string | null;
+  /** What its conductor decided of its failure, where it failed and that was decided: told, or nothing done. */
+  decided?: 'told' | 'nothing' | null;
   holds: string[];
   error: string | null;
   created: number;
@@ -489,11 +501,12 @@ export interface Hit {
    */
   link: { path?: string; line?: number; heading?: string | null; channel?: string; id?: string; at?: string; table?: string; reply?: number; actor?: string; name?: string; instance?: string; run?: string };
 }
+/** How far the search's index is. Its counts take in what others may not read, so only whoever manages the factory is told them. */
 export interface Progress {
   phase: 'idle' | 'scanning' | 'indexing';
-  done: number;
-  total: number;
-  docs: number;
+  done?: number;
+  total?: number;
+  docs?: number;
 }
 export interface Stats {
   count: number;
@@ -532,17 +545,6 @@ export interface FleetEvent {
   topic: string;
   source?: { device?: string; instance?: string; run?: string; step?: string; actor?: string };
   data: any;
-}
-
-/** A refusal from the daemon, in its own words. */
-export class ApiError extends Error {
-  status: number;
-  kind: string;
-  constructor(status: number, kind: string, message: string) {
-    super(message);
-    this.status = status;
-    this.kind = kind;
-  }
 }
 
 /**
@@ -618,18 +620,15 @@ export async function call<T>(method: string, path: string, body?: unknown, how:
 }
 
 async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, {
+  const send = () =>
+    fetch(`/api${path}`, {
       method,
       keepalive: how.keepalive,
       headers: { ...pageKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
     });
-  } catch {
-    throw new ApiError(0, 'unavailable', 'The daemon is not answering.');
-  }
+  const response = await sentOnce(method, send);
   const text = await response.text();
   let parsed: any = null;
   try {
@@ -785,10 +784,19 @@ export const api = {
 
   apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
-  instances: (params: { live?: boolean; project?: string | string[]; limit?: number } = {}) =>
-    call<{ instances: Instance[] }>('GET', `/instances${query(params)}`).then((r) => r.instances),
-  instance: (instance: string) => call<InstanceDetail>('GET', `/instances/${id(instance)}`),
-  stopInstance: (instance: string) => call<unknown>('POST', `/instances/${id(instance)}/stop`, {}),
+  instances: (params: { live?: boolean; project?: string | string[]; limit?: number; supervisor?: string; label?: string } = {}) =>
+    call<{ instances: Instance[] }>('GET', `/processes${query(params)}`).then((r) => r.instances),
+  /** Adds labels to a process and takes others from it: its labels now. */
+  labelProcess: (instance: string, change: { add?: string[]; remove?: string[] }) =>
+    call<{ id: string; labels: string[] }>('PUT', `/processes/${id(instance)}/labels`, { add: change.add ?? [], remove: change.remove ?? [] }),
+  /** Each conductor, the factory's first (`@`). */
+  conductors: () => call<{ conductors: import('./conductors.ts').Conducting[] }>('GET', '/conductors').then((r) => r.conductors),
+  /** The conductor of a project (`@` for the factory's), what it looks after and what of its project failed. */
+  conductor: (project: string) => call<import('./conductors.ts').ConductorRead>('GET', `/conductors/${id(project)}`),
+  /** Applies the conductor of a project again now (`@` for the factory's). */
+  applyConductor: (project: string) => call<{ project: string; process: string; created: boolean }>('POST', `/conductors/${id(project)}/apply`, {}),
+  instance: (instance: string) => call<InstanceDetail>('GET', `/processes/${id(instance)}`),
+  stopInstance: (instance: string) => call<unknown>('POST', `/processes/${id(instance)}/stop`, {}),
   /** The comparisons there are, the oldest first; of one project where one is given. */
   comparisons: (project?: string) =>
     call<{ comparisons: Comparison[] }>('GET', `/comparisons${query({ project })}`).then((answer) => answer.comparisons),
@@ -887,6 +895,9 @@ export const api = {
   ) => call<Item>('PATCH', `/board/items/${id(item)}`, body),
   /** One record as it is kept, a card included: what it holds, each field by its name. */
   record: (record: string) => call<Row>('GET', `/records/${id(record)}`),
+  /** The rows that name `record` (card 851): of each relation shown on its table, or of the one asked for by its table and column. */
+  named: (record: string, asked?: { table: string; by: string }) =>
+    call<{ named: { table: string; field: string; rows: Row[] }[] }>('GET', `/records/${id(record)}/named${asked ? `?table=${encodeURIComponent(asked.table)}&field=${encodeURIComponent(asked.by)}` : ''}`),
   /** Adds a record to a collection that is not a board: a document to a library, say. */
   addRecord: (project: string, collection: string, fields: Record<string, unknown>) =>
     call<Row>('POST', `/collections/${id(project)}/${id(collection)}/records`, { fields }),
@@ -898,12 +909,12 @@ export const api = {
    * A way in to a mockup's own files, for showing it in a frame: an address that lets its holder read that one
    * folder for a while and is no credential. `address` is where the mockup is opened outside the client.
    */
-  way: (mockup: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/mockups/way', { id: mockup }),
+  way: (mockup: string, holds?: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/mockups/way', { id: mockup, holds }),
   /**
    * A way in to a project's pages, for running one in a frame: `path` is the page under it, from which what it uses is
    * read anywhere in the project, for a while and for whoever asked. `address` is where it is opened outside the client.
    */
-  pageWay: (project: string, path: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/pages/way', { project, path }),
+  pageWay: (project: string, path: string, holds?: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/livepages/way', { project, path, holds }),
   /** A way in to a project's site drawn live (D7), for whoever may read its design: its forms are kept in their tables as them. */
   siteWay: (project: string) => call<{ path: string; address: string; expires: number }>('POST', '/sites/way', { project }),
   /** Publishes a project's site into a folder of it (`site` unless said): the files written, those put in the Trash, and what is not right. */
@@ -925,7 +936,7 @@ export const api = {
   giveAgent: (name: string, scopes: string[]) => call<Slot>('PATCH', `/agents/${id(name)}`, { scopes }),
   /** A document as the page it would be published as. Its text is sent, so the preview is of what is in the editor, saved or not. */
   pagePreview: (source: string, name: string) =>
-    call<{ html: string; title: string | null }>('POST', '/pages/preview', { source, name }).then((answer) => answer.html),
+    call<{ html: string; title: string | null }>('POST', '/preview', { source, name }).then((answer) => answer.html),
   /** The factory's secrets by name, with who set each and what names it: the owner's to ask. No route gives a value out. */
   secrets: () => call<{ secrets: Secret[] }>('GET', '/secrets?named=true').then((answer) => answer.secrets),
   /** Sets a secret, or sets it again over what was there. */

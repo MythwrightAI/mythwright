@@ -28,13 +28,21 @@ export const COMMANDS: CommandSpec[] = [
   // The log under the bell at the top right (`views/bell.tsx`), which takes nobody anywhere.
   { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Packages in the side panel', context: 'anywhere' },
-  { id: 'side.topics', name: 'Show Topics in the side panel', context: 'anywhere' },
-  // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Topics panel's head.
+  { id: 'side.topics', name: 'Show Pages in the side panel', context: 'anywhere' },
+  // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Pages panel's head.
   { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },
   // A project's Blueprints page, which has no line of the side panel (the owner, 2026-12-01): from any page of the project.
   { id: 'blueprints.open', name: 'Open the blueprints of this project', context: 'anywhere' },
+  // A tab at the end of the row at the start page, its search taking the keyboard, as the + after the last tab opens (`blanktab.ts`).
+  { id: 'tab.new', name: 'New tab', context: 'anywhere' },
+  // The start page, which closes as any tab does (a window with none open shows the start screen, `views/startscreen.tsx`).
+  { id: 'start.open', name: 'Open the Start page', context: 'anywhere' },
+  // The menu of workspaces at the side panel's foot (`views/chosen.tsx`); each workspace's own command is made of the
+  // workspaces there are (`spacecommands.ts`, Switch to workspace <name>).
+  { id: 'workspace.choose', name: 'Choose a workspace', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
+  { id: 'tab.close', name: 'Close tab', context: 'anywhere' },
   // What the row of tabs' Split button did, which is no button now: Help and the bell stand at the row's end.
   { id: 'tab.split', name: 'Split: show this tab beside the others', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
@@ -47,6 +55,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
   // A table's, a library's or a board's Details, which its head's gear held (`views/tabledetails.tsx`).
   { id: 'tools.details', name: 'Details of this page, in its Tools panel', context: 'anywhere' },
+  // A document's properties, at the top of Details in its tool window (`propsasked.ts`): opened there, or closed.
+  { id: 'page.properties', name: 'Properties of this document, in its Details', context: 'anywhere' },
   // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.
   { id: 'view.filter', name: 'Filter this view', context: 'anywhere' },
   { id: 'view.sort', name: 'Sort this view', context: 'anywhere' },
@@ -85,6 +95,14 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tree.top', name: 'The first line of the tree', context: 'tree' },
   { id: 'tree.end', name: 'The last line of the tree', context: 'tree' },
   { id: 'tree.menu', name: 'What can be done with the line', context: 'tree' },
+  // A message of a channel or a thread (`messagekeys.ts`), where it or one of its actions has the keyboard.
+  { id: 'message.down', name: 'The message below', context: 'message' },
+  { id: 'message.up', name: 'The message above', context: 'message' },
+  { id: 'message.top', name: 'The first message drawn', context: 'message' },
+  { id: 'message.end', name: 'The last message drawn', context: 'message' },
+  { id: 'message.thread', name: 'Reply to the message in its thread', context: 'message' },
+  { id: 'message.save', name: 'Save the message for later, or remove it from Saved', context: 'message' },
+  { id: 'message.pin', name: 'Pin the message to the channel, or unpin it', context: 'message' },
   { id: 'card.new', name: 'Add a card', context: 'board' },
   // A board (`views/boardkeys.tsx`): from card to card, and what is done to the cards.
   { id: 'board.down', name: 'The card below', context: 'board' },
@@ -124,7 +142,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'format.h3', name: 'Turn into heading 3', context: 'selection', bindIn: 'editor' },
   { id: 'comment.add', name: 'Comment on the words chosen', context: 'selection', bindIn: 'editor' },
   // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
-  { id: 'topic.visualise', name: 'Visualise the words chosen', context: 'selection', bindIn: 'editor' },
+  { id: 'topic.visualise', name: 'Simulate the words chosen', context: 'selection', bindIn: 'editor' },
   { id: 'format.tools', name: 'Go to the tools of what is being written', context: 'editor' },
   // A table, a diagram or a box drawn in a page's editor shows its text only when asked (`write/drawn.ts`).
   { id: 'block.text', name: 'Edit the table, diagram or box here as text, or draw it again', context: 'editor' },
@@ -169,6 +187,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'alt+5', 'search.side'),
   bind('anywhere', 'alt+6', 'side.packages'),
   // The keys with `>` and `<` on them, which a browser leaves to the page; and as a browser and GTK turn their own tabs.
+  // As a browser opens its own new tab: in the desktop window alone, a browser keeping the keys for its own.
+  bind('anywhere', 'mod+t', 'tab.new', { desktop: true }),
   bind('anywhere', 'ctrl+.', 'tab.next', { desktop: true }),
   bind('anywhere', 'ctrl+shift+.', 'tab.next', { desktop: true }),
   bind('anywhere', 'ctrl+tab', 'tab.next', { desktop: true }),
@@ -177,6 +197,9 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'ctrl+shift+,', 'tab.prev', { desktop: true }),
   bind('anywhere', 'ctrl+shift+tab', 'tab.prev', { desktop: true }),
   bind('anywhere', 'ctrl+pageup', 'tab.prev'),
+  // With Alt, everywhere: a browser keeps Ctrl+W for its own tab, and the desktop window has Ctrl+W begin the keys that
+  // go between panes (below).
+  bind('anywhere', 'alt+w', 'tab.close'),
   // A letter is never typed with Ctrl and Shift held, so these move the page wherever the keyboard is.
   bind('anywhere', 'ctrl+shift+j', 'page.down'),
   bind('anywhere', 'ctrl+shift+k', 'page.up'),
@@ -223,6 +246,12 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'alt+shift+p', 'pane.page'),
   bind('anywhere', 'alt+shift+n', 'notifications.show'),
   bind('anywhere', 'alt+shift+s', 'tab.split', { desktop: true }),
+  // Beside Alt, Shift and the drawer's, the page's and the notifications' keys; taken by no browser, no system the client
+  // runs on, and no other context here (card 783). W for workspace, H for home: the Start page.
+  bind('anywhere', 'alt+shift+w', 'workspace.choose'),
+  bind('anywhere', 'alt+shift+h', 'start.open'),
+  // R for what is at the page's right: no browser keeps it, and nothing here had it.
+  bind('anywhere', 'alt+shift+r', 'page.properties'),
   bind('drawer', 'ctrl+pagedown', 'drawer.tab-next'),
   bind('drawer', 'ctrl+pageup', 'drawer.tab-prev'),
   // Where typing is not expected (a tree, a board, a table's cells) the letters are bound beside the arrows, as Vim's; never
@@ -242,6 +271,17 @@ export const CLIENT_KEYS: Binding[] = [
   bind('tree', 'end', 'tree.end'),
   bind('tree', 'shift+g', 'tree.end'),
   bind('tree', 'shift+f10', 'tree.menu'),
+  bind('message', 'down', 'message.down'),
+  bind('message', 'j', 'message.down'),
+  bind('message', 'up', 'message.up'),
+  bind('message', 'k', 'message.up'),
+  bind('message', 'home', 'message.top'),
+  bind('message', 'g g', 'message.top'),
+  bind('message', 'end', 'message.end'),
+  bind('message', 'shift+g', 'message.end'),
+  bind('message', 'r', 'message.thread'),
+  bind('message', 's', 'message.save'),
+  bind('message', 'p', 'message.pin'),
   bind('board', 'down', 'board.down'),
   bind('board', 'j', 'board.down'),
   bind('board', 'up', 'board.up'),

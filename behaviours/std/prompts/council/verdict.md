@@ -1,0 +1,1 @@
+Decide whether it should be approved. If it should, choose `${yes}` and say why in a few sentences. If it should not, choose `${no}` and say exactly what is wrong, so that whoever made it can put it right.

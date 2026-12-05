@@ -383,13 +383,14 @@ async fn a_turn_that_fails_says_so_in_the_channel() {
         (Some(false), Some("usage limit reached; resets at 14:00"))
     );
     // Said of the agent by the factory's bot, which is what says whatever
-    // the factory itself has to say in a channel.
+    // the factory itself has to say in a channel: in the project's, its
+    // conductor, called by the project's id where nothing told it its name.
     assert_eq!(
         rig.transcript().await[1],
-        "conductor: builder could not answer: usage limit reached; resets at 14:00"
+        "shop conductor: builder could not answer: usage limit reached; resets at 14:00"
     );
     let said = rig.studio.channels.messages(&crate::own(), "shop", None, 100).await.unwrap();
-    assert_eq!(said[1].author, "bot:conductor");
+    assert_eq!(said[1].author, "conductor:shop");
     let turn = rig.agents.turns("builder", 1).await.unwrap().remove(0);
     assert_eq!(
         (turn.status.as_str(), turn.error.as_deref()),
@@ -521,4 +522,39 @@ async fn the_builtin_assistant_acts_only_as_far_as_its_slot_may() {
     rig.turns_finished(1).await;
     assert!(rig.transcript().await[1].contains("not allowed to do this"), "{:?}", rig.transcript().await);
     assert_eq!(rig.studio.projects.list().await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn on_another_model_an_agent_carries_its_conversations_on_and_on_another_program_begins_them_afresh() {
+    let rig = Rig::new().await;
+    rig.agents.add_adapter("other", std::sync::Arc::new(crate::FakeAdapter(rig.fake.clone())));
+    rig.agent("builder", "fake").await;
+    let given = |model: Option<&str>, adapter: Option<&str>| SlotSpec {
+        name: "builder".into(),
+        model: model.map(str::to_string),
+        adapter: adapter.map(str::to_string),
+        ..SlotSpec::default()
+    };
+    rig.say("How should we build the cart?").await;
+    rig.turns_finished(1).await;
+    // Another model: its program is handed the same conversation, by its handle.
+    rig.agents.ensure(given(Some("big"), None), &ada()).await.unwrap();
+    rig.say("And payments?").await;
+    rig.turns_finished(2).await;
+    // Put on another program while a turn of the first is in hand: that turn
+    // goes on, and what it keeps of the conversation is the first program's.
+    rig.say("[gate:held] And the till?").await;
+    rig.fake.saw(3).await;
+    rig.agents.ensure(given(Some("big"), Some("other")), &ada()).await.unwrap();
+    rig.fake.open("held");
+    rig.turns_finished(3).await;
+    rig.say("And the shelf?").await;
+    rig.turns_finished(4).await;
+    let sessions: Vec<Option<String>> =
+        rig.fake.seen.lock().unwrap().iter().map(|seen| seen.session.clone()).collect();
+    assert_eq!(
+        sessions,
+        [None, Some("session-1".into()), Some("session-1".into()), None],
+        "carried on across a model, begun afresh on another program"
+    );
 }

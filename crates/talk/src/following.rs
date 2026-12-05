@@ -357,6 +357,7 @@ pub(crate) fn tell_at_once(
         said_by: Some(pended.seq.to_string()),
         parts: None,
         agent: None,
+        noticed: None,
     };
     Ok(inbox.tell_in(writing, &tell, pended.at)?.is_some())
 }
@@ -631,6 +632,7 @@ impl Channels {
                 said_by: Some(due.to_string()),
                 parts: None,
                 agent: None,
+                noticed: None,
             };
             inbox.tell_in(writing, &tell, now)
         });

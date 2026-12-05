@@ -94,7 +94,7 @@ try {
   await loaded(cli, home, TABLES);
   await cli('apply', 'stock', '--project', 'shop');
   for (const [title, status, points] of STOCK) await cli('record', 'add', 'shop', 'stock', `title=${title}`, `status=${status}`, `points=${points}`);
-  const topic = JSON.parse((await cli('topic', 'make', TITLE, '--body', BODY, '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', TITLE, '--body', BODY, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -136,10 +136,10 @@ try {
     const press = (locator) => (touch ? locator.tap() : locator.click());
     if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
-    const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+    const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
     await rail.waitFor();
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await press(rail);
-    await press(page.getByRole('navigation', { name: 'Topics', exact: true }).locator('.topic-line .nav-item', { hasText: TITLE }));
+    await press(page.getByRole('navigation', { name: 'Pages', exact: true }).locator('.topic-line .nav-item', { hasText: TITLE }));
     return page.locator(`.topic-page[data-topic="${topic}"]`);
   };
   /** The boxes of a panel's marks, by the panel's title: each bar's or point's, in the order of its place along the axis. */
@@ -258,7 +258,7 @@ try {
   await page.reload();
   await page.locator('.panes').waitFor();
   await ours.locator('.chart-view svg[data-kind="lines"]').first().waitFor();
-  const post = JSON.parse((await cli('topic', 'show', TITLE, '--json')).stdout);
+  const post = JSON.parse((await cli('page', 'show', TITLE, '--json')).stdout);
   expect('nothing of the chart written into the topic', JSON.stringify(post).includes(TABLE.split('\n')[2]) && !JSON.stringify(post).includes('chart'));
   await page.screenshot({ path: `${out}/charts-6-again.png` });
 

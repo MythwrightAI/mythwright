@@ -246,6 +246,10 @@ export function listOf(colours: Colours): Record<string, string> {
     '--info': colours.info,
     '--agent': colours.agent,
     '--card': colours.card,
+    // The bell's dot while anything waits unread on it: an orange of its own that stands out from the ground.
+    '--unread': lightness(ground) < 0.35 ? '#f28c38' : '#d4660f',
+    // Something it went on past: an amber apart from the words and from an error, never the accent's orange.
+    '--warn': lightness(ground) < 0.35 ? '#d6b23e' : '#8a6d00',
     '--accent-soft': soft(accent, 0.13),
     '--ok-soft': soft(colours.ok, 0.14),
     '--bad-soft': soft(colours.bad, 0.14),

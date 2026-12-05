@@ -46,7 +46,7 @@ test('the form asks every param but the channel it is listed by, which is kept a
 });
 
 test('applied again it is the same blueprint, key, project, environment and labels, with what the form says and the channel kept', () => {
-  const instance = { blueprint: 'status-updates', key: 'status-updates', project: 'shop', environment: 'dev', labels: { experiment: 'weekly' } };
+  const instance = { blueprint: 'status-updates', key: 'status-updates', project: 'shop', environment: 'dev', measured: { experiment: 'weekly' } };
   assert.deepEqual(againOf(instance, { every: '5m' }, { channel: 'project-updates' }), {
     blueprint: 'status-updates',
     key: 'status-updates',
@@ -57,7 +57,7 @@ test('applied again it is the same blueprint, key, project, environment and labe
     wait: true,
   });
   // No environment and no labels are said where it has none, and a kept value is not written over by the form.
-  assert.deepEqual(againOf({ ...instance, project: null, environment: '', labels: {} }, { channel: 'elsewhere' }, { channel: 'ch_7' }), {
+  assert.deepEqual(againOf({ ...instance, project: null, environment: '', measured: {} }, { channel: 'elsewhere' }, { channel: 'ch_7' }), {
     blueprint: 'status-updates',
     key: 'status-updates',
     project: null,

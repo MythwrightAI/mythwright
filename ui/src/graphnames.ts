@@ -19,6 +19,9 @@ const MOST_NAMED = 14;
 /** How tall a line of a name is, in pixels, and how wide a name may be, in its letters' size. */
 const LINE = 16;
 const WIDEST = 15;
+/** How wide a name is written where it finds no clear place at its widest, and at last in a graph whose every name is written. */
+const SHORTER = 8;
+const SHORTEST = 5;
 
 /** The names written of a graph whatever is chosen or pointed at, worked out once for each graph drawn. */
 const always = new WeakMap<Drawn, number[]>();
@@ -62,12 +65,12 @@ export class Names {
     this.fitted.clear();
   }
 
-  private fit(title: string, strong: boolean, look: Look): { text: string; width: number } {
-    const key = `${strong ? 1 : 0}${title}`;
+  private fit(title: string, strong: boolean, look: Look, widest = WIDEST): { text: string; width: number } {
+    const key = `${strong ? 1 : 0}${widest}${title}`;
     let made = this.fitted.get(key);
     if (made) return made;
     const c = this.context;
-    const most = WIDEST * look.letters;
+    const most = widest * look.letters;
     let text = title;
     let width = c.measureText(text).width;
     if (width > most) {
@@ -83,8 +86,14 @@ export class Names {
     return made;
   }
 
-  /** Writes the names of `named` under their things, as seen now, and says where each written name's thing is seen. */
+  /**
+   * Writes the names of `named` by their things, as seen now, and says where each written name's thing is seen. A name
+   * goes under its thing, else over it, to its right or its left, where it lies over no name written before it; where
+   * none of those is clear, shorter, the same ways. In a graph whose every name is written (`ALL_NAMED` things or fewer)
+   * one that still finds no clear place is written under its thing shortest, so that every thing is named.
+   */
   draw(shown: Shown, surface: Surface, named: readonly number[], look: Look, lit: Set<number> | null): Map<number, [number, number]> {
+    const every = shown.drawn.nodes.length <= ALL_NAMED;
     const c = this.context;
     c.clearRect(0, 0, this.width, this.height);
     const written = new Map<number, [number, number]>();
@@ -99,12 +108,32 @@ export class Names {
       if (!node || !seen) continue;
       const strong = i === shown.chosen || i === shown.hovered;
       c.font = strong ? look.fontStrong : look.font;
-      const { text, width } = this.fit(node.title, strong, look);
-      const left = seen.x - width / 2;
-      const top = seen.y + seen.r + 3;
-      const box: [number, number, number, number] = [left, top, left + width, top + LINE];
+      const clear = (box: [number, number, number, number]) => !taken.some(([l, t, r, b]) => box[0] < r && box[2] > l && box[1] < b && box[3] > t);
+      // Each place a name may go, for a name so wide: under, over, right, left.
+      const places = (width: number): [number, number, number, number][] =>
+        [
+          [seen.x - width / 2, seen.y + seen.r + 3],
+          [seen.x - width / 2, seen.y - seen.r - 3 - LINE],
+          [seen.x + seen.r + 4, seen.y - LINE / 2],
+          [seen.x - seen.r - 4 - width, seen.y - LINE / 2],
+        ].map(([left, top]) => [left!, top!, left! + width, top! + LINE]);
+      let chosen: { text: string; box: [number, number, number, number] } | null = null;
+      for (const widest of strong ? [WIDEST] : [WIDEST, SHORTER]) {
+        const { text, width } = this.fit(node.title, strong, look, widest);
+        const box = strong ? places(width)[0]! : places(width).find(clear);
+        if (box) {
+          chosen = { text, box };
+          break;
+        }
+      }
+      if (!chosen && every) {
+        const { text, width } = this.fit(node.title, strong, look, SHORTEST);
+        chosen = { text, box: places(width)[0]! };
+      }
+      if (!chosen) continue;
+      const { text, box } = chosen;
+      const [left, top] = box;
       if (box[2] < 0 || box[0] > this.width || box[3] < 0 || box[1] > this.height) continue;
-      if (!strong && taken.some(([l, t, r, b]) => box[0] < r && box[2] > l && box[1] < b && box[3] > t)) continue;
       taken.push(box);
       c.globalAlpha = lit && !lit.has(i) ? 0.28 : 1;
       c.fillStyle = strong ? look.text : look.dim;

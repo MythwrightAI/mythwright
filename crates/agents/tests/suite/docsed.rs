@@ -37,7 +37,7 @@ async fn an_agent_asked_in_a_channel_is_told_the_documents_it_keeps_that_the_age
     let rig = Rig::new().await;
     rig.agent("builder", "fake").await;
     let ran = rig.run(libraries(), json!({})).await;
-    assert_eq!(ran.status, conductor::RunStatus::Ok, "{:?}", ran.error);
+    assert_eq!(ran.status, runner::RunStatus::Ok, "{:?}", ran.error);
     let dir = rig.studio.projects.dir_of("shop").unwrap();
     for (path, text) in [
         ("guides/install.md", "# Installing the till\n\nThe quince goes first.\n"),
@@ -128,7 +128,7 @@ async fn an_agent_working_a_card_is_told_what_is_attached_to_it_by_name_and_size
     let work =
         json!({ "slot": "builder", "thread": format!("lane:{}", card.id), "prompt": "Take the card." });
     let run = rig.run(plan("round", &[], vec![step("work", "agent.task", work)], json!({})), json!({})).await;
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
+    assert_eq!(run.status, runner::RunStatus::Ok, "{:?}", run.error);
     let seen = rig.fake.seen.lock().unwrap()[0].clone();
     let told = format!(
         "- till.png (image/png, 10 bytes), attached by Ada: `{} attachment {} --out <file>`",

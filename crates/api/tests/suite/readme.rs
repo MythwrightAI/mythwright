@@ -1,12 +1,13 @@
-//! What the README writes out of behaviours is what the program takes, and
+//! What the README writes out of blueprints is what the program takes, and
 //! does what the README says it does.
 //!
-//! The README is what most people read first, and its behaviours are what
-//! they copy. So every block of it that is a behaviour (a block of
+//! The README is what most people read first, and its blueprints are what
+//! they copy. So every block of it that is a blueprint (a block of
 //! JavaScript that says its meta) is read out of it as it stands and
-//! loaded as one of the factory's own would be; and each of "Behaviours,
-//! by example" is loaded, started and played as the README says it is, so
-//! that one that comes to do something else fails here, saying which.
+//! loaded, answering its own cases, as one of the factory's own would be;
+//! and those of "Blueprints, by example" that change the board are started
+//! and played as the README says they are, so that one that comes to do
+//! something else fails here, saying which.
 
 use reqwest::{Method, StatusCode};
 use serde_json::json;
@@ -18,7 +19,7 @@ fn readme() -> String {
     std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../README.md")).unwrap()
 }
 
-/// Every behaviour the README writes out, by the name its meta says, as written.
+/// Every blueprint the README writes out, by the name its meta says, as written.
 fn written() -> Vec<(String, String)> {
     let text = readme();
     let mut found = Vec::new();
@@ -61,7 +62,7 @@ async fn said_in(rig: &Rig, id: &str) -> Vec<String> {
 }
 
 #[test]
-fn every_behaviour_the_readme_writes_out_loads_as_it_is_written() {
+fn every_blueprint_the_readme_writes_out_loads_as_it_is_written() {
     let all = written();
     let names: Vec<&str> = all.iter().map(|(name, _)| name.as_str()).collect();
     for wanted in ["greeter", "writing", "orders", "nudge"] {
@@ -75,7 +76,7 @@ fn every_behaviour_the_readme_writes_out_loads_as_it_is_written() {
 }
 
 #[tokio::test]
-async fn a_board_of_ones_own_has_the_columns_its_behaviour_gives_it_and_a_card_moves_through_them() {
+async fn a_board_of_ones_own_has_the_columns_its_blueprint_gives_it_and_a_card_moves_through_them() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "blog" })).await;
 

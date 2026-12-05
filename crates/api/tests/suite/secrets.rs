@@ -199,7 +199,7 @@ steps:
     // The services are stopped before anything is held to: one left
     // running by a test that failed is a process nobody will end.
     for started in [&served, &sending] {
-        rig.send(&format!("/api/instances/{}/stop", started["instance"].as_str().unwrap()), json!({})).await;
+        rig.send(&format!("/api/processes/{}/stop", started["instance"].as_str().unwrap()), json!({})).await;
     }
     for service in ["checkout", "mailer"] {
         rig.event("service.stopped", |stopped| stopped.data["service"] == service).await;

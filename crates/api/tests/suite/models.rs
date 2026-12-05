@@ -183,10 +183,10 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     let is = declared(&rig).await.unwrap();
     assert_eq!(is["model"], "card");
     // A card's seven, and what the standard board adds of its own, which
-    // is no part of the model: the cards it waits on, what is asked on it
+    // is no part of the model: the cards it waits on and those it blocks, what is asked on it
     // and who asked, how often it was sent back, what it waits for, how soon it is to be worked,
-    // the cards whose work it puts right, the kind it is and the card it is part of,
-    // and what a stage keeps of a card it works (where it took it from,
+    // the cards whose work it puts right, the kind it is, the card it is part of and the
+    // release it goes out in, and what a stage keeps of a card it works (where it took it from,
     // what its agent is next to be told, and where in its round it asked).
     assert_eq!(
         names(&is),
@@ -200,6 +200,7 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
             "asks_wait",
             "assignee",
             "at",
+            "blocking",
             "body",
             "decides",
             "due",
@@ -216,6 +217,7 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
             "pressed",
             "priority",
             "question",
+            "release",
             "rounds",
             "rung",
             "seating",

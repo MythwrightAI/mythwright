@@ -1,7 +1,9 @@
 // What one card cost, by round, as the daemon lays it out
 // (`GET /api/board/items/{id}/cost`, `deciding::spent`): each time the
 // card was worked and looked over, the agents' turns of it, what their
-// programs said they took, and what was decided at the round's end.
+// programs said they took, and what was decided at the round's end; and
+// apart from its rounds, the turns agents took answering what was said
+// on it (named in a comment, or following them).
 // This is what the card's drawer says of that: what all of it came to,
 // counted and never scored; what each round's decision is called; how
 // long a round's bar is drawn, as an agent's history draws its turns';
@@ -30,8 +32,8 @@ export interface Spent {
 export interface CostTurn {
   id: string;
   agent: string;
-  /** What it did for the card. */
-  does: 'works' | 'plans' | 'looks' | 'contends' | 'judges';
+  /** What it did for the card: `answers` is answering what was said on it, outside its rounds. */
+  does: 'works' | 'plans' | 'looks' | 'contends' | 'judges' | 'answers';
   /** Which of several pieces of work on the card at once it did, where it did one. */
   way?: string;
   status: string;
@@ -71,6 +73,11 @@ export interface CostRound {
 export interface CardCost {
   card: string;
   rounds: CostRound[];
+  /** What its rounds came to. */
+  rounds_spent: Spent;
+  /** The turns agents took answering what was said on it, outside its rounds, in the order written, and what they came to. */
+  answering: { turns: CostTurn[]; spent: Spent };
+  /** What all of it came to: its rounds and answering on it. */
   spent: Spent;
   /** How many turns were put in rounds by the order they were written, of all. */
   by_order?: number;
@@ -96,7 +103,21 @@ export const DID: Record<CostTurn['does'], string> = {
   looks: 'looked',
   contends: 'worked',
   judges: 'judged',
+  answers: 'answered',
 };
+
+/**
+ * What the whole is made of, a line each, where an agent answered on the
+ * card: its rounds and answering what was said on it, each in a few
+ * words. Nothing where nobody answered, the whole being its rounds.
+ */
+export function partsSaid(laid: Pick<CardCost, 'rounds_spent' | 'answering'>): { part: 'rounds' | 'answering'; called: string; said: string }[] {
+  if (laid.answering.turns.length === 0) return [];
+  return [
+    { part: 'rounds', called: 'Rounds', said: spentSaid(laid.rounds_spent) },
+    { part: 'answering', called: 'Answering on the card', said: spentSaid(laid.answering.spent) },
+  ];
+}
 
 /**
  * How long each round's bar is, for a track `track` long: a round's

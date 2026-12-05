@@ -43,7 +43,7 @@
 //! once (`most_done`) leaves the item for a person instead ([`beyond`]).
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::add;
@@ -539,7 +539,7 @@ pub(crate) fn mapping(args: &kernel::Fields, key: &str) -> Map<String, Value> {
 }
 
 /// What a behaviour says it takes, or why that cannot be read.
-fn declared(engine: &conductor::Engine, source: &str) -> Result<Vec<(String, ValueType)>, String> {
+fn declared(engine: &runner::Engine, source: &str) -> Result<Vec<(String, ValueType)>, String> {
     match engine.behaviour_checked(source) {
         Some(Ok(read)) => Ok(read.params.iter().map(|param| (param.name.clone(), param.ty)).collect()),
         Some(Err(why)) => Err(format!("cannot be asked: {why}")),

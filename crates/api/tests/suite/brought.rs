@@ -1,6 +1,7 @@
 //! What a package brings besides an agent, as it is installed: its
-//! actions and behaviours; and what a package from before still says of
-//! behaviours, which nothing runs, passed over and said once.
+//! actions and blueprints; and what a package from before still says of
+//! blueprints in the language of 0.1.0, which nothing runs, passed over
+//! and said once.
 //!
 //! The package here is made up, for a product there is not. The real ones
 //! kept beside the application are held to their own examples elsewhere.
@@ -30,7 +31,7 @@ prompts:
     Knock.
 "#;
 
-/// The same package once it says no behaviour.
+/// The same package once it says no blueprint.
 fn after() -> String {
     BEFORE.split("blueprints:").next().unwrap().to_string()
 }
@@ -41,7 +42,7 @@ async fn refused(rig: &Rig, source: &str) -> String {
     error["error"]["message"].as_str().unwrap().to_string()
 }
 
-/// What each saying that a package's behaviours are passed over said.
+/// What each saying that a package's blueprints are passed over said.
 async fn retired(rig: &Rig) -> Vec<serde_json::Value> {
     let query = journal::EventQuery { topics: "package.retired".into(), limit: 100, ..Default::default() };
     let said = rig.order().read_every(&rig.node().app.journal, query).await.unwrap();
@@ -61,7 +62,7 @@ async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_
     // Nothing of what it says of them is run, or found by its name.
     let (status, _) = rig.post("/api/apply", json!({ "blueprint": "reach/open", "wait": true })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let once = json!({ "extension": "reach", "retired": ["reach/open", "reach/prompts/ask.md"] });
+    let once = json!({ "package": "reach", "retired": ["reach/open", "reach/prompts/ask.md"] });
     assert_eq!(retired(&rig).await, std::slice::from_ref(&once));
 
     // Said once: not again as the daemon starts with it, nor as the same is installed again.
@@ -83,7 +84,7 @@ async fn a_package_from_before_that_still_says_blueprints_is_installed_and_says_
 #[tokio::test]
 async fn a_package_that_brings_nothing_or_is_called_what_is_kept_for_the_factory_is_not_installed() {
     let rig = Rig::new().await;
-    // A package brings an agent, actions, behaviours, or several; never nothing.
+    // A package brings an agent, actions, blueprints, or several; never nothing.
     let said = refused(&rig, "extension: reach\ntitle: Reach\n").await;
     assert!(said.contains("brings nothing: it needs `agent`"), "{said}");
     // And none may bring what it brings under the names of what ships.
@@ -95,7 +96,7 @@ async fn a_package_that_brings_nothing_or_is_called_what_is_kept_for_the_factory
     assert!(rig.read("/api/packages").await["packages"].as_array().unwrap().is_empty());
 }
 
-/// A package that brings one behaviour, which reads a words file of the
+/// A package that brings one blueprint, which reads a words file of the
 /// package's and ends saying it.
 const GREETS: &str = "extension: reach\ntitle: Reach\ndescription: Not a real product.\nblueprints:\n  greet: blueprints/greet.js\n";
 
@@ -113,7 +114,7 @@ fn greets(words: Option<&str>) -> serde_json::Value {
 }
 
 #[tokio::test]
-async fn a_packages_behaviour_reads_the_words_files_beside_it_held_to_its_version() {
+async fn a_packages_blueprint_reads_the_words_files_beside_it_held_to_its_version() {
     let mut rig = Rig::new().await;
     let (status, refused) = rig.post("/api/packages", greets(None)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");

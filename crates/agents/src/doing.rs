@@ -61,7 +61,7 @@ fn later(one: Option<Value>, other: Option<Value>) -> Option<Value> {
 impl Agents {
     /// The logs the runner writes, once it is known.
     fn logs(&self) -> Option<Logs> {
-        let engine = self.inner.engine.get().and_then(conductor::Downgraded::upgrade)?;
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade)?;
         Some(engine.logs().clone())
     }
 

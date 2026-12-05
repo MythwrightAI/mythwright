@@ -19,7 +19,7 @@ import { calledOf, hashed, lastPerson, mayAdd, mayKeep, mayLeave, mayOpen } from
 import type { Asks } from '../kept.ts';
 import { agents, attempt, channels, me, toast } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { actorKind, classes } from '../util.ts';
+import { actorKind, classes, isBot } from '../util.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 
@@ -104,7 +104,7 @@ function Keep({ channel, onClose }: { channel: Channel; onClose: () => void }) {
       setWrong(said(refused));
     }
   };
-  const within = channel.members.filter((member) => actorKind(member.actor) !== 'bot');
+  const within = channel.members.filter((member) => !isBot(actorKind(member.actor)));
   return (
     <Modal onClose={onClose}>
       <h2>Make #{channel.name} private?</h2>

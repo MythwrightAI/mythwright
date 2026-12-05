@@ -15,9 +15,9 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use deciding::rules::{Choosing, Chosen, assigned_words, chosen};
 use kernel::Fields;
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Map, Value, json};
 use studio::board::{Changes, Through};
 
@@ -163,11 +163,8 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
     let through = Through {
         behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
         source: cx.source(),
-        wrote: None,
-        decided: None,
-        had: None,
         doing: Some(cx.doing().to_string()),
-        uncounted: false,
+        ..Default::default()
     };
     agents.inner.studio.board.update_through(&id, changes, cx.principal(), Some(&through)).await?;
     tell(&agents, &cx, &slot, &card, &column).await;
@@ -247,6 +244,7 @@ async fn tell(agents: &Agents, cx: &ActionCx, slot: &Slot, card: &studio::board:
         said_by: format!("{} {} {}", cx.run(), cx.step(), cx.doing()),
         parts: Vec::new(),
         agent: String::new(),
+        bell: None,
     };
     if let Err(why) = agents.inner.studio.channels.tell(cx.principal(), asked).await {
         cx.log('e', &format!("{} could not be told it was given {}: {why}", slot.name, card.id));

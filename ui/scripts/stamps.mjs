@@ -30,6 +30,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { closeTools, openProperties } from './gear.mjs';
+import { pageErrors, sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -80,7 +81,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark', timezoneId: 'America/Denver' });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
-  page.on('pageerror', (err) => problems.push(err.message));
+  pageErrors(page, problems);
   await page.goto(url);
   await page.locator('.panes').or(page.getByLabel('Email')).first().waitFor();
   if (await page.getByLabel('Email').count()) {
@@ -90,10 +91,12 @@ try {
   }
   await page.locator('.panes').waitFor();
 
-  // Coffee is changed since with a key of Ada's, which is not Ada reading: the page's own request makes the key.
+  // Coffee is changed since with a key of Ada's, which is not Ada reading: the page's own request makes the key. What the
+  // check sends for itself is sent once more where the browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   const changed = await page.evaluate(async () => {
     const asked = (path, method, body, key) =>
-      fetch(path, { method, headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : { 'x-page-key': localStorage.getItem('page-key') ?? '' }) }, body: JSON.stringify(body) });
+      window.sentAgain(path, { method, headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : { 'x-page-key': localStorage.getItem('page-key') ?? '' }) }, body: JSON.stringify(body) });
     const made = await (await asked('/api/credentials', 'POST', { name: 'script', scopes: ['records'] })).json();
     const answer = await asked('/api/records/shop-notes-2', 'PATCH', { fields: { title: 'Black coffee' } }, made.token);
     return answer.ok ? 'ok' : `${answer.status} ${await answer.text()}`;
@@ -159,7 +162,7 @@ try {
 
   // Tea is changed last, by Ada in the page.
   const tea = await page.evaluate(async () => {
-    const answer = await fetch('/api/records/shop-notes-1', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-page-key': localStorage.getItem('page-key') ?? '' }, body: JSON.stringify({ fields: { title: 'Green tea' } }) });
+    const answer = await window.sentAgain('/api/records/shop-notes-1', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-page-key': localStorage.getItem('page-key') ?? '' }, body: JSON.stringify({ fields: { title: 'Green tea' } }) });
     return answer.ok ? 'ok' : `${answer.status}`;
   });
   expect(`Tea to be changed, got ${tea}`, tea === 'ok');

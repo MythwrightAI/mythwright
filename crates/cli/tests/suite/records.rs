@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, set, comment, attach, attachments, detach, title, kept, views, share or remove"
+            "try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, share or remove"
         ),
         "{}",
         unknown.err
@@ -674,8 +674,10 @@ async fn a_tables_rows_are_said_from_a_terminal_to_be_written_by_what_keeps_it_a
     rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
     let kept = rig.run(&["record", "kept", "shop", "notes", "kept"]).await.ok();
     assert!(kept.contains("the rows of `notes` of `shop` are written by what keeps it"), "{kept}");
-    // Its rows are added from here as before.
-    let added = rig.run(&["record", "add", "shop", "notes", "title=Shelving"]).await.ok();
+    // Its rows are no longer added from here, but mended in by somebody who may change its columns.
+    let refused = rig.run(&["record", "add", "shop", "notes", "title=Shelving"]).await;
+    assert!(refused.code != 0 && refused.err.contains("as somebody said in its Details"), "{}", refused.err);
+    let added = rig.run(&["record", "add", "shop", "notes", "--override", "title=Shelving"]).await.ok();
     assert!(added.contains("shop-notes-1"), "{added}");
     let back = rig.run(&["record", "kept", "shop", "notes", "by-hand"]).await.ok();
     assert!(back.contains("the rows of `notes` of `shop` are written by hand"), "{back}");
@@ -688,4 +690,25 @@ async fn a_tables_rows_are_said_from_a_terminal_to_be_written_by_what_keeps_it_a
         "{}",
         declared.err
     );
+}
+
+#[tokio::test]
+async fn a_button_is_added_through_the_api_command_and_pressed_from_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    let body = r#"{"label": "Close", "kind": "button", "button": {"do": {"do": "set", "field": "open", "to": false}}}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/fields", "--body", body]).await.ok();
+    rig.run(&["record", "add", "shop", "sprints", "title=November", "open=true"]).await.ok();
+    let pressed = rig.run(&["record", "press", "shop-sprints-1", "close"]).await.ok();
+    assert!(pressed.contains("`close` of `shop-sprints-1` was pressed"), "{pressed}");
+    let shown = rig.run(&["record", "show", "shop-sprints-1"]).await.ok();
+    assert!(shown.contains("open: false") || shown.contains("open = false"), "{shown}");
+    // One that opens something is opened in the client, and says so.
+    let body = r#"{"label": "Look", "kind": "button"}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/fields", "--body", body]).await.ok();
+    let refused = rig.run(&["record", "press", "shop-sprints-1", "look"]).await;
+    assert!(refused.err.contains("opened where it is pressed"), "{}", refused.err);
 }

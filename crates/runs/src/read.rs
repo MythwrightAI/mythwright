@@ -31,7 +31,8 @@ pub(crate) const INSTANCE_COLUMNS: &str = "id, behaviour, revision, CASE WHEN in
                                       FROM instance_versions kept \
                                       WHERE kept.instance = instances.id AND kept.version = instances.text) END, \
                                 params, state, status, parent, key, target, \
-                                project, principal, holds, error, created, updated, previous, labels, heard, environment";
+                                project, principal, holds, error, created, updated, previous, labels, heard, environment, \
+                                supervisor, decided, labelled";
 
 /// The text a version row called `kept` was given: its own, or the one
 /// the version it names keeps ([`crate::store::record_version`]).
@@ -43,7 +44,7 @@ pub(crate) const KEPT_TEXT: &str = "CASE WHEN kept.held_by IS NULL THEN kept.sou
 /// them: what it is read by, with its text left out of the row and the
 /// version that keeps it said in its place ([`crate::store::record_version`]).
 pub(crate) const INSTANCE_WRITTEN: &str = "id, behaviour, revision, source, params, state, status, parent, key, target, \
-                                project, principal, holds, error, created, updated, previous, labels, heard, text, environment";
+                                project, principal, holds, error, created, updated, previous, labels, heard, text, environment, supervisor";
 
 pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
     let principal: String = row.get(11)?;
@@ -77,6 +78,12 @@ pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
         labels: serde_json::from_str(&row.get::<_, String>(17)?).unwrap_or_default(),
         heard: row.get(18)?,
         environment: row.get(19)?,
+        supervisor: row.get(20)?,
+        decided: row.get(21)?,
+        labelled: row
+            .get::<_, Option<String>>(22)?
+            .and_then(|kept| serde_json::from_str(&kept).ok())
+            .unwrap_or_default(),
     })
 }
 

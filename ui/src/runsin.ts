@@ -58,16 +58,17 @@ export function askedOf(params: GraphParam[], instance: Pick<Instance, 'params'>
  * What is sent to apply it again, through the door the apply drawer uses:
  * the same blueprint, key, project, environment and labels, with what the
  * form says and what was kept. The labels are what it was applied with,
- * which everything measured under it carries: applied without them it
- * would carry none from then on.
+ * which everything measured under it carries (`measured`, never the
+ * process's own labels): applied without them it would carry none from
+ * then on.
  */
-export function againOf(instance: Pick<Instance, 'blueprint' | 'key' | 'project' | 'environment' | 'labels'>, values: Fields, kept: Fields) {
+export function againOf(instance: Pick<Instance, 'blueprint' | 'key' | 'project' | 'environment' | 'measured'>, values: Fields, kept: Fields) {
   return {
     blueprint: instance.blueprint,
     key: instance.key,
     project: instance.project,
     ...(instance.environment ? { environment: instance.environment } : {}),
-    ...(Object.keys(instance.labels ?? {}).length > 0 ? { labels: instance.labels } : {}),
+    ...(Object.keys(instance.measured ?? {}).length > 0 ? { labels: instance.measured } : {}),
     params: { ...values, ...kept },
     wait: true,
   };

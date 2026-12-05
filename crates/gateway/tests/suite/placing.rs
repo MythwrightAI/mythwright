@@ -4,8 +4,8 @@
 
 use std::time::Duration;
 
-use conductor::StepStatus;
 use gateway::place::{Asked, FRESH, Standing, choose};
+use runner::StepStatus;
 
 use serde_json::json;
 

@@ -81,8 +81,8 @@ async fn the_first_run_story_from_a_terminal() {
 
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
-    let alive = rig.run(&["instances"]).await.ok();
-    for one in ["std/fleet@35", "std/arrangement@22", "std/role@7", "std/working@21", "std/pool@10"] {
+    let alive = rig.run(&["processes"]).await.ok();
+    for one in ["std/fleet@35", "std/arrangement@22", "std/role@7", "std/working@22", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -95,7 +95,7 @@ async fn the_first_run_story_from_a_terminal() {
     rig.run(&["post", "riverside-shop", "Morning", "all"]).await.ok();
     let said = rig.run(&["read", "riverside-shop"]).await.ok();
     assert!(
-        said.contains("[conductor] The fleet for riverside-shop is up. riverside-shop-architect-1 is here")
+        said.contains("[Riverside Shop conductor] The fleet for riverside-shop is up. riverside-shop-architect-1 is here")
             && said.contains("[Ada] Morning all"),
         "{said}"
     );
@@ -103,7 +103,8 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet@35\"") && all.contains("\"author\": \"bot:conductor\""),
+        all.contains("\"blueprint\": \"std/fleet@35\"")
+            && all.contains("\"author\": \"conductor:riverside-shop\""),
         "{all}"
     );
     let speaker = rig.run(&["channel", "speaker"]).await.ok();
@@ -115,7 +116,7 @@ async fn the_first_run_story_from_a_terminal() {
     // Spoken to, the bot does a command of this command line's, as whoever asked.
     rig.run(&["post", "riverside-shop", "@conductor", "agent", "list"]).await.ok();
     let listed = crate::fleets::event(&rig, "channel.message", |event| {
-        event.data["author"] == "bot:conductor" && event.data["reply_to"].is_string()
+        event.data["author"] == "conductor:riverside-shop" && event.data["reply_to"].is_string()
     })
     .await;
     let listed = listed.data["body"].as_str().unwrap();
@@ -299,8 +300,11 @@ async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     }
     assert_eq!(ran.err.trim(), "error: step `bad` failed: exited with code 7: no such table");
 
+    // Its run, beside the factory's conductor's, which decided what came of it.
     let runs = rig.run(&["runs"]).await.ok();
-    let run_id = runs.split_whitespace().next().unwrap().to_string();
+    let line =
+        runs.lines().find(|line| line.contains("step `bad` failed")).unwrap_or_else(|| panic!("{runs}"));
+    let run_id = line.split_whitespace().next().unwrap().to_string();
     assert_eq!(rig.run(&["logs", &run_id, "first"]).await.ok().trim(), "hello");
     assert!(
         rig.run(&["logs", &run_id, "bad"]).await.ok().contains("! no such table"),
@@ -700,7 +704,7 @@ async fn a_channel_is_moved_to_the_trash_from_a_terminal_and_one_something_posts
     let forced = rig.run(&["channel", "remove", "general", "--force"]).await.ok();
     assert!(forced.contains("moved #general to the Trash"), "{forced}");
     // The bot was left running; stopped, as anything that runs is.
-    let alive = rig.run(&["instances", "--json"]).await.ok();
+    let alive = rig.run(&["processes", "--json"]).await.ok();
     let alive: serde_json::Value = serde_json::from_str(&alive).unwrap();
     for instance in alive["instances"].as_array().unwrap() {
         rig.run(&["stop", instance["id"].as_str().unwrap()]).await.ok();

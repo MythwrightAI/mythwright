@@ -58,7 +58,7 @@ pub(crate) async fn finds(rig: &Rig, project: &str, name: &str) -> (String, Stri
 
 /// Every instance of the project, live or not, by its key: what each runs.
 pub(crate) async fn running(rig: &Rig, project: &str) -> Vec<(String, String)> {
-    let all = rig.read(&format!("/api/instances?project={project}&limit=1000")).await;
+    let all = rig.read(&format!("/api/processes?project={project}&limit=1000")).await;
     let all = all["instances"].as_array().unwrap();
     all.iter()
         .map(|one| (one["key"].as_str().unwrap().to_string(), one["blueprint"].as_str().unwrap().to_string()))
@@ -85,7 +85,7 @@ pub(crate) async fn take(rig: &Rig, project: &str, name: &str) -> Value {
         let id = one["id"].as_str().unwrap().to_string();
         crate::soon(&format!("{id} to take {now}"), async {
             loop {
-                let shown = rig.read(&format!("/api/instances/{id}")).await;
+                let shown = rig.read(&format!("/api/processes/{id}")).await;
                 if shown["instance"]["blueprint"] == now.as_str() {
                     return;
                 }

@@ -129,6 +129,17 @@ record, or anything that deletes.
   version is given the rules its behaviour now declares and it has none of
   for their event as the daemon starts (`worded` of `collection.grown`,
   below), never one it holds. A line written is never said again.
+- What a table's automations did is `automation_acts` (`windowed::acts`, card
+  158): a row an acting, written in the write of the row that set it off with
+  `automation.due` (the ticket the acting is done by, and what came of it
+  once it is), and one for each automation held back in the last hour. It
+  is its project's, goes with it when it is forgotten and into a copy, and
+  is told apart by its `project`. The tables that keep automations are found
+  by a partial index of their own (`collections_automated`), so a write of a
+  row of a project with none costs a look that finds none (some ten steps of
+  the database in 350); one beside ten automations it does not set off, some
+  240 more; each judged by the code a view's filter is
+  (`typed::automations`, `studio::automated`).
 - The earlier text of a field of words (`text`, `document`) is kept, as a
   wiki's page keeps its revisions: what it held before a change, in a row
   of `record_earlier` written in the write of the change (`studio::earlier`,
@@ -146,6 +157,20 @@ record, or anything that deletes.
   mockups, whose writes are not the journal's. A row goes with its project
   (`forget_project`) and into a copy, as the record's history does. API
   suite `earlier.rs`, client check `earlier.mjs`.
+- One person's saves of one thing in one sitting are one line of every
+  history the client draws (card 853): a record's own History, Activity's
+  History of a workspace or the factory, and a table's Analytics. A line
+  that says a field of words changed with no from and to (`changed its
+  body`) folds with the others of the same record, somebody and field, each
+  no further than ten minutes from the next (as a page's revisions fold a
+  sitting), lines of other things between them or not. The folded line
+  stands where the newest stood, says `Ada wrote in its body · 8 saves over
+  13 min`, and offers Each save, which opens every save under it with its
+  time, and What it changed, which shows the field from before the first
+  save to after the last (the two earlier texts put together,
+  `earlier.ts` `across`). Nothing kept is changed: it is the client that
+  folds (`sittings.ts`, with its cases; `views/sitting.tsx`); `mw` and the
+  API say each line. Client check `sittings.mjs`.
 
 ## A table's whole history, and who looked at it
 
@@ -251,7 +276,58 @@ record, or anything that deletes.
   history tells, a move, a press, and something said on it, which writes
   both in the comment's own write (`Records::say_on`) and nothing else of
   the row. A change of only what is `quiet`, or of where it sits, leaves
-  them. `edited_by` is the actor the event says (`key:<id>` for a key).
+  them. `edited_by` is the actor the event says (`key:<id>` for a key),
+  but for the factory's own doing, below.
+- A row a pipeline writes (a fill, smart connect's load or a round of a
+  file kept in sync), or a blueprint's step writes into a table people do
+  not write (`by_hand: false`), is the factory's own doing, never that of
+  whoever applied the pipeline or the blueprint (card 824,
+  `typed::through`): its event says what it was done for (`credit`: the
+  pipeline's name, which `std/fill` says with `record.add` and
+  `record.update`, `source.load` and the sync's rounds from their
+  contract; else the blueprint's), and the row is stamped as made and last
+  edited by `system:<credit>` (`whole::made`, `whole::edited`,
+  `kernel::worded::credited`), which the client says as the factory's bot
+  with it after (`conductor · Build times`, `stamps.ts`). Its history says
+  the same, `conductor (Build times) added it` (`as_called`). An agent that
+  decided a step's change is credited with it as before, a row a blueprint
+  writes into a table people write is whoever's authority it was written
+  with, and who set a pipeline up stays in the pipeline's own row and
+  history. Decided as each row is written, and kept in its columns, since
+  a window is sorted and held to them in the database: rows written before
+  say what they said (nothing is rewritten), and their history lines keep
+  the bot with no credit after it. API suite `credited.rs`.
+- Nobody else writes such a row (card 785, `typed::kept`,
+  `studio::keeping`): a table whose rows are not written by hand refuses
+  a row added, changed or taken away but by what keeps it (a step of the
+  instance that declared it, of one it started, of another of the same
+  blueprint, or of a blueprint that ships, `std/…`), the door of a table
+  with a page of its own (`Records::keeping`) and the factory's own doing,
+  at `Records::add`, `keep`, `write_also` and `removing`, which every door
+  goes through; the sentence names what keeps it and what to do instead.
+  A wrong row is mended by hand by somebody who holds `columns`
+  (`Records::mending`, `?override=true`, `--override`): its event says
+  `mended`, it is stamped as theirs, and its line says so after their
+  name. A kept row goes into the Trash only so, and is given back or
+  deleted for good only by somebody who could have mended it. Something
+  new that writes a row goes through those four. API suite `keptrows.rs`,
+  CLI suite `keptrows.rs`.
+- A table a pipeline fills (`std/fill`, smart connect), and a table of a
+  project's own made from the side panel (`std/table`), keeps of each
+  row's history what is written of it and what people do on a row
+  besides: something said on it, a file attached or taken away
+  (`typed::through::HISTORY`; `std/table`'s text says the same, held to it
+  by the API suite's `credited.rs`). One a pipeline made before kept only
+  the first three rules and one made from the side panel none, and each
+  refused what was said on a row: as the daemon starts it is given the
+  rules it lacks (`setup::grown::kept_talked`, through `Collections::grow`
+  asked for rules alone, which it gives a table keeping none: only a
+  table with no rule for `record.commented` whose declaring instance runs
+  `std/fill`, `std/connect` or `std/table`, `typed::through::KEEPING`),
+  said once in the project's channel; no row and no rule it has is
+  changed. The keeper of histories reads the tables again when somebody
+  changes a table's columns (`collection.fields`), so that a change of a
+  column added since is said with what it held.
   `updated` stays when the row was last written whatever was, which an ask
   to change it is held to (`approvals::stands`): a comment must not make
   an ask stale, so the two are apart.
@@ -295,6 +371,38 @@ record, or anything that deletes.
   `ui/src/table.ts`, `views/within.tsx`); no table says what is inside
   another. Something new that nests records is a field that names, not a
   second mechanism.
+- What names a row is shown on it in two ways (card 851, the owner chose
+  both), and neither until somebody turns it on. A relation's column turned
+  on to show on the table it names (`shown_on`, its head's Show on Weeks:
+  `PATCH …/fields/{field}` with `shown_on`, `studio::added::Change::ShownOn`, `mw table column <project> <table> <field> --show-on on`,
+  any relation to a table, declared or added, kept when the table is
+  declared again as a chosen label is) shows, on each row it names, the rows
+  that name it as a property of theirs: a week its days, in Details of a
+  page's tool window after its own properties, and in a row's form. And a
+  page's **Linked entries** block, put in from its `/` menu (one line for
+  each column of the project's tables that names the row the page is: a
+  library's document), is a small table of those rows written as a block of
+  code (`linked`: `table`, `by`, `show`), its columns chosen with Columns on
+  it and written into its text. Both read `GET /api/records/{id}/named`
+  (with `table` and `field` for one relation, turned on or not), which reads
+  the rows that name the row as they are (`Collections::naming`, a
+  `records` column by `json_each`), of the tables whoever asks may read: so
+  nothing is kept for it and it is in step with the rows as they change; the
+  client reads it again as rows of the project are written. Not stored as a
+  reverse (`typed::depends::reversed`, which pairs two columns of one table
+  in the write that changes either): a reverse across tables would write a
+  line into the history of every row named. API suite `shownon.rs`, studio
+  suite `shownon.rs`, client `namedhere.ts` and check `namedhere.mjs`.
+
+## A field that is pressed
+
+- A field of kind `button` (`typed::button`) holds nothing: `fields::fit` refuses any value but nothing, so a column
+  that holds something is not made one (its rows misfit). What a press does is kept on the field (`button`, words and
+  an automation's `Step`, never a closed list read strictly), checked against the table's fields as it is said
+  (`button::read`: added, changed with `Change::Button`, or declared). A program from before buttons reads such a
+  field (serde passes over `button`) and takes it for one that holds nothing; it writes the field back without what a
+  press does if it changes the table's columns, and the button then opens its row in the drawer. No table step: it is
+  a field in the table's row like any other.
 
 ## What a field requires of whoever writes it
 
@@ -366,6 +474,18 @@ record, or anything that deletes.
   acts on the other field with more authority check the writer. Such a field
   is `quiet` and `hidden`. Something new that writes a record's cells goes
   through one of those doors.
+- `least` and `most` of a number (`Field::within`, `crates/typed/src/within.rs`)
+  are whole numbers it may be at least and at most, and `beyond` what to do
+  for more, in words: a write past either is refused by `fields::fit`, so
+  from every door that writes a cell (the API and the client, `mw record`, a
+  settings file, a row a behaviour lays), saying what it may be and, past
+  its most, `beyond`. Something that cannot act on a number past some size
+  says so here, where it is written, rather than taking it and failing where
+  it acts: the fleet's team says a row's `count` is from 0 to
+  `deciding::counted::MOST` (card 511). Declared again with a bound, rows
+  that are past it are not read (nothing at declaration reads every
+  record); each is refused the next time that cell is written, and whatever
+  acts on it meanwhile says what is wrong where it acts.
 
 ## Declaring tables again
 
@@ -430,6 +550,54 @@ record, or anything that deletes.
   table's: it is a row of the factory's `drafted` (`people::drafted`), under
   their account, the project, the table and the view's name; it follows a
   view renamed and goes with one taken away.
+
+## Typed tables
+
+A resource type (card 865, G4; `docs/design/primitives.md`, §7) is a
+table with a shape: a name, an icon, what it says, a version, fields as
+`collection.ensure` takes them, views, actions (buttons, kept apart and
+declared as button fields) and optionally the blueprint that keeps its
+table, pinned as `name@version`.
+
+- **Kept** in the factory's small state, namespace `types`
+  (`studio::typedrule::KEPT`), by `resources::typekept`. A changed type
+  that keeps its version is refused, and so is a lower one: a change of
+  meaning is a new version. `type.saved` and `type.removed` are said in
+  the write that keeps or forgets it. A copy of the factory takes them.
+- **Its file.** Where the factory has its application project, each type
+  is also `types/<name>.toml` there, written from the kept type. A file
+  written there by hand or by an agent is read back and taken where it
+  reads, or refused by its line (`type.refused`, `resources::typefile`).
+  The kept type is the truth, and a missing file is written again.
+- **Owned by the type.** Use and Update (`resources::used`, the one door
+  for `mw type use|update`, the routes and the client) declare a table of
+  the type's name in a group with the owner `type:<name>`, made anew,
+  written by hand, keeping the history every table people write keeps,
+  and stamped with the type and its version (the columns `type` and
+  `type_version` of `collections`, set only by `Spec::typed`, which
+  nothing `collection.ensure` reads reaches; a `type` argument is
+  refused). Then it applies the type's blueprint under the key
+  `type.<name>` at the top of the group, or stops what runs there where
+  the type names none. A stop between the two is mended by running it
+  again.
+- **The owner rule** (`Collections::ensure`, `studio::typedrule`): a table
+  whose owner begins `type:` is declared only with that same owner. Any
+  other is refused, an instance or a Rust caller with none, with `anew` or
+  without, in words that say to update the type. So a newer shipped
+  behaviour that declares a table of a type's name in that group is
+  refused there; `resources::types::RESERVED` keeps every name the
+  factory declares from a type, and the resources suite reads every
+  `Collections::ensure` in `crates/` and every shipped script against it.
+- **A field taken away** by a new version is declared again hidden and
+  not needed, so nothing is dropped and a new row is made without it.
+  What people added (columns, saved views) is kept as any declaration
+  keeps it.
+- **Always by hand**: `Collections::written_by` refuses `by_hand: false`
+  on a typed table.
+- **In the client** an owner that is a type is never asked of the daemon
+  as an instance: it is said as "Of the type *name*", opening the type's
+  page (`/resource/type:<name>`), and its process is found among the
+  group's live ones by its key (`ui/src/views/typeused.tsx`).
 
 ## Settings files: rows mirrored as TOML
 
@@ -541,8 +709,32 @@ record, or anything that deletes.
   row, a case of who sees it and who could have deleted it, and its events
   emitted in the write that moves it. The client says "Moved to Trash" with
   Undo where it deletes, never "Delete forever".
-- A channel is trashed through `trash::Trash::delete_channel`. A table cannot
-  be deleted this way: only a blueprint declares one.
+- A channel is trashed through `trash::Trash::delete_channel`.
+- **A table, a library or mockups** is removed whole (`Kind::Table`, card 825;
+  `trash::tabled`, `DELETE /api/collections/{project}/{name}`, `mw table remove`,
+  Remove… in the client). Its own row of `collections` goes into the Trash
+  whole, every column as it was, in the one write that takes it out and says
+  `collection.removed` (`trash/src/events.rs`); its rows, their histories,
+  what was said, asked and attached on each and its views stay where they are,
+  and nothing reads them, since every door to a row asks its table first. So
+  it is given back whole by its row put back (`collection.restored`), however
+  many rows it has. A library's documents, or the folder of mockups or of a
+  table kept as files, go into `trash/<id>/` after the write (left where they
+  are when they are the whole project's folder), and come back before it.
+  While it is there no table is made under its name
+  (`projects::trashed::not_trashed`, asked by `Collections::ensure`): its rows
+  keep their ids, which a new one's would be. Deleted for good, its rows and
+  all kept of each go in one write with its Trash row
+  (`tabled::forget_rows`), with its rows that were in the Trash by themselves,
+  and its count is let go of (`Collections::let_go`). Refused where something
+  keeps it: the board; a table the project's settings are in
+  (`settings::file::KINDS`, handed in by the route); a model's; one a pipeline
+  that is on fills; one declared `by_hand: false` whose blueprint is still
+  live; one another table names, steers or sits beside. It takes
+  `projects:write` (as making one does), `records:write` and `columns`. The
+  side panel makes a table with `force`, so that one made again under the key
+  of one deleted for good runs its steps (API suite `tableremoved.rs`, client
+  check `tableremoved.mjs`).
 
 ## Comments and replies
 
@@ -573,3 +765,48 @@ record, or anything that deletes.
   more and keeps every comment (`resolvedOf` in `ui/src/anchored.ts`,
   `resolvedChains` in `ui/src/replies.ts` for a topic's Comments). Nothing
   said before is changed. Saying `resolved` without `anchor` is refused.
+- **Edited, redacted, deleted** (`crates/topics/src/comments.rs`, `mw record
+  comment edit | redact | delete`). `Comments::change` is the one door, held
+  to a person by kind. Its author's edit rewrites the line's words and adds
+  to `data.changes` (`edited`), needs what commenting needs and says
+  `comment.edited`; the event that said it stays. A person who manages the
+  factory, elevated (`elevated:erase`), redacts (other words) or deletes
+  anybody's: `changes` says `redacted` or `deleted`, by whom, when and the
+  note, and a deleted line has `deleted: true` and an empty `body`. Its
+  replies stand under it; it is not counted (`windowed::commented`,
+  `Collections::commented`), shown to agents, searched or kept in an inbox.
+  Both rewrite the line in the write that says so, whatever ids a moved
+  document's lines are kept under. No Trash: it cannot be given back.
+- `data.as_said` keeps, from the first change on, which agents the comment
+  named and whether it told one to stop: what an edit says asks no agent and
+  takes back no asking (`agents::carded::Comment`). A person an edit newly
+  names is told once, from what is owed.
+- **Removed words are owed** (`comments.owed` in the `kv` of the journal that
+  keeps the line, `topics::comments::OWED`; none of the words in it), since
+  several files cannot be one write. `served::removed` does it, live and at
+  every start, each part again being the same: the events elsewhere, inbox
+  lines of one deleted, prompts and logs of the conversation's later turns
+  (whole, by `topic:<id>:<top>`, or a card's conversations) with the answer of
+  the turn that said it, and what runs kept. A run under way, or a turn not
+  over, is left until it ends. A run is found by the number of what it heard
+  (the comment, or what a run that heard it said, kept as owed by number
+  before it is cleared) in its event or in what a `wait` gave it, and the
+  words by what its copy holds that the event, cleared, no longer does: so
+  each run is cleared by itself, in any order. A removal found done is owed
+  no more (`comment.settled`) once every handler listening for what carried
+  the words has done with it (`Engine::handled`, waited for), the agents'
+  dispatch has come past the comment, and no run under way as it was removed
+  is at a step that may be a `wait`; until then each run and turn that ends
+  has it looked at again, and a start settles what a stop left. The admin is
+  told that whatever is still at work with the words is cleared as that work
+  ends.
+- Left, and said to whoever removes (`topics::comments::STAYS`): copies made
+  before, an agent program's own memory, a page already open, a turn already
+  asked, files attached, and what was passed on outside those runs: a
+  question or an answer on a card (`card.asked`, the card's `question`, the
+  told lines), an instance's own params, a channel post, what a lane's run
+  kept of `record.said`, a design pin's title (the first words said on it).
+- What finds a comment again by its words treats one whose words were removed
+  as found (`kernel::talked::removed`: `topical::say_once`,
+  `carded::say_on_card_once`, `oncard::say_stopped`, `told::asks`), so an
+  answer is not said again after a stop. New code that finds one so does too.

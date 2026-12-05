@@ -93,6 +93,22 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE credentials ADD COLUMN made_with TEXT;
 ",
     crate::elevated::STEP,
+    "
+    -- Running commands (`shell`) stopped being a member's by their role
+    -- (card 701): a key a member made before, which held it as they did,
+    -- holds it no more unless they were given it by name. What they hold
+    -- through a group is no part of this: a key made with that holds it
+    -- again. The owner's keys keep it, as the owner does.
+    UPDATE credentials
+    SET scopes = (SELECT json_group_array(value) FROM json_each(credentials.scopes) WHERE value != 'shell')
+    WHERE kind = 'key'
+      AND EXISTS (SELECT 1 FROM json_each(credentials.scopes) WHERE value = 'shell')
+      AND subject IN (
+        SELECT id FROM accounts
+        WHERE role != 'owner'
+          AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(accounts.given, '[]')) WHERE value IN ('shell', '*'))
+      );
+",
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -171,12 +187,14 @@ impl Account {
         let mut scopes: Vec<String> = MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
         // The owner holds what nobody is given without their saying so:
         // the installation's settings, what a table keeps private, and the
-        // secrets of a project's environments; and sending a request off the machine.
+        // secrets of a project's environments; sending a request off the
+        // machine; and running commands on it (`kernel::principal::MEMBER_SCOPES` says why).
         if self.role == "owner" {
             scopes.push("admin".into());
             scopes.push("private".into());
             scopes.push("environments:secrets".into());
             scopes.push("http:send".into());
+            scopes.push("shell".into());
             // And what is held only while elevated: a session holds it
             // once elevated, and nothing else ever does (`crate::elevated`).
             scopes.push(crate::elevated::owners());
@@ -896,6 +914,21 @@ impl Identity {
                 rows.collect()
             })
             .await
+    }
+
+    /// The factory's owner, as an actor (`user:<id>`): who is told what
+    /// nobody else is there to be told. None before the owner is made.
+    pub async fn owner(&self) -> Result<Option<String>> {
+        let id: Option<String> = self
+            .journal
+            .db()
+            .call(|c| {
+                optional(
+                    c.query_row("SELECT id FROM accounts WHERE role = 'owner' LIMIT 1", [], |row| row.get(0)),
+                )
+            })
+            .await?;
+        Ok(id.map(|id| format!("user:{id}")))
     }
 
     /// The tier of the installation: its owner's.

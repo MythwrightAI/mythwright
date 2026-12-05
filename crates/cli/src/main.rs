@@ -7,7 +7,9 @@
 
 mod analysed;
 mod applied;
-mod args;
+// How the command line reads its words came out of this crate when it was at its ceiling
+// (`manual::args`), and is offered here under the name it had.
+use manual::args;
 mod asked;
 mod attached;
 mod behaved;
@@ -19,6 +21,8 @@ mod coded;
 mod collab;
 mod committed;
 mod compare;
+mod conducted;
+mod connected;
 mod created;
 mod credential;
 mod designed;
@@ -43,22 +47,23 @@ mod inbox;
 mod joined;
 mod keymapped;
 mod kinded;
-mod mcp;
 mod membered;
 mod moved;
+mod noticed;
 mod offered;
 mod opened;
 mod outlined;
-mod owned;
 mod parted;
 mod pathed;
 mod pinned;
+mod piped;
 mod profiled;
 mod profiles;
 mod ran;
 mod records;
 mod removed;
 mod repack;
+mod resourced;
 mod routed;
 mod sent;
 mod serve;
@@ -70,8 +75,11 @@ mod spent;
 mod stopped;
 mod store;
 mod studied;
+mod tabled;
 mod topics;
 mod trash;
+mod treed;
+mod typecmd;
 mod work;
 mod workspaces;
 
@@ -246,8 +254,8 @@ async fn act(args: &Args) -> ExitCode {
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
         "fleet" => work::fleet(&client, args).await,
         "apply" => work::apply(&client, args).await,
-        "instances" => work::instances(&client, args).await,
-        "instance" => work::instance(&client, args).await,
+        "processes" => work::instances(&client, args).await,
+        "process" => work::instance(&client, args).await,
         "stop" => work::stop(&client, args).await,
         "runs" => ran::runs(&client, args).await,
         "run" => ran::run(&client, args).await,
@@ -256,18 +264,25 @@ async fn act(args: &Args) -> ExitCode {
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
         "bots" => bots::bots(&client).await,
+        "conductor" | "conductors" => conducted::conductor(&client, args).await,
+        "offer" | "offers" => conducted::offer(&client, args).await,
+        "tour" => conducted::offered(&client, args, "tutorial").await,
+        "begin" => conducted::offered(&client, args, "template").await,
         "read" => channels::read(&client, args).await,
         "post" => channels::post(&client, args).await,
         "attachment" => attached::attachment(&client, args).await,
         "inbox" => inbox::inbox(&client, args).await,
         "to" => inbox::to(&client, args).await,
+        "saved" | "save" | "unsave" => inbox::saved(&client, args).await,
+        "notices" | "notice" => noticed::notices(&client, args).await,
         "ask" => asked::ask(&client, args).await,
         "asked" => asked::asked(&client, args).await,
         "approve" => asked::decide(&client, args, true).await,
         "decline" => asked::decide(&client, args, false).await,
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
-        "topic" | "topics" => topics::topic(&client, args).await,
+        "table" | "tables" => tabled::table(&client, args).await,
+        "page" | "pages" => topics::page(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
         "unfollow" => follows::follow(&client, args, false).await,
@@ -292,13 +307,30 @@ async fn act(args: &Args) -> ExitCode {
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
+        "pipeline" | "pipelines" => piped::run(&client, args).await,
+        "connect" => connected::run(&client, args).await,
         "folders" | "folder" => folders::folders(&client, args).await,
         "settings" => settled::run(&client, args).await,
         "part" => parted::run(&client, args).await,
         "design" => designed::run(&client, args).await,
         "keymap" => keymapped::run(&client, args).await,
         "code" => coded::run(&client, args).await,
-        "mcp" => mcp::serve(&client, args).await,
+        // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
+        "resource" | "resources" => resourced::resource(&client, args).await,
+        "tree" => treed::tree(&client, args).await,
+        "type" | "types" => typecmd::types(&client, args).await,
+        "mcp" => match args.heed().check() {
+            Ok(()) => {
+                mcp::serve(mcp::Asked {
+                    agent: client.agent.clone(),
+                    url: client.url.clone(),
+                    version: api::place::version(),
+                    refused: offered::refused,
+                })
+                .await
+            }
+            Err(why) => Err(why),
+        },
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

@@ -1,0 +1,86 @@
+//! `std/conductor`: its cases, and that it can decide nothing that
+//! begins, stops or says anything beside its own actions.
+
+use behaviour::Behaviour;
+use behaviours::conducts;
+
+#[test]
+fn a_conductor_answers_each_of_its_cases_as_it_says() {
+    let conductor = conducts::behaviour();
+    assert!(conductor.meta().cases.len() >= 5);
+    conductor.meta().check_cases(&conductor).unwrap();
+}
+
+#[test]
+fn a_conductor_decides_none_of_what_begins_stops_or_says_anything_but_its_own_actions() {
+    let conductor = conducts::behaviour();
+    let does = &conductor.meta().does;
+    for never in ["start", "call", "stop", "emit"] {
+        assert!(!does.iter().any(|one| one == never), "{never}");
+    }
+    // And no case of it answers one.
+    for case in &conductor.meta().cases {
+        for decided in case.answer["do"].as_array().into_iter().flatten() {
+            assert!(does.contains(&decided["do"].as_str().unwrap_or_default().to_string()), "{decided}");
+        }
+    }
+}
+
+#[test]
+fn a_conductor_of_the_version_before_answers_its_own_cases_and_decides_no_failure() {
+    let was = conducts::was();
+    assert_eq!(was.meta().version, conducts::WAS);
+    was.meta().check_cases(&was).unwrap();
+    for never in ["process.decided", "conductor.say", "conductor.tell"] {
+        assert!(!was.meta().does.iter().any(|one| one == never), "{never}");
+    }
+}
+
+#[test]
+fn what_had_stood_is_told_and_what_never_stood_or_stands_behind_a_newer_one_is_let_be() {
+    use behaviours::conducts::policy;
+    for (stood, newer, decided) in policy::CASES {
+        assert_eq!(policy::decided(*stood, *newer), *decided, "stood {stood}, newer {newer}");
+    }
+}
+
+#[test]
+fn a_conductor_of_version_two_answers_its_own_cases_and_greets_nobody() {
+    let before = conducts::before();
+    assert_eq!(before.meta().version, conducts::BEFORE);
+    before.meta().check_cases(&before).unwrap();
+    assert!(before.meta().words.is_empty());
+    assert!(!before.meta().takes.iter().any(|one| one.name == "offers"));
+}
+
+#[test]
+fn the_factorys_conductor_offers_the_tour_and_a_project_and_reads_its_two_files_of_words() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().words, [conducts::GREETING, conducts::NOTE]);
+    let offers = conducts::offers();
+    let keys: Vec<&str> = offers.as_array().unwrap().iter().filter_map(|one| one["key"].as_str()).collect();
+    assert_eq!(keys, ["tutorial", "template"]);
+    for file in [conducts::GREETING, conducts::NOTE] {
+        let name = format!("std/prompts/{file}");
+        assert!(behaviours::words::words(&name).is_some(), "{name} ships");
+    }
+}
+
+#[test]
+fn a_conductor_of_version_three_answers_its_own_cases_and_does_not_look_again_once_it_listens() {
+    let third = conducts::third();
+    assert_eq!(third.meta().version, conducts::THIRD);
+    third.meta().check_cases(&third).unwrap();
+    assert!(!third.meta().hears.iter().any(|one| one.name.as_deref() == Some("listening")));
+    assert_eq!(third.meta().words, [conducts::GREETING, conducts::NOTE]);
+}
+
+#[test]
+fn a_conductor_looks_again_at_what_it_owes_as_it_begins_to_listen() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, conducts::VERSION);
+    let listening =
+        conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("listening")).cloned();
+    let listening = listening.expect("it hears itself become active");
+    assert_eq!((listening.on.as_str(), listening.scope.as_deref()), ("instance.active", Some("own")));
+}

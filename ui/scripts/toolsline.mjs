@@ -4,8 +4,8 @@
 //   DAEMON=../target/debug/factory node scripts/toolsline.mjs [out-dir]
 //
 // Ada writes in a long article, with its Contents beside it. The line of
-// tools under the title has the column's left and right edges and its
-// middle, by their boxes, in every way a page may stand (nothing chosen,
+// tools is a row of its own under the page's top row (card 848; on the title's
+// line before), beginning where the column's text begins and over the column alone, by their boxes, in every way a page may stand (nothing chosen,
 // Left, Centred, Full width), with the Contents shown and hidden, with the
 // drawer open, and held under the page's top row (which stays at the top of
 // the page as it scrolls) while she writes. At a phone's width it stays at the head's left, as it always was.
@@ -43,7 +43,7 @@ let failed = null;
 let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', 'The ledger', '--body', Array.from({ length: 6 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH}\n\n${PARAGRAPH}`).join('\n\n'));
+  await cli('page', 'make', '--discussion', 'The ledger', '--body', Array.from({ length: 6 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH}\n\n${PARAGRAPH}`).join('\n\n'));
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -92,25 +92,46 @@ try {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
               const tools = document.querySelector('.topic-editing-tools').getBoundingClientRect();
+              const row = document.querySelector('.topic-page .topic-top:not([hidden])')?.getBoundingClientRect();
               const main = document.querySelector('.topic-article-main');
               const box = main.getBoundingClientRect();
               const style = getComputedStyle(main);
               const left = box.left + parseFloat(style.paddingLeft);
               const right = box.right - parseFloat(style.paddingRight);
-              done({ tools: { left: tools.left, right: tools.right, middle: (tools.left + tools.right) / 2 }, column: { left, right, middle: (left + right) / 2 } });
+              done({ tools: { left: tools.left, right: tools.right, top: tools.top, bottom: tools.bottom }, row: row ? { top: row.top, bottom: row.bottom } : null, column: { left, right } });
             }),
           ),
         ),
     );
-  const over = async (on, what) => {
-    const { tools, column } = await boxes(on);
-    expect(`the tools over the column ${what}: tools ${JSON.stringify(tools)}, column ${JSON.stringify(column)}`, Math.abs(tools.middle - column.middle) <= 1.5 && Math.abs(tools.left - column.left) <= 1.5 && Math.abs(tools.right - column.right) <= 1.5);
+  // A row of their own under the top row since the title is the end of the page's path (card 848): beginning where the
+  // column's text begins and over it alone, never over the Contents.
+  // Held under the top row while the document has the keyboard; with the drawer open it has not, and the row is where the
+  // page put it, over the column all the same (`held` false).
+  const over = async (on, what, held = true) => {
+    const { tools, row, column } = await boxes(on);
+    const under = !held || (row !== null && tools.top >= row.bottom - 0.5);
+    expect(`the tools a row of their own${held ? ' under the top row' : ''}, over the column, beginning where its text begins ${what}: tools ${JSON.stringify(tools)}, top row ${JSON.stringify(row)}, column ${JSON.stringify(column)}`, under && Math.abs(tools.left - column.left) <= 24 && tools.right <= column.right + 1.5);
   };
 
   const page = await signedIn({ viewport: { width: 1600, height: 900 } });
   await writing(page);
   await over(page, 'with nothing chosen');
   await page.screenshot({ path: `${out}/toolsline-01-usual${looked}.png` });
+  // Each tool says what it is where it is pointed at, its keys with it, and the caret stays in the article.
+  const each = page.locator('.topic-editing-tools button');
+  const said = [];
+  for (let nth = 0; nth < (await each.count()); nth += 1) {
+    const tool = each.nth(nth);
+    const name = (await tool.getAttribute('aria-label')) ?? (await tool.innerText()).trim();
+    await tool.hover();
+    const tip = page.locator('.tip-said');
+    await shown(tip, `a tip on ${name}`);
+    said.push((await tip.innerText()).trim());
+    await page.mouse.move(5, 500);
+    await tip.waitFor({ state: 'detached' });
+  }
+  for (const name of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Numbered list', 'Bulleted list', 'Quotation', 'Code', 'Block of code', 'Text, or a heading', 'Comment on']) if (!said.some((one) => one.startsWith(name))) throw new Error(`expected a tip for ${name}, got ${said.join(' | ')}`);
+  if (new Set(said).size !== said.length) throw new Error(`expected each tool's tip to be its own, got ${said.join(' | ')}`);
   const LAYOUTS = [
     ['at the left', { page: 'left' }],
     ['centred', { page: 'centred' }],
@@ -146,7 +167,7 @@ try {
   // With the drawer open over the page.
   await page.locator('.topic-top .topic-drawer-open').click();
   await page.locator('.drawer[data-rest]').waitFor();
-  await over(page, 'with the drawer open');
+  await over(page, 'with the drawer open', false);
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
 

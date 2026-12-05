@@ -87,7 +87,7 @@ try {
   await put('docs/writeup.md', '# Black Friday at midnight\n\nThe load was shared four ways: here is [the first simulation](../web/index.html), as it ran.\n\n[The simulator](../web/index.html?h=420)\n\nThat is all.\n');
   await cli('project', 'create', '--bare', 'Sim', '--path', sim);
   await cli('apply', 'std/docs', '--project', 'sim');
-  await cli('topic', 'make', 'Black Friday at midnight', '--body', 'It ran like this:\n\n[The simulator](/sim/run/web/index.html)\n\nOr [open it by itself](/sim/repo/web/index.html) in a tab.');
+  await cli('page', 'make', '--discussion', 'Black Friday at midnight', '--body', 'It ran like this:\n\n[The simulator](/sim/run/web/index.html)\n\nOr [open it by itself](/sim/repo/web/index.html) in a tab.');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -96,7 +96,8 @@ try {
     args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
     env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
   });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  // Wide enough for a tablet's 820 beside the drawer whose Settings choose it: the drawer is attached, and the page beside it narrower.
+  const context = await browser.newContext({ viewport: { width: 1680, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const page = await context.newPage();
   globalThis.lastPage = page;
   const problems = [];
@@ -221,11 +222,12 @@ try {
 
   // ---- From a document: a link alone on its line is the page, drawn in Write; one in a sentence opens the tab.
   await page.goto(`${url}/sim/docs/writeup.md`);
-  const doc = page.locator('.doc-body');
+  // A library's document, a page as every page is (card 735).
+  const doc = page.locator('.topic-page[data-file="docs/writeup.md"] .topic-post');
   const among = doc.locator('.live-among');
   await among.waitFor({ timeout: 10000 });
   expect('one page drawn in the document, for the line that is nothing but its link', (await among.count()) === 1);
-  await drew(page.frameLocator('.doc-body .live-among .live-frame'), 'the page drawn in the document');
+  await drew(page.frameLocator('.topic-page[data-file="docs/writeup.md"] .topic-post .live-among .live-frame'), 'the page drawn in the document');
   const asked = await among.locator('.live-frame').boundingBox();
   expect(`the page drawn as tall as its link says (420), got ${asked?.height}`, asked && Math.abs(asked.height - 420) <= 1);
   expect('the link it is drawn for to stay in the document, to be changed', (await doc.locator('.ProseMirror a', { hasText: 'The simulator' }).count()) === 1);

@@ -9,11 +9,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode, table};
-use crate::work::{show, text};
-
-fn list(value: &Value) -> &[Value] {
-    value.as_array().map_or(&[], Vec::as_slice)
-}
+use crate::work::{list, show, text};
 
 pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
@@ -120,10 +116,11 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
         Some("belongs") => return crate::workspaces::belongs(client, args).await,
         Some("limits") => return limits(client, args).await,
         Some("remove") => {
-            let name = args.need(2, "the channel to remove")?.trim_start_matches('#');
             let force = if args.has("force") { "?force=true" } else { "" };
+            // A private channel is said by its title, as everywhere else.
+            let name = which(client, args.need(2, "the channel to remove")?).await?;
             let gone = client
-                .call(reqwest::Method::DELETE, &format!("/api/channels/{}{force}", encode(name)), None)
+                .call(reqwest::Method::DELETE, &format!("/api/channels/{}{force}", encode(&name)), None)
                 .await?;
             show(client, &gone, || {
                 let called = match gone["title"].as_str() {

@@ -41,6 +41,9 @@ pub struct About {
     pub path: Vec<String>,
     /// The pages directly under it, in the order they stand, by title.
     pub pages: Vec<String>,
+    /// What it is told of asking for a picture or a simulation of the page, where it may (`crate::asked`): said
+    /// last before the reply that is for it.
+    pub asks: String,
 }
 
 /// What the agent asked may do with topics itself, which is what says
@@ -58,12 +61,12 @@ pub struct May {
 /// What an agent is asked of what it writes in a topic, always: where each
 /// thing it states as a fact comes from, as a footnote, and every other
 /// page it names linked by its id, in the forms the client draws
-/// (`docs/topics.md`, *Links and sources*); and the forms an article's
+/// (`docs/pages.md`, *Links and sources*); and the forms an article's
 /// boxes are written in (*Boxes and notes*). It is asked in every topic: a
 /// topic that did not want it would need a setting kept, and none is.
 fn cite(about: &About, read: bool) -> String {
     let cli = brand::CLI;
-    let ids = if read { format!(" (`{cli} topic list` gives each page's id)") } else { String::new() };
+    let ids = if read { format!(" (`{cli} page list` gives each page's id)") } else { String::new() };
     format!(
         "Say where what you state as a fact comes from: put a footnote marker after it, [^1], [^2] in the order \
          you first use them, and end your answer with one line for each, as \
@@ -115,10 +118,10 @@ fn body_of(body: &str, show: Option<&str>) -> String {
 pub fn prompt(about: &About, chain: &[Said], newest: &Said, may: May) -> String {
     let cli = brand::CLI;
     let (read, write) = (may.read, may.read && may.write);
-    let show = format!("`{cli} topic show {}`", about.id);
+    let show = format!("`{cli} page show {}`", about.id);
     let show = read.then_some(show.as_str());
     let mut out = format!(
-        "You are answering in the topic \"{title}\" ({status}in {place}). Your answer is said for you as a \
+        "You are answering on the page \"{title}\" ({status}in {place}). Your answer is said for you as a \
          reply under the one that asked you, so do not post it yourself.",
         title = about.title,
         status = about.status.as_deref().map(|status| format!("{status}, ")).unwrap_or_default(),
@@ -126,13 +129,13 @@ pub fn prompt(about: &About, chain: &[Said], newest: &Said, may: May) -> String 
     );
     match show {
         Some(show) if write => out.push_str(&format!(
-            " {show} reads the whole topic, and `{cli} topic reply {id} --to <reply> <words>` says something \
+            " {show} reads the whole page, and `{cli} page reply {id} --to <reply> <words>` says something \
              elsewhere in it.\n",
             id = about.id,
         )),
-        Some(show) => out.push_str(&format!(" {show} reads the whole topic.\n")),
+        Some(show) => out.push_str(&format!(" {show} reads the whole page.\n")),
         None => out.push_str(
-            " What is here of the topic is all you have of it: you may not read topics or say anything in them \
+            " What is here of the page is all you have of it: you may not read pages or say anything on them \
              yourself, so answer from what is here.\n",
         ),
     }
@@ -149,9 +152,9 @@ pub fn prompt(about: &About, chain: &[Said], newest: &Said, may: May) -> String 
         let more = about.pages.len().saturating_sub(MOST_PAGES);
         let more = if more == 0 { String::new() } else { format!(" and {more} more") };
         let reads =
-            if read { format!("; `{cli} topic show <page>` reads any of them") } else { String::new() };
+            if read { format!("; `{cli} page show <page>` reads any of them") } else { String::new() };
         let makes = if write {
-            format!(", and `{cli} topic make <title> --under {}` makes one", about.id)
+            format!(", and `{cli} page make <title> --under {}` makes one", about.id)
         } else {
             String::new()
         };
@@ -162,7 +165,7 @@ pub fn prompt(about: &About, chain: &[Said], newest: &Said, may: May) -> String 
         out.push_str(&format!("\nWhat is known now:\n{}\n", bounded(&about.summary, MOST_SUMMARY, show)));
     }
     if !about.body.trim().is_empty() {
-        out.push_str(&format!("\nThe topic:\n{}\n", body_of(&about.body, show)));
+        out.push_str(&format!("\nThe page:\n{}\n", body_of(&about.body, show)));
     }
     if !chain.is_empty() {
         out.push_str("\nThe replies this answers, from the top:\n");
@@ -175,6 +178,9 @@ pub fn prompt(about: &About, chain: &[Said], newest: &Said, may: May) -> String 
             out.push_str(&format!("[{left} more replies, {}]\n", rest(show)));
             chain[chain.len() - LAST..].iter().for_each(|said| out.push_str(&line(said)));
         }
+    }
+    if !about.asks.trim().is_empty() {
+        out.push_str(&format!("\n{}\n", about.asks.trim_end()));
     }
     out.push_str(&format!("\nThe newest reply, from {}, is for you:\n{}", newest.who, newest.body));
     out

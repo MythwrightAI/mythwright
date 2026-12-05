@@ -45,6 +45,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -146,11 +147,13 @@ try {
   await page.locator('.rail').waitFor();
 
   // The cards, twenty at a time: the first `DONE` in the board's last column, the rest spread over the others.
-  // Each title has a word of its own (`k0042`), so that the search finds one card by it.
+  // Each title has a word of its own (`k0042`), so that the search finds one card by it. Each is sent once more where the
+  // browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   const columns = await page.evaluate(
     async ({ cards, done }) => {
       const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
-      const board = await (await fetch('/api/board/shop', { headers: mine })).json();
+      const board = await (await window.sentAgain('/api/board/shop', { headers: mine })).json();
       const columns = board.columns;
       const labels = ['ui', 'board', 'tables', 'docs', 'fleet'];
       for (let at = 0; at < cards; at += 20)
@@ -159,7 +162,7 @@ try {
             const nth = at + one;
             const status = nth < done ? columns.at(-1) : columns[nth % (columns.length - 1)];
             const word = `k${String(nth + 1).padStart(4, '0')}`;
-            const sent = await fetch('/api/board/shop/items', {
+            const sent = await window.sentAgain('/api/board/shop/items', {
               method: 'POST',
               headers: mine,
               body: JSON.stringify({ title: `A card on the board, ${word}, with a few words more`, status, labels: [labels[nth % labels.length]] }),

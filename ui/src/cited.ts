@@ -48,12 +48,17 @@ function spansOf(block: Block): Span[][] {
   return [];
 }
 
-/** The sources of a text read into blocks, numbered: in the order first used, then those used nowhere. */
-export function notesOf(blocks: Block[]): Notes {
+/** The labels of the markers in blocks, in the order they are written: a source's own are none (`prose.ts` reads them as words). */
+export function usedIn(blocks: Block[]): string[] {
   const used: string[] = [];
   blocks.forEach((block) => spansOf(block).forEach((spans) => citesIn(spans, used)));
+  return used;
+}
+
+/** Sources numbered from the labels used, in the order they are used, and the sources written, in the order they are written. */
+function numbered(used: string[], sources: Extract<Block, { is: 'note' }>[]): Notes {
   const written = new Map<string, Extract<Block, { is: 'note' }>>();
-  for (const block of blocks) if (block.is === 'note' && !written.has(block.label)) written.set(block.label, block);
+  for (const block of sources) if (!written.has(block.label)) written.set(block.label, block);
   const byLabel = new Map<string, Note>();
   const add = (label: string) => {
     const one = byLabel.get(label);
@@ -68,6 +73,33 @@ export function notesOf(blocks: Block[]): Notes {
     byLabel.get(label)!.uses = 0;
   }
   return { list: [...byLabel.values()], byLabel };
+}
+
+/** The sources of a text read into blocks, numbered: in the order first used, then those used nowhere. */
+export function notesOf(blocks: Block[]): Notes {
+  return numbered(usedIn(blocks), blocks.filter((block): block is Extract<Block, { is: 'note' }> => block.is === 'note'));
+}
+
+/**
+ * What of a page numbers its sources, in the order it is written, where it is not held as one text: a marker (`cite`),
+ * the words of a part that may hold markers, read as a text of its own (`words`: a table the editor keeps as its text),
+ * and a source, read as the line it is written as (`source`).
+ */
+export type Piece = { is: 'cite'; label: string } | { is: 'words'; blocks: Block[] } | { is: 'source'; note: Extract<Block, { is: 'note' }> };
+
+/**
+ * The sources of a page held in pieces, numbered as they are where the page is read as one text (`notesOf`): so that a
+ * table drawn in the editor apart from the page around it has the page's numbers and sources, and not its own.
+ */
+export function notesOfPieces(pieces: Piece[]): Notes {
+  const used: string[] = [];
+  const sources: Extract<Block, { is: 'note' }>[] = [];
+  for (const piece of pieces) {
+    if (piece.is === 'cite') used.push(piece.label);
+    else if (piece.is === 'words') used.push(...usedIn(piece.blocks));
+    else sources.push(piece.note);
+  }
+  return numbered(used, sources);
 }
 
 /** What is said of a marker whose source is not written. */

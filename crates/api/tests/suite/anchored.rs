@@ -54,7 +54,8 @@ async fn what_a_comment_on_a_few_words_is_about_is_kept_with_it_and_said_with_it
     let heard = rig.event("record.commented", |event| event.data["id"] == DOC).await;
     assert_eq!(heard.data["anchor"], anchor, "said with the comment: {}", heard.data);
     rig.event("collection.history", |event| event.data["record"] == DOC).await;
-    // And on the whole of it, with nothing said of any words.
+    // And on the whole of it, with nothing said of any words, once its discussion is on.
+    rig.discussed(DOC).await;
     rig.send(&format!("/api/records/{DOC}/comments"), json!({ "body": "Read it all." })).await;
     rig.event("collection.history", |event| {
         event.data["record"] == DOC

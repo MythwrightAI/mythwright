@@ -2,7 +2,8 @@
 //! every request is held to before a route is looked at.
 //!
 //! Something attached to a message or a record, as it is handed to
-//! whoever may read it ([`attachments`]); the client's files and the
+//! whoever may read it ([`attachments`]); what a request carries of who it
+//! is ([`carried`]); the client's files and the
 //! notice that they were replaced ([`client`]);
 //! whether a request was addressed to this daemon and comes from where it
 //! may ([`guard`], with the names it answers to); what is sent past what a
@@ -14,10 +15,16 @@
 //! what it is called, as its asker may read it ([`named`]); where a
 //! node listens, and waiting for its address to be let go of
 //! ([`listening`]); what may change anything held while the daemon takes
-//! up what it was doing ([`resuming`]), and a daemon asked to stop once
-//! what it has in hand is done ([`drain`]); and the
+//! up what it was doing ([`resuming`]), a board's rules as the column
+//! menu shows them ([`rules`]), and a daemon asked to stop once what it
+//! has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
-//! and is run as a program of its own ([`store`]).
+//! and is run as a program of its own ([`store`]); what telling
+//! followers and each person's bell asks of the node ([`told`]), and
+//! whether the program is a version other than the one last run
+//! ([`ran`]); and
+//! messages somebody saved, or a channel pins, as they are handed out
+//! ([`marked`]).
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
 //! none of it asked anything of the routes, and what it needs of the node
@@ -29,28 +36,38 @@
 //! ([`register`]).
 
 pub mod attachments;
+pub mod carried;
 pub mod client;
+pub mod config;
 pub mod documented;
 pub mod drain;
 pub mod events;
+pub mod filed;
 pub mod guard;
 pub mod indexed;
 pub mod library;
 pub mod listening;
+pub mod marked;
+pub mod measured;
 pub mod mockups;
 pub mod named;
 pub mod pages;
 pub mod plain;
+pub mod ran;
+pub mod removed;
 pub mod resuming;
+pub mod rules;
 pub mod sent;
 pub mod sites;
 pub mod sitetopics;
+pub mod spent;
 pub mod store;
+pub mod told;
 pub mod ways;
 
 use std::sync::Arc;
 
-use conductor::Registry;
+use runner::Registry;
 
 pub use events::events;
 pub use guard::Names;

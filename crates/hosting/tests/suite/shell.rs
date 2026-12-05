@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use conductor::{RunStatus, StepStatus};
+use runner::{RunStatus, StepStatus};
 use serde_json::{Value, json};
 
 use crate::plan::{Plan, plan, step as decided};

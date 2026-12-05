@@ -20,6 +20,7 @@
 var meta = {
   name: "std/proposal-round",
   version: 8,
+  description: "One round of a card's proposal: its agent asks what it needs to know, says how the card would be done, or leaves it as it is.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card's id." },
