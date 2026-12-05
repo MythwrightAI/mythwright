@@ -674,9 +674,9 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .attaching { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 0 2px 6px; font-size: calc(12px * var(--size)); }
 .picture-opened { display: grid; gap: 10px; padding: 14px; }
 .picture-opened img { max-width: 100%; max-height: 70vh; justify-self: center; border-radius: calc(6px * var(--round)); }
-/* Sending is a mark, not a word, and the composer's primary button (card 896): the accent's ground, as a primary
-   button's is. With nothing to send it is the same, fainter, and does not answer the pointer. */
-.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+/* Sending is a mark, not a word (card 896), drawn in the accent with no ground of its own (the owner, 2026-12-04: "it
+   should just be an orange icon"). With nothing to send it is the same, fainter, and does not answer the pointer. */
+.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); border-color: transparent; background: transparent; color: var(--accent); }
 .composer-box .send:disabled { opacity: 0.4; cursor: default; }
 /* The keys the client answers to: by where, each with what it does. */
 .shortcuts-head { padding: 14px 18px; font-weight: 700; border-bottom: 1px solid var(--line); }
