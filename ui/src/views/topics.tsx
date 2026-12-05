@@ -24,9 +24,9 @@ import { me, projects } from '../store.ts';
 import { whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { forgetTopics, topics } from '../topicsread.ts';
-import { listedWikis } from '../wikis.ts';
+import { listedWikis, ownerOf } from '../wikis.ts';
 import type { Drawn, Tree } from '../wikis.ts';
-import { holdsTopic, spaceOfTopic } from '../workspaces.ts';
+import { holdsTopic } from '../workspaces.ts';
 
 // Let go of when nobody is signed in: read again, as whoever signs in next, when the panel is shown.
 effect(() => {
@@ -37,7 +37,7 @@ effect(() => {
 export function topicsListedNow(): { tree: Tree; listed: Drawn<TopicLine>[]; documents: ProjectDocuments<TopicLine>[]; closed: Drawn<TopicLine>[] } {
   const { tree, listed, closed } = listedWikis(
     topics.value,
-    (topic) => spaceOfTopic(topic, workspaces.value, projects.value)?.id ?? null,
+    (topic) => ownerOf(topic),
     (topic) => holdsTopic(held.value, topic, workspaces.value, projects.value),
   );
   const { wikis, documents } = byProject(listed, (project) => projects.value.find((one) => one.id === project)?.name ?? project);
