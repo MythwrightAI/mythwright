@@ -26,14 +26,10 @@
 //     which its row says;
 //   - Build-times' Automations names the process that fills it first, Build
 //     times, and nothing else, nor anything of other tables; pressed, it
-<<<<<<< HEAD
-//     opens that process's page on its runs (card 904), its Triggers naming
+//     opens that process's page on its runs (card 904), its tab called
+//     Build times and nothing of its blueprint or key, its Triggers naming
 //     build.ran (no `${params.topic}`) and its path Shop › Build times ›
 //     Build times (card 928);
-=======
-//     opens that process's page on its runs (card 904), its tab called
-//     Build times and nothing of its blueprint or key;
->>>>>>> 26c7b0f5e859e9c70e6c41695a5fea8902ff02a5
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's.
 //
