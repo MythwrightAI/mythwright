@@ -165,6 +165,7 @@ page actions/router.observe.md
 page actions/router.remove.md
 page actions/router.route.md
 page actions/rows.defaults.md
+page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
 page actions/search.drop.md
