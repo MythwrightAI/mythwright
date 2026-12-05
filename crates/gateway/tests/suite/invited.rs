@@ -156,7 +156,7 @@ async fn a_first_message_sent_again_by_somebody_else_ends_nothing_and_gets_them_
     // place, a few would be answered and the rest not at all.
     for place in 0..40u8 {
         let from: std::net::IpAddr = [203, 0, 114, place].into();
-        let answer = rig.hub.gateway.hello(&seen, from).await.unwrap();
+        let answer = rig.hub.gateway.hello2(&seen, from).await.unwrap();
         // The answer names a session; without the keys of the handshake
         // there is nothing to say in it that opens.
         let mut asking = answer[..16].to_vec();
