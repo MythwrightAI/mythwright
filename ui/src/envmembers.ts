@@ -43,10 +43,37 @@ export function addableOf(typed: string, agents: readonly string[], people: read
   return all.sort((a, b) => starts(a) - starts(b) || a.name.localeCompare(b.name)).map(({ who, name, kind }) => ({ who, name, kind }));
 }
 
+/**
+ * Who may do the standard things with the environments: see them, their
+ * variables' values (not their secrets) and their runs, and run one as its
+ * rules allow. Everyone who may open the project, with nobody named, as a
+ * project's people need nothing added by hand for the work of every day;
+ * once members are named, they. The daemon's own default (`members::Looking`);
+ * running takes `blueprints:run`, which a project's member holds.
+ */
+export function standardSaid(members: string[] | undefined): { who: string; may: string } {
+  const named = (members?.length ?? 0) > 0;
+  return {
+    who: named ? 'Its members' : 'Everyone in the project',
+    may: "See the environments, their variables and runs, and run one as its rules allow.",
+  };
+}
+
+/**
+ * What takes a right of its own, given apart, kept as granular as the daemon
+ * holds them: secrets and members `environments:secrets`; an environment
+ * made, removed or changed `projects:write`, `shell` and `secrets:use`
+ * (`environments::asked::CHANGING`); fetching `projects:write` and `shell`.
+ */
+export const GRANULAR = {
+  who: 'Given apart',
+  may: 'Secrets and who the members are; adding or removing an environment, and changing its variables, builder or rules; fetching branches. Each is a right of its own, given to whom it is meant for.',
+};
+
 /** What the page's members come to, in a sentence. */
 export function pageSaid(members: string[] | undefined): string {
   const many = members?.length ?? 0;
-  if (many === 0) return 'Open: whoever may read the project sees its environments. Add members to keep them to those you name.';
+  if (many === 0) return 'Open: whoever may read the project sees its environments and does the standard things with them. Add members to keep them to those you name.';
   return `Kept to ${many === 1 ? 'one member' : `${many} members`} and whoever manages environments: nobody else sees this page or its environments.`;
 }
 

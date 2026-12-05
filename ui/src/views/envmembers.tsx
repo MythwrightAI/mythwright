@@ -1,6 +1,7 @@
-// Who a project's environments are kept to: the page's members, in the
-// drawer its head's Members opens (`openPageMembers`), and an environment's
-// own, a part of its drawer (`envdrawer.tsx`). Each a list of people and
+// Who a project's environments are kept to: the page's members, a part of
+// the Details of the settings its head's gear opens in the drawer
+// (`openPageSettings`), with who may do what; and an environment's own, a
+// part of the Details of its drawer (`envdrawer.tsx`). Each a list of people and
 // agents, a face and a name, with Remove for whoever manages them, and Add
 // member, which finds a person or an agent by typing part of their name,
 // as a card's Members tab does. What is worked out is `envmembers.ts`;
@@ -9,7 +10,7 @@
 
 import { useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { addableOf, manages, membersOf, oneSaid, pageSaid } from '../envmembers.ts';
+import { addableOf, GRANULAR, manages, membersOf, oneSaid, pageSaid, standardSaid } from '../envmembers.ts';
 import { pagesOf, readEnvironments } from '../envsheld.ts';
 import { usePeople } from '../peopleknown.ts';
 import { agents, drawer, me, toast } from '../store.ts';
@@ -30,26 +31,48 @@ export function KeptMark({ what }: { what: string }) {
   );
 }
 
-/** Opens the page's members in the drawer, as a topic's Details is opened. */
-export function openPageMembers(project: string, name: string): void {
-  drawer.value = { title: `Members of ${name} environments`, body: () => <PageMembers key={project} project={project} /> };
+/** What the drawer of the page's settings is called, so that its gear knows whether it is open. */
+export const settingsTitle = (name: string) => `Settings of ${name} environments`;
+
+/** Opens the page's settings in the drawer, as a topic's Details is opened by its gear. */
+export function openPageSettings(project: string, name: string): void {
+  drawer.value = { title: settingsTitle(name), body: () => <PageSettings key={project} project={project} /> };
 }
 
-function PageMembers({ project }: { project: string }) {
+/**
+ * The page's settings: its Details, which say who may do what with the
+ * environments and hold the page's members. Members are a part of them for
+ * now (the owner's word), not a page or a button of their own.
+ */
+function PageSettings({ project }: { project: string }) {
   const members = pagesOf.value[project]?.members ?? [];
+  const standard = standardSaid(members);
   return (
-    <div class="envs-members-page" data-page-members>
-      <MembersPart project={project} members={members} said={pageSaid(members)} label="the project's environments" />
-    </div>
+    <section class="envs-part envs-details" data-page-details>
+      <h3>Details</h3>
+      <dl class="envs-rights" data-rights>
+        <dt>{standard.who}</dt>
+        <dd data-standard>{standard.may}</dd>
+        <dt>{GRANULAR.who}</dt>
+        <dd data-granular>{GRANULAR.may}</dd>
+      </dl>
+      <div class="envs-members-page" data-page-members>
+        <h4>Members</h4>
+        <MembersPart project={project} members={members} said={pageSaid(members)} label="the project's environments" />
+      </div>
+    </section>
   );
 }
 
-/** An environment's members, a part of its drawer. */
-export function EnvironmentMembers({ project, name, members }: { project: string; name: string; members: string[] | undefined }) {
+/** An environment's Details, a part of its drawer: for now, who it is kept to. */
+export function EnvironmentDetails({ project, name, members }: { project: string; name: string; members: string[] | undefined }) {
   return (
-    <section class="envs-part envs-members" data-env-members>
-      <h3>Members</h3>
-      <MembersPart project={project} environment={name} members={members ?? []} said={oneSaid(name, members)} label={name} />
+    <section class="envs-part envs-details" data-env-details>
+      <h3>Details</h3>
+      <div class="envs-members" data-env-members>
+        <h4>Members</h4>
+        <MembersPart project={project} environment={name} members={members ?? []} said={oneSaid(name, members)} label={name} />
+      </div>
     </section>
   );
 }

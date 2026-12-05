@@ -816,6 +816,17 @@ environment holds.
   saved request is filled from (`requests::sent`).
 - `members` is a word beside an environment's name
   (`members::RESERVED`), which no environment may be called.
+- The client shows them in Details, not a button or page of their own (the
+  owner's word): the page's in the settings its head's gear opens
+  (`openPageSettings`, `envmembers.tsx`), an environment's in its
+  drawer's Details (`EnvironmentDetails`). The page's Details also say who
+  may do what (`standardSaid`, `GRANULAR` in `envmembers.ts`). The standard
+  things (seeing the environments, their variables' values and runs, and
+  Run as the rules allow) are the daemon's default for whoever may read the
+  project, with no member added by hand: the client adds nothing to it. The
+  rest stays granular, each its own right: secrets and members
+  `environments:secrets`; making, removing or changing an environment
+  `CHANGING` (`environments::asked`); Fetch `projects:write` and `shell`.
 
 ### Builders and New
 
