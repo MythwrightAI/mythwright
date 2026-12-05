@@ -260,8 +260,9 @@ async fn answer(
     Ok(Json(keeper(&app).answered(&id, reply, &who).await?))
 }
 
-/// `{ "workspace" | "project" }`: a wiki, with every page under it, put
-/// somewhere else.
+/// `{ "workspace" | "project" }`: a page, with every page under it, given
+/// to another owner; one under another comes out from under it. Neither
+/// said is refused.
 async fn place(
     State(app): State<App>,
     Auth(who): Auth,

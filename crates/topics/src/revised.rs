@@ -221,8 +221,9 @@ impl studio::factory::Written for Revised {
     }
 
     /// The first back under the page it was under, where that is there and
-    /// of the same workspace, with every page given back of that page's
-    /// place; and otherwise a wiki of its own, which is said.
+    /// of the same owner; and otherwise a wiki of its own, at the end of the
+    /// pages, which is said. Every page given back keeps its owner: being
+    /// given back never makes a page another project's (card 905).
     fn given_back(
         &self,
         connection: &rusqlite::Connection,
@@ -241,48 +242,25 @@ impl studio::factory::Written for Revised {
             |row| row.get(0),
         ))?;
         let above = held.and_then(|held| serde_json::from_str::<Map<String, Value>>(&held).ok());
-        let (to, said) = match above {
-            None => (
-                None,
-                format!("The page `{title}` was under is gone, so `{title}` is a wiki of its own now."),
-            ),
+        let said = match above {
+            None => format!("The page `{title}` was under is gone, so `{title}` is a wiki of its own now."),
             Some(above) => {
                 let (was, now) = (Place::of(&top.data), Place::of(&above));
-                let one_space = match (&was, &now) {
-                    (Some(was), Some(now)) if was == now => true,
-                    (Some(was), Some(now)) => space(connection, was)
-                        .zip(space(connection, now))
-                        .is_some_and(|(was, now)| was == now),
-                    _ => false,
-                };
-                if one_space {
-                    (now, String::new())
-                } else {
-                    let said = format!(
-                        "The page `{title}` was under, `{}`, is in another workspace now, so `{title}` is a wiki of its \
-                         own.",
-                        text(&above, "title")
-                    );
-                    (None, said)
+                if was.is_some() && was == now {
+                    return Ok(None);
                 }
+                format!(
+                    "The page `{title}` was under, `{}`, is {} now, so `{title}` is a wiki of its own.",
+                    text(&above, "title"),
+                    whose_now(was.as_ref(), now.as_ref())
+                )
             }
         };
-        match to {
-            Some(to) => {
-                let (workspace, project) = to.cells();
-                for record in
-                    records.iter_mut().filter(|record| Place::of(&record.data).as_ref() != Some(&to))
-                {
-                    record.data.insert("workspace".into(), workspace.clone());
-                    record.data.insert("project".into(), project.clone());
-                }
-                Ok(None)
-            }
-            None => {
-                records[0].data.insert(PARENT.into(), Value::Null);
-                Ok(Some(said))
-            }
-        }
+        // At the end of every page, as one made is (`make_in`), so that it stands apart from every wiki there is.
+        let last = lines(connection, collection)?.iter().map(|line| line.position).fold(0.0_f64, f64::max);
+        records[0].data.insert(PARENT.into(), Value::Null);
+        records[0].position = last + 1.0;
+        Ok(Some(said))
     }
 
     /// A page whose discussion is off takes nothing said on it as a whole: what is said on its words is its own.
@@ -307,21 +285,18 @@ fn lines(connection: &rusqlite::Connection, collection: &Collection) -> rusqlite
         "SELECT id, json_extract(data, '$.parent'), position FROM records WHERE project = ?1 AND collection = ?2",
     )?;
     let read = asked.query_map(params![collection.project, collection.name], |row| {
-        Ok(Line { id: row.get(0)?, parent: row.get(1)?, position: row.get(2)?, space: None })
+        Ok(Line { id: row.get(0)?, parent: row.get(1)?, position: row.get(2)?, owner: None })
     })?;
     read.collect()
 }
 
-/// The workspace a place is of: its own, or its project's, as the
-/// factory's own table of where projects are says.
-fn space(connection: &rusqlite::Connection, place: &Place) -> Option<String> {
-    match place {
-        Place::Workspace(workspace) => Some(workspace.clone()),
-        Place::Project(project) => connection
-            .query_row("SELECT workspace FROM workspace_projects WHERE project = ?1", [project], |row| {
-                row.get(0)
-            })
-            .ok(),
+/// Whose the page above is now, said against whose the page given back is.
+fn whose_now(was: Option<&Place>, now: Option<&Place>) -> &'static str {
+    match (was, now) {
+        (_, Some(Place::Project(_))) => "another project's",
+        (Some(Place::Workspace(_)), Some(Place::Workspace(_))) => "another workspace's",
+        (_, Some(Place::Workspace(_))) => "the workspace's",
+        (_, None) => "of no project or workspace",
     }
 }
 

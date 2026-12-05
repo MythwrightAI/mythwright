@@ -82,12 +82,20 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("was", String, "where it was, as `workspace:<id>` or `project:<id>`; nothing where it was nowhere"),
         topic(
             "topic.moved",
-            "A page of a wiki was moved: under another page, or to the top, where it is a wiki of its own, or to \
-             another place among the pages beside it. Every page under it went with it.",
+            "A page of a wiki was moved: under another page of its own owner, or to the top, where it is a wiki of \
+             its own, or to another place among the pages beside it. Every page under it went with it. A page cut \
+             loose as it was put with another owner, or found under a page of another owner as the daemon started, \
+             is moved to the top so.",
         )
         .maybe("parent", String, "the page it is under now, by its id; nothing where it is a wiki")
         .field("position", Number, "where it stands among the pages beside it now")
-        .field("was", Object, "where it was: `parent`, the page it was under, and `position`"),
+        .field("was", Object, "where it was: `parent`, the page it was under, and `position`")
+        .maybe(
+            "placed",
+            Bool,
+            "true where the same write put it with another owner, which its `topic.placed` says: its followers are \
+             told of that one alone",
+        ),
         topic(
             "topic.discussion.on",
             "A page's discussion was switched on: its replies, its answer, where it stands and who follows it, as \

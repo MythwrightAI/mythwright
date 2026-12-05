@@ -337,7 +337,7 @@ impl Topics {
     /// page's page draws, and what an agent asked there is told of it.
     pub async fn whereabouts(&self, id: &str) -> Result<(Vec<Value>, Vec<Value>)> {
         let table = self.studio.collections.get(FACTORY, TOPICS).await?;
-        let (pages, lines) = self.pages(&table, false).await?;
+        let (pages, lines) = self.pages(&table).await?;
         let tree = Tree::read(&lines);
         let page = |id: &str| pages.iter().find(|page| page.id == id);
         let said = |id: &str, more: bool| {

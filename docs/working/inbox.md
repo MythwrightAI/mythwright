@@ -324,14 +324,26 @@ member views. Channels themselves are in `docs/working/channels.md`.
   read as none), whether a page may move somewhere and where it lands are
   `kernel::topics::tree` (`Tree`, `landing`, `between`), checked case for case
   with the client's `ui/src/wikis.ts` against `ui/src/wikicases.json`.
-- The keeper's methods `Topics::make_under`, `move_to` and `place` (a whole
-  wiki; a page under another is refused) hold one turn for the whole tree
+- The keeper's methods `Topics::make_under`, `move_to` and `place` (any page,
+  with every page under it, given to another owner; one under another is cut
+  loose from it) hold one turn for the whole tree
   (`ARRANGING` in `crates/topics/src/tree.rs`) and each written page's turn,
   and write every changed page in one write (`Collections::put_many_saying`),
   emitting `topic.moved` and `topic.placed`. New changes of where a page is go
   through them.
-- Every page has its wiki's place, written so on make, move, place and settle,
-  so reading a page's place needs no tree walk. The tree is read from a few
+- **Placing is not owning** (card 905): a page and the page above it are of
+  one owner, a project or a workspace. `make_under` gives a page the owner of
+  the page it is under; `move_to` refuses `under` a page of another owner
+  (`Refused::Elsewhere`, `landing` comparing `Line.owner`); only `place`
+  gives a page another owner, and cuts it loose from the page above it. A
+  page so cut loose says `topic.moved` with `placed: true` beside its
+  `topic.placed`, and only the latter tells followers. `settle` first cuts
+  loose, from each wiki down, a page whose owner is not the owner of the page
+  above it (never changing its owner), then puts a gone owner's wiki and its
+  pages in a workspace and gives a page with no owner its wiki's. A page
+  given back from the Trash goes back under its page where they are of one
+  owner, and is otherwise a wiki at the end, which is said; it keeps its
+  owner. So reading a page's place needs no tree walk. The tree is read from a few
   cells and no body (`Collections::cells`). A topic an earlier version made
   has no `parent` and is a wiki; nothing is written for it.
 - `POST /api/pages` takes `under`; `POST /api/pages/{id}/move` takes
@@ -988,7 +1000,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the API suite's `topiccovers.rs` and the CLI's `topics.rs`.
 - New fields the panel lists are in `TopicLine` read in `lineOf`; new things
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
-  `wikis.mjs`, `wikidrag.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.
+  `wikis.mjs`, `wikidrag.mjs`, `pagemoved.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.
 
 ## The inbox
 

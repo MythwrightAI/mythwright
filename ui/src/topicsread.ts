@@ -83,8 +83,8 @@ export const topicsApi = {
   makeUnder: (title: string, under: string, discussion = false) => call<Handed>('POST', '/pages', { title, body: '', under, discussion }),
   /** Moves a page under another (or to the top, where it is a wiki of its own: `under` nothing), before a page beside it there or at the end. */
   move: (page: string, under: string | null, before: string | null) => call<Handed>('POST', `/pages/${at(page)}/move`, { under, before }),
-  /** Puts a wiki, with every page under it, in a workspace. */
-  place: (wiki: string, workspace: string) => call<Handed>('POST', `/pages/${at(wiki)}/place`, { workspace }),
+  /** Gives a page, with every page under it, to another project or workspace; one under another comes out from under it. */
+  place: (page: string, to: { workspace: string } | { project: string }) => call<Handed>('POST', `/pages/${at(page)}/place`, to),
   /** Says something in it, under the reply it answers (`parent`, the number that one was said at) or the topic itself. */
   reply: (topic: string, body: string, parent: number | null) => call<{ seq: number }>('POST', `/pages/${at(topic)}/replies`, { body, parent }),
   /**

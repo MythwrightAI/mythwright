@@ -17,13 +17,15 @@
 // terminal among them, each drawn on the second page. Each line of a
 // page's menu: New page as its `+`; Rename… in a small dialog, a title
 // that is nothing refused before anything is asked; Move to… in a dialog
-// with a box (the top and every page of the workspace's wikis at its
+// with a box (the top and every page of its own owner's wikis at its
 // depth, where it is marked, the page and what is under it not offered,
-// narrowed by what is typed and Enter taking the first), moving a page
-// under another of its wiki, under another wiki and to the top as a wiki
-// of its own; a wiki moved to another workspace behind the question that
-// says how many pages go with it, listed there once that workspace is
-// chosen; and Move to Trash, said with Undo, gone on both pages. A page
+// another project's page never, narrowed by what is typed and Enter taking
+// the first), a page under another given to a project behind the question
+// that says it leaves the page it was under (card 905), then moved under
+// that project's wiki, a page moved under another of its wiki and to the
+// top as a wiki of its own; a wiki moved to another workspace behind the
+// question that says how many pages go with it, listed there once that
+// workspace is chosen; and Move to Trash, said with Undo, gone on both pages. A page
 // closed from a terminal faint where it is, and a wiki closed under
 // Closed; a page made standing saying so, and nothing once its status is
 // taken away (every page made here has none, and says none). The panel's box finding a page by its title and by the title of
@@ -273,15 +275,28 @@ try {
   await other.getByRole('button', { name: 'Unfold Getting started', exact: true }).click();
   await until(other, renamed, 'and the second page following');
 
-  // Move to…: the top and every page of the workspace's wikis at its depth, where it is marked, not the page or what is under it.
+  // Move to…: the top and every page of its own owner's wikis at its depth, where it is marked, not the page or what is
+  // under it, and never a page of another project (card 905): Shop is offered apart, as an owner to give it to.
   await menuOf(panel, 'Deploying', 'Move to…');
   await dialog.getByRole('heading', { name: 'Move Deploying to…' }).waitFor();
   const offered = () =>
-    dialog.locator('.wiki-move').evaluateAll((all) => all.map((one) => `${'-'.repeat(Number(getComputedStyle(one).getPropertyValue('--depth') || 0))}${one.querySelector('.truncate').textContent}${one.getAttribute('aria-current') ? '*' : ''}`).join(' | '));
-  expect(`Move to… to offer the top and the workspace's pages, Deploying and what is under it not, Handbook marked, got ${await offered()}`, (await offered()) === 'A wiki of its own | Handbook* | -Getting started | --First steps | Payment provider options');
+    dialog.locator('.wiki-move:not(.wiki-owner)').evaluateAll((all) => all.map((one) => `${'-'.repeat(Number(getComputedStyle(one).getPropertyValue('--depth') || 0))}${one.querySelector('.truncate').textContent}${one.getAttribute('aria-current') ? '*' : ''}`).join(' | '));
+  expect(`Move to… to offer the top and its own owner's pages, Deploying and what is under it not, nor Shop's, Handbook marked, got ${await offered()}`, (await offered()) === 'A wiki of its own | Handbook* | -Getting started | --First steps');
+  await dialog.locator('.wiki-moves-head', { hasText: 'Another project or workspace, with the 3 pages under it' }).waitFor();
   const wrongMoved = await pageCrowded(page, '[role="dialog"]');
   expect(`nothing of Move to… over anything else: ${wrongMoved.join('; ')}`, wrongMoved.length === 0);
   await page.screenshot({ path: `${out}/wikis-04-move-to.png` });
+  await dialog.locator('.wiki-owner', { hasText: 'Shop' }).click();
+  await dialog.getByRole('heading', { name: 'Move Deploying to Shop?' }).waitFor();
+  expect('the question saying it leaves the page it is under', (await dialog.innerText()).includes('Deploying leaves Handbook and is a wiki of Shop, at the end of it.'));
+  await dialog.getByRole('button', { name: 'Move it', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  const given = '▾Handbook | -▾Getting started | --·First steps | ·Payment provider options | ▾Deploying | -▾Rolling back | --·Checking it took | -·To staging';
+  await until(page, given, 'Deploying given to Shop with its pages, out from under Handbook, a wiki at the end');
+  // Shop's now: Shop's wiki is offered, Handbook not.
+  await menuOf(panel, 'Deploying', 'Move to…');
+  await dialog.getByRole('heading', { name: 'Move Deploying to…' }).waitFor();
+  expect(`Move to… to offer Shop's pages now, got ${await offered()}`, (await offered()) === 'A wiki of its own* | Payment provider options');
   await dialog.getByRole('searchbox', { name: 'Find a page' }).fill('payment');
   expect(`the box narrowing what is offered, got ${await offered()}`, (await offered()) === 'Payment provider options');
   await page.keyboard.press('Enter');
@@ -339,7 +354,7 @@ try {
   // ── A wiki moved to another workspace, behind its question ─────────────────
   await cli('workspace', 'create', 'Back office');
   await menuOf(panel, 'Payment provider options', 'Move to…');
-  await dialog.locator('.wiki-moves-head', { hasText: 'Another workspace, with the 3 pages under it' }).waitFor();
+  await dialog.locator('.wiki-moves-head', { hasText: 'Another project or workspace, with the 3 pages under it' }).waitFor();
   await dialog.locator('.wiki-move', { hasText: 'Back office' }).click();
   await dialog.getByRole('heading', { name: 'Move Payment provider options to Back office?' }).waitFor();
   expect('the question saying what goes with it', (await dialog.innerText()).includes("Payment provider options and its 3 pages are listed in Back office from now on, for everybody. They are Shop's no longer."));

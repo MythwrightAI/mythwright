@@ -100,9 +100,11 @@ mw page show "Deploying"
 `--under` names the page it goes under and `--top` makes it a wiki of its
 own; `--before` names a page beside it that it goes before, and without
 it it goes at the end. Every page under it goes with it. A page cannot go
-under itself or a page under it, and a page moves among the wikis of its
-own workspace: a whole wiki is put in another with `mw page move <wiki>
---workspace W`. `mw page show` says where a page is and the pages under
+under itself or a page under it, and a page moves among its own project's
+pages (or its own workspace's): moving a page never makes it another
+project's. A page, with every page under it, is given to another with
+`mw page move <page> --project P` (or `--workspace W`), and comes out from
+under the page it was under to stand at the end of the pages there. `mw page show` says where a page is and the pages under
 it. In this version the Pages panel still lists every page flat.
 
 ## A project's library: documents as pages
@@ -794,10 +796,13 @@ mw page follow "Handbook" --with-pages --often daily
 mw page follow "Why the build is slow" --not
 ```
 
-Where a wiki is (`--workspace` or `--project`, which takes every page
+Whose a page is (`--workspace` or `--project`, which takes every page
 under it along), the page a page is under, and who follows it, are
 written by these commands (and the routes under them) and by nothing
-else; a page under another is where its wiki is. A topic of a project
+else; a page and the page above it are always of one project or
+workspace. A page given back from the Trash goes back under the page it
+was under where that is still of its own project, and is otherwise a
+wiki of its own, which is said. A topic of a project
 that is taken out of the factory goes to the usual workspace, and one of
 a workspace that is taken away goes where that workspace's things went.
 
@@ -805,8 +810,7 @@ Whoever follows a page is told in their inbox when it changes: when
 somebody replies on it, changes its title, body or summary, marks it
 answered, closes it, opens it again, marks it standing or takes its
 status away, or moves it
-under another page, to the top, or (a wiki) to another workspace or
-project. Putting it in another order among the pages beside it tells
+under another page, to the top, or to another workspace or project. Putting it in another order among the pages beside it tells
 nobody. Nobody is told of what they did themselves. A page has one line
 in each follower's inbox, which each change raises again (unread, and
 counted), saying who changed it last and what that did, and opening the
