@@ -8,7 +8,10 @@
 // opens (every node inside it), and lists the four beside it, each with its mark and how long it took. Pressing the
 // second node chooses it in both and opens it in the drawer: how it stands, its action, how long it took, and what it
 // gave. In the list, j goes to the next step and Enter opens it. Zoom in grows the nodes about the canvas's middle, and
-// Fit fits them again. Table shows the steps as the table they were, and is kept across a reload; Graph again. A run
+// Fit fits them again. The graph is the steps' first view, Graph, in their one row of views, the only tablist on the
+// page (card 975), with the path of boxes over it in both views and its line under the view chosen once it has slid
+// there: All steps shows them as a table, and is kept across a reload; Graph again, its Layout offering no Group by. A view of their own,
+// filtered to the second and third steps and laid out as a graph, draws those two nodes and the edge between them. A run
 // whose fourth step failed (`failing`) shows that node failed. A run waiting on an event (`waiting`) shows its first
 // step ended and its wait running; the event said from a terminal, the page shows the wait ended and the last step
 // ended, with no reload (`rungraph-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
@@ -76,6 +79,16 @@ try {
   page.on('pageerror', (err) => problems.push(err.message));
   let loads = 0;
   page.on('load', () => (loads += 1));
+  // Where the Steps head is as a run's page is first drawn, measured as it is put on the page, before that frame is
+  // painted: the page holds its place while it reads (card 912), and the path of boxes coming does not move it.
+  await page.addInitScript(() => {
+    new MutationObserver((_, seen) => {
+      const head = document.querySelector('.view:not([hidden]) .run-steps-head');
+      if (!head || window.stepsFirst !== undefined) return;
+      window.stepsFirst = { top: head.getBoundingClientRect().top, path: document.querySelector('.view:not([hidden]) .run-boxes:not(.run-boxes-held)') !== null };
+      seen.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto(`${url}/run/${night.run}`);
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByLabel('Password').fill('correct horse');
@@ -112,6 +125,45 @@ try {
   expect(`every node ended, got ${JSON.stringify(four.nodes.map((one) => one.lit))}`, four.nodes.every((one) => one.lit === 'ok'));
   expect(`fitted in its canvas as it opens, got ${JSON.stringify(four)}`, four.fitted && four.nodes.every((one) => inside(one, four.canvas)));
   expect(`the four listed beside it with how long each took, got ${JSON.stringify(four.lines)}`, four.lines.map((one) => one.key).join() === 'first,second,third,fourth' && four.lines.every((one) => /\d/.test(one.words)));
+  const viewRow = page.locator('.view:not([hidden]) .pipeline-run [role="tablist"]');
+  // Its path in one line above its views, its summary, whichever view shows (card 975): its four boxes over the row of
+  // views, by their boxes.
+  const pathAbove = async (shown) => {
+    const path = page.locator('.view:not([hidden]) .pipeline-run .run-boxes:not(.run-boxes-held)');
+    await path.waitFor();
+    const [over, row] = [await path.boundingBox(), await viewRow.boundingBox()];
+    expect(`the path's four boxes over the views in ${shown}, got ${JSON.stringify({ boxes: await path.locator('.run-box').count(), over, row })}`, (await path.locator('.run-box').count()) === 4 && over.y + over.height <= row.y);
+  };
+  // The row's one line under the view chosen, by element boxes, once it has slid there: what is drawn under a tab is
+  // never the line on its way, nor where the tab chosen before was.
+  const lineUnder = async (name) => {
+    let got = null;
+    for (let frames = 0; frames < 120; frames += 1) {
+      got = await viewRow.evaluate(async (row, name) => {
+        const mark = row.querySelector(':scope > .slide-mark');
+        await Promise.all(mark.getAnimations().map((one) => one.finished));
+        const tab = [...row.querySelectorAll('[role="tab"]')].find((one) => one.textContent.trim() === name);
+        const box = (one) => {
+          const at = one.getBoundingClientRect();
+          return { left: at.left, right: at.right, bottom: at.bottom };
+        };
+        return { tab: box(tab), mark: box(mark), chosen: tab.getAttribute('aria-selected') === 'true', still: mark.getAnimations().length === 0 };
+      }, name);
+      if (got.chosen && got.still && Math.abs(got.mark.left - got.tab.left) <= 1 && Math.abs(got.mark.right - got.tab.right) <= 1 && Math.abs(got.mark.bottom - got.tab.bottom) <= 1) return;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
+    throw new Error(`expected the row's line under ${name}, chosen, once it stopped sliding, got ${JSON.stringify(got)}`);
+  };
+  // Steps where it was first drawn, the path come since: its row was held from the first frame.
+  const heldPlace = async (when) => {
+    const first = await page.evaluate(() => window.stepsFirst);
+    const now = (await page.locator('.view:not([hidden]) .run-steps-head').boundingBox()).y;
+    expect(`Steps where it was first drawn ${when}, the path drawn since, got ${JSON.stringify({ first, now })}`, first && Math.abs(first.top - now) <= 0.5);
+    return first;
+  };
+  await pathAbove('Graph');
+  await heldPlace('as the run opened');
+  await lineUnder('Graph');
   await page.screenshot({ path: `${out}/rungraph-1-fitted-${scheme}.png` });
 
   // ── A node pressed: chosen in both, opened in the drawer ───────────────
@@ -153,15 +205,51 @@ try {
   const fit = await until((now) => now.fitted && Math.abs(width(now) - before) < 1, 'Fit to fit it again');
   expect('every node inside the canvas once fitted again', fit.nodes.every((one) => inside(one, fit.canvas)));
 
-  // ── The table of steps, as a view to switch to, kept ───────────────────
-  const shown = (way) => page.locator(`.view:not([hidden]) [data-run-shown="${way}"]`);
-  await shown('table').click();
+  // ── One row of views: Graph, then All steps, a table, kept ─────────────
+  const lists = viewRow;
+  expect(`one tablist on the page, got ${await lists.count()}`, (await lists.count()) === 1);
+  const tabs = lists.getByRole('tab');
+  expect(`its views Graph and All steps, Graph chosen, got ${JSON.stringify(await tabs.allInnerTexts())}`, JSON.stringify((await tabs.allInnerTexts()).map((one) => one.trim())) === JSON.stringify(['Graph', 'All steps']) && (await tabs.first().getAttribute('aria-selected')) === 'true');
+  await lists.getByRole('tab', { name: 'All steps' }).click();
   await page.locator('.view:not([hidden]) .pipeline-run tr[data-row$="/fourth"]').waitFor();
   expect('no graph while the table shows', (await graph.count()) === 0);
+  await pathAbove('All steps');
+  await heldPlace('as the run opened');
+  await lineUnder('All steps');
+  await page.screenshot({ path: `${out}/rungraph-6-table-${scheme}.png` });
   await page.reload();
   await page.locator('.view:not([hidden]) .pipeline-run tr[data-row$="/fourth"]').waitFor();
-  await shown('graph').click();
-  await graph.waitFor();
+  await page.locator('.view:not([hidden]) .pipeline-run [role="tablist"]').getByRole('tab', { name: 'Graph' }).click();
+  const again = await until((now) => now.nodes.length === 4 && now.fitted, 'the graph again, as it was');
+  expect(`the same four nodes and edges as before, got ${JSON.stringify(again)}`, JSON.stringify(again.nodes.map((one) => one.key)) === JSON.stringify(four.nodes.map((one) => one.key)) && JSON.stringify(again.edges) === JSON.stringify(four.edges));
+  await pathAbove('Graph, after a reload');
+  await heldPlace('as it was read again');
+  await lineUnder('Graph');
+  // Its Layout offers the ways a view is laid out, and nothing of the graph it stands in for that this one would not use.
+  await page.locator('.view:not([hidden]) .run-steps-head').getByRole('button', { name: /^Layout/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Layout' });
+  await panel.getByRole('radiogroup', { name: 'Laid out as' }).waitFor();
+  expect(`Graph and Table among its ways and no Group by, got ${await panel.innerText()}`, (await panel.getByRole('radio', { name: /Graph/ }).count()) === 1 && (await panel.getByRole('radio', { name: /Table/ }).count()) === 1 && (await panel.getByLabel('Group by').count()) === 0);
+  await page.screenshot({ path: `${out}/rungraph-8-layout-${scheme}.png` });
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'detached' });
+  await page.screenshot({ path: `${out}/rungraph-7-graph-${scheme}.png` });
+  // A view of their own, as + makes one, kept as this browser keeps a list's views: what it leaves out is left out of the graph.
+  await page.evaluate(() => {
+    const widths = { title: 160, status: 100, action: 120, desired: 220, track: 100, started: 110, took: 80, made: 300 };
+    const views = [
+      { name: 'Graph', kind: 'graph', by: null },
+      { name: 'All steps', kind: 'table', by: null, widths },
+      { name: 'Between', kind: 'graph', by: null, saved: true, filter: [{ field: 'title', is: 'lacks', value: 'f' }] },
+    ];
+    localStorage.setItem('client.listviews.@.@steps', JSON.stringify(views));
+  });
+  await page.reload();
+  await page.locator('.view:not([hidden]) .pipeline-run [role="tablist"]').getByRole('tab', { name: 'Between' }).click();
+  const between = await until((now) => now.nodes.length === 2, 'the two steps the view shows');
+  expect(`the second and third steps and the edge between them, got ${JSON.stringify(between)}`, JSON.stringify(between.nodes.map((one) => one.key)) === '["second","third"]' && JSON.stringify(between.edges) === '["second>third"]');
+  await page.locator('.view:not([hidden]) .pipeline-run [role="tablist"]').getByRole('tab', { name: 'Graph' }).click();
+  await until((now) => now.nodes.length === 4, 'all four again in Graph');
 
   // ── A failed run: its failed node plain to see ─────────────────────────
   await page.goto(`${url}/run/${failing.run}`);

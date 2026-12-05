@@ -1338,10 +1338,23 @@ part of itself; that one is not run alone.
   after another four nodes left to right in order with three edges, every node inside the canvas as it opens, the four
   listed with how long each took; the second node pressed chosen in both and opened in the drawer (Status Ended, Action
   shell, Took, what it gave); j choosing the next line and Enter opening it; Zoom in growing the nodes and Fit fitting
-  them again; Table showing the steps' table, kept across a reload, and Graph again; a run whose fourth step failed
+  them again; the path of boxes over the views in Graph, in All steps and in Graph after a reload, and Steps where it was first drawn once the path has come (its row held while it is read, card 912); one tablist on the
+  page, its views Graph and All steps (card 975), the row's line under the view chosen by element boxes once it has
+  slid there (each picture taken then); All steps showing the steps' table, kept across a reload, and Graph again
+  drawing the same four nodes and edges, its Layout offering the ways to lay it out and no Group by; a view
+  of their own filtered to the middle two steps and laid out as a graph drawing those two and the edge between them; a
+  run whose fourth step failed
   showing that node failed and the three before it ended; a run waiting on an event its wait running, and once the
   event is said from a terminal the wait and the last step ended with no reload (`rungraph-*-<scheme>.png`). Run it with
   `SCHEME=light` too.
+- `jsonview.mjs`: what a step gave shown Raw or as a tree (`views/jsonview.tsx`, `jsontree.ts`, card 973): a run whose
+  wait heard a word with a contract in it, its step opened from the graph showing what it gave Raw with Raw | Tree on
+  the head's line; Tree drawing the side panel's lines and boxes with the top's entries and theirs unfolded and the
+  third level folded, each object with its count, each line across at its row's middle and each line down under the box
+  that unfolded it, by element boxes; a fold hiding its branch and the tree shorter; a list in the contract folded and a
+  long string cut on its line, whole on hover; Down, Right and Left moving, unfolding and folding as the side panel's;
+  Copy giving the JSON; Tree kept across a reload, and Raw showing the text as before (`jsonview-*-<scheme>.png`). Run
+  it with `SCHEME=light` too.
 - `secretsplace.mjs`: secrets found where they are wanted (card 939): an agent's line in the Agents list saying Needs a
   key with Set for a secret nobody set, set there and gone, its value never on the page; a project's menu line Secrets
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer

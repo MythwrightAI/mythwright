@@ -58,6 +58,8 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
 
 /* A process's steps laid out over a run, each box lit by how the run's step stands (card 904, `processpage.tsx`). */
 .run-boxes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; list-style: none; margin: 0; padding: 0; }
+/* Held while its steps are read: the room of a row of boxes, with nothing in it seen. */
+.run-boxes-held { visibility: hidden; }
 .run-box { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .run-box-arrow { color: var(--faint); padding: 0 2px; }
 .run-box-press { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 220px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); padding: 3px 8px; font-size: calc(12.5px * var(--size)); }
@@ -86,7 +88,6 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
    summary lists a workflow's jobs, the canvas the main room, its tools in its corner. Each mark says how its step stands
    as the row of boxes does: what ended green, what failed in the colour of what is wrong, what runs in the accent, what
    was skipped or never ran faint and dashed. */
-.run-shown { margin-top: 4px; }
 .run-graph { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 14px; min-height: 0; height: var(--graph-tall, 420px); max-height: 70vh; }
 .run-list { margin: 0; padding: 4px 0; list-style: none; overflow: auto; border-right: 1px solid var(--line); }
 .run-list ol { margin: 0; padding: 0 0 0 18px; list-style: none; }
