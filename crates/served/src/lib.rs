@@ -42,6 +42,7 @@ pub mod config;
 pub mod documented;
 pub mod drain;
 pub mod events;
+pub mod exported;
 pub mod filed;
 pub mod guard;
 pub mod indexed;
@@ -62,6 +63,7 @@ pub mod sites;
 pub mod sitetopics;
 pub mod spent;
 pub mod store;
+pub mod three;
 pub mod told;
 pub mod ways;
 

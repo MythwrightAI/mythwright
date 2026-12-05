@@ -222,7 +222,8 @@ async fn a_mockup_is_shown_through_a_way_in_that_reads_its_own_folder_and_nothin
         "{policy}"
     );
     assert_eq!(page.headers()[header::REFERRER_POLICY], "no-referrer");
-    assert_eq!(page.text().await.unwrap(), PRICING);
+    // Given the one import map that names three (card 910), and otherwise as it was written.
+    assert_eq!(kernel::importmap::unmapped(&page.text().await.unwrap()), PRICING);
     for (file, kind) in
         [("style.css", "text/css"), ("app.js", "text/javascript"), ("art/mark.svg", "image/svg+xml")]
     {

@@ -205,7 +205,10 @@ async fn a_topic_is_published_as_a_page_of_the_site_in_its_template_drawn_as_the
     );
     assert!(!page.contains("<script"), "{page}");
     assert!(!page.contains("allow-same-origin"), "{page}");
-    assert_eq!(read(&rig, "site/_frames/ponds/sims/flow.html").await, SIM);
+    // Given the one import map that names three by a path from where it is (card 910), and otherwise as written.
+    let framed = read(&rig, "site/_frames/ponds/sims/flow.html").await;
+    assert!(framed.contains("\"three\":\"../../../_app/three/three.module.js\""), "{framed}");
+    assert_eq!(kernel::importmap::unmapped(&framed), SIM);
     // A wiki: each page at its address, the tree in the template's slot for it, the one shown marked.
     let setting_up = read(&rig, "site/guide/setting-up/index.html").await;
     assert!(setting_up.contains("<title>Setting up</title>"), "{setting_up}");
@@ -250,6 +253,7 @@ async fn the_live_preview_draws_a_topic_and_a_wiki_with_their_frames_and_picture
     let (status, kind, _, bytes) = live(&rig, &way, &format!("about/{src}")).await;
     assert_eq!((status, kind.as_str(), bytes.as_str()), (StatusCode::OK, "image/png", "\u{fffd}PNG a pond"));
     let (status, kind, policy, sim) = live(&rig, &way, "_frames/ponds/sims/flow.html").await;
+    let sim = kernel::importmap::unmapped(&sim);
     assert_eq!((status, kind.as_str(), sim.as_str()), (StatusCode::OK, "text/html; charset=utf-8", SIM));
     assert!(policy.starts_with("sandbox allow-scripts"), "a place of its own: {policy}");
     assert!(
