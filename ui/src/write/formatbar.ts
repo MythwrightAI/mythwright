@@ -21,6 +21,7 @@ import { contextsAt } from '../keyed.ts';
 import type { Tool } from '../format.ts';
 import type { Ink } from '../inks.ts';
 import { makeBar, placeBar } from './barbuilt.ts';
+import { HELD_HEAD } from './placed.ts';
 import type { Act, Bar, Shown } from './barbuilt.ts';
 import { turnDrawn } from './drawn.ts';
 import { schema } from './markdown.ts';
@@ -228,6 +229,10 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
       // Fixed to the window: placed again as whatever is round the words scrolls.
       const scrolled = () => bar.isShown() && draw();
       window.addEventListener('scroll', scrolled, true);
+      // A topic's head is held at the top only once a document of it has the keyboard, a frame or more after words may
+      // have been chosen: placed before, the bar stood over the words where the head then came to lie over it (train
+      // 101, `selectbar.mjs`). Placed again as the head is held, and as it changes size, as it is placed as anything scrolls.
+      document.addEventListener(HELD_HEAD, scrolled);
       draw();
       return {
         update: (now) => {
@@ -241,6 +246,7 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
           editor.dom.removeEventListener('focusout', left);
           editor.dom.removeEventListener('focusin', left);
           window.removeEventListener('scroll', scrolled, true);
+          document.removeEventListener(HELD_HEAD, scrolled);
           bar.el.remove();
         },
       };

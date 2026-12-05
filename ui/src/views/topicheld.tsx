@@ -124,7 +124,13 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
     const page = head.current?.closest<HTMLElement>('.topic-page');
     if (!page || !writes) return;
     let frame = 0;
-    const look = () => {
+    const look = (event?: FocusEvent) => {
+      // The keyboard given to a document of the page holds the head at once, not a frame later: what is placed by it
+      // as words are chosen (the bar over them, `write/barbuilt.ts`) was placed over the words with nothing held, and
+      // the head then came to lie over it (train 101, `selectbar.mjs`). Anything else is looked at a frame later, once
+      // the keyboard has settled (out of one field and into another).
+      const into = event?.type === 'focusin' && event.target instanceof Element ? event.target.closest('.topic-doc[data-field]') : null;
+      if (into && page.contains(into)) setWriting(true);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const now = document.activeElement;
