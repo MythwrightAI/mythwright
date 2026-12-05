@@ -268,6 +268,7 @@ mod profiles;
 mod projectbots;
 mod projectsaid;
 mod proposalraced;
+mod publicsite;
 mod queued;
 mod quiet;
 mod ran;

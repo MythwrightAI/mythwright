@@ -11,11 +11,17 @@
 //! [`design::topical::Drawer`], from the topics as whoever asks may read
 //! them ([`crate::sitetopics`]).
 //!
-//! **Published** as whoever publishes, into a folder of the project
+//! **Published** by whoever publishes, into a folder of the project
 //! (`site/` unless another is said), each file written through the
 //! project's files as any write is; what was there from before and is no
 //! part of the site now goes to the Trash. Or handed over whole
-//! ([`files`]), for the command line to write where it runs.
+//! ([`files`]), for the command line to write where it runs. What a
+//! published site draws (records, topics, pictures, the pages run among a
+//! topic's words) is read as whoever will read it ([`Principal::public`]),
+//! never as its publisher: a private table, a page of a private library
+//! and a file of a folder kept private are left out, and the answer says
+//! each that its publisher may read in `left_out` (card 911). The design
+//! itself is the publisher's to read, and is what they publish.
 //!
 //! **Live** through a way in of its own (`/sites/in/<name>/`), as a
 //! project's pages are ([`crate::ways`]): the site in a place of its own,
@@ -86,6 +92,101 @@ pub async fn drawn_of(studio: &Studio, project: &str, who: &Principal, drawer: &
     Ok(design)
 }
 
+/// What a site to be published is drawn from: `who`'s design, with what its pages draw of the topics as both `who`
+/// and whoever reads a published site may read them (nobody publishes what they may not read themselves); and each
+/// topic `who` may read that whoever reads it may not, left out.
+async fn published_of(
+    studio: &Studio,
+    project: &str,
+    who: &Principal,
+    drawer: &Drawer,
+) -> Result<(Design, Vec<Value>)> {
+    let public = Principal::public();
+    let mut design = design_of(studio, project, who).await?;
+    design.topics = sitetopics::topics(studio, &design, &public, drawer).await;
+    let theirs = sitetopics::topics(studio, &design, who, drawer).await;
+    let mut left_out = Vec::new();
+    for (id, topic) in &theirs.read {
+        if !design.topics.read.contains_key(id) {
+            left_out.push(kept("page", id, &topic.title));
+        }
+    }
+    design.topics.read.retain(|id, _| theirs.read.contains_key(id));
+    Ok((design, left_out))
+}
+
+/// One thing a published site leaves out: what it is (`table`, `page`, `file`), which, and why.
+fn kept(what: &str, which: &str, called: &str) -> Value {
+    let named = if called.is_empty() || called == which {
+        format!("`{which}`")
+    } else {
+        format!("{called} (`{which}`)")
+    };
+    json!({
+        "what": what, "which": which,
+        "why": format!(
+            "the {what} {named} is kept private, or kept from whoever reads a published site: a site is written as \
+             they read it, not as you do, so nothing of it is published"
+        ),
+    })
+}
+
+/// The records of every table a site to be published draws from, as both `who` and whoever reads a published site
+/// may read them; and each table `who` may read that whoever reads it may not, left out.
+async fn published_tables(
+    studio: &Studio,
+    project: &str,
+    design: &Design,
+    who: &Principal,
+) -> (Tables, Vec<Value>) {
+    let public = Principal::public();
+    let mut tables = Tables::new();
+    let mut left_out = Vec::new();
+    for table in design.tables() {
+        let theirs = studio.records.list(project, &table, who).await.is_ok();
+        let records = match studio.records.list(project, &table, &public).await {
+            Ok(records) if theirs => records,
+            Ok(_) => Vec::new(),
+            Err(_) => {
+                if theirs {
+                    left_out.push(kept("table", &table, ""));
+                }
+                Vec::new()
+            }
+        };
+        tables.insert(table, records.into_iter().map(|record| record.data).collect());
+    }
+    (tables, left_out)
+}
+
+/// What a file a published site shows holds, as whoever reads it may read it; with `left_out` told where `who` may
+/// read it and they may not.
+async fn published_body(
+    studio: &Studio,
+    project: &str,
+    path: &str,
+    body: &Body,
+    who: &Principal,
+    left_out: &mut Vec<Value>,
+) -> Option<(Vec<u8>, Vec<(String, Vec<u8>)>)> {
+    let theirs = body_of(studio, project, path, body, who).await.is_some();
+    let read = body_of(studio, project, path, body, &Principal::public()).await;
+    if read.is_none() && theirs {
+        left_out.push(kept("file", &which_file(path, body), ""));
+    }
+    read.filter(|_| theirs)
+}
+
+/// Which file a file of a site shows, as what it leaves out names it.
+fn which_file(path: &str, body: &Body) -> String {
+    match body {
+        Body::Text(_) => path.to_string(),
+        Body::Copied(from) => from.clone(),
+        Body::Attached(id) => id.clone(),
+        Body::Framed { project, path } => format!("{project}/{path}"),
+    }
+}
+
 /// What a file of a site published holds: its text, or what it copies as `who` may read it (nothing where
 /// that is not there to copy); and the files a page run among a topic's words names from beside it.
 async fn body_of(
@@ -149,11 +250,16 @@ pub struct Published {
     pub files: Vec<String>,
     pub removed: Vec<String>,
     pub notes: Vec<String>,
+    /// What its publisher may read that whoever reads it may not, and so is not in it: each what, which and why.
+    pub left_out: Vec<Value>,
 }
 
 impl Published {
     pub fn as_value(&self) -> Value {
-        json!({ "folder": self.folder, "files": self.files, "removed": self.removed, "notes": self.notes })
+        json!({
+            "folder": self.folder, "files": self.files, "removed": self.removed, "notes": self.notes,
+            "left_out": self.left_out,
+        })
     }
 }
 
@@ -167,13 +273,16 @@ pub async fn publish(
 ) -> Result<Published> {
     who.require("projects:write")?;
     let folder = folder_checked(folder)?;
-    let design = drawn_of(studio, project, who, drawer).await?;
-    let tables = tables_of(studio, project, &design, who).await;
+    let (design, mut left_out) = published_of(studio, project, who, drawer).await?;
+    let (tables, kept_tables) = published_tables(studio, project, &design, who).await;
+    left_out.extend(kept_tables);
     let site = publish::publish(&design, &tables);
     let projects = &studio.projects;
     let mut files = Vec::new();
     for file in &site.files {
-        let Some((bytes, beside)) = body_of(studio, project, &file.path, &file.body, who).await else {
+        let Some((bytes, beside)) =
+            published_body(studio, project, &file.path, &file.body, who, &mut left_out).await
+        else {
             continue;
         };
         for (at, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
@@ -195,8 +304,17 @@ pub async fn publish(
         }
     }
     let mut notes = site.notes;
-    notes.extend(missing(&site.files, &files, &folder));
-    Ok(Published { folder, files, removed, notes })
+    // A file left out is said so there, and not as one the project has not got.
+    let planned: Vec<publish::Written> = site
+        .files
+        .iter()
+        .filter(|file| {
+            !left_out.iter().any(|one| one["which"] == which_file(&file.path, &file.body).as_str())
+        })
+        .cloned()
+        .collect();
+    notes.extend(missing(&planned, &files, &folder));
+    Ok(Published { folder, files, removed, notes, left_out })
 }
 
 /// A picture of the project a page shows, for whoever may read it: none
@@ -234,8 +352,9 @@ fn missed(body: &Body) -> Option<String> {
 /// bytes in base64, not written anywhere: for the command line to write
 /// into a folder where it runs.
 pub async fn files(studio: &Studio, project: &str, who: &Principal, drawer: &Drawer) -> Result<Value> {
-    let design = drawn_of(studio, project, who, drawer).await?;
-    let tables = tables_of(studio, project, &design, who).await;
+    let (design, mut left_out) = published_of(studio, project, who, drawer).await?;
+    let (tables, kept_tables) = published_tables(studio, project, &design, who).await;
+    left_out.extend(kept_tables);
     let site = publish::publish(&design, &tables);
     let mut files: Vec<Value> = Vec::new();
     let mut notes = site.notes.clone();
@@ -244,8 +363,13 @@ pub async fn files(studio: &Studio, project: &str, who: &Principal, drawer: &Dra
             files.push(json!({ "path": file.path, "text": text }));
             continue;
         }
-        let Some((bytes, beside)) = body_of(studio, project, &file.path, &file.body, who).await else {
-            notes.extend(missed(&file.body));
+        let was = left_out.len();
+        let Some((bytes, beside)) =
+            published_body(studio, project, &file.path, &file.body, who, &mut left_out).await
+        else {
+            if left_out.len() == was {
+                notes.extend(missed(&file.body));
+            }
             continue;
         };
         for (path, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
@@ -255,7 +379,7 @@ pub async fn files(studio: &Studio, project: &str, who: &Principal, drawer: &Dra
             }
         }
     }
-    Ok(json!({ "files": files, "notes": notes }))
+    Ok(json!({ "files": files, "notes": notes, "left_out": left_out }))
 }
 
 /// Adds `design.publish`: a step any blueprint can take, a project's pipeline's above all.
@@ -272,6 +396,11 @@ pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer) {
     .output("files", "each file written, from the top of the project")
     .output("removed", "what was there from before and is no part of the site now, put in the Trash")
     .output("notes", "what is not right in it, each a sentence")
+    .output(
+        "left_out",
+        "what you may read and whoever reads the site may not, so it is not in it: each its `what` (`table`, `page`, \
+         `file`), `which`, and `why`",
+    )
     .idempotent();
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
         let (studio, drawer) = (studio.clone(), drawer.clone());
