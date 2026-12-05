@@ -107,3 +107,36 @@ test('struck and underlined words go through the editor as the composer writes t
     [['strike'], ['underline']],
   );
 });
+
+test('a to-do list goes through the editor as a task list of Markdown is written, each item ticked or not', () => {
+  const text = '- [ ] Buy milk\n- [x] Call Ada\n  - [ ] Ask about frogs\n- plain item\n';
+  assert.equal(again(text), text);
+  const items = parsed(text).firstChild!;
+  assert.deepEqual([0, 1, 2].map((at) => items.child(at).attrs.checked), [false, true, null]);
+  assert.equal(items.child(0).textContent, 'Buy milk', 'the box is no part of the words');
+  assert.equal(items.child(1).child(1).firstChild!.attrs.checked, false, 'a nested item is one too');
+});
+
+test('a ticked item is written ticked, an untouched one as it was, and [X] is read as ticked', () => {
+  const doc = parsed('- [X] Done\n- [ ] Not yet\n');
+  assert.equal(doc.firstChild!.child(0).attrs.checked, true);
+  const ticked = doc.firstChild!.child(1).type.create({ checked: true }, doc.firstChild!.child(1).content);
+  const list = doc.firstChild!.copy(doc.firstChild!.content.replaceChild(1, ticked));
+  assert.equal(written(doc.copy(doc.content.replaceChild(0, list))), '- [x] Done\n- [x] Not yet\n');
+});
+
+test('an empty thing to do is its box alone, and words that only look like a box in a plain item stay words', () => {
+  assert.equal(again('- [ ] One\n- [ ]\n'), '- [ ] One\n- [ ]\n');
+  assert.equal(parsed('- [ ]\n').firstChild!.child(0).attrs.checked, false);
+  // Not a box: no space after it, or not at the start of the item.
+  assert.equal(parsed('- [ ]x\n').firstChild!.child(0).attrs.checked, null);
+  assert.equal(parsed('- see [ ] here\n').firstChild!.child(0).attrs.checked, null);
+  const plain = parsed('- \\[ \\] not a box\n');
+  assert.equal(plain.firstChild!.child(0).attrs.checked, null);
+  assert.equal(again('- \\[ \\] not a box\n'), '- \\[ \\] not a box\n');
+});
+
+test('a numbered list may hold things to do too', () => {
+  const text = '1. [ ] First\n2. [x] Second\n';
+  assert.equal(again(text), text);
+});

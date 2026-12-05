@@ -788,6 +788,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   kept (`parseDOM` takes only the palette). The daemon's search drops them (`kernel::inked`, case
   for case with `ui/src/inkcases.json`), as `plainOf` does. Struck through (`~~`) and underlined
   (`++`, the composer's form) are marks of the editor too.
+- **To-do lists** (card 924; the owner, 2026-12-04, as Notion's to-do block): an item of a list may be a thing to do,
+  `checked` on `list_item` (`null` for any other item; `write/markdown.ts`), kept as GitHub writes a task list (`- [ ]
+  words`, `- [x] words`) and read so by a core rule of our own (`tasks`), so the file reads plainly elsewhere. In the
+  block editor (`write/todo.ts`) the item is drawn with its box (a node view); a press on it, or Ctrl and Enter in the
+  item, ticks it, as a change of the document like any other (saved, sent to the room), and a ticked item's own words
+  are struck and faint. It is made by `[] ` or `[ ] ` at a line's start (so `- [ ] ` too), To-do list in the `/` menu,
+  the tool of that name beside the two lists (pages only: a message could not be ticked) and Turn into; Enter makes
+  the next one not done, Enter on an empty one ends the list, Tab nests, and Backspace at its start makes it a plain
+  item. Read where it cannot be changed (the editor read-only, or `prose.ts`, `done` on an item) the boxes are drawn
+  and cannot be ticked. `todo.mjs` checks it.
 - **The bar over words chosen** (`write/barbuilt.ts`, plain DOM): Bold, Italic, Underline,
   Strikethrough, Code, Link, Text colour and Background colour (Default and the palette), Turn into
   (text, three headings, lists, quote) and Comment where the page takes comments. In the block

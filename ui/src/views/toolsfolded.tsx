@@ -13,7 +13,7 @@ import { useMenuKeys } from './menukeys.ts';
 import { besideTool, Floating } from './offered.tsx';
 
 /** The row's things in its own order, as `toolsfold.ts` names them. */
-const ORDER = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'quote', 'code', 'block', 'comment'];
+const ORDER = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'todo', 'quote', 'code', 'block', 'comment'];
 /** The kinds the kind of line's menu offers, said one by one under "…". */
 const KINDS = ['text', 'h1', 'h2', 'h3'];
 

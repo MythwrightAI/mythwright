@@ -90,6 +90,15 @@ const TOOLS: [Tool, string, string[], ComponentChildren][] = [
     </Mark>,
   ],
   [
+    'todo',
+    'To-do list',
+    [],
+    <Mark>
+      <rect x="1.8" y="2.3" width="4" height="4" rx="1" />
+      <path d="m2.6 11.1 1 1 1.7-2M8 4.3h5.5M8 11.3h5.5" />
+    </Mark>,
+  ],
+  [
     'quote',
     'Quotation',
     ['Mod', 'Shift', '9'],
@@ -125,6 +134,9 @@ const LINES: [Tool, string][] = [
   ['h3', 'Heading 3'],
 ];
 
+/** Tools only a page's editor offers, where a box of text has no use for them: a message's boxes could not be ticked. */
+const PAGES_ONLY: readonly Tool[] = ['todo'];
+
 /** What a tool is called and its keys, as its button says them: what a row's "…" says of one off the row. */
 export function toolSaid(tool: Tool): { name: string; keys: string } {
   const one = TOOLS.find(([each]) => each === tool);
@@ -140,6 +152,7 @@ const keysOf = (tool: Tool, held: string[]) => {
   return keysSaid(all[0]!.keys);
 };
 const keys = (held: string[]) => {
+  if (held.length === 0) return '';
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return held.map((key) => shown(key, mac)).join(mac ? ' ' : '+');
 };
@@ -172,7 +185,7 @@ export function Formatting({ area, apply, offers, tabbed = true, hide = [] }: { 
     };
   }, [area?.current, apply]);
   // What is offered, less what is off the row under its "…" (`hide`, `views/toolsfolded.tsx`).
-  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools).filter(([tool]) => !hide.includes(tool));
+  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools.filter(([tool]) => !PAGES_ONLY.includes(tool))).filter(([tool]) => !hide.includes(tool));
   const tab = tabbed ? undefined : -1;
   // What a tool is, with its keys: the composer draws its own (`composer.css`), and everywhere else it is said as any control's is (`tips.ts`).
   const tip = (words: string) => (apply ? { title: words } : { 'data-tip': words });
@@ -197,11 +210,11 @@ export function Formatting({ area, apply, offers, tabbed = true, hide = [] }: { 
     };
   }, [open]);
   const button = ([tool, name, held, mark]: (typeof TOOLS)[number]) => (
-    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} {...tip(`${name} (${keysOf(tool, held)})`)} onMouseDown={stay} onClick={() => used(tool)}>
+    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} {...tip(keysOf(tool, held) ? `${name} (${keysOf(tool, held)})` : name)} onMouseDown={stay} onClick={() => used(tool)}>
       {mark}
     </button>
   );
-  const [first, second, third] = [offered(TOOLS.slice(0, 4)), offered(TOOLS.slice(4, 7)), offered(TOOLS.slice(7))];
+  const [first, second, third] = [offered(TOOLS.slice(0, 4)), offered(TOOLS.slice(4, 8)), offered(TOOLS.slice(8))];
   const lines = !hide.includes('lines');
   return (
     <div class="format" role="toolbar" aria-label="Formatting">

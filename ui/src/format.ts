@@ -16,14 +16,15 @@ export interface Written {
   to: number;
 }
 
-export type Tool = 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'link' | 'numbers' | 'bullets' | 'quote' | 'block' | 'text' | 'h1' | 'h2' | 'h3';
+export type Tool = 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'link' | 'numbers' | 'bullets' | 'todo' | 'quote' | 'block' | 'text' | 'h1' | 'h2' | 'h3';
 
 /** The marks that go either side of what a tool is used on. */
 const AROUND: Partial<Record<Tool, string>> = { bold: '**', italic: '_', underline: '++', strike: '~~', code: '`' };
 
 /** What begins a line a tool has been used on, and how such a line is known. */
 const BEGINS: Partial<Record<Tool, { put: (nth: number) => string; has: RegExp }>> = {
-  bullets: { put: () => '- ', has: /^[-*•] +/ },
+  bullets: { put: () => '- ', has: /^[-*•] +(?!\[[ xX]\](?: |$))/ },
+  todo: { put: () => '- [ ] ', has: /^[-*•] +\[[ xX]\](?: +|$)/ },
   numbers: { put: (nth) => `${nth}. `, has: /^\d+[.)] +/ },
   quote: { put: () => '> ', has: /^> ?/ },
   h1: { put: () => '# ', has: /^# +/ },
@@ -32,7 +33,7 @@ const BEGINS: Partial<Record<Tool, { put: (nth: number) => string; has: RegExp }
   text: { put: () => '', has: /^(?!)/ },
 };
 /** Anything a line may begin with that says what kind of line it is. */
-const ANY_BEGINNING = /^(?:[-*•] +|\d+[.)] +|> ?|#{1,3} +)/;
+const ANY_BEGINNING = /^(?:[-*•] +\[[ xX]\](?: +|$)|[-*•] +|\d+[.)] +|> ?|#{1,3} +)/;
 
 const FENCE = '```';
 
@@ -207,13 +208,16 @@ export function newline(written: Written): Written | null {
   const line = text.slice(begin, from);
   const begun = /^( *)(?:([-*•])|(\d+)([.)])|(>))( *)(.*)$/.exec(line);
   if (!begun) return null;
-  const [, indent, dot, number, stop, quote, , said] = begun;
+  const [, indent, dot, number, stop, quote, , all] = begun;
+  // A thing to do goes on as one not yet done, and ends as any item does where it says nothing after its box.
+  const box = dot ? /^\[[ xX]\](?: +|$)/.exec(all!) : null;
+  const said = box ? all!.slice(box[0].length) : all;
   if (said === '') {
     // Only where the line ends here: there is nothing after the caret to keep.
     if (text[from] !== undefined && text[from] !== '\n') return null;
     return { text: text.slice(0, begin) + text.slice(from), from: begin, to: begin };
   }
-  const next = `\n${indent}${dot ?? quote ?? `${Number(number) + 1}${stop}`} `;
+  const next = `\n${indent}${dot ?? quote ?? `${Number(number) + 1}${stop}`} ${box ? '[ ] ' : ''}`;
   return { text: text.slice(0, from) + next + text.slice(from), from: from + next.length, to: from + next.length };
 }
 
