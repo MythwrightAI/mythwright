@@ -49,6 +49,7 @@ mod kinds;
 mod library;
 mod mcp;
 mod measured;
+mod measuring;
 mod mirrored;
 mod noticed;
 mod opened;

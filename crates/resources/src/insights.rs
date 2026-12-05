@@ -1,6 +1,8 @@
 //! A project's ready-made insights (cards 949 and 950): its Builds, Test runs and Deploys, each a table filled by a
 //! pipeline from what `measure` says of the project, switched on in one press and off again, its rows kept. Each
 //! pipeline's contract is a part of the factory (`shaped::insights`), read from the application project first.
+//!
+//! Switched on, a project also has its measuring key (`crate::measuring`).
 
 use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
@@ -43,7 +45,7 @@ fn charts(kind: &str) -> Vec<Value> {
 }
 
 impl Handles {
-    /// Each insight of `project`, and whether it is on.
+    /// Each insight of `project`, whether it is on, and whether its measuring key is kept here.
     pub async fn insights(&self, project: &str, by: &Principal) -> Result<Value> {
         self.studio.projects.get(project).await?;
         let fills = Fills::new(&self.studio, &self.engine);
@@ -55,7 +57,10 @@ impl Handles {
                                 "topic": hosting::measured::topic(kind, project), "on": on == Some(true),
                                 "set": on.is_some() }));
         }
-        Ok(json!({ "project": project, "insights": listed }))
+        let keyed = self.agents.measure_key_path(project).is_file();
+        Ok(
+            json!({ "project": project, "insights": listed, "key": keyed, "topics": crate::measuring::topics(project) }),
+        )
     }
 
     /// The contract of the insight that fills `table`, as the factory has it now: its own where it changed it.
@@ -70,9 +75,12 @@ impl Handles {
     }
 
     /// Switches on the insights `words` names (every one where none is said): each pipeline set from its contract
-    /// and its table offered its charts.
+    /// and its table offered its charts, and the project's measuring key made and kept where it was not.
     pub async fn insights_on(&self, project: &str, words: &[String], by: &Principal) -> Result<Value> {
         self.studio.projects.get(project).await?;
+        if !self.agents.measure_key_path(project).is_file() {
+            crate::measuring::may_make(project, by)?;
+        }
         let fills = Fills::new(&self.studio, &self.engine);
         for (_, kind, table, shipped) in asked(words)? {
             let text = for_project(&self.contract(table, shipped), project);
@@ -90,10 +98,12 @@ impl Handles {
             }
             self.offer_charts(project, kind, table, by).await?;
         }
+        self.keep_key(project, by).await?;
         self.insights(project, by).await
     }
 
     /// Switches off the insights `words` names (every one where none is said): each pipeline paused, its rows kept.
+    /// With every one off, the measuring key is withdrawn and its files taken away.
     pub async fn insights_off(&self, project: &str, words: &[String], by: &Principal) -> Result<Value> {
         self.studio.projects.get(project).await?;
         let fills = Fills::new(&self.studio, &self.engine);
@@ -102,6 +112,13 @@ impl Handles {
             if fills.is_on(project, &name, by).await? == Some(true) {
                 fills.switch(project, &name, false, by).await?;
             }
+        }
+        let mut any = false;
+        for (_, _, table, shipped) in SHIPPED {
+            any |= fills.is_on(project, &self.insight_name(table, shipped), by).await? == Some(true);
+        }
+        if !any {
+            self.drop_key(project, by).await?;
         }
         self.insights(project, by).await
     }

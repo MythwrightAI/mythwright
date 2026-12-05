@@ -35,6 +35,7 @@ mod arranged;
 pub mod events;
 mod http;
 pub mod insights;
+pub mod measuring;
 mod resolved;
 mod templateroutes;
 pub mod tree;
