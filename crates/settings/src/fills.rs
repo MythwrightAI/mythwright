@@ -680,11 +680,16 @@ impl Fills {
 pub fn round(run: &runner::RunInfo, whole: bool) -> Value {
     if !whole {
         let seq = run.event.get("seq").cloned().unwrap_or(Value::Null);
-        return json!({ "run": run.id, "at": run.started, "status": run.status, "seq": seq, "kept_from": true });
+        return json!({
+            "run": run.id, "instance": run.instance, "at": run.started, "status": run.status, "seq": seq,
+            "kept_from": true,
+        });
     }
     let said = &run.outputs;
     json!({
         "run": run.id,
+        // Whose run it is: a file's rounds are each a process of its own (card 904 gathers them on its page).
+        "instance": run.instance,
         "at": run.started,
         "status": run.status,
         "error": run.error,

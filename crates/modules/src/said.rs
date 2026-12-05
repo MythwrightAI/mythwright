@@ -45,6 +45,7 @@ const FIELDS: &[&str] = &[
     "carried",
     "labels",
     "process_name",
+    "steps",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -473,8 +474,31 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "labels": names("label", value.get("labels"))?,
         // What each of its processes is called where a person sees it (`${params.pipeline}`, card 901).
         "process_name": sentence("process_name", value.get("process_name"))?,
+        // Its steps laid out, by flow, for a process's page (card 904).
+        "steps": laid_out(value.get("steps"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
+}
+
+/// Its steps laid out (`steps`): by flow, a list of each step's `key` and
+/// what it `says`, or nothing.
+fn laid_out(given: Option<&Value>) -> Result<Value, String> {
+    let Some(given) = given.filter(|given| !given.is_null()) else { return Ok(json!({})) };
+    let said = "`steps` lays out a flow's steps by its name (`main`, or what it hears), each a list of `{ key, says }`";
+    let Value::Object(flows) = given else { return Err(said.to_string()) };
+    let mut laid = serde_json::Map::new();
+    for (flow, steps) in flows {
+        let Value::Array(steps) = steps else { return Err(said.to_string()) };
+        let mut each = Vec::new();
+        for one in steps {
+            let key = one.get("key").and_then(Value::as_str).filter(|key| !key.is_empty());
+            let says = one.get("says").map_or(Some(""), Value::as_str);
+            let (Some(key), Some(says)) = (key, says) else { return Err(said.to_string()) };
+            each.push(json!({ "key": key, "says": says }));
+        }
+        laid.insert(flow.clone(), Value::Array(each));
+    }
+    Ok(Value::Object(laid))
 }
 
 /// A meta as JSON, as [`meta`] reads it back.

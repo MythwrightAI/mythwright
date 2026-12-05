@@ -35,7 +35,7 @@ what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
   processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive, each called for what it does, with the blueprint it runs | one process, its runs and children | add labels to it and take them away
   apply --process <id> | stop <id>   apply one again as it is | stop it and what it holds
-  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
+  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual] [--received-kept BYTES|usual] [--stuck-after TIMES|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, where, how much of what each step received, and when a step is stuck (help logs)
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
@@ -513,11 +513,13 @@ and `--keep always` keeps it until somebody deletes it for good. Each is the
 owner's to say, and a snapshot of the factory takes it, with the Trash."
         ),
         "logs" | "retention" => format!(
-            "{cli} logs [--keep DAYS | always] [--folder DIR | usual]
+            "{cli} logs [--keep DAYS | always] [--folder DIR | usual] [--received-kept BYTES | usual]
+          [--stuck-after TIMES | usual]
 {cli} logs <run> [step]
 
-With no run, how long the detail of runs' steps is kept and where it is
-written; with `--keep` or `--folder`, that changed. Each is the owner's.
+With no run, how long the detail of runs' steps is kept, where it is
+written, and how much of what each step received is kept; with `--keep`,
+`--folder` or `--received-kept`, that changed. Each is the owner's.
 
 `--keep 30` has what runs' steps printed (their logs), and what the runner
 said of each step as it went (`step.*`, `run.started`, `run.resumed`), let
@@ -535,7 +537,22 @@ then on, under `runs/`: it is made where it is not there, and refused where
 it is not said whole or nothing can be written in it. What was written before
 stays where it is and is read there; `--folder usual` goes back to the data
 folder. The databases stay in the data folder. A snapshot of the factory
-takes how long and not where (`help profile`), and holds no logs."
+takes how long and not where (`help profile`), and holds no logs.
+
+`--received-kept 4096` keeps 4096 bytes of what each step was handed (its
+Received on a run's page) once the step has ended; 16384 unless said, as
+`--received-kept usual` says again, and 0 keeps none of it. Where what it
+was handed comes to more, its largest values are cut first, each said as
+`… cut: <n> bytes`. A step in hand keeps the whole of it, which is what it
+is taken up as after a stop. Steps that ended before keep what they kept.
+What is kept stays with the run's row: `--keep` does not let it go.
+
+`--stuck-after 5` has a run's page say a step still running is stuck once
+it has taken five times as long as it usually does (the middle of its last
+runs that ended well, once there are five), and never sooner than ten
+seconds; 3 unless said, as `--stuck-after usual` says again. A step whose
+blueprint says by when is stuck past that, and one that waits for a person
+or for something to be said is never stuck for how long that takes."
         ),
         "down" | "drain" => format!(
             "{cli} down                          stop the daemon now

@@ -30,9 +30,11 @@ steps:
       fields: { title: { type: text, required: true }, went: { type: choice, of: [well, badly] } }
 "#;
 
-/// A blueprint of one's own that stands and hears a record changed, and
-/// waits, with what it heard in what its wait was handed, for what is
-/// never said: so its step stays in hand.
+/// A blueprint of one's own that stands and hears a record changed,
+/// notes what it heard in a step that ends at once, and waits, with what
+/// it heard in what its wait was handed, for what is never said: so one
+/// step has ended, keeping what it was handed (card 904), and one stays
+/// in hand.
 const HELD: &str = r#"
 var meta = {
   name: "held",
@@ -43,9 +45,11 @@ function next(view) {
   if (view.by !== "changed") return { end: "held" };
   var data = (view.heard || {}).data || {};
   var now = data.now || {};
-  return { do: [{ key: "held", do: "wait", with: {
-    event: "life.never", where: "event.data.about == '" + data.id + " " + now.title + "'",
-  } }] };
+  var about = data.id + " " + now.title;
+  return { do: [
+    { key: "noted", do: "log", with: { message: about }, desired: { says: "noted " + about } },
+    { key: "held", do: "wait", with: { event: "life.never", where: "event.data.about == '" + about + "'" } },
+  ] };
 }
 "#;
 
@@ -73,23 +77,41 @@ async fn a_step_in_hand_is_handed_to_a_reader_its_run_is_kept_from_without_what_
     let member = key(&rig, kernel::principal::MEMBER_SCOPES).await;
     let to_the_member = following(&rig, &member).await;
     let mut waiting = rig.follow("step.waiting");
+    let mut finished = rig.follow("step.finished");
     let change = json!({ "fields": { "title": "quince", "went": "badly" } });
     let (status, changed) =
         rig.call(Method::PATCH, "/api/records/life-moods-1", Some(&rig.token), Some(change)).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
     let waits = crate::soon("the step to wait", waiting.next()).await.unwrap();
     let run = waits.source.run.clone().expect("the step's run");
+    loop {
+        let ended = crate::soon("the noting step to end", finished.next()).await.unwrap();
+        if ended.source.step.as_deref() == Some("noted") && ended.source.run.as_deref() == Some(run.as_str())
+        {
+            break;
+        }
+    }
     let journal = rig.node().app.journal.clone();
     let every: Vec<_> = journal.of_project("life").into_iter().chain([journal]).collect();
     for journal in &every {
         journal.emit(RESTED, kernel::Source::actor("system"), json!({})).await.unwrap();
     }
 
-    // The owner reads the step whole: what it was handed has the record in it.
+    // The owner reads both steps whole: what each was handed has the
+    // record in it, the ended one's as it was kept as it ended.
     let whole = rig.read(&format!("/api/runs/{run}")).await;
-    let step = &whole["steps"][0];
-    assert_eq!((&step["step"], &step["status"]), (&json!("held"), &json!("running")), "{whole}");
+    let step = named(&whole, "held");
+    assert_eq!(step["status"], "running", "{whole}");
     assert!(step["decided"]["with"]["where"].as_str().unwrap().contains("life-moods-1 quince"), "{whole}");
+    let noted = named(&whole, "noted");
+    assert_eq!(noted["status"], "ok", "{whole}");
+    assert_eq!(noted["decided"]["with"], json!({ "message": "life-moods-1 quince" }), "{whole}");
+    // What it was meant to reach, in its blueprint's words, which name the record (card 904).
+    assert_eq!(
+        noted["track"],
+        json!({ "track": "reached", "desired": "noted life-moods-1 quince", "stuck_at": null }),
+        "{whole}"
+    );
 
     let ask = |path: String| {
         let (rig, member) = (&rig, member.clone());
@@ -131,9 +153,20 @@ async fn a_step_in_hand_is_handed_to_a_reader_its_run_is_kept_from_without_what_
         if shown.get("steps").is_none() && !path.ends_with(run.as_str()) {
             continue;
         }
-        let step = &shown["steps"][0];
-        assert_eq!((&step["step"], &step["status"]), (&json!("held"), &json!("running")), "{path}: {shown}");
+        let step = named(&shown, "held");
+        assert_eq!(step["status"], "running", "{path}: {shown}");
         assert_eq!(step["decided"], json!({ "key": "held", "do": "wait" }), "{path}: {shown}");
+        let noted = named(&shown, "noted");
+        assert_eq!(noted["decided"], json!({ "key": "noted", "do": "log" }), "{path}: {shown}");
+        // Read alone, where it stands, and not its blueprint's words of what it was meant to reach.
+        if path.ends_with(run.as_str()) {
+            assert_eq!(
+                noted["track"],
+                json!({ "track": "reached", "desired": null, "stuck_at": null }),
+                "{path}: {shown}"
+            );
+            assert_eq!(step["track"]["track"], "waiting", "{path}: {shown}");
+        }
     }
     // Nor is the step's log theirs, or anything said of it as it went.
     let (status, log) = ask(format!("/api/runs/{run}/steps/held/log")).await;
@@ -144,4 +177,10 @@ async fn a_step_in_hand_is_handed_to_a_reader_its_run_is_kept_from_without_what_
         }
         assert_ne!(event["source"]["run"], run.as_str(), "the member is told of the kept run: {event}");
     }
+}
+
+/// The step of `run` called `name`.
+fn named<'a>(run: &'a Value, name: &str) -> &'a Value {
+    let steps = run["steps"].as_array().map(Vec::as_slice).unwrap_or_default();
+    steps.iter().find(|step| step["step"] == name).unwrap_or_else(|| panic!("no step `{name}` in {run}"))
 }

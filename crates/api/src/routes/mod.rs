@@ -57,6 +57,7 @@ mod inbox;
 mod kept;
 mod keymap;
 mod kinds;
+mod laidout;
 mod lanes;
 mod limits;
 mod machine;
@@ -133,6 +134,7 @@ pub fn router(app: App) -> Router {
         .merge(holding::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
+        .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())
         .merge(talk::routes())

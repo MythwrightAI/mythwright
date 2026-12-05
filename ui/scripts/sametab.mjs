@@ -7,18 +7,19 @@
 // desktop window (`window.desktop`), each held on the same page:
 //
 //   - the table left searched, scrolled down, its Tools panel open at
-//     Automations: How its rows get here's Fed by shows the project's
-//     Pipelines page in its place, the same tab (no tab more in the window;
-//     one entry more of the browser's history), under `Build times ›
-//     Pipelines`, the pipeline marked, and the address says it
-//     (`/shop/pipelines?from=/shop/build-times#Build%20times`); a round's
-//     run pressed there (its Runs) goes on along the path (`… › Run`);
+//     Automations: How its rows get here's line of the process that fills
+//     it (card 904) shows that process's page in its place, on its runs,
+//     the same tab (no tab more in the window; one entry more of the
+//     browser's history), under `Build times › Build times` (the table, and
+//     the process called by what it does), and the address says it
+//     (`/instance/<id>?from=/shop/build-times`); a run pressed there (its
+//     Runs) goes on along the path (`… › Run`);
 //   - its first part brings the table back exactly as it was left: what was
 //     searched, where it was scrolled, the panel at Automations;
 //   - Analytics, from the panel's list, likewise, gone back from by Alt and
 //     the left arrow; Activity and Measurements of its project likewise,
 //     back by the part and by the keys; an instance pressed in Activity
-//     there goes on along the path (`… › Activity › <its blueprint>`);
+//     there goes on along the path (`… › Activity › <its name>`);
 //   - what an automation last acted on opens the row in the drawer over the
 //     same table, which is as it was once the drawer is closed;
 //   - while any of them shows in its place, the side panel keeps the table's
@@ -29,12 +30,12 @@
 //     as itself (no path), and the table stays; Activity and Measurements
 //     there are narrowed to the table's project, which a browser's address
 //     says (`/measurements?project=shop`), read again too, with nothing the
-//     browser kept of the narrowing to say it; Fed by there is the
-//     Pipelines page at its pipeline (`/shop/pipelines#Build%20times`);
-//   - read again where a round's run is shown under the path, the same is
-//     shown under the same path, its middle part brings back the Pipelines
-//     page with the pipeline marked, and its first part the table;
-//   - on a phone's width the panel lies over the table: Fed by pressed
+//     browser kept of the narrowing to say it; the process's line there is
+//     its page (`/instance/<id>`);
+//   - read again where a run is shown under the path, the same is shown
+//     under the same path, its middle part brings back the process's page,
+//     and its first part the table;
+//   - on a phone's width the panel lies over the table: the line pressed
 //     there is shown in its place under the path, which fits, and the path
 //     brings back the table with its panel open.
 //
@@ -170,20 +171,13 @@ try {
   const tabCount = (page) => page.locator('.panes > .tabs [role="tab"]').count();
   /** The side panel's line of the table, and whether the panel marks it as the line showing. */
   const tableLine = (page) => page.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Build times', exact: true }).first();
-  /** The line of the pipeline that fills the table, in its Automations. */
+  /** The line of the process that fills the table, in its Automations. */
   const fedBy = (page) => partOf(page).locator('.rows-source [data-fed="Build times"]');
-  /** The Pipelines page showing, with the pipeline that fills the table marked. */
-  const pipelineMarked = (page) => page.locator('.view .pipelines-page tr[data-row="fill:Build times"][aria-current="true"]').waitFor();
-  /**
-   * Opens the latest round's run of the pipeline from its Runs, in the drawer over the Pipelines page: where the page is
-   * shown again as it was left (a browser's), the drawer is there already, as it was left.
-   */
+  /** The page of the process that fills the table showing, on its runs. */
+  const pipelineMarked = (page) => page.locator('.view:not([hidden]) .blueprint-page[data-blueprint="std/fill"] [data-process-tab="runs"][aria-selected="true"]').waitFor();
+  /** Opens the latest run of the process from its Runs tab: the newest is its first row. */
   const roundRun = async (page) => {
-    if ((await page.locator('.drawer .pipeline-rounds').count()) === 0) {
-      await page.locator('.view .pipelines-page tr[data-row="fill:Build times"] .cell-opens').click();
-      await drawerAtRest(page).locator('.pipeline-about').getByRole('button', { name: 'Runs', exact: true }).click();
-    }
-    await drawerAtRest(page).locator('.pipeline-round').first().getByRole('button', { name: 'Run ›' }).click();
+    await page.locator('.view:not([hidden]) .process-runs tbody tr[data-row]').first().locator('.cell-opens').click();
     await page.locator('.view .pipeline-run').waitFor();
   };
   const marked = async (page, yes, what) => {
@@ -233,26 +227,26 @@ try {
     // ── The pipeline that fills it, in its place ──
     await fedBy(page).click();
     await pipelineMarked(page);
-    await pathIs(page, ['Build times', 'Pipelines'], `${how}: the pipeline that fills it`);
+    await pathIs(page, ['Build times', 'Build times'], `${how}: the process that fills it`);
     expect(`${how}: the table gone from the page`, (await page.locator(TABLE).count()) === 0);
     if (windowed) expect(`${how}: no tab more`, (await tabCount(page)) === tabsBefore);
     else {
       const now = await page.evaluate(() => history.length);
       expect(`${how}: an entry of the history more, ${entries} then ${now}`, now === entries + 1);
       const at = new URL(page.url());
-      expect(`${how}: the address to say it, where from and the pipeline, got ${at.pathname}${at.search}${at.hash}`, `${at.pathname}${at.search}${at.hash}` === '/shop/pipelines?from=/shop/build-times#Build%20times');
+      expect(`${how}: the address to say it, where from and the process, got ${at.pathname}${at.search}${at.hash}`, at.pathname.startsWith('/instance/') && at.search === '?from=/shop/build-times');
     }
-    await marked(page, true, `${how}: the Pipelines page shown in the table's place`);
+    await marked(page, true, `${how}: the process's page shown in the table's place`);
     await page.screenshot({ path: `${out}/sametab-${how}-1-pipeline.png` });
     // A round's run goes on along the path.
     await roundRun(page);
-    await pathIs(page, ['Build times', 'Pipelines', 'Run'], `${how}: a round's run`);
+    await pathIs(page, ['Build times', 'Build times', 'Run'], `${how}: a round's run`);
     await marked(page, true, `${how}: a round's run along the path`);
-    if (!windowed) expect(`${how}: the run's address to say the path, got ${new URL(page.url()).search}`, new URL(page.url()).search === '?from=/shop/build-times&from=/shop/pipelines');
+    if (!windowed) expect(`${how}: the run's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/instance\/[^&]+$/.test(new URL(page.url()).search));
     if (windowed) expect(`${how}: still no tab more, along the path`, (await tabCount(page)) === tabsBefore);
     await page.screenshot({ path: `${out}/sametab-${how}-2-run.png` });
     // Its first part brings the table back.
-    await trail(page).getByRole('button', { name: 'Build times' }).click();
+    await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await backAs(page, was, `${how}: the path's first part, from a run`);
     await marked(page, true, `${how}: the table back`);
     if (windowed) expect(`${how}: still no tab more`, (await tabCount(page)) === tabsBefore);
@@ -278,18 +272,17 @@ try {
       expect(`${how}: Activity's address to say the path and the project, got ${at.pathname}${at.search}`, `${at.pathname}${at.search}` === '/activity?from=/shop/build-times&project=shop');
     }
     await page.screenshot({ path: `${out}/sametab-${how}-3-activity.png` });
-    // A process opened there (one that is no conductor, whose page is its own) goes on along the path, by the name of its blueprint.
+    // A process opened there (one that is no conductor, whose page is its own) goes on along the path, by what it is
+    // called for what it does: its Name (card 901), as the path names a process (card 904).
     const instance = page.locator('.view .processes-body tr[data-row]').filter({ hasNotText: 'std/conductor' }).first();
-    // Its Blueprint column (card 901: a row is called for what it does, the blueprint beside it).
-    const column = await page.locator('.view .processes-body table.grid thead tr').last().locator('th').evaluateAll((all) => all.findIndex((one) => one.getAttribute('data-column') === 'blueprint'));
-    const blueprint = (await instance.locator(':scope > td').nth(column).innerText()).trim();
+    const blueprint = (await instance.locator('td.grid-title .cell-words').innerText()).trim();
     // Its Open is shown as the row is pointed at, as any table's is.
     await instance.locator('td.grid-title').hover();
     await instance.locator('.grid-open').click();
     await page.locator('.view .blueprint-page').waitFor();
     await pathIs(page, ['Build times', 'Activity', blueprint], `${how}: a process from Activity`);
     if (!windowed) expect(`${how}: the process's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/activity$/.test(new URL(page.url()).search));
-    await trail(page).getByRole('button', { name: 'Build times' }).click();
+    await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await backAs(page, listed, `${how}: the path, from Activity`);
     await toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first().click();
     await page.locator('.view').getByRole('heading', { name: 'Measurements', exact: true }).waitFor();
@@ -340,24 +333,23 @@ try {
       await backAs(page, listed, `${how}: the table, after opening apart`);
     }
 
-    // ── Fed by with Ctrl in the window, by the middle button in a browser: the Pipelines page at its pipeline, as itself ──
+    // ── The process's line with Ctrl in the window, by the middle button in a browser: its page, as itself ──
     await openPart(page, 'Automations');
     if (windowed) {
       await fedBy(page).click({ modifiers: ['Control'] });
-      await page.locator('.panes > .tabs [role="tab"]', { hasText: 'pipelines' }).first().waitFor();
-      expect(`${how}: Ctrl and a press on Fed by to open a tab more`, (await tabCount(page)) === tabsBefore + 3);
       await pipelineMarked(page);
-      expect(`${how}: the Pipelines page as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
-      await marked(page, false, `${how}: the Pipelines page in a tab of its own`);
+      expect(`${how}: Ctrl and a press on the process's line to open a tab more`, (await tabCount(page)) === tabsBefore + 3);
+      expect(`${how}: the process's page as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
+      await marked(page, false, `${how}: the process's page in a tab of its own`);
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build times' }).first().click();
       await page.locator(TABLE).waitFor();
     } else {
       const [middle] = await Promise.all([page.context().waitForEvent('page'), fedBy(page).click({ button: 'middle' })]);
       await middle.waitForLoadState();
       const at = new URL(middle.url());
-      expect(`${how}: the middle button on Fed by to open a tab of the browser's at the pipeline, as itself, got ${middle.url()}`, `${at.pathname}${at.search}${at.hash}` === '/shop/pipelines#Build%20times');
+      expect(`${how}: the middle button on the process's line to open a tab of the browser's at its page, as itself, got ${middle.url()}`, at.pathname.startsWith('/instance/') && at.search === '');
       await pipelineMarked(middle);
-      expect(`${how}: no path over the Pipelines page apart`, (await middle.locator('.view .sametab-trail').count()) === 0);
+      expect(`${how}: no path over the process's page apart`, (await middle.locator('.view .sametab-trail').count()) === 0);
       await middle.close();
       await page.locator(TABLE).waitFor();
     }
@@ -384,18 +376,18 @@ try {
     await fedBy(page).click();
     await pipelineMarked(page);
     await roundRun(page);
-    await pathIs(page, ['Build times', 'Pipelines', 'Run'], `${how}: a round's run, before the page is read again`);
+    await pathIs(page, ['Build times', 'Build times', 'Run'], `${how}: a round's run, before the page is read again`);
     const address = page.url();
     await page.reload();
     await page.locator('.view .pipeline-run').waitFor();
-    await pathIs(page, ['Build times', 'Pipelines', 'Run'], `${how}: the round's run, read again`);
+    await pathIs(page, ['Build times', 'Build times', 'Run'], `${how}: the round's run, read again`);
     if (!windowed) expect(`${how}: the same address, got ${page.url()}`, page.url() === address);
     await marked(page, true, `${how}: the round's run, read again`);
     await page.screenshot({ path: `${out}/sametab-${how}-4-reloaded.png` });
-    await trail(page).getByRole('button', { name: 'Pipelines' }).click();
-    await pathIs(page, ['Build times', 'Pipelines'], `${how}: the path's middle part`);
+    await trail(page).getByRole('button', { name: 'Build times' }).nth(1).click();
+    await pathIs(page, ['Build times', 'Build times'], `${how}: the path's middle part`);
     await pipelineMarked(page);
-    await trail(page).getByRole('button', { name: 'Build times' }).click();
+    await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await page.locator(TABLE).waitFor();
     await toolsOf(page).locator('.rows-source [data-fed]').waitFor();
     expect(`${how}: no path over the table`, (await page.locator('.view .sametab-trail').count()) === 0);
@@ -410,12 +402,12 @@ try {
   await openPart(phone, 'Automations');
   await fedBy(phone).click();
   await pipelineMarked(phone);
-  await pathIs(phone, ['Build times', 'Pipelines'], 'a phone: the pipeline that fills it');
+  await pathIs(phone, ['Build times', 'Build times'], 'a phone: the process that fills it');
   await fitsAcross(phone, 'a phone, under the path');
-  const crumb = await trail(phone).getByRole('button', { name: 'Build times' }).boundingBox();
+  const crumb = await trail(phone).getByRole('button', { name: 'Build times' }).first().boundingBox();
   expect(`a phone: the path's part tall enough to touch, got ${JSON.stringify(crumb)}`, crumb && crumb.height >= 32);
   await phone.screenshot({ path: `${out}/sametab-phone-1-pipeline.png` });
-  await trail(phone).getByRole('button', { name: 'Build times' }).click();
+  await trail(phone).getByRole('button', { name: 'Build times' }).first().click();
   await phone.locator(TABLE).waitFor();
   await fedBy(phone).waitFor();
   await phone.screenshot({ path: `${out}/sametab-phone-2-back.png` });

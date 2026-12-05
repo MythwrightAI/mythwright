@@ -55,3 +55,29 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
 @media (max-width: 760px) {
   .blueprint-takes td:first-child, .blueprint-takes td:nth-child(3) { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* A process's steps laid out over a run, each box lit by how the run's step stands (card 904, `processpage.tsx`). */
+.run-boxes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; list-style: none; margin: 0; padding: 0; }
+.run-box { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.run-box-arrow { color: var(--faint); padding: 0 2px; }
+.run-box-press { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 220px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); padding: 3px 8px; font-size: calc(12.5px * var(--size)); }
+.run-box-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-box-mark { width: 9px; height: 9px; border-radius: 50%; flex: none; border: 1.5px solid var(--dim); }
+.lit-ok .run-box-mark { background: var(--ok); border-color: var(--ok); }
+.lit-failed .run-box-mark { background: var(--bad); border-color: var(--bad); }
+.lit-running .run-box-mark { border-color: var(--accent); background: var(--accent); }
+.lit-not-run .run-box-press, .lit-skipped .run-box-press, .lit-cancelled .run-box-press { color: var(--faint); border-style: dashed; }
+.run-box-extra .run-box-press { border-style: dotted; }
+
+/* What a step received, gave and wrote, each under its head, in its row of a run's page. */
+.step-part { display: grid; gap: 4px; }
+.step-part + .step-part { margin-top: 8px; }
+.step-part-head { margin: 0; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+.step-part-said { margin: 0; }
+
+/* A process's page: its tabs of tables under its lead. */
+.process-tabs { display: grid; gap: 12px; min-width: 0; }
+.process-tab-body { display: grid; gap: 10px; min-width: 0; }
+.process-triggers { margin: 0; padding-left: 18px; }
+.process-versions { width: 100%; }
+.process-blueprint { white-space: nowrap; }

@@ -21,8 +21,8 @@
 //   - Approve: it comes to "Made clients: 3 rows added, 2 values left out",
 //     each left out with its row and why, and Open clients opens the table
 //     with its three rows;
-//   - the table's Automations say Came from: imports/customers.csv, connected
-//     once, which does not sync, and pressed opens what connected it;
+//   - the table's Automations name what made it, Clients, and nothing else
+//     (card 904), and pressed open its page, on its runs;
 //   - the table's columns in the contract's order, its title column (bold)
 //     the file's first, Name, and not the first text by name;
 //   - on a phone, the line in the inbox opens what came of it;
@@ -228,24 +228,26 @@ try {
   await unfoldAll(page);
   await openPart(page, 'Automations');
   const part = partOf(page).locator('.rows-source');
-  const came = part.locator('[data-came="imports/customers.csv"]');
+  // The process that made it, by its name and nothing else (card 904), and that people write its rows.
+  const came = part.locator('[data-fed="Clients"]');
   await came.waitFor();
   const panel = await part.innerText();
-  expect(`Came from first, and that people write its rows, got "${panel}"`, panel.includes('People write its rows') && panel.includes('Came from: imports/customers.csv'));
-  expect(`connected once and not synced, got "${panel}"`, /Connected once, .+: it does not sync\./.test(panel) && !panel.includes('Fed by'));
+  expect(`the process that made it by its name, and that people write its rows, got "${panel}"`, panel.includes('People write its rows') && (await came.innerText()).trim() === 'Clients');
+  expect(`nothing else of it, got "${panel}"`, !/Came from|Connected once|Fed by/.test(panel));
   await page.screenshot({ path: `${out}/connect-5-came.png` });
   await came.click();
-  await drawn.locator('.connect-view[data-stage="loaded"]').waitFor();
+  const made = page.locator('.view:not([hidden]) .blueprint-page[data-blueprint="std/connect"]');
+  await made.locator('.process-runs tbody tr[data-row]').first().waitFor();
 
-  // ── Its boxes, with the drawer open at what it came to ──
+  // ── Its boxes, with the page of what made it open ──
   for (const [width, height] of [
     [1280, 860],
     [1000, 860],
     [820, 860],
   ]) {
     await page.setViewportSize({ width, height });
-    const crowded = await pageCrowded(page, '.drawer');
-    expect(`nothing over anything else in the drawer at ${width} wide: ${crowded.join('; ')}`, crowded.length === 0);
+    const crowded = await pageCrowded(page, '.view:not([hidden])');
+    expect(`nothing over anything else on its page at ${width} wide: ${crowded.join('; ')}`, crowded.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`nothing scrolling sideways at ${width} wide, by ${sideways}`, sideways <= 0);
   }

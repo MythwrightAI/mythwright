@@ -424,6 +424,16 @@ remeasure_after_growth_percent = 10
 # to 23 runs and 213 or 214 writes as before: no run and no stored event of
 # a conductor's per card. 900 sat inside that spread and failed now and
 # then; 910 is the spread and a little over, as the others are set.
+# Raised on 2026-12-04 for card 904's V0: each step keeps what it was
+# handed once it has ended (up to 16 KB, `received_kept`), so a run's page
+# can say what each step received. That is the bytes `*_decided` count:
+# 27370 (plain), 32893 (command), 45601 (council) and 27435 (behaved) in
+# every run, the same each time, each ceiling five in a hundred over. It
+# is written in the write that ends a step, which is made anyway, so no
+# figure of work, writes or commits moved; it is more bytes in the
+# steps' pages, which the frames count: the plain card came to 903 to
+# 913 frames in seven runs (910 before), so `plain_frames` is 930, the
+# spread and a little over as before. The others stayed under theirs.
 [card]
 plain_events = 231
 plain_stored = 65
@@ -432,7 +442,8 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 910
+plain_frames = 930
+plain_decided = 28740
 command_events = 240
 command_stored = 67
 command_instances = 11
@@ -441,6 +452,7 @@ command_done = 669
 command_writes = 225
 command_commits = 225
 command_frames = 1036
+command_decided = 34540
 council_events = 332
 council_stored = 87
 council_instances = 11
@@ -449,6 +461,7 @@ council_done = 892
 council_writes = 311
 council_commits = 311
 council_frames = 1394
+council_decided = 47890
 # A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
 # other three: a card that late writes more pages whatever reviews it, so
@@ -466,3 +479,4 @@ behaved_done = 648
 behaved_writes = 215
 behaved_commits = 215
 behaved_frames = 945
+behaved_decided = 28810

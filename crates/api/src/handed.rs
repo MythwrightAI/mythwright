@@ -64,8 +64,11 @@ impl Inner {
 /// `run` as `who` is handed it.
 pub async fn run(app: &Inner, who: &Principal, run: RunInfo) -> Value {
     let rows = app.reads_rows_of(who, &run.instance).await;
+    // Judged before anything is taken away, and set after (card 904).
+    let tracks = app.engine.tracks(&run, app.journal.now_ms()).await;
     let mut handed = hand(app, who, run, rows);
     logged(app, &mut handed);
+    runs::track::set(&mut handed, tracks);
     handed
 }
 

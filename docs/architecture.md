@@ -1557,7 +1557,10 @@ and is done:
   the journal keeps that it has them (`numbered::HOLES`) and the newest
   so many are then counted from its rows. What a run came to stays: its
   row and its steps' rows, and `run.finished` and `run.failed` where
-  they were kept. All of these are kept in the first place only where a
+  they were kept, and what each step was handed, kept as it ended cut to
+  the owner's `received_kept` (`--received-kept`, 16 KB a step unless
+  said, nought for none, card 904), which goes with the run's row and not
+  with the days. Those events are kept in the first place only where a
   text in force could be owed them (`runner::owed`, above), and are
   passed on otherwise, so what is let go is what something heard and
   has been handed; a journal that passes them on keeps that it has holes
@@ -4729,6 +4732,7 @@ What still runs on a timer, in full:
 | A heartbeat from a member to its hub | 15 s | devices |
 | A keep-alive on an open event stream, and on what follows a file of this machine (`GET /api/machine/follow`) | 20 s | pages and links that are open; files of this machine open in a tab |
 | A topic's page open saying it is still there (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`) | 30 s | topic pages open |
+| A run's page redrawing a step said on track at the moment it becomes stuck (`nextStuck` in the client's `steprows.ts`, card 904; in the page, not the daemon: no event says it) | once for each such step, at that moment | runs shown with a step still running and a time of its own or a usual one |
 | A project's page or a mockup shown asking for a new way in before its own runs out (`useWayIn` and `renewIn` in the client's `views/livepage.tsx`; in the page, not the daemon, which keeps a way in an hour, `served::ways::LASTS_MS`, and none across a restart, which the page is told of by `system.started`) | once a way in, five minutes before it runs out | pages and mockups shown |
 | A lock another git holds in a repository the daemon writes in (in the world's time and not on the conductor's clock: it is that program's, let go of in that time, `kernel::git::Waited`) | every 100 ms, for 10 s at most, while it is held | nothing |
 | A starting daemon, for the lock on its folder, and for an address in use that a daemon of its own may still have, or was served at when it was killed (`Node::start`, `served::listening::listen_at`) | every 25 ms, for 2 s at most, once at a start | nothing |

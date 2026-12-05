@@ -19,6 +19,8 @@ import { signal } from '@preact/signals';
 export interface Known {
   blueprint: string;
   key: string;
+  /** What it is called for what it does (Build times), where it was read with it (card 901). */
+  name?: string;
   /** The project it was applied for, or none; not said by what told of it before that was asked. */
   project?: string | null;
 }
@@ -29,7 +31,7 @@ export const known = signal<Record<string, Known | 'gone'>>({});
 /** Something read says what an id is. */
 export function tell(id: string, what: Known | 'gone'): void {
   const now = known.value[id];
-  if (now === what || (now && now !== 'gone' && what !== 'gone' && now.blueprint === what.blueprint && now.key === what.key && now.project === what.project)) return;
+  if (now === what || (now && now !== 'gone' && what !== 'gone' && now.blueprint === what.blueprint && now.key === what.key && now.project === what.project && now.name === what.name)) return;
   known.value = { ...known.value, [id]: what };
 }
 

@@ -1,9 +1,10 @@
-// The page of an instance. A blueprint has no text, so there is no graph
+// The page of a process. A blueprint has no text, so there is no graph
 // to draw and no summary to say: the page says what the blueprint says of
-// itself (`behaving.ts`), lists its runs, each of which opens as a page of
-// its own, and says what its newest run decided, a step a decision, with
-// the action each was decided as. One that runs a blueprint from before
-// says so, its text shown nowhere, and lists its runs the same way.
+// itself (`behaving.ts`) in its lead, and the rest is tabs of tables
+// (`processpage.tsx`, card 904): its runs first, each opening as a page of
+// its own, its steps laid out, what it hears, its settings, and its
+// versions. One that runs a blueprint from before says so, its text shown
+// nowhere, and lists its runs the same way.
 //
 // It reads as a page (card 857): its lead says what the blueprint is for,
 // its version, and whether it is written in Rust (the core the program
@@ -16,17 +17,15 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { api } from '../api.ts';
 import type { Instance } from '../api.ts';
-import { decidedAs, defaultSaid, saidOf, settingsShown, writtenSaid } from '../behaving.ts';
+import { defaultSaid, saidOf, settingsShown, writtenSaid } from '../behaving.ts';
 import type { Meta, Setting } from '../behaving.ts';
 import { actionsSaid, writtenOf } from '../blueprintread.ts';
 import { parts } from '../parts.ts';
 import { openTab } from '../store.ts';
-import type { Run, Step } from '../gave.ts';
-import { placeFrom, placing } from './sametab.tsx';
-import { Badge, Field } from '../ui.tsx';
-import { duration, when } from '../util.ts';
+import type { Run } from '../gave.ts';
+import { Field } from '../ui.tsx';
+import { ProcessTabs } from './processpage.tsx';
 
 /** Settings past this many have a box to find one by. */
 const MANY = 8;
@@ -126,24 +125,12 @@ export function BlueprintInstance({ instance, meta, runs, children }: { instance
       stale = true;
     };
   }, [meta?.name]);
-  const newest = runs.reduce<Run | null>((last, run) => (!last || run.started > last.started ? run : last), null);
-  const [steps, setSteps] = useState<Step[] | null>(null);
-  // Read again as the newest run changes or ends, which is when what it decided does.
-  useEffect(() => {
-    if (!newest) return setSteps(null);
-    let stale = false;
-    void api
-      .run(newest.id)
-      .then((read) => !stale && setSteps(read.steps ?? []))
-      .catch(() => {});
-    return () => {
-      stale = true;
-    };
-  }, [newest?.id, newest?.status]);
   return (
     <div class="blueprint-page" data-blueprint={meta?.name ?? instance.blueprint}>
       <div class="view-head">
-        <h1 class="grow truncate">{instance.blueprint}</h1>
+        {/* Called by what it does (card 901), its blueprint beside where that is another name. */}
+        <h1 class="grow truncate">{instance.process_name || instance.blueprint}</h1>
+        {instance.process_name && instance.process_name !== instance.blueprint && <code class="faint process-blueprint">{instance.blueprint}</code>}
         {children}
       </div>
       <div class="view-body stack">
@@ -165,103 +152,34 @@ export function BlueprintInstance({ instance, meta, runs, children }: { instance
         ) : (
           <p class="muted blueprint-says">It runs a text from before, which is no longer shown. What each of its runs did is below.</p>
         )}
-        {meta && (meta.takes ?? []).length > 0 && <Settings takes={meta.takes ?? []} />}
-        {meta && (
-          <div class="panel blueprint-meta">
-            <Chips label="May do" words={meta.does ?? []} tip={(action) => does[action] ?? `It may do ${action}.`} />
-            <Chips label="Holds" words={meta.holds ?? []} tip={holdSaid} />
-            <Chips label="Ends with" words={meta.ends ?? []} tip={(end) => `One way a run of it may end: ${end}.`} />
-            {saidOf(meta)
-              .filter((part) => part.label === 'Begun for' || part.label === 'How it runs')
-              .map((part) => (
-                <Field key={part.label} label={part.label}>
-                  <div class="stack" style="gap:2px">
-                    {part.lines.map((line) => (
-                      <span key={line}>{line}</span>
+        <ProcessTabs
+          instance={instance}
+          meta={meta}
+          runs={runs}
+          settings={
+            meta && (
+              <>
+                {(meta.takes ?? []).length > 0 && <Settings takes={meta.takes ?? []} />}
+                <div class="panel blueprint-meta">
+                  <Chips label="May do" words={meta.does ?? []} tip={(action) => does[action] ?? `It may do ${action}.`} />
+                  <Chips label="Holds" words={meta.holds ?? []} tip={holdSaid} />
+                  <Chips label="Ends with" words={meta.ends ?? []} tip={(end) => `One way a run of it may end: ${end}.`} />
+                  {saidOf(meta)
+                    .filter((part) => part.label === 'How it runs')
+                    .map((part) => (
+                      <Field key={part.label} label={part.label}>
+                        <div class="stack" style="gap:2px">
+                          {part.lines.map((line) => (
+                            <span key={line}>{line}</span>
+                          ))}
+                        </div>
+                      </Field>
                     ))}
-                  </div>
-                </Field>
-              ))}
-          </div>
-        )}
-        {newest && steps && (
-          <div class="panel blueprint-decided">
-            <div class="panel-head">
-              <h2>What its newest run decided</h2>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Decision</th>
-                  <th>Action</th>
-                  <th>Status</th>
-                  <th class="num">Took</th>
-                </tr>
-              </thead>
-              <tbody>
-                {steps.map((step) => (
-                  <tr key={step.step}>
-                    <td>
-                      <code>{step.step}</code>
-                    </td>
-                    <td>
-                      <code>{decidedAs(step)}</code>
-                    </td>
-                    <td>
-                      <Badge status={step.status} />
-                    </td>
-                    <td class="num">{step.finished ? duration(step.finished - step.started) : ''}</td>
-                  </tr>
-                ))}
-                {steps.length === 0 && (
-                  <tr>
-                    <td colSpan={4} class="faint">
-                      Nothing decided yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div class="panel blueprint-runs">
-          <div class="panel-head">
-            <h2>Runs</h2>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Started</th>
-                <th>Flow</th>
-                <th>Status</th>
-                <th class="num">Took</th>
-                <th>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => (
-                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" {...placing({ kind: 'run', id: run.id })} onClick={() => placeFrom({ kind: 'run', id: run.id })}>
-                  <td class="muted">{when(run.started)}</td>
-                  <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
-                  <td>
-                    <Badge status={run.status} />
-                  </td>
-                  <td class="num">{run.finished ? duration(run.finished - run.started) : ''}</td>
-                  <td class="error-text truncate" style="max-width:340px">
-                    {run.error}
-                  </td>
-                </tr>
-              ))}
-              {runs.length === 0 && (
-                <tr>
-                  <td colSpan={5} class="faint">
-                    No runs yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                </div>
+              </>
+            )
+          }
+        />
       </div>
     </div>
   );

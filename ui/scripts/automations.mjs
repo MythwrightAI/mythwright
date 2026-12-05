@@ -5,6 +5,11 @@
 // A project has a table of builds that a pipeline fills (`by_hand: false`).
 // Held here, on one page that is never read again:
 //
+//   - the table's Tools panel, at Automations, holds its place as it is read
+//     (card 912): with what feeds the table and its automations held back,
+//     each released in turn, how its rows get here, the line of what feeds
+//     it, what acts on its rows and New automation stand where they stood
+//     at first draw, by their boxes;
 //   - the table's Tools panel, at Automations, has none, and New automation;
 //   - New automation opens its editor, with When a row comes to match, every
 //     row, and an inbox message to me, the words filled in; a condition of
@@ -142,17 +147,73 @@ try {
   let loads = 0;
   page.on('load', () => (loads += 1));
   await builds(page);
-  await openPart(page, 'Automations');
+
+  // ── Its place held as it is read: nothing moves as what feeds it and its automations come (card 912) ──
+  {
+    const holding = async (pattern) => {
+      let release;
+      const gate = new Promise((go) => (release = go));
+      await page.route(pattern, async (route) => {
+        await gate;
+        await route.continue().catch(() => {});
+      });
+      return async () => {
+        release();
+        await page.unroute(pattern);
+      };
+    };
+    const releaseAutomations = await holding('**/api/projects/*/automations?table=*');
+    const releaseFills = await holding('**/api/fills?project=*');
+    await openPart(page, 'Automations');
+    const held = partOf(page);
+    const parts = {
+      'how its rows get here': held.locator('.rows-source .tools-heading'),
+      'the line of what feeds it': held.locator('.rows-source .table-details-lines > :last-child'),
+      'what acts on its rows': held.locator('.automations-part > .tools-group:nth-child(2) .tools-heading'),
+      'what is said of its automations': held.locator('.automations > p').first(),
+      'New automation': held.locator('.automation-new'),
+    };
+    const boxes = async () => {
+      const at = {};
+      for (const [name, part] of Object.entries(parts)) {
+        const box = await part.boundingBox();
+        at[name] = box && { y: Math.round(box.y * 2) / 2, height: Math.round(box.height * 2) / 2 };
+      }
+      return at;
+    };
+    await held.locator('.rows-source [data-held]').waitFor();
+    await held.locator('.automations [data-held]').waitFor();
+    const first = await boxes();
+    expect(`each part drawn as it is read, got ${JSON.stringify(first)}`, Object.values(first).every(Boolean));
+    expect('the panel said to be busy as it is read', (await held.locator('[aria-busy="true"]').count()) === 2);
+    await page.screenshot({ path: `${out}/automations-0-held.png` });
+    await releaseAutomations();
+    await held.locator('.automations[data-automations="0"]').waitFor();
+    const between = await boxes();
+    await releaseFills();
+    await held.locator('.rows-source [data-fed]').waitFor();
+    expect('nothing held once all is read', (await held.locator('[data-held]').count()) === 0);
+    const last = await boxes();
+    for (const [name, was] of Object.entries(first)) {
+      for (const [when, now] of [['its automations read', between[name]], ['what feeds it read too', last[name]]]) {
+        expect(`${name} where it was drawn first once ${when}: ${JSON.stringify(was)}, then ${JSON.stringify(now)}`, now && now.y === was.y && now.height === was.height);
+      }
+    }
+    await page.screenshot({ path: `${out}/automations-0-read.png` });
+  }
+
   const part = partOf(page);
+  if ((await part.count()) === 0) await openPart(page, 'Automations');
   await part.locator('[data-automations="0"]').waitFor();
   expect('an empty panel to say nothing happens by itself yet', (await part.innerText()).includes('Nothing happens by itself yet'));
   await page.screenshot({ path: `${out}/automations-1-empty.png` });
 
   // ── How its rows get here ──
   const source = part.locator('.rows-source');
-  await source.locator('[data-heard]', { hasText: /^Hears build\.ran · last .*, said by the key ci, from gate\.sh on / }).waitFor();
-  await source.getByRole('button', { name: /^.*: \+1 added +~0 changed +−0 removed$/ }).waitFor();
-  expect(`the pipeline that fills it, by its name, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).includes('Fed by: Build times'));
+  await source.locator('[data-fed]').waitFor();
+  // The process that fills it, by its name and nothing else (card 904): what it hears and how it last ran are on its page.
+  expect(`the pipeline that fills it, by its name alone, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).trim() === 'Build times');
+  expect(`nothing of what it hears or how it last ran, got "${await source.innerText()}"`, !/Hears|added|last /.test(await source.innerText()));
   expect('and not that people write its rows', !(await source.innerText()).includes('People write'));
 
   // ── Made by hand ──
