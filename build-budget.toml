@@ -434,8 +434,14 @@ remeasure_after_growth_percent = 10
 # steps' pages, which the frames count: the plain card came to 903 to
 # 913 frames in seven runs (910 before), so `plain_frames` is 930, the
 # spread and a little over as before. The others stayed under theirs.
+# 2026-12-04 (card 915): a card that is done says what it came to, once,
+# as `cards.measured` (`std/cards@9`, over the action `board.measures`),
+# so that a project's own pipeline keeps a card's cost, rounds and times
+# as a row with no program outside the factory. That is two events more a
+# plain card, the measures and the step that reads them: it came to 233,
+# so `plain_events` is 233. The others stayed under theirs.
 [card]
-plain_events = 231
+plain_events = 233
 plain_stored = 65
 plain_instances = 9
 plain_runs = 27

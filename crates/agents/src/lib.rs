@@ -834,6 +834,7 @@ impl Agents {
     /// language for editors lists the actions in the order they are added.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
         letgo::register(registry, self);
