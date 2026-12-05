@@ -35,6 +35,7 @@ pub use kernel::came;
 pub mod copy;
 mod council;
 mod credential;
+pub use credential::measure_key_in;
 mod discussing;
 pub mod dispatch;
 pub mod docs;
@@ -803,6 +804,11 @@ impl Agents {
             .await
     }
 
+    /// Where the daemon is asked from this machine, as an agent's program is told it.
+    pub fn api_url(&self) -> &str {
+        &self.inner.config.api_url
+    }
+
     /// The environment an agent's process is given: where the daemon is, who
     /// it is, and the command-line client on its PATH. The credential itself
     /// is in a file, never in the environment or on a command line.
@@ -814,6 +820,12 @@ impl Agents {
         env.insert(brand::env_var("SLOT"), slot.name.clone());
         if let Some(project) = &slot.project {
             env.insert(brand::env_var("PROJECT"), project.clone());
+            // Its project's measuring key, where insights are on: a file, as its own credential is, holding saying
+            // the project's measurements and nothing else (`measure`).
+            let measuring = self.measure_key_path(project);
+            if measuring.is_file() {
+                env.insert(brand::env_var("MEASURE_KEY_FILE"), measuring.to_string_lossy().into_owned());
+            }
         }
         let path = std::env::var("PATH").unwrap_or_default();
         let separator = if cfg!(windows) { ';' } else { ':' };

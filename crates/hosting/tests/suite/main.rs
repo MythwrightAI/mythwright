@@ -21,6 +21,7 @@ mod services;
 mod shares;
 mod shell;
 mod standin;
+mod tested;
 mod volumes;
 mod walls;
 mod watch;

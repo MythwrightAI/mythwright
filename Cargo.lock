@@ -3375,6 +3375,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "people",
  "runner",
  "serde",
  "serde_json",
@@ -3748,6 +3749,7 @@ dependencies = [
  "talk",
  "tokio",
  "toml",
+ "typed",
 ]
 
 [[package]]
