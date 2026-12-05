@@ -59,10 +59,11 @@ pub struct Conducting {
     /// what it owes ([`Conducting::holds_once`]).
     pub(crate) held: Arc<Mutex<Option<(kernel::Cancel, kernel::Cancel)>>>,
     /// Said once a start has taken up what the factory's conductor reads of
-    /// what it owes: when conductors first ran, whether the factory was new,
-    /// its own channel (`take_up`). A run of it taken up as the daemon
-    /// starts, before that, waits for it (card 953): read sooner, it owed no
-    /// greeting, and the start's own `system.started` came before it listened.
+    /// what it owes saying once ever: whether the factory was new, and its
+    /// own channel (`take_up`). A run of it taken up as the daemon starts,
+    /// before that, waits for it to read that alone (card 953): read sooner,
+    /// it owed no greeting, and the start's own `system.started` came before
+    /// it listened. What else it owes is read at once, as it always was.
     pub(crate) taken: kernel::Cancel,
 }
 
