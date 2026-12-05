@@ -26,7 +26,9 @@
 //     which its row says;
 //   - Build-times' Automations names the process that fills it first, Build
 //     times, and nothing else, nor anything of other tables; pressed, it
-//     opens that process's page on its runs (card 904);
+//     opens that process's page on its runs (card 904), its Triggers naming
+//     build.ran (no `${params.topic}`) and its path Shop › Build times ›
+//     Build times (card 928);
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's.
 //
@@ -232,6 +234,16 @@ try {
   await laid.waitFor();
   expect(`the step that reads the contract said by what it does, got "${await laid.innerText()}"`, (await laid.innerText()).includes('read the contract'));
   await page.screenshot({ path: `${out}/fedby-4-steps.png` });
+  // What it hears, as its own settings fill what its blueprint writes for it (card 928): the event, never the hole.
+  await fedPage.locator('[data-process-tab="triggers"]').click();
+  const heard = await fedPage.locator('.process-triggers li').first();
+  await heard.waitFor();
+  const triggers = await fedPage.locator('.process-triggers').innerText();
+  expect(`its Triggers to name build.ran and no hole, got "${triggers}"`, triggers.trim() === 'build.ran' && !triggers.includes('${'));
+  // Where it was opened from: its project first, then the table it fills by what people call it.
+  const path = (await page.locator('.view:not([hidden]) .sametab-trail').innerText()).replace(/\s+/g, ' ').trim();
+  expect(`its path to begin with its project and the table, got "${path}"`, path === 'Shop › Build times › Build times');
+  await page.screenshot({ path: `${out}/fedby-4-triggers.png` });
   // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out.
   await fedPage.locator('[data-process-tab="runs"]').click();
   // A run of what it heard (its own steps' run, which makes the table, is its housekeeping).

@@ -987,7 +987,8 @@ checks in `client-checks.md`.
   their own name already; they have heads of their own and are not changed by this. A document seen as
   its source or as published keeps its path and title in the top row. `pagecrumb.mjs` checks it.
 - What a table's lines open in its place (card 799) has a path of its own over its head (`Trail` in
-  `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place
+  `views/sametab.tsx`, `.sametab-trail`): the project it is of first (card 928, pressed to open the project), the
+  table as people call it (`tableCalled`, never its name as the daemon keeps it), each thing shown in its place
   (a blueprint by its name, the Pipelines page by the project's word for it, a run under either as Run),
   and what shows last, unpressable; each part goes back to what it names, and the one before the last
   is the way back (`.sametab-back`, Alt and the left arrow). It is in the page's flow and scrolls with

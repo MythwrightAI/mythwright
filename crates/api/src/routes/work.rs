@@ -510,11 +510,20 @@ async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String
         .engine
         .instances(InstanceFilter { parent: Some(id.clone()), ..InstanceFilter::default() })
         .await?;
-    // An instance is shown by what its behaviour says of itself.
+    // An instance is shown by what its behaviour says of itself, what it hears filled from its own params as the
+    // runner fills it (`runs::holes::hears_filled`): the event it hears, not what its behaviour writes for it.
     let behaviour =
         info.source.starts_with(behaviour::SOURCE).then(|| app.engine.behaviour_meta(&info.source));
+    let params = Value::Object(info.params.clone());
+    let shown = behaviour.flatten().as_ref().map(super::behaved::shown).map(|mut shown| {
+        let filled = shown.get("hears").map(|hears| runs::holes::hears_filled(hears, &params));
+        if let Some(filled) = filled {
+            shown["hears"] = filled;
+        }
+        shown
+    });
     Ok(Json(json!({
-        "blueprint": behaviour.flatten().as_ref().map(super::behaved::shown),
+        "blueprint": shown,
         "source": info.source,
         "instance": app.engine.shown(vec![info]).pop(),
         "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?).await,
