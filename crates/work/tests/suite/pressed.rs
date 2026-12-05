@@ -1,10 +1,10 @@
 //! What a column asks before a thing there is taken up: the rows read,
 //! a press kept and read back, what stands, what still waits, who may.
 
-use kernel::pressed::{
+use serde_json::json;
+use work::pressed::{
     Action, Asked, Pressed, Refused, Who, did, find, held_says, holding, may, named, pressing, rows, waits,
 };
-use serde_json::json;
 
 fn signed() -> Action {
     Action::read(&json!({ "id": "shop-actions-1", "title": "Signed", "column": "ready", "who": "person", "holds": true }))
