@@ -149,6 +149,14 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          whoever manages the factory",
     ),
     (
+        "crates/api/src/routes/bookmarked.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
+        1,
+        "what fetches a bookmarked page once its bookmark is written into a page (card 967): it hears only that a \
+         page was revised, reads the page as the daemon, and hands nothing on but whether the page said anything of \
+         itself, said as taking what the revision took, so that only whoever may read the page is told",
+    ),
+    (
         "crates/served/src/removed.rs",
         "let mut follow = self.journal.follow_every(self.journal.now(), topics);",
         1,
@@ -204,7 +212,7 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/mod.rs",
-        "let follow = app.journal.follow_every(since.clone(), query.topics.unwrap_or_default());",
+        "let follow = app.journal.follow_every(since.clone(), named);",
         1,
         "the stream (row 20): each event is handed on only where `App::may_hear` says so",
     ),

@@ -1198,7 +1198,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
   Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`) and `writing`
   (`fades`, `stays`: whether the tabs and the rail fade away while somebody writes, *While writing*, in
-  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`).
+  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`)
+  and `links` (`drawer`, `browser`: where a link to somewhere outside opens as it is pressed, *Links
+  open in*, in Settings alone; Ctrl or Cmd with a press opens it the other way; `views/articledrawer.tsx`;
+  a setting kept before it was a word reads as `drawer`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

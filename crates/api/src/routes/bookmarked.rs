@@ -1,0 +1,161 @@
+//! A page's bookmarks (card 967): a paragraph that is nothing but a link outside (`kernel::bookmarks`) drawn as a card
+//! of what the page linked to says of itself (its site, its headline, a line of summary, its picture), fetched once
+//! by the factory and kept, behind the same setting as links' icons (`routes::iconed`): fetching tells a site a link
+//! to it is kept here, so with it off nothing is fetched and a bookmark is a plain card of its link's words.
+//!
+//! As a page's revision is kept (`topic.revised`, never as it is viewed), each of its bookmarks never asked is fetched
+//! (`crate::fetched`): its first [`kernel::bookmarks::PAGE_MOST`] bytes, read for its `<meta>`s and its `<title>`,
+//! kept as what it says; then its picture, where it names one, at most [`kernel::bookmarks::PICTURE_MOST`], kept as
+//! it came. Each is said once (`bookmark.kept`, `bookmark.picture.kept`, or `.missing`), to whoever may read the page
+//! it was first written in. Pages read them from here.
+
+use axum::extract::{Query, State};
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use kernel::Source;
+use kernel::bookmarks::{self, PAGE_MOST, PICTURE_MOST};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::fetched::{Fetcher, Read};
+use crate::http::ApiResult;
+use crate::routes::iconed::fetching;
+use crate::state::{App, Auth};
+
+/// What a bookmarked page is kept as, by the hash of its address; and its picture, by the same.
+const PAGES: &str = "bookmarks";
+const PICTURES: &str = "bookmark-pictures";
+/// What is said of a page and of its picture, fetched or not had.
+pub const KEPT: &str = "bookmark.kept";
+pub const MISSING: &str = "bookmark.missing";
+pub const PICTURED: &str = "bookmark.picture.kept";
+pub const UNPICTURED: &str = "bookmark.picture.missing";
+
+pub fn routes() -> Router<App> {
+    Router::new().route("/bookmarks", get(bookmark)).route("/bookmarks/picture", get(picture))
+}
+
+#[derive(Deserialize)]
+struct Asked {
+    url: String,
+}
+
+/// The fetchers of pages and of their pictures.
+fn fetchers(app: &App) -> kernel::Result<(Fetcher, Fetcher)> {
+    Ok((
+        Fetcher::new(&app.journal, &app.place.data, PAGES)?,
+        Fetcher::new(&app.journal, &app.place.data, PICTURES)?,
+    ))
+}
+
+/// What is kept of `url`'s page, where the setting is on and something is.
+async fn kept(app: &App, url: &str) -> ApiResult<Option<(Value, Fetcher)>> {
+    if !fetching(app).await? {
+        return Ok(None);
+    }
+    let (pages, pictures) = fetchers(app)?;
+    let key = bookmarks::key_of(url);
+    let read =
+        pages.kept(&format!("{key}.json")).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    Ok(read.map(|read| (read, pictures)))
+}
+
+/// `GET /api/bookmarks?url=`: what the page at `url` said of itself, as the factory kept it (`kept`, `title`,
+/// `summary`, `site`, and whether it has a `picture`), to anybody signed in; `kept` false where nothing is, or the
+/// setting is off. Nothing is fetched here.
+async fn bookmark(
+    State(app): State<App>,
+    Auth(_who): Auth,
+    Query(asked): Query<Asked>,
+) -> ApiResult<Response> {
+    let Some((read, pictures)) = kept(&app, &asked.url).await? else {
+        let answer = json!({ "url": asked.url, "kept": false });
+        return Ok(([(header::CACHE_CONTROL, "private, no-cache")], Json(answer)).into_response());
+    };
+    let pictured = pictures.kept(&bookmarks::key_of(&asked.url)).is_some();
+    let said = |field: &str| read.get(field).cloned().unwrap_or(Value::Null);
+    let answer = json!({
+        "url": asked.url,
+        "kept": true,
+        "title": said("title"),
+        "summary": said("summary"),
+        "site": said("site"),
+        "picture": pictured,
+    });
+    Ok(([(header::CACHE_CONTROL, "private, no-cache")], Json(answer)).into_response())
+}
+
+/// `GET /api/bookmarks/picture?url=`: the picture of the page at `url`, as the factory kept it.
+async fn picture(
+    State(app): State<App>,
+    Auth(_who): Auth,
+    Query(asked): Query<Asked>,
+) -> ApiResult<Response> {
+    let Some((_, pictures)) = kept(&app, &asked.url).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(match pictures.kept(&bookmarks::key_of(&asked.url)) {
+        Some(bytes) => (
+            [
+                (header::CONTENT_TYPE, kernel::sites::kind_of(&bytes)),
+                (header::CACHE_CONTROL, "private, max-age=86400"),
+            ],
+            bytes,
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    })
+}
+
+/// What a page fetched is kept as: what it says of itself, where it says anything.
+fn made(url: &str) -> impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send + use<> {
+    let url = url.to_string();
+    move |bytes| {
+        let read = bookmarks::read(&String::from_utf8_lossy(&bytes), &url);
+        if read.title.is_none() && read.summary.is_none() && read.picture.is_none() {
+            return None;
+        }
+        let kept = json!({ "title": read.title, "summary": read.summary, "site": read.site, "picture": read.picture });
+        serde_json::to_vec(&kept).ok()
+    }
+}
+
+/// Fetches what `url` says of itself and its picture, once each, said as `source` says (who may hear it).
+async fn fetch(pages: &Fetcher, pictures: &Fetcher, url: &str, source: &Source) -> kernel::Result<()> {
+    let key = bookmarks::key_of(url);
+    let file = format!("{key}.json");
+    let (address, from) = (url.to_string(), source.clone());
+    let said = move |kept: bool| (if kept { KEPT } else { MISSING }, json!({ "url": address }), from);
+    if !pages.once_made((&key, &file), url, (PAGE_MOST, Read::Head), made(url), said).await? {
+        return Ok(());
+    }
+    let named = pages.kept(&file).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    let Some(at) = named.as_ref().and_then(|read| read["picture"].as_str()) else { return Ok(()) };
+    let (address, from) = (url.to_string(), source.clone());
+    let said = move |kept: bool| (if kept { PICTURED } else { UNPICTURED }, json!({ "url": address }), from);
+    let fits = |bytes: Vec<u8>| kernel::sites::kind_of(&bytes).starts_with("image/").then_some(bytes);
+    pictures.once_made((&key, &key), at, (PICTURE_MOST, Read::Whole), fits, said).await?;
+    Ok(())
+}
+
+/// Follows what pages say as each revision is kept, and fetches each bookmark never asked, while the setting is on.
+pub async fn follow(app: App) {
+    let mut heard = app.journal.follow_every(app.journal.now(), "topic.revised");
+    let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+    let Ok((fetched, pictures)) = fetchers(&app) else { return };
+    while let Ok(event) = heard.next().await {
+        if !fetching(&app).await.unwrap_or(false) {
+            continue;
+        }
+        let Some(id) = event.data["record"].as_str() else { continue };
+        let Ok(page) = pages.find(id, &kernel::Principal::system()).await else { continue };
+        let Some(body) = page.data.get("body").and_then(Value::as_str) else { continue };
+        // Heard by whoever may read the page it was first written in, as its revision was.
+        let source = Source::actor("system").taking(event.source.takes.as_deref());
+        for held in bookmarks::held(body) {
+            let _ = fetch(&fetched, &pictures, &held.url, &source).await;
+        }
+    }
+}
