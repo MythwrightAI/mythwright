@@ -705,6 +705,12 @@ part of itself; that one is not run alone.
   under 1% of the page's time at rest more than off, from the browser's own counts; kept so, a minute
   of it a row of the application project's Client frames with its engine and window; turned off
   from its readout, nothing running again.
+- `restrate-tabs.mjs`: the factory at rest as `restrate.mjs` has it, with its page showing a topic's
+  page in its live room and the last four tabs it showed kept drawn and hidden, as the desktop window
+  keeps them (card 972): the daemon's wakes and processor time a minute, what the page asked of it
+  by address, the renderer's processor time and the frames drawn at rest, held to `[rest]`.
+  `AWAKE=0` keeps no tab drawn, to set against; `PERIOD_PAGE=1` says when the daemon wakes. Linux
+  only.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at

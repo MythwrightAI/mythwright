@@ -4743,7 +4743,7 @@ What still runs on a timer, in full:
 | A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |
 | A keep-alive on an open event stream, and on what follows a file of this machine (`GET /api/machine/follow`) | 20 s | pages and links that are open; files of this machine open in a tab |
-| A topic's page open saying it is still there (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`) | 30 s | topic pages open |
+| A topic's page open saying it is still there while somebody else is on it (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`). Alone on a page it says nothing, and says it is here at once when somebody else comes (card 972) | 30 s | topic pages open with somebody else on them |
 | A run's page redrawing a step said on track at the moment it becomes stuck (`nextStuck` in the client's `steprows.ts`, card 904; in the page, not the daemon: no event says it) | once for each such step, at that moment | runs shown with a step still running and a time of its own or a usual one |
 | A project's page or a mockup shown asking for a new way in before its own runs out (`useWayIn` and `renewIn` in the client's `views/livepage.tsx`; in the page, not the daemon, which keeps a way in an hour, `served::ways::LASTS_MS`, and none across a restart, which the page is told of by `system.started`) | once a way in, five minutes before it runs out | pages and mockups shown |
 | A lock another git holds in a repository the daemon writes in (in the world's time and not on the conductor's clock: it is that program's, let go of in that time, `kernel::git::Waited`) | every 100 ms, for 10 s at most, while it is held | nothing |
@@ -4762,7 +4762,7 @@ What still runs on a timer, in full:
 | Writing measurements to disk (`journal::housekept`: a wake every 10 s, at rest a write once an hour) | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
 | Taking out of every journal the events older than 14 days, each keeping its newest 50,000, and the measurements older than 90 days (`journal::housekept`, on the same wake as the row above) | once an hour | journals |
 | A sign-in that was set aside being good again | once, at the earliest such moment, and only while a turn waits for one | turns waiting for a sign-in |
-| Sampling this device's load and memory | 30 s, kept in memory | nothing |
+| Sampling this device's load and memory (`hosting::sampled`), said as `device.sample` to a stream that names it and to no page (`ASKED_ONLY` of `/api/events`, card 972) | 30 s, kept in memory | nothing |
 | The client's frame meter, while a person has turned it on in their browser (`meter.ts`, card 960; in the page, not the daemon): its readout drawn again, a few frames timed while nothing happens, and the minute said to the factory as `frames.measured` | each second; each second; each minute | pages with the meter on |
 
 Adding a timer means adding a row here.
