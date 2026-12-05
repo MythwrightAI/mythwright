@@ -504,7 +504,10 @@ environment holds.
   each field as its write asks (`typed::fields::fits`, and a record it
   names readable and there: `Collections::may_name`, `pointed`), left out
   and said the same way, so a round fails only for what loses a row), and
-  `rows.read` by the key and `record.update` of the fields that differ, or `record.add`. What it came
+  `rows.keyed` by the key (the rows whose key cell says it, read a window at a time as a filtered
+  view is, through an index made on the column where the table is large; never the table whole,
+  which stopped every round of `std/fill` 2 once its rows came to more than a round may hold,
+  64 MB: card 843) and `record.update` of the fields that differ, or `record.add`. What it came
   to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
   with `history = true`, its `diff` (each row with its fields, or each
   field's `was` and `now`). Nothing new is kept beside runs.
