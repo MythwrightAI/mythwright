@@ -155,9 +155,6 @@ export function AutomationsPart({ at, table, board, tune, what, open }: { at: st
     <div class="tools-part-lines automations-part">
       <RowSource table={table} what={what} />
       <div class="tools-group" role="group" aria-label={`What acts on its ${what === 'card' ? 'cards' : 'rows'}`} data-heading="What acts on its rows">
-        <div class="tools-heading" aria-hidden="true">
-          What acts on its {what === 'card' ? 'cards' : 'rows'}
-        </div>
         <AutomationsList table={table} tune={tune} what={what} open={open} />
       </div>
       <RulesPart table={table} board={board} />

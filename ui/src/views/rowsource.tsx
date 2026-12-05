@@ -78,9 +78,6 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
   const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
   return (
     <div class="tools-group rows-source" role="group" aria-label={`How its ${what === 'card' ? 'cards' : 'rows'} get here`} data-heading="How its rows get here">
-      <div class="tools-heading" aria-hidden="true">
-        How its {what === 'card' ? 'cards' : 'rows'} get here
-      </div>
       <div class="table-details-lines" aria-busy={reading ? 'true' : undefined}>
         {people_write && (
           <p class="table-detail rows-source-people">
