@@ -1,5 +1,5 @@
 // An agent's details as the Tools panel beside a channel reads them (Runs
-// on, May do, Sees, Works on, The web, Made from, Added), each changed where it is
+// on, Approval mode, Sees, Works on, The web, Made from, Added), each changed where it is
 // shown by whoever may change it (`changeable` in `agentchanged.ts`): its
 // line is pressed, what it is to be is chosen in its place, and the change
 // asks once, in a dialog that says what it does (`runsOnSaid` and the rest),
@@ -26,7 +26,8 @@ import { agents, collections, me, permissionModes, projectName, providers, refre
 import { Modal } from '../ui.tsx';
 import { when } from '../util.ts';
 import type { MadeFrom } from '../templates.ts';
-import { ModelPicker, modeOf, modesOf } from './addagent.tsx';
+import { ModelPicker, modeAbout, modeOf, modesOf } from './addagent.tsx';
+import { AboutMark } from './aboutmark.tsx';
 import { offeredProjects, showSetup } from './agentedit.tsx';
 import type { Listed } from './agentedit.tsx';
 import { said as modelSaidOf, Sees } from './who.tsx';
@@ -107,6 +108,8 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
   const provider = providers.value.find((one) => one.name === slot.adapter);
   const model = modelSaidOf(slot);
   const may = permissionModes.value.find((mode) => mode.name === slot.permission_mode);
+  // Its mode as its program calls it (card 918), where its program says its own.
+  const held = modesOf(slot.adapter).find((mode) => mode.name === slot.permission_mode);
   const own = provider?.kind === 'builtin';
 
   const edit = (fact: Fact) => {
@@ -161,14 +164,17 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
             )
           )}
         </dd>
-        <dt>May do</dt>
+        <dt>
+          Approval mode, set by {provider?.title ?? slot.adapter}
+          <AboutMark about={modeAbout(provider?.title ?? slot.adapter)} />
+        </dt>
         <dd>
           {editing === 'may' ? (
             <Editing fact="may" changed={changed} asking={asking} onAsk={() => setAsking(true)} onCancel={done}>
-              <select aria-label="How much it may do unasked" value={draft.mode} onChange={(event) => setDraft({ ...draft, mode: event.currentTarget.value })}>
+              <select aria-label={`Approval mode, set by ${provider?.title ?? slot.adapter}`} value={draft.mode} onChange={(event) => setDraft({ ...draft, mode: event.currentTarget.value })}>
                 {modesOf(slot.adapter).map((one) => (
                   <option key={one.name} value={one.name} disabled={one.name === 'full' && !!closed?.full && slot.permission_mode !== 'full'} title={one.name === 'full' ? (closed?.full ?? undefined) : undefined}>
-                    {one.name}: {one.means}
+                    {one.called}: {one.means}
                   </option>
                 ))}
               </select>
@@ -177,8 +183,8 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
             line(
               'may',
               <>
-                {slot.permission_mode}
-                {may && <span class="muted">: {may.means}</span>}
+                {held?.called ?? slot.permission_mode}
+                {(held ?? may) && <span class="muted">: {(held ?? may)!.means}</span>}
               </>,
             )
           )}

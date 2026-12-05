@@ -279,6 +279,34 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 "`{name}` is removed; agents that ran on it will say so when next asked to work, and what was applied from it runs on as it was"
             );
         }
+        // Its program's own approval modes (card 918), as the factory offers them for an agent on it.
+        Some("modes") => {
+            let name = args.need(2, "what runs the agent, such as a package's name")?;
+            let agents = client.get("/api/agents").await?;
+            let Some(found) =
+                agents["providers"].as_array().into_iter().flatten().find(|one| one["name"] == name)
+            else {
+                return Err(format!(
+                    "nothing called `{name}` runs agents here: `package list` says what does"
+                ));
+            };
+            show(client, &found["modes"], || {
+                let mut lines = vec![format!(
+                    "{}'s own approval modes, which it enforces and not the factory:",
+                    text(found, "title")
+                )];
+                for mode in found["modes"].as_array().into_iter().flatten() {
+                    let usual = if mode["default"] == true { ", its default" } else { "" };
+                    lines.push(format!(
+                        "  {} ({}{usual}): {}",
+                        text(mode, "name"),
+                        text(mode, "is"),
+                        text(mode, "says")
+                    ));
+                }
+                lines.join("\n")
+            });
+        }
         Some("models") => {
             let name = args.need(2, "what runs the agent, such as a package's name")?;
             // Asked again, the daemon runs the program: that is no read.

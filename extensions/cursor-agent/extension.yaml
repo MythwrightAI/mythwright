@@ -34,7 +34,19 @@ agent:
   # the factory's own command to look at its board is not known here for
   # certain: an allowance for one command is said only in its settings
   # file, never for one turn.
-  permissions: [read, full]
+  # Its own approval modes, in its own words (card 918): how much it does
+  # without asking, which the program enforces and not the factory. Run for
+  # one turn nobody can answer it, so whatever a mode would have it ask
+  # about is refused, never waited on. Each stands for one of the factory's
+  # words (`is`), by which a turn is started below.
+  modes:
+    - name: ask
+      is: read
+      default: true
+      says: 'It explores the code and answers, and changes nothing: a change it would make is not made.'
+    - name: force
+      is: full
+      says: 'It runs every command and makes every change unless its own settings deny it, as whoever runs the daemon.'
 
   # How one turn is started. `turn` is what the slot asks for.
   args:

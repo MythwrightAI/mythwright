@@ -439,7 +439,7 @@ try {
   const about = panel.locator('.external-about');
   await about.waitFor();
   const facts = await about.locator('.context-facts').innerText();
-  expect(`it to be said to run outside, with nothing of a wall or a model, got "${facts}"`, facts.includes('this factory starts no program for it') && !/wall|model|May do/i.test(facts));
+  expect(`it to be said to run outside, with nothing of a wall or a model, got "${facts}"`, facts.includes('this factory starts no program for it') && !/wall|model|May do|Approval mode/i.test(facts));
   expect(`the cards given to it to be listed, got "${await about.locator('.external-cards').innerText()}"`, (await about.locator('.external-cards').innerText()).includes(first) && (await about.locator('.external-cards').innerText()).includes(second));
   const holds = about.locator('.holds-table');
   await until('a choice for each area of what it holds', async () => (await holds.locator('select').count()) > 5 || (await holds.locator('select').count()));
@@ -491,7 +491,7 @@ try {
   await page.locator('.channel > .split .message', { has: page.locator('.who.agent', { hasText: 'walls' }) }).first().locator('.avatar').hover();
   await card.waitFor();
   const says = await card.innerText();
-  expect(`the card over its name to say that it is external and has joined, and nothing of a program, got "${says}"`, /agent · external/.test(says) && says.includes('joined') && says.includes('this factory starts no program for it') && !/Sees|May do|model|idle/i.test(says));
+  expect(`the card over its name to say that it is external and has joined, and nothing of a program, got "${says}"`, /agent · external/.test(says) && says.includes('joined') && says.includes('this factory starts no program for it') && !/Sees|May do|Approval mode|model|idle/i.test(says));
   await page.screenshot({ path: `${out}/external-7-card-over-its-name.png` });
   await page.mouse.move(10, 400);
   await card.waitFor({ state: 'detached' });
@@ -534,7 +534,7 @@ try {
   await nameHere('walls');
   const thereWords = await inChannel.locator('.add-agent-there').innerText();
   expect(`one from outside that is there to be said as that, got "${thereWords}"`, thereWords === 'walls is an agent from outside (joined). Adding it brings it into this channel, and nothing else of it changes.');
-  for (const asked of ['Runs on', 'Model', 'May do, unasked', 'Standing instructions (optional)', 'Project', 'The invitation works for'])
+  for (const asked of ['Runs on', 'Model', 'Approval mode', 'Standing instructions (optional)', 'Project', 'The invitation works for'])
     expect(`nothing else to be asked of it, and "${asked}" is`, (await inChannel.locator('label, .field', { hasText: new RegExp(`^${asked.replace(/[()]/g, '\\$&')}`) }).count()) === 0);
   await atWidths(page, 'the channel’s dialog adding one from outside that is there', '11-channel-there');
   await inChannel.getByRole('button', { name: 'Add agent', exact: true }).click();

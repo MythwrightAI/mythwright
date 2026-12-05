@@ -10,6 +10,23 @@ description: Agents that run on the Claude Code command line, signed in as whoev
 agent:
   program: claude
 
+  # Its own approval modes, in its own words (card 918): how much it does
+  # without asking, which the program enforces and not the factory. Run for
+  # one turn nobody can answer it, so whatever a mode would have it ask
+  # about is refused, never waited on. Each stands for one of the factory's
+  # words (`is`), by which a turn is started below.
+  modes:
+    - name: plan
+      is: read
+      says: 'It reads and plans, and changes nothing: a change or a command it would ask about is refused.'
+    - name: acceptEdits
+      is: edit
+      default: true
+      says: 'It changes files where it works without asking; a command it would ask about is refused, save for the command of the factory and the web where the agent may use it.'
+    - name: bypassPermissions
+      is: full
+      says: 'It does anything unasked: it changes any file and runs any command, as whoever runs the daemon.'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     - ["--print", "--output-format", "stream-json", "--verbose"]
