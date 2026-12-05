@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { addableOf, manages, membersOf, oneSaid, pageSaid } from './envmembers.ts';
+import { addableOf, GRANULAR, manages, membersOf, oneSaid, pageSaid, standardSaid } from './envmembers.ts';
 
 const people = [
   { actor: 'user:ada', name: 'Ada' },
@@ -39,4 +39,13 @@ test('what members come to is said in a sentence', () => {
   assert.match(pageSaid(['user:ada']), /^Kept to one member/);
   assert.match(oneSaid('prod', ['user:ada', 'agent:scout']), /^Kept to 2 members .* run it\.$/);
   assert.match(oneSaid('prod', undefined), /sees prod/);
+});
+
+test('the standard things are everyone in the project\'s until members are named, and secrets and changes are given apart', () => {
+  assert.equal(standardSaid([]).who, 'Everyone in the project');
+  assert.equal(standardSaid(undefined).who, 'Everyone in the project');
+  assert.equal(standardSaid(['user:ada']).who, 'Its members');
+  assert.match(standardSaid([]).may, /variables and runs, and run one as its rules allow/);
+  assert.doesNotMatch(standardSaid([]).may, /secret/i);
+  assert.match(GRANULAR.may, /^Secrets and who the members are; adding or removing an environment/);
 });
