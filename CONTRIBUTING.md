@@ -308,6 +308,16 @@ under *Which build*.
   `cargo xtask package --nightly 20261124`), which the program says where
   it says its version; there is no heading of `docs/releases.md` for a
   night, and the notes are written for the next pinned version.
+- **Dependencies.** `.github/workflows/dependencies.yml` checks what the
+  programs and the client are built of against what is known of it, on
+  each pull request from `release` to `main` and once a week on `main`:
+  the crates by `cargo deny` as `deny.toml` says (a known vulnerability
+  fails; an unmaintained or yanked crate is said; licences only those
+  THIRD-PARTY-NOTICES.md is written for; crates.io alone), and the
+  client's packages that ship by `npm audit`. A weekly run that fails
+  opens an issue saying so. It is never run where a change is made: it
+  downloads the tool and the advisories. An exception goes in
+  `deny.toml` with its reason.
 
 A fix that a pinned line is to have is made on main first, as any change
 is, and then carried to the line's branch, `stable/<minor>`, which is
