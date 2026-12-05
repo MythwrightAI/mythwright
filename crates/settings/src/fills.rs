@@ -17,7 +17,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use journal::EventQuery;
 use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
-use runner::{ActionError, Apply, Engine, InstanceFilter, Registry, RunStatus};
+use runner::{ActionError, Apply, Engine, InstanceFilter, InstanceStatus, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
@@ -32,6 +32,8 @@ pub const ROUND: &str = "on.heard";
 /// The longest a write of `fills` waits for the keeper to take it.
 const WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
 const WRITTEN: &str = "record.created,record.updated,record.removed";
+/// What an instance says as it begins to listen, or never will.
+const BECOMES: &str = "instance.active,instance.failed,instance.stopped,instance.finished";
 /// How many runs of a pipeline are read for what its steps came to.
 const MOST_READ: usize = 500;
 /// How many failed runs are read whole, for the step each failed at.
@@ -362,22 +364,37 @@ impl Fills {
         self.engine.journal().of(Some(project)).last_seq()
     }
 
-    /// Waits, for [`WITHIN`] at most, until the keeper has taken what was
-    /// written of `fills` since `before`: what fills for each is started or
-    /// stopped as the write is answered, so what is said next is heard.
+    /// Waits, for [`WITHIN`] at most, until what fills for each pipeline
+    /// written of `fills` since `before` listens: the keeper has taken the
+    /// write and its run for it has ended, so what fills for it is started
+    /// or stopped, and what was started is active, which is when it hears
+    /// (the runner fixes where its handlers begin before it says so). So
+    /// an event said the moment a pipeline is set is filled (card 937): a
+    /// handler of the keeper's is done with the write once its run for it
+    /// is begun, and what it starts is active only once its first run has
+    /// made the table, and the answer came between.
     async fn taken(&self, project: &str, before: u64) {
         let journal = self.engine.journal().of(Some(project));
+        // Followed from before the write, so that one active before it is looked for is not missed.
+        let mut said = journal.follow(before, BECOMES);
         let query = EventQuery { after: before, topics: WRITTEN.into(), limit: 100, ..EventQuery::default() };
         let Ok(written) = journal.read(query).await else { return };
-        let mut over = journal.clock().sleep(WITHIN);
+        let over = journal.clock().sleep(WITHIN);
+        tokio::pin!(over);
         for event in written.iter().filter(|event| event.data["collection"] == TABLE) {
             tokio::select! {
                 () = self.engine.handled(&journal, event) => {}
                 () = &mut over => return,
             }
-            // And what fills for it has begun to listen: its first run,
-            // which reads the contract and makes the table (or sets a
-            // file's timer going, or follows it), has ended.
+            if let Ok(Some(keeper)) = self.keeper(project).await {
+                let runs = self.engine.runs(&keeper.id, 5).await.unwrap_or_default();
+                for run in runs.iter().filter(|run| run.status == RunStatus::Running) {
+                    tokio::select! {
+                        _ = self.engine.wait_run(&run.id) => {}
+                        () = &mut over => return,
+                    }
+                }
+            }
             let Some(id) = event.data["id"].as_str() else { continue };
             for (behaviour, kind) in [(ENGINE, "fill"), (SYNCED, "synced")] {
                 let key = format!("{kind}-{id}");
@@ -385,14 +402,18 @@ impl Fills {
                 let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
                     continue;
                 };
-                let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();
-                let Some(first) =
-                    runs.iter().find(|run| run.flow == "main" && run.status == RunStatus::Running)
-                else {
+                if filling.status != InstanceStatus::Starting {
                     continue;
+                }
+                let listens = async {
+                    while let Ok(one) = said.next().await {
+                        if one.source.instance.as_deref() == Some(filling.id.as_str()) {
+                            return;
+                        }
+                    }
                 };
                 tokio::select! {
-                    _ = self.engine.wait_run(&first.id) => {}
+                    () = listens => {}
                     () = &mut over => return,
                 }
             }

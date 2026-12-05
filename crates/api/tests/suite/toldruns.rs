@@ -181,16 +181,17 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
-        "let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();",
+        "let runs = self.engine.runs(&keeper.id, 5).await.unwrap_or_default();",
         1,
-        "a pipeline's first run, found so that a write of `fills` is answered once it is under way: read for \
-         whether it is, by the daemon, and handed to nobody",
+        "the keeper's runs, found so that a write of `fills` is answered once what it starts or stops for it \
+         is started or stopped (card 937): read for whether each is under way, by the daemon, and handed to \
+         nobody",
     ),
     (
         "crates/settings/src/fills.rs",
-        "_ = self.engine.wait_run(&first.id) => {}",
+        "_ = self.engine.wait_run(&run.id) => {}",
         1,
-        "the same run waited for, and nothing of it read",
+        "the same runs waited for, and nothing of them read",
     ),
     (
         "crates/settings/src/fills.rs",
