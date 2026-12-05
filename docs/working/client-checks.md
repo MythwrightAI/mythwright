@@ -674,6 +674,12 @@ part of itself; that one is not run alone.
   link the caret is in placing the caret and opening nothing; Ctrl with a click on a paragraph
   placing the caret there and choosing nothing whole; Ctrl with a click on the link opening it; the
   site asked nothing as the page is viewed; and, turned off, a plain mark before the link.
+- `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
+  drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
+  box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,
+  under 1% of the page's time at rest more than off, from the browser's own counts; kept so, a minute
+  of it a row of the application project's Client frames with its engine and window; turned off
+  from its readout, nothing running again.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at

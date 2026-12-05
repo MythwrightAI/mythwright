@@ -33,6 +33,7 @@
 pub mod addresses;
 mod arranged;
 pub mod events;
+pub mod frames;
 mod http;
 pub mod insights;
 pub mod measuring;
