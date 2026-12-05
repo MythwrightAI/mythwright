@@ -6,7 +6,10 @@
 // and never the whole table at once. A table's view that says nothing of it
 // is paged as its reader's own setting has it, which is the first line, by
 // which a view that said a size says nothing again. Chosen, it is a change
-// to the view as any is: the reader's own until saved for everybody.
+// to the view as any is: the reader's own until saved for everybody. Its
+// lines say it all: no paragraph under them (card 945, the owner); the keys
+// that turn a page are in the palette and the help, the default in
+// Settings under Appearance.
 
 import { useState } from 'preact/hooks';
 import { appearance } from '../appearancekept.ts';
@@ -46,7 +49,6 @@ export function LoadPart({ said, as, onPages, onDone }: { said: number | null; a
       )}
     </button>
   );
-  const size = pageSize(now, as, appearance.value.rows);
   return (
     <div class="tools-part-lines">
       <div class="tools-choices" role="radiogroup" aria-label="Load limit">
@@ -84,12 +86,6 @@ export function LoadPart({ said, as, onPages, onDone }: { said: number | null; a
         )}
       </label>
       {wrong && <p class="tools-said error-text">A page shows a whole number of rows from 1 to {PAGES_MOST}.</p>}
-      <p class="faint tools-said">
-        {size === null
-          ? `Off: ${as === 'board' ? 'each column shows its first cards, with Show more' : 'rows are read as they are scrolled, never the whole table at once'}.`
-          : `${as === 'board' ? 'Each column shows' : 'Shows'} ${size} at a time. Alt and Page Down or Page Up turn a page.`}
-        {as === 'table' && now === null && ' The default is yours, for every table whose view says nothing: Rows per page, in Settings under Appearance.'}
-      </p>
     </div>
   );
 }
