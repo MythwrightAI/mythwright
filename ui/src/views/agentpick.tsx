@@ -92,7 +92,7 @@ export function AgentPick(props: { value: string; onInput: (value: string) => vo
           autocomplete="off"
           value={value}
           onClick={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onFocusOut={() => setOpen(false)}
           onInput={(event) => {
             onInput(event.currentTarget.value);
             setOpen(true);

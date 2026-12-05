@@ -216,7 +216,7 @@ function Writing({ project, table, up, id, onDone }: { project: string; table: C
             void finish(false);
           }
         }}
-        onBlur={() => void finish(typed.trim() !== '')}
+        onFocusOut={() => void finish(typed.trim() !== '')}
       />
     </span>
     </div>

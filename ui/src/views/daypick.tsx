@@ -182,7 +182,7 @@ function Month({ day, onChoose }: { day: string | null; onChoose: (day: string |
                 aria-label={dayWritten(one.day)}
                 tabIndex={one.day === at ? 0 : -1}
                 onClick={() => onChoose(one.day)}
-                onFocus={() => one.day !== at && setAt(one.day)}
+                onFocusIn={() => one.day !== at && setAt(one.day)}
               >
                 {partsOf(one.day).date}
               </button>

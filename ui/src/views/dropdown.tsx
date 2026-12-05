@@ -8,7 +8,7 @@
 // line of a panel can draw as well.
 
 import type { ComponentChildren } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { placed } from '../icons.ts';
 

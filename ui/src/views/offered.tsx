@@ -11,7 +11,7 @@
 // keyboard.
 
 import type { ComponentChildren, RefObject } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { offeredAt } from '../mentions.ts';
 import { classes } from '../util.ts';

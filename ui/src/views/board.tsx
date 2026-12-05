@@ -944,7 +944,7 @@ function NewCard({ onDone }: { onDone: (title: string) => void }) {
         value={title}
         placeholder="What needs doing? Enter to add"
         onInput={(event) => setTitle(event.currentTarget.value)}
-        onBlur={() => done(title.trim())}
+        onFocusOut={() => done(title.trim())}
         onKeyDown={(event) => event.key === 'Escape' && done('')}
       />
     </form>

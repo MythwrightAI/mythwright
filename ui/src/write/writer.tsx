@@ -3,8 +3,7 @@
 
 import type { Offered as LayoutOffered } from '../layoutoffered.ts';
 import type { ComponentChildren } from 'preact';
-import { render } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal, render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { marginOf, roomy } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';

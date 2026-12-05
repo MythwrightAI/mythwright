@@ -23,7 +23,7 @@
 // from, with its Copy button.
 
 import type { ComponentChildren } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { diagramName, diagramSettings, diagramWidth, notDrawnSaid, trimmedBox, typicalText } from '../diagrams.ts';
 import type { PageColours } from '../diagrams.ts';
