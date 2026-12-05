@@ -143,9 +143,12 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    the path (card 848: the tools were pushed aside on the title's line), and while a document has the keyboard it stays in
    sight as the page scrolls. What is held is said as `--held-head` to what else stays in sight (the Contents column, the editor's
    headings scrolled to, the bar over words chosen). How saving stands is said small at the head, and nothing moves as it
-   is said. */
-.topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
-.topic-page-head.is-writing { position: sticky; top: var(--top-row, 0px); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
+   is said.
+   The line under it is the tools' own (below), so the head keeps a border that is never drawn, for its height: nothing
+   moves as the line comes and goes. Its ground stays the page's across its whole width, so what scrolls under it is
+   covered there too. */
+.topic-page-head:has(> .topic-editing-tools) { --tools-under: calc(6px * var(--density)); --tools-reach: 7px; padding-bottom: var(--tools-under); border-bottom: 1px solid transparent; }
+.topic-page-head.is-writing { position: sticky; top: var(--top-row, 0px); z-index: 4; background: var(--bg0); }
 .topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
 /* The top row (where it is, and what the page offers) stays in sight as the page scrolls; a cover under it scrolls away.
    Its height is said as `--top-row` on the page (views/topicpage.tsx), and what else stays in sight stands under it. */
@@ -157,7 +160,13 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-saved[data-said="Not saved"] { color: var(--bad); font-weight: 600; }
 .topic-editing-tools { display: flex; flex: 1 1 auto; min-width: 0; align-self: center; }
 /* One row, whatever its width (`views/toolsfolded.tsx`): what does not fit goes under "…" and nothing wraps, nor scrolls. */
-.tools-folded { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; overflow: hidden; }
+.tools-folded { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; overflow: hidden; }
+/* The line under the tools (the owner, 2026-12-04: "should only show for the formatting tools"): the row is as wide as
+   what is on it, Comment and "…" included, never wider than its room, and its line is its own bottom border, reaching
+   `--tools-reach` past each end and lying where the head's border is (its padding and margins cancel, so the tools
+   stand where they did). It is hidden with them while nothing is written. The row's room is `.topic-editing-tools`,
+   which `FoldedTools` watches to try every tool again as it changes. */
+.topic-page-head > .topic-editing-tools > .tools-folded { padding: 0 var(--tools-reach) var(--tools-under); margin: 0 calc(-1 * var(--tools-reach)) calc(-1px - var(--tools-under)); border-bottom: 1px solid var(--line); }
 .tools-folded > .format { flex: none; flex-wrap: nowrap; overflow: visible; }
 .tools-more { flex: none; color: var(--dim); letter-spacing: 0.05em; }
 .tools-more-menu button { display: flex; gap: 16px; justify-content: space-between; width: 100%; text-align: left; }

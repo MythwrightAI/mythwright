@@ -701,6 +701,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   room, all are tried again. "…" opens a menu of what dropped (the kind of
   line as Text and each heading), taken by the keys as the side panel's
   menus are (`menukeys.ts`). `toolsfolded.mjs` checks it.
+- **The line under the tools is theirs alone** (the owner, 2026-12-04: "should
+  only show for the formatting tools"): the row (`.tools-folded`) is as wide as
+  what shows on it, Comment and "…" included, never wider than its room, and
+  the line is its own bottom border, reaching 7px (`--tools-reach`) past each
+  end and lying where the head's border is, which is kept and never drawn so
+  that nothing moves as the line comes and goes with the tools. The held head's
+  ground is still the page's across its whole width. Since the row no longer
+  grows with its room, `FoldedTools` watches the room it is laid in to try
+  every tool again. `toolsfolded.mjs` checks the ends by boxes.
 - **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
   Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
   neither (`write/tooled.ts`).
