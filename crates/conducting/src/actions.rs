@@ -40,10 +40,6 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
             let it = it.clone();
             Box::pin(async move {
                 let me = it.installed(&cx).await?;
-                // The factory's, taken up as the daemon starts, reads what it owes once the start has said it.
-                if cx.project().is_none() {
-                    it.taken.cancelled().await;
-                }
                 let owed = it.owed(&cx, &me).await.map_err(failed)?;
                 let held = if cx.project().is_none() { it.held.lock().expect("held lock").take() } else { None };
                 if let Some((reached, go)) = held {
