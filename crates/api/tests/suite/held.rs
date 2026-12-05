@@ -162,7 +162,7 @@ async fn an_agent_is_made_and_given_work_by_whoever_holds_what_it_does() {
 
     // An agent the owner made holds what an agent does, which is more than
     // this key: it is not given work by a behaviour the key applies.
-    rig.send("/api/agents", json!({ "name": "wide" })).await;
+    rig.send("/api/agents", json!({ "name": "wide" , "template": "helper" })).await;
     let task = |slot: &str| {
         format!(
             "blueprint: asks\nsteps:\n  ask: {{ do: agent.task, with: {{ slot: {slot}, prompt: \"Say hello.\" }} }}\n"

@@ -27,6 +27,13 @@ pub fn types(app: &App) -> Router {
         .layer(middleware::from_fn_with_state(app.clone(), caller))
 }
 
+/// The routes of the agent templates (card 870), under `/api/agent/templates`, behind the same layer.
+pub fn templates(app: &App) -> Router {
+    resources::template_routes()
+        .with_state(handles(app))
+        .layer(middleware::from_fn_with_state(app.clone(), caller))
+}
+
 /// The types' files followed in the application project, until the daemon stops.
 pub async fn follow_types(app: App) {
     handles(&app).follow_types(app.hosting.watch().clone()).await

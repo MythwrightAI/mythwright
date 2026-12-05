@@ -159,7 +159,11 @@ function blockDrawn<N>(block: Block, m: Maker<N>, own: Own<N>, drawn: (spans: Sp
         'div',
         { class: 'prose-list', role: 'list' },
         block.items.map((item, nth) =>
-          m.el('div', { class: 'prose-item', role: 'listitem', key: nth, style: item.depth > 0 ? { marginLeft: item.depth * 20 } : undefined }, [m.el('span', { class: 'prose-mark' }, [m.text(item.mark)]), m.el('span', null, drawn(item.spans))]),
+          m.el('div', { class: item.done === undefined ? 'prose-item' : `prose-item prose-todo${item.done ? ' done' : ''}`, role: 'listitem', key: nth, style: item.depth > 0 ? { marginLeft: item.depth * 20 } : undefined }, [
+            // A thing to do: its box, shown and not ticked here, where what is read is not changed.
+            item.done === undefined ? m.el('span', { class: 'prose-mark' }, [m.text(item.mark)]) : m.el('span', { class: 'prose-mark' }, [m.el('input', { type: 'checkbox', checked: item.done, disabled: true, 'aria-label': 'Done' })]),
+            m.el('span', null, drawn(item.spans)),
+          ]),
         ),
       );
     case 'table':

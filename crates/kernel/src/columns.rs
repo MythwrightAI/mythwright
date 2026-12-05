@@ -1,6 +1,6 @@
 //! What a view of a table says of its columns: the order they stand in,
-//! which of them it is frozen up to, the figure at the foot of each, and
-//! how wide each is.
+//! which of them it is frozen up to, the figure at the foot of each, how
+//! wide each is, and which stand with no heading.
 //!
 //! A view is the table's, kept with it for everybody, and these are four
 //! things it may say beside how it is laid out. They are plain values and
@@ -81,6 +81,13 @@ pub struct Columns {
     /// wide as what is in it; a name that is no column is passed over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widths: Option<BTreeMap<String, u32>>,
+    /// The columns whose heading is not shown (`unheaded`), by name: a
+    /// button's column, whose cells say what it is, may stand with an
+    /// empty head. It keeps its width, and its name is still what its
+    /// cells are called to whoever hears them read out; a name that is no
+    /// column is passed over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unheaded: Option<Vec<String>>,
 }
 
 impl Columns {
@@ -168,7 +175,25 @@ impl Columns {
                 ));
             }
         };
-        Ok(Columns { order, freezes, figures, widths })
+        let unheaded = match said("unheaded") {
+            None => None,
+            Some(Value::Array(names)) if names.iter().all(Value::is_string) => {
+                let mut unheaded: Vec<String> = Vec::new();
+                for name in names.iter().filter_map(Value::as_str).map(str::trim) {
+                    if !name.is_empty() && !unheaded.iter().any(|kept| kept == name) {
+                        unheaded.push(name.to_string());
+                    }
+                }
+                (!unheaded.is_empty()).then_some(unheaded)
+            }
+            Some(_) => {
+                return Err(wrong(
+                    "unheaded",
+                    "a list of the columns whose heading is not shown, as in `unheaded: [actions]`",
+                ));
+            }
+        };
+        Ok(Columns { order, freezes, figures, widths, unheaded })
     }
 
     /// Says what is wrong with these for the view `view`, laid out as a
@@ -221,6 +246,11 @@ impl Columns {
         if self.widths.is_some() && kind != "table" {
             return Err(Error::invalid(format!(
                 "the view `{view}` says `widths`, which is for a table: how wide each of its columns is"
+            )));
+        }
+        if self.unheaded.is_some() && kind != "table" {
+            return Err(Error::invalid(format!(
+                "the view `{view}` says `unheaded`, which is for a table: the columns whose heading is not shown"
             )));
         }
         Ok(())

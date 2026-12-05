@@ -252,7 +252,8 @@ try {
           return box.left >= within.left - 0.5 && box.right <= within.right + 0.5 && box.top >= within.top - 0.5 && box.bottom <= within.bottom + 0.5;
         }),
         moving: all.map((dot) => getComputedStyle(dot).animationName),
-        running: all.every((dot) => dot.getAnimations().some((one) => one.playState === 'running')),
+        // What moves them, not a change of style that less movement asked for has let pass at once (its 0.01 ms transitions).
+        running: all.every((dot) => dot.getAnimations().some((one) => one.playState === 'running' && one instanceof CSSAnimation)),
         themed: theme !== accent && all.every((dot) => getComputedStyle(dot).backgroundColor === theme),
         looks: all.map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|'),
         said: line.textContent,

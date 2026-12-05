@@ -63,6 +63,7 @@ function lineOf(state: EditorState): Tool | null {
   const { $from } = state.selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const type = $from.node(depth).type;
+    if (type === nodes.list_item && $from.node(depth).attrs.checked !== null) return 'todo';
     if (type === nodes.bullet_list) return 'bullets';
     if (type === nodes.ordered_list) return 'numbers';
     if (type === nodes.blockquote) return 'quote';

@@ -33,9 +33,9 @@ projects
 
 what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
-  processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive and the blueprint each runs | one process, its runs and children | add labels to it and take them away
+  processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive, each called for what it does, with the blueprint it runs | one process, its runs and children | add labels to it and take them away
   apply --process <id> | stop <id>   apply one again as it is | stop it and what it holds
-  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
+  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual] [--received-kept BYTES|usual] [--stuck-after TIMES|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, where, how much of what each step received, and when a step is stuck (help logs)
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
@@ -50,8 +50,8 @@ working together
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always] | table remove <project> <table> | table column <project> <table> <field> [--label W | --file on|off|declared | --show-on on|off | ...]     what else a project keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash) | a table, a library or mockups into the Trash whole; a column of it, said or changed as its menu does (help table)
   record comment <record> <words...> | earlier <record> <number> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   study <project> <table> [--filter field=value]... [--answer FIELD]     its rows that are due, a card at a time: what each is called, Enter for its answer (`answer`, else `body`), then 1 to 4 to grade it again, hard, good or easy; the schedule applied to the table (std/spaced) gives it its next day
-  agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
-  agent add <name> [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--on-stop W] [--order W] (help agent, wall, outlives, web, steps, queue)
+  agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> [--template T] | agent join --url U | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
+  agent add <name> [--template T [--yes]] [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--no-scopes] [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--on-stop W] [--order W] | agent templates | agent template show|vouch|remove|save <template> [--from <agent> [--title T] | --file <file>]     a new agent holds nothing unless given scopes or made from a template, where it starts (help agent, templates, wall, outlives, web, steps, queue)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
   package list | add <folder> | update <name>|--all | remove <name> | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
   package models <name> [--fresh] | part [show <path>] | part take|keep|leave|hand <path> | part set-up [--internal <project>]|decline | part css [on|off] | part start     the models it offers | the parts this factory runs, as files of its application project: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off | the start screen a window shows with no tab open (help part)
@@ -215,7 +215,7 @@ described in docs/extensions.md."
 {cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
 {cli} record kept <project> <collection> by-hand|kept
-{cli} record press <record> <button>
+{cli} record press <record> <button> [<which>]
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
@@ -313,8 +313,11 @@ row: it opens the file a column of the row says, the row or page a column
 names, a web address made from the row's cells, or the row (in the
 drawer, in place of the page, or in a new tab), or it does one of the
 things an automation does, for that row, as whoever presses it and with
-what they may do. `press` presses one that does something; one that
-opens something is opened in the client. A button is added, as any
+what they may do. A column may hold several buttons side by side, each
+its words, its icon, or both (`button` a list, each with its `label`,
+and `icon` and `shows` where it is drawn with an icon). `press` presses
+one that does something, the first of its column's or the one `which`
+counts to from 1; one that opens something is opened in the client. A button is added, as any
 column is, in the client (Add a property, kind Button) or with `{cli} api
 POST /api/collections/<project>/<collection>/fields` and a body that says
 its `label`, `kind` `button` and `button` (what a press does, as
@@ -510,11 +513,13 @@ and `--keep always` keeps it until somebody deletes it for good. Each is the
 owner's to say, and a snapshot of the factory takes it, with the Trash."
         ),
         "logs" | "retention" => format!(
-            "{cli} logs [--keep DAYS | always] [--folder DIR | usual]
+            "{cli} logs [--keep DAYS | always] [--folder DIR | usual] [--received-kept BYTES | usual]
+          [--stuck-after TIMES | usual]
 {cli} logs <run> [step]
 
-With no run, how long the detail of runs' steps is kept and where it is
-written; with `--keep` or `--folder`, that changed. Each is the owner's.
+With no run, how long the detail of runs' steps is kept, where it is
+written, and how much of what each step received is kept; with `--keep`,
+`--folder` or `--received-kept`, that changed. Each is the owner's.
 
 `--keep 30` has what runs' steps printed (their logs), and what the runner
 said of each step as it went (`step.*`, `run.started`, `run.resumed`), let
@@ -532,7 +537,22 @@ then on, under `runs/`: it is made where it is not there, and refused where
 it is not said whole or nothing can be written in it. What was written before
 stays where it is and is read there; `--folder usual` goes back to the data
 folder. The databases stay in the data folder. A snapshot of the factory
-takes how long and not where (`help profile`), and holds no logs."
+takes how long and not where (`help profile`), and holds no logs.
+
+`--received-kept 4096` keeps 4096 bytes of what each step was handed (its
+Received on a run's page) once the step has ended; 16384 unless said, as
+`--received-kept usual` says again, and 0 keeps none of it. Where what it
+was handed comes to more, its largest values are cut first, each said as
+`… cut: <n> bytes`. A step in hand keeps the whole of it, which is what it
+is taken up as after a stop. Steps that ended before keep what they kept.
+What is kept stays with the run's row: `--keep` does not let it go.
+
+`--stuck-after 5` has a run's page say a step still running is stuck once
+it has taken five times as long as it usually does (the middle of its last
+runs that ended well, once there are five), and never sooner than ten
+seconds; 3 unless said, as `--stuck-after usual` says again. A step whose
+blueprint says by when is stuck past that, and one that waits for a person
+or for something to be said is never stuck for how long that takes."
         ),
         "down" | "drain" => format!(
             "{cli} down                          stop the daemon now
@@ -895,6 +915,7 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_steps::topic(name))
                 .or_else(|| crate::help_limits::topic(name))
                 .or_else(|| crate::help_queue::topic(name))
+                .or_else(|| crate::help_templates::topic(name))
                 .or_else(|| crate::help_notices::topic(name));
         }
     })

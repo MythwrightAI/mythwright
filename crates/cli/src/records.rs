@@ -388,10 +388,21 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("press") => {
-            // A button of a row pressed: what it does, done as whoever presses it.
+            // A button of a row pressed: what it does, done as whoever presses it. Of a column of several, which one,
+            // counted from 1 in the order they stand in its cells.
             let (record, button) =
                 (args.need(2, "the record")?, args.need(3, "the button, by its column's name")?);
-            let path = format!("/api/records/{}/press/{}", encode(record), encode(button));
+            let path = match args.word(4) {
+                None => format!("/api/records/{}/press/{}", encode(record), encode(button)),
+                Some(which) => {
+                    let which: usize = which.parse().ok().filter(|which| *which > 0).ok_or_else(|| {
+                        format!(
+                            "`{which}` is not which of the column's buttons: say its number, counted from 1"
+                        )
+                    })?;
+                    format!("/api/records/{}/press/{}/{which}", encode(record), encode(button))
+                }
+            };
             let done = client.post(&path, json!({})).await?;
             show(client, &done, || format!("`{button}` of `{record}` was pressed: {}", done["did"]));
         }
@@ -422,7 +433,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             ));
         }
         None => {
-            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record press <record> <button>`, `record views <project> <collection>` or `record remove <record>`".into());
+            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record press <record> <button> [<which>]`, `record views <project> <collection>` or `record remove <record>`".into());
         }
     }
     Ok(())

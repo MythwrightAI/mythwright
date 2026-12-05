@@ -13,6 +13,7 @@ import { daySaid } from '../filtering.ts';
 import { thingSaid } from '../stamps.ts';
 import type { Field, Named } from '../table.ts';
 import { marks } from '../viewfind.ts';
+import { newSaid } from '../sits.ts';
 import { classes, many } from '../util.ts';
 import { calledIn } from './layouts.tsx';
 import { useScope } from './returned.tsx';
@@ -52,8 +53,11 @@ export function ViewTools({ children }: { children: ComponentChildren }) {
   );
 }
 
-/** The magnifier, and the box it opens: what is typed narrows the view's cards (or rows, `what`), and is the reader's alone. */
-export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTyped: (typed: string) => void; what?: string }) {
+/**
+ * The magnifier, and the box it opens: what is typed narrows the view's cards (or rows, `what`), and is the reader's alone.
+ * A table read a window at a time has the same, its words looked for by the daemon (`rowsfind.tsx`, card 877).
+ */
+export function FindBox({ typed, onTyped, what = 'card', label }: { typed: string; onTyped: (typed: string) => void; what?: string; label?: string }) {
   const [open, setOpen] = useState(typed !== '');
   // Each time the box is asked for, it takes the keyboard as it is drawn, before anything is pressed in it.
   const [asked, setAsked] = useState(0);
@@ -76,6 +80,10 @@ export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTy
       if (!el || el.offsetParent === null) return;
       const pane = el.closest('.view');
       if (pane && pane.getAttribute('data-focused') !== 'true' && document.querySelectorAll('.view').length > 1) return;
+      // Nor where the keyboard is in what lies over the page or beside it (the drawer, a dialog), which may find in its own.
+      const at = document.activeElement;
+      const over = at instanceof Element ? at.closest('.drawer, [role="dialog"]') : null;
+      if (over && !over.contains(el)) return;
       event.preventDefault();
       toBox();
     };
@@ -100,7 +108,7 @@ export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTy
           ref={box}
           type="search"
           class="view-find-box"
-          aria-label={`Search the ${many(what)} of this view`}
+          aria-label={label ?? `Search the ${many(what)} of this view`}
           placeholder="Type to search…"
           value={typed}
           onInput={(event) => onTyped(event.currentTarget.value)}
@@ -117,6 +125,18 @@ export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTy
         />
       )}
     </div>
+  );
+}
+
+/**
+ * A new row of the view's table, at the right end of the row of tools in every layout, as Notion's New (card 885): named
+ * after the table's rows where it has a word for them (`newSaid`). The draft note stands beside it (`drafted.tsx`).
+ */
+export function NewButton({ what, onNew }: { what: string; onNew: () => void }) {
+  return (
+    <button type="button" class="primary view-new" title={`Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} to this table`} onClick={onNew}>
+      {newSaid(what)}
+    </button>
   );
 }
 

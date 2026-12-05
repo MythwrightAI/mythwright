@@ -1216,6 +1216,7 @@ dependencies = [
  "runs",
  "serde",
  "serde_json",
+ "studio",
  "tokio",
 ]
 

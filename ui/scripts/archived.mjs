@@ -73,7 +73,7 @@ try {
   for (const name of ['general', 'lobby']) await cli('channel', 'create', name);
   await cli('post', 'general', 'the quince ledger');
   // An agent this factory does not start, joined from a home of its own: it says things for itself.
-  const invited = (await cli('agent', 'invite', 'scout')).stdout;
+  const invited = (await cli('agent', 'invite', 'scout', '--template', 'helper')).stdout;
   const invitation = invited.split('\n').find((line) => line.trim().startsWith('enrol_'))?.trim();
   const joined = await handed(invitation, 'agent', 'join');
   if (!joined.ok) throw new Error(`expected the agent to join, got ${joined.said}`);

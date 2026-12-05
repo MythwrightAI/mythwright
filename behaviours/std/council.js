@@ -28,6 +28,7 @@
 
 var meta = {
   name: "std/council",
+  process_name: "@${params.name}",
   version: 2,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [

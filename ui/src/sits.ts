@@ -136,6 +136,14 @@ export function rowWords(table: Called): { one: string; many: string } {
   return { one, many: one === 'row' ? 'rows' : name };
 }
 
+/**
+ * What a table's New button says (card 885, Notion's New): named after one of its rows where the table has a word for
+ * them (`New build`, `New document`), and `New` alone where a row is all it is called.
+ */
+export function newSaid(one: string): string {
+  return one === 'row' ? 'New' : `New ${one}`;
+}
+
 /** How many rows a table has, in its own words: `3 agents`, `1 stage`, `4 attempts`, `no segments yet`; nothing until they are read. */
 export function counted(table: Called, rows: Row[] | null): string {
   if (rows === null) return '';

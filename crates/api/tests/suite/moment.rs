@@ -500,7 +500,20 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
             .collect();
         assert_eq!(asked, held, "the turns of {agent}");
     }
-    assert_eq!(crate::observed::at_work(&dev).await.0, 0, "a run is under way in the copy");
+    // A conductor looks again at what it owes as it becomes active (`std/conductor` 4), a run of its own that
+    // ends by itself: what is asserted is that no run stays under way, so it is waited for, not read at once.
+    let mut ended = dev.follow_after(dev.mark(), "run.finished");
+    let still = crate::soon("the copy's conductors to have looked once", async {
+        loop {
+            let (running, _, said) = crate::observed::at_work(&dev).await;
+            if running == 0 || said.iter().any(|one| !one.contains("std/conductor")) {
+                return said;
+            }
+            ended.next().await.unwrap();
+        }
+    })
+    .await;
+    assert_eq!(crate::observed::at_work(&dev).await.0, 0, "a run is under way in the copy: {still:?}");
     assert_eq!(crate::observed::at_work(&dev).await.1, 0, "a turn is in hand in the copy");
     for instance in &waiting {
         let one = dev.read(&format!("/api/processes/{instance}")).await;

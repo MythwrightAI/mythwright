@@ -32,7 +32,7 @@ The client offers the same as Remove… on a table's menu in the side panel,
 on a library's in the Pages panel and in a table's settings.
 
 {cli} table column <project> <table> <field>
-{cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off
+{cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off | --show-chart <json>|off
 {cli} table column <project> <table> <field> --kind <kind> [--of <a,b>] | --of <a,b> | --rename <option> --to <option>
 {cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --button <json>
 
@@ -47,6 +47,11 @@ client changes it:
   --show-on       of a relation to a table: whether each row it names lists
                   the rows that name it, among its properties (a day's Week:
                   each week lists its days)
+  --show-chart    of a relation shown so: the rows that name a row drawn
+                  there as a small chart of this table's columns rather
+                  than listed, as JSON (`{{\"kind\": \"lines\", \"x\": \"at\",
+                  \"y\": [\"cpu\", \"memory\"]}}`: a build's samples over its
+                  seconds), which shows them too; off lists them again
   --kind, --of    what a column somebody added holds, and of a choice or a
                   relation what it offers or names; --of alone puts what a
                   choice offers in another order, or changes it
@@ -56,7 +61,8 @@ client changes it:
                   colours its table declares again
   --blocked-start of a table's dependency, what moving a blocked card to
                   where cards are begun does
-  --button        of a button somebody added, what a press does, as JSON
+  --button        of a button somebody added, what a press does, as JSON;
+                  a list of them for several side by side
 
 What it is called, whether it opens a file, whether it shows on what it
 names and the order and colours of a choice are how the table is looked at,

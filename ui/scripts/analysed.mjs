@@ -73,7 +73,7 @@ try {
   await cli('board', 'move', 'shop-1', 'done');
   await nell('board', 'shop');
   await nell('record', 'comment', 'shop-2', 'Which', 'tea?');
-  const invited = (await cli('agent', 'invite', 'scout', '--project', 'shop')).stdout;
+  const invited = (await cli('agent', 'invite', 'scout', '--project', 'shop', '--template', 'helper')).stdout;
   const invitation = invited.split('\n').find((line) => line.trim().startsWith('enrol_'))?.trim();
   const joined = await handed(invitation, 'agent', 'join');
   if (!joined.ok) throw new Error(`expected the agent to join, got ${joined.said}`);

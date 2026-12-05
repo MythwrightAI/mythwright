@@ -77,7 +77,7 @@ export function huesBy(of: Choosing | undefined): ((field: string, option: strin
 }
 
 /** Asks the daemon something of a table's columns, and has every page that shows the table draw it as it then is. */
-async function asked<T>(of: Choosing, work: () => Promise<T>): Promise<T | undefined> {
+export async function asked<T>(of: Choosing, work: () => Promise<T>): Promise<T | undefined> {
   const answer = await attempt(work);
   if (answer === undefined) return undefined;
   // Every page hears of it and reads the table again; this one does not wait to be told.
@@ -101,6 +101,8 @@ const MARKS: Record<string, string> = {
   rename: 'M3 13l.6-2.6L10.8 3.2l2 2L5.6 12.4zM9.6 4.4l2 2',
   // An arrow back to where it came from: the rows named list the rows that name them.
   shown: 'M13.5 5.5h-8a3 3 0 0 0 0 6h5M11 3l2.5 2.5L11 8',
+  // What a relation shown on the rows it names is shown as there: a small chart of them, or a list.
+  chart: 'M2.5 13.5h11M3.5 11l3-3.5 2.5 2 3.5-5',
   file: 'M4 2.5h5.5L12.5 5.5v8h-8.5zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
   button: 'M2.5 4.5h11v7h-11zM6 8h4',
 };

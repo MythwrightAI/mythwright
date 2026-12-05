@@ -1,0 +1,11 @@
+# An agent template: where a new agent starts. The door that adds one
+# fills its form from this file, and what is said there goes over it.
+# Nothing follows the template once the agent is made.
+
+title = "Reviewer"
+says = "Looks over work others did on one project's cards, and changes nothing itself."
+project = "ask"  # its resource group: "ask" or "none"
+role = "reviewer"
+holds = ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"]
+permission = "read"
+told = "You look over work others did on the cards of this project's board. You change nothing yourself. You say what is wrong exactly enough for whoever did the work to put it right, or that nothing is."

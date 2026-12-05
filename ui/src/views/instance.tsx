@@ -34,7 +34,7 @@ export function InstanceView({ id }: { id: string }) {
             .instance(id)
             .then((read) => {
               // What was read says what this id and its children's are, wherever else they are written.
-              for (const one of [read.instance, ...read.children]) tell(one.id, { blueprint: one.blueprint, key: one.key, project: one.project });
+              for (const one of [read.instance, ...read.children]) tell(one.id, { blueprint: one.blueprint, key: one.key, project: one.project, name: one.process_name || undefined });
               setDetail(read);
             })
             .catch((err) => {
@@ -76,7 +76,8 @@ export function InstanceView({ id }: { id: string }) {
   );
 }
 
-const titleOf = (instance: Instance) => `${instance.blueprint} (${instance.id})`;
+// Called for what it does (card 901), then the blueprint it runs and its id.
+const titleOf = (instance: Instance) => `${instance.process_name ? `${instance.process_name} · ` : ''}${instance.blueprint} (${instance.id})`;
 
 /** What is said of a process in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
 function Details({ instance, children }: { instance: Instance; children: Instance[] }) {

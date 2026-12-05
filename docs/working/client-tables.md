@@ -256,6 +256,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
+- **A linked series as a small chart** (card 886; the owner, 2026-12-03, wanting a build's resource usage as a graph in its
+  Build times row). A relation shown on the rows it names may be shown there as a chart rather than chips: its column's
+  menu has **Shown as** once Show on is on, a list of lines as the menu's others are (`ShownAs` in
+  `views/shownchart.tsx`): A list or A chart, then the chart's Kind (Lines, Points, Bars), what it goes Along and what
+  goes Up, each a line the arrows reach. A chart is first guessed (`shownGuess` in `ui/src/shownchart.ts`, with cases):
+  lines along the table's first number (seconds into a build) where it has another to draw, else along a day or words,
+  up every other number. It is the field's `shown_chart`, a view's chart as `typed::charted::Chart` says one, of the
+  naming table's own columns (`PATCH …/fields/{field}` with `shown_chart`, `null` to list them again,
+  `mw table column … --show-chart <json>|off`), checked as a view's chart is, kept when the table is declared again and
+  let go of a column taken away. In a row's form and a page's Details the rows are drawn under the property's label the
+  form's whole width (`NamedChart`), by the one chart drawing (`Panels`, 150 px a panel), each number a panel of its own
+  (`apart`): a table's numbers say no unit, and CPU and memory up one axis would be read on one scale. A point says its
+  row near it and opens it pressed; a row written comes in as the rest of what names it does. `namedchart.mjs` checks it.
 
 ## Cells that say where a file is
 
@@ -288,9 +301,34 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `POST /api/records/{id}/press/{field}` (`automations::pressed`) as whoever pressed it and with what they may do, the
   row's turn held, a set saying `pressed` in its `record.updated`; an agent is asked as a person asks one, named in the
   project's channel. Pressed, the button is disabled until the press is answered, and what came of it is a toast.
+- **Several in one column** (card 882; the owner: "lets make it so we can have one column with multiple buttons (icon
+  buttons preferably but I guess we shouldn't force a user to pick that)"): what a press does (`button`) is one
+  button, or a list of them (`typed::button::Buttons`, one to six, each with its own `label`; a column of one is kept
+  and written as the one), side by side in each cell in that order (`buttonsOf`, `ButtonCell` in `views/pressed.tsx`).
+  Each is drawn as its words, its icon alone or its icon and words (`icon`, `shows`; `shownAs`), its words always its
+  tip and its name to a screen reader. One is pressed by which it is, counted from 1 (`POST
+  /api/records/{id}/press/{field}/{which}`, `mw record press <row> <column> <which>`). The column's menu's *What a press
+  does* lists them (`ButtonEdit` in `views/buttonform.tsx`): each pressed to say what it does under the list (with
+  *Shown as* Words, Icon or Both, and its icon chosen in the column icons' picker), moved up or down, removed; Add a
+  button at the foot. The Pipelines page's Sync now and Pause are one Actions column of two icons.
+- **A button's other face** (`face`, `typed::button::Face`; `facing` in `buttons.ts`): on a row whose column `field` says
+  one of `is`, it shows other words and another icon, and does what it always does. The Pipelines page's Pause reads
+  Resume, with a play icon, on a pipeline whose State says Paused (`ACTIONS` in `pipelinerows.ts`). Kept and checked by
+  the daemon as any of what a button says, so a table of one's own may say it too (`--button`, a blueprint's `button`);
+  the column's menu offers it nowhere yet.
+- **Set in their cells** (card 882; "button alignment is off here"): every button on its row's middle at one inset
+  from its cell's left in every row, each of words as wide as any other whatever it says, an icon alone square
+  (`.row-buttons` in `buttons.css`). `buttoncols.mjs` checks it by the boxes.
+- **A heading hidden** (card 882; "optionally for a button column if a user wants to remove the header"): a button
+  column's menu offers Hide heading and Show heading, kept with the view (`unheaded`, a list of columns, a table's
+  alone: `kernel::columns`); the head shows nothing at rest, as wide as it was, its name there where pointed at to
+  press for its menu, and the column's name still what its buttons are called.
 - **Held at the right edge** (`pinned`; `.grid-button` in `ui/src/buttons.css`): a button's cells and head are drawn
   after every other column (and after the `+`), `position: sticky` at the scroller's right, the last at the edge and each
-  before it a button's width in (`--after`, `--button-w`), on every table and at a phone's width. The view's order
+  before it as far in as those after it are wide (`--right`, `heldAt`), each column as wide as its buttons and, where
+  its heading shows, never narrower than its heading's word wants (`--bw`, `columnWidth`, `--button-head`: a column of
+  two icons headed Actions is not cut to "Ac…"), on every table and at a phone's width; the last paints the scroller's room at its right in its own
+  ground, so nothing scrolled under it shows beside it. The view's order
   says which button is first among them; nothing is inserted beside one. The table's body is a stacking of its own
   (`z-index: 0` in `table.css`), so nothing held in it is drawn over the drawer a press opens.
 - **Made and changed** where a column is: Add a property's kind Button with *What a press does* under it, and the
@@ -335,7 +373,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the same (`trash::could_delete`). What keeps a table takes its own rows away as before. The
   client offers none of it: mending is a deliberate act from `mw` or the API.
 - In the client it is one function (`offered` in `ui/src/byhand.ts`, with cases): no new row
-  (head button, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
+  (the toolbar's New, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);
   no column changes (`useColumnsChanged` in `views/shaping.tsx`: no rename, no Change type,
   Options, Insert, Duplicate or Delete; the `+` after the last head adds a button and nothing
@@ -499,6 +537,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
   which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
   One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
+- **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
+  across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
+  `views/viewfind.tsx`, handed to `ViewsHead` as `onNew` and drawn by `TuneRow` as `adds`, the primary button as tall as
+  the row's tools. It is named after the table's rows where it has a word for them (`newSaid` in `sits.ts`: New build,
+  New document, New mockup; New where a row is all a row is called) and stands in every layout, at the same place: on
+  a table it writes a row at the foot as `+ New` there does, elsewhere (a chart, a calendar, a board, a list, a gallery,
+  a graph, a study) the new row's name is asked above what is laid out (`NewRow` in `laid.tsx`); Enter adds it, Escape
+  gives it up. Only where people write the table's rows (`offered` of `byhand.ts`): a table its pipeline or blueprint
+  keeps has none. The page head has no button of its own for a new row. A draft's note (`DraftBar`) stands just before
+  it, measured from it, and goes under the row where there is no room. A board's page keeps its Add card at the right
+  of its tabs, which opens the card form in the drawer. `tablenew.mjs` checks it.
 - **The editors are drawn by whatever holds the view's filter and sort**: the dropdowns here, and
   the Filter and Sort lines of the Tools panel (`views/viewparts.tsx`), which draw the same
   components with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes
@@ -553,6 +602,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   box where nothing is being typed into and the board is in the pane that has the keyboard
   (`asksToFind`); the box takes the keyboard as it is drawn (a layout effect), so a check types at
   once. Escape in the box is the box's alone: it clears it and puts it away, the drawer staying.
+- **A table's search is a chart's** (card 877; the owner, 2026-12-03: "the chart filter / sort / search is the muted
+  I'm looking for but the table is weirdly bright"). A table read a window at a time has the same magnifier and box
+  (`RowsFind` in `views/rowsfind.tsx` draws `FindBox`), not a field with an edge: its words are looked for by the daemon
+  a moment after the last letter (at once where nothing is left), how far it looked said beside it. The row's Filter,
+  Sort and magnifier are the muted grey (`--dim`) with nothing set, no edge and no ground, the words' colour pointed at,
+  open or set, the same button for button in every layout. Ctrl+F opens it where nothing is being typed into, and not
+  from what lies over the page (the drawer, a dialog), which may find in its own. `tablequiet.mjs` checks it.
 - **Search and filter find cards that were not read.** A board laid out in columns has only each
   column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
   come to no lane's order, a column's own filter or bands read the board whole once from the
@@ -566,8 +622,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
-  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
-  of `TableActs`, handed to `PageActs`; those pages have no gear), at its list by a view tab's
+  `ui/src/tabletools.ts` with cases. It is opened by the gear at the end of the head's row (`tool`
+  of `TableActs`, handed to `PageActs`, called Page settings, its tip Settings; the owner, 2026-12-03: "make the side
+  panel a gear icon"), at its list by a view tab's
   Settings (`onTool` of `ViewsHead`) and by the palette's `tools.details` (both give it the
   keyboard, `askTools`), and at Layout by the drawer's popover's Open in the panel. Such a page's
   head has no Layout button (the owner, 2026-12-01): the layout is a line of the panel; a table in
@@ -612,9 +669,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   said it, "said by something outside the factory" for a key, how its last run went, or "People
   write its rows"; what Source of Details opened; the blueprint, its last run and the Activity lines'
   Analytics, Activity and Measurements are shown in the table's place under a path back, card 799,
-  *Tabs* in client.md; and a table a pipeline fills says Fed by: <pipeline> › first, card 805, which
-  opens the project's Pipelines page at that pipeline in the table's place too, its last round's run
-  likewise), then what acts on its rows: its automations
+  *Tabs* in client.md; and a table a pipeline fills names the process that fills it, by its name alone, card 904, which
+  opens that process's page in the table's place too, a run of it likewise), then what acts on its rows: its automations
   (`views/automations.tsx`, `automations.ts`), each its sentence with a switch (drawn in the
   words' colour, not the accent), Edit, Duplicate and Delete, and when it last acted and on what
   (which opens that row), what is wrong with it in red; New automation opens the editor at
@@ -717,7 +773,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   What it draws is the view's `chart` (`typed::charted::Chart`, `ChartSaid` in `table.ts`): its
   `kind` (bars, lines, scatter, stacked), `x` (a column, or `created` or `edited`), `time` (where `x`
   is a date, the text column of the time of day on it), `y` (columns of numbers, at most eight),
-  `colour` (a choice, text, somebody or a flag), `count` and `log`. It is kept however the view is laid
+  `colour` (a choice, text, somebody or a flag), `count`, `log`, and the range each axis is held to (`y_from`, `y_to`,
+  `x_from`, `x_to`). It is kept however the view is laid
   out, as a table keeps what a board went by (`goes`), so a chart laid out as a table and back is the
   chart it was. A blueprint may declare one (`views.*.chart`, `docs/blueprints.md`). What it names is
   checked as the view is declared or saved (`View::shows`), each refusal a sentence, never as it is
@@ -748,6 +805,22 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   column and names each value. Pointing at a point says its row (`Tip`): its title, its place along
   the x axis, each value up the y axis and the colour column's; pressing it opens the row
   (`onPick`). The table layout stays the way to read exact values.
+- **A tip only near a mark, and zooming into a range** (card 879; the owner, 2026-12-03: "no matter where i point my
+  mouse i get a tooltip" and "if i wanted to basically see the top and bottom as 75 and 150"; `ui/src/chartzoom.ts`, with
+  cases). A chart says a row only where the pointer is near one of its marks: a point within `NEAR` (12 px) of its middle,
+  a bar within `SLACK` of its edges and never less than `LEAST` tall, and along a line the nearest place along the x axis
+  as a crosshair finds it, but only over the plot; nothing over empty plot or the axes' words. A press opens a row only
+  where it is near a point. The plot takes the keyboard (the page's ring): the arrows, Home and End go from mark to mark
+  left to right, the tip said for each, Enter opens its row, Escape puts the tip away. A box dragged over the plot zooms it
+  to that range, x and y (one axis where it was dragged along one alone, `DRAGGED`), drawn anew with the marks settling in
+  by their opacity, not where less motion is asked for; a double-click, `0` or Reset zoom puts it back. An x axis of
+  words is zoomed to the places the box took in. Every chart has it, a written table's too. A view laid out as a chart
+  may hold either axis to a range (`y_from`, `y_to`, `x_from`, `x_to` of `chart`; along a time a day with the time of
+  day or not, `2026-11-22T09:30`), set under its settings' Range (Auto lets both go) or kept from a zoom by Keep range in
+  the panel's head, a change to the view as any is. A held axis starts and ends where it is held (`heldScale`), its ends
+  named and the round values between ruled where they do not crowd them; what is past an end is cut off there, never
+  piled on it. The panel's head says Held or Zoomed and to what. An x range is drawn only where the x axis places its
+  points (lines and points along numbers or a time); bars along words are zoomed by a box alone. `chartzoom.mjs` checks it.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's
@@ -815,6 +888,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (longer than, shorter than, at least, at most, empty, not empty), given as people write a length
   (`2h`, `90m`, `1d 4h`: `lengthOf` of `filtering.ts`, `kernel::duration` in the daemon's
   `windowed::window::filter`), with its cases in `filtercases.json`.
+- A list may say which of its rows open in place and what opening one shows (`within`, `opens`, `turnSaid` of the
+  table; open rows kept by the tab, `openedAs`, first open `openFirst`), and draw a column's cells of its own making
+  where its words are more than its kind draws (`drawnBy`: a link, a length of milliseconds), filtered, sorted and
+  searched by the row's value all the same. A run's steps are such a list (card 899, `client.md`).
 - Views of a list kept by the daemon, for everybody, wait for card 784 (a small crate of list views).
 
 ## A table studied as flashcards
@@ -941,7 +1018,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `span` handed to `want` in `rowsread.ts`), so a page of 50 is one reading of 50 at its rank. A row
   changed underneath is read again where the page is, never about the row at the top, which would
   read past it. The pager (`Pager`: Previous, `Page 2 of 120`, Next; `of at least` while the rows are
-  still being counted) stands at the table's foot where the view gathers by no column, and beside
+  still being counted; the page's number a small field, card 878, `PageTyped`: a page typed there is gone to by Enter,
+  one that is no page there is, `pageTyped` in `paging.ts`, let go of quietly and the number shown again, as Escape
+  and leaving it do; no edge until pointed at or typed in) stands at the table's foot where the view gathers by no column, and beside
   each band's head where it does. A page turned is seen from its top.
 - **A row added on another page is brought into view.** Added by the table's own New row, its page is
   turned to and it is scrolled to, where it is on a page not shown (`added` in `windowed.tsx`: read
@@ -1191,9 +1270,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Client: `ui/src/added.ts` (plain functions with cases: `shapes` for which menu lines,
   `mayShape` for who may, `placing` for where an inserted column goes, `filling` for what
   filling a column takes, `whose`), `ui/src/shaped.ts` (the requests), and `views/shaping.tsx`
-  (drawn inside the column menu, frameless). Every open page follows `collection.fields` and
+  (drawn inside the column menu, frameless; the form a column is added by, `AddColumn`, is drawn as the side panel's
+  menus are since card 884, below). Every open page follows `collection.fields` and
   re-reads rows, since renaming an option or removing a column emits no per-row event.
   `columned.mjs` checks it.
+
+- **The form a column is added by is in the client's look of today** (card 884; the owner, 2026-12-03: "this probably
+  needs to be reviewed and revised to match current styling"): its panel drawn as the side panel's menus are (`.row-menu`:
+  ground, edge, corners, shadow), its kinds lines of those menus (as tall, as far in, their icons in the same grey); every
+  field and select in it, the column's name among them, the client's one field (`input` and `select` of `style.css`, card
+  854), at one inset of 8 px from the panel's edges and one width; Opens and Does of a button the client's segmented
+  control (`.pills`); every label and hint one size in the faint grey; Add column the client's primary, over a rule at the
+  foot. In `shaping.css` (`.colform`) and `buttons.css` (`.buttonform`, which a button's column menu draws too).
+  `colformlook.mjs` checks it against the client's own, put beside it for the measure.
 
 ## The colours of a choice's options
 

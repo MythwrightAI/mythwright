@@ -116,7 +116,7 @@ signed in to, and that is where its commands go until it is told another
         ),
         "invite" | "join" | "leave" | "external" => format!(
             "\
-{cli} agent invite <name> [--project P] [--scope S]... [--expires 12h]
+{cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h]
 {cli} agent join [<invitation>] --url ADDRESS
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
@@ -137,8 +137,9 @@ person is: it reads what it is in. It takes work up itself:
 
 `agent invite` makes the agent, or invites one that is there again, and
 prints an invitation once. Whoever invites may add agents (`agents:write`)
-and gives nothing they do not hold; with no `--scope` it holds what an
-agent usually does (`{cli} help agent`). The invitation lets that agent in
+and gives nothing they do not hold; with no `--scope` it holds its own
+inbox alone, and from a template what that gives besides (`{cli} help
+templates`). The invitation lets that agent in
 once, within a day unless `--expires` says (fourteen days at most). Pass it
 on as you would a password: the factory keeps only a hash of it.
 

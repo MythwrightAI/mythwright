@@ -106,6 +106,10 @@ pub enum Change {
     /// Whether the rows a relation names show the rows that name them
     /// (`shown_on`, card 851): of a `record` or `records` column, any one.
     ShownOn(bool),
+    /// The chart the rows that name a row are drawn as there, rather than
+    /// listed (`shown_chart`, card 886), of the table's own columns, or
+    /// nothing to list them; a chart said shows them too.
+    ShownChart(serde_json::Value),
     /// The colour each option of a choice is drawn in (`typed::hues::read`).
     Colours(serde_json::Value),
 }
@@ -703,6 +707,30 @@ impl Collections {
                 })
                 .await
             }
+            Change::ShownChart(said) if was.points_at().is_some() => {
+                let chart = typed::charted::Chart::shown(field, &said)?;
+                if let Some(chart) = &chart {
+                    let mut kinds: Vec<_> =
+                        table.fields.iter().map(|one| (one.name.as_str(), one.kind.as_str())).collect();
+                    kinds
+                        .extend(typed::views::stamps_of(&table.fields).map(|stamp| (stamp.name, stamp.kind)));
+                    chart.fits(&format!("the chart `{field}` is shown as"), &table.fields, &kinds)?;
+                }
+                self.reshape(&table, by, move |table| {
+                    let Some(one) = table.fields.iter_mut().find(|one| one.name == of) else {
+                        return Err(no_field(table, &of));
+                    };
+                    one.shown_on |= chart.is_some();
+                    one.shown_chart = chart;
+                    Ok(Done::of(&of, "shown"))
+                })
+                .await
+            }
+            Change::ShownChart(_) => Err(Error::invalid(format!(
+                "`{field}` of `{name}` holds a `{}`, and only a relation to a table (a `record` or `records`) is \
+                 shown on the rows it names as a chart",
+                was.kind
+            ))),
             Change::ShownOn(_) => Err(Error::invalid(format!(
                 "`{field}` of `{name}` holds a `{}`, and only a relation to a table (a `record` or `records`) is \
                  shown on the rows it names",
@@ -732,7 +760,7 @@ impl Collections {
                         "`{field}` is a `{kind}`, and only a button says what a press does"
                     )));
                 }
-                let button = Some(typed::button::read(field, &said, &table.fields)?);
+                let button = Some(typed::button::read_all(field, &said, &table.fields)?);
                 self.reshape(&table, by, move |table| {
                     let Some(one) =
                         table.fields.iter_mut().find(|one| one.name == of && one.kind == "button")
@@ -785,6 +813,9 @@ impl Collections {
                 table.fields.retain(|one| &one.name != gone);
                 for view in &mut table.views {
                     view.forget_whole(gone);
+                }
+                for chart in table.fields.iter_mut().filter_map(|one| one.shown_chart.as_mut()) {
+                    chart.forget(gone);
                 }
                 table.tidy(gone)?;
             }

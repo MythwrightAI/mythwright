@@ -21,10 +21,12 @@
 pub mod around;
 pub mod at;
 pub mod catalog;
+pub mod desired;
 pub mod each;
 pub mod events;
 pub mod inside;
 pub mod labels;
+pub mod laidout;
 mod meta;
 pub mod outside;
 pub mod passed;

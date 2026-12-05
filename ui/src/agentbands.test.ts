@@ -57,11 +57,11 @@ test('an agent that says an empty project belongs to none, and what was handed i
 
 const EVERY = [agent('loner', null), agent('cartographer', 'atlas'), agent('helper', 'shop'), agent('newcomer', 'zeta'), agent('maker', 'shop')];
 
-test('held to some projects, only theirs are banded, in the order the projects are listed, and the factory\'s own are not among them', () => {
-  assert.deepEqual(said(banded(EVERY, PROJECTS, ['shop', 'atlas'])), ['Shop: helper maker', 'Atlas: cartographer']);
-  assert.deepEqual(said(banded(EVERY, PROJECTS, ['atlas'])), ['Atlas: cartographer']);
+test('held to some projects, only theirs are banded, in the order the projects are listed, and the factory\'s own last, since they work for any', () => {
+  assert.deepEqual(said(banded(EVERY, PROJECTS, ['shop', 'atlas'])), ['Shop: helper maker', 'Atlas: cartographer', `${OWN}: loner`]);
+  assert.deepEqual(said(banded(EVERY, PROJECTS, ['atlas'])), ['Atlas: cartographer', `${OWN}: loner`]);
   // A project of the workspace that the page has not read is still its: its agents are under its id.
-  assert.deepEqual(said(banded(EVERY, PROJECTS, ['zeta', 'shop'])), ['Shop: helper maker', 'zeta: newcomer']);
+  assert.deepEqual(said(banded(EVERY, PROJECTS, ['zeta', 'shop'])), ['Shop: helper maker', 'zeta: newcomer', `${OWN}: loner`]);
 });
 
 test('held to everything, every band is there and the factory\'s own last, as with nothing said', () => {
@@ -69,14 +69,14 @@ test('held to everything, every band is there and the factory\'s own last, as wi
   assert.deepEqual(said(banded(EVERY, PROJECTS, null)), ['Shop: helper maker', 'Atlas: cartographer', 'zeta: newcomer', `${OWN}: loner`]);
 });
 
-test('held to no project (a workspace with none), there is no band at all, the factory\'s own included', () => {
-  assert.deepEqual(banded(EVERY, PROJECTS, []), []);
+test('held to no project (a workspace with none), only the factory\'s own are banded', () => {
+  assert.deepEqual(said(banded(EVERY, PROJECTS, [])), [`${OWN}: loner`]);
 });
 
-test('how many are left out by what is held to: nothing where everything is shown, and the factory\'s own counted with another workspace\'s', () => {
+test('how many are left out by what is held to: nothing where everything is shown, and never the factory\'s own', () => {
   assert.equal(leftOut(EVERY, null), 0);
-  assert.equal(leftOut(EVERY, ['shop', 'atlas']), 2);
-  assert.equal(leftOut(EVERY, ['shop']), 3);
-  assert.equal(leftOut(EVERY, []), 5);
-  assert.equal(leftOut([agent('b', ''), agent('helper', 'shop')], ['shop']), 1);
+  assert.equal(leftOut(EVERY, ['shop', 'atlas']), 1);
+  assert.equal(leftOut(EVERY, ['shop']), 2);
+  assert.equal(leftOut(EVERY, []), 4);
+  assert.equal(leftOut([agent('b', ''), agent('helper', 'shop')], ['shop']), 0);
 });

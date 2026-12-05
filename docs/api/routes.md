@@ -259,7 +259,8 @@ as the row keeps it.
 | `POST /api/projects/{id}/automations` | `records:write`, and what each thing it does takes; `projects:write` for the first, which makes the table | Makes one: `table`, `when` (`matches`, `added`, `changed`), `if`, `then`, `title`, `limit` (times an hour at most). It is on. |
 | `POST /api/projects/{id}/automations/try` | as making it takes | What one would say for `record`, or for the newest row, and whether it matches: nothing is done. |
 | `PATCH /api/automations/{automation}` | `records:write`, and what each thing it does takes where those change | Changes what one says, or switches it (`on`). |
-| `POST /api/records/{id}/press/{field}` | what reading the row takes, and what the thing the button does takes | Presses a button of a row that does something: it is done now, for that row, as whoever pressed it. Says what was done (`did`). One that opens something is refused: it is opened where it is pressed. |
+| `POST /api/records/{id}/press/{field}` | what reading the row takes, and what the thing the button does takes | Presses a button of a row that does something: it is done now, for that row, as whoever pressed it. Says what was done (`did`). One that opens something is refused: it is opened where it is pressed. Of a column of several buttons, the first. |
+| `POST /api/records/{id}/press/{field}/{which}` | as the one before | Presses the `which`th of a column's several buttons, counted from 1 in the order they stand in its cells; refused where it has fewer. |
 
 A column may be a **button** (`kind: button`), which holds nothing. What
 a press does is its `button`: `{ "open": "file", "field": "log" }` opens
@@ -270,8 +271,16 @@ the row (nothing said is that); `"in"` is `drawer` (the usual), `same` or
 `new` (a web address opens in a tab, `new` where nothing says). Or `{
 "do": <one thing an automation does> }`: `set`, `tell`, `ring`, `say`, or
 `ask` (the agent named in the project's channel by whoever presses it).
-`label` is the words on it. A blueprint declares one the same way, in a
-field's `button`.
+`label` is the words on it; `icon` an icon's name (`refresh-cw`) and
+`shows` whether it is drawn as its `words` (the usual), its `icon` alone
+(its words its tip and its name to a screen reader) or `both`; `face`
+its other face on a row whose column `field` says one of `is` (`{ "field":
+"state", "is": ["paused"], "label": "Resume", "icon": "play" }`), a press
+doing the same. A column
+holds several buttons side by side where `button` is a list of them, from
+one to six, each with its own `label`; a column of one is written as the
+one. A view may stand a column with no heading (`unheaded`, a list of
+columns). A blueprint declares one the same way, in a field's `button`.
 
 ### Saved requests
 
@@ -302,6 +311,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/processes/{id}/apply` | `blueprints:run` | Applies a running process again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
 | `POST /api/processes/{id}/stop` | `blueprints:run` | Stops a process and what it started. |
 | `GET /api/processes/{id}/versions` | `blueprints:read` | Every definition the process was applied with, latest first. |
+| `GET /api/processes/{id}/steps` | `blueprints:read` | Its steps laid out, a flow at a time (`flows`: each its `flow`, whether its blueprint lays it out or they were learned from its runs, whether it is housekeeping, how many `runs` were of it, and each step's `key`, what it `says`, and in how many of its last 100 runs it `ended`, `failed` and was `not_run`; `more` learned past twelve), and how many `runs` were read. |
 | `GET /api/conductors` | `blueprints:read` | Each conductor, the factory's first: its `project` (`@` for the factory's), its `process`, the `actor` it runs as, and how many processes it `looks_after`. |
 | `GET /api/conductors/{project}` | `blueprints:read` | The conductor of a project (`@` for the factory's): its `process` and `actor`, what it `looks_after`, what of the project nothing live looks after (`unlooked`), and what of it failed: not decided yet (`undecided`), on its first run (`failed_first`), and before it was looked after (`failed_before`). |
 | `POST /api/conductors/{project}/apply` | `blueprints:run` | Applies the conductor of a project again now (`@` for the factory's), with its settings file as it stands: as that conductor, looked after by the factory's; whoever asks adds no authority. |
@@ -313,7 +323,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |
 | `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
 | `GET /api/pipelines/ran` | `blueprints:read` | What each pipeline that runs (`name`, said once for each) of a `project` came to `since` (milliseconds): when it `last` began, how many began (`today`) and `failed` since, and its `latest` runs, the newest first, as far as 500 runs of each. |
-| `GET /api/fills` | `records:read`; `blueprints:read` for what its rounds came to | A project's pipelines that fill a table (`project`), each with its contract, version, whether it is `on`, why it cannot run (`says`), its four `steps` with what each came to `since` (milliseconds), what `failed` and at which step, and its latest `rounds` (a file's, each with what `began` it and why it was `late` where it was); a file kept in sync by itself says when its `next` round begins, where that can be said. |
+| `GET /api/fills` | `records:read`; `blueprints:read` for what its rounds came to | A project's pipelines that fill a table (`project`), each with its contract, version, whether it is `on`, why it cannot run (`says`), its four `steps` with what each came to `since` (milliseconds), what `failed` and at which step, and its latest `rounds` (each its `run` and the process it is a run of, `instance`; a file's, each with what `began` it and why it was `late` where it was); a file kept in sync by itself says when its `next` round begins, where that can be said. |
 | `GET /api/fills/{project}/{name}` | as above | One, as above, with its contract as `text` and each of its `versions` (who, when, the line of the row's history). |
 | `PUT /api/fills/{project}` | `blueprints:run`, `records:write`; `projects:write` for the first, which makes the table | Sets a pipeline's `contract` (TOML): added, or its next version where one of its name is there. Refused, a sentence for each thing wrong, where it is wrong or does not fit the table it fills; a file's contract only where smart connect made it, and never from once to kept in sync or back. |
 | `PUT /api/fills/{project}/{name}/on` | `blueprints:run` | Switches it on (`on: true`) or pauses it (`on: false`). |
@@ -397,14 +407,14 @@ secret is filled by the daemon and is never in what is kept or answered.
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
-| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`. |
+| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`, and a `template` to start from, which what else is said goes over. A new agent told no `scopes` and no template holds nothing. |
 | `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. |
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
 | `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
 | `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
 | `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | An agent's last fifty turns. |
-| `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`. |
+| `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`, `template`. A new one told no `scopes` and no template holds its own `inbox` alone. |
 | `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
 | `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
 | `GET /api/packages` | `agents:read` | Packages installed, and those that come with the program (`offered`). |
@@ -563,8 +573,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/system/names/{name}` | `admin` | Removes one. |
 | `GET /api/system/drain` | `fleet:read` | Whether the daemon is draining; `wait=true` answers when it is done. |
 | `POST /api/system/stop` | `admin` | Stops the daemon: at once, by draining (`drain`, `within`), or at a step. |
-| `GET /api/system/logs` | `admin` | How long steps' logs are kept, and where. |
-| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`. |
+| `GET /api/system/logs` | `admin` | How long steps' logs are kept, where, how many bytes of what each step was handed are kept once it has ended (`received_kept`, `received_usual`), and how many times its usual time a step may take before it is stuck (`stuck_after`, `stuck_after_usual`). |
+| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`), `stuck_after` (1 to 100 times, or `usual`). |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |

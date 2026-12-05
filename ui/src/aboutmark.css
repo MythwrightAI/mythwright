@@ -1,0 +1,9 @@
+/* What a panel is, behind a question mark in its head: the words open under the mark, over what the panel holds. */
+.about-mark { position: relative; display: inline-flex; }
+.about-mark-press { color: var(--dim); }
+.about-mark-press[aria-expanded="true"] { background: var(--bg3); color: var(--text); }
+.about-mark-said {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: min(320px, 80vw); box-sizing: border-box; margin: 0; padding: 10px 12px;
+  background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); box-shadow: var(--shadow);
+  color: var(--text); font-size: calc(12.5px * var(--size)); font-weight: normal; line-height: 1.5; overflow-wrap: anywhere; text-align: left;
+}

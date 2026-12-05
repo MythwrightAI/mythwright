@@ -212,7 +212,7 @@ try {
   // given the role. It could be run by something else, on another model.
   await agents.click();
   await table.locator('tr[data-row="shop-agents-3"]').waitFor();
-  await page.getByRole('button', { name: 'Add an agent', exact: true }).click();
+  await page.getByRole('button', { name: 'New agent', exact: true }).click();
   const naming = table.locator('.cell-edit input').first();
   await naming.waitFor();
   await naming.fill('second');

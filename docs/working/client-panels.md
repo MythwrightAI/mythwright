@@ -546,11 +546,18 @@ checks in `client-checks.md`.
 - **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of
   *Lists that are no table* in `client-tables.md`, its views kept in this browser under `@` and
   `@processes`): filter, sort, gather, Chart, Graph and saved views as any table. Its columns are
-  Blueprint, Status (a choice in its colours: failed red, active green), Decided, Note, Labels, Key,
+  Name (what the process is called for what it does: what its blueprint says, the API's
+  `process_name`, card 901; a conductor as it is named), Does (for a pipeline's process, what the
+  pipeline does as its project's Pipelines page says it: `build.ran → Build times`, `as main moves
+  → gates`, joined from the same rows by `withPipelines`, read by `views/pipelinesread.ts` for the
+  projects whose keepers are listed), Blueprint, Status (a choice in its colours: failed red, active green), Decided, Note, Labels, Key,
   Project (none where it is of one project), Environment, Looked after by, Under (hidden, the
-  relation the Graph draws), Holds, Updated and a Details… button; Note and Decided are no column
-  until a row says something in them. Its first views are All processes and **Pipelines**, held to
-  the label `pipeline`; each colours the note's cell red where the process failed and amber where
+  relation the Graph draws), Holds, Updated and a Details… button; Note, Decided and Does are no column
+  until a row says something in them. Its first views are **Processes**, All processes and **Pipelines**, held to
+  the label `pipeline`. A **keeper** (labelled `keeper`: `std/fills`, `std/pipeline`) is out of the
+  way in every view but All processes, what it started set under its project's conductor
+  (`aside`), unless it failed, when it is always shown, its note red; views this browser kept from
+  before are offered Processes once (`offerOnce`). Each colours the note's cell red where the process failed and amber where
   it went on past what it says (`NOTE_COLOURS`, the view's own colours).
 - **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
   with cases): under it each project's conductor and what was applied for no project; under a
@@ -567,7 +574,10 @@ checks in `client-checks.md`.
   decided), `failed before it was looked after` (no conductor looks after it). A child's failure is
   what started it's to look after, and says nothing.
 - **Labels**: a blueprint says in its meta the labels its processes carry (`std/fill`,
-  `std/connect`, `std/synced`, `std/pipeline`: `pipeline`; `std/conductor`: `conductor`). A
+  `std/connect`, `std/synced`: `pipeline`, a process that is one pipeline's; `std/fills`,
+  `std/pipeline`: `keeper`; `std/conductor`: `conductor`). A command pipeline's runs carry no label
+  of their blueprint's; the client labels the latest run of each `pipeline` where it says it, on
+  the project's page and in Activity alike (`labelled` in `pipelineprocesses.ts`). A
   process's details in the drawer (Details… of its row, Details of its page) show them as tags,
   each with Remove, and add one by its word (`labelWord`: lowercase letters, digits and `-`), for
   whoever holds `blueprints:run` (`views/processlabels.tsx`, `PUT /api/processes/{id}/labels`); one of
@@ -584,7 +594,8 @@ checks in `client-checks.md`.
 - **A project's Pipelines page is its Processes** (card 858, `views/pipelines.tsx` over
   `pipelineprocesses.ts`): one table of the project's processes, its first views **Pipelines** (held
   to the label `pipeline`) and **All processes**; nothing is folded under it. A pipeline (a contract
-  that fills, a name its triggers say, a file being connected; `pipelinerows.ts`) is said on the row
+  that fills, a name its triggers say, a file being connected; `pipelinerows.ts`, each saying what
+  it does, with no kind beside, the owner's word of 2026-12-04) is said on the row
   of the process that runs it (a fill's `instance`, a connect's own, the latest root process of a
   blueprint its triggers run), and keeps its pipeline's id (`fill:<name>`, `runs:<name>`) so that it
   is found as it was before it ran; one nothing has run yet is a row of its own, labelled a
@@ -793,8 +804,9 @@ checks in `client-checks.md`.
   `ui/src/views/pagehead.tsx`): when it was last changed, Follow where the thing can be followed
   (`FollowButton` in `views/followbutton.tsx`, for the tab `followableOf` in `following.ts` names:
   a board, a table, a library, a project), what shares it, its address, its pin, and
-  a gear, or, on a page with a Tools panel beside it (a table, a library, a board), that panel's
-  button and no gear. The title and the words beside it are one item (`Titled`, `.head-title` in `head.css`),
+  a gear, or, on a page with a Tools panel beside it (a table, a library, a board, the Pipelines page), that panel's
+  button, itself drawn as the gear (Page settings, its tip Settings, card 883), and no other. A channel's Tools panel
+  is opened by the same gear at the end of the channel's head, with no word beside it. The title and the words beside it are one item (`Titled`, `.head-title` in `head.css`),
   centred on the head's line, the small words on the title's baseline.
 - A page says what it is (`tab`) and hands the rest; nothing is written per kind of page.
   Table-backed pages (table, board, library, mockups) hand it through `TableActs`
@@ -835,6 +847,14 @@ checks in `client-checks.md`.
   line is never cut short, its word going under it at the right. The palette's *Details of this
   page, in its Tools panel* (`tools.details`) opens the panel at its list on the page in front, with
   the keyboard on the view's name.
+- **The Pipelines page's settings are its Tools panel** (card 883; the owner: "the two buttons on the left and the layout
+  should be in the settings button and that should open a drawer"): its head holds Copy link, Pin and the gear alone;
+  the gear opens the panel beside the page (`TableWith`, `ViewsTools` handed `list`), whose list is no table's Details
+  (`PipelinesDetails` in `views/pipelinetools.tsx`): the view's name and View settings as a table's (without
+  Dependencies and Copy link to view, which are a daemon's table's), then Pipelines (New pipeline that fills a table,
+  Smart connect…), Pin, and Activity. What those open is in the drawer, which the panel gives way to (card 881).
+  `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear
+  (Members, which opens its drawer, and Add an environment, its primary action as a table's New is): left as they are.
 - A gallery of mockups has no Tools panel, and keeps its gear (`GearActs` in `views/tablehead.tsx`):
   its blueprint, and the tables beside it under a non-pressable heading (Its tables), from the same
   `blueprintLine` and `besideOffered`.
@@ -1162,7 +1182,9 @@ checks in `client-checks.md`.
   It shows the message (its first line the heading, the rest drawn by `Prose` as of the
   project), author and committer (the committer only where it says something apart), its parents
   (each opening its own view), the branches that hold it, Copy id, and each file it changed
-  against its first parent with its lines. A commit in the Commits list opens it too. It is read
+  against its first parent with its lines. A commit in the Commits list opens it too. The list is of the branch
+  chosen above it only once that branch's commits are read (`commitsOf`, the list's `data-of`); until then it says it is
+  reading them, never another branch's commits under its name (`inside.mjs` once read main's under topic's). It is read
   from `GET /api/projects/{id}/git/commits/{commit}` (`places::commit::shown`), and `mw git show`
   says the same as text. The questions and what reads git's answers are `places::commit` (the
   kernel is full), with cases in the agents' suite (`commits.rs`): only a word of hex reaches

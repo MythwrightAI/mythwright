@@ -40,7 +40,7 @@ const channelBoxes = (page) =>
   });
 
 export async function participants({ page, out, expect, cli, who }) {
-  await cli('agent', 'invite', LONG, '--project', 'shop');
+  await cli('agent', 'invite', LONG, '--project', 'shop', '--template', 'helper');
   await cli('channel', 'add', 'general', LONG);
   const everyone = page.getByRole('button', { name: /participants?$/ });
   const list = page.getByRole('menu', { name: 'Participants' });

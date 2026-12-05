@@ -152,7 +152,8 @@ try {
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   await unfoldAll(page);
   await page.locator('.nav').getByText('Activity', { exact: true }).click();
-  const shopRow = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^std\/conductor$/ }) }).filter({ hasText: 'Shop' }).first();
+  // A conductor's row is called as the conductor is named, its blueprint beside (card 901).
+  const shopRow = page.locator('.processes-panel tbody tr[data-row]', { hasText: 'std/conductor' }).filter({ hasText: 'Shop' }).first();
   // Its Open is shown as the row is pointed at, as any table's is.
   await shopRow.locator('td.grid-title').hover();
   await shopRow.locator('.grid-open').click();

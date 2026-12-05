@@ -1,5 +1,6 @@
-//! `logs --keep` and `logs --folder`: how long the detail of runs' steps
-//! is kept and where it is written, said and changed from the terminal.
+//! `logs --keep`, `logs --folder` and `logs --received-kept`: how long
+//! the detail of runs' steps is kept, where it is written, and how much of
+//! what each step received, said and changed from the terminal.
 
 use crate::Rig;
 
@@ -9,6 +10,7 @@ async fn the_terminal_says_how_long_logs_are_kept_and_where_and_changes_each() {
     let usual = rig.run(&["logs"]).await.ok();
     assert!(usual.starts_with("What runs' steps printed is kept for ever."), "{usual}");
     assert!(usual.contains("It is written in the data folder, "), "{usual}");
+    assert!(usual.contains("Of what each step received, 16384 bytes are kept once it has ended."), "{usual}");
 
     let kept = rig.run(&["logs", "--keep", "30"]).await.ok();
     assert!(
@@ -38,4 +40,21 @@ async fn the_terminal_says_how_long_logs_are_kept_and_where_and_changes_each() {
     let refused = rig.run(&["logs", "--folder", "relative/logs"]).await;
     assert!(refused.err.contains("said whole"), "{}", refused.err);
     assert!(rig.run(&["help", "logs"]).await.ok().contains("`--keep 30`"));
+
+    let none = rig.run(&["logs", "--received-kept", "0"]).await.ok();
+    assert!(none.contains("Of what each step received, nothing is kept once it has ended."), "{none}");
+    let usual = rig.run(&["logs", "--received-kept", "usual"]).await.ok();
+    assert!(usual.contains("16384 bytes are kept"), "{usual}");
+    let refused = rig.run(&["logs", "--received-kept", "lots"]).await;
+    assert!(refused.err.contains("a number of bytes, 0 for none, or `usual`"), "{}", refused.err);
+    assert!(rig.run(&["help", "logs"]).await.ok().contains("`--received-kept 4096`"));
+
+    let stuck = rig.run(&["logs", "--stuck-after", "5"]).await.ok();
+    assert!(
+        stuck.contains("A step still running is stuck past 5 times as long as it usually takes"),
+        "{stuck}"
+    );
+    let refused = rig.run(&["logs", "--stuck-after", "0"]).await;
+    assert!(refused.err.contains("1 to 100 times its usual time"), "{}", refused.err);
+    assert!(rig.run(&["logs", "--stuck-after", "usual"]).await.ok().contains("past 3 times"));
 }

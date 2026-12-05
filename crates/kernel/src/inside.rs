@@ -139,9 +139,9 @@ pub const FIELDS: &[Row] = &[
     ),
     (
         "*.button",
-        "object",
+        "any",
         "of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in \
-         the drawer",
+         the drawer; a list of them for several buttons side by side in each cell, each with its own words",
     ),
     (
         "*.takes.*",
@@ -174,6 +174,19 @@ pub const FIELDS: &[Row] = &[
         "object",
         "in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, \
          `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do",
+    ),
+    ("*.button.icon", "string", "the icon it is drawn with, by its name, as in `refresh-cw`"),
+    (
+        "*.button.shows",
+        "string",
+        "how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears \
+         it read out) or `both`",
+    ),
+    (
+        "*.button.face",
+        "object",
+        "its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon \
+         (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same",
     ),
 ];
 
@@ -236,6 +249,11 @@ pub const VIEWS: &[Row] = &[
     ("*.figures", "object", "for a table, a map from a column to the figure at its foot"),
     ("*.widths", "object", "for a table, a map from a column to how wide it is"),
     (
+        "*.unheaded",
+        "list",
+        "for a table, the columns whose heading is not shown, as a column of buttons may stand: each keeps its width, and its name is still said to whoever hears its cells read out",
+    ),
+    (
         "*.stamps",
         "list",
         "which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was",
@@ -289,6 +307,26 @@ pub const VIEWS: &[Row] = &[
     ),
     ("*.chart.count", "bool", "its rows counted by the value of the x axis, a bar for each"),
     ("*.chart.log", "bool", "its y axis by powers of ten"),
+    (
+        "*.chart.y_from",
+        "number",
+        "where its y axis is held from, so that it opens zoomed; left out, where its rows reach",
+    ),
+    (
+        "*.chart.y_to",
+        "number",
+        "where its y axis is held to, so that it opens zoomed; left out, where its rows reach",
+    ),
+    (
+        "*.chart.x_from",
+        "any",
+        "where its x axis is held from: a number, or along a time a day (`2026-11-22`) with the time of day or not (`2026-11-22T09:30`)",
+    ),
+    (
+        "*.chart.x_to",
+        "any",
+        "where its x axis is held to: a number, or along a time a day with the time of day or not",
+    ),
 ];
 
 /// What a cell is given where rows are read: by cell, a value or a form.

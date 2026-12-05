@@ -52,6 +52,15 @@ async fn a_column_is_said_and_changed_from_the_terminal_one_thing_at_a_time() {
     // A relation shown on the rows it names, and not.
     assert!(column(&rig, &["week", "--show-on", "on"]).await.ok().contains("shown on: weeks"));
     assert!(!column(&rig, &["week", "--show-on", "off"]).await.ok().contains("shown on"));
+    let charted = column(&rig, &["week", "--show-chart", r#"{"kind": "scatter", "x": "notes"}"#]).await.ok();
+    assert!(
+        charted.contains("shown on: weeks")
+            && charted.contains("shown as a chart: scatter of its first number along notes"),
+        "{charted}"
+    );
+    assert!(!column(&rig, &["week", "--show-chart", "off"]).await.ok().contains("shown as a chart"));
+    let unread = column(&rig, &["week", "--show-chart", "{x"]).await;
+    assert!(unread.code != 0 && unread.err.contains("`--show-chart` is the chart as JSON"), "{}", unread.err);
     // A declared choice put in order and an option given a colour; what it offers is its declaration's to change.
     assert_eq!(column(&rig, &["mood", "--of", "busy,calm"]).await.ok().trim(), "mood: choice of busy, calm");
     let renamed = column(&rig, &["mood", "--rename", "busy", "--to", "rushed"]).await;

@@ -204,10 +204,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
         </Titled>
         <span class="grow" />
         <TableActs tab={{ kind: 'mockups', project, name }} table={kept} rows={rows} />
-        <button class="primary" onClick={() => setMaking({ of: null })}>
-          New mockup
-        </button>
-        <ViewsHead views={views} />
+        <ViewsHead views={views} what="mockup" onNew={() => setMaking({ of: null })} />
       </div>
       <Laid
         views={views}

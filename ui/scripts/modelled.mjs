@@ -92,7 +92,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('package', 'add', join(home, 'stand'));
   await cli('channel', 'create', 'studio');
-  await cli('agent', 'add', 'maker', '--adapter', 'stand', '--model', 'otter', '--channel', 'studio');
+  await cli('agent', 'add', 'maker', '--adapter', 'stand', '--model', 'otter', '--channel', 'studio', '--template', 'helper', '--yes');
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({

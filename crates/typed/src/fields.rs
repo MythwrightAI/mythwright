@@ -165,6 +165,13 @@ pub struct Field {
     /// writes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shown_on: bool,
+    /// Of a relation shown on the rows it names: the rows that name one
+    /// drawn there as a small chart rather than listed (card 886, a
+    /// build's resource samples over its seconds), what it draws as a
+    /// view's chart says it, of this table's columns. Kept when the table
+    /// is declared again, as `shown_on` is. No declaration writes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shown_chart: Option<crate::charted::Chart>,
     /// For a choice: the order somebody put what can be chosen in, which
     /// `of` is then in. Kept so that a declaration saying its own order
     /// again does not put it back (`kernel::added::ordered`).
@@ -249,11 +256,12 @@ pub struct Field {
     /// declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_start: Option<String>,
-    /// Of a button, what a press of it does ([`crate::button`]). A
+    /// Of a button, what a press of it does ([`crate::button`]): of each
+    /// of its buttons, where its column holds several side by side. A
     /// program from before buttons reads the field without it, and says
     /// it holds nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub button: Option<crate::button::Button>,
+    pub button: Option<crate::button::Buttons>,
     /// Of a number, what it may be at least and at most ([`crate::within`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub within: Option<crate::within::Within>,
@@ -284,6 +292,7 @@ impl Field {
             added: false,
             label_chosen: None,
             shown_on: false,
+            shown_chart: None,
             of_chosen: Vec::new(),
             of_added: None,
             colours: std::collections::BTreeMap::new(),
@@ -500,6 +509,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             added: false,
             label_chosen: None,
             shown_on: false,
+            shown_chart: None,
             of_chosen: Vec::new(),
             of_added: None,
             colours: crate::hues::declared(&name, &kind, &of, about.get("colours"))?,

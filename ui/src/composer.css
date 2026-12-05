@@ -41,11 +41,15 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 .composer-note { position: absolute; left: 0; right: 0; top: 100%; padding: 2px 10px 0; font-size: calc(12px * var(--size)); line-height: calc(16px * var(--tall)); }
 .composer.wide .composer-note { position: static; order: 2; padding: 4px 0 0; }
 
-/* A picture that is waiting to go is a small one of itself, with what takes it away on its corner. */
-.attaching-picture { position: relative; display: inline-flex; width: 56px; height: 56px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
-.attaching-picture img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(7px * var(--round)); }
-.attaching-picture button { position: absolute; top: -7px; right: -7px; width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); line-height: 1; }
-.attaching-picture button:hover { background: var(--bg3); }
+/* What waits to go is a small square each (card 896): a picture a small one of itself, anything else its kind under a
+   sheet's mark, in the theme's greys; what takes it off is on its corner, and its name is said where it is pointed at. */
+.attaching-tile { position: relative; display: inline-flex; width: 56px; height: 56px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.attaching-tile img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(7px * var(--round)); }
+.attaching-kind { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 100%; color: var(--dim); }
+.attaching-kind svg { flex: none; color: var(--faint); }
+.attaching-kind-word { max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(10.5px * var(--size))/1.2 var(--sans); letter-spacing: 0.02em; }
+.attaching-tile button.attaching-off { position: absolute; top: -7px; right: -7px; width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); line-height: 1; }
+.attaching-tile button.attaching-off:hover { background: var(--bg3); }
 
 /* What each tool is, said over it. The system's own would sit under the
    pointer, on what is being written, and cannot be put anywhere else. It
@@ -73,7 +77,8 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 
 /* Pointed at, a tool is lit and nothing is put behind it; only one that is on, or whose menu is open, has a ground of its own. */
 .composer-foot button.icon:hover:not(.on) { background: transparent; color: var(--text); }
-.composer-foot button.icon.send:hover:not(.on) { color: var(--text); }
+/* Send is an icon in the accent: pointed at, it keeps its colour and is given the tools' light ground. */
+.composer-foot button.icon.send:hover:not(.on):not(:disabled) { background: var(--bg3); color: var(--accent); }
 /* What moves the box into the panel and back: one of the tools, as quiet as they are. */
 .composer-foot .widen { align-self: flex-end; width: 28px; height: calc(30px * var(--tall)); color: var(--faint); }
 .composer-foot .widen[data-tip]::after { left: auto; right: 0; transform: none; }

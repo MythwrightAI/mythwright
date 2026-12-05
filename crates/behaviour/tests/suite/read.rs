@@ -362,3 +362,42 @@ fn a_decision_over_a_list_that_cannot_be_read_is_refused_with_a_sentence_that_sa
         assert!(refused.contains(says), "{says}: {refused}");
     }
 }
+
+/// What a decision says of the state its step is meant to reach (card 904): read whole where it is said right, and
+/// refused in a sentence where it is not.
+#[test]
+fn a_decision_says_the_state_its_step_is_meant_to_reach_and_one_said_wrong_is_refused() {
+    let answer = |desired: Value| json!({ "do": [{ "key": "row", "do": "board.get", "desired": desired }] });
+    let read_one = |desired: Value| read(&meta(), &View::default(), &answer(desired));
+    let Ok(Answer::Do(decided)) =
+        read_one(json!({ "says": "a row of build-times", "check": "id", "by": "2m" }))
+    else {
+        panic!("a desired state said right is read");
+    };
+    let desired = decided[0].desired.clone().expect("its desired state");
+    assert_eq!(
+        (desired.says.as_str(), desired.check.as_str(), desired.by.as_deref(), desired.waits),
+        ("a row of build-times", "id", Some("2m"), false)
+    );
+    for (wrong, why) in [
+        (json!({}), "no words of the state"),
+        (json!({ "says": "x".repeat(301) }), "more words than a sentence"),
+        (json!({ "says": "a row", "check": "rows[0]" }), "a check that is no path"),
+        (json!({ "says": "a row", "by": "soon" }), "by when, not as how long"),
+        (json!({ "says": "a row", "until": "2m" }), "a word it does not say"),
+        (json!("a row"), "words alone"),
+    ] {
+        let refused = read_one(wrong.clone()).expect_err(why);
+        assert!(refused.contains("the `desired` of `row` is a mapping of `says`"), "{why}: {refused}");
+    }
+}
+
+#[test]
+fn what_a_desired_state_checks_is_found_by_its_path_in_a_steps_output() {
+    use behaviour::desired::{at, is_path};
+    let output = json!({ "id": "shop-builds-4", "rows": [{ "id": "a" }], "none": null });
+    assert_eq!(at(&output, "id"), Some(&json!("shop-builds-4")));
+    assert_eq!(at(&output, "rows.0.id"), Some(&json!("a")));
+    assert_eq!((at(&output, "none"), at(&output, "rows.1.id"), at(&json!(null), "id")), (None, None, None));
+    assert!(is_path("rows.0.id") && !is_path("rows..id") && !is_path(""));
+}

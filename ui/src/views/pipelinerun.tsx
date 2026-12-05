@@ -1,41 +1,56 @@
 // One run of any blueprint as a pipeline run, a page of its own with an
-// address (`#/run/<id>`): what ran and how it stands, and its stages
-// (`staged.ts`), each with its steps' status and time and the whole of what
-// each step wrote, read a page at a time from its first line through the
-// run's log route (`stepout.tsx`). A `call` stage unfolds into its child's
-// run, in place.
+// address (`#/run/<id>`): what ran and how it stands, the rows it wrote,
+// its process's steps laid out as a row of boxes lit by the run (card 904,
+// `processpage.tsx`), and its steps as one table (`steprows.ts`, laid out by the one table
+// view): how each stands, the action it did, when it began, how long it
+// took and what it made (`made.ts`). A row opens, where there is more to
+// it than its line, into what it received (`received.ts`), why it failed,
+// the whole of what it gave, what it wrote to its log (`stepout.tsx`) and, for a call, the called blueprint's
+// own steps, in a table of their own.
 //
 // It reads once and follows what the daemon says of the run (`run.*` and
 // `step.*`, read again where the stream says it fell behind: those are
 // passed on and not kept) and the lines its steps write (`log.line`).
-// Nothing is worked out here that `staged.ts` does not say. What it read
-// is kept by its tab (`useKept`), so that a tab shown again is as it was.
+// What it read is kept by its tab (`useKept`), so that a tab shown again
+// is as it was.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hrefOf, linkTo } from '../address.ts';
 import { api, ApiError } from '../api.ts';
-import type { Graph, Instance, Run } from '../api.ts';
+import type { Graph, Instance, Run, Step } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { keptFrom, letGo } from '../gave.ts';
 import { namesOf } from '../envsheld.ts';
+import { KEPT_HERE, listTable } from '../listviews.ts';
+import { rowsWritten } from '../made.ts';
+import type { MadeRow } from '../made.ts';
 import { underSaid } from '../projectenvs.ts';
 import { tell } from '../running.ts';
 import { appliedBy, graphOf, runIs, runsOf } from '../runread.ts';
-import { childAt, childRun, failedAt, stageCalled, stagesOf, stageTook } from '../staged.ts';
-import { scrollsItself } from '../returned.ts';
+import { childAt, childOf, childRun, failedAt, stagesOf } from '../staged.ts';
+import { FIRST_VIEW, nextStuck, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
+import type { StepLine } from '../steprows.ts';
+import type { Row } from '../table.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
 import { classes, duration, when } from '../util.ts';
+import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { copy } from './pagehead.tsx';
-import { useKept, useKeptRef } from './returned.tsx';
+import { openRow, showRow } from './records.tsx';
+import { useKept } from './returned.tsx';
 import { Running, WithRunning } from './running.tsx';
-import { StepOut } from './stepout.tsx';
-import { openTab } from '../store.ts';
+import { StepInside, receivedToShow } from './stepout.tsx';
+import { RunBoxes } from './processpage.tsx';
+import { receivedOf } from '../received.ts';
+import { drawer, openTab } from '../store.ts';
 import { signs } from './signs.tsx';
 // What a run waits for a person to let it go on with, drawn under its head: Approve and Decline, by the run.
 import { RunApproval as RunAsks } from './gopart.tsx';
 
-/** How deep a call is unfolded into its child's run, and its child's, in place: past it the child is a link. */
+/** How deep a call is opened into its child's steps, and its child's, in place: past it the child is a link. */
 const DEEPEST = 5;
+
+/** The run's first step, by its key: the one handed what set the run off. */
+const firstOf = (run: Run): string | null => run.steps?.reduce<Step | null>((first, one) => (!first || one.started < first.started ? one : first), null)?.step ?? null;
 
 /** What the page read of its run: the run, what it is a run of, and the graph of the very text it ran. */
 interface Read {
@@ -49,7 +64,7 @@ interface Read {
 async function readRun(id: string): Promise<Read> {
   const run = await api.run(id);
   const detail = await api.instance(run.instance);
-  tell(detail.instance.id, { blueprint: detail.instance.blueprint, key: detail.instance.key, project: detail.instance.project });
+  tell(detail.instance.id, { blueprint: detail.instance.blueprint, key: detail.instance.key, project: detail.instance.project, name: detail.instance.process_name || undefined });
   runIs(id, detail.instance.blueprint);
   const graph = graphOf(run, detail);
   // The version it was running as this run began: who applied that.
@@ -57,13 +72,39 @@ async function readRun(id: string): Promise<Read> {
   return { run, instance: detail.instance, graph, by };
 }
 
+/** Opens a row a step wrote over the page, in the drawer, as a row of its table is opened; in its table's tab, asked to be apart or where it cannot be read. */
+function openMade(row: MadeRow, apart = false): void {
+  if (apart) return showRow(row.project, row.collection, row.id);
+  void api.record(row.id).then(
+    (read) => (read.id === row.id ? openRow(row.project, row.collection, read) : showRow(row.project, row.collection, row.id)),
+    () => showRow(row.project, row.collection, row.id),
+  );
+}
+
+/** A row a step wrote, named, and opened on a press. */
+function MadeLink({ row, words }: { row: MadeRow; words: string }) {
+  return (
+    <button
+      type="button"
+      class="ghost link made-row"
+      data-row={row.id}
+      title={`Open ${row.id}, a row of ${row.collection}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        openMade(row, event.ctrlKey || event.metaKey);
+      }}
+      onAuxClick={(event) => event.button === 1 && openMade(row, true)}
+    >
+      {words}
+      <span aria-hidden="true"> ›</span>
+    </button>
+  );
+}
+
 export function PipelineRun({ id }: { id: string }) {
   const [kept, setRead] = useKept<Read | null>('pipelinerun.read', null);
   const read = kept?.run.id === id ? kept : null;
   const [missing, setMissing] = useState('');
-  // What is folded is kept by the tab, by run and stage, for a child's run too: everything starts unfolded, so that a run is read whole.
-  const [folded, setFolded] = useKept<string[]>('pipelinerun.folded', []);
-  const folds: Folds = { folded, set: setFolded };
   const reload = useMemo(
     () =>
       coalesce(
@@ -90,6 +131,8 @@ export function PipelineRun({ id }: { id: string }) {
   const [branch, commit] = [handed('branch'), handed('commit')];
   const began = run.event && typeof run.event === 'object' && 'topic' in run.event ? String((run.event as { topic: unknown }).topic) : null;
   const link = linkTo({ kind: 'run', id });
+  // The rows its steps wrote, named under its facts: what a round of a pipeline that fills a table came to.
+  const wrote = rowsWritten(stepLines(run, graph, now).map((line) => line.made));
   return (
     <div class="pipeline-run">
       <div class="view-head">
@@ -126,6 +169,14 @@ export function PipelineRun({ id }: { id: string }) {
             <Running id={instance.id} />
           </span>
         </div>
+        {wrote.length > 0 && (
+          <p class="run-wrote">
+            <span class="faint">{wrote.length === 1 ? 'It wrote' : `It wrote ${wrote.length} rows:`}</span>
+            {wrote.map((row) => (
+              <MadeLink key={row.id} row={row} words={`row ${row.id}`} />
+            ))}
+          </p>
+        )}
         {run.error && (
           <pre class="code-box error-text pipeline-error">
             <WithRunning text={run.error} />
@@ -134,121 +185,139 @@ export function PipelineRun({ id }: { id: string }) {
         <RunAsks run={run.id} />
         {keptFrom(run) && <p class="faint">{keptFrom(run)}</p>}
         {letGo(run) && <p class="faint">{letGo(run)}</p>}
-        <Stages run={run} graph={graph} now={now} depth={0} folds={folds} />
+        <RunBoxes
+          instance={instance.id}
+          run={run}
+          onStep={(key) => {
+            const line = stepLines(run, graph, now).find((one) => one.step?.step === key);
+            if (!line?.step) return;
+            const step = line.step;
+            const logged = !keptFrom(run) && !letGo(run) && step.logged === true;
+            drawer.value = { title: `${line.key} · ${instance.blueprint}`, body: () => <StepInside run={run.id} step={step} made={line.made} logged={logged} received={receivedOf(step, run, firstOf(run) === step.step)} /> };
+          }}
+        />
+        <StepsTable run={run} graph={graph} instance={instance} now={now} depth={0} />
       </div>
     </div>
   );
 }
 
-/** The longest the stage that failed is held in view, in frames, and the least, while what is above it is laid out. */
-const HELD_FRAMES = [600, 30];
+/** What a row of the table is drawn from, by its id. */
+type Lines = ReadonlyMap<string, StepLine>;
 
 /**
- * Brings what `find` finds into view and holds it there a frame at a time
- * while what is above it is still being read (each step's output comes a
- * moment after the run, and pushes what is under it down), until all of
- * it has been read or the reader scrolls, presses or types. Says how to
- * end it.
+ * A run's steps as one table, laid out, filtered, sorted and saved under names as any list is (`listviews.ts`): its
+ * views head over it where it is the page's own, none where it is a call's, opened in its row. The step whose failure
+ * is the run's is marked, and brought into view as the run is read: a run that failed is opened to read why.
  */
-function holdInView(find: () => Element | null): () => void {
-  const ends = ['wheel', 'pointerdown', 'keydown', 'touchstart'];
-  let [frame, frames] = [0, 0];
-  const done = () => {
-    cancelAnimationFrame(frame);
-    for (const what of ends) window.removeEventListener(what, done, true);
-  };
-  const look = () => {
-    const there = find();
-    there?.scrollIntoView({ block: 'start' });
-    frames += 1;
-    const reading = there?.closest('.pipeline-run')?.querySelector('.step-log.faint') ?? null;
-    if (frames >= HELD_FRAMES[0]! || (frames >= HELD_FRAMES[1]! && there && !reading)) done();
-    else frame = requestAnimationFrame(look);
-  };
-  for (const what of ends) window.addEventListener(what, done, true);
-  look();
-  return done;
-}
-
-/** Which stages are folded, by run and stage, and what folds one. */
-interface Folds {
-  folded: string[];
-  set: (next: string[]) => void;
-}
-
-/** A run's stages, each a band that unfolds into its steps; a call's into its child's run. */
-function Stages({ run, graph, now, depth, folds }: { run: Run; graph: Graph | null; now: number; depth: number; folds: Folds }) {
-  const stages = stagesOf(run, graph, now);
-  const { folded, set: setFolded } = folds;
+function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Graph | null; instance: Instance; now: number; depth: number }) {
+  const lines = useMemo(() => stepLines(run, graph, now), [run, graph]);
+  const byId: Lines = useMemo(() => new Map(lines.map((line) => [line.id, line])), [lines]);
+  // A step said on track becomes stuck at a moment no event says: the page draws itself again then, and on no other
+  // timer (card 904; a row of *Being told, not looking* in docs/architecture.md).
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const at = nextStuck(run.steps ?? [], Date.now());
+    if (at === null) return;
+    const timer = setTimeout(() => setTick((was) => was + 1), at - Date.now() + 1);
+    return () => clearTimeout(timer);
+  }, [run, tick]);
+  const rows = useMemo(() => stepRows(lines, graph, run.flow, Math.max(now, Date.now())), [lines, tick]);
+  const fields = useMemo(() => stepFields(rows), [rows]);
+  const table = useMemo(() => listTable(STEPS_AT, STEPS_LIST, STEP_FIELDS, FIRST_VIEW), []);
+  const views = useViews(STEPS_AT, table, STEPS_LIST, 'table', KEPT_HERE);
+  // The steps heard writing to their logs since the run was read: a step under way is opened into its log once it writes.
+  const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
+  useEvents('log.line', (event) => event.source?.run === run.id && typeof event.source.step === 'string' && !heard.has(event.source.step) && setHeard(new Set([...heard, event.source.step])), [run.id, heard]);
+  const logged = (step: Step | null) => !!step && (step.logged === true || heard.has(step.step));
+  const failed = depth === 0 ? failedAt(run, stagesOf(run, graph, now)) : null;
   const kept = keptFrom(run) !== null || letGo(run) !== null;
-  // The stage whose failure is the run's is marked, and brought into view once as the tab first reads the run:
-  // a run that failed is opened to read why. Kept by the tab, so that the tab shown again is where it was left.
-  const failed = depth === 0 ? failedAt(run, stages) : null;
-  const brought = useKeptRef<string | null>('pipelinerun.brought', null);
-  const list = useRef<HTMLOListElement>(null);
-  useLayoutEffect(() => {
-    if (!failed || brought.current === run.id) return;
-    brought.current = run.id;
-    scrollsItself();
-    return holdInView(() => list.current?.querySelector(`[data-stage="${CSS.escape(failed)}"]`) ?? null);
-  }, [failed, run.id]);
-  if (stages.length === 0) return <p class="faint pipeline-none">No step has started yet.</p>;
+  // The step whose failure is the run's, marked, brought into view and open as the run is first read: a run that failed is opened to read why.
+  const failedRow = failed ? `${run.id}/${failed}` : null;
+  // What each step received, and for the run's first step what set the run off (card 904).
+  const received = (step: Step) => receivedOf(step, run, firstOf(run) === step.step);
+  const inside = (line: StepLine) =>
+    line.step && (
+      <StepInside
+        run={run.id}
+        step={line.step}
+        made={line.made}
+        logged={!kept && logged(line.step)}
+        received={received(line.step)}
+        more={line.calls ? <ChildSteps parent={run.instance} child={childOf(line.step)} since={line.step.started} depth={depth + 1} now={now} /> : undefined}
+      />
+    );
+  if (lines.length === 0) return <p class="faint pipeline-none">{noStepsSaid(run)}</p>;
+  const lineOf = (row: Row) => byId.get(row.id);
   return (
-    <ol class={classes('pipeline-stages', depth > 0 && 'inner')} data-run={run.id} ref={list}>
-      {stages.map((stage) => {
-        const fold = `${run.id}/${stage.key}`;
-        const open = !folded.includes(fold);
-        const begun = stage.started !== null;
-        return (
-          <li
-            key={stage.key}
-            class={classes('pipeline-stage', stage.beside && 'beside', stage.key === failed && 'failed-at')}
-            data-stage={stage.key}
-            data-status={stage.status}
-            aria-current={stage.key === failed ? 'step' : undefined}
-          >
-            <button type="button" class="stage-band" aria-expanded={begun ? open : undefined} disabled={!begun} onClick={() => setFolded(open ? [...folded, fold] : folded.filter((one) => one !== fold))}>
-              <span class="stage-mark">
-                <Badge status={stage.status === 'not run' ? 'skipped' : stage.status}>{stage.tolerated ? 'failed, let fail' : stage.status}</Badge>
-              </span>
-              <span class="stage-name">
-                <span class="stage-called">{stageCalled(stage)}</span>
-                <span class="stage-key">
-                  {stage.says ? <code>{stage.key}</code> : null}
-                  {stage.kind !== 'step' && <span class="faint"> {stage.kind === 'task' ? `${stage.inside.length} steps` : stage.kind}</span>}
-                  {stage.beside && <span class="faint"> · beside the one before</span>}
+    <div class={classes('run-steps', depth > 0 && 'inner')} data-run={run.id}>
+      {depth === 0 && (
+        <div class="view-head run-steps-head">
+          <h2 class="grow">Steps</h2>
+          <ViewsHead views={views} rows={rows} what="step" />
+        </div>
+      )}
+      <div class="table-body run-steps-body">
+        <Laid
+          views={views}
+          fields={fields}
+          rows={rows}
+          people={[]}
+          what="step"
+          byHand={false}
+          under={underStep}
+          current={failedRow}
+          openFirst={failedRow && byId.get(failedRow) && opensInto(byId.get(failedRow)!, !kept && logged(byId.get(failedRow)!.step)) ? [failedRow] : []}
+          within={(row) => {
+            const line = lineOf(row);
+            return line ? inside(line) : null;
+          }}
+          opens={(row) => {
+            const line = lineOf(row);
+            return !!line && (opensInto(line, !kept && logged(line.step)) || (!!line.step && receivedToShow(received(line.step))));
+          }}
+          turnSaid="What it gave whole, what it wrote to its log, and a call's own steps"
+          openedAs={run.id}
+          drawnBy={{
+            // A step is said by what it says it is for, where its text says, with its key beside it: nothing is renamed (`runsaid.ts`).
+            title: (row) => {
+              const line = lineOf(row);
+              if (!line?.says) return <>{row.data.title as string}</>;
+              return (
+                <>
+                  <span class="step-says">{line.says}</span> <code class="step-key">{line.key}</code>
+                </>
+              );
+            },
+            made: (row) => {
+              const made = lineOf(row)?.made;
+              if (!made?.words) return null;
+              return made.row ? <MadeLink row={made.row} words={made.words} /> : <span class={classes('made-words', made.failed && 'error-text')}>{made.words}</span>;
+            },
+            took: (row) => {
+              const took = row.data.took;
+              if (typeof took !== 'number') return null;
+              return (
+                <span class="cell-length">
+                  {duration(took)}
+                  {row.data.status === 'running' && <span class="faint"> so far</span>}
                 </span>
-              </span>
-              <span class="stage-when faint">{stage.started !== null ? when(stage.started) : ''}</span>
-              <span class="stage-took">{stageTook(stage, now, duration)}</span>
-              <span class="stage-bar" aria-hidden="true">
-                <span style={{ width: `${Math.round(stage.share * 100)}%` }} />
-              </span>
-            </button>
-            {open && begun && (
-              <div class="stage-inside">
-                {stage.kind === 'task' || stage.inside.length > 0 ? (
-                  stage.inside.map((one) => <StepOut key={one.step} run={run} step={one} graph={graph} kept={kept} />)
-                ) : stage.head && stage.kind === 'step' ? (
-                  <StepOut run={run} step={stage.head} graph={graph} kept={kept} alone />
-                ) : null}
-                {(stage.kind === 'call' || stage.kind === 'spawn') && stage.head && (
-                  <>
-                    {stage.head.error && <pre class="code-box error-text step-error">{stage.head.error}</pre>}
-                    <ChildRun parent={run.instance} child={stage.child} since={stage.started} depth={depth + 1} now={now} folds={folds} />
-                  </>
-                )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              );
+            },
+          }}
+          onOpen={(row) => {
+            const line = lineOf(row);
+            if (!line?.step) return;
+            drawer.value = { title: `${line.key} · ${instance.blueprint}`, body: () => inside(line) };
+          }}
+        />
+      </div>
+    </div>
   );
 }
 
-/** What a call stage started, unfolded in place: the child's own steps' run that began as the stage did, staged as any run is. */
-function ChildRun({ parent, child, since, depth, now, folds }: { parent: string; child: string | null; since: number | null; depth: number; now: number; folds: Folds }) {
+/** What a call started, opened in its row: the child's own steps' run that began as the call did, its steps a table as any run's are. */
+function ChildSteps({ parent, child, since, depth, now }: { parent: string; child: string | null; since: number; depth: number; now: number }) {
   // Kept by the tab, by the run it was started from and when: shown again at once when the tab is, and read again behind.
   const [found, setFound] = useKept<{ run: Run; graph: Graph | null; instance: Instance } | null>(`pipelinerun.child:${parent}/${since}`, null);
   const [which, setWhich] = useKept<string | null>(`pipelinerun.which:${parent}/${since}`, child);
@@ -260,13 +329,12 @@ function ChildRun({ parent, child, since, depth, now, folds }: { parent: string;
           const id = child ?? childAt((await api.instance(parent)).children, since);
           setWhich(id);
           if (!id) return;
-          const runs = await runsOf(id);
-          const one = childRun(runs, since);
+          const one = childRun(await runsOf(id), since);
           if (!one) return;
           const [run, detail] = await Promise.all([api.run(one.id), api.instance(id)]);
           setFound({ run, graph: graphOf(run, detail), instance: detail.instance });
         } catch {
-          /* the child went away, or is not this reader's: the line under the stage says which it was */
+          /* the child went away, or is not this reader's: the line over its steps says which it was */
         }
       }, 80),
     [parent, child, since],
@@ -284,7 +352,7 @@ function ChildRun({ parent, child, since, depth, now, folds }: { parent: string;
         ) : null}{' '}
         <Running id={which} />
       </p>
-      {found && depth <= DEEPEST ? <Stages run={found.run} graph={found.graph} now={now} depth={depth} folds={folds} /> : !found ? <p class="faint">Its steps have not begun.</p> : null}
+      {found && depth <= DEEPEST ? <StepsTable run={found.run} graph={found.graph} instance={found.instance} now={now} depth={depth} /> : !found ? <p class="faint">Its steps have not begun.</p> : null}
     </div>
   );
 }

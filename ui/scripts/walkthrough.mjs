@@ -135,6 +135,12 @@ await page.getByLabel('Name').fill('general');
 await page.getByRole('button', { name: 'Create', exact: true }).click();
 await page.getByRole('heading', { name: '# general' }).waitFor();
 await pickLine(await openAdding(page), 'An agent run here');
+// It starts from Helper, chosen by name (card 870): one started from None holds nothing, and could not set a
+// project up when asked; the dialog begins on None.
+const startFrom = page.getByLabel('The template it starts from');
+if ((await startFrom.inputValue()) !== '') problems.push('the add dialog does not begin on None');
+await startFrom.selectOption({ label: 'Helper' });
+await page.locator('.start-from-said').getByText('from the template').waitFor();
 await shot('add-an-agent');
 await page.getByRole('button', { name: 'Add agent', exact: true }).click();
 await page.getByText('builder is listening').waitFor();
@@ -411,7 +417,7 @@ await nav.getByText('Board', { exact: true }).click();
 const tool = (name) => detailLine(page, name);
 if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
 const panelButton = page.locator('.view-head .head-acts .head-tool');
-if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Tools' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Tools button, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
+if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Page settings' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Page settings gear, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
 // A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views
 // are on (the Details' line opens the same form): the form stands in the board's first column, and Add puts the card
 // there and the drawer away.
@@ -648,9 +654,9 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
 }
 await tool('Arrange the columns');
 await page.getByRole('dialog').getByRole('button', { name: 'What runs it, and its runs' }).click();
-// A blueprint: its page says what it says of itself, what its newest run decided and its runs, applied twice now.
+// A blueprint: its page says what it says of itself, and its runs first among its tabs, applied twice now (card 904).
 const holderPage = page.locator('.blueprint-page[data-blueprint="std/board"]');
-await holderPage.locator('.blueprint-runs tbody tr[data-run]').nth(1).waitFor();
+await holderPage.locator('.process-runs tbody tr[data-row]').nth(1).waitFor();
 await shot('board-blueprint');
 
 await side(page, 'Resources');

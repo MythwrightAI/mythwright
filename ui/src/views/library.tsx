@@ -254,10 +254,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <span class="grow" />
         {/* The library as pages, and written out as pages, is what it is shared by. */}
         <TableActs tab={{ kind: 'library', project, name }} table={library} rows={rows} share={() => libraryShare(project, library)} tool={tools.tool} />
-        <button class="primary" onClick={() => setAdding(true)}>
-          New document
-        </button>
-        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout', true)} onTool={(at) => tools.show(at, true)} />
+        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout', true)} onTool={(at) => tools.show(at, true)} onNew={() => setAdding(true)} />
       </div>
       <div class="table-body" ref={body}>
       {rows === null ? (

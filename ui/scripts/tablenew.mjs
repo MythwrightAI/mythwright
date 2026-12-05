@@ -1,0 +1,220 @@
+// A table's New button on the row of its tools, at its right end, as
+// Notion's New (card 885; the owner, 2026-12-03: "lets make an add record
+// button at the top right across from the search / filter / sort buttons
+// (on the same line)").
+//
+//   DAEMON=../target/debug/factory node scripts/tablenew.mjs [out-dir]
+//
+// Shop has a table, Builds, people write, seen four ways (a table, a chart,
+// a calendar, a board), and a table, Runs, its blueprint keeps. Held here,
+// by what the page shows and by the boxes:
+//
+//   - Builds says New build on the row of its tools in every layout, its
+//     right end at the row's, on the line of Filter and Sort (their middles
+//     level), at the same place in each; the head has no button of its own
+//     for a new row;
+//   - pressed on the table, a row is written at the table's foot as + New
+//     there does, and Enter adds it; pressed on the chart, the calendar and
+//     the board, the name of the new build is asked above what is laid out,
+//     and Enter adds it, the count in the head saying so each time;
+//   - a filter set makes the view the reader's draft: its note stands just
+//     before New build, over none of the row's own, and New build stays;
+//   - Runs, which its blueprint keeps, has no New at all;
+//   - at a phone's width New build is inside the screen and apart from the
+//     row's other tools.
+//
+// Run with SCHEME=light too (`tablenew-*.png`).
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { blueprint, loaded } from './behaved.mjs';
+import { endsWithThis } from './ends.mjs';
+import { resourcesOf, unfold } from './folded.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const own = `tablenew-${process.pid}`;
+const data = join(out, `${own}-data`);
+const home = join(out, `${own}-home`);
+
+const TABLES = blueprint({
+  name: 'shop-builds',
+  holds: ['projects'],
+  steps: [
+    {
+      key: 'builds',
+      do: 'collection.ensure',
+      with: {
+        name: 'builds',
+        fields: { title: { type: 'text', required: true }, date: { type: 'date' }, seconds: { type: 'number' }, result: { type: 'choice', of: ['passed', 'failed'] } },
+        views: {
+          all: { kind: 'table' },
+          charted: { kind: 'chart', chart: { kind: 'scatter', x: 'date', y: ['seconds'] } },
+          days: { kind: 'calendar', by: 'date' },
+          lanes: { kind: 'board', by: 'result' },
+        },
+      },
+    },
+    { key: 'runs', do: 'collection.ensure', with: { name: 'runs', by_hand: false, fields: { title: { type: 'text', required: true } } } },
+  ],
+});
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
+
+let failed = null;
+let browser = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('project', 'create', 'Shop', '--bare');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'shop-builds', '--project', 'shop');
+  const today = new Date();
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  for (const [nth, name] of ['Cart', 'Checkout', 'Basket'].entries()) await cli('record', 'add', 'shop', 'builds', `title=${name}`, `date=${day}`, `seconds=${30 + nth * 7}`, `result=${nth ? 'passed' : 'failed'}`);
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const scheme = process.env.SCHEME ?? 'dark';
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: scheme });
+  const page = await context.newPage();
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  const rail = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+  await rail.waitFor();
+  if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
+  await unfold(page, 'Shop');
+  await resourcesOf(page).getByRole('button', { name: 'Builds', exact: true }).click();
+  await page.locator('.view-head h1', { hasText: 'Shop builds' }).waitFor();
+  const head = page.locator('.split .view-head').first();
+  const tools = head.locator('.view-tools');
+  const newBuild = tools.getByRole('button', { name: 'New build', exact: true });
+  const counted = (n) => head.locator('h1 + .muted', { hasText: new RegExp(`^${n} builds$`) }).waitFor();
+  await page.locator('.split table.grid tbody tr[data-row]').nth(2).waitFor();
+  expect('no button of the head for a new row but New build', (await head.getByRole('button', { name: /^Add an? build$/ }).count()) === 0 && (await head.getByRole('button', { name: 'New build', exact: true }).count()) === 1);
+
+  /** Where New stands in the row of tools: its box, the row's, and Filter's. */
+  const placed = () =>
+    tools.evaluate((row) => {
+      const of = (el) => {
+        const box = el.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, middle: (box.top + box.bottom) / 2 };
+      };
+      const adds = row.querySelector(':scope > .view-new');
+      return { adds: adds && of(adds), row: of(row), filter: of(row.querySelector('.view-filter-open')), sort: of(row.querySelector('.view-sort-open')) };
+    });
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const seen = [];
+  for (const [view, layout] of [['All', 'table'], ['Charted', 'chart'], ['Days', 'calendar'], ['Lanes', 'board']]) {
+    await head.locator('.view-tabs').getByText(view, { exact: true }).first().click();
+    await newBuild.waitFor();
+    const at = await placed();
+    const said = `${layout}: ${JSON.stringify(at)}`;
+    expect(`New build at the row's right end, ${said}`, near(at.adds.right, at.row.right));
+    expect(`New build on the line of Filter and Sort, ${said}`, near(at.adds.middle, at.filter.middle) && near(at.adds.middle, at.sort.middle) && at.adds.left > at.sort.right);
+    seen.push(at.adds);
+    if (layout === 'table') {
+      await newBuild.click();
+      const writing = page.locator('.split table.grid tbody td.editing input');
+      await writing.waitFor();
+      await writing.fill('Deploy');
+      await writing.press('Enter');
+      await counted(4);
+      await page.locator('.split table.grid tbody tr[data-row]', { hasText: 'Deploy' }).waitFor();
+      const box = await head.boundingBox();
+      await page.screenshot({ path: `${out}/tablenew-table-${scheme}.png`, clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 120 } });
+    } else {
+      await newBuild.click();
+      const name = page.getByRole('textbox', { name: 'What the new build is called', exact: true });
+      await name.waitFor();
+      // It takes the keyboard as it is drawn.
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'What the new build is called', null, { timeout: 5_000 }).catch(() => expect(`the new build's name asked above the ${layout} to have the keyboard`, false));
+      const [asked, laid] = [await name.boundingBox(), await page.locator('.split .table-body').boundingBox()];
+      expect(`the name asked at the top of what is laid out, got ${JSON.stringify({ asked, laid })}`, asked.y - laid.y < 60);
+      const word = `Release ${layout}`;
+      await name.fill(word);
+      await name.press('Enter');
+      await name.waitFor({ state: 'detached' });
+      await counted(4 + seen.length - 1);
+    }
+  }
+  expect(`New build at the same place in every layout, got ${JSON.stringify(seen)}`, seen.every((one) => near(one.left, seen[0].left) && near(one.top, seen[0].top)));
+
+  // ── A draft's note stands just before New, over none of the row's own ──
+  await head.locator('.view-tabs').getByText('All', { exact: true }).first().click();
+  await tools.locator('.view-filter-open').click();
+  await page.locator('.dropdown').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('.view-chip').first().waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.dropdown').waitFor({ state: 'detached' });
+  const note = head.locator('.view-drafted');
+  await note.waitFor();
+  const drafted = await tools.evaluate((row) => {
+    const box = (el) => el.getBoundingClientRect();
+    const [note, adds] = [box(row.querySelector('.view-drafted')), box(row.querySelector('.view-new'))];
+    const own = [...row.children].filter((one) => !one.matches('.view-drafted, .view-new')).map(box);
+    return { note: { left: note.left, right: note.right }, adds: { left: adds.left }, clear: own.every((one) => one.right <= note.left) };
+  });
+  expect(`the draft's note just before New build, over none of the row's own, got ${JSON.stringify(drafted)}`, drafted.note.right <= drafted.adds.left && drafted.adds.left - drafted.note.right <= 12 && drafted.clear);
+  let box = await head.boundingBox();
+  await page.screenshot({ path: `${out}/tablenew-drafted-${scheme}.png`, clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 60 } });
+  await head.getByRole('button', { name: 'Reset', exact: true }).click();
+  await note.waitFor({ state: 'detached' });
+
+  // ── A table its blueprint keeps offers no New ──
+  await resourcesOf(page).getByRole('button', { name: 'Runs', exact: true }).click();
+  await page.locator('.view-head h1', { hasText: 'Shop runs' }).waitFor();
+  await page.locator('.split .view-tools .view-filter-open').waitFor();
+  expect('no New on a table its blueprint keeps', (await page.locator('.split .view-head .view-new').count()) === 0 && (await page.locator('.split .view-head').getByRole('button', { name: /^(New|Add an? run$)/ }).count()) === 0);
+
+  // ── At a phone's width, inside the screen and apart from the row's other tools ──
+  await resourcesOf(page).getByRole('button', { name: 'Builds', exact: true }).click();
+  await newBuild.waitFor();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForFunction(() => innerWidth === 390);
+  const narrow = await tools.evaluate((row) => {
+    const box = (el) => el.getBoundingClientRect();
+    const adds = box(row.querySelector('.view-new'));
+    const own = [...row.children].filter((one) => one.matches('.view-whole, .view-find, .rows-find')).map(box);
+    return { adds: { left: adds.left, right: adds.right, top: adds.top, bottom: adds.bottom }, apart: own.every((one) => one.right <= adds.left || one.bottom <= adds.top || one.top >= adds.bottom), room: innerWidth };
+  });
+  expect(`New build inside the screen and apart from the row's tools at 390px, got ${JSON.stringify(narrow)}`, narrow.adds.right <= narrow.room && narrow.adds.left >= 0 && narrow.apart);
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+} finally {
+  await browser?.close();
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);

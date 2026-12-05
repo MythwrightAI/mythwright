@@ -5,12 +5,15 @@
 //
 // Ada owns the factory and makes from a terminal an article (Palette), which takes comments. Written in place at
 // 1680 wide, every tool is on the row and nothing under "…". At 1280 with the page's drawer open (the page about
-// 585px across), the row is one row by its buttons' boxes (their middles on one line), inside the head, nothing over
+// 585px across), and at 1060 with it open, where some tools are under "…" (and at 1280 again, as many as before), the row is one row by its buttons' boxes (their middles on one line), inside the head, nothing over
 // anything else and nothing sideways; what is on it is the row's first tools in order, with Comment at its end, and
 // every tool not on it is in "…"'s menu, so that each can still be reached. At a phone's width the same, some tools
 // under "…", its menu inside the window, and taken by the keys as the side panel's menus are: Enter on "…" gives the
 // keyboard its first line, End its last (Block of code, the first to drop), Escape puts it away with the keyboard back
-// on "…", and Enter on Block of code makes the paragraph one. The environment variables are those of walkthrough.mjs.
+// on "…", and Enter on Block of code makes the paragraph one. At each width the line under the tools is theirs alone
+// (by boxes, the row's bottom border): from 4 to 10px before the first tool showing to as far past the last (Comment
+// or "…"), at the head's foot, the head drawing none of its own; hidden till writing starts, the head as tall and
+// where it was (`toolsfolded-line-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -67,6 +70,7 @@ try {
     const page = await context.newPage();
     pages.push(page);
     page.on('pageerror', (err) => problems.push(err.message));
+    await page.addInitScript(LINE_OF);
     await page.goto(`${url}/topic/Palette`);
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
@@ -120,8 +124,57 @@ try {
         dropped: Number(row.dataset.dropped),
         page: row.closest('.topic-page').getBoundingClientRect().width,
         things,
+        line: window.lineOf(),
       };
     });
+  };
+  /**
+   * The line under the tools, by boxes, as the page has it (`window.lineOf`): the row's own bottom border
+   * (`topicpage.css`), where it ends either side, its bottom, how thick and whether it is drawn; the head's, which is
+   * never drawn; and the head's box.
+   */
+  const LINE_OF = () => {
+    window.lineOf = () => {
+      const row = document.querySelector('.topic-page-head .tools-folded');
+      const head = row.closest('.topic-page-head');
+      const box = row.getBoundingClientRect();
+      const style = getComputedStyle(row);
+      const headStyle = getComputedStyle(head);
+      const headBox = head.getBoundingClientRect();
+      const clear = (colour) => colour === 'transparent' || /^rgba\(.*,\s*0\)$/.test(colour);
+      return {
+        left: box.left,
+        right: box.right,
+        bottom: box.bottom,
+        thick: parseFloat(style.borderBottomWidth),
+        drawn: !clear(style.borderBottomColor) && style.visibility === 'visible',
+        headDrawn: !clear(headStyle.borderBottomColor) && parseFloat(headStyle.borderBottomWidth) > 0,
+        headTop: headBox.top,
+        headBottom: headBox.bottom,
+        headHeight: headBox.height,
+      };
+    };
+  };
+  const measured = [];
+  /** Holds the line to the tools that show: from a few pixels before the first to a few past the last (Comment or "…"), at the head's foot, and none of the head's own beyond. */
+  const lined = (row, what) => {
+    const { line, things } = row;
+    const said = JSON.stringify({ line, first: things[0], last: things.at(-1) });
+    expect(`the line under the tools drawn, one pixel, at the head's foot ${what}, got ${said}`, line.drawn && line.thick === 1 && Math.abs(line.bottom - line.headBottom) <= 0.5);
+    expect(`no line of the head's own beyond the tools' ${what}, got ${said}`, !line.headDrawn);
+    const before = things[0].left - line.left;
+    const after = line.right - things.at(-1).right;
+    expect(`the line beginning a few pixels before the first tool ${what}, got ${before}px: ${said}`, before >= 4 && before <= 10);
+    expect(`the line ending a few pixels past the last tool (${things.at(-1).name}) ${what}, got ${after}px: ${said}`, after >= 4 && after <= 10);
+    const one = { what, before: Math.round(before * 10) / 10, after: Math.round(after * 10) / 10, width: Math.round(line.right - line.left), last: things.at(-1).name, dropped: row.dropped };
+    measured.push(one);
+    return one;
+  };
+  /** A picture of the head alone, with a little of what is over and under it. */
+  const headShot = async (page, name) => {
+    const box = await page.locator('.topic-page-head').evaluate((one) => one.getBoundingClientRect().toJSON());
+    const top = Math.max(0, box.top - 40);
+    await page.screenshot({ path: `${out}/toolsfolded-line-${name}-${scheme}.png`, clip: { x: 0, y: top, width: page.viewportSize().width, height: box.bottom + 60 - top } });
   };
   /** Holds the row to one row: its things side by side on one line inside it, the row no taller than one of them. */
   const oneRow = (row, what) => {
@@ -171,9 +224,16 @@ try {
 
   // ── Wide: every tool on the row ────────────────────────────────────────
   const desk = await signedIn({ viewport: { width: 1680, height: 900 } });
+  // Nothing moves as writing starts: the head as tall and where it was, the line hidden with the tools till then.
+  await desk.locator('.topic-page-head .tools-folded').waitFor({ state: 'attached' });
+  const resting = await desk.evaluate(() => window.lineOf());
+  expect(`no line while nothing is written, got ${JSON.stringify(resting)}`, !resting.drawn && !resting.headDrawn);
   await writing(desk, 'first paragraph');
   const wide = await rowOf(desk);
   oneRow(wide, 'at 1680');
+  expect(`the head as tall and where it was as writing starts, got ${JSON.stringify({ resting, writing: wide.line })}`, Math.abs(resting.headHeight - wide.line.headHeight) <= 0.5 && Math.abs(resting.headTop - wide.line.headTop) <= 0.5);
+  lined(wide, 'at 1680');
+  await headShot(desk, 'wide');
   expect(`nothing dropped at 1680, got ${JSON.stringify(wide)}`, wide.dropped === 0 && (await desk.locator('.topic-page-head .tools-more').count()) === 0);
   const all = wide.things.map((one) => one.name);
   expect(`Comment the row's last tool, got ${all}`, all.at(-1) === 'Comment' && all.includes('Kind of line') && all.includes('Block of code'));
@@ -187,6 +247,8 @@ try {
   const narrow = await rowOf(desk);
   expect(`the page narrowed by the drawer to about 585px, got ${narrow.page}`, narrow.page >= 540 && narrow.page <= 640);
   oneRow(narrow, 'beside the drawer');
+  lined(narrow, 'beside the drawer');
+  await headShot(desk, 'beside');
   const besideMore = narrow.things.at(-1).name === 'More tools';
   expect(`"…" there just when something dropped, got ${JSON.stringify(narrow)}`, besideMore === narrow.dropped > 0);
   if (besideMore) narrow.things.pop();
@@ -199,11 +261,36 @@ try {
     await desk.locator('.tools-more-menu').waitFor({ state: 'detached' });
   }
 
+  // ── Narrower, the drawer still open over the page: some tools under "…", the line ending past it ──
+  // The document keeps the keyboard: at this width the drawer lies over the page's right, the head's tools left beside it.
+  await desk.setViewportSize({ width: 1060, height: 860 });
+  await desk.locator('.topic-page-head.is-writing .tools-more').waitFor();
+  const folded = await rowOf(desk);
+  oneRow(folded, 'at 1060 with the drawer over the page');
+  expect(`some tools under "…" at 1060 with the drawer over the page, got ${JSON.stringify(folded)}`, folded.dropped > 0 && folded.things.at(-1).name === 'More tools');
+  lined(folded, 'at 1060 with the drawer over the page');
+  await laid(desk, 'at 1060 with the drawer over the page');
+  await headShot(desk, 'folded');
+  // Wider again, every tool tried again: as many on the row as at 1280.
+  // The drawer comes back beside the page as it widens: the row is held to once it has, by what it shows.
+  await desk.setViewportSize({ width: 1280, height: 860 });
+  await drawerAtRest(desk).waitFor();
+  await desk
+    .waitForFunction((was) => Number(document.querySelector('.topic-page-head .tools-folded')?.dataset.dropped) === was, narrow.dropped, { timeout: 10000 })
+    .catch(async () => {
+      const dropped = await desk.evaluate(() => document.querySelector('.topic-page-head .tools-folded')?.dataset.dropped);
+      throw new Error(`expected as many tools dropped at 1280 again as before (${narrow.dropped}), got ${dropped}`);
+    });
+  const again = await rowOf(desk);
+  lined(again, 'at 1280 again');
+
   // ── A phone's width: one row, every tool reached ───────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await writing(phone, 'third paragraph', true);
   const small = await rowOf(phone);
   oneRow(small, 'on a phone');
+  lined(small, 'on a phone');
+  await headShot(phone, 'phone');
   expect(`some tools under "…" on a phone, got ${JSON.stringify(small)}`, small.dropped > 0 && small.things.at(-1).name === 'More tools');
   small.things.pop();
   await laid(phone, 'on a phone');
@@ -240,6 +327,7 @@ try {
   });
   expect('the menu put away once a line is taken', (await menu.count()) === 0);
 
+  console.log(`the line under the tools (px outside the first and last tool): ${JSON.stringify(measured)}`);
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
   failed = err;

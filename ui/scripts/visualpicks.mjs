@@ -127,9 +127,9 @@ let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   for (const name of ['Learn', 'Quiet']) await cli('project', 'create', '--bare', name);
-  await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor');
-  await cli('agent', 'add', 'writer', '--adapter', 'writes', '--project', 'learn');
-  await cli('agent', 'add', 'scribe', '--adapter', 'writes', '--project', 'quiet');
+  await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'writer', '--adapter', 'writes', '--project', 'learn', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'scribe', '--adapter', 'writes', '--project', 'quiet', '--template', 'helper', '--yes');
   await cli('page', 'visuals', 'quiet', 'off');
   expect('Learn giving its pages visuals as they are written, as a project does unless it says not', (await cli('page', 'visuals', 'learn')).stdout.includes('up to 3'));
   // The factory's topics are set up by whoever manages it, with its first page.

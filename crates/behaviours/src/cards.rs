@@ -75,6 +75,8 @@ pub fn behaviour() -> Stands {
         "board.held",
     ];
     let meta = Meta {
+        // Called so where a person sees its process (card 901).
+        process_name: "What the board's cards can do".into(),
         name: NAME.into(),
         version: VERSION.into(),
         description: DESCRIPTION.into(),

@@ -97,7 +97,7 @@ async fn rig(label: &str, removes: bool) -> Said {
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let applied = rig.send("/api/apply", json!({ "source": HEARS, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    rig.send("/api/agents", json!({ "name": "scout", "adapter": "says" })).await;
+    rig.send("/api/agents", json!({ "name": "scout", "adapter": "says", "template": "helper" })).await;
 
     let made =
         rig.send("/api/pages", json!({ "discussion": true, "title": "Linkers", "body": "Links." })).await;
@@ -494,7 +494,7 @@ async fn nobody_edits_or_removes_a_comment_but_whoever_said_it_and_a_person_who_
 async fn an_agent_at_work_on_removed_words_is_let_finish_and_then_they_are_gone_from_its_turn() {
     let mut it = rig("api-removedwords-inhand", true).await;
     let owner = it.rig.token.clone();
-    it.rig.send("/api/agents", json!({ "name": "slow", "adapter": "slow" })).await;
+    it.rig.send("/api/agents", json!({ "name": "slow", "adapter": "slow" , "template": "helper" })).await;
     let hold = it.rig.dir.join("hold");
     crate::hold(&hold);
     let asked = json!({ "body": "@slow INHANDQ please" });

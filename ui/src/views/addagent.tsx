@@ -41,6 +41,8 @@ import { sameScopes, sectionKey, settingsOf } from '../membersettings.ts';
 import type { Of } from '../membersettings.ts';
 import { adapters, agents, channels, me, meta, permissionModes, projects, providers, refreshAgents, showSide, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
+import { beginsWith, holdsSaid, offeredOf, projectFrom, readTemplates, standingOf, vouchFor } from '../templates.ts';
+import type { Template } from '../templates.ts';
 import { listed } from '../workspaces.ts';
 import { AgentPick } from './agentpick.tsx';
 import { CalledSaid, InviteFields, InviteForm, Invitation, OUTSIDE_SAID, firstAsking, invite } from './external.tsx';
@@ -167,8 +169,12 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
   const [asking, setAsking] = useState<Asking>(() => firstAsking(invitesOn(here?.project, projects.value)));
   // What may be set of it beside a channel: what it may ask of the factory, by area, sent with the add or the invitation.
   const outsideNow = coming.kind === 'invited' || (coming.kind === 'nothing' && coming.way === 'outside');
-  const usualOf = outsideNow ? (meta.value?.external_scopes ?? meta.value?.agent_scopes ?? []) : (meta.value?.agent_scopes ?? []);
-  const of: Of = existing ? { kind: 'agent', coming: 'there', slot: existing } : { kind: 'agent', coming: outsideNow ? 'invited' : 'new', usual: usualOf };
+  // Where a new agent starts (card 870): a template, read once as the dialog opens, or none, which holds nothing.
+  const [templates, setTemplates] = useState<Template[] | null>(null);
+  const [from, setFrom] = useState('');
+  const chosen = offeredOf(templates ?? []).find((one) => one.name === from) ?? null;
+  const usualOf = outsideNow ? (meta.value?.external_scopes ?? []) : (chosen?.holds ?? []);
+  const of: Of = existing ? { kind: 'agent', coming: 'there', slot: existing } : { kind: 'agent', coming: outsideNow ? 'invited' : 'new', usual: usualOf, from };
   const sections = page ? [] : settingsOf(of, me.value?.principal.scopes ?? []);
   const holding = sections.find((section) => section.section === 'holds');
   const [scopes, setScopes] = useSet(sectionKey(of), holding?.section === 'holds' ? holding.scopes : []);
@@ -176,7 +182,9 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
 
   // From the page: the projects of the workspace the panel is of, beginning on the one the page is narrowed to.
   const offeredProjects = listed(projects.value, workspaces.value, held.value);
-  const [project, setProject] = useState(() => beginsOn(shown.value, offeredProjects));
+  // None begins on no project; a template that asks, on the one the page is narrowed to (`projectFrom`).
+  const [project, setProject] = useState('');
+  const inView = beginsOn(shown.value, offeredProjects);
   const environments = page ? namesOf(project) : [];
   const [under, setUnder] = useState('');
   const taken = page ? takenBy(name, agents.value) : null;
@@ -184,6 +192,26 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const called = (id: string) => projects.value.find((one) => one.id === id)?.name ?? id;
+  // Chosen, a template fills the form, and nothing is added yet: what it holds, how much it may do, what it is told, and where it works.
+  const startFrom = (name: string, all: Template[] = templates ?? []) => {
+    const one = offeredOf(all).find((each) => each.name === name) ?? null;
+    setFrom(one ? name : '');
+    setProgram((now) => ({ ...now, mode: one?.permission ?? '', instructions: one?.told ?? '' }));
+    setProject(projectFrom(one, inView));
+    setUnder('');
+  };
+  const read = () =>
+    void readTemplates().then(
+      (all) => {
+        setTemplates(all);
+        const begins = beginsWith(all);
+        if (begins && !from) startFrom(begins, all);
+      },
+      () => setTemplates([]),
+    );
+  useEffect(read, []);
+  // Whether it is a new agent this factory runs, which is where it starts from a template or none.
+  const starts = page || coming.kind === 'new' || (coming.kind === 'nothing' && way === 'runs');
 
   const submit = async (event: Event) => {
     event.preventDefault();
@@ -215,7 +243,17 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
             channel,
             existing
               ? { name: existing.name }
-              : { name: name.trim(), adapter, model: model || undefined, instructions: instructions || undefined, permission_mode: mode || undefined, scopes: sends ? scopes : undefined },
+              : {
+                  name: name.trim(),
+                  adapter,
+                  model: model || undefined,
+                  instructions: instructions || undefined,
+                  permission_mode: mode || undefined,
+                  scopes: sends ? scopes : undefined,
+                  template: chosen?.name,
+                  // A template of no project makes one of none here too, where the channel would give it its project.
+                  project: chosen?.project === 'none' ? '' : undefined,
+                },
           );
         toast(`${existing?.name ?? nameOf(name)} is now in ${into}`);
         onClose();
@@ -229,7 +267,8 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
     setBusy(true);
     setError('');
     try {
-      const body = addedBody({ name, adapter, model, instructions, mode, project, environments, under });
+      const body: Record<string, string> = addedBody({ name, adapter, model, instructions, mode, project, environments, under });
+      if (chosen) body.template = chosen.name;
       // A daemon from before says no environment of an agent.
       const slot = await call<Slot & { environment?: string }>('POST', '/agents', body);
       toast(addedSaid(slot.name, slot.project ? called(slot.project) : null, slot.environment || null));
@@ -253,6 +292,9 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
       {!page && coming.kind === 'invited' && <CalledSaid typed={name} />}
       {/* What the way picked means, under the name: the line's title said what it is. */}
       {!page && <p class="muted add-agent-said">{WAYS.find(([one]) => one === way)![3]}</p>}
+      {/* Its name first, as in every form; then where it starts, above what that fills. Drawn at once, with None alone
+          until the templates are read, so that nothing under it moves as they come. */}
+      {starts && <StartFrom templates={templates ?? []} value={from} onChange={(name) => startFrom(name)} onVouched={read} />}
       {page && (
         <WhereFields
           project={project}
@@ -290,6 +332,60 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
   );
   // On the page it is drawn inside the dialog that adds or invites one, which has its heading and what is said of it.
   return form;
+}
+
+/**
+ * Where a new agent starts (card 870): None, which holds nothing, then each template offered, with what it is for and
+ * how it stands. One changed since it was vouched for is listed and cannot be chosen until somebody holding all it
+ * gives reads it and uses it (`Use this template…`, which vouches for it as they are).
+ */
+function StartFrom({ templates, value, onChange, onVouched }: { templates: Template[]; value: string; onChange: (name: string) => void; onVouched: () => void }) {
+  const offered = offeredOf(templates);
+  const chosen = offered.find((one) => one.name === value) ?? null;
+  const unvouched = offered.filter((one) => !one.vouched);
+  const [error, setError] = useState('');
+  return (
+    <div class="stack start-from">
+      <label>
+        Start from
+        <select aria-label="The template it starts from" value={value} onChange={(event) => onChange(event.currentTarget.value)}>
+          <option value="">None</option>
+          {offered.map((one) => (
+            <option key={one.name} value={one.name} disabled={!one.vouched}>
+              {one.title}
+              {standingOf(one) ? ` (${standingOf(one)})` : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p class="muted start-from-said">
+        {chosen?.says ? `${chosen.says} ` : ''}
+        {holdsSaid(chosen)}
+      </p>
+      {unvouched.map((one) => (
+        <details key={one.name} class="add-folded use-template">
+          <summary>Use {one.title}…</summary>
+          <p class="muted">It changed since it was vouched for. Read what it says; using it vouches for it as you, which takes holding all it gives.</p>
+          <pre class="use-template-text">{one.text ?? ''}</pre>
+          {error && <p class="error-text">{error}</p>}
+          <button
+            type="button"
+            onClick={() =>
+              void vouchFor(one.name).then(
+                () => {
+                  setError('');
+                  onVouched();
+                },
+                (err: unknown) => setError(err instanceof Error ? err.message : String(err)),
+              )
+            }
+          >
+            Use this template
+          </button>
+        </details>
+      ))}
+    </div>
+  );
 }
 
 /** What runs an agent and what it is told: its program, its model, how much it may do unasked and its standing instructions. `mode` is empty for the usual one. */

@@ -27,7 +27,7 @@ import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import { MarkdownParser, defaultMarkdownSerializer } from 'prosemirror-markdown';
 import type { MarkdownSerializerState } from 'prosemirror-markdown';
 import type { Node } from 'prosemirror-model';
-import { Reader, Sparing, footnotes, marked, parser, schema, serializer, written as writtenDoc } from './markdown.ts';
+import { Reader, Sparing, footnotes, marked, parser, schema, serializer, untrailed, written as writtenDoc } from './markdown.ts';
 
 /** A line ended inside a paragraph is a line's end in its text, not a space. */
 function lineEnds(md: MarkdownIt): void {
@@ -165,8 +165,8 @@ export interface Kept {
  * What keeps a text read by `read`: blocks changed or new written by `writeAll`, and the whole by `whole` where the
  * text's blocks cannot be found again.
  */
-function keptBy(read: MarkdownParser, writeAll: (blocks: Node[]) => string, whole: (blocks: Node[], markdown: string) => string): (markdown: string) => Kept {
-  return (markdown) => keeping(markdown, read, writeAll, whole);
+function keptBy(read: MarkdownParser, writeAll: (blocks: Node[]) => string, whole: (blocks: Node[], markdown: string) => string, blanks = false): (markdown: string) => Kept {
+  return (markdown) => keeping(markdown, read, writeAll, whole, blanks);
 }
 
 /** A box's text, as a box reads and writes it (a line ended inside a paragraph kept as one). */
@@ -177,17 +177,18 @@ export const keptDoc = keptBy(
   parser,
   (blocks) => serializer.serialize(schema.node('doc', null, blocks)),
   (blocks) => writtenDoc(schema.node('doc', null, blocks)),
+  true,
 );
 
-function keeping(markdown: string, read: MarkdownParser, writeAll: (blocks: Node[]) => string, whole: (blocks: Node[], markdown: string) => string): Kept {
+function keeping(markdown: string, read: MarkdownParser, writeAll: (blocks: Node[]) => string, whole: (blocks: Node[], markdown: string) => string, blanks: boolean): Kept {
   const doc = read.parse(markdown) ?? schema.node('doc', null, [schema.node('paragraph')]);
   const pieces = piecesOf(markdown, doc, read);
   const written = (now: Node): string => {
-    // An empty line in the editor is nothing in the text: an empty paragraph is not Markdown.
-    const blocks: Node[] = [];
-    now.forEach((block) => {
-      if (block.type !== schema.nodes.paragraph || block.content.size > 0) blocks.push(block);
-    });
+    // In a box an empty line in the editor is nothing in the text: an empty paragraph is not Markdown. A document keeps
+    // each it has but those at its very end (`BLANK` in `markdown.ts`, card 927).
+    const all: Node[] = [];
+    now.forEach((block) => all.push(block));
+    const blocks = blanks ? untrailed(all) : all.filter((block) => block.type !== schema.nodes.paragraph || block.content.size > 0);
     if (blocks.length === 0) return '';
     if (!pieces) return whole(blocks, markdown);
     const found = matched(blocks, pieces.blocks);

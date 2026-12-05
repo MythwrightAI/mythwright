@@ -41,7 +41,9 @@ function later(one, n) {
 var meta = {
   name: "std/pipeline",
   version: "6",
-  labels: ["pipeline"],
+  // A keeper: what a person acts on is the pipelines it runs, each a process of its own labelled `pipeline` (card 901).
+  labels: ["keeper"],
+  process_name: "Runs the pipelines of its triggers",
   description: "Runs a project's pipelines as the rows of its triggers say: by hand, as a branch moves, as a card comes to a column, on a timer or at a time of day.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose pipelines these are." },

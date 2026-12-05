@@ -325,7 +325,7 @@ try {
   await nav.getByText('Activity', { exact: true }).click();
   await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
   // Its row says the environment in a column of its own; its Open is shown as the row is pointed at, as any table's is.
-  const line = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^std\/board$/ }) }).first();
+  const line = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^The board$/ }) }).first();
   await line.getByText('staging', { exact: true }).waitFor();
   await page.screenshot({ path: `${out}/projectenvs-5-activity.png` });
   await line.locator('td.grid-title').hover();

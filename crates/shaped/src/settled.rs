@@ -174,6 +174,10 @@ pub async fn settle(shaped: &Shaped, path: &str, how: How, by: &Principal) -> Re
     match how {
         How::Take | How::Hand => {
             shaped.write(path, &merged.text, false)?;
+            // An agent template taken is vouched for as whoever took it, where they may.
+            if how == How::Take && merged.conflicts == 0 {
+                shaped.vouch_taken(path, &merged.text, by).await;
+            }
             committed::commit(
                 &folder,
                 &[path.to_string()],

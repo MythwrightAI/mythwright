@@ -176,3 +176,22 @@ test('text said short is its words without the marks that draw them', () => {
   assert.equal(plainOf('2 * 3 * 4 and snake_case_names'), '2 * 3 * 4 and snake_case_names');
   assert.equal(plainOf('  '), '');
 });
+
+test('things to do are read as items with whether each is done, the box no part of their words', () => {
+  const [list] = read('- [ ] Buy milk\n- [x] Call Ada\n- plain');
+  assert.ok(list?.is === 'list');
+  assert.deepEqual(
+    list.items.map((item) => [item.done, short(item.spans)]),
+    [
+      [false, ['Buy milk']],
+      [true, ['Call Ada']],
+      [undefined, ['plain']],
+    ],
+  );
+});
+
+test('an empty line a page keeps as &nbsp; is read as an empty line, the entity not shown', () => {
+  const [text] = read('Before.\n\n&nbsp;\n\nAfter.');
+  assert.ok(text?.is === 'text');
+  assert.deepEqual(short(text.spans), ['Before.\n\n \n\nAfter.']);
+});

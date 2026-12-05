@@ -9,8 +9,10 @@
 // over time, and a table of notes people write in. A run opened from its
 // table, a run opened by pressing a point of its chart, and a note opened
 // from its table: in each, Details, Comments, History and Attachments are
-// shown in turn, and the row of tabs and the copy-link mark before it are
-// at the same top, left and width on every one, and the drawer's content
+// shown in turn, and the row of tabs and the copy-link mark at its right end,
+// on its line (card 880), are at the same top, left and width on every one;
+// a run's fields read as a document's Details, labels in one column and
+// values beside them at one point; and the drawer's content
 // as wide (the owner, 2 Dec: on Comments a run's tabs stood a grid gap
 // lower, and its content was a scrollbar narrower on Details). Plainly
 // and with `LOOK="size=largest density=compact"`; `SCHEME=light` for the
@@ -139,6 +141,25 @@ try {
     await drawer.locator('[role="tabpanel"][aria-label="Details"]:not([hidden])').waitFor();
     const first = await boxes();
     expect(`${what}: a row of tabs and a copy-link mark, got ${JSON.stringify(first)}`, first.tabs && first.link && first.content);
+    // The link is on the row of its tabs, at their right, on their line, and nothing stands between the head and the tabs (card 880).
+    const inline = await drawer.evaluate((root) => {
+      const box = (one) => one?.getBoundingClientRect();
+      const tabs = box(root.querySelector('.record-tabs .view-tabs-list'));
+      const row = box(root.querySelector('.record-tabs > .view-tabs'));
+      const link = box(root.querySelector('.record-tabs > .view-tabs > .record-tabs-acts .row-link'));
+      const body = box(root.querySelector('.drawer-body'));
+      return { tabs: tabs && [tabs.left, tabs.right, tabs.top + tabs.height / 2], row: row && [row.right, row.top], link: link && [link.left, link.right, link.top + link.height / 2], body: body && body.top, over: root.querySelectorAll('.row-acts .row-link').length };
+    });
+    const said = JSON.stringify(inline);
+    expect(`${what}: the copy-link mark at the right end of the row of tabs, on their line, got ${said}`, inline.link && inline.over === 0 && inline.link[0] >= inline.tabs[1] - 0.5 && inline.link[1] <= inline.row[0] + 0.5 && Math.abs(inline.link[2] - inline.tabs[2]) <= 1.5);
+    expect(`${what}: no row of its own between the drawer's head and its tabs, got ${said}`, inline.row[1] - inline.body <= 16);
+    // A row nobody writes here reads as a document's Details do: its labels in one column, its values beside them at one point (card 880).
+    const read = await drawer.evaluate((root) => [...root.querySelectorAll('.form > .field-read')].map((one) => [one.querySelector('.field-read-name').getBoundingClientRect(), one.querySelector('.field-read-value').getBoundingClientRect()].map((box) => [box.left, box.right, box.top])));
+    if (read.length > 0) {
+      const lefts = new Set(read.map(([name]) => Math.round(name[0])));
+      const values = new Set(read.map(([, value]) => Math.round(value[0])));
+      expect(`${what}: its labels in one column and its values beside them at one point, got ${JSON.stringify(read)}`, lefts.size === 1 && values.size === 1 && read.every(([name, value]) => value[0] >= name[1] - 0.5 && Math.abs(value[2] - name[2]) <= 4));
+    }
     for (const name of [...TABS.slice(1), 'Details']) {
       await drawer.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
       await drawer.locator(`[role="tab"][aria-selected="true"][data-name^="${name}"]`).waitFor();

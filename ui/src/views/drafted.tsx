@@ -54,8 +54,13 @@ export function DraftBar({ onSave, onReset }: { onSave?: () => void; onReset: ()
     const fit = () => {
       // Its words and its buttons are as wide as they are wherever it stands; the row's own stand where they are too.
       const need = Math.max(...[...note.children].map((one) => one.getBoundingClientRect().width)) + BESIDE;
-      const others = [...row.children].filter((one) => one !== note).map((one) => one.getBoundingClientRect().right);
-      setUnder(Math.max(row.getBoundingClientRect().left, ...others) > row.getBoundingClientRect().right - need);
+      // A New button at the row's very end (card 885) keeps it: the note stands just before it.
+      const adds = row.querySelector(':scope > .view-new');
+      const edge = row.getBoundingClientRect().right;
+      const end = adds ? adds.getBoundingClientRect().left - BESIDE : edge;
+      note.style.right = adds ? `${edge - end}px` : '';
+      const others = [...row.children].filter((one) => one !== note && one !== adds).map((one) => one.getBoundingClientRect().right);
+      setUnder(Math.max(row.getBoundingClientRect().left, ...others) > end - need);
     };
     fit();
     const watch = new ResizeObserver(fit);

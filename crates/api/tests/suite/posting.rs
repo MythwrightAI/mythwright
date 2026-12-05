@@ -47,7 +47,7 @@ async fn messages(rig: &Rig, channel: &str) -> Vec<(String, String)> {
 async fn an_agent_says_nothing_in_a_channel_it_is_not_in_and_is_told_how_it_is_brought_in() {
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    rig.send("/api/agents", json!({ "name": "helper" })).await;
+    rig.send("/api/agents", json!({ "name": "helper" , "template": "helper" })).await;
     let helper = token(&rig, "helper");
 
     let (status, refused) = says(&rig, &helper, "general", "I have done it.").await;

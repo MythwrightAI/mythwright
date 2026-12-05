@@ -56,7 +56,7 @@ async function furnish(page) {
     const project = (await (await fetch('/api/projects', { headers: mine })).json()).projects[0].id;
     const channel = await ask('POST', '/channels', { name: 'general', project });
     // More agents than fit across a phone, so that their row has to cope.
-    for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined });
+    for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined, template: 'helper' });
 
     const applied = await ask('POST', '/apply', { project, blueprint: 'std/board', wait: true });
     if (applied.finished?.status !== 'ok') throw new Error(`the board was not made: ${JSON.stringify(applied)}`);
@@ -708,8 +708,8 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');
-    // The board is a blueprint: its page says what it says of itself and lists its runs, with no text to have views of.
-    await page.locator('.blueprint-runs tbody tr').first().scrollIntoViewIfNeeded();
+    // The board is a blueprint: its page says what it says of itself and lists its runs first, with no text to have views of.
+    await page.locator('.process-runs tbody tr').first().scrollIntoViewIfNeeded();
     await seen('instance-runs');
     await resources();
     await nav.getByText('Shop', { exact: true }).tap();

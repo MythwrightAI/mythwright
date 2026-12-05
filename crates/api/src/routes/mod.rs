@@ -57,6 +57,7 @@ mod inbox;
 mod kept;
 mod keymap;
 mod kinds;
+mod laidout;
 mod lanes;
 mod limits;
 mod machine;
@@ -133,6 +134,7 @@ pub fn router(app: App) -> Router {
         .merge(holding::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
+        .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())
         .merge(talk::routes())
@@ -191,6 +193,7 @@ pub fn router(app: App) -> Router {
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
+        .nest_service("/agent/templates", resourced::templates(&app))
         .fallback(no_such_route);
     Router::new()
         .nest("/api", api)

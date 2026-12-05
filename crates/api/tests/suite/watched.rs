@@ -279,6 +279,65 @@ async fn of_two_projects_kept_in_the_factorys_journal_one_in_the_trash_neither_c
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_conductor_whose_project_is_in_the_trash_decides_nothing_of_what_fails_there_while_it_is_still_live()
+ {
+    // The same two projects, the daemon stopped before the factory's conductor had stopped the conductor of the
+    // one put in the Trash (train 91 came to it once): the yard's conductor is live as the daemon starts, and
+    // hears the failure of what it looks after there before the factory's stops it.
+    let (mut rig, data) = crate::apart::rig("watched-trashlive").await;
+    for name in ["Shop", "Yard"] {
+        rig.send("/api/projects", json!({ "name": name })).await;
+    }
+    rig.stop().await;
+    let factory = journal::copy::Connection::open(data.join("journal.db")).unwrap();
+    factory.execute("UPDATE journals SET keeps = 0", []).unwrap();
+    drop(factory);
+    rig.start().await;
+    conducted(&rig, "shop").await;
+    let yards = conducted(&rig, "yard").await["process"]["id"].as_str().unwrap().to_string();
+    let applied = rig.send("/api/apply", json!({ "source": COUNTER, "project": "yard", "wait": true })).await;
+    let counter = applied["instance"].as_str().unwrap().to_string();
+    let trashed = rig.call(reqwest::Method::DELETE, "/api/projects/yard", Some(&rig.token), None).await.1;
+    assert!(trashed["trash"].is_string(), "{trashed}");
+    // The factory's conductor stops the yard's as it hears the project go, and has done with it: a run of it
+    // the daemon stopped in would stop the yard's again as the daemon starts, before it heard anything.
+    let factorys = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
+    rig.event("run.finished", |event| {
+        event.data["flow"] == "on.removed" && event.source.instance.as_deref() == Some(factorys.as_str())
+    })
+    .await;
+    rig.stop().await;
+    its_text_gone(&data, &counter);
+    // As though the stop had come before the factory's conductor stopped it.
+    let factory = journal::copy::Connection::open(data.join("journal.db")).unwrap();
+    let again = factory.execute("UPDATE instances SET status = 'active' WHERE id = ?1", [&yards]).unwrap();
+    assert_eq!(again, 1, "{yards} is kept in the factory's journal");
+    drop(factory);
+    let mark = rig.mark();
+    rig.start().await;
+    // The yard's conductor hears the failure, and is stopped by the factory's as it finds its project gone.
+    rig.event("run.finished", |event| {
+        event.seq > mark
+            && event.data["flow"] == "on.failed"
+            && event.source.instance.as_deref() == Some(yards.as_str())
+    })
+    .await;
+    rig.event("instance.stopped", |event| {
+        event.seq > mark && event.source.instance.as_deref() == Some(yards.as_str())
+    })
+    .await;
+    let row = rig.read(&format!("/api/processes/{counter}")).await;
+    let row = &row["instance"];
+    assert_eq!(row["status"], "failed", "{row}");
+    assert_eq!(
+        (row["decided"].is_null(), &row["supervisor"]),
+        (true, &json!(yards)),
+        "its conductor, its project in the Trash, decided nothing: {row}"
+    );
+    assert_eq!(rig.count_of("process.told").await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn when_conductors_first_ran_is_read_before_anything_is_taken_up_and_so_before_what_fails_at_that_start()
  {
     // The factory from before, its package taken away, started on a clock the test moves: held where it is

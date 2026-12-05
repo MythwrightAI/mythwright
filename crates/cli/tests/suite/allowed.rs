@@ -18,13 +18,40 @@ async fn agent(rig: &Rig, name: &str) -> Value {
 #[tokio::test]
 async fn what_an_agent_holds_is_said_whole_from_the_terminal_of_a_new_one_and_of_one_that_is_there() {
     let rig = Rig::signed_in().await;
-    // Added with nothing said, it holds what an agent usually does, and
-    // the command says nothing of it.
-    let added =
-        rig.run(&["agent", "add", "helper", "--instructions", "Be brief.", "--role", "scout"]).await.ok();
-    assert!(added.starts_with("helper is in, run by ") && !added.contains("It holds"), "{added}");
+    // Added with nothing said, it holds nothing (card 870), and the
+    // command says so with what to do.
+    let bare = rig.run(&["agent", "add", "bare"]).await.ok();
+    assert!(
+        bare.contains("`bare` holds nothing: it answers what it is asked")
+            && bare.contains("agent templates"),
+        "{bare}"
+    );
+    assert_eq!(agent(&rig, "bare").await["scopes"], serde_json::json!([]));
+    // From the template that gives what an agent usually held, it says what it gives first, and holds it.
+    let added = rig
+        .run(&[
+            "agent",
+            "add",
+            "helper",
+            "--instructions",
+            "Be brief.",
+            "--role",
+            "scout",
+            "--template",
+            "helper",
+            "--yes",
+        ])
+        .await;
+    assert!(added.err.contains("From the template Helper (`helper`)"), "{}", added.err);
+    let added = added.ok();
+    assert!(added.starts_with("helper is in, run by ") && added.contains("It holds: projects"), "{added}");
     let before = agent(&rig, "helper").await;
     assert_eq!(before["scopes"], serde_json::json!(USUAL), "{before}");
+    assert_eq!(
+        (&before["role"], &before["instructions"]),
+        (&serde_json::json!("scout"), &serde_json::json!("Be brief.")),
+        "the line goes over the template"
+    );
 
     // Said of one that is there, it changes what it holds and leaves the
     // rest of it as it was.

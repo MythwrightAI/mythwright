@@ -45,15 +45,26 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .takes-held > svg { color: var(--ok); }
 .takes-lacking > svg { color: var(--bad); }
 
-/* The form a column is added by, and what a kind needs said. */
-.colform { width: min(280px, calc(100vw - 16px)); }
-.colform > input.headmenu-name { flex: none; width: 100%; }
+/* The form a column is added by, and what a kind needs said, in the client's look of today (card 884): drawn as the
+   side panel's menus are (`.row-menu` in `grouped.css`: its ground, edge, corners and shadow, its lines as tall and as
+   far in, their icons in the same grey); every field and select the client's one field (`input`, `select` in
+   `style.css`, card 854); labels and hints one size in the faint grey; the parts on a grid of 4 px, the fields at
+   one inset from the panel's edges, 8 px. */
+.colform { width: min(280px, calc(100vw - 16px)); gap: 0; padding: calc(4px * var(--density)) 4px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); }
+.colform > input.headmenu-name, .colform > input.headmenu-name:focus { flex: none; box-sizing: border-box; width: calc(100% - 8px); height: auto; margin: 4px 4px 0; padding: calc(6px * var(--density)) 9px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg0); font-weight: 400; box-shadow: none; }
+.colform > input.headmenu-name:focus { border-color: var(--dim); }
+.colform > input.headmenu-name[aria-invalid="true"] { border-color: var(--bad); }
+.colform > .headmenu-refused { padding: 4px 4px 0; }
+.colform > .headmenu-rule { margin: 8px 0 4px; }
+.colform .headmenu-list { gap: 0; }
+.colform .headmenu-line { min-height: calc(28px * var(--tall)); gap: 8px; padding: 0 8px; }
+.colform .headmenu-line svg { color: var(--dim); }
 /* The kinds are all in sight: the panel itself is what scrolls, where a window is too short for it. */
 .colform .headmenu-list, .headmenu .headmenu-list[role="radiogroup"] { max-height: none; overflow: visible; }
-.colform-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 4px 2px; }
-.colform-foot .faint { min-width: 0; font-size: calc(12px * var(--size)); }
-.colform-of { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
-.colform-of select { flex: 1; min-width: 0; height: calc(28px * var(--tall)); border: 0; background-color: var(--bg0); box-shadow: none; }
+.colform-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; padding: 8px 4px 4px; border-top: 1px solid var(--line); }
+.colform-foot .faint, .colform-of > .faint, .colform .buttonform label > span, .colform .buttonform > p.faint { min-width: 0; color: var(--faint); font-size: calc(12px * var(--size)); line-height: 1.35; }
+.colform-of { display: grid; gap: 4px; padding: 8px 4px 0; }
+.colform-of select { min-width: 0; }
 
 /* The place a column is added from: a narrow column after the last, with
    nothing in its cells. */
@@ -66,6 +77,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 /* Under a finger each is a larger thing to press. */
 @media (max-width: 760px), (pointer: coarse) {
   .headmenu input.headmenu-name { height: calc(36px * var(--tall)); }
+  .colform .headmenu-line { min-height: calc(40px * var(--tall)); }
   .options-edit .select-option { min-height: calc(40px * var(--tall)); }
   .options-grip { width: 34px; height: calc(36px * var(--tall)); }
   .options-act { width: calc(36px * var(--tall)); height: calc(36px * var(--tall)); }

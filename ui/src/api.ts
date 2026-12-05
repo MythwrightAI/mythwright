@@ -397,10 +397,10 @@ export interface Instance {
   environment?: string;
   /** Its labels (`pipeline`): its blueprint's, with what a person added, less what they removed (`labelsOf` reads them). */
   labels: string[];
-  /** What everything measured under it also carries, as the step that started it said with `labels:`. */
-  measured?: Record<string, string>;
-  /** The conductor that looks after it, by its process's id, where one does. */
-  supervisor?: string | null;
+  /** What it is called for what it does (Build times), as its blueprint says (`process_name`); else its blueprint and key; none from a daemon from before. */
+  process_name?: string;
+  /** What everything measured under it also carries, as the step that started it said with `labels:`. The conductor that looks after it, by its process's id, where one does. */
+  measured?: Record<string, string>; supervisor?: string | null;
   /** What its conductor decided of its failure, where it failed and that was decided: told, or nothing done. */
   decided?: 'told' | 'nothing' | null;
   holds: string[];
@@ -845,7 +845,7 @@ export const api = {
   people: () => call<{ people: Member[] }>('GET', '/people').then((answer) => answer.people),
   /** Adds a person who has an account here to a channel. */
   addPerson: (channel: string, actor: string) => call<Channel>('POST', `/channels/${id(channel)}/members`, { actor }),
-  bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[] }) =>
+  bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; project?: string }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
   /** The board, every card of it; or, with `firsts`, each column's first window (`longcolumns.ts`). */

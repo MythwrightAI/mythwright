@@ -10,6 +10,9 @@
 import type { Json } from './api.ts';
 import { hasContent } from './util.ts';
 
+/** Where a step stands, as the daemon says it (`runs::track`). */
+export type TrackWord = 'reached' | 'not_reached' | 'on_track' | 'stuck' | 'running' | 'waiting' | 'failed' | 'skipped' | 'cancelled';
+
 /** A step of a run, as the daemon hands it with the run. */
 export interface Step {
   run: string;
@@ -21,8 +24,21 @@ export interface Step {
   error: string | null;
   started: number;
   finished: number | null;
-  /** What a blueprint decided it as, where it was one of a blueprint's decisions. */
-  decided?: { do?: string } | null;
+  /**
+   * What a blueprint decided it as, where it was one of a blueprint's decisions: its action, and what it was handed
+   * (`with`, the list it was done for `each`), whole while it is in hand and cut to what the factory keeps once it has
+   * ended (card 904); its key and action alone where the run is kept from whoever reads it, or it ended before that
+   * was kept.
+   */
+  decided?: { do?: string; with?: Record<string, Json>; each?: Json[]; timeout?: string } | null;
+  /** Whether it wrote anything to its log, as a run read alone says (`GET /api/runs/{id}`); not said in a list of runs. */
+  logged?: boolean;
+  /**
+   * Where it stands against the state it is meant to reach, as a run read alone says (card 904): its track, the state
+   * in words (its blueprint's, kept from a reader the run is kept from, else the runner's own), and when a step still
+   * running becomes stuck.
+   */
+  track?: { track: TrackWord; desired: string | null; stuck_at?: number | null };
 }
 /** A run, as the daemon hands it. */
 export interface Run {

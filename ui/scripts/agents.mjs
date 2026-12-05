@@ -148,13 +148,13 @@ try {
   await cli('project', 'create', '--bare', 'Barn');
   // Added by hand: one that has said something and been given a card, one that will have work in hand, two of another project, one in
   // no project, and one in none that says what its turns took and holds other than the usual.
-  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'shop');
-  await cli('agent', 'add', 'maker', '--adapter', 'waits', '--project', 'shop');
-  await cli('agent', 'add', 'loner');
-  await cli('agent', 'add', 'mapper', '--project', 'atlas');
-  await cli('agent', 'add', 'plotter', '--project', 'atlas');
+  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'shop', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'maker', '--adapter', 'waits', '--project', 'shop', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'loner', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'mapper', '--project', 'atlas', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'plotter', '--project', 'atlas', '--template', 'helper', '--yes');
   await cli('channel', 'create', 'workshop');
-  await cli('agent', 'add', 'maker', '--channel', 'workshop');
+  await cli('agent', 'add', 'maker', '--channel', 'workshop', '--template', 'helper', '--yes');
   await mkdir(join(home, 'tallies'), { recursive: true });
   await writeFile(join(home, 'tallies', 'extension.yaml'), TALLIES);
   await cli('package', 'add', join(home, 'tallies'));
@@ -306,8 +306,8 @@ try {
   // The menu: its history first, stopping, and under it, set apart as what cannot be undone, taking away; each with a drawing before it.
   await more(page, 'helper');
   const offered = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => [item.innerText.trim(), item.className, item.querySelectorAll('.menu-sign svg').length]));
-  const [said, grave] = [offered.map(([words]) => words).join('|'), offered[4]?.[1] ?? ''];
-  expect(`the menu to offer Edit…, History, Stop, moving it, then set apart and grave taking away, each with its drawing, got ${JSON.stringify(offered)}`, said === 'Edit…|History|Stop|Move to project…|Remove…' && offered[2][1] === '' && grave.includes('apart') && grave.includes('menu-grave') && offered.every((item) => item[2] === 1));
+  const [said, grave] = [offered.map(([words]) => words).join('|'), offered[5]?.[1] ?? ''];
+  expect(`the menu to offer Edit…, History, Stop, moving it, saving it as a template (card 870), then set apart and grave taking away, each with its drawing, got ${JSON.stringify(offered)}`, said === 'Edit…|History|Stop|Move to project…|Save as template…|Remove…' && offered[2][1] === '' && grave.includes('apart') && grave.includes('menu-grave') && offered.every((item) => item[2] === 1));
   // Opened by the pointer it has the keyboard too, at its first line, and pressed again it is put away.
   await page.waitForFunction(() => document.activeElement?.closest('.row-menu') !== null, null, { timeout: 5000 }).catch(() => undefined);
   expect('the menu to have the keyboard at Edit…', await page.getByRole('menuitem', { name: 'Edit…', exact: true }).evaluate((one) => document.activeElement === one));
@@ -385,7 +385,8 @@ try {
   await named.waitFor();
   expect('an agent that is there to be pressed where it is named', (await named.getAttribute('role')) === 'button');
   await panel.locator('.context-agent', { hasText: 'helper' }).click();
-  await panel.locator('.context-about').getByText('helper', { exact: true }).waitFor();
+  // Its name, first: its template (Made from, card 870) is called helper too.
+  await panel.locator('.context-about').getByText('helper', { exact: true }).first().waitFor();
 
   // ---- Stop, from the menu: stopped where it is listed, and last in its band ---------------
   await more(page, 'mapper');
@@ -400,7 +401,7 @@ try {
   expect(`the same on a second page, got ${await listed(second)}`, (await listed(second)).join() === stopped.join());
   // One that is stopped is not offered stopping.
   await more(page, 'mapper');
-  expect('a stopped one to be offered moving and taking away, and no stopping', (await page.getByRole('menuitem').allInnerTexts()).join('|') === 'Edit…|History|Move to project…|Remove…');
+  expect('a stopped one to be offered moving and taking away, and no stopping', (await page.getByRole('menuitem').allInnerTexts()).join('|') === 'Edit…|History|Move to project…|Save as template…|Remove…');
   // A menu listens for Escape a moment after it is drawn.
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -487,13 +488,13 @@ try {
   await coming.waitFor();
   const slid = await page.evaluate(() => window.slid);
   expect(
-    `the drawer to come in by where it is drawn and nothing else, eased, in about a quarter of a second, got ${JSON.stringify(slid)}`,
-    slid.name === 'drawer-in' && slid.took >= 240 && slid.took <= 280 && slid.moved.join() === 'transform' && slid.eased.startsWith('cubic-bezier'),
+    `the drawer to come in lightly, by where it is drawn and how clearly it is seen and nothing else, eased, in about a fifth of a second, got ${JSON.stringify(slid)}`,
+    slid.name === 'drawer-in' && slid.took >= 200 && slid.took <= 240 && slid.moved.join() === 'opacity,transform' && slid.eased.startsWith('cubic-bezier'),
   );
   expect('a drawer on its way not to say that it is at rest', !slid.rested && (await drawer.count()) === 0);
   const room = await page.locator('.main').boundingBox();
   const onItsWay = await coming.boundingBox();
-  expect(`the drawer to be part of the way out of the right edge, at ${JSON.stringify(onItsWay)} of ${JSON.stringify(room)}`, onItsWay.x < room.x + room.width - 40 && onItsWay.x + onItsWay.width > room.x + room.width + 40);
+  expect(`the drawer to be a little of the way out of the right edge, no more than the short way it comes (card 874), at ${JSON.stringify(onItsWay)} of ${JSON.stringify(room)}`, onItsWay.x < room.x + room.width - 40 && onItsWay.x + onItsWay.width > room.x + room.width + 2 && onItsWay.x + onItsWay.width <= room.x + room.width + 41);
   // Attached (the owner): the page beside it took its room at once, as it opened, and is not laid out again as it slides.
   const beside = await places(page, '.agent-line');
   expect('the page beside it narrowed at once as it opened', beside !== behind);
@@ -529,11 +530,11 @@ try {
   const went = await page.evaluate(() => window.left);
   expect(
     `a still copy of a drawer that is put away to go out the way it came, as nothing to press or reach, got ${JSON.stringify(went)}`,
-    went.name === 'drawer-in' && went.backwards && went.took >= 240 && went.took <= 280 && went.inert && went.hidden === 'true' && went.pressed === 'none' && went.heading === 'maker: history' && went.found === 0,
+    went.name === 'drawer-in' && went.backwards && went.took >= 160 && went.took <= 200 && went.inert && went.hidden === 'true' && went.pressed === 'none' && went.heading === 'maker: history' && went.found === 0,
   );
   expect('no drawer to be found while its copy goes out', (await page.locator('.drawer').count()) === 0 && (await drawer.count()) === 0);
   const going = await page.locator('.drawer-leaving').boundingBox();
-  expect(`the copy to be part of the way out of the right edge, the size the drawer was, at ${JSON.stringify(going)} from ${JSON.stringify(heldAt)}`, going.x > heldAt.x + 40 && Math.abs(going.width - heldAt.width) < 1 && Math.abs(going.y - heldAt.y) < 1);
+  expect(`the copy to be part of the way out of the right edge, the size the drawer was, at ${JSON.stringify(going)} from ${JSON.stringify(heldAt)}`, going.x > heldAt.x + 0.5 && going.x <= heldAt.x + 41 && Math.abs(going.width - heldAt.width) < 1 && Math.abs(going.y - heldAt.y) < 1);
   expect('nothing of the page behind it to have moved as it goes', (await places(page, '.agent-line')) === behind);
   await page.screenshot({ path: `${out}/agents-4c-drawer-going-out.png` });
   // What is under the copy is pressed through it: the next drawer is opened by the pointer while the copy is still on the page.
@@ -896,7 +897,8 @@ try {
   // A member changes agents: of what is done with one, moving it to another project alone.
   await line(member, 'loner').getByRole('button', { name: 'More that can be done with loner', exact: true }).click();
   const memberMay = (await member.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
-  expect(`a member to be offered its history and moving it, and neither stopping one nor taking one away, got ${memberMay}`, memberMay.join('|') === 'Edit…|History|Move to project…');
+  // Saving one as a template is the owner's and whoever manages the factory's (card 870): a member is not offered it.
+  expect(`a member to be offered its history and moving it, and neither stopping one, saving it as a template nor taking one away, got ${memberMay}`, memberMay.join('|') === 'Edit…|History|Move to project…');
   await member.waitForTimeout(200);
   await member.keyboard.press('Escape');
   await member.getByRole('menu').waitFor({ state: 'detached' });

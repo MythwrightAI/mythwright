@@ -491,6 +491,7 @@ page events/part.settled.md
 page events/part.start.md
 page events/part.style.md
 page events/part.updated.md
+page events/part.vouched.md
 page events/part.waiting.md
 page events/poll.failed.md
 page events/process.adopted.md
@@ -736,6 +737,7 @@ page help/status.md
 page help/steps.md
 page help/stores.md
 page help/table.md
+page help/template.md
 page help/trash.md
 page help/tree.md
 page help/type.md

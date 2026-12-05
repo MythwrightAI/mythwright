@@ -9,6 +9,6 @@
 .stamps-details dd { margin: 0; }
 /* At the foot of a row's own page: set apart from its last field by a line and room, its lines a little apart, and the
    row's id and what can be done with it under them with room between, not one block. */
-.form > .stamps-details { margin: calc(24px * var(--density)) 0 0; padding-top: calc(14px * var(--density)); border-top: 1px solid var(--line); gap: calc(6px * var(--density)) 16px; }
+.form > .stamps-details { grid-template-columns: var(--detail-label) minmax(0, 1fr); margin: calc(24px * var(--density)) 0 0; padding-top: calc(14px * var(--density)); border-top: 1px solid var(--line); gap: calc(6px * var(--density)) 14px; }
 .form > .stamps-details + p.faint { margin: calc(10px * var(--density)) 0 0; font-family: var(--mono); font-size: calc(12px * var(--size)); }
 .form > p.faint + .row, .form > .row-closed + .row { margin-top: calc(14px * var(--density)); }

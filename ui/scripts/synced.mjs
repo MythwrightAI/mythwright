@@ -13,7 +13,8 @@
 // their email. Held here, on one page that is never read again:
 //
 //   - Smart connect… with Keep in sync: approved, it says the table is kept
-//     in sync, and its row on the Pipelines page is a file kept in sync, On;
+//     in sync, and its row on the Pipelines page says its file into its
+//     table (`data/customers.csv → Clients`), On;
 //   - the file changed (Ada older, Barbara new) and the row's Sync now
 //     pressed: the drawer's Writes step comes to ~1 changed, and
 //     Diff › shows Barbara added and Ada's age 36 → 40;
@@ -42,7 +43,7 @@ import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { openPart, partOf } from './gear.mjs';
+import { detailLine, openPart, partOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -106,7 +107,7 @@ let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop');
+  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop', '--template', 'helper', '--yes');
   await mkdir(join(data, 'projects', 'shop', 'data'), { recursive: true });
   await file(head + ada(36) + grace + edsger);
 
@@ -138,7 +139,8 @@ try {
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  await list.getByRole('button', { name: 'Smart connect…', exact: true }).click();
+  // Smart connect… is a line of the page's settings, in the panel its gear opens beside it (card 883).
+  await detailLine(page, 'Smart connect…');
   const drawn = page.locator('.drawer');
   const form = drawn.locator('.connect-form');
   await form.waitFor();
@@ -172,13 +174,15 @@ try {
   const row = list.locator('tr[data-row="fill:Clients"]');
   await row.waitFor();
   await page.waitForFunction(() => !document.querySelector('.view:not([hidden]) .pipelines-page tr[data-row^="connect:"]'));
-  expect(`its row a file kept in sync and on, got "${await cellOf('fill:Clients', 'kind')}", "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'kind')) === 'File, kept in sync' && (await cellOf('fill:Clients', 'state')) === 'On');
+  // What it does, its file into its table (card 901: no kind), and on.
+  expect(`its row its file into its table and on, got "${await cellOf('fill:Clients', 'does')}", "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'does')) === 'data/customers.csv → Clients' && (await cellOf('fill:Clients', 'state')) === 'On');
   await drawn.getByRole('button', { name: 'Close', exact: true }).first().click();
   await drawn.waitFor({ state: 'hidden' });
 
   // ── The file changed, and synced from its row ──
   await file(head + ada(40) + grace + edsger + barbara);
-  await row.locator('.grid-button button', { hasText: 'Sync now' }).click();
+  // The first of the row's Actions, an icon called Sync now (card 882).
+  await row.locator('.grid-button').getByRole('button', { name: /^Sync now, for / }).click();
   await page.locator('.toast', { hasText: 'A round of Clients began' }).first().waitFor();
   await row.locator('.cell-opens').click();
   const about = drawn.locator('.pipeline-about[data-fill="Clients"]');
@@ -282,9 +286,10 @@ try {
   await unfoldAll(page);
   await openPart(page, 'Automations');
   const source = partOf(page).locator('.rows-source');
-  await source.locator('.rows-source-synced').waitFor();
+  await source.locator('[data-fed="Clients"]').waitFor();
   const automations = await source.innerText();
-  expect(`its Automations say it is fed by its pipeline and kept in sync, got "${automations}"`, automations.includes('Fed by: Clients') && automations.includes('Kept in sync with data/customers.csv by email') && !automations.includes('People write its rows'));
+  // The process that keeps it, by its name and nothing else (card 904): how it syncs is on its page.
+  expect(`its Automations name the process that keeps it, got "${automations}"`, automations.trim().split('\n').at(-1)?.trim() === 'Clients' && !automations.includes('Kept in sync') && !automations.includes('People write its rows'));
   await page.screenshot({ path: `${out}/synced-5-table.png` });
 
   expect(`the page never read again, got ${loads} loads`, loads === 0);

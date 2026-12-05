@@ -217,7 +217,12 @@ deployments and merge trains so.
 Read [README.md](README.md) for what Mythwright is, and
 [docs/architecture.md](docs/architecture.md) before you propose new
 structure: most "why is it like this" questions are answered there.
-[CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
+Read [docs/decisions/](docs/decisions/README.md) too: the ledger of the
+architectural decisions made, each with its reasons and the alternatives
+that lost. A proposal that goes against an accepted decision says so,
+names it, and argues for a new decision that supersedes it; it never
+reverses one quietly. [CONTRIBUTING.md](CONTRIBUTING.md) says how a
+change is proposed.
 
 ## What it is made of
 
@@ -375,7 +380,7 @@ When a gate fails it says why it exists.
   program's, appears nowhere else but Markdown; hosting services' names
   are in `extensions/reserved`. The two exceptions are written in
   `xtask/src/gates.rs`.
-- **The runner and the blocks know no process** (`general`). `conductor`,
+- **The runner and the blocks know no process** (`general`). `runner`,
   `runs`, `comparisons` and `blocks` name no card, board, stage, lane or
   fleet. What a piece of work is lives in behaviours and table rows. Exceptions are listed with reasons in `xtask/src/general.rs`.
 - **Dependencies point one way** (`layers`), as listed above, dev-dependencies included.
@@ -438,6 +443,12 @@ When a gate fails it says why it exists.
   changed.
 - **A device has no credential but the key it proves**: a Noise
   handshake and sealed frames (`link`, the `snow` crate); no cipher of our own.
+- **A decision is reversed in the open** (`decisions`). Every entry of
+  `docs/decisions/` has the sections of its template and a status of
+  `accepted`, `proposed` or `superseded by` a later entry that exists; the
+  README's index lists every entry with its status and date. A decision
+  that no longer holds is marked superseded and linked, never rewritten
+  or deleted.
 
 The `ui` gate type-checks, tests and builds the client.
 
@@ -483,6 +494,8 @@ The `ui` gate type-checks, tests and builds the client.
 
 Each file under [docs/working/](docs/working/) is readable on its own.
 Read the one for the area you change.
+
+- [decisions/](docs/decisions/README.md): the ledger of architectural decisions, with their reasons, what each lost to and what supersedes it (`decisions` gate).
 
 - [crates.md](docs/working/crates.md): each crate, and where new code goes.
 - [runner.md](docs/working/runner.md): instances, runs, handlers, words, comparisons.

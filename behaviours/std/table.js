@@ -30,6 +30,7 @@ var HISTORY = {
 
 var meta = {
   name: "std/table",
+  process_name: "${params.title ? params.title : params.name}",
   version: 2,
   description: "A table of a project's own, rows written by hand and columns added by whoever looks at it.",
   takes: [

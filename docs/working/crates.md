@@ -352,6 +352,12 @@ ceilings, one test binary per crate) are at the end.
   `Behind`), and one turn (`Adapter`, `Turn`, `running`). Emits no event.
   Offered as `agents::extension`, `agents::adapter`, `agents::Turn`.
   Something new a package says, or a turn is run with, goes here.
+  Out of `agents` at its ceiling (card 870, A0), each offered there under
+  its old name: the built-in assistant (`builtin`) and what it says to do
+  to give an agent a real program (`real::how`), the sign-ins as they are
+  listed and handed (`signins`: `SignIn`, `Pool`, `Handed`), the keys a
+  turn is handed (`keys::Keys`) and what a program sees of the device
+  (`walled::seen`).
 - **`agents`**: agent slots, turns, dispatch, walls, keys and sign-ins,
   which packages are installed and the actions they bring
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.
@@ -534,7 +540,10 @@ ceilings, one test binary per crate) are at the end.
   `typeroutes`): kept types in the small state, mirrored as
   `types/<name>.toml` of the application project (followed as `shaped`'s
   files are), and the one door that uses one in a group; merged by `api`
-  under `/api/types`. *Typed tables* in `data.md` says the rules.
+  under `/api/types`. *Typed tables* in `data.md` says the rules. The agent
+  templates' routes (card 870, `templateroutes`), merged under
+  `/api/agent/templates` behind the same layer; what a template is and who
+  may use one is `shaped`'s.
 - **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
   door for an app with no terminal (`docs/architecture.md`, *The command
   line, not MCP*), moved out of `cli` to leave it room. It depends on
@@ -554,7 +563,10 @@ ceilings, one test binary per crate) are at the end.
   carried across an upgrade: what was not changed written again, what
   was offered as a card with a three-way merge (`merged`, `upgraded`,
   `settled`). The workspace given to a new factory and offered to one
-  from before (`given`, `offered`). Just below `api`, since it uses
+  from before (`given`, `offered`). The agent templates (card 870):
+  `agents/<name>.toml` read and held to what one may give (`templates`),
+  and who vouched for what each says, offered at the doors that add an
+  agent (`templated`). Just below `api`, since it uses
   `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
   Something new a factory reads that a person may change goes here as a
   kind of part.

@@ -19,3 +19,15 @@
 .block-menu button:hover:not(.chosen) { background: transparent; }
 .block-menu button > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-frame { width: 100%; height: 100%; min-height: 0; border: 0; background: var(--bg0); }
+/* A to-do list (`write/todo.ts`): each item's box before its words, no dot; a ticked item's own words struck and faint,
+   what is nested under it as it is. Read where it cannot be changed, the box is as plain as one that can be ticked. */
+.writer li.todo-item { list-style: none; display: flex; align-items: flex-start; gap: 0.5em; margin-left: -1.4em; }
+/* As tall as the first line of its words, and as far down as they are (`.page li > p`), so the box stands in its middle. */
+.writer li.todo-item > .todo-box { flex: none; display: flex; align-items: center; height: 1.5em; height: 1lh; margin-top: 0.2em; user-select: none; }
+.writer li.todo-item > .todo-box input { margin: 0; cursor: pointer; }
+.writer li.todo-item > .todo-box input[type="checkbox"]:disabled { opacity: 1; cursor: default; }
+.writer li.todo-item > .todo-words { flex: 1; min-width: 0; }
+.writer li.todo-item[data-checked="true"] > .todo-words > :not(ul, ol) { text-decoration: line-through; color: var(--faint); }
+.prose-todo .prose-mark { display: flex; align-items: center; justify-content: center; height: 1.5em; }
+.prose-todo .prose-mark input[type="checkbox"]:disabled { opacity: 1; }
+.prose-todo.done > span:last-child { text-decoration: line-through; color: var(--faint); }

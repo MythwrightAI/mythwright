@@ -111,6 +111,20 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          why it failed, which `project.environment.ran` and the environment's page say already to them",
     ),
     (
+        "crates/api/src/routes/laidout.rs",
+        "for one in app.engine.runs(&id, MOST_RUNS).await? {",
+        1,
+        "a process's latest runs, read for which of its steps each decided and how each stood, to lay its steps \
+         out with how often each ended (card 904): only keys and counts are answered, never what set a run off \
+         or what its steps were handed or gave",
+    ),
+    (
+        "crates/api/src/routes/laidout.rs",
+        "if let Ok(whole) = app.engine.run(&one.id).await {",
+        1,
+        "each of those runs read with its steps, for their keys and how each stood alone, as above",
+    ),
+    (
         "crates/api/src/routes/behaved.rs",
         "let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;",
         1,

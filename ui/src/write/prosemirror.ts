@@ -13,7 +13,7 @@ import { history, redo, undo } from 'prosemirror-history';
 import { inputRules } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
 import type { Node as Doc } from 'prosemirror-model';
-import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
+import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list';
 import { EditorState, Plugin, PluginKey, Selection, TextSelection } from 'prosemirror-state';
 import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
@@ -55,10 +55,11 @@ import type { OnWords } from '../anchored.ts';
 import type { Tool } from '../format.ts';
 import { commandOf } from './tooled.ts';
 import { vimmed } from './vimmed.ts';
+import { backToItem, itemView, splitItem, tickOr, todoList, todoRule } from './todo.ts';
 
 const { nodes, marks } = schema;
 
-const typed = inputRules({ rules: [...blockRules, ...markRules, ...footnoteRules] });
+const typed = inputRules({ rules: [todoRule, ...blockRules, ...markRules, ...footnoteRules] });
 
 /** What choosing a block from the menu does to the line it was asked on. */
 function turnInto(block: Block['id']): Command {
@@ -73,6 +74,8 @@ function turnInto(block: Block['id']): Command {
       return wrapInList(nodes.bullet_list, { tight: true });
     case 'numbers':
       return wrapInList(nodes.ordered_list, { tight: true });
+    case 'todo':
+      return todoList;
     case 'quote':
       return wrapIn(nodes.blockquote);
     case 'code':
@@ -113,7 +116,7 @@ function asking(state: EditorState): Asking | null {
   const { $from, empty } = state.selection;
   if (!empty || $from.parent.type !== nodes.paragraph) return null;
   const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
-  const found = /^\/([a-z0-9 ]{0,20})$/i.exec(before);
+  const found = /^\/([a-z0-9 -]{0,20})$/i.exec(before);
   return found ? { from: $from.start(), typed: found[1] ?? '' } : null;
 }
 
@@ -389,14 +392,16 @@ export function createWriter(options: {
             options.onSave();
             return true;
           },
-          Enter: splitListItem(nodes.list_item),
+          Enter: splitItem,
+          // A thing to do ticked or not; anywhere else, out of a block of code as before.
+          'Mod-Enter': tickOr(exitCode),
           Tab: sinkListItem(nodes.list_item),
           'Shift-Tab': liftListItem(nodes.list_item),
           'Shift-Enter': chainCommands(exitCode, (state, dispatch) => {
             dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break.create()).scrollIntoView());
             return true;
           }),
-          Backspace: backToText,
+          Backspace: chainCommands(backToItem, backToText),
         }),
         keymap(baseKeymap),
         history(),
@@ -406,7 +411,8 @@ export function createWriter(options: {
       ],
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
-    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null) },
+    // An item of a list that is a thing to do is drawn with its box (`todo.ts`).
+    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView },
     // The cursor is kept clear of what stays in sight over the page as it scrolls (a page's top row, and its tools while it is written).
     scrollMargin: {
       get top() {

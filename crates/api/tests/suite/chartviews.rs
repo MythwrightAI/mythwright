@@ -98,6 +98,19 @@ async fn a_chart_that_names_what_cannot_be_drawn_so_is_refused_in_a_sentence() {
         (json!({ "x": "date", "colour": "seconds" }), "no column that says one of a few things"),
         (json!({ "x": "date", "wobble": true }), "what it draws as a chart"),
         (json!("scatter"), "what it draws as a chart"),
+        (json!({ "x": "date", "y_from": "high" }), "which is no number"),
+        (json!({ "x": "date", "y_from": 150, "y_to": 75 }), "where it starts is under where it ends"),
+        (json!({ "x": "date", "log": true, "y_from": 0 }), "on a log scale"),
+        (json!({ "x": "kind", "count": true, "x_from": 1 }), "an x axis of words is held to none"),
+        (json!({ "x": "date", "x_from": 5 }), "to what is no day"),
+        (
+            json!({ "x": "date", "x_from": "2026-11-25", "x_to": "2026-11-22T09:00" }),
+            "where it starts is under",
+        ),
+        (
+            json!({ "x": "seconds", "kind": "scatter", "x_to": "2026-11-22" }),
+            "which is numbers, to what is no number",
+        ),
     ];
     for (chart, says) in wrong {
         let (status, refused) =
@@ -110,6 +123,27 @@ async fn a_chart_that_names_what_cannot_be_drawn_so_is_refused_in_a_sentence() {
         .post(VIEWS, json!({ "name": "made", "kind": "chart", "chart": { "x": "created", "count": true } }))
         .await;
     assert_eq!(status, StatusCode::OK, "{made}");
+}
+
+#[tokio::test]
+async fn the_range_an_axis_is_held_to_is_kept_with_the_view_so_that_it_opens_zoomed() {
+    let rig = shop().await;
+    let chart = json!({
+        "kind": "scatter", "x": "date", "time": "began", "y": ["seconds"], "log": true,
+        "y_from": 75, "y_to": 150, "x_from": "2026-11-22", "x_to": "2026-11-25T18:00"
+    });
+    let (status, saved) = rig.post(VIEWS, json!({ "name": "held", "kind": "chart", "chart": chart })).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(named(&saved, "views", "held")["chart"], chart, "{saved}");
+    // Held at one end alone, the other is where its rows take it; said as nothing, it is held no more.
+    let one = json!({ "x": "date", "y": ["seconds"], "y_from": 75, "y_to": null });
+    let (status, saved) = rig.post(VIEWS, json!({ "name": "held", "kind": "chart", "chart": one })).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(
+        named(&saved, "views", "held")["chart"],
+        json!({ "x": "date", "y": ["seconds"], "y_from": 75 }),
+        "{saved}"
+    );
 }
 
 #[tokio::test]

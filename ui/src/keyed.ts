@@ -87,7 +87,9 @@ export function contextsAt(element: Element | null): Set<Context> {
     here.add('editor');
     if (chosenIn(at)) here.add('selection');
   }
-  for (const vim of vimContexts(at, typingIn(at))) here.add(vim);
+  // In a menu, Vim's page keys are not heard: j and k go through its lines (`rowmenu.tsx`), and do not move the page under it.
+  const inMenu = Boolean(at?.closest('.row-menu, [role="menu"]'));
+  for (const vim of vimContexts(at, typingIn(at))) if (vim !== 'vim' || !inMenu) here.add(vim);
   return here;
 }
 
