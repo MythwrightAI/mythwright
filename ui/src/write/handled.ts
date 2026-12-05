@@ -56,14 +56,14 @@ export function lineAt(spans: Span[], gap: number): number {
 }
 
 /** What a block of the document is, as the `/` menu names it; nothing for what it does not name (a fourth level of heading, a picture). */
-export function kindOf(node: { type: string; level?: number }): Kind | null {
+export function kindOf(node: { type: string; level?: number; todo?: boolean }): Kind | null {
   switch (node.type) {
     case 'paragraph':
       return 'text';
     case 'heading':
       return node.level === 1 ? 'h1' : node.level === 2 ? 'h2' : node.level === 3 ? 'h3' : null;
     case 'bullet_list':
-      return 'bullets';
+      return node.todo ? 'todo' : 'bullets';
     case 'ordered_list':
       return 'numbers';
     case 'blockquote':
@@ -90,6 +90,7 @@ export function turning(to: Kind, lines: number): { kind: Kind; lines: number[] 
   switch (to) {
     case 'bullets':
     case 'numbers':
+    case 'todo':
     case 'quote':
     case 'code':
       return [{ kind: to, lines: all }];

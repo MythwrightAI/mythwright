@@ -62,6 +62,8 @@ test('a block is named as the menu names it, and what it does not name is nothin
   assert.equal(kindOf({ type: 'paragraph' }), 'text');
   assert.equal(kindOf({ type: 'heading', level: 2 }), 'h2');
   assert.equal(kindOf({ type: 'heading', level: 4 }), null);
+  assert.equal(kindOf({ type: 'bullet_list', todo: true }), 'todo');
+  assert.equal(kindOf({ type: 'bullet_list' }), 'bullets');
   assert.equal(kindOf({ type: 'bullet_list' }), 'bullets');
   assert.equal(kindOf({ type: 'ordered_list' }), 'numbers');
   assert.equal(kindOf({ type: 'blockquote' }), 'quote');
@@ -81,6 +83,7 @@ test('turned into what holds one line, each line is a block of its own and none 
 
 test('turned into what holds several lines, it holds them all', () => {
   assert.deepEqual(turning('bullets', 2), [{ kind: 'bullets', lines: [0, 1] }]);
+  assert.deepEqual(turning('todo', 2), [{ kind: 'todo', lines: [0, 1] }]);
   assert.deepEqual(turning('code', 3), [{ kind: 'code', lines: [0, 1, 2] }]);
   assert.deepEqual(turning('quote', 1), [{ kind: 'quote', lines: [0] }]);
 });
@@ -92,10 +95,10 @@ test('a block with no line yet is turned as one empty line', () => {
 test('what holds words may be turned into any block that holds words, and a divider into nothing', () => {
   assert.deepEqual(
     turnable('text').map((block) => block.id),
-    ['text', 'h1', 'h2', 'h3', 'bullets', 'numbers', 'quote', 'code'],
+    ['text', 'h1', 'h2', 'h3', 'bullets', 'numbers', 'todo', 'quote', 'code'],
   );
   assert.deepEqual(turnable('divider'), []);
-  assert.equal(turnable(null).length, 8);
+  assert.equal(turnable(null).length, 9);
 });
 
 test('the menu of a block marks what it is, and offers only what does something', () => {

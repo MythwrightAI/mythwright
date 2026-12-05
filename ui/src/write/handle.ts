@@ -105,9 +105,10 @@ function built(to: Kind, lines: Fragment[]): Node[] {
         return nodes.heading.create({ level: Number(kind.slice(1)) }, mine[0]);
       case 'bullets':
       case 'numbers':
-        return (kind === 'bullets' ? nodes.bullet_list : nodes.ordered_list).create(
+      case 'todo':
+        return (kind === 'numbers' ? nodes.ordered_list : nodes.bullet_list).create(
           { tight: true },
-          mine.map((line) => nodes.list_item.create(null, para(line))),
+          mine.map((line) => nodes.list_item.create({ checked: kind === 'todo' ? false : null }, para(line))),
         );
       case 'quote':
         return nodes.blockquote.create(null, mine.map(para));
@@ -142,10 +143,14 @@ function turn(view: EditorView, index: number, to: Kind): void {
   const node = doc.child(index);
   const begins = starts(doc)[index]!;
   const lists = [nodes.bullet_list, nodes.ordered_list];
-  // A list turned into the other kind of list keeps its items as they are, nested ones with them.
+  // A list turned into the other kind of list keeps its items as they are, nested ones with them; turned into a to-do list
+  // or out of one, its items are things to do or no longer.
+  const listed = to === 'bullets' || to === 'numbers' || to === 'todo';
+  const items: Node[] = [];
+  node.forEach((item) => items.push(item.type === nodes.list_item ? item.type.create({ ...item.attrs, checked: to === 'todo' ? (item.attrs.checked ?? false) : null }, item.content) : item));
   const into =
-    lists.includes(node.type) && (to === 'bullets' || to === 'numbers')
-      ? [(to === 'bullets' ? nodes.bullet_list : nodes.ordered_list).create({ tight: node.attrs.tight ?? true }, node.content)]
+    lists.includes(node.type) && listed
+      ? [(to === 'numbers' ? nodes.ordered_list : nodes.bullet_list).create({ tight: node.attrs.tight ?? true }, items)]
       : built(to, linesIn(node));
   view.dispatch(at(view.state.tr.replaceWith(begins, begins + node.nodeSize, into), index));
 }
@@ -330,7 +335,7 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     const node = v.state.doc.child(index);
     const visual = handing.visual;
     const visuals = visual ? { known: visual.knows(partOf(v.state.doc, index)) } : undefined;
-    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level }), at: index, of: v.state.doc.childCount, comments: Boolean(handing.comment), visuals });
+    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level, todo: node.type === nodes.bullet_list && node.firstChild?.attrs.checked !== null }), at: index, of: v.state.doc.childCount, comments: Boolean(handing.comment), visuals });
     handing.menu(grip, lines, chose(index));
   };
 
