@@ -26,6 +26,7 @@ import { topicsApi } from '../topicsread.ts';
 import type { Joined, Sent } from '../topicsread.ts';
 import { useEvents } from '../ui.tsx';
 import type { Cursor } from '../write/collab.ts';
+import { useAway } from '../away.ts';
 
 /** How often an open page says it is still here: the daemon counts one not heard from for a minute gone (`topics::live::GONE_AFTER_MS`). */
 export const HERE_EVERY_MS = 30_000;
@@ -105,11 +106,17 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
     // not hand that one back as here.
     void (going.get(at) ?? Promise.resolve()).then(() => topicsApi.here(at, { client, ...last.current }).then(said, () => undefined));
   };
-  // Here as the page opens, every so often while it is, and gone as it goes. Who was here on the topic this page showed
-  // before (the same tab, another page) is no one here: the one that saves is worked out from this topic's alone.
+  // Here as the page opens, every so often while it is, and gone as it goes; and gone while its tab is away in the
+  // desktop window (`away.ts`), here again as it shows, so nobody sees somebody on a page they are not looking at. Who
+  // was here on the topic this page showed before (the same tab, another page) is no one here: the one that saves is
+  // worked out from this topic's alone. Shown again after being away, it is the same topic, and who was here stays
+  // until the room says otherwise.
+  const away = useAway();
+  const heardOf = useRef<string | null>(null);
   useEffect(() => {
-    if (!topic) return;
-    keep([]);
+    if (!topic || away) return;
+    if (heardOf.current !== topic) keep([]);
+    heardOf.current = topic;
     tell();
     const every = window.setInterval(tell, HERE_EVERY_MS);
     const gone = () => void going.set(topic, topicsApi.here(topic, { client, gone: true }, true).catch(() => undefined));
@@ -121,7 +128,7 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
       window.removeEventListener('pagehide', gone);
       gone();
     };
-  }, [topic]);
+  }, [topic, away]);
   useEvents(
     ['topic.live.steps', 'topic.live.here'],
     (event) => {

@@ -19,6 +19,7 @@ import type { Drawer } from '../store.ts';
 import type { Row } from '../table.ts';
 import { Part } from './returned.tsx';
 import { DocumentPage } from './topicpage.tsx';
+import { useAwayRef } from '../away.ts';
 
 /** The drawers that are a document peeked at, by the library and row each is of. */
 const peeks = new WeakMap<Drawer, { project: string; library: string; record: string }>();
@@ -61,6 +62,7 @@ const takesArrows = (at: EventTarget | null): boolean =>
  * cell, and the drawer follows the row the keyboard comes to.
  */
 export function usePeekKeys(project: string, library: Kept | undefined, rows: Row[] | null, within: () => Element | null): void {
+  const awayRef = useAwayRef();
   useEffect(() => {
     if (!library || !rows) return;
     const peeked = () => {
@@ -72,6 +74,7 @@ export function usePeekKeys(project: string, library: Kept | undefined, rows: Ro
       if (row && row.id !== peeked()) openDocument(project, library, row);
     };
     const onKey = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const at = peeked();
       if (!at || takesArrows(event.target)) return;

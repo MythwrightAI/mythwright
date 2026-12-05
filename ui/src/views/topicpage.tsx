@@ -101,7 +101,7 @@ import { Contents, headingMarks, useSections } from './topiccontents.tsx';
 import { FollowButton } from './followbutton.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
-import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
+import { forgetLive, openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { DesignOf, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
 import { PageWhere } from './pagewhere.tsx';
@@ -383,6 +383,11 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
     else if (open) drawer.value = null;
     if (wanted.section) sections.jumpTo(wanted.section);
   }, [wanted, ours, topic?.id]);
+  // What it has said to its drawer, let go of as it goes (it holds what the page draws).
+  useEffect(() => {
+    const id = topic?.id;
+    return id ? () => forgetLive(id) : undefined;
+  }, [topic?.id]);
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {

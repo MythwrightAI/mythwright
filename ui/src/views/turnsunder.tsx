@@ -10,6 +10,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { noneWillAnswer, standing } from '../replying.ts';
 import { letGo, replying } from '../replyingkept.ts';
 import { agents } from '../store.ts';
+import { useAwayRef } from '../away.ts';
 
 /**
  * `thread`: the conversation, as a turn says it; `last`: the last thing said there by a person, whose names say who
@@ -30,11 +31,12 @@ export function TurnsUnder({
   const here = replying.value.filter((one) => one.thread === thread && !(typingSays && one.stage === 'answering'));
   // How long so far, said again each second while one is answering: a clock of the page's own, which asks nothing.
   const [now, setNow] = useState(() => Date.now());
+  const awayRef = useAwayRef();
   const answering = here.some((one) => one.stage === 'answering');
   useEffect(() => {
     if (!answering) return;
     setNow(Date.now());
-    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const tick = window.setInterval(() => awayRef.current || setNow(Date.now()), 1000);
     return () => window.clearInterval(tick);
   }, [answering]);
   const silent = here.length === 0 && last ? noneWillAnswer(last, agents.value) : null;

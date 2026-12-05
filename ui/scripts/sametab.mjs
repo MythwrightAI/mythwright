@@ -110,7 +110,7 @@ try {
     if (windowed)
       await page.addInitScript(() => {
         window.ipc = { postMessage: () => undefined };
-        window.desktop = { frame: 'page' };
+        window.desktop = { frame: 'page', awake: 0 };
       });
     await page.goto(url);
     await page.getByLabel('Email').fill('ada@example.com');

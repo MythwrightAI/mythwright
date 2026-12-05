@@ -90,7 +90,10 @@ export interface TopicLive {
 }
 
 /** What each topic's page said last of its topic, by the topic's id. */
-const { said: live, say } = saidTo<TopicLive>();
+const { said: live, say, forget } = saidTo<TopicLive>();
+
+/** Lets go of what a topic's page said, as the page goes. */
+export const forgetLive = forget;
 
 /**
  * What each topic is called as its page read it last, apart from the rest, so that the drawer's head follows a rename

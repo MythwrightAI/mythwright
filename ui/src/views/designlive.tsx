@@ -22,6 +22,7 @@ import { INK_VAR, inksOf } from '../topiclive.ts';
 import { me } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { HERE_EVERY_MS } from './topiclive.tsx';
+import { useAway } from '../away.ts';
 
 /** Somebody else's page on the canvas, as the daemon says it. */
 export interface Other {
@@ -59,8 +60,10 @@ export function useCanvasLive(project: string, on: boolean) {
     timer.current = 0;
     if (on) designApi.here(project, client, place.current).then((said) => keep(said.here), () => undefined);
   };
+  // Gone while its tab is away in the desktop window, here again as it shows (`away.ts`).
+  const away = useAway();
   useEffect(() => {
-    if (!on) return;
+    if (!on || away) return;
     tell();
     const every = window.setInterval(tell, HERE_EVERY_MS);
     const gone = () => void designApi.here(project, client, null, true).catch(() => undefined);
@@ -71,7 +74,7 @@ export function useCanvasLive(project: string, on: boolean) {
       window.removeEventListener('pagehide', gone);
       gone();
     };
-  }, [project, on]);
+  }, [project, on, away]);
   useEvents(
     'design.live.here',
     (event) => {
