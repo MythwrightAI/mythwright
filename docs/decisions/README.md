@@ -71,3 +71,5 @@ index lists every entry with its status and date.
 | [0001](0001-a-form-is-a-view-of-a-table.md) | A form is a view of a table | accepted | 2026-12-05 |
 | [0002](0002-who-may-send-a-form-is-kept-on-the-view.md) | Who may send a form is kept on the view, and on a private table it opens writing only | accepted | 2026-12-05 |
 | [0003](0003-a-guest-is-an-account-of-the-applications-own.md) | A guest is an account of the application's own, reached through the owner's own way in | accepted | 2026-12-05 |
+| [0004](0004-a-published-site-is-read-as-whoever-will-read-it.md) | A published site is read as whoever will read it | proposed | 2026-12-05 |
+| [0005](0005-three-is-the-one-library-the-app-ships-to-pages.md) | three.js is the one library the app ships to pages | proposed | 2026-12-05 |

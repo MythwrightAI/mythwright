@@ -86,7 +86,8 @@ async fn a_page_of_a_project_is_served_with_its_modules_from_anywhere_in_the_pro
     let got = fetch(&rig, &page).await;
     assert_eq!(got.status(), StatusCode::OK);
     assert!(got.headers()[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/html"));
-    assert_eq!(got.text().await.unwrap(), PAGE);
+    // Given the one import map that names three (card 910), and otherwise as it was written.
+    assert_eq!(kernel::importmap::unmapped(&got.text().await.unwrap()), PAGE);
     // What it imports, from the folder beside its own as a browser asks for it, each the kind it is.
     for (file, kind) in [
         ("web/style.css", "text/css"),
@@ -233,7 +234,7 @@ async fn a_page_is_read_only_by_whoever_may_read_the_projects_files_and_what_a_t
     assert_eq!(signed_in.status(), StatusCode::SEE_OTHER);
     let to = signed_in.headers()[header::LOCATION].to_str().unwrap().to_string();
     assert_eq!(to, mine);
-    assert_eq!(fetch(&rig, &to).await.text().await.unwrap(), PAGE);
+    assert_eq!(kernel::importmap::unmapped(&fetch(&rig, &to).await.text().await.unwrap()), PAGE);
 }
 
 #[tokio::test]

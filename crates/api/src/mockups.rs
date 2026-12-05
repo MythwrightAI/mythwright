@@ -70,10 +70,16 @@ async fn publish(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     if body["send"] == true {
-        return Ok(Json(sites::files(&app.studio, &id, &who, &modules::drawn::topics()).await?));
+        let three = app.client.dir();
+        return Ok(Json(
+            sites::files(&app.studio, &id, (&who, three.as_deref()), &modules::drawn::topics()).await?,
+        ));
     }
     let to = body["to"].as_str().unwrap_or(sites::FOLDER);
-    Ok(Json(sites::publish(&app.studio, &id, to, &who, &modules::drawn::topics()).await?.as_value()))
+    let three = app.client.dir();
+    let published =
+        sites::publish(&app.studio, &id, (to, three.as_deref()), &who, &modules::drawn::topics()).await?;
+    Ok(Json(published.as_value()))
 }
 
 /// Gives whoever may read a project's design a way in to its site, drawn live.
@@ -108,6 +114,12 @@ async fn site(
 ) -> ApiResult<Response> {
     let host = headers.get(HOST).and_then(|host| host.to_str().ok());
     let (now, query) = (app.journal.now_ms(), query.unwrap_or_default());
+    // Three, as this program ships it, before anything of the site (card 910).
+    if let Some(rest) = path.strip_prefix(served::three::AT) {
+        return Ok(
+            served::three::serve(app.client.dir(), &app.ways, (Kind::Site, &name), now, host, rest).await?
+        );
+    }
     let asked = sites::Asked { name: &name, path: &path, query: &query };
     Ok(sites::serve(&app.studio, &app.ways, now, host, asked, &modules::drawn::topics()).await?)
 }
@@ -217,5 +229,9 @@ async fn serve(
 ) -> ApiResult<Response> {
     let host = headers.get(HOST).and_then(|host| host.to_str().ok());
     let now = app.journal.now_ms();
+    // Three, as this program ships it, before the folder's own files: `_app/` of a way in is the program's (card 910).
+    if let Some(rest) = path.strip_prefix(served::three::AT) {
+        return Ok(served::three::serve(app.client.dir(), &app.ways, (kind, &name), now, host, rest).await?);
+    }
     Ok(served::ways::serve(&app.studio, &app.ways, kind, now, host, &name, &path).await?)
 }
