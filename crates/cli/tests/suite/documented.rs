@@ -392,6 +392,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("agent", "stop"),
     ("api", "run"),
     ("apply", "fleet"),
+    ("board", "approve"),
     ("board", "give"),
     ("board", "history"),
     ("channel", "docs"),

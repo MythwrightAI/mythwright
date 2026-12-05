@@ -327,6 +327,11 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
+- `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
+  Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
+  handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
+  change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
+  Comments; Approve moving it to done and merging its branch into the project's (`prreview-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run

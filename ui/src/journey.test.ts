@@ -175,6 +175,7 @@ test('a question said on a card is drawn where what was said is, once, and what 
   assert.equal(isQuestion(said), true);
   assert.equal(isQuestion(answer), false, 'what a person says is no question a step asked');
   assert.equal(isQuestion(line('record.commented', 'conductor', { body: 'Note.', through: 'notes' })), false, 'nor is what a step says with no asking kept');
+  assert.equal(isQuestion(line('record.commented', 'builder', { body: '## What I did\nA cart.', through: 'std/asks', once: 'once asks 9' })), false, 'nor what a worker handed back');
   assert.deepEqual(
     comments(lines).map((one) => [one.line.topic, one.said.who, one.said.asks, one.said.answers]),
     [
