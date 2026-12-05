@@ -34,6 +34,7 @@ import { SlideMark } from './slidemark.tsx';
 import { folded, sittingSaid } from '../sittings.ts';
 import type { Folded } from '../sittings.ts';
 import { SittingSaves } from './sitting.tsx';
+import { Cardable } from './cardable.tsx';
 
 /** What a table is called on its Analytics: the project's name, then the table's as people know it. */
 export function analysedTitle(project: string, name: string): string {
@@ -177,28 +178,30 @@ function Views({ summary, board }: { summary: Summary | null; board: boolean }) 
               <p class="muted">A view is one a person or an agent a half hour, of the {board ? 'board or one of its cards' : 'table or one of its rows'}.</p>
             </Empty>
           ) : (
-            <table class="analytics-viewers">
-              <thead>
-                <tr>
-                  <th>Who</th>
-                  <th class="num">Views</th>
-                  <th>Last looked</th>
-                </tr>
-              </thead>
-              <tbody>
-                {views.viewers.map((one) => (
-                  <tr key={one.viewer} data-viewer={one.viewer}>
-                    <td>
-                      <Who actor={one.viewer} who={one.who} />
-                    </td>
-                    <td class="num">{one.views}</td>
-                    <td class="muted" title={when(one.last)}>
-                      {ago(one.last)}
-                    </td>
+            <Cardable at={480}>
+              <table class="analytics-viewers">
+                <thead>
+                  <tr>
+                    <th>Who</th>
+                    <th class="num">Views</th>
+                    <th>Last looked</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {views.viewers.map((one) => (
+                    <tr key={one.viewer} data-viewer={one.viewer}>
+                      <td>
+                        <Who actor={one.viewer} who={one.who} />
+                      </td>
+                      <td class="num">{one.views}</td>
+                      <td class="muted" title={when(one.last)}>
+                        {ago(one.last)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           )}
         </div>
       )}

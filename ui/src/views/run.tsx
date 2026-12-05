@@ -27,6 +27,7 @@ import { Badge, Empty, useEvents } from '../ui.tsx';
 import { WithRunning } from './running.tsx';
 import { classes, duration, show, when } from '../util.ts';
 import { useKept } from './returned.tsx';
+import { Cardable } from './cardable.tsx';
 
 export interface RunDetailProps {
   id: string;
@@ -85,82 +86,84 @@ export function RunDetail({ id, step, onStep, drawn, foot }: RunDetailProps) {
       {kept && <p class="faint">{kept}</p>}
       {gone && <p class="faint run-let-go">{gone}</p>}
       <div class="panel">
-        <table class={told ? 'steps-say' : undefined}>
-          <thead>
-            <tr>
-              <th>Step</th>
-              <th>Status</th>
-              <th class="num">Took</th>
-              {results && <th>Result</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {steps.map((entry) => {
-              const result = resultOf(entry);
-              const whole = result?.whole && opened.has(entry.step);
-              const says = stepSays(drawn, run, entry.step);
-              return (
-                <Fragment key={entry.step}>
-                  <tr
-                    class={kept ? undefined : 'clickable'}
-                    aria-selected={!kept && step === entry.step}
-                    style={!kept && step === entry.step ? 'background:var(--accent-soft)' : ''}
-                    onClick={() => !kept && onStep(step === entry.step ? null : entry.step)}
-                  >
-                    <td>
-                      {says && <span class="step-says">{says}</span>}
-                      <code class={says ? 'step-key' : undefined}>{entry.step}</code>
-                    </td>
-                    <td>
-                      <Badge status={entry.status} />
-                      {entry.attempt > 1 && <span class="faint"> ×{entry.attempt}</span>}
-                    </td>
-                    <td class="num">{entry.finished ? duration(entry.finished - entry.started) : ''}</td>
-                    {results && (
-                      <td class="run-result">
-                        {result?.whole ? (
-                          // Pressed for the whole of it, which is opened under the line; the line itself is pressed for the step's log.
-                          <button
-                            type="button"
-                            class={classes('run-gave', result.failed && 'error-text')}
-                            aria-expanded={!!whole}
-                            title={whole ? 'Put the whole of it away' : result.failed ? 'Read the whole of why it failed' : 'Read the whole of what it gave'}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              open(entry.step);
-                            }}
-                          >
-                            <span class="truncate">
-                              <WithRunning text={result.says} plain />
-                            </span>
-                          </button>
-                        ) : (
-                          (result?.says ?? '')
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                  {whole && (
-                    <tr class="run-whole">
-                      <td colSpan={4}>
-                        <pre class={classes('code-box', result.failed && 'error-text')}>
-                          <WithRunning text={result.whole === 'error' ? (entry.error ?? '') : show(entry.output)} />
-                        </pre>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-            {steps.length === 0 && (
+        <Cardable at={640}>
+          <table class={told ? 'steps-say' : undefined}>
+            <thead>
               <tr>
-                <td colSpan={3} class="faint">
-                  No step has started yet.
-                </td>
+                <th>Step</th>
+                <th>Status</th>
+                <th class="num">Took</th>
+                {results && <th>Result</th>}
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {steps.map((entry) => {
+                const result = resultOf(entry);
+                const whole = result?.whole && opened.has(entry.step);
+                const says = stepSays(drawn, run, entry.step);
+                return (
+                  <Fragment key={entry.step}>
+                    <tr
+                      class={kept ? undefined : 'clickable'}
+                      aria-selected={!kept && step === entry.step}
+                      style={!kept && step === entry.step ? 'background:var(--accent-soft)' : ''}
+                      onClick={() => !kept && onStep(step === entry.step ? null : entry.step)}
+                    >
+                      <td>
+                        {says && <span class="step-says">{says}</span>}
+                        <code class={says ? 'step-key' : undefined}>{entry.step}</code>
+                      </td>
+                      <td>
+                        <Badge status={entry.status} />
+                        {entry.attempt > 1 && <span class="faint"> ×{entry.attempt}</span>}
+                      </td>
+                      <td class="num">{entry.finished ? duration(entry.finished - entry.started) : ''}</td>
+                      {results && (
+                        <td class="run-result">
+                          {result?.whole ? (
+                            // Pressed for the whole of it, which is opened under the line; the line itself is pressed for the step's log.
+                            <button
+                              type="button"
+                              class={classes('run-gave', result.failed && 'error-text')}
+                              aria-expanded={!!whole}
+                              title={whole ? 'Put the whole of it away' : result.failed ? 'Read the whole of why it failed' : 'Read the whole of what it gave'}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                open(entry.step);
+                              }}
+                            >
+                              <span class="truncate">
+                                <WithRunning text={result.says} plain />
+                              </span>
+                            </button>
+                          ) : (
+                            (result?.says ?? '')
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                    {whole && (
+                      <tr class="run-whole">
+                        <td colSpan={4}>
+                          <pre class={classes('code-box', result.failed && 'error-text')}>
+                            <WithRunning text={result.whole === 'error' ? (entry.error ?? '') : show(entry.output)} />
+                          </pre>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+              {steps.length === 0 && (
+                <tr>
+                  <td colSpan={3} class="faint">
+                    No step has started yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </Cardable>
       </div>
       {foot?.(run)}
       {!kept && !gone && (step ? <StepLog run={id} step={step} /> : steps.length > 0 && <p class="faint">Select a step to read its log.</p>)}

@@ -332,6 +332,11 @@ part of itself; that one is not run alone.
   handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
   change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
   Comments; Approve moving it to done and merging its branch into the project's (`prreview-*.png`).
+- `tablecards.mjs` (card 942): plain tables as cards where their own room is narrow (`views/cardable.tsx`): Shop's
+  Environments page a table at 1280, cards beside the drawer at 1280 and at 760 and 390; its Blueprints page a table at
+  1280 and 760 (its columns fit) and cards at 390; what was run on its page a table at 1280 and cards at 390; at every
+  width nothing scrolled sideways, every cell inside its row and not cut, and a card's lines said by their columns'
+  heads; dark and light (`tablecards-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run
