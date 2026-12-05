@@ -140,7 +140,9 @@ impl Held {
 /// they changed of a view and keep to themselves (`drafted.`), and of
 /// how a time is written for them (`clock.`), and of how what they read
 /// looks for them (`appearance.`), and of the keys they bound themselves
-/// (`keymap.`), kept the same way. One
+/// (`keymap.`), kept the same way. And who is a member of a project or a
+/// workspace (`identity.member.`): the factory's own rows, which name a
+/// project they are of. One
 /// list, so that the two
 /// cannot part: an event said here whose topic is not on it is refused
 /// where the program is built to be tested.
@@ -163,6 +165,7 @@ pub const HERE: &[&str] = &[
     "clock.",
     "appearance.",
     "keymap.",
+    "identity.member.",
     "topic.",
     "code.",
 ];

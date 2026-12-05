@@ -328,6 +328,8 @@ pub struct Identity {
     hashing: Arc<std::sync::OnceLock<Hashing>>,
     /// The sessions elevated now, in memory alone ([`crate::elevated`]).
     pub(crate) elevations: crate::elevated::Elevations,
+    /// Who opens which project and workspace, held in memory ([`crate::membered`]).
+    pub(crate) membered: crate::membered::Membered,
 }
 
 /// Whether two digests are the same, looked at to the end either way.
@@ -355,11 +357,21 @@ pub(crate) fn read_account(row: &rusqlite::Row<'_>) -> rusqlite::Result<Account>
 
 pub(crate) const ACCOUNT: &str = "id, email, name, role, tier, created, given";
 
+/// What one write of a registration came to.
+enum Registered {
+    Made,
+    /// There was an owner already, where the first account was asked for.
+    Taken,
+    /// The invitation is not good for them.
+    NotGood,
+}
+
 impl Identity {
     pub async fn open(journal: Journal) -> Result<Identity> {
         journal.db().migrate("identity", SCHEMA).await?;
         let groups = crate::groups::Groups::open(&journal).await?;
         let withdrawn = Arc::new(tokio::sync::watch::channel(0).0);
+        let membered = crate::membered::Membered::open(&journal, withdrawn.clone()).await?;
         let (attempts, links, hashing) = (Arc::default(), Default::default(), Arc::default());
         let elevations = Default::default();
         let identity = Identity {
@@ -371,6 +383,7 @@ impl Identity {
             links,
             hashing,
             elevations,
+            membered,
         };
         identity.close_left().await?;
         Ok(identity)
@@ -457,10 +470,11 @@ impl Identity {
                  on: open it there, at its own address, and register",
             ));
         }
-        if !first {
-            let Some(code) = invite else { return Err(taken()) };
-            self.use_invite(code, &email).await?;
-        }
+        let code = match (first, invite) {
+            (true, _) => None,
+            (false, Some(code)) => Some(code.to_string()),
+            (false, None) => return Err(taken()),
+        };
         let hash = hash_password(password.to_string(), self.hashing()).await?;
         let account = Account {
             id: self.journal.new_id("acct"),
@@ -471,36 +485,51 @@ impl Identity {
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
-        let row = account.clone();
-        let written = self
-            .journal
-            .db()
-            .call(move |connection| {
-                // An owner is written only while there is no account at
-                // all, in the one statement: looked for first and written
-                // afterwards, two could each find none.
-                let only_first = if first { "WHERE NOT EXISTS (SELECT 1 FROM accounts)" } else { "" };
-                connection.execute(
-                    &format!(
-                        "INSERT INTO accounts (id, email, name, password, role, tier, created) \
-                         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 {only_first}"
-                    ),
-                    params![row.id, row.email, row.name, hash, row.role, row.tier.as_str(), row.created],
-                )
-            })
-            .await
-            .map_err(|err| match err.kind {
-                kernel::ErrorKind::Conflict => {
-                    Error::conflict(format!("there is already an account for {email}"))
-                }
-                _ => err,
-            })?;
-        if written == 0 {
-            return Err(taken());
+        let (row, membered) = (account.clone(), self.membered.clone());
+        let source = Source::actor(account.principal().actor());
+        // The invitation is used, the account written, and what it opens given, in one write (decision 0008, M6): a
+        // registration that fails leaves its invitation unused and nothing of it written.
+        let written = self.journal.write(move |writing| {
+            if let Some(code) = &code
+                && !Identity::use_invite(writing.transaction(), code, &row.email, row.created)?
+            {
+                return Ok(Registered::NotGood);
+            }
+            // An owner is written only while there is no account at
+            // all, in the one statement: looked for first and written
+            // afterwards, two could each find none.
+            let only_first = if first { "WHERE NOT EXISTS (SELECT 1 FROM accounts)" } else { "" };
+            let written = writing.transaction().execute(
+                &format!(
+                    "INSERT INTO accounts (id, email, name, password, role, tier, created) \
+                     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 {only_first}"
+                ),
+                params![row.id, row.email, row.name, hash, row.role, row.tier.as_str(), row.created],
+            )?;
+            if written == 0 {
+                return Ok(Registered::Taken);
+            }
+            writing.say(
+                "identity.registered",
+                source.clone(),
+                json!({ "account": row.id, "role": row.role }),
+            )?;
+            if !first {
+                membered.made_account(writing, &format!("user:{}", row.id), &source)?;
+            }
+            Ok(Registered::Made)
+        });
+        let written = written.await.map_err(|err| match err.kind {
+            kernel::ErrorKind::Conflict => {
+                Error::conflict(format!("there is already an account for {email}"))
+            }
+            _ => err,
+        })?;
+        match written.0 {
+            Registered::Made => {}
+            Registered::Taken => return Err(taken()),
+            Registered::NotGood => return Err(crate::invited::not_good()),
         }
-        let actor = account.principal().actor();
-        let data = json!({ "account": account.id, "role": account.role });
-        let _ = self.journal.emit("identity.registered", Source::actor(actor), data).await;
         self.start_session(account).await
     }
 

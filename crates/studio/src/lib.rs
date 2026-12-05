@@ -104,7 +104,7 @@ pub use workspaces::{Belongs, Settled, Workspace, Workspaces};
 // agents talk (`talk`): each is still offered under the names it had here.
 pub use people::{
     Appearance, Arranged, Clocked, Drafted, Keymaps, Themes, appearance, arranged, clocked, drafted,
-    enrolled, groups, handle, identity, invited, keymap, themes,
+    enrolled, groups, handle, identity, invited, keymap, membered, themes,
 };
 pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,
@@ -194,10 +194,13 @@ impl Studio {
         let records = Records::new(journal.clone(), collections.clone());
         let indexed = Arc::new(indexed::Indexed { projects: projects.clone(), board: board.clone() });
         let search = Search::open(search_db, journal.clone(), channels.clone(), indexed).await?;
-        let workspaces = Workspaces::open(journal.clone(), channels.clone()).await?;
-        // From here on a project is made with its place, and is forgotten
+        let workspaces =
+            Workspaces::open(journal.clone(), channels.clone(), identity.membered().clone()).await?;
+        // From here on a project is made with its place and who opens it, and is forgotten
         // with where its channels go.
-        projects.placed().makes_with(Arc::new(::workspaces::place_new));
+        projects
+            .placed()
+            .makes_with(Arc::new(::workspaces::members::place_new_with(identity.membered().clone())));
         projects.placed().forgets_with(Arc::new(::workspaces::forget_project));
         Ok(Studio {
             identity,

@@ -62,28 +62,29 @@ impl Identity {
         Ok((code, expires))
     }
 
-    pub(crate) async fn use_invite(&self, code: &str, email: &str) -> Result<()> {
-        let (code, email) = (code.to_string(), email.to_string());
-        let (now, usual) = (self.journal.now_ms(), INVITED_FOR.as_millis() as i64);
-        let used = self
-            .journal
-            .db()
-            .call(move |connection| {
-                connection.execute(
-                    "UPDATE invites SET used_by = ?2
-                     WHERE code = ?1 AND used_by IS NULL AND (email IS NULL OR email = ?2)
-                       AND COALESCE(expires, created + ?4) > ?3",
-                    params![code, email, now, usual],
-                )
-            })
-            .await?;
-        if used == 1 {
-            Ok(())
-        } else {
-            Err(Error::denied(
-                "that invitation is not valid for this email, has been used, or has stopped working: one is good \
-                 for a while and no longer. Ask whoever invited you for another",
-            ))
-        }
+    /// The invitation `code` used for `email`, in the write that makes their account (`Identity::register`), so that
+    /// a registration that fails leaves it unused (decision 0008, M6): refused where it is not good for them.
+    pub(crate) fn use_invite(
+        transaction: &rusqlite::Connection,
+        code: &str,
+        email: &str,
+        now: i64,
+    ) -> rusqlite::Result<bool> {
+        let usual = INVITED_FOR.as_millis() as i64;
+        let used = transaction.execute(
+            "UPDATE invites SET used_by = ?2
+             WHERE code = ?1 AND used_by IS NULL AND (email IS NULL OR email = ?2)
+               AND COALESCE(expires, created + ?4) > ?3",
+            params![code, email, now, usual],
+        )?;
+        Ok(used == 1)
     }
+}
+
+/// What somebody whose invitation is not good for them is told.
+pub(crate) fn not_good() -> Error {
+    Error::denied(
+        "that invitation is not valid for this email, has been used, or has stopped working: one is good \
+         for a while and no longer. Ask whoever invited you for another",
+    )
 }
