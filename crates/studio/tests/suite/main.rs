@@ -21,6 +21,7 @@ mod hues;
 mod inside;
 mod laid;
 mod looked;
+mod members;
 mod models;
 mod ordered;
 mod pageparts;

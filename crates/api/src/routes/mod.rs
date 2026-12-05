@@ -53,6 +53,7 @@ mod laidout;
 mod lanes;
 mod machine;
 mod membered;
+mod members;
 mod offered;
 mod outlined;
 mod outside;
@@ -152,6 +153,7 @@ pub fn router(app: App) -> Router {
         .merge(settled::routes())
         .merge(fleet::routes())
         .merge(grouped::routes())
+        .merge(members::routes())
         .merge(elevated::routes())
         .merge(bot::routes())
         .merge(devices::routes())

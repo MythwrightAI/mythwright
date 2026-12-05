@@ -461,6 +461,14 @@ page events/identity.group.renamed.md
 page events/identity.key.made.md
 page events/identity.key.revoked.md
 page events/identity.key.rolled.md
+page events/identity.member.moved.md
+page events/identity.member.named.md
+page events/identity.member.new_projects.md
+page events/identity.member.new_workspaces.md
+page events/identity.member.open.md
+page events/identity.member.put.md
+page events/identity.member.taken_off.md
+page events/identity.member.taken_out.md
 page events/identity.password.md
 page events/identity.registered.md
 page events/identity.renamed.md

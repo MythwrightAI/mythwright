@@ -112,6 +112,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
     ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
     ("crates/api/src/routes/membered.rs", 9, MEMBERED),
+    ("crates/api/src/routes/members.rs", 1, NO_AGENT),
     (
         "crates/api/src/routes/outside.rs",
         1,
@@ -180,6 +181,12 @@ const READERS: &[(&str, usize, &str)] = &[
          scope's area",
     ),
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
+    (
+        "crates/people/src/membered.rs",
+        2,
+        "a member is a person, an agent or a group, and any other is refused; a project made by a conductor \
+         names nobody on it, since a conductor is no member of anything (decision 0008)",
+    ),
     ("crates/people/src/identity.rs", 1, HOLDS_NOTHING),
     ("crates/places/src/commit.rs", 2, NOT_AN_ACTOR),
     ("crates/places/src/merged.rs", 1, NOT_AN_ACTOR),

@@ -450,6 +450,9 @@ impl Node {
         // for whatever a stop left undone, before anybody is answered.
         // Where that is so already nothing is written and nothing said.
         studio.settle().await?;
+        // Everybody there was before membership is given their rows, once, now that every workspace and slot is
+        // there (decision 0008): so a factory from before opens to each what it did.
+        studio.identity.upgrade_members().await?;
         // And every topic is somewhere there is (`topics::Topics::settle`).
         topics::Topics::new(journal.clone(), studio.clone(), None).settle(None).await?;
         // Whether a run holds a go-ahead to start something under an

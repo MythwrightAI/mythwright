@@ -5741,6 +5741,7 @@ dependencies = [
  "brand",
  "journal",
  "kernel",
+ "people",
  "rusqlite",
  "serde",
  "serde_json",

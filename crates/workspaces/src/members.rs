@@ -1,0 +1,22 @@
+//! What placing and making do to who opens a project (decision 0008, `people::membered`): a project made is given
+//! its maker and its workspace's default in the write that places it, a workspace made is given its members in the
+//! write that makes it, and a project moved, or a workspace removed into another, says who gains and loses each
+//! project, in the write that moves them.
+
+use journal::Writing;
+use kernel::Source;
+use people::Membered;
+
+/// [`crate::place_new`], with what a project made is given of who opens it: what `studio` hands its projects.
+pub fn place_new_with(
+    membered: Membered,
+) -> impl Fn(&mut Writing<'_>, &str, Option<&str>, &Source) -> rusqlite::Result<()> + Send + Sync + 'static {
+    move |writing, project, asked, by| {
+        crate::place_new(writing, project, asked, by)?;
+        let placed: Option<String> =
+            journal::optional(
+                writing.transaction().query_row(crate::OF_PROJECT, [project], |row| row.get(0)),
+            )?;
+        membered.made_project(writing, project, placed.as_deref(), by)
+    }
+}

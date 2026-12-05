@@ -73,6 +73,14 @@ with the kind `elevate`.
 | `DELETE /api/groups/{group}` | `admin` and `elevated:grant` | Removes a group. |
 | `POST /api/groups/{group}/members` | `admin` and `elevated:grant`, holding all the group holds | Puts a person or an agent in a group: `who`. |
 | `DELETE /api/groups/{group}/members/{member}` | `admin` and `elevated:grant` | Takes a member out of a group. |
+| `GET /api/members` | `admin` | Who opens what (decision 0008): each project's named members (`projects`), each workspace's members and their reach (`workspaces`), the projects closed to their workspace (`closed`), the workspaces whose new projects are made closed (`shut`), and `new_workspaces_open`. |
+| `PATCH /api/members` | `admin` | Says whether a workspace made from now takes in everybody whose reach is `whole` somewhere: `new_workspaces_open`. |
+| `PUT /api/projects/{id}/members/{member}` | `admin` | Names a person (`user:<id>`), an agent (`agent:<name>`) or a group (`group:<id>`) on a project, who opens it. |
+| `DELETE /api/projects/{id}/members/{member}` | `admin` | Takes a member off a project. |
+| `PATCH /api/projects/{id}/reach` | `admin` | Says whether a project is open to its workspace's members whose reach is `whole`: `open_to_workspace`. |
+| `PUT /api/workspaces/{id}/members/{member}` | `admin` | Makes somebody a member of a workspace, or changes their reach: `reach`, `whole` (every project of it open to it; the default) or `named` (only the projects they are named on). |
+| `DELETE /api/workspaces/{id}/members/{member}` | `admin` | Takes a member out of a workspace. |
+| `PATCH /api/workspaces/{id}/reach` | `admin` | Says whether a workspace's new projects are made open to it: `new_projects_open`. |
 
 ## Events
 
@@ -109,7 +117,7 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/folders` | `projects:write` | Makes a folder at `path`, with what it is in. |
 | `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel; `gone`, for whoever may arrange it, the keys of its links to what is deleted for good. |
 | `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
-| `PUT /api/projects/{id}/workspace` | `projects:write` | Moves a project to another workspace: `workspace`. |
+| `PUT /api/projects/{id}/workspace` | `projects:write` and `admin` | Moves a project to another workspace: `workspace`. Who gains and loses it by that is said (`identity.member.moved`). |
 | `GET /api/projects/{id}/git` | `projects:read` | The project's repository: branches, commits of `branch`, remotes. |
 | `POST /api/projects/{id}/git/commits/known` | `projects:read` | Which of `words` are commits of the project's repository, each with the commit whole. |
 | `GET /api/projects/{id}/git/commits/{commit}` | `projects:read` | One commit: its message, author and committer, parents, the branches that hold it, where a remote shows it, and its files with their patch. |
@@ -122,7 +130,7 @@ with the kind `elevate`.
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
 | `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
-| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes. |
+| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `admin` and `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes, and who gains and loses each project by it is said (`identity.member.moved`). |
 
 ### Files of this machine outside every project
 

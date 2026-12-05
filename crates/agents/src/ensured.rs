@@ -369,11 +369,15 @@ impl Agents {
     pub(crate) async fn write_slot(&self, row: Slot) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
+        let membered = self.inner.studio.identity.membered().clone();
         self.inner
             .journal
-            .db()
-            .call(move |connection| {
-                let within = journal::whole(connection)?;
+            .write(move |writing| {
+                let within = writing.transaction();
+                // A slot made, and not one written over, is given what it opens in the write that makes it
+                // (decision 0008, §4): named on its project, and `whole` in every workspace as every slot is.
+                let anew: bool = within
+                    .query_row("SELECT NOT EXISTS (SELECT 1 FROM slots WHERE name = ?1)", [&row.name], |found| found.get(0))?;
                 // Another program finds nothing by what this one remembered
                 // of a conversation: put on one, an agent begins each afresh.
                 within.execute(
@@ -412,7 +416,11 @@ impl Agents {
                         row.order
                     ],
                 )?;
-                within.commit()
+                if anew {
+                    let source = kernel::Source::actor("system");
+                    membered.made_slot(writing, &row.name, row.project.as_deref(), &source)?;
+                }
+                Ok(())
             })
             .await?;
         // Once its row says so: what answers whether an agent is of a
