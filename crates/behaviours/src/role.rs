@@ -40,7 +40,12 @@ pub fn behaviour() -> Stands {
             "A file of the project's own words each is told first, before `instructions`.",
         ),
         ("rank", "int", Some(json!(0)), "How these are ranked among all of their role."),
-        ("permission", "text", text("edit"), "How much one may do unasked: `read`, `edit` or `full`."),
+        (
+            "permission",
+            "text",
+            text("edit"),
+            "Its program's own approval mode, in its words, or `read`, `edit` or `full`, the factory's words for them.",
+        ),
         ("holds", "list", list(), "What each one's credential holds, as scopes."),
         ("wall", "text", text(""), "Whether each one's program works behind a wall: `on` or `off`."),
         ("reads", "list", list(), "What else each one's program may read behind its wall."),
@@ -83,7 +88,7 @@ pub fn behaviour() -> Stands {
         ),
         ("signins", "list", list(), "What each draws its sign-in from, in order."),
     ]);
-    let takes = one_of(one_of(takes, "permission", &["read", "edit", "full"]), "leave", &["finish", "now"]);
+    let takes = one_of(takes, "leave", &["finish", "now"]);
     let mut meta =
         meta(NAME, VERSION, DESCRIPTION, takes, &["text.put", "agent.stop"], &["agents", "blueprints"]);
     // Kept as it goes, as its text: how many it brought up is kept.

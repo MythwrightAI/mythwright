@@ -7,7 +7,7 @@
 // An agent added by hand runs on a stand-in package that lists models and
 // says, as its answer, the model it was started with. Held here:
 //
-// - to the owner each line (Runs on, May do, Sees, Works on, The web) is
+// - to the owner each line (Runs on, Approval mode, Sees, Works on, The web) is
 //   pressed to change it in its place;
 // - its model changed there asks once, saying that it is from its next
 //   turn and that its conversations carry over; answered, the daemon holds
@@ -169,7 +169,7 @@ try {
   page = await opened();
   // ---- to the owner, each line is pressed to change it ------------------------------------------------
   const pressable = await facts(page).locator('button.fact-line').evaluateAll((all) => all.map((one) => one.dataset.fact));
-  expect(`Runs on, May do, Sees, Works on and The web to be pressed to change them, got ${pressable}`, pressable.join() === 'runs,may,sees,works,web');
+  expect(`Runs on, Approval mode, Sees, Works on and The web to be pressed to change them, got ${pressable}`, pressable.join() === 'runs,may,sees,works,web');
   expect(`Runs on to say the model by its name, got ${await lineOf(page, 'runs').innerText()}`, (await lineOf(page, 'runs').innerText()) === 'Stand · Otter 5.5');
   // The template it was made from, for reading only: nothing follows it (card 870).
   expect(`Made from to name its template, got "${await facts(page).locator('.agent-made-from').innerText()}"`, (await facts(page).locator('.agent-made-from').innerText()) === 'helper');
@@ -218,7 +218,7 @@ try {
   // ---- asked and not answered, nothing changes ---------------------------------------------------------
   await lineOf(page, 'may').click();
   const may = facts(page).locator('.fact-edit[data-fact="may"]');
-  await may.getByLabel('How much it may do unasked').selectOption('full');
+  await may.getByLabel(/^Approval mode, set by /).selectOption('full');
   await may.getByRole('button', { name: 'Change…', exact: true }).click();
   await asked(page).waitFor();
   const full = await asked(page).locator('.fact-asked-said').allInnerTexts();
@@ -262,7 +262,7 @@ try {
 
   // ---- to somebody who may not change agents, words only ----------------------------------------------
   const theirs = await opened(['channels', 'board', 'records', 'agents:read']);
-  expect('no line to be pressed', (await facts(theirs).locator('button').count()) === 0);
+  expect('no line to be pressed, the ? beside its approval mode alone', (await facts(theirs).locator('button:not(.about-mark-press)').count()) === 0);
   const said = await facts(theirs).innerText();
   expect(`the lines to be there as words, got ${said}`, said.includes('Stand · Quick') && said.includes('Cafe') && said.includes('may use it'));
   await sound(theirs, 'the lines as words');

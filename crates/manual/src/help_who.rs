@@ -50,6 +50,19 @@ unless it is told what to draw its sign-in from, in order, of what the
 factory holds: `--signin subscription --signin key`, or a sign-in's name.
 `--no-signin` goes back to the daemon's own. `{cli} help signin` has the rest.
 
+How much its program does without asking is that program's own approval
+mode (`--permission`), which the program enforces, not the factory, and which
+differs from one program to another: `{cli} package modes <package>` lists a
+program's modes in its own words, what each lets it do unasked and which is its
+default. Run for a piece of work nobody can answer it, so whatever a mode would
+have it ask about is refused. A mode is said in the program's words (one
+program's `plan`, `acceptEdits`, `bypassPermissions`) or as the factory's word
+it stands for, `read`, `edit` or `full`, which every program's modes are said
+in too; one its program lacks is refused, naming the modes it has. It is
+neither what it holds (what it may ask of the factory, which the daemon
+enforces) nor its wall (what of this device it is shown, which the system
+enforces).
+
 Its program works behind a wall: of this device it is shown its work, a home
 of its own, and what its agent is told it may read or change, and nothing
 else. `{cli} help wall` has the rest.

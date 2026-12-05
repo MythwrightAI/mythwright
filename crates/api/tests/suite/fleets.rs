@@ -965,3 +965,28 @@ async fn the_key_the_fleet_is_told_reaches_where_a_branch_is_sent_and_nothing_go
     );
     assert_eq!(git(&at.join("remote.git"), &["branch", "--list"]), "", "nothing reached the remote");
 }
+
+#[tokio::test]
+async fn a_row_whose_program_lacks_the_approval_mode_it_names_brings_nobody_up_and_says_which_modes_it_has() {
+    let (rig, _at) = rig().await;
+    shop(&rig, json!({})).await;
+    // The stand-in that reviews has no modes of its own: the factory's words are its modes (card 918). The fleet does
+    // not take the row, and says why where it reports.
+    let row = json!({ "title": "planner", "role": "planner", "adapter": "critic", "permission": "plan" });
+    rig.send("/api/collections/shop/agents/records", json!({ "fields": row })).await;
+    let refused = "`plan` is not an approval mode of critic: its modes are `read`, `edit`, `full`";
+    let said = rig
+        .event("channel.message", move |event| {
+            event.data["body"].as_str().is_some_and(|body| body.contains(refused))
+        })
+        .await;
+    assert!(
+        said.data["body"].as_str().unwrap().starts_with("The fleet did not take the new row"),
+        "{}",
+        said.data
+    );
+    assert!(active(&rig, "planner").await.is_empty());
+    // Said in the factory's word, which every program's modes are said in too, it brings one up.
+    change(&rig, "agents", "planner", json!({ "permission": "read" })).await;
+    assert_eq!(active(&rig, "planner").await, ["shop-planner-1"]);
+}

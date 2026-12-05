@@ -133,7 +133,7 @@ const RETIRED_SAID: &str = "extension.retired";
 /// Where it keeps the model each agent's program last said it was using.
 const MODEL_REPORTED: &str = "agent.model";
 
-fn every_mode() -> Vec<String> {
+pub(crate) fn every_mode() -> Vec<String> {
     PERMISSIONS.iter().map(|(name, _)| name.to_string()).collect()
 }
 
@@ -192,6 +192,8 @@ pub struct Provider {
     pub models: &'static str,
     /// The permission modes an agent on it can be held to.
     pub permissions: Vec<String>,
+    /// Its program's own approval modes, each in the program's words with the factory's word it stands for.
+    pub modes: Vec<extensions::modes::Mode>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -627,6 +629,7 @@ impl Agents {
                     available: extension.available(),
                     models: extension.models_kind(),
                     permissions: extension.permissions(),
+                    modes: extension.modes(),
                     name,
                 },
                 None if name == "builtin" => Provider {
@@ -636,6 +639,7 @@ impl Agents {
                     available: true,
                     models: "none",
                     permissions: every_mode(),
+                    modes: extensions::modes::plain(&every_mode()),
                     name,
                 },
                 None => Provider {
@@ -645,6 +649,7 @@ impl Agents {
                     available: true,
                     models: "none",
                     permissions: every_mode(),
+                    modes: extensions::modes::plain(&every_mode()),
                     name,
                 },
             })
