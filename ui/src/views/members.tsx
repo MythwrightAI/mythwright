@@ -13,7 +13,10 @@
 // somebody as Settings' People offers it, one and the same
 // (`invite.tsx`). The daemon says nothing more of a person to whoever
 // reads channels (`GET /people` is who and what they are called), so
-// nothing more is said here.
+// nothing more is said here. To whoever manages the factory each line
+// also says what that person opens, and Access opens it to be changed in
+// place, with a panel of who opens each project under the list
+// (decision 0012, `membersaccess.tsx`).
 //
 // Agents is what was the Agents page, moved (`agents.tsx`): its choice of
 // whose agents are shown stands in the page's head while the tab shows.
@@ -25,7 +28,10 @@
 // (`membersshown.ts`); an address, or a press elsewhere that asks for the
 // agents, brings the page to the tab it asks for.
 
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api } from '../api.ts';
+import type { Listed } from '../given.ts';
+import type { Membered } from '../membered.ts';
 import type { MemberLine } from '../direct.ts';
 import { lineTitle } from '../direct.ts';
 import { MEMBERS_CALLED, MEMBERS_TABS, type MembersTab, membersAsked, membersTabOf, sayMembersShowing } from '../membersshown.ts';
@@ -36,6 +42,7 @@ import { BotsTab } from './bots.tsx';
 import { everybody, offeredFor, readPeople, waitingWith } from './direct.tsx';
 import { More } from './grouped.tsx';
 import { useInviting } from './invite.tsx';
+import { AccessLine, AccessPanel, PersonAccess, useMembered } from './membersaccess.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
@@ -91,6 +98,13 @@ function PeopleTab() {
   const inviting = useInviting();
   // Read anew as the tab is shown, as the Members line is as it is unfolded, so that whoever registered since is listed.
   useEffect(() => void readPeople(), []);
+  const kept = useMembered(manages);
+  // Who of them is an admin, and opens everything: what each holds is the factory's manager's to read.
+  const [accounts, setAccounts] = useState<Listed[]>([]);
+  useEffect(() => {
+    if (manages) void api.accounts().then((answer) => setAccounts(answer.accounts)).catch(() => {});
+  }, [manages]);
+  const admins = new Set(accounts.filter((one) => one.role === 'owner' || (one.holds ?? []).some((scope) => scope === '*' || scope === 'admin')).map((one) => `user:${one.id}`));
   const people = everybody.value.filter((line) => line.kind !== 'agent');
   return (
     <div class="view-body stack people-page" style="gap:20px">
@@ -106,17 +120,19 @@ function PeopleTab() {
         ) : (
           <ul>
             {people.map((line) => (
-              <PersonLine key={line.actor} line={line} />
+              <PersonLine key={line.actor} line={line} kept={kept} admin={admins.has(line.actor)} />
             ))}
           </ul>
         )}
       </div>
+      {kept && <AccessPanel kept={kept} />}
     </div>
   );
 }
 
-/** One person: who they are, how many wait in the direct message with them, a message, and their menu. */
-function PersonLine({ line }: { line: MemberLine }) {
+/** One person: who they are, how many wait in the direct message with them, a message, and their menu; to whoever manages the factory, what they open. */
+function PersonLine({ line, kept, admin }: { line: MemberLine; kept: Membered | null; admin: boolean }) {
+  const [open, setOpen] = useState(false);
   const items = offeredFor(line);
   const message = items.find((one) => one.label.startsWith('Message'));
   const count = line.kind === 'you' ? 0 : waitingWith(line.actor);
@@ -130,7 +146,13 @@ function PersonLine({ line }: { line: MemberLine }) {
           {count}
         </span>
       ) : null}
+      {kept && <AccessLine kept={kept} member={line.actor} admin={admin} />}
       <span class="person-acts">
+        {kept && (
+          <button type="button" class="person-access-open" aria-expanded={open} aria-label={`What ${line.name} opens`} onClick={() => setOpen(!open)}>
+            Access
+          </button>
+        )}
         {message && (
           <button type="button" class="person-message" aria-label={`Message ${line.name}`} onClick={() => message.act?.()}>
             Message
@@ -138,6 +160,7 @@ function PersonLine({ line }: { line: MemberLine }) {
         )}
         <More label={`More that can be done with ${line.name}`} items={() => offeredFor(line)} />
       </span>
+      {kept && open && <PersonAccess kept={kept} member={line.actor} name={line.name} admin={admin} />}
     </li>
   );
 }

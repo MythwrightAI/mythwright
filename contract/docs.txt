@@ -281,6 +281,7 @@ page commands/logout.md
 page commands/logs.md
 page commands/mcp.md
 page commands/measure.md
+page commands/member.md
 page commands/metrics.md
 page commands/names.md
 page commands/notices.md
@@ -739,6 +740,7 @@ page help/limits.md
 page help/logs.md
 page help/mcp.md
 page help/measure.md
+page help/member.md
 page help/metrics.md
 page help/names.md
 page help/notices.md

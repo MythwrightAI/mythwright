@@ -1,0 +1,92 @@
+//! Who opens which project, from the terminal (decision 0012): an
+//! invitation that lets its person into one workspace and one project, and
+//! `member` naming them on another, putting them in a workspace and closing
+//! a project to it, each followed by what that person opens; `member` kept
+//! to whoever manages the factory; and an agent narrowed to its own project.
+
+use serde_json::Value;
+
+use crate::{Rig, run_in, scratch};
+
+fn ids(answer: &str) -> Vec<String> {
+    let read: Value = serde_json::from_str(answer).unwrap_or_else(|err| panic!("{err}: {answer}"));
+    let mut ids: Vec<String> = read["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["id"].as_str().unwrap().to_string())
+        .collect();
+    ids.sort();
+    ids
+}
+
+#[tokio::test]
+async fn a_person_let_in_to_one_project_opens_it_alone_until_member_says_more() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["tier", "premium"]).await.ok();
+    rig.run(&["workspace", "create", "Front"]).await.ok();
+    for (project, place) in [("shop", None), ("depot", Some("front")), ("books", Some("front"))] {
+        let mut asked = vec!["project", "create", project, "--bare"];
+        asked.extend(place.map(|place| ["--workspace", place]).into_iter().flatten());
+        rig.run(&asked).await.ok();
+    }
+    let spaces: Value =
+        serde_json::from_str(&rig.run(&["api", "GET", "/api/workspaces"]).await.ok()).unwrap();
+    let usual = spaces["workspaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["projects"].as_array().unwrap().iter().any(|project| project == "shop"))
+        .map(|one| one["id"].as_str().unwrap().to_string())
+        .unwrap();
+
+    // Let in to Front, named on depot alone.
+    let invited =
+        rig.run(&["invite", "nell@example.com", "--workspace", "front", "--project", "depot"]).await.ok();
+    let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();
+    let home = scratch("nell-membered");
+    let nell = async |args: &[&str]| run_in(&home, &rig.url, &[], args).await;
+    let registered =
+        ["register", "--email", "nell@example.com", "--name", "Nell", "--password", "correct horse"];
+    nell(&[&registered[..], &["--invite", &code]].concat()).await.ok();
+    let opens = async || ids(&nell(&["api", "GET", "/api/projects"]).await.ok());
+    assert_eq!(opens().await, ["depot"]);
+
+    // Named on books, by her email.
+    let named = rig.run(&["member", "name", "books", "nell@example.com"]).await.ok();
+    assert!(named.contains("named on books"), "{named}");
+    assert_eq!(opens().await, ["books", "depot"]);
+
+    // A member of the usual workspace, every project open to it.
+    let put = rig.run(&["member", "put", &usual, "nell@example.com"]).await.ok();
+    assert!(put.contains(&format!("is in {usual}, whole")), "{put}");
+    assert_eq!(opens().await, ["books", "depot", "shop"]);
+
+    // Shop closed to its workspace: only who is named on it opens it.
+    let closed = rig.run(&["member", "close", "shop"]).await.ok();
+    assert!(closed.contains("closed to its workspace"), "{closed}");
+    assert_eq!(opens().await, ["books", "depot"]);
+    let listed = rig.run(&["member", "list"]).await.ok();
+    assert!(
+        listed.contains("workspace front:") && listed.contains("closed to their workspace: shop"),
+        "{listed}"
+    );
+
+    // Named members only in Front, and taken off books: depot alone again.
+    rig.run(&["member", "put", "front", "nell@example.com", "--named"]).await.ok();
+    rig.run(&["member", "unname", "books", "nell@example.com"]).await.ok();
+    rig.run(&["member", "take", &usual, "nell@example.com"]).await.ok();
+    assert_eq!(opens().await, ["depot"]);
+
+    // Who opens what is the manager's to say, and nobody else's.
+    let refused = nell(&["member", "name", "books", "nell@example.com"]).await;
+    assert_ne!(refused.code, 0, "{}", refused.out);
+    assert_eq!(opens().await, ["depot"]);
+
+    // An agent narrowed to its own project, said so.
+    rig.run(&["agent", "add", "stocker", "--project", "shop"]).await.ok();
+    let narrowed = rig.run(&["agent", "narrow", "stocker"]).await.ok();
+    assert!(narrowed.contains("stocker opens shop alone now"), "{narrowed}");
+    let unknown = rig.run(&["member", "nonesuch"]).await;
+    assert!(unknown.code != 0 && unknown.err.contains("help member"), "{}", unknown.err);
+}

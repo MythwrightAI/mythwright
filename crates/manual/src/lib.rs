@@ -18,6 +18,7 @@ mod help_folders;
 mod help_history;
 mod help_limits;
 mod help_measured;
+mod help_members;
 mod help_more;
 mod help_notices;
 mod help_pins;
@@ -35,6 +36,7 @@ pub mod guides;
 pub mod offered;
 pub mod pages;
 pub mod printed;
+pub mod read;
 pub mod routes;
 
 pub use commands::EVERYWHERE;

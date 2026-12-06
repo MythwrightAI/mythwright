@@ -75,7 +75,7 @@ with the kind `elevate`.
 | `DELETE /api/groups/{group}/members/{member}` | `admin` and `elevated:grant` | Takes a member out of a group. |
 | `GET /api/members` | `admin` | Who opens what (decision 0012): each project's named members (`projects`), each workspace's members and their reach (`workspaces`), the projects closed to their workspace (`closed`), the workspaces whose new projects are made closed (`shut`), and `new_workspaces_open`. |
 | `PATCH /api/members` | `admin` | Says whether a workspace made from now takes in everybody whose reach is `whole` somewhere: `new_workspaces_open`. |
-| `PUT /api/projects/{id}/members/{member}` | `admin` | Names a person (`user:<id>`), an agent (`agent:<name>`) or a group (`group:<id>`) on a project, who opens it. |
+| `PUT /api/projects/{id}/members/{member}` | `admin` | Names a person (`user:<id>`, or their handle or email), an agent (`agent:<name>`) or a group (`group:<id>`) on a project, who opens it; `member` names each of these routes' members so. |
 | `DELETE /api/projects/{id}/members/{member}` | `admin` | Takes a member off a project. |
 | `PATCH /api/projects/{id}/reach` | `admin` | Says whether a project is open to its workspace's members whose reach is `whole`: `open_to_workspace`. |
 | `PUT /api/workspaces/{id}/members/{member}` | `admin` | Makes somebody a member of a workspace, or changes their reach: `reach`, `whole` (every project of it open to it; the default) or `named` (only the projects they are named on). |
