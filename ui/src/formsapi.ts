@@ -82,9 +82,9 @@ export function readForm(project: string, table: string, form: string): Promise<
   return call<FormRead>('GET', at(project, table, form));
 }
 
-/** The form `form` of the table whose page row is `page`: a page's form block's door, which names the table only to somebody the form lets in. */
-export function readFormAt(page: string, form: string): Promise<FormRead> {
-  return call<FormRead>('GET', `/pages/${id(page)}/forms/${id(form)}`);
+/** The form `form` of `project`, found among its tables by its id: what a page's form block reads, which names the table only to somebody the form lets in. */
+export function readFormIn(project: string, form: string): Promise<FormRead> {
+  return call<FormRead>('GET', `/forms/${id(project)}/${id(form)}`);
 }
 
 /** Sends the form with `answers` by each question's field. Past its limit, refused as [`Limited`]. */

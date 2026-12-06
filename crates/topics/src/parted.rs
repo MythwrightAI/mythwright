@@ -48,18 +48,6 @@ impl Topics {
         Ok(said)
     }
 
-    /// Which table the part row `id` is the row of, as its project and name, asked with no reader's leave: for the
-    /// forms' page door alone (card 926, F5), which says the table's name only to whoever its form lets in, and is
-    /// otherwise the same miss whether or not the row is a table's.
-    pub async fn table_of_part(&self, id: &str) -> Option<(String, String)> {
-        let pages = self.studio.collections.get(FACTORY, TOPICS).await.ok()?;
-        let row = self.studio.collections.record_in(&pages, id).await.ok()??;
-        let project = row.data.get("project").and_then(Value::as_str)?.to_string();
-        let map = self.journal.kv_get(PARTS, &project).await.ok()??;
-        let key = map.as_object()?.iter().find(|(_, row)| row.as_str() == Some(id))?.0.clone();
-        Some((project, key.strip_prefix("table:")?.to_string()))
-    }
-
     /// The row of the table `name` of `project`, for a page's table block: to whoever may read the table.
     pub async fn page_of_table(&self, project: &str, name: &str, by: &Principal) -> Result<Value> {
         let missing = || crate::none(&format!("table:{project}/{name}"));

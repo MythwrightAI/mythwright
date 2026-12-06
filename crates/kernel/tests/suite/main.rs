@@ -13,6 +13,7 @@ mod brought;
 mod columns;
 mod contents;
 mod cookie;
+mod credential;
 mod experiments;
 mod flags;
 mod following;

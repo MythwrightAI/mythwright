@@ -5,9 +5,9 @@
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
+use crate::Rig;
 use crate::forms::{SENT, let_in, salaries_form, shop, talk};
 use crate::kept::{elevated, key, person};
-use crate::{PATIENCE, Rig};
 
 async fn read(rig: &Rig, token: &str, path: &str) -> (StatusCode, Value) {
     rig.call(Method::GET, path, Some(token), None).await
@@ -17,21 +17,6 @@ async fn read(rig: &Rig, token: &str, path: &str) -> (StatusCode, Value) {
 fn missed((status, said): (StatusCode, Value)) {
     assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
     assert!(said.to_string().contains(SENT), "{said}");
-}
-
-/// The row of `shop`'s table `name` among the pages, once its keeper made it.
-async fn row_of(rig: &Rig, name: &str) -> String {
-    let mut heard = rig.follow("record.created");
-    let waited = tokio::time::timeout(PATIENCE, async {
-        loop {
-            let (status, found) = rig.get(&format!("/api/collections/shop/{name}/page")).await;
-            if status == StatusCode::OK {
-                return found["page"].as_str().unwrap().to_string();
-            }
-            heard.next().await.unwrap();
-        }
-    });
-    waited.await.unwrap_or_else(|_| panic!("no row for shop/{name}"))
 }
 
 #[tokio::test]
@@ -122,32 +107,30 @@ steps:
 }
 
 #[tokio::test]
-async fn a_form_is_read_through_its_tables_page_by_whoever_it_lets_in_and_is_the_same_miss_to_anybody_else() {
+async fn a_form_is_read_by_its_id_among_its_projects_tables_by_whoever_it_lets_in_and_is_the_same_miss_to_anybody_else()
+ {
     let rig = Rig::new().await;
     shop(&rig).await;
-    let id = talk(&rig).await;
-    let theo = person(&rig, "Theo").await;
-    let_in(&rig, &rig.token, "leads", &id, &[&theo.actor]).await;
-    // The pages' table is made with the first page, and a table's row with it.
-    let other = rig.send("/api/pages", json!({ "title": "Notes", "body": "No table here." })).await;
-    let other = other["id"].as_str().unwrap().to_string();
-    let page = row_of(&rig, "leads").await;
-    let at = format!("/api/pages/{page}/forms/{id}");
+    // A private table, which has no page row: its form is named by its id, which no other form of the project has.
+    let id = salaries_form(&rig).await;
+    let other = talk(&rig).await;
+    assert_ne!(id, other);
+    let (theo, uma) = (person(&rig, "Theo").await, person(&rig, "Uma").await);
+    let_in(&rig, &rig.token, "salaries", &id, &[&theo.actor]).await;
+    let at = format!("/api/forms/shop/{id}");
     let (status, read_by_theo) = read(&rig, &theo.token, &at).await;
-    assert_eq!((status, &read_by_theo["table"]), (StatusCode::OK, &json!("leads")), "{read_by_theo}");
-    assert_eq!(read_by_theo["questions"].as_array().map(Vec::len), Some(3), "{read_by_theo}");
-    // A key of theirs is nobody a form lets in; a form not there, a page that is no table's and a page not there are
-    // the same miss.
+    assert_eq!((status, &read_by_theo["table"]), (StatusCode::OK, &json!("salaries")), "{read_by_theo}");
+    let (status, _) =
+        rig.call(Method::GET, "/api/collections/shop/salaries/records", Some(&theo.token), None).await;
+    assert_ne!(status, StatusCode::OK, "the table itself still kept from him");
+    // Uma is not let in, a key is nobody a form lets in: the same miss as a form not there, of another project, or
+    // of no project, and nothing of the table's name.
+    let (status, said) = read(&rig, &uma.token, &at).await;
+    assert!(status == StatusCode::NOT_FOUND && !said.to_string().contains("salaries"), "{said}");
     let made = key(&rig, &theo.token, &["records"]).await;
     missed(read(&rig, &made, &at).await);
-    missed(read(&rig, &theo.token, &format!("/api/pages/{page}/forms/form_none")).await);
-    missed(read(&rig, &theo.token, &format!("/api/pages/{other}/forms/{id}")).await);
-    missed(read(&rig, &theo.token, &format!("/api/pages/nothing/forms/{id}")).await);
-    // A private table has no page row (B2): its form is read by its address alone.
-    let private = salaries_form(&rig).await;
-    let (status, _) = rig.get("/api/collections/shop/salaries/page").await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    missed(read(&rig, &theo.token, &format!("/api/pages/{page}/forms/{private}")).await);
+    missed(read(&rig, &theo.token, "/api/forms/shop/form_none").await);
+    missed(read(&rig, &theo.token, &format!("/api/forms/nothing/{id}")).await);
 }
 
 #[tokio::test]

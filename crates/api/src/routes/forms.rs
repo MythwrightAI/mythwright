@@ -2,10 +2,9 @@
 //! in, and saying who may send it. None asks a scope of its own: the form's senders are what lets a person in, and
 //! every miss is told in one sentence (`forms::not_here`).
 //!
-//! A page's form block reads its form through the page, by the page's row of the table
-//! (`GET /api/pages/{id}/forms/{form}`), beside a table block's `/pages/{id}/part`: never under `/forms`, where its
-//! first word would take the place of a project's id (council round 3). It answers the table's name only to whoever
-//! the form lets in.
+//! A page's form block names its form by its id, which is its project's alone (C2), and reads it by that among the
+//! project's tables (`GET /api/forms/{project}/{form}`): a private table, which forms are most for, has no page row
+//! to be named by. It answers the table's name only to whoever the form lets in.
 //!
 //! Past a form's limit, a send is answered 429 here, with the limit's sentence and when the next is taken as a moment
 //! (`next_at`), and a `Retry-After` where there is one: no kind of error is added for it, since nothing else answers
@@ -18,7 +17,6 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use serde_json::{Value, json};
-use topics::Topics;
 
 use crate::http::{ApiError, ApiResult};
 use crate::state::{App, Auth};
@@ -27,7 +25,7 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/forms/{project}/{table}/{form}", get(read).post(send))
         .route("/forms/{project}/{table}/{form}/senders", put(senders))
-        .route("/pages/{id}/forms/{form}", get(read_at))
+        .route("/forms/{project}/{form}", get(read_in))
 }
 
 /// The form as whoever may send it reads it: its questions and nothing else of the table (F5).
@@ -39,18 +37,14 @@ async fn read(
     Ok(Json(forms::read::read(&app.studio, (&project, &table, &form), &who).await?))
 }
 
-/// The form `form` of the table whose page's row is `id`, read as by its address: a page's form block's door (F5,
-/// F8). Every miss, an id that is no table's row among them, is the form's one sentence.
-async fn read_at(
+/// The form `form` of `project`, found by its id among the project's tables: a page's form block's door (F5, F8).
+/// Every miss, a project not there among them, is the form's one sentence.
+async fn read_in(
     State(app): State<App>,
     Auth(who): Auth,
-    Path((id, form)): Path<(String, String)>,
+    Path((project, form)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
-    let keeper = Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
-    let Some((project, table)) = keeper.table_of_part(&id).await else {
-        return Err(forms::not_here(&form).into());
-    };
-    Ok(Json(forms::read::read(&app.studio, (&project, &table, &form), &who).await?))
+    Ok(Json(forms::read::read_in(&app.studio, (&project, &form), &who).await?))
 }
 
 /// `{ "answers": { field: value } }`: one row added, answered with when and what was sent, and `left` where the

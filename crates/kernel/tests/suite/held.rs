@@ -82,9 +82,10 @@ fn a_table_block_is_read_as_the_client_reads_it() {
             None => {
                 let block = read.unwrap_or_else(|error| panic!("{}: {error}", case["says"]));
                 let wanted = &case["block"];
-                assert_eq!(block.page, wanted["page"].as_str().unwrap(), "{}", case["says"]);
+                assert_eq!(block.page.as_deref(), wanted["page"].as_str(), "{}", case["says"]);
                 assert_eq!(block.full, wanted["full"].as_bool().unwrap(), "{}", case["says"]);
                 assert_eq!(block.form.as_deref(), wanted["form"].as_str(), "{}", case["says"]);
+                assert_eq!(block.project.as_deref(), wanted["project"].as_str(), "{}", case["says"]);
                 let (layout, view) = match block.shown {
                     Shown::Layout(layout) => (Some(layout), None),
                     Shown::View(view) => (None, Some(view)),

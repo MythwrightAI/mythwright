@@ -195,8 +195,14 @@ impl Form {
 }
 
 /// Checks the form of the view called `name` among `table`'s views as it is saved, and makes its id as it is first
-/// shared (C2): unique among the table's forms, made and never chosen, so it can clash with no other view's.
-pub fn settled(table: &mut Collection, name: &str, now: i64) -> Result<View> {
+/// shared (C2): unique among the forms of the table and of its project (`elsewhere` says which ids those have),
+/// made and never chosen, so it can clash with no other view's and a page may name the form by it alone.
+pub fn settled(
+    table: &mut Collection,
+    name: &str,
+    now: i64,
+    elsewhere: &dyn Fn(&str) -> bool,
+) -> Result<View> {
     let Some(at) = table.views.iter().position(|view| view.name == name) else {
         return Err(Error::not_found(format!("`{}` has no view called `{name}`", table.name)));
     };
@@ -212,7 +218,11 @@ pub fn settled(table: &mut Collection, name: &str, now: i64) -> Result<View> {
     form.check(table)?;
     if view.visibility == Visibility::Shared && form.id.is_none() {
         let taken = |id: &str| {
-            table.views.iter().any(|one| one.form.as_ref().and_then(|form| form.id.as_deref()) == Some(id))
+            elsewhere(id)
+                || table
+                    .views
+                    .iter()
+                    .any(|one| one.form.as_ref().and_then(|form| form.id.as_deref()) == Some(id))
         };
         let mut id = kernel::id::new("form", now);
         while taken(&id) {

@@ -70,15 +70,18 @@ pub fn over_said(limit: &Limit) -> String {
 }
 
 /// In the write that keeps the row: counts the form's sends in its limit's span, by `actor` alone where the limit is
-/// each person's; over it, says so in `cell` and refuses the whole write; otherwise keeps the send, whether the form
-/// has a limit or not, so a limit said later counts the sends made before it.
+/// each person's; over it, says so in `cell` and refuses the whole write; otherwise keeps the send at `at`, whether
+/// the form has a limit or not, so a limit said later counts the sends made before it. `at` is the moment the send
+/// says it was sent, so what the sender is told and what is counted are one time.
+///
+/// A person is counted by their actor (`user:<id>`), which every session of theirs has: several sessions of one
+/// person, in several browsers or a terminal, count as one person.
 pub fn count(
     writing: &mut Writing<'_>,
     of: windowed::sent::Of<'_>,
-    (actor, limit): (&str, Option<&Limit>),
+    (actor, limit, at): (&str, Option<&Limit>, i64),
     cell: &Cell,
 ) -> rusqlite::Result<()> {
-    let at = writing.ts();
     let connection = writing.transaction();
     let mut counted = Counted::default();
     if let Some(limit) = limit {

@@ -1,5 +1,5 @@
 // What the form checks share (card 926: `formmake.mjs`, `formsend.mjs`, `formblock.mjs`): a factory of their own with
-// Ada, its owner, and Theo, a member; a project Shop with a table of leads (a name it needs, an email, a budget and a
+// Ada, its owner, and Theo and Uma, members; a project Shop with a table of leads (a name it needs, an email, a budget and a
 // status to choose) and a private table of salaries (a name and a figure) Theo may not read; and a signed-in browser.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -60,21 +60,25 @@ export async function factory(name, out) {
     });
     return { status: answer.status, body: await answer.json().catch(() => null) };
   };
-  // Theo, a member, who may read and change the leads and not the salaries.
-  const code = JSON.parse((await cli('invite', '--json')).stdout).code;
-  const joined = await fetch(`${url}/api/auth/register`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'theo@example.com', name: 'Theo', password: 'correct horse', invite: code }),
-  });
-  if (!joined.ok) throw new Error(`expected Theo to have registered, got ${joined.status}`);
+  // Theo and Uma, members, who may read and change the leads and not the salaries.
+  const member = async (name) => {
+    const code = JSON.parse((await cli('invite', '--json')).stdout).code;
+    const joined = await fetch(`${url}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `${name.toLowerCase()}@example.com`, name, password: 'correct horse', invite: code }),
+    });
+    if (!joined.ok) throw new Error(`expected ${name} to have registered, got ${joined.status}`);
+    return (await joined.json()).token;
+  };
+  const tokens = { theo: await member('Theo'), uma: await member('Uma') };
   const theo = (await asked('GET', '/people')).body.people.find((one) => one.name === 'Theo').actor;
   const stop = async () => {
     daemon.kill('SIGTERM');
     await new Promise((gone) => daemon.on('exit', gone));
     for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
   };
-  return { url, cli, asked, theo, stop };
+  return { url, cli, asked, theo, tokens, stop };
 }
 
 /** A form `name` of `table` with `form`, saved by Ada and shared: its id. */

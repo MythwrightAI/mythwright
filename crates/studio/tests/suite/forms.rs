@@ -123,7 +123,7 @@ fn which_form_it_is_and_who_may_send_it_are_the_daemons_never_what_is_sent() {
     let form = kept.form.unwrap();
     assert_eq!((form.id, form.senders, form.granted_by), (None, Vec::<String>::new(), None));
     // Shared, it is given an id made here, which a later save carries over with who may send it.
-    let made = settled(&mut table, "Talk", 1_000).unwrap();
+    let made = settled(&mut table, "Talk", 1_000, &|_| false).unwrap();
     let id = made.form.as_ref().and_then(|form| form.id.clone()).expect("an id once shared");
     assert!(id.starts_with("form_") && id != "form_mine", "{id}");
     table.views[0].form.as_mut().unwrap().senders = vec!["members".into()];
@@ -138,6 +138,32 @@ fn which_form_it_is_and_who_may_send_it_are_the_daemons_never_what_is_sent() {
 }
 
 #[test]
+fn a_forms_id_is_made_again_where_another_form_of_its_project_has_it() {
+    let mut table = leads(fields());
+    let saving = Saving { was: None, share: true };
+    put(
+        "leads",
+        &mut table.views,
+        form_view("Talk", asks(&[("name", true)])),
+        &saving,
+        "user:ada",
+        || Ok(()),
+    )
+    .unwrap();
+    // The first id made is another table's form's: one more is made, and that is kept.
+    let tried = std::sync::Mutex::new(Vec::<String>::new());
+    let elsewhere = |id: &str| {
+        let mut tried = tried.lock().unwrap();
+        tried.push(id.to_string());
+        tried.len() == 1
+    };
+    let made = settled(&mut table, "Talk", 1_000, &elsewhere).unwrap();
+    let id = made.form.and_then(|form| form.id).unwrap();
+    let tried = tried.lock().unwrap();
+    assert!(tried.len() >= 2 && tried[0] != id && tried.last() == Some(&id), "{tried:?} {id}");
+}
+
+#[test]
 fn a_private_form_is_given_no_id_and_is_found_by_none() {
     let mut table = leads(fields());
     put(
@@ -149,7 +175,7 @@ fn a_private_form_is_given_no_id_and_is_found_by_none() {
         || Ok(()),
     )
     .unwrap();
-    let made = settled(&mut table, "Mine", 1_000).unwrap();
+    let made = settled(&mut table, "Mine", 1_000, &|_| false).unwrap();
     assert_eq!((made.visibility, made.form.unwrap().id), (Visibility::Private, None));
 }
 
