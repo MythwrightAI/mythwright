@@ -676,11 +676,11 @@ async fn granted(
         .map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect())
         .unwrap_or_default();
     let Some(workspace) = text(body, "workspace") else {
-        if projects.is_empty() {
+        if projects.is_empty() && text(body, "reach").is_none() {
             return Ok(None);
         }
         return Err(Error::invalid(
-            "an invitation that names projects says the workspace they are of: `workspace`",
+            "an invitation that names projects or a reach says the workspace they are of: `workspace`",
         ));
     };
     let workspace = app.studio.workspaces.shown_to(app.studio.workspaces.get(workspace).await?, who).await?;
