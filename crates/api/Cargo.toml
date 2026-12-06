@@ -33,6 +33,7 @@ blocks = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }
+acting = { workspace = true }
 projects = { workspace = true }
 talk = { workspace = true }
 pages = { workspace = true }

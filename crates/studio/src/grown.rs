@@ -262,7 +262,7 @@ fn once_words(kept: &Field, now: &str) -> bool {
 }
 
 /// The rules of `declared` that `held` has none of for the same event.
-pub(crate) fn lacking_rules(declared: &[Rule], held: &[Rule]) -> Vec<Rule> {
+pub fn lacking_rules(declared: &[Rule], held: &[Rule]) -> Vec<Rule> {
     let holds = |rule: &Rule| held.iter().any(|kept| kept.topic == rule.topic);
     declared.iter().filter(|rule| !holds(rule)).cloned().collect()
 }
@@ -273,11 +273,7 @@ pub(crate) fn lacking_rules(declared: &[Rule], held: &[Rule]) -> Vec<Rule> {
 pub(crate) type Said = (Vec<Field>, Option<String>, Vec<Rule>);
 
 /// What a table's row says ([`Said`]).
-pub(crate) fn said(
-    connection: &rusqlite::Connection,
-    project: &str,
-    name: &str,
-) -> rusqlite::Result<Option<Said>> {
+pub fn said(connection: &rusqlite::Connection, project: &str, name: &str) -> rusqlite::Result<Option<Said>> {
     let read = connection.query_row(
         "SELECT fields, reads, history FROM collections WHERE project = ?1 AND name = ?2",
         [project, name],

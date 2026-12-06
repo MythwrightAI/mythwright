@@ -1,0 +1,27 @@
+[package]
+name = "acting"
+description = "What behaviours can do with what the studio keeps: the actions on the board, records, tables, what is said on them and a project's files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# All tests live in tests/suite. Compiling the library a second time in test
+# mode was the single largest rustc invocation on the previous codebase.
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+kernel = { workspace = true }
+people = { workspace = true }
+runner = { workspace = true }
+studio = { workspace = true }
+talk = { workspace = true }
+typed = { workspace = true }
+serde_json = { workspace = true }

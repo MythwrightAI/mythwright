@@ -80,7 +80,7 @@ impl Board {
         self.collections.steered(&board, by).await
     }
 
-    pub(crate) async fn moved(
+    pub async fn moved(
         &self,
         id: &str,
         status: &str,

@@ -54,6 +54,7 @@ forms = { path = "crates/forms" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
 studio = { path = "crates/studio" }
+acting = { path = "crates/acting" }
 deciding = { path = "crates/deciding" }
 trash = { path = "crates/trash" }
 places = { path = "crates/places" }
