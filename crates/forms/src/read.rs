@@ -1,0 +1,63 @@
+//! Reading a form (card 926, F5): what a sender is shown of it, and nothing else of its table. Answered to whoever
+//! the form would let send, by the code a send lets them in by (`let_in`), and every miss is the one sentence a send
+//! tells (`not_here`). Whoever may change the table is also told why the form cannot be sent, where it cannot: what
+//! its check says (`broken`), or that whoever let its senders in may no longer change the table (`lapsed`). A
+//! sender is told neither.
+
+use kernel::{Principal, Result};
+use serde_json::{Value, json};
+use studio::Studio;
+
+use crate::{granted, let_in, limited, not_here};
+
+/// The form `id` of `project`'s `table` as `who` may read it: its project, table and id; its title, lead and thanks;
+/// each question with its field's kind, and for a choice what can be chosen; its limit, and the sends `who` has left
+/// where it is each person's.
+pub async fn read(
+    studio: &Studio,
+    (project, table, id): (&str, &str, &str),
+    who: &Principal,
+) -> Result<Value> {
+    let (table, form, changes) = let_in(studio, (project, table, id), who).await?;
+    let broken = form.check(&table).err().map(|why| why.message);
+    if broken.is_some() && !changes {
+        return Err(not_here(id));
+    }
+    let questions: Vec<Value> = form
+        .questions
+        .iter()
+        .filter_map(|question| {
+            let field = table.fields.iter().find(|field| field.name == question.field)?;
+            let mut said = json!({
+                "field": question.field, "ask": question.ask, "help": question.help,
+                "required": question.required, "kind": field.kind,
+            });
+            // A choice's options alone: `of` names another table only for a field of rows, which no form asks.
+            if field.kind == "choice" {
+                said["of"] = json!(field.of);
+            }
+            Some(said)
+        })
+        .collect();
+    let mut answer = json!({
+        "project": table.project, "table": table.name, "form": id,
+        "title": form.title, "lead": form.lead, "thanks": form.thanks,
+        "questions": questions, "limit": form.limit,
+    });
+    if let Some(limit) = &form.limit {
+        let journal = studio.collections.journal_of(&table.project);
+        let of = (table.project.clone(), table.name.clone(), id.to_string());
+        if let Some(left) = limited::left(&journal, of, (who.actor(), limit), journal.now_ms()).await? {
+            answer["left"] = json!(left);
+        }
+    }
+    if changes {
+        if let Some(why) = broken {
+            answer["broken"] = json!(why);
+        }
+        if !form.senders.is_empty() && !granted(studio, &table, &form).await {
+            answer["lapsed"] = json!(true);
+        }
+    }
+    Ok(answer)
+}

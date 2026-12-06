@@ -84,11 +84,16 @@ fn each_thing_a_form_may_not_be_is_refused_in_its_sentence() {
         "asks `owner`, which a person does not fill in",
     );
     refused(&table, &Form::default(), "asks nothing");
-    let limited = Form {
-        limit: Some(typed::forms::Limit { count: 1, per: "day".into(), each: true }),
+    // A limit is so many times over one of its spans (F4), and a span that is none of them, or no times, is refused.
+    let limited = |count: u32, per: &str| Form {
+        limit: Some(typed::forms::Limit { count, per: per.into(), each: true }),
         ..asks(&[("name", true)])
     };
-    refused(&table, &limited, "not counted yet");
+    refused(&table, &limited(1, "fortnight"), "a limit is how many times over one of hour, day, week, ever");
+    refused(&table, &limited(0, "day"), "a limit is how many times over one of hour, day, week, ever");
+    for per in typed::forms::SPANS {
+        assert!(limited(3, per).check(&table).is_ok(), "{per}");
+    }
     // A table whose rows another keeps, or a guarded field, takes no form.
     let mut kept = leads(fields());
     kept.store = studio::Store::Files;

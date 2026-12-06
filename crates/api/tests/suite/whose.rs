@@ -101,8 +101,8 @@ async fn everything_said_and_kept_of_a_card_from_added_to_done_is_its_projects()
     for (table, _) in studio::apart::KEPT_APART.iter().chain(agents::apart::KEPT_APART) {
         // Nothing in this journey asks for a change somebody may not make
         // (`told::asks`), nor sets an automation off (`automations.rs` looks
-        // at those), whose rows are held where their line says all the same.
-        if matches!(*table, "asked" | "automation_acts") {
+        // at those), nor sends a form (`formlimit.rs`), whose rows are held where their line says all the same.
+        if matches!(*table, "asked" | "automation_acts" | "form_sent") {
             continue;
         }
         let rows = held.iter().find(|(project, kept, _)| project == "shop" && kept == table);
