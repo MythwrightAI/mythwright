@@ -59,7 +59,7 @@ function GearActs({ tab, table, edited, quiet, share, last }: Omit<Props, 'rows'
   };
   const more = (): Lines => {
     const under = besideOffered(table.project, sat);
-    return under.length > 0 ? [heading('Its tables'), ...under] : [];
+    return under.length > 0 ? [heading('Tables'), ...under] : [];
   };
   return <PageActs tab={tab} edited={edited} blind={BLIND} quiet={quiet} share={share} menu={lines} more={more} last={last} />;
 }

@@ -124,7 +124,7 @@ did (`Studio::open`) and offers every name it had (`studio::Identity`,
 `studio::identity`, `Studio::identity`), so nothing above knows there
 are two; what is said of accounts is described where it is said
 (`people`'s `events.rs`) and handed out with the studio's events where
-it always was. Its tables are made by the same steps under the same
+it always was. Tables are made by the same steps under the same
 name (`identity`), so a factory from before starts on them with
 nothing moved, and they are still listed with the studio's
 (`folders::studio_copy`, `studio::apart`), where a copy of a factory and the
@@ -143,7 +143,7 @@ to a registry among its own, each where it always was
 editors did not move, and what `talk` says is handed out among the
 studio's events where it was. `studio` opens it and offers every name
 (`studio::Channels`, `studio::channels`, `studio::attachments`,
-`studio::speaker`, `Studio::channels`). Its tables are made by the
+`studio::speaker`, `Studio::channels`). Tables are made by the
 same steps under the same names (`channels`, `attachments`) and are
 listed with the studio's. One thing crosses the other way and is
 written down at both ends: which project a channel says is a column of
@@ -2433,7 +2433,7 @@ and is done:
   will read it from.
 
   **A project from before stays where it is until its owner has it
-  moved apart.** Its tables, records and
+  moved apart.** Tables, records and
   history are in the factory's file and are read and written there: a
   row with what is said of it as one write, as they were, and written
   and then said only for a project whose journal keeps what is said of

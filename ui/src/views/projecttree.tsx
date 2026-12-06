@@ -99,7 +99,7 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
 function TablesUnread({ project }: { project: string }) {
   return (
     <span class="nav-note inside tables-unread" role="status" data-tables-unread={project}>
-      Its tables could not be read.{' '}
+      Tables could not be read.{' '}
       <button type="button" class="link" onClick={() => void refreshCollections(project)}>
         Try again
       </button>

@@ -77,6 +77,18 @@ export function underOf(name: string, listed: Linked[]): (Up & { of: string })[]
     .sort((a, b) => a.table.localeCompare(b.table));
 }
 
+/**
+ * Whether `name` hangs beside the table the tree goes down by: under a table that hangs more than one, and hanging
+ * nothing itself (a month's goals beside its weeks). Such a table is linked to the tree rather than a level of it: it is
+ * a line of its own under each row it names (`Beside`, `views/relatedtree.tsx`), and said "(linked)" among the tree's
+ * tables (the owner, 2026-12-06, card 1021).
+ */
+export function isBeside(name: string, listed: Linked[]): boolean {
+  const one = listed.find((each) => each.name === name);
+  const up = one ? upOf(one, listed) : null;
+  return up !== null && underOf(up.table, listed).length > 1 && underOf(name, listed).length === 0;
+}
+
 /** Whether a table hangs under another, and so is no line of its own at the top of its project. */
 export function isUnder(one: Linked, listed: Linked[]): boolean {
   return upOf(one, listed) !== null;
@@ -96,10 +108,12 @@ export function treeOf(top: string, listed: Linked[]): string[] {
  * are kept in together, where each of them is kept in a folder of its own
  * inside one folder (`notes/years`, `notes/days`: Notes); otherwise
  * nothing, and the line says what its top table is called. A table alone,
- * with nothing under it, is no tree.
+ * with nothing under it, is no tree. A table linked beside the levels (a
+ * month's goals) is left out of it: the tree is still called Notes.
  */
 export function treeCalled(top: string, listed: Linked[]): string | null {
-  const names = treeOf(top, listed);
+  // A table linked beside the levels (`isBeside`) is not one of them, and says nothing of where they are kept.
+  const names = treeOf(top, listed).filter((name) => name === top || !isBeside(name, listed));
   if (names.length < 2) return null;
   const folders = names.map((name) => {
     const table = listed.find((one) => one.name === name);

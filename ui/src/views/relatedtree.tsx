@@ -26,7 +26,7 @@ import type { Collection, Project } from '../api.ts';
 import { fileOf } from '../library.ts';
 import { byHand } from '../byhand.ts';
 import { covers } from '../holds.ts';
-import { nodeFold, oneCalled, treeOf, underOf } from '../related.ts';
+import { isBeside, nodeFold, oneCalled, treeOf, underOf } from '../related.ts';
 import { tableCalled } from '../called.ts';
 import { Line } from './navtree.tsx';
 import { MARKS, rowMark } from '../linemarks.ts';
@@ -92,12 +92,13 @@ export function RelatedTree({ project, top, label, tab, place, more }: { project
 function Tables({ project, top }: { project: string; top: string }) {
   const listed = listedOf(project);
   return (
-    <Line at={`${nodeFold(project, top)}::tables`} mark={MARKS.folder} label="Its tables">
+    <Line at={`${nodeFold(project, top)}::tables`} mark={MARKS.folder} label="Tables">
       {treeOf(top, listed).map((name) => {
         const table = listed.find((one) => one.name === name);
         if (!table) return null;
         const library = table.store === 'documents';
-        return <Line key={name} mark={library ? MARKS.library : MARKS.table} tab={{ kind: library ? 'library' : 'table', project, name }} label={library ? titled(name) : tableCalled(table)} />;
+        const called = library ? titled(name) : tableCalled(table);
+        return <Line key={name} mark={library ? MARKS.library : MARKS.table} tab={{ kind: library ? 'library' : 'table', project, name }} label={isBeside(name, listed) ? `${called} (linked)` : called} />;
       })}
     </Line>
   );
@@ -127,7 +128,7 @@ function Plus({ at, table, called, fold }: { at: string; table: string; called: 
  * top's rows all, where there is none), each a line, and where one is
  * being written under this place, its field.
  */
-function Rows({ project, table, up, id, at, topName }: { project: string; table: Collection; up: Up | null; id: string | null; at: string; topName: string }) {
+function Rows({ project, table, up, id, at, topName, quiet = false }: { project: string; table: Collection; up: Up | null; id: string | null; at: string; topName: string; quiet?: boolean }) {
   const held = rowsOf(project, table.name);
   useEffect(() => held.read(), [held]);
   useEvents(RENAMING, (event) => renames(event, project, [table.name]) && held.read(), [project, table.name, held]);
@@ -141,7 +142,7 @@ function Rows({ project, table, up, id, at, topName }: { project: string; table:
         <Node key={row.id} project={project} table={table} row={row} topName={topName} />
       ))}
       {here && <Writing project={project} table={table} up={up} id={id} onDone={() => held.read()} />}
-      {mine.length === 0 && !here && <span class="nav-note inside">No {table.name} yet</span>}
+      {mine.length === 0 && !here && !quiet && <span class="nav-note inside">No {table.name} yet</span>}
     </>
   );
 }
@@ -158,7 +159,9 @@ function Node({ project, table, row, topName }: { project: string; table: Collec
   const of = day ? said(row.data[day.name]) : '';
   const pluses = under
     .map((one) => ({ one, table: (collections.value[project] ?? []).find((each) => each.name === one.table) }))
-    .filter((one): one is { one: (typeof under)[number]; table: Collection } => one.table !== undefined && mayWrite(one.table));
+    .filter((one): one is { one: (typeof under)[number]; table: Collection } => one.table !== undefined && mayWrite(one.table))
+    // A table drawn as a line of its own beside (`Beside`) has its + there.
+    .filter(({ one }) => !isBeside(one.table, listed));
   // A row nothing names has nothing to fold, and keeps the toggle's room; one that something names folds what does.
   return (
     <Line
@@ -176,8 +179,34 @@ function Node({ project, table, row, topName }: { project: string; table: Collec
     >
       {under.map((one) => {
         const of = (collections.value[project] ?? []).find((each) => each.name === one.table);
-        return of ? <Rows key={one.table} project={project} table={of} up={one} id={row.id} at={fold} topName={topName} /> : null;
+        if (!of) return null;
+        // Beside the table the tree goes down by (a month's weeks), a table that hangs nothing further (its goals) is a
+        // line of its own named after it, there with nothing in it too (the owner, 2026-12-06, card 1021: an empty
+        // Goals line, not "No goals yet"); the one it goes down by is drawn directly, so the tree gains no level.
+        if (isBeside(one.table, listed)) return <Beside key={one.table} project={project} table={of} up={one} id={row.id} fold={`${fold}/${one.table}`} topName={topName} />;
+        return <Rows key={one.table} project={project} table={of} up={one} id={row.id} at={fold} topName={topName} />;
       })}
+    </Line>
+  );
+}
+
+/** A table hung beside the one the tree goes down by, as a line named after it with its rows under it: empty, it says nothing. */
+function Beside({ project, table, up, id, fold, topName }: { project: string; table: Collection; up: Up; id: string; fold: string; topName: string }) {
+  const held = rowsOf(project, table.name);
+  useEffect(() => held.read(), [held]);
+  const rows = held.rows.value;
+  const some = rows !== null && naming(rows, up.field, id).length > 0;
+  const here = writing.value?.at === fold && writing.value.table === table.name;
+  return (
+    <Line
+      own={{ class: 'related-beside', 'data-related-table': table.name }}
+      at={some || here ? fold : undefined}
+      mark={MARKS.table}
+      label={tableCalled(table)}
+      tab={{ kind: 'table', project, name: table.name }}
+      more={mayWrite(table) && <Plus at={fold} table={table.name} called={tableCalled(table)} fold={fold} />}
+    >
+      {(some || here) && <Rows project={project} table={table} up={up} id={id} at={fold} topName={topName} quiet />}
     </Line>
   );
 }
