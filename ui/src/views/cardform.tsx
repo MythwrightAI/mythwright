@@ -283,7 +283,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         />
       )}
       <HandedBack card={item.id} lines={lines} />
-      <WorkChanges project={item.project} worked={worked} />
+      <WorkChanges project={item.project} card={item.id} worked={worked} />
       {asked && (
         // The question is in Comments, said there by whoever asked and naming whom it was put to; it is answered
         // there, and here is only a line that says so and leads there with the box having the keyboard.
