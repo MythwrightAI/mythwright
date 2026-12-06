@@ -1053,9 +1053,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (`around`, `rowsread.ts`'s `goTo`) and is brought to it. Where the view leaves it out, the top of its form says
   so and why (`outSaid`), with Show it: the search cleared, or the filter that keeps it out opened. It is never
   scrolled to a wrong place.
-- The mark is one layer over the whole row, its frozen cells too (`::after`, over them), that sweeps in once from
-  the row's left edge to its right (a `scaleX`, 450 ms, easing out) and holds; there at once for whoever asks for
-  less motion. `rowfound.mjs` holds it 2,000 rows deep, with three moments of the sweep.
+- The mark lies over the whole row, its frozen cells too, and sweeps in once from the row's left edge to its right (a
+  `scaleX`, 450 ms, easing out) and holds; there at once for whoever asks for less motion. `rowfound.mjs` holds it
+  2,000 rows deep, with three moments of the sweep.
+- It is a layer in each cell (`td::after`), never one of the row's own (card 1024): WebKit (the desktop window on
+  Linux, Safari) makes nothing placed in a table's row hold to the row, so a row's layer lay over the nearest box that
+  is placed, the whole table under its toolbar, and the row was not marked. Each cell's layer is scaled from the row's
+  left edge (`--from`, set on the cells by `sweepFrom` in `rowfound.ts` as the row is marked), so that together they
+  come across as one; under the cells that stay (z-index 1), over each one's words. `rowshade.mjs` holds it from the
+  table and from the side panel, by the screen's pixels.
 
 ## A view read a page at a time
 
