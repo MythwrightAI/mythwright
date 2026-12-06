@@ -32,7 +32,7 @@ import { classes } from '../util.ts';
 import { tintClass, tintsSaid } from '../tinting.ts';
 import type { Tinted } from '../tinting.ts';
 import { Waiting } from './cardactions.tsx';
-import { CardKind } from './cardkind.tsx';
+import { CardKind, KindTag } from './cardkind.tsx';
 import { CardMarks, hasMarks } from './cardmarks.tsx';
 import type { Blocker } from '../blocked.ts';
 import { CardStamps } from './stamped.tsx';
@@ -309,13 +309,16 @@ const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, s
       onClick={() => faces.onOpen(item)}
       onKeyDown={(event) => event.key === 'Enter' && faces.onOpen(item)}
     >
-      <span class="id">
-        <Marked text={item.id} words={faces.words} />
+      <span class="card-head">
+        <span class="id">
+          <Marked text={item.id} words={faces.words} />
+        </span>
+        <KindTag card={item} kinds={faces.kinds} />
       </span>
       <span class="card-name">
         <Marked text={item.title} words={faces.words} />
       </span>
-      <CardKind card={item} kinds={faces.kinds} releases={faces.releases} finished={faces.finished} parts={parts} parent={parent} />
+      <CardKind card={item} kinds={faces.kinds} releases={faces.releases} finished={faces.finished} parts={parts} parent={parent} kindApart />
       <Waiting item={item} actions={faces.actions} />
       {faces.stamps.length > 0 && <CardStamps row={rowOf(item)} shown={faces.stamps} people={faces.people} />}
       {hasMarks(item, holds, said, blockers) && (

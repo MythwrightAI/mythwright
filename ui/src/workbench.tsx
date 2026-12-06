@@ -69,7 +69,7 @@ import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle } from './inboxed.ts';
 import { Bell } from './views/bell.tsx';
-import { Help } from './views/help.tsx';
+import { Help, ProgramMark } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
@@ -438,6 +438,7 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
       )}
       <span class="grow" />
       <span class="tabs-tail">
+        {!phone.value && <ProgramMark />}
         <Help />
         <Bell />
       </span>
@@ -503,6 +504,25 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     sized.observe(tail);
     return () => sized.disconnect();
   }, [topRight]);
+  // The tab shown is drawn over the + so that its foot, curving into the page, is whole where the + stands snug after it;
+  // scrolled so that a tab passes under the +, the + is drawn over it instead (`data-under`, `tabstrip.css`), so the +
+  // is never covered: a tab's words stand a layer up, over its own pill (card 1020: the row narrower by the program's
+  // mark, a scroll half way put a tab's words over the +).
+  useEffect(() => {
+    const strip = row.current;
+    if (!strip) return;
+    const looked = () => {
+      const plus = strip.querySelector<HTMLElement>('.tabs-new')?.getBoundingClientRect();
+      const under = Boolean(plus) && [...strip.querySelectorAll<HTMLElement>('.tab')].some((one) => {
+        const tab = one.getBoundingClientRect();
+        return tab.right > plus!.left + 1 && tab.left < plus!.right - 1;
+      });
+      if (under !== strip.hasAttribute('data-under')) strip.toggleAttribute('data-under', under);
+    };
+    looked();
+    strip.addEventListener('scroll', looked, { passive: true });
+    return () => strip.removeEventListener('scroll', looked);
+  }, [entry.active, entry.tabs.length]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
     const strip = row.current;
@@ -606,6 +626,7 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
       {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
       {topRight && (
         <span class="tabs-tail">
+          {!phone.value && <ProgramMark />}
           <Help />
           <Bell />
         </span>

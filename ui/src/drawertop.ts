@@ -7,6 +7,8 @@
 // page is shown or the page's head is drawn. Where the drawer lies over the page (too narrow for both, or `cramped`)
 // the variable is not read: it lies under the row as it always did.
 
+import { bandOf, bandSlot, MARK } from './drawerband.ts';
+
 /** How far under the action row the drawer begins. */
 const UNDER = 8;
 
@@ -45,9 +47,48 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
       });
   };
   const sized = new ResizeObserver(soon);
+  let slotWatched: HTMLElement | null = null;
   const measure = () => {
-    if (!main.querySelector(':scope > .drawer')) return;
+    const drawn = main.querySelector<HTMLElement>(':scope > .drawer');
+    if (!drawn) {
+      if (bandOf.peek()) bandOf.value = null;
+      return;
+    }
     const page = atEdge(panes);
+    // The band over the drawer holds the edge page's action row while the drawer is beside that page, its left edge at
+    // the page's right; not where it lies over the page (too narrow for both, or a split's narrow right group).
+    // Read as the style sheet decides it (`drawer.css`: the room the workbench gives the drawer), not from where the
+    // drawer is drawn, which it is not while it slides in.
+    // (Its text as written: `0px` where the drawer lies over the page or none is open, else the room it takes.)
+    const room = getComputedStyle(panes).getPropertyValue('--drawer-room').trim();
+    const beside = page !== null && room !== '' && room !== '0px';
+    const holds = beside ? page : null;
+    if (bandOf.peek() !== holds) {
+      bandOf.value = holds;
+      // The row moves at the next drawing: measured again then, as the band may come back at the size it had.
+      soon();
+      return;
+    }
+    const slot = bandSlot.peek();
+    if (slot !== slotWatched) {
+      if (slotWatched) sized.unobserve(slotWatched);
+      if (slot) sized.observe(slot);
+      slotWatched = slot;
+    }
+    // While the band is to hold the row and it has not come yet (it is drawn a frame after), nothing is said: the row
+    // coming resizes the band, which measures again; said from the page meanwhile, the drawer's top was left stale.
+    if (holds && (!slot || slot.childElementCount === 0) && holds.querySelector(`.${MARK}`)) return;
+    if (holds && slot && slot.childElementCount > 0) {
+      // On the line the row stood on in its page (where it left its mark), never above the page's top.
+      const box = holds.getBoundingClientRect();
+      const mark = holds.querySelector(`.${MARK}`)?.getBoundingClientRect();
+      const tall = slot.offsetHeight;
+      const middle = Math.max(mark ? (mark.top + mark.bottom) / 2 : box.top, box.top + tall / 2);
+      const top = Math.round(middle - tall / 2 - main.getBoundingClientRect().top);
+      main.style.setProperty('--band-top', `${top}px`);
+      main.style.setProperty('--drawer-top', `${top + tall + UNDER}px`);
+      return;
+    }
     const acts = page?.querySelector('.view-head .head-acts, .page-top') ?? null;
     // Its head is watched, which an action row moving onto a line of its own or back makes taller or shorter.
     const now = acts?.closest('.view-head, .page-top') ?? null;
@@ -67,6 +108,7 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
   changed.observe(panes, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-away'] });
   measure();
   return () => {
+    bandOf.value = null;
     sized.disconnect();
     changed.disconnect();
     cancelAnimationFrame(frame);
