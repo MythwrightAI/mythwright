@@ -1050,6 +1050,18 @@ part of itself; that one is not run alone.
 - `framethree.mjs`: a scene importing three and an addon runs through a way in, where it has no
   origin of its own, and in a site exported and served by a plain host with the header its notes ask
   for, from the three written beside it (card 910).
+- `modelblock.mjs` (card 910, C8): a page's model blocks drawn in the factory by the model viewer,
+  a Draco model saying under it that a site will not draw it; on the page's site, live and exported
+  to a plain host, a binary glTF with its red picture inside drawn by the program's own viewer in a
+  frame (the picture fetched as the `blob:` it made, by the colour on its canvas), and the Draco one's
+  frame saying why it is not drawn (`modelblock-*.png`).
+- `designauto.mjs` (card 910, C10): auto-layout first on the canvas, by element boxes and the
+  screen's file: Hug at a narrower breakpoint writes `auto` there and the inspector reads it as Hug;
+  a handle dragged onto the parent's inner edge is Fill; a node placed freely put back in flow at
+  phone (`static`) and placed freely again; two texts wrapped in auto layout (Shift+A) and the frame
+  taken away; a move among siblings in a narrower frame said to be at every width; a new image
+  filling its parent and a width wider than phone noted; the sign-in screen that ships drawn with
+  every box as it was (`designauto-*-<scheme>.png`).
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
   words, a press fetched its data) as it opens; with its way in kept on twice, past where it would

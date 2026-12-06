@@ -102,6 +102,27 @@ export function neighboursOf(json: GltfJson, path: string): Neighbours {
 /** The file of the project an address in the model at `path` leads to, or nothing where it leads elsewhere. */
 export const besideFile = (path: string, uri: string): string | null => fileFrom(path, uri);
 
+/** The extensions a site cannot decode, which need a worker a site's frame may not make (card 910, C8). */
+const DRACO = 'KHR_draco_mesh_compression';
+const KTX2 = 'KHR_texture_basisu';
+
+/**
+ * What a site cannot decode of a glTF, by name, where there is something: Draco used at all, or KTX2 needed (KTX2
+ * only used, with other pictures beside it, still draws). As `kernel::gltf::undecoded`, case for case
+ * (`gltfcases.json`).
+ */
+export function undecodedOf(json: GltfJson): 'Draco' | 'KTX2' | null {
+  const says = (list: unknown, extension: string) => Array.isArray(list) && list.includes(extension);
+  if (says(json.extensionsUsed, DRACO) || says(json.extensionsRequired, DRACO)) return 'Draco';
+  return says(json.extensionsRequired, KTX2) ? 'KTX2' : null;
+}
+
+/** What a site says of a model it cannot decode. */
+export const undecodedSaid = (path: string, what: 'Draco' | 'KTX2') =>
+  what === 'Draco'
+    ? `${nameOf(path)} is compressed with Draco, which a site cannot decode: save it uncompressed or with meshopt.`
+    : `${nameOf(path)}'s pictures are KTX2, which a site cannot decode: save them as PNG or JPEG.`;
+
 /** What is said where a glTF names what is not read: files elsewhere, or files of the project that are not there. */
 export function neighboursRefused(path: string, neighbours: Neighbours, present: ((file: string) => boolean) | null): string | null {
   const name = nameOf(path);
