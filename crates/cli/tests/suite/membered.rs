@@ -87,6 +87,15 @@ async fn a_person_let_in_to_one_project_opens_it_alone_until_member_says_more() 
     rig.run(&["agent", "add", "stocker", "--project", "shop"]).await.ok();
     let narrowed = rig.run(&["agent", "narrow", "stocker"]).await.ok();
     assert!(narrowed.contains("stocker opens shop alone now"), "{narrowed}");
+    // Projects or a reach with no workspace are refused, and nothing is made.
+    for asked in [&["invite", "--project", "depot"][..], &["invite", "--reach", "named"]] {
+        let refused = rig.run(asked).await;
+        assert!(
+            refused.code != 0 && refused.err.contains("says the workspace they are of"),
+            "{}",
+            refused.err
+        );
+    }
     let unknown = rig.run(&["member", "nonesuch"]).await;
     assert!(unknown.code != 0 && unknown.err.contains("help member"), "{}", unknown.err);
 }

@@ -756,13 +756,17 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(0) {
         Some("invite") => {
             let mut asked = json!({ "email": args.word(1), "expires": args.value("expires") });
-            // What it gives whoever it lets in (decision 0012): a workspace, its reach, the projects it names.
+            // What it gives whoever it lets in (decision 0012): a workspace, its reach, the projects it names. Each is
+            // read whether or not a workspace is said, so that the daemon refuses projects named with none.
+            let (projects, reach) = (args.values("project"), args.value("reach"));
             if let Some(workspace) = args.value("workspace") {
                 asked["workspace"] = json!(workspace);
-                asked["projects"] = json!(args.values("project"));
-                if let Some(reach) = args.value("reach") {
-                    asked["reach"] = json!(reach);
-                }
+            }
+            if !projects.is_empty() {
+                asked["projects"] = json!(projects);
+            }
+            if let Some(reach) = reach {
+                asked["reach"] = json!(reach);
             }
             let made = client.post("/api/invites", asked).await?;
             show(client, &made, || {
