@@ -281,7 +281,10 @@ gives nothing in a project not opened.
   (`identity.member.moved`).
 - **Doors.** A route whose path names a project (`{project}`, or the `{id}`
   after `/projects`) answers whoever does not open it as for a project that
-  is not there, one layer before its handler (`api::doors`, D1). The lists
+  is not there, one layer before its handler (`api::doors`, D1); a form's
+  route (`/forms/{project}/…`) in the form's one sentence for a miss, so
+  that a project not opened, a project not there and a form not there are
+  never told apart (card 926, S6). The lists
   hand out what is opened (D8): projects, processes, agents and their turns,
   workspaces (listed to their members and to whoever opens a project in
   them, with those projects). Every route is classified by how it is held

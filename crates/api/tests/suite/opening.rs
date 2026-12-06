@@ -126,3 +126,54 @@ async fn the_lists_hand_out_only_what_is_opened() {
     let (status, _) = asked(&rig, &grace, &format!("/api/agents/{of_b}/turns")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+/// A table `leads` of `project` asking a name, with a form `Talk` of it shared and let in to every member: its id.
+async fn leads_form(rig: &Rig, project: &str) -> String {
+    let leads = r#"
+blueprint: leads-opened
+steps:
+  leads:
+    do: collection.ensure
+    with: { name: leads, fields: { name: { type: text, required: true } } }
+"#;
+    let made = rig.send("/api/apply", json!({ "source": leads, "project": project, "wait": true })).await;
+    assert_eq!(made["finished"]["status"], "ok", "{made}");
+    let form = json!({ "questions": [{ "field": "name", "required": true }] });
+    let views = format!("/api/collections/{project}/leads/views");
+    rig.send(&views, json!({ "name": "Talk", "kind": "form", "form": form })).await;
+    let shared = rig.send(&format!("{views}/Talk/share"), json!({})).await;
+    let view =
+        shared["views"].as_array().unwrap().iter().find(|view| view["name"] == "Talk").unwrap().clone();
+    let id = view["form"]["id"].as_str().unwrap().to_string();
+    let senders = json!({ "senders": ["members"] });
+    let at = format!("/api/forms/{project}/leads/{id}/senders");
+    let (status, said) = rig.call(Method::PUT, &at, Some(&rig.token), Some(senders)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    id
+}
+
+#[tokio::test]
+async fn a_form_of_a_project_not_opened_is_the_forms_one_miss_as_one_not_there_is() {
+    let rig = Rig::new().await;
+    let grace = given_a(&rig).await;
+    let (of_a, of_b) = (leads_form(&rig, "a").await, leads_form(&rig, "b").await);
+    let (status, said) = asked(&rig, &grace, &format!("/api/forms/a/{of_a}")).await;
+    assert_eq!((status, &said["table"]), (StatusCode::OK, &json!("leads")), "of a, which she opens: {said}");
+    // The form's senders let every member in, and still she is not let at one of a project she does not open: each
+    // door of it answers as a form that is not there does, in its one sentence (card 926, S6), nothing of the project.
+    let misses = [
+        (Method::GET, format!("/api/forms/b/{of_b}"), None),
+        (Method::GET, format!("/api/forms/b/leads/{of_b}"), None),
+        (Method::POST, format!("/api/forms/b/leads/{of_b}"), Some(json!({ "answers": { "name": "Grace" } }))),
+        (Method::PUT, format!("/api/forms/b/leads/{of_b}/senders"), Some(json!({ "senders": [] }))),
+        (Method::GET, format!("/api/forms/nowhere/{of_b}"), None),
+    ];
+    for (method, path, body) in misses {
+        let (status, said) = rig.call(method, &path, Some(&grace), body).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {said}");
+        let message = said["error"]["message"].as_str().unwrap_or_default();
+        assert!(message.contains("is not yours to send") && !message.contains("project"), "{path}: {said}");
+    }
+    let rows = rig.read("/api/collections/b/leads/records").await;
+    assert_eq!(rows["records"].as_array().map(Vec::len), Some(0), "nothing sent: {rows}");
+}

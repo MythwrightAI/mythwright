@@ -54,6 +54,18 @@ pub fn row_named(route: &str, path: &str) -> Option<(bool, String)> {
     }
 }
 
+/// The form a route's path names: the `{form}` after `/forms`.
+fn form_named(route: &str, path: &str) -> Option<String> {
+    let route = route.strip_prefix("/api").unwrap_or(route);
+    let path = path.strip_prefix("/api").unwrap_or(path);
+    let (route, path): (Vec<&str>, Vec<&str>) = (route.split('/').collect(), path.split('/').collect());
+    if route.get(1) != Some(&"forms") {
+        return None;
+    }
+    let at = route.iter().position(|part| *part == "{form}")?;
+    path.get(at).map(|said| percent(said))
+}
+
 /// A part of a path as it was written, its `%xx` read.
 fn percent(said: &str) -> String {
     let bytes = said.as_bytes();
@@ -95,6 +107,11 @@ pub async fn layer(State(app): State<App>, request: Request, next: Next) -> Resp
     if let Some(project) = project
         && !who.opens(&project)
     {
+        // A form's every miss is its one sentence, a project not there among them (card 926, S6): one not opened
+        // is told it too, so that the form's door and this one are never told apart.
+        if let Some(form) = route.as_deref().and_then(|route| form_named(route, &path)) {
+            return ApiError(forms::not_here(&form)).into_response();
+        }
         return ApiError(Error::not_found(format!("there is no project `{project}`"))).into_response();
     }
     if let Some(page) = page
