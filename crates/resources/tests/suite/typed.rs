@@ -161,3 +161,39 @@ fn every_shipped_script_that_declares_a_table_is_listed_with_the_names_it_declar
         }
     }
 }
+
+#[test]
+fn a_types_permissions_are_written_in_one_order_read_back_as_the_same_bytes_and_none_said_writes_none() {
+    // A type without them is the bytes it always was: nothing of them is said.
+    let plain = typefile::render(&experiment());
+    let says = |key: &str| plain.lines().any(|line| line.starts_with(&format!("{key} = ")));
+    assert!(!says("takes") && !says("reads") && !says("steers"), "{plain}");
+    let mut kept = experiment();
+    kept.takes = Some("board:write".into());
+    kept.reads = Some("admin".into());
+    kept.steers = Some("levels".into());
+    let text = typefile::render(&kept);
+    let said: Vec<&str> =
+        text.lines().filter(|line| !line.starts_with('#') && !line.starts_with('[')).take(8).collect();
+    let at = |key: &str| said.iter().position(|line| line.starts_with(&format!("{key} = "))).unwrap_or(99);
+    assert!(
+        at("blueprint") < at("takes") && at("takes") < at("reads") && at("reads") < at("steers"),
+        "{text}"
+    );
+    assert_eq!(typefile::read(&text), Ok(kept.clone()), "{text}");
+    assert_eq!(typefile::render(&typefile::read(&text).unwrap()), text, "read back, the same bytes");
+}
+
+#[test]
+fn a_type_file_that_says_what_its_table_steers_with_no_blueprint_is_refused_by_its_line() {
+    let mut one = experiment();
+    one.steers = Some("levels".into());
+    let text = typefile::render(&one).replace("blueprint = \"keeper@1\"\n", "");
+    let line = text.lines().position(|line| line.starts_with("steers")).unwrap() + 1;
+    let why = typefile::read(&text).unwrap_err();
+    assert!(
+        why.starts_with(&format!("line {line}: `steers` says `levels` in the type `experiment`")),
+        "{why}"
+    );
+    assert!(why.contains("has no blueprint"), "{why}");
+}

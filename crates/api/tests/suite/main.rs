@@ -407,6 +407,7 @@ mod tree;
 mod twice;
 mod typefiles;
 mod types;
+mod typescoped;
 mod under;
 mod updated;
 mod upgraded;
