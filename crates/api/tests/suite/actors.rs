@@ -193,7 +193,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
     (
         "crates/people/src/membered.rs",
-        4,
+        5,
         "a member is a person, an agent or a group, and any other is refused; a project made by a conductor \
          names nobody on it, and an event a conductor said opens nothing by it, since a conductor is no member \
          of anything (decision 0012)",

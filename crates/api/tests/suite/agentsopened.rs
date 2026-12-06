@@ -185,3 +185,54 @@ async fn a_group_is_held_to_the_fleet_through_its_people() {
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(refused["error"]["message"].as_str().unwrap().contains("builder-a"), "{refused}");
 }
+
+#[tokio::test]
+async fn joining_or_leaving_a_group_is_held_to_the_fleet_as_naming_is() {
+    let rig = Rig::new().await;
+    let grace = named_on_b(&rig).await;
+    let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+    // Grace opens `a` and `b` by a group that is `whole` in `home`, and nothing by rows of her own.
+    let crew = rig.send("/api/groups", json!({ "name": "Crew", "holds": [] })).await["group"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for (method, path, body) in [
+        (
+            Method::PUT,
+            format!("/api/workspaces/{home}/members/group:{crew}"),
+            Some(json!({ "reach": "whole" })),
+        ),
+        (Method::POST, format!("/api/groups/{crew}/members"), Some(json!({ "who": grace }))),
+        (Method::PUT, format!("/api/projects/a/members/{grace}"), None),
+    ] {
+        let (status, said) = asked(&rig, &rig.token, method, &path, body).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+    let (status, _) =
+        asked(&rig, &rig.token, Method::DELETE, &format!("/api/workspaces/{home}/members/{grace}"), None)
+            .await;
+    assert_eq!(status, StatusCode::OK);
+    // Leaving the group would leave her `a` alone, while builder-a, of `a`, opens `b` too.
+    let (status, refused) =
+        asked(&rig, &rig.token, Method::DELETE, &format!("/api/groups/{crew}/members/{grace}"), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("builder-a"), "{refused}");
+
+    // And an agent joining a group that would widen it beyond a person of its project is refused too.
+    let (status, _) =
+        asked(&rig, &rig.token, Method::DELETE, "/api/projects/b/members/agent:builder-a", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, said) =
+        asked(&rig, &rig.token, Method::DELETE, &format!("/api/groups/{crew}/members/{grace}"), None).await;
+    assert_eq!(status, StatusCode::OK, "with builder-a back to `a`, she may leave: {said}");
+    let (status, refused) = asked(
+        &rig,
+        &rig.token,
+        Method::POST,
+        &format!("/api/groups/{crew}/members"),
+        Some(json!({ "who": "agent:builder-a" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("Grace"), "{refused}");
+}
