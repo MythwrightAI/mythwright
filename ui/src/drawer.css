@@ -166,11 +166,14 @@
    at the window's right end over the drawer, on the line it stood on; the drawer begins under it (`--drawer-top`). It
    takes no room and is pressed through where it holds nothing. */
 .drawer-band {
-  position: absolute; top: var(--band-top, 37px); right: 0; z-index: 5; width: var(--drawer-room); max-width: 100%;
+  position: absolute; top: var(--band-top, 37px); right: 0; z-index: 5; min-width: var(--drawer-room); max-width: 100%;
   display: flex; align-items: center; justify-content: flex-end; padding: 0 20px 0 14px; pointer-events: none;
 }
 .drawer-band:empty { display: none; }
 .drawer-band > * { pointer-events: auto; margin-left: 0; }
+/* The row on one line, as it was in its page: one wider than the drawer reaches left over the page, which keeps that much
+   of its head free (its mark is made as wide, `drawertop.ts`). */
+.drawer-band > .topic-head-acts { flex-wrap: nowrap; }
 /* The mark a row leaves where it stands in its page: no room, on the row's middle. */
 .acts-mark { flex: none; align-self: center; width: 0; height: 0; }
 

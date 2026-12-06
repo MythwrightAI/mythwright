@@ -21,7 +21,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { DRAWER_AT_REST } from './drawer.mjs';
+import { DRAWER_AT_REST, actsOf } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { closeTools, detailGroups, detailLine, headButtons, openDetails, openLayout, toolsOf } from './gear.mjs';
@@ -83,7 +83,8 @@ try {
   const acts = await page.locator('.view:not([hidden]) .view-head .head-acts button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()));
   expect(`the head's right to hold Copy link, Pin and the gear alone, got ${acts.join(' | ')}`, acts.join(' | ') === 'Copy link | Pin | Page settings');
   expect(`no button of the head for a new pipeline, Smart connect or the layout, got ${head.join(' | ')}`, !head.some((one) => /^(New pipeline|Smart connect|Layout)/.test(one)));
-  const gear = page.locator('.view:not([hidden]) .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true });
+  // In the page's head, or over the drawer while the drawer is open beside it (card 1013).
+  const gear = actsOf(page, page.locator('.view:not([hidden]) .view-head .head-acts')).getByRole('button', { name: 'Page settings', exact: true });
   expect(`the gear called Settings to whoever points at it, got ${await gear.getAttribute('title')}`, (await gear.getAttribute('title')) === 'Settings');
   await page.locator('.view:not([hidden]) .view-head').first().screenshot({ path: `${out}/pipelinesettings-1-head-${scheme}.png` });
 

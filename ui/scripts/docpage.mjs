@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { sideSettled } from './drawer.mjs';
+import { actsOf, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -163,7 +163,9 @@ try {
   await text.getByText('Left at once.', { exact: false }).waitFor();
 
   // ---- The gear: the drawer, at Details, all a file of no library has.
-  const gear = top.getByRole('button', { name: 'Details', exact: true });
+  // Its action row is over the drawer while the drawer is open beside it (card 1013): found in either.
+  const row = actsOf(page, top);
+  const gear = row.getByRole('button', { name: 'Details', exact: true });
   await gear.click();
   const drawer = page.locator('.drawer[data-rest]');
   await drawer.locator('.doc-drawer').waitFor();
@@ -185,7 +187,7 @@ try {
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
   // ---- Its source, chosen, written in, saved by itself, and left again.
-  const source = top.getByRole('button', { name: 'Source', exact: true });
+  const source = row.getByRole('button', { name: 'Source', exact: true });
   await source.click();
   const code = page.locator('.doc-body .cm-content');
   await code.getByText('# Welcome').waitFor();
@@ -205,7 +207,7 @@ try {
   await page.locator('.doc-body .page-frame').waitFor();
   await drawer.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
-  const preview = top.getByRole('button', { name: 'Preview', exact: true });
+  const preview = row.getByRole('button', { name: 'Preview', exact: true });
   expect('Preview pressed at the top row while it is seen so', (await preview.getAttribute('aria-pressed')) === 'true');
   await preview.click();
   await text.waitFor();

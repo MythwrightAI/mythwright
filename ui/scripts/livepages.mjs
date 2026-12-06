@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { sideSettled } from './drawer.mjs';
+import { actsOf, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -142,6 +142,8 @@ try {
   await nav.getByText('index.html', { exact: true }).click();
   const head = page.locator('.live-top');
   await head.waitFor();
+  // Its action row is over the drawer while the drawer is open beside it (card 1013): its buttons found in either.
+  const row = actsOf(page, head);
   const tabbed = page.frameLocator('.live-stage .live-frame');
   await drew(tabbed, 'the page opened from the Repo');
   // What its script reached: its own files, and nothing of the daemon's or of whoever is looking.
@@ -157,7 +159,7 @@ try {
   await page.screenshot({ path: `${out}/livepages-1-tab.png` });
 
   // Its widths, in its drawer's Settings: as wide as a phone, a tablet, and the room there is.
-  const gear = head.getByRole('button', { name: 'Settings and details', exact: true });
+  const gear = row.getByRole('button', { name: 'Settings and details', exact: true });
   await gear.click();
   const drawer = page.locator('.drawer[data-rest]');
   await drawer.waitFor();
@@ -170,7 +172,7 @@ try {
     await shownAt.getByRole('radio', { name: label, exact: true }).click();
     const box = await until(`the page ${across} across`, () => holder.boundingBox(), (one) => one && Math.abs(one.width - across) <= 1);
     // Run again at that width, the page itself is as wide as that, less the frame's edges.
-    await head.getByRole('button', { name: 'Reload', exact: true }).click();
+    await row.getByRole('button', { name: 'Reload', exact: true }).click();
     const inside = Number(await until(`the page itself as wide as ${label}'s`, () => tabbed.locator('#wide').innerText(), (said) => Math.abs(Number(said) - (across - 2)) <= 2));
     expect(`${label} to be ${across} across, got ${box.width} and ${inside} inside`, true);
     expect(`the top row to say it is shown at ${label}`, (await head.locator('.head-title').innerText()).includes(label));
@@ -197,7 +199,7 @@ try {
   await putAway();
   // Reload runs it again from the start.
   const before = await tabbed.locator('#loaded').innerText();
-  await head.getByRole('button', { name: 'Reload', exact: true }).click();
+  await row.getByRole('button', { name: 'Reload', exact: true }).click();
   await until('Reload to run it again', () => tabbed.locator('#loaded').innerText(), (now) => now && now !== before);
   await drew(tabbed, 'the page reloaded');
   // A file it is made of changed by another program: it is drawn again by itself.
@@ -206,13 +208,13 @@ try {
   await until('a change to its engine to draw it again', () => tabbed.locator('#loaded').innerText(), (now) => now && now !== was);
 
   // Its source, from the bar and from the file's name.
-  await head.getByRole('button', { name: 'Source', exact: true }).click();
+  await row.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content', { hasText: '<canvas id="drawn"' }).waitFor();
   await page.locator('.tab', { hasText: 'index.html' }).filter({ has: page.locator('svg[data-sign="run"]') }).click();
   await head.waitFor();
 
   // A browser tab of its own, at its served address: sent on to the page under a way in.
-  const [apart] = await Promise.all([context.waitForEvent('page'), head.getByRole('button', { name: 'Open in a browser tab', exact: true }).click()]);
+  const [apart] = await Promise.all([context.waitForEvent('page'), row.getByRole('button', { name: 'Open in a browser tab', exact: true }).click()]);
   await apart.waitForURL(/\/pages\/in\/[^/]+\/web\/index\.html$/);
   await apart.locator('#said', { hasText: 'drew 4 servers' }).waitFor();
   const alone = await apart.locator('#reach').innerText();
