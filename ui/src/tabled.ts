@@ -8,6 +8,9 @@
 //   full: true             the page is the table, where nothing else but sub-page blocks is in its body
 //   ```
 //
+// A form on a page (card 926, F8) is a block laid out as one, naming the form by its id: `layout: form` and
+// `form: form_<id>`, and `form:` with nothing else. It is drawn through the form, never the table.
+//
 // A bare `layout:` is drawn with what it goes by taken as a new view takes it (`goesBy`, `table.ts`): a board by the
 // first choice, a calendar by the first date, else `created`; an order by the first `list` or `records` field of its
 // own table; a chart and a graph, which need what no word says, as a table with a note.
@@ -15,7 +18,7 @@
 import { held, without } from './pageblocks.ts';
 
 /** The kinds of view a block may name, as a table's views have them. */
-export const TABLED_LAYOUTS = ['table', 'board', 'list', 'gallery', 'calendar', 'order', 'study', 'chart', 'graph'] as const;
+export const TABLED_LAYOUTS = ['table', 'board', 'list', 'gallery', 'calendar', 'order', 'study', 'chart', 'graph', 'form'] as const;
 
 /** A table block as written. */
 export interface Tabled {
@@ -23,7 +26,12 @@ export interface Tabled {
   layout: string | null;
   view: string | null;
   full: boolean;
+  /** Laid out as a form: the form's id (card 926, F8). */
+  form: string | null;
 }
+
+/** Said where a block laid out as a form names none. */
+const NO_FORM = "`layout: form` names its form: `form: form_<id>`, as the editor's insert writes it";
 
 /** Said where a layout needs what no word gives and is drawn as a table. */
 export const AS_TABLE = 'drawn as a table: name a saved view';
@@ -34,25 +42,30 @@ export function tabledOf(inside: string): Tabled | { wrong: string } {
   let layout: string | null = null;
   let view: string | null = null;
   let full = false;
+  let form: string | null = null;
   for (const line of inside.split('\n').map((one) => one.trim()).filter(Boolean)) {
     const pair = /^([^:]*):(.*)$/.exec(line);
-    if (!pair) return { wrong: `\`${line}\` is not a line of a table block: write \`page:\`, \`layout:\` or \`view:\`, and \`full:\`` };
+    if (!pair) return { wrong: `\`${line}\` is not a line of a table block: write \`page:\`, \`layout:\` or \`view:\`, \`form:\` and \`full:\`` };
     const key = pair[1]!.trim();
     const value = pair[2]!.trim();
     if (key === 'page') page = value;
     else if (key === 'layout') layout = value;
     else if (key === 'view') view = value;
+    else if (key === 'form') form = value;
     else if (key === 'full') {
       if (value === 'true' || value === 'yes') full = true;
       else if (value === 'false' || value === 'no') full = false;
       else return { wrong: `\`full: ${value}\` says neither: write \`full: true\` or \`full: false\`` };
-    } else return { wrong: `a table block has no \`${key}\`: it says \`page:\`, \`layout:\` or \`view:\`, and \`full:\`` };
+    } else return { wrong: `a table block has no \`${key}\`: it says \`page:\`, \`layout:\` or \`view:\`, \`form:\` and \`full:\`` };
   }
   if (!page || !/^[A-Za-z0-9@\-_:.]+$/.test(page)) return { wrong: "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it" };
   if (layout !== null && view !== null) return { wrong: 'a table block says `layout:` or `view:`, not both' };
   if (view !== null && !view) return { wrong: '`view:` names a saved view of the table' };
   if (layout !== null && !(TABLED_LAYOUTS as readonly string[]).includes(layout)) return { wrong: `\`layout: ${layout}\` is no kind of view: it is one of ${TABLED_LAYOUTS.join(', ')}` };
-  return { page, layout: view === null ? (layout ?? 'table') : null, view, full };
+  const laid = view === null ? (layout ?? 'table') : null;
+  if (form !== null && laid !== 'form') return { wrong: '`form:` is said with `layout: form` and nothing else' };
+  if (laid === 'form' && (form === null || !/^[A-Za-z0-9@\-_:.]+$/.test(form))) return { wrong: NO_FORM };
+  return { page, layout: laid, view, full, form };
 }
 
 /** The table block a page is, where its body is one saying `full: true` and nothing else but sub-page blocks. */
@@ -92,7 +105,7 @@ export function bareOf(layout: string, fields: TabledField[]): { kind: string; b
   return { kind: layout, by: null, note: null };
 }
 
-/** The block the editor's insert writes for the table whose row is `page`. */
-export function tabledBlock(page: string, layout = 'table'): string {
-  return `\`\`\`table\npage: ${page}\nlayout: ${layout}\n\`\`\``;
+/** The block the editor's insert writes for the table whose row is `page`: laid out as `layout`, or as its form `form`. */
+export function tabledBlock(page: string, layout = 'table', form?: string): string {
+  return form ? `\`\`\`table\npage: ${page}\nlayout: form\nform: ${form}\n\`\`\`` : `\`\`\`table\npage: ${page}\nlayout: ${layout}\n\`\`\``;
 }

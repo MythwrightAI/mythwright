@@ -114,7 +114,12 @@ export type Tab =
    * (`views/machinefile.tsx`). Its address is said as one before addresses were paths (`/#/machine/<path>`), so that no
    * word is kept from projects for it.
    */
-  | { kind: 'machine'; path: string };
+  | { kind: 'machine'; path: string }
+  /**
+   * A form to be filled in (card 926, F7), by its project, table and id: at `/form/<project>/<table>/<id>`, under no
+   * table, since whoever sends it may read no table of that name (`views/formpage.tsx`).
+   */
+  | { kind: 'form'; project: string; table: string; form: string };
 
 /**
  * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
@@ -210,6 +215,8 @@ function keyOf(tab: Tab): string {
       return `blueprints:${tab.project}`;
     case 'machine':
       return `machine:${tab.path}`;
+    case 'form':
+      return `form:${tab.project}:${tab.table}:${tab.form}`;
     default:
       return tab.kind;
   }
@@ -339,7 +346,7 @@ export const RESERVED = {
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */
-  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page', 'resource'],
+  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page', 'resource', 'form'],
   /**
    * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`packages/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
@@ -466,6 +473,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/resource/type:${part(tab.name)}`;
     case 'machine':
       return `/#${keptAs(tab)}`;
+    case 'form':
+      return `/form/${part(tab.project)}/${part(tab.table)}/${part(tab.form)}`;
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -697,6 +706,9 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     }
     case 'channels':
       return second && !more ? named({ kind: 'channel', id: second }) : null;
+    // A form to fill in, by its project, table and id (F7).
+    case 'form':
+      return second && rest.length === 2 && rest[0] && rest[1] ? named({ kind: 'form', project: second, table: rest[0], form: rest[1] }) : null;
     case 'packages':
       return second && !more ? named({ kind: 'extension', name: second }) : null;
     // A type's page, at its address as a resource: any other resource's address is asked of the daemon (`address.ts`).

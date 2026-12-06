@@ -15,6 +15,10 @@ import type { Layout, Row, View } from '../table.ts';
 import { topics, wantTopics } from '../topicsread.ts';
 import { useEvents } from '../ui.tsx';
 import { Laid, useViews } from './laid.tsx';
+import { FormSending } from './formfill.tsx';
+import { readFormAt } from '../formsapi.ts';
+import { mayChoose } from '../icons.ts';
+import { me } from '../store.ts';
 import { TopicIcon } from './pageicon.tsx';
 import { showRow } from './records.tsx';
 import type { ComponentChildren } from 'preact';
@@ -109,7 +113,8 @@ interface PartRead {
 /** A table block: the table its row names, laid out as the block says, or a table kept from the reader. */
 export function TableBlock({ text, code }: { text: string; code: ComponentChildren }) {
   const read = tabledOf(text);
-  const page = 'wrong' in read ? null : read.page;
+  // A form on the page is read through the form, never the table (card 926, F8).
+  const page = 'wrong' in read || read.form !== null ? null : read.page;
   const [part, setPart] = useState<PartRead | 'kept' | null>(null);
   useEffect(() => {
     if (!page) return;
@@ -131,9 +136,37 @@ export function TableBlock({ text, code }: { text: string; code: ComponentChildr
       </div>
     );
   }
+  if (read.form !== null) return <FormBlock page={read.page} form={read.form} full={read.full} />;
   if (part === null) return <p class="table-block-said faint">Reading the table…</p>;
   if (part === 'kept' || !part.table) return <Kept />;
   return <TableOf project={part.project} name={part.table} block={read} />;
+}
+
+/** A form on a page (card 926, F8): read through the page's row of its table, which names the table only to somebody
+ * the form lets in, and sent from the page; anybody else is told only that it is not theirs to send. Whoever may change
+ * the table also has Edit, which opens it. */
+function FormBlock({ page, form, full }: { page: string; form: string; full: boolean }) {
+  const [table, setTable] = useState<{ project: string; table: string } | null>(null);
+  useEffect(() => {
+    let gone = false;
+    readFormAt(page, form).then(
+      (read) => !gone && setTable(read.broken !== undefined || read.lapsed !== undefined || mayChoose(me.value?.principal.scopes ?? [], { name: read.table }) ? { project: read.project, table: read.table } : null),
+      () => !gone && setTable(null),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [page, form]);
+  return (
+    <section class={full ? 'form-block table-block-full' : 'form-block'} data-form-block={form}>
+      <FormSending page={page} form={form} />
+      {table && (
+        <a class="form-block-edit" href={hrefOf({ kind: 'table', project: table.project, name: table.table })}>
+          Edit
+        </a>
+      )}
+    </section>
+  );
 }
 
 /** A table kept from whoever reads: nothing of its name or how many rows it has. */
@@ -199,15 +232,18 @@ function TableLaid({ project, table, rows, shown, note, full }: { project: strin
 /** What the `/` menu offers of tables (card 905, B2): one block for each table of the page's project whose row the reader may find. */
 export function useTablesOffered(page: string, on: boolean): () => { title: string; says: string; also: string; text: string }[] {
   const project = topics.value.find((line) => line.id === page)?.project ?? null;
-  const [rows, setRows] = useState<{ name: string; page: string }[]>([]);
+  const [rows, setRows] = useState<{ name: string; page: string; forms: { id: string; title: string }[] }[]>([]);
   useEffect(() => {
     if (!on || !project) return;
     let gone = false;
     void api.collections(project).then(async (all) => {
-      const found: { name: string; page: string }[] = [];
+      const found: { name: string; page: string; forms: { id: string; title: string }[] }[] = [];
+      const writes = (table: Collection) => mayChoose(me.value?.principal.scopes ?? [], table);
       for (const table of all.filter((one) => one.store === 'local')) {
         const answer = await call<{ page: string }>('GET', `/collections/${encodeURIComponent(project)}/${encodeURIComponent(table.name)}/page`).catch(() => null);
-        if (answer) found.push({ name: table.name, page: answer.page });
+        // Its shared forms, offered to whoever may change the table (card 926, F8).
+        const forms = writes(table) ? table.views.flatMap((view) => (view.kind === 'form' && view.visibility === 'shared' && view.form?.id ? [{ id: view.form.id, title: view.form.title || view.name }] : [])) : [];
+        if (answer) found.push({ name: table.name, page: answer.page, forms });
       }
       if (!gone) setRows(found);
     });
@@ -215,5 +251,9 @@ export function useTablesOffered(page: string, on: boolean): () => { title: stri
       gone = true;
     };
   }, [on, project]);
-  return () => rows.map((row) => ({ title: `Table: ${row.name}`, says: 'The table, laid out on the page', also: 'table database view embed inline', text: tabledBlock(row.page) }));
+  return () =>
+    rows.flatMap((row) => [
+      { title: `Table: ${row.name}`, says: 'The table, laid out on the page', also: 'table database view embed inline', text: tabledBlock(row.page) },
+      ...row.forms.map((form) => ({ title: `Form: ${form.title}`, says: `Questions whose answers become rows of ${row.name}`, also: 'form survey questions answers', text: tabledBlock(row.page, 'form', form.id) })),
+    ]);
 }

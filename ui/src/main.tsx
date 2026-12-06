@@ -29,6 +29,7 @@ import './style.css';
 import './writer.css';
 import './links.css';
 import './dialogs.css';
+import './forms.css';
 import './docwith.css';
 import './keys.css';
 import './edges.css';

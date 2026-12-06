@@ -25,5 +25,7 @@ test('the kinds a block names are the kinds of view a table has, and what the in
   assert.deepEqual([...TABLED_LAYOUTS].sort(), LAYOUTS.map((one) => one.kind).sort());
   const written = tabledBlock('@-topics-7');
   const read = tabledOf(written.split('\n').slice(1, -1).join('\n'));
-  assert.deepEqual(read, { page: '@-topics-7', layout: 'table', view: null, full: false });
+  assert.deepEqual(read, { page: '@-topics-7', layout: 'table', view: null, full: false, form: null });
+  const form = tabledBlock('@-topics-7', 'table', 'form_01jz8k3m9qx4t7wb');
+  assert.deepEqual(tabledOf(form.split('\n').slice(1, -1).join('\n')), { page: '@-topics-7', layout: 'form', view: null, full: false, form: 'form_01jz8k3m9qx4t7wb' });
 });
