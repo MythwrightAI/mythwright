@@ -14,7 +14,7 @@
  * canvas: where the keyboard is on it and nothing is being typed); a prototype being played, in its player; a card that has
  * it; a message of a channel or a thread that has it (`messagekeys.ts`); a box being written in; words chosen in one; a line of a tree in the side panel that has the keyboard; the
  * drawer, where the keyboard is in it. Then Vim mode's, where it is on (`vimkeys.ts`): outside a box
- * written in (`vim`), and in one, in each of its modes. A graph (`graph`) is where the keyboard is on a workspace's graph. The same words, in the same order, as the daemon keeps.
+ * written in (`vim`), and in one, in each of its modes. A graph (`graph`) is where the keyboard is on a workspace's graph, or on a chart's plot. The same words, in the same order, as the daemon keeps.
  */
 export const CONTEXTS = ['anywhere', 'page', 'side', 'board', 'table', 'card', 'message', 'editor', 'selection', 'canvas', 'player', 'visual', 'graph', 'tree', 'drawer', 'vim', 'vim_normal', 'vim_visual', 'vim_insert'] as const;
 export type Context = (typeof CONTEXTS)[number];
@@ -33,7 +33,7 @@ export const CONTEXT_NAMES: Record<Context, string> = {
   canvas: 'On a design canvas',
   player: 'Playing a prototype',
   visual: 'Playing a visual or a simulation',
-  graph: 'On a graph',
+  graph: 'On a graph or a chart',
   tree: 'On a line of a tree in the side panel',
   drawer: 'In the drawer',
   vim: 'Vim, outside a box',

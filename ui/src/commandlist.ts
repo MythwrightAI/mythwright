@@ -35,6 +35,7 @@ import { askTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
+import { actOnChart, CHART_COMMANDS } from './chartcommands.ts';
 import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
@@ -398,7 +399,9 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   // Each told to the frame the keyboard is on; Escape with no stop to go back to goes to the page.
   ...Object.fromEntries(SIM_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnSim(on.el, command.id) || (command.id === 'visual.leave' && Boolean(on.el?.closest('.visual-stage')) && paneFocus('page')) }])),
   // Each done by the graph the keyboard is on.
-  ...Object.fromEntries(GRAPH_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnGraph(on.el, command.id) }])),
+  // Zooming in, out and back are a chart's too, where the keyboard is on one (`chartcommands.ts`).
+  ...Object.fromEntries(GRAPH_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnGraph(on.el, command.id) || actOnChart(on.el, command.id) }])),
+  ...Object.fromEntries(CHART_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnChart(on.el, command.id) }])),
 };
 
 /** Presses Run under the block of code the cursor is in, in the editor that has the keyboard: whether there was one. */

@@ -166,3 +166,37 @@
 .count-bar { flex: 1 1 auto; height: 8px; border-radius: calc(4px * var(--round)); background: var(--bg3); overflow: hidden; }
 .count-bar > span { display: block; height: 100%; background: var(--chart-1); }
 .count-share > .count-number { flex: none; min-width: 3.5em; }
+
+/* A chart's bar (`views/chartbar.tsx`, card 990): in a row of its own at the top centre, over no point, shown while the
+   pointer is over the chart or the keyboard is in it, and always where nothing hovers (a phone). */
+.chart-charted, .chart-drawn, .chart-own-full { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.chart-drawn { gap: 8px; }
+.chart-layout .chart-own-full, .chart-layout .chart-charted, .chart-layout .chart-drawn { flex: 1; }
+.full-box.chart-full:fullscreen .chart-charted, .full-box.chart-full:fullscreen .chart-drawn { flex: 1; }
+.chart-tools-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; min-height: calc(28px * var(--tall)); }
+.chart-tools { grid-column: 2; display: flex; align-items: center; gap: 1px; opacity: 0; }
+.chart-charted:hover .chart-tools, .chart-charted:focus-within .chart-tools, .chart-tools.chart-tools-open { opacity: 1; }
+@media (hover: none) { .chart-tools { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) { .chart-tools { transition: opacity 120ms ease-out; } }
+.chart-tool { display: inline-grid; place-items: center; width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; border-radius: calc(6px * var(--round)); color: var(--dim); }
+.chart-tool:hover { color: var(--text); }
+.chart-tool[aria-pressed="true"], .chart-tool[aria-expanded="true"] { color: var(--text); background: color-mix(in srgb, var(--text) 11%, transparent); }
+.chart-tools-gap { flex: none; width: 1px; height: 14px; margin: 0 4px; background: var(--line); }
+.chart-tools-more { position: relative; display: inline-flex; align-items: center; }
+.chart-tools-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; display: grid; min-width: 220px; max-width: min(300px, 90vw); padding: 4px;
+  border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg2); box-shadow: var(--shadow);
+}
+.chart-tools-menu .chart-tools-menu { position: static; min-width: 0; padding: 0; border: 0; box-shadow: none; }
+.chart-tools-line { display: flex; align-items: center; gap: 6px; min-height: calc(28px * var(--tall)); padding: 0 8px; border: 0; border-radius: calc(5px * var(--round)); background: none; color: var(--text); font-size: calc(12.5px * var(--size)); text-align: left; }
+.chart-tools-line:hover, .chart-tools-line:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.chart-tools-tick { flex: none; width: 12px; color: var(--dim); }
+.chart-tools-head { padding: 6px 8px 2px; color: var(--faint); font-size: calc(11px * var(--size)); font-weight: 600; }
+.chart-told { grid-column: 3; justify-self: end; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); }
+.chart-plot[data-dragging="pan"] { cursor: grab; }
+.chart-plot[data-dragging="pan"]:active { cursor: grabbing; }
+.chart-plot[data-chosen] .chart-mark:not(.chart-chosen), .chart-plot[data-chosen] .chart-bar:not(.chart-chosen) { opacity: 0.28; }
+.chart-chosen-count { flex: none; font-size: calc(11.5px * var(--size)); }
+.chart-legend-key { display: inline-flex; align-items: center; gap: 4px; height: calc(22px * var(--tall)); padding: 0 4px; color: inherit; font: inherit; }
+.chart-legend li[data-hidden] { opacity: 0.45; }
+.chart-legend li[data-hidden] .chart-legend-key { text-decoration: line-through; }
