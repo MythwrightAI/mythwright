@@ -661,7 +661,7 @@ reviews, segments and its tables) is in `fleet.md`.
 ## A card's members
 
 - **Who.** Everyone on a card (`GET /api/board/items/{id}/members`, `mw
-  board members <card>`, the card's Members tab after Comments,
+  board members <card>`, the card's Members in its Details,
   `ui/src/views/cardmembers.tsx`): its assignee, whoever has it now
   (`agents::holding`, marked as in its review for a seat), the reviewers it
   names, whoever commented, the agents following its conversation,

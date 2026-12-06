@@ -1792,8 +1792,13 @@ environment deployment)". Nothing is in both.
   `ui/src/toldread.ts`): untabbed parts go on the first, called Details where
   there are others; one tab draws no tab row. The page draws parts from what
   the daemon reports (`views/reviewed.tsx` over `ui/src/reviewed.ts`): Pass
-  and Fail only where allowed. Checked by `ui/scripts/reviewed.mjs`,
-  `toldtabs.mjs`.
+  and Fail only where allowed. The cards are a table where it has the room
+  its cells ask for and a card under its title where it has not, measured as
+  a table as it is drawn and as its part is resized (`useGivesWay`, card 991:
+  a fixed width was too little where ids or columns were long, and Pass was
+  cut off beside the drawer); the line's frame is a rule on the page's own
+  ground, so nothing of another ground stands between it and the drawer.
+  Checked by `ui/scripts/reviewed.mjs`, `toldtabs.mjs`.
 - A new part kind is a kind of `kernel::parts` with cases, a row of `INSIDE`,
   and an arm in `told::read` with the authority reading it otherwise takes; a
   new press action is a case of `press`.

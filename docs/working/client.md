@@ -1318,8 +1318,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
   (`ui/src/drawer.ts`, `views/draweredge.tsx`): the width is a CSS property of the workbench,
   never wider than it. Whatever opens a drawer says what is in it and nothing about width.
-- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from under the
-  first row of tabs to the foot, square, with no shadow and one rule at its left. The page beside it
+- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from just under
+  the action row of the page beside it to the foot, square, with no shadow and one rule at its left
+  (card 995; the owner, 2026-12-05: "make the drawer's top to be aligned below where the right hand
+  action bars are located, then those actions are also in view"). That row (a table's or a board's
+  `.head-acts`, a document's or a page's top row) stays in sight and pressed where it is drawn; the
+  row of tabs runs across the whole top over both, the window's buttons at its end. Its top is
+  `--drawer-top` on `.main`, measured by `ui/src/drawertop.ts` as the page, its head or the
+  workbench is resized, a drawer is opened or another page shown; a page with no action row has it
+  at the page's top. Card 971 had it from the window's top beside a row of tabs that ended at it,
+  which the owner found did not feel right. The page beside it
   narrows and is never under it: the workbench takes `--drawer-room` off whatever group of tabs
   reaches its right edge (`besideDrawer` in `workbench.tsx`), at once as it opens, given back at
   once as it is put away while its still copy goes out over the room, as the Tools panel beside a
@@ -1697,13 +1705,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   until the form hands it back, and only a value it never said is taken as written elsewhere.
   Pictures and files pasted or dropped are attached to the card (`attachingOf`), where there is
   one yet. `carddetails.mjs` checks it.
-- A card's Members tab stands right after Comments (`beside` of `RecordTabs`, kept as
-  `@members`): everyone on the card with their face, marks and role here, Add member, and each
-  one's settings for this card, each choice that leaves one unsaid saying what applies instead
-  (`ui/src/cardmembers.ts`, with cases). It reads `GET /api/board/items/{id}/members` once and
-  again on the card's history, moves and turns, and shows what a change answered at once. A
+- A card's Members are in its Details, under its fields (the owner, card 993; a tab of their own
+  after Comments until then): headed as a field is, with how many there are, everyone on the
+  card with their face, marks and role here, Add member, and each one's settings for this card,
+  each choice that leaves one unsaid saying what applies instead (`CardMembersField`,
+  `ui/src/cardmembers.ts`, with cases). They stand in the card's form but outside its
+  `fieldset`, since who may bring somebody onto a card is not who may change it, and Enter typed
+  in them is kept from saving the card. They read `GET /api/board/items/{id}/members` once and
+  again on the card's history, moves and turns, and show what a change answered at once. A
   name there, or in the "N members are here" list (`FacesMenu`'s `pick`), opens them with
-  `readAbout`, so the back line returns to the card's Members. `cardmembers.mjs` checks it.
+  `readAbout`, so the back line returns to the card's Details, scrolled where it was with the
+  Members in sight. `cardmembers.mjs` checks it.
 - A card's tab is known by a key and called by a label, which is only words (`Tab` in
   `ui/src/cardtabs.ts`). The client's own tabs are keyed by their word (`@process`); a table's
   by the table and the one view its blueprint declared (`contests:A/B testing`), or the table

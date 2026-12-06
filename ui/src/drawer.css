@@ -1,6 +1,5 @@
-/* A panel attached to the right of the workbench, under its first row of tabs (from the window's top in the desktop
-   window, below) and down to its foot, flush with the
-   window's edge: square, with no shadow and one rule at its left, as the Tools panel beside a channel is. The page
+/* A panel attached to the right of the workbench, under its first row of tabs (under the action row of the page beside
+   it, below) and down to its foot, flush with the window's edge: square, with no shadow and one rule at its left, as the Tools panel beside a channel is. The page
    beside it is narrower by as much (`--drawer-room`, which the workbench takes off whatever reaches its right edge),
    and is never under it while the workbench is wide enough for both (800 px, the drawer's usual 400 and as much
    again); narrower, as a tablet's beside the side panel, it lies over the page as it always did. Its width is as it
@@ -30,20 +29,17 @@
 .panel-top > :first-child:is(button) { margin-left: -6px; }
 .panel-top > button { flex: none; }
 .panel-top-title { flex: 1; min-width: 0; margin: 0; font-size: calc(15px * var(--size)); font-weight: 650; line-height: calc(29px * var(--size)); }
-/* In the desktop window the drawer runs from the window's top beside the page, as an editor's side bar does (card 971;
-   the owner, 2026-12-05: the chosen tab stood at the right end of a row that ran over the drawer, and read as the
-   drawer's): every row of tabs ends where its page ends (`workbench.tsx`), and the drawer's head is on the row's line,
-   as tall, its own ground and its rule at its left from top to foot. The window's own buttons, over the top right
-   corner where the client draws them (`--corner-room`, `titlebar.tsx`), keep their room at the head's right. Where the
-   workbench has no room for both, it lies over the page under the row as it always did. */
-@container main (min-width: 800px) {
-  .main:has(> .panes:not(.in-place, [data-cramped])) > :is(.drawer, .drawer-leaving) { top: 0; }
-  .main:has(> .panes:not(.in-place, [data-cramped])) > :is(.drawer, .drawer-leaving) > .drawer-head {
-    height: 37px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; padding-right: calc(10px + var(--corner-room, 0px));
-  }
-}
 /* A page shown in place, with no row of tabs (`barless`), has the drawer from its top. */
 .main:has(.panes.barless) > :is(.drawer, .drawer-leaving) { top: 0; }
+/* Beside the page, its top is just under the page's action row (card 995; the owner, 2026-12-05: "make the drawer's top
+   to be aligned below where the right hand action bars are located, then those actions are also in view"), which
+   stays in sight and is pressed where it is: when it was edited, Follow, its link, its pin, its gear. Where the page
+   has none, at the page's top. `--drawer-top` is measured on the main area (`drawertop.ts`); the row of tabs runs
+   across the whole top over both, the window's buttons at its end, as before card 971. Where the workbench has no room
+   for both, it lies over the page under the row as it always did. */
+@container main (min-width: 800px) {
+  .main:has(> .panes:not([data-cramped])) > :is(.drawer, .drawer-leaving) { top: var(--drawer-top, 37px); }
+}
 /* The drawer comes in lightly (card 874; the owner, 2026-12-03: "i just want the transition to feel light and flowery"):
    a short way from the right, eased softly into its place, and faded in as it comes. It is moved by `transform` and
    faded by `opacity`, nothing else, so nothing of the page beside it is laid out again, and its width and the edge
