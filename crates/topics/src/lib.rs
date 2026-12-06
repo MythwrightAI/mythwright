@@ -589,7 +589,7 @@ impl Topics {
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
             Checking::Same(record) => record,
             Checking::Change(checked) => {
-                let _asked = revised::asking(&found.id, sitting.clone(), &says);
+                let _asked = revised::asking(self.journal.factory(), &found.id, sitting.clone(), &says);
                 self.studio.records.write(*checked, by, None).await?
             }
         };
@@ -640,7 +640,7 @@ impl Topics {
             Ok((now, taken)) => {
                 // Which sub-pages' blocks these steps took out, for the note that says so and the mark (card 905, B1).
                 if field == "body" && !took_out.is_empty() {
-                    placed::took_out(&record.id, took_out, &by.actor());
+                    placed::took_out(self.journal.factory(), &record.id, took_out, &by.actor());
                 }
                 let mut said = revised::about_of(&record);
                 said["field"] = json!(field);

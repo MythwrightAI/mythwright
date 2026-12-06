@@ -68,7 +68,7 @@ finding and measuring
 more than one device
   device list                         this device's fleet, and its hub if it has one
   device invite <name>                on the hub: an invitation for a device, with its join command
-  device join <invitation> | device leave | device remove <name>     on the device: join that hub's fleet | leave it | take one out
+  device join <invitation> | device leave | device remove <name> | device hub --link 1     on the device: join that hub's fleet | leave it | take one out | link in version 1 again, for a hub put back on an older program
 
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database of a project's own
@@ -204,7 +204,7 @@ Some packages are kept with the source, in `extensions/`. Writing one is
 described in docs/extensions.md."
         ),
         "record" | "records" => format!(
-            "{cli} record list <project> <collection>
+            "{cli} record list <project> <collection> [--follow [--view <view>]]
 {cli} record add <project> <collection> <field=value>... [--override]
 {cli} record show <record>
 {cli} record set <record> <field=value>... [--override]
@@ -223,6 +223,14 @@ described in docs/extensions.md."
 {cli} record press <record> <button> [<which>]
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
+
+`record list --follow` goes on as the rows change: each row the view shows
+(`--view`, as it is saved; every row where none is said) is written with a
+`+`, then each row that changes as the view shows it now, `+` where it shows
+it and `-` where it no longer does, until the table is taken away (the live
+table, `/api/live/<project>/<table>`). A view held to a day said by a word
+(`today`) or to a time back from now, and a table whose rows are files, are
+not followed.
 
 A project keeps the tables its blueprints declare with `collection.ensure`:
 its board, and whatever else, such as its sprints. These are the records of

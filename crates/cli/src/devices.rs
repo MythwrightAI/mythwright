@@ -20,10 +20,12 @@ pub async fn device(client: &Client, args: &Args) -> Result<(), String> {
                 if !hub.is_null() {
                     lines.push(match (hub["connected"] == true, hub["error"].as_str()) {
                         (true, _) => format!(
-                            "it is a member of the fleet at {} ({}), as `{}`",
+                            "it is a member of the fleet at {} ({}), as `{}`, linked in version {}{}",
                             text(hub, "url"),
                             text(hub, "id"),
-                            hub["device"].as_str().unwrap_or("?")
+                            hub["device"].as_str().unwrap_or("?"),
+                            hub["link"].as_u64().unwrap_or(1),
+                            if hub["link"] == 2 { " (hybrid, post-quantum)" } else { "" }
                         ),
                         (false, why) => format!(
                             "it has joined the fleet at {} but is not linked: {}",
@@ -61,7 +63,12 @@ pub async fn device(client: &Client, args: &Args) -> Result<(), String> {
                                 (Some(at), _) if device["connected"] != true => {
                                     format!("last heard from {}", ago(now, at))
                                 }
-                                (Some(_), _) => String::new(),
+                                // Linked: the version of the link it shook hands in (card 969).
+                                (Some(_), _) => match device["link"].as_u64() {
+                                    Some(2) => "in version 2 of the link (hybrid)".into(),
+                                    Some(link) => format!("in version {link} of the link"),
+                                    None => String::new(),
+                                },
                                 (None, _) => "never heard from".into(),
                             },
                             if info.is_null() {
@@ -198,6 +205,23 @@ pub async fn device(client: &Client, args: &Args) -> Result<(), String> {
                         None => String::new(),
                     },
                 )
+            });
+        }
+        // Let back to version 1 of the link (card 969), for a hub put back on an older program.
+        Some("hub") => {
+            let Some(link) = args.value("link") else {
+                return Err(format!(
+                    "`device hub` says which version of the link this device may use: `{} device hub --link 1`",
+                    brand::CLI
+                ));
+            };
+            let link: u64 =
+                link.parse().map_err(|_| format!("`--link {link}` is a version of the link: 1"))?;
+            let said = client.post("/api/gateway/hub/link", json!({ "link": link })).await?;
+            show(client, &said, || {
+                "this device may link to its hub in version 1 again; it goes to version 2 again where the hub says it \
+                 has it"
+                    .to_string()
             });
         }
         Some("leave") => {

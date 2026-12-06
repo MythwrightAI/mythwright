@@ -12,6 +12,11 @@
 //! over inside its first message, where only this hub can read it, and the
 //! key it proved in that same message is the key its record is given.
 //!
+//! **Versions of the link** (card 969). Version 2 is the hybrid handshake (`link::sealed::offer2`), at a path of its
+//! own (`wire::HELLO2_PATH`). This hub says it has it ([`LINKS`]) in every invitation and every `Welcome`, and a
+//! member that has shaken hands in version 2 is kept as one (`Member::link`): its version 1 hellos are answered, sealed,
+//! with no session and the versions this hub has, so that the device goes to version 2, and are never let in.
+//!
 //! Records and invitations are in the journal's `kv`, under
 //! [`DEVICES`] and [`INVITATIONS`], and are left out of a copy of a factory
 //! (`crate::copy`): a copy is another installation and has no members.
@@ -35,6 +40,45 @@ use crate::sealed::{self, Session};
 
 /// Where the hub keeps each member: its name, and under it its key and scopes.
 pub(crate) const DEVICES: &str = "gateway.devices";
+/// The versions of the link this hub has, said in its invitations and its answers.
+pub const LINKS: [u8; 2] = [1, 2];
+
+/// Which version of the handshake a first message came in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Version {
+    One = 1,
+    Two = 2,
+}
+
+/// A first message as the hub read it, in either version.
+enum Hearing {
+    One(sealed::Heard),
+    Two(sealed::Heard2),
+}
+
+impl Hearing {
+    fn from(&self) -> &[u8; KEY] {
+        match self {
+            Hearing::One(heard) => &heard.from,
+            Hearing::Two(heard) => &heard.from,
+        }
+    }
+
+    fn payload(&self) -> &[u8] {
+        match self {
+            Hearing::One(heard) => &heard.payload,
+            Hearing::Two(heard) => &heard.payload,
+        }
+    }
+
+    fn answer(self, payload: &[u8]) -> std::result::Result<(Session, Vec<u8>), sealed::Unsealed> {
+        match self {
+            Hearing::One(heard) => heard.answer(payload),
+            Hearing::Two(heard) => heard.answer(payload),
+        }
+    }
+}
+
 /// Where the hub keeps each invitation, by the hash of its secret.
 pub(crate) const INVITATIONS: &str = "gateway.invitations";
 
@@ -83,6 +127,10 @@ pub struct Invitation {
     pub secret: String,
     /// When it stops working, in milliseconds since 1970.
     pub expires: i64,
+    /// The versions of the link the hub has (card 969): with 2, the device joins in version 2 and keeps to it.
+    /// An older program reads an invitation without it, and ignores it where it is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<u8>,
 }
 
 /// Printed without what works once.
@@ -160,6 +208,13 @@ pub struct Member {
     /// owner does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_by: Option<String>,
+    /// The newest version of the link it has shaken hands in here: from 2 its version 1 hellos are not let in.
+    #[serde(default, skip_serializing_if = "below_two")]
+    pub link: u8,
+}
+
+fn below_two(link: &u8) -> bool {
+    *link < 2
 }
 
 impl Member {
@@ -220,6 +275,9 @@ pub struct Welcome {
     /// device was doing for the hub it stops.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unknown: bool,
+    /// The versions of the link the hub has (card 969), sealed: a device told 2 keeps to version 2 from then on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<u8>,
 }
 
 /// The hub's answer to a first message, and whose links it ended.
@@ -314,9 +372,23 @@ pub struct Door {
     /// them, and a device that is taken out as it shakes hands is left
     /// with no session.
     one_at_a_time: tokio::sync::Mutex<()>,
+    /// Whether it answers as a hub of a program from before version 2 did ([`Door::as_before_version_2`]).
+    before_two: AtomicBool,
 }
 
 impl Door {
+    /// Has this hub answer as one of a program from before version 2 of the link (card 969): its invitations and
+    /// answers say no versions, and nothing is answered at version 2's path. For what is to be shown of such a hub
+    /// beside this program's own, where a program from before cannot be had.
+    pub fn as_before_version_2(&self, before: bool) {
+        self.before_two.store(before, Ordering::SeqCst);
+    }
+
+    /// The versions of the link this hub says it has.
+    fn links(&self) -> Vec<u8> {
+        if self.before_two.load(Ordering::SeqCst) { Vec::new() } else { LINKS.to_vec() }
+    }
+
     pub fn new(journal: Journal, keys: Keys) -> Door {
         Door {
             journal,
@@ -325,6 +397,7 @@ impl Door {
             made: AtomicU64::new(0),
             tries: Mutex::default(),
             one_at_a_time: tokio::sync::Mutex::new(()),
+            before_two: AtomicBool::new(false),
         }
     }
 
@@ -390,6 +463,7 @@ impl Door {
             device: device.to_string(),
             secret,
             expires,
+            links: self.links(),
         })
     }
 
@@ -571,15 +645,16 @@ impl Door {
     async fn admit(
         &self,
         key: &[u8; KEY],
-        hello: &Hello,
+        (hello, version): (&Hello, Version),
         members: Vec<(String, Member)>,
         now: i64,
     ) -> Result<std::result::Result<(String, Member, Vec<String>), String>> {
+        let link = |member: &Member| member.link.max(version as u8);
         let proved = encode(key);
         let Some(secret) = &hello.invitation else {
             return Ok(match members.into_iter().find(|(_, member)| member.key == proved) {
                 Some((name, member)) => {
-                    let member = Member { heard: hello.number, ..member };
+                    let member = Member { heard: hello.number, link: link(&member), ..member };
                     self.journal.kv_set(DEVICES, &name, &json!(member)).await?;
                     Ok((name, member, Vec::new()))
                 }
@@ -611,7 +686,7 @@ impl Door {
                 .find(|(name, member)| *name == invited.device && member.key == proved)
                 .filter(|_| invited.spent_by.as_deref() == Some(proved.as_str()));
             if let Some((name, member)) = again {
-                let member = Member { heard: hello.number, ..member.clone() };
+                let member = Member { heard: hello.number, link: link(member), ..member.clone() };
                 self.journal.kv_set(DEVICES, name, &json!(member)).await?;
                 return Ok(Ok((name.clone(), member, Vec::new())));
             }
@@ -646,6 +721,7 @@ impl Door {
             joined: now,
             heard: hello.number,
             linked_by: invited.by.clone(),
+            link: version as u8,
         };
         self.journal.kv_set(DEVICES, &invited.device, &json!(member)).await?;
         let spent = Invited { spent: Some(now), spent_by: Some(proved), ..invited.clone() };
@@ -671,8 +747,30 @@ impl Door {
     /// keeping its session, so that a device taken out meanwhile
     /// ([`Door::remove`]) is left with none.
     pub async fn hello(&self, message: &[u8], from: IpAddr) -> std::result::Result<Answered, Shut> {
+        self.hello_in(Version::One, message, from).await
+    }
+
+    /// The same, in version 2 (card 969). A message that does not open, or whose encapsulation key is not one, is
+    /// unread and counted, with no encapsulation made: there is nobody to seal an answer for.
+    pub async fn hello2(&self, message: &[u8], from: IpAddr) -> std::result::Result<Answered, Shut> {
+        self.hello_in(Version::Two, message, from).await
+    }
+
+    async fn hello_in(
+        &self,
+        version: Version,
+        message: &[u8],
+        from: IpAddr,
+    ) -> std::result::Result<Answered, Shut> {
         let now = self.journal.now_ms();
-        let heard = match sealed::hear(&self.keys, message) {
+        if version == Version::Two && self.before_two.load(Ordering::SeqCst) {
+            return Err(Shut::Unread("nothing is answered here at version 2's path".into()));
+        }
+        let read = match version {
+            Version::One => sealed::hear(&self.keys, message).map(Hearing::One),
+            Version::Two => sealed::hear2(&self.keys, message).map(Hearing::Two),
+        };
+        let heard = match read {
             Ok(heard) => heard,
             Err(_) => {
                 if let Some(wait) = self.put_off(from, now) {
@@ -686,12 +784,13 @@ impl Door {
                 ));
             }
         };
-        let hello: Hello = serde_json::from_slice(&heard.payload).unwrap_or_default();
-        let proved = encode(&heard.from);
+        let hello: Hello = serde_json::from_slice(heard.payload()).unwrap_or_default();
+        let proved = encode(heard.from());
         let _one = self.one_at_a_time.lock().await;
         let members = self.members().await?;
         let known = members.iter().find(|(_, member)| member.key == proved);
-        let refuse = |heard: sealed::Heard, welcome: Welcome| {
+        let refuse = |heard: Hearing, welcome: Welcome| {
+            let welcome = Welcome { links: self.links(), ..welcome };
             let (_, answer) = heard.answer(json!(welcome).to_string().as_bytes()).map_err(|err| {
                 Shut::Failed(Error::internal(format!("the handshake could not be answered: {err}")))
             })?;
@@ -723,6 +822,25 @@ impl Door {
             };
             return refuse(heard, welcome);
         }
+        // A member that has shaken hands here in version 2 is never let in by version 1: what answers could be on the
+        // way, and keeping it there is what a harvester would want. It is told, sealed, to use version 2, with no
+        // session and nothing spent; and the number it said is taken, so that this hello said again is turned away by
+        // the check above and counted, while a device that is told is not put off for it with others behind its address.
+        if version == Version::One
+            && !self.before_two.load(Ordering::SeqCst)
+            && let Some((name, member)) = known.filter(|(_, member)| member.link >= 2)
+        {
+            let member = Member { heard: hello.number, ..member.clone() };
+            self.journal.kv_set(DEVICES, name, &json!(member)).await?;
+            let why = format!(
+                "this device has linked to this hub in version 2, and is let in by version 2 alone: its program goes to \
+                 version 2 as it is told this. A device put back on an older program is let in again by removing it on \
+                 the hub and inviting it again (`{0} device remove {name}`, `{0} device invite {name}`), or by \
+                 upgrading it",
+                brand::CLI
+            );
+            return refuse(heard, Welcome { ok: false, error: Some(why), ..Welcome::default() });
+        }
         // A member linking is answered wherever it is, and so is whoever
         // brings an invitation this hub holds: its secret cannot be
         // guessed, so there is nothing to count, and the device it was made
@@ -740,7 +858,7 @@ impl Door {
         {
             return Err(self.shut(wait));
         }
-        let (device, member, left) = match self.admit(&heard.from, &hello, members, now).await? {
+        let (device, member, left) = match self.admit(heard.from(), (&hello, version), members, now).await? {
             Ok(admitted) => admitted,
             Err(why) => {
                 self.refused(from, now);
@@ -750,7 +868,7 @@ impl Door {
                         .emit(
                             "device.refused",
                             Source::actor("system"),
-                            json!({ "id": fingerprint(&heard.from), "from": from.to_string(), "why": why }),
+                            json!({ "id": fingerprint(heard.from()), "from": from.to_string(), "why": why }),
                         )
                         .await;
                 }
@@ -765,6 +883,7 @@ impl Door {
             ok: true,
             hub: Some(self.journal.device().to_string()),
             device: Some(device.clone()),
+            links: self.links(),
             ..Welcome::default()
         };
         let (session, answer) = heard.answer(json!(welcome).to_string().as_bytes()).map_err(|err| {

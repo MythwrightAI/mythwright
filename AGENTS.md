@@ -260,7 +260,7 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `work` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+`brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
@@ -273,6 +273,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `brand`: the product's name, read from `brand.toml`.
 - `link`: the installation's secret, its keys, the Noise handshake, sealed frames.
 - `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns; `kernel` offers each under its old name.
+- `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted (card 951, O1).
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
@@ -384,8 +385,9 @@ When a gate fails it says why it exists.
   agent program is in its package under `extensions/`
   ([docs/extensions.md](docs/extensions.md)). A package's name, or its
   program's, appears nowhere else but Markdown; hosting services' names
-  are in `extensions/reserved`. The two exceptions are written in
-  `xtask/src/gates.rs`.
+  are in `extensions/reserved`. The exceptions are written in
+  `xtask/src/gates.rs`, and another project's files kept whole as they
+  came in `xtask/src/brought.rs`.
 - **The runner and the blocks know no process** (`general`). `runner`,
   `runs`, `comparisons` and `blocks` name no card, board, stage, lane or
   fleet. What a piece of work is lives in behaviours and table rows. Exceptions are listed with reasons in `xtask/src/general.rs`.

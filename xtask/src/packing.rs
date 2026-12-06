@@ -79,6 +79,34 @@ fn built_on(made_on: System) -> String {
 
 /// A program put in the package under the name it is run by, and made
 /// something that can be run whatever it was copied from.
+/// What the window's program on Windows loads the WebView2 runtime by, beside it.
+pub const LOADER: &str = "WebView2Loader.dll";
+
+/// Where the build put the loader for the processor of `target` (`x86_64-pc-windows-gnu`, or `x86_64` alone): under
+/// `webview2-com-sys`'s own output, in the folder Microsoft names that processor by.
+pub fn webview2_loader(built: &Path, target: &str) -> Option<PathBuf> {
+    let processor = if target.starts_with("aarch64") {
+        "arm64"
+    } else if target.starts_with("x86_64") {
+        "x64"
+    } else {
+        "x86"
+    };
+    let mut found: Vec<PathBuf> = fs::read_dir(built.join("build"))
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|dir| {
+            dir.file_name().is_some_and(|name| name.to_string_lossy().starts_with("webview2-com-sys-"))
+        })
+        .map(|dir| dir.join("out").join(processor).join(LOADER))
+        .filter(|loader| loader.is_file())
+        .collect();
+    // The one built last, where an older build's is beside it.
+    found.sort_by_key(|loader| fs::metadata(loader).and_then(|meta| meta.modified()).ok());
+    found.pop()
+}
+
 fn place_program(from: &Path, to: &Path) -> Result<(), String> {
     fs::copy(from, to).map_err(|err| could_not("write", to, &err))?;
     #[cfg(unix)]
@@ -281,6 +309,19 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
 
     for (_, program, command) in &programs {
         place_program(&built.join(program), &folder.join(command))?;
+    }
+    // On Windows the window's program asks for Microsoft's loader of the WebView2 runtime as a library of its own
+    // (`WebView2Loader.dll`), which `webview2-com-sys` carries and its build puts beside what it builds: it goes beside
+    // the program, where Windows looks for it first (card 980).
+    if system == System::Windows && window {
+        let loader = webview2_loader(&built, target.unwrap_or(std::env::consts::ARCH)).ok_or_else(|| {
+            format!(
+                "the window's program asks for WebView2Loader.dll, and the build left none under {}: build it again",
+                built.join("build").display()
+            )
+        })?;
+        let to = folder.join(LOADER);
+        fs::copy(&loader, &to).map_err(|err| could_not("write", &to, &err))?;
     }
     let builds = fs::read_to_string(dist.join("builds.json")).ok();
     let client = package::client_files(&files_under(&dist), &entry, builds.as_deref());

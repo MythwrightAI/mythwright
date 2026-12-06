@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { behind, fieldsOf, planWords, processKey, typeNamed, typeOf } from './typesof.ts';
+import { behind, fieldsOf, permissionWords, planWords, processKey, typeNamed, typeOf } from './typesof.ts';
 import type { KeptType, TypePlan } from './typesof.ts';
 
 const experiment: KeptType = { name: 'experiment', version: 3, fields: { title: { type: 'text', required: true }, result: { type: 'choice' } } };
@@ -36,5 +36,21 @@ test('a type saved from a table is called by a slug, as the daemon will have it'
   assert.deepEqual(fieldsOf(experiment), [
     { name: 'title', kind: 'text', required: true },
     { name: 'result', kind: 'choice', required: false },
+  ]);
+});
+
+test('a plan says what reading, changing and steering a table take where it changes, and that stopping steering takes admin (card 907, K1)', () => {
+  const none = { from: null, to: null };
+  assert.deepEqual(permissionWords(undefined), []);
+  assert.deepEqual(permissionWords({ takes: none, reads: none, steers: { ...none, takes_admin: false } }), []);
+  assert.deepEqual(permissionWords({ takes: { from: null, to: 'board:write' }, reads: { from: null, to: 'admin' }, steers: { from: null, to: 'levels', takes_admin: false } }), [
+    'Reading its records takes admin: it is kept private.',
+    'Changing its records takes board:write.',
+    'Its records steer those of levels.',
+  ]);
+  assert.deepEqual(permissionWords({ takes: { from: 'board:write', to: 'admin' }, reads: { from: 'admin', to: null }, steers: { from: 'levels', to: null, takes_admin: true } }), [
+    'Reading its records took admin, and takes nothing more of its own.',
+    'Changing its records takes admin, not board:write.',
+    'Its records steer those of levels no more, which takes admin.',
   ]);
 });

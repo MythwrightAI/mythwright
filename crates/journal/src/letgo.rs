@@ -359,6 +359,8 @@ impl Journal {
                     )?;
                     crate::numbered::keep_said(&transaction, inner.given.load(Ordering::SeqCst) as i64)?;
                     crate::numbered::keep_holes(&transaction, "main")?;
+                    // What was taken is told to whoever reads past it, before the commit (J1).
+                    inner.taken_up_to(taken.last().map_or(0, |last| u64::try_from(*last).unwrap_or(0)));
                 }
                 transaction.commit()?;
                 Ok(taken)

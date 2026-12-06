@@ -316,9 +316,10 @@ const SORTED_ONE = 10_000;
  * table read a window at a time is searched by the daemon), else a box that narrows the rows in hand; Filter and Sort
  * drop their panels down under them (`viewtune.tsx`), and what is in force stands as chips under the row. In the
  * drawer (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab
- * says those in its gear.
+ * says those in its gear. A layout the page draws itself (`drawnHere`, as `own` of `Laid`: a run's steps as its graph)
+ * is offered with none of the settings of the layout it stands in for, which it would leave unused.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew, drawnHere = [] }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void; drawnHere?: readonly Layout['kind'][] }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();
@@ -363,7 +364,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
           <LayoutPanel
             {...views.menu}
             // A list is drawn from every row in hand, so what two of them share is offered to gather it by: tags.
-            groups={rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
+            groups={drawnHere.includes(views.layout) ? undefined : rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
             onPanel={onPanel}
             onClose={() => setOpen(false)}
           />
@@ -412,6 +413,8 @@ interface LaidProps extends Rows {
   unheld?: number | null;
   /** The row marked as the one asked for, by its id: in a table and a graph. */
   current?: string | null;
+  /** Whether the table is brought to `current` (`TableLayout`'s `brings`). */
+  brings?: boolean;
   /** Laid out as a graph, what a thing of another table opens as, where it is no table the client opens, and what that table is called. */
   onBeside?: (of: string, id: string) => void;
   called?: (of: string) => string;
@@ -423,7 +426,7 @@ interface LaidProps extends Rows {
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, onBeside, called, under, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, brings, onBeside, called, under, ...all }: LaidProps) {
   const { layout, by } = views;
   // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
   const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
@@ -435,7 +438,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // window at a time is searched by the daemon.
   const kept = filtered(all.rows, views.filter, all.fields, readerNow());
   const held = reads && layout === 'table' ? kept : rowsSought(kept, views.find, all.fields);
-  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined, tint };
+  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined, tint, current };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
   // Only a table has a row to write a new record in: elsewhere it is asked for above what is laid out (the toolbar's New).
@@ -477,7 +480,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // Rows that make a tree are set in under what they are under where the table is in the tree's order: neither sorted nor gathered.
   if (layout === 'table' && under && views.sorts.length === 0 && !views.group) shown.depth = depthsOf(shown.rows, all.rows, under);
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} brings={brings} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);
@@ -569,7 +572,7 @@ function NewRow({ what, onDone }: { what: string; onDone: (title: string | null)
  * chosen, and one for those with none. Carried to another column, a record
  * is given that choice.
  */
-function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & { by: Field; onChange?: (row: Row, field: Field, value: unknown) => void; of: { project: string; name: string } }) {
+function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint, current }: Rows & { by: Field; onChange?: (row: Row, field: Field, value: unknown) => void; of: { project: string; name: string } }) {
   // What sits beside this table, whose rows a column's head says where they are about the column.
   const sat = useBeside(of.project, of.name);
   const [carried, setCarried] = useState<string | null>(null);
@@ -626,6 +629,8 @@ function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & 
                 <article
                   key={row.id}
                   data-slides={row.id}
+                  data-row={row.id}
+                  aria-current={current === row.id || undefined}
                   class={classes('card', carried === row.id && 'dragging', tintClass(tinted?.row, 'row'))}
                   aria-description={tintsSaid(tinted, others.map((field) => field.name)) || undefined}
                   draggable={onChange !== undefined}

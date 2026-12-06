@@ -770,18 +770,24 @@ said before it ended. Started with a double click it opens a console beside
 its window, and closing the console closes the window.
 
 For a daemon that runs in WSL, which passes the port it listens at through
-to Windows, the window is told its address and to start none on Windows:
+to Windows, the window is told so, starts none on Windows, and signs in by
+a link it asks WSL's own `{cli}` for, as `{cli} open --link` makes one there
+(nothing of a session is kept on Windows):
 
 ```
-.\{program} --url {address} --no-start
+.\{program} --wsl
 ```
+
+Or it is given such a link, printed in WSL by `{cli} open --link` and good
+once, within a minute: `.\{program} --link <the link>`. `WebView2Loader.dll`,
+beside it, is how it finds the WebView2 runtime, and goes where it goes.
 "#
         )
     } else {
         String::new()
     };
     let window_needs = if *window {
-        "| The window | Microsoft's WebView2 runtime, which comes with Windows 11 |\n"
+        "| The window | Microsoft's WebView2 runtime (Evergreen), which comes with Windows 11 and is kept up to date by it; on Windows 10, Microsoft's *Evergreen Bootstrapper* or *Standalone Installer* puts it there. `WebView2Loader.dll` beside the window's program is how it finds the runtime |\n"
     } else {
         ""
     };

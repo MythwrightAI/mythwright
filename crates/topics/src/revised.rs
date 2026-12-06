@@ -30,11 +30,15 @@ use studio::collections::Record;
 /// What the keeper writes beside a topic's row.
 pub(crate) struct Revised;
 
-/// The sitting each save of a page in flight said, by its topic: put here
-/// by the keeper while it holds the topic's turn, and found by the write it
-/// asked for by what that write says, so that a write of a topic of the same
-/// id in another factory of the same program (a test's) never takes it.
-static ASKED: LazyLock<Mutex<HashMap<String, Vec<Asked>>>> = LazyLock::new(Mutex::default);
+/// The sitting each save of a page in flight said, by its factory and its
+/// topic: put here by the keeper while it holds the topic's turn, and found
+/// by the write it asked for by what that write says. By the factory
+/// ([`journal::Journal::factory`]) as well, since a topic of the same id in
+/// another factory of the same program (a test's) may be saved saying the
+/// same at the same time, and took this one's sitting.
+static ASKED: LazyLock<Mutex<Askings>> = LazyLock::new(Mutex::default);
+/// The sittings asked, by the factory and the topic.
+type Askings = HashMap<(usize, String), Vec<Asked>>;
 static TICKETS: AtomicU64 = AtomicU64::new(1);
 
 struct Asked {
@@ -44,14 +48,19 @@ struct Asked {
     says: Map<String, Value>,
 }
 
-fn asked() -> std::sync::MutexGuard<'static, HashMap<String, Vec<Asked>>> {
+fn asked() -> std::sync::MutexGuard<'static, Askings> {
     ASKED.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Says that the write of `topic` about to be made, saying `fields`, is part
 /// of `sitting`, until what is handed back is let go: asked while the topic's
 /// turn is held, so that no other write of it here takes the sitting.
-pub(crate) fn asking(topic: &str, sitting: Option<String>, fields: &Map<String, Value>) -> Asking {
+pub(crate) fn asking(
+    factory: usize,
+    topic: &str,
+    sitting: Option<String>,
+    fields: &Map<String, Value>,
+) -> Asking {
     let ticket = TICKETS.fetch_add(1, Ordering::Relaxed);
     if let Some(sitting) = sitting {
         let says = fields
@@ -59,14 +68,14 @@ pub(crate) fn asking(topic: &str, sitting: Option<String>, fields: &Map<String, 
             .filter(|(name, _)| REVISED.contains(&name.as_str()))
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
-        asked().entry(topic.to_string()).or_default().push(Asked { ticket, sitting, says });
+        asked().entry((factory, topic.to_string())).or_default().push(Asked { ticket, sitting, says });
     }
-    Asking { topic: topic.to_string(), ticket }
+    Asking { topic: (factory, topic.to_string()), ticket }
 }
 
 /// A sitting asked for a write, forgotten however the write ends.
 pub(crate) struct Asking {
-    topic: String,
+    topic: (usize, String),
     ticket: u64,
 }
 
@@ -83,9 +92,9 @@ impl Drop for Asking {
 }
 
 /// The sitting the write of `topic` saying `data` was asked to be part of, where one was.
-fn taken(topic: &str, data: &Map<String, Value>) -> Option<String> {
+fn taken(factory: usize, topic: &str, data: &Map<String, Value>) -> Option<String> {
     let all = asked();
-    let some = all.get(topic)?;
+    let some = all.get(&(factory, topic.to_string()))?;
     some.iter()
         .find(|one| one.says.iter().all(|(name, value)| data.get(name) == Some(value)))
         .map(|one| one.sitting.clone())
@@ -158,7 +167,7 @@ impl studio::factory::Written for Revised {
         if kernel::topics::home_of(data).is_some() {
             return Ok(());
         }
-        let sitting = taken(&record.id, data);
+        let sitting = taken(writing.factory(), &record.id, data);
         // What it leaves for the keeper of its sub-pages' places (card 905, B1); the keeper's own write makes no revision.
         let placing =
             crate::placed::marked(writing, collection, before, record, (by.as_deref(), sitting.as_deref()))?;

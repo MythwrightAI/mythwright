@@ -75,6 +75,11 @@ impl<'a> Writing<'a> {
         self.transaction
     }
 
+    /// Which factory this is a write of ([`Journal::factory`]).
+    pub fn factory(&self) -> usize {
+        Arc::as_ptr(&self.inner.shut) as usize
+    }
+
     /// Says an event of what is written here. It is kept with
     /// everything written here or not at all, where this journal is the
     /// one that keeps it; one that another journal keeps (it names a

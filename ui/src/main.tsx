@@ -1,3 +1,5 @@
+// A number given as a style is in pixels, said before anything is drawn (`pixels.ts`).
+import './pixels.ts';
 import { render } from 'preact';
 import { App } from './app.tsx';
 import { framed } from './desktop.ts';
@@ -104,6 +106,8 @@ import './topichistory.css';
 import './pictures.css';
 import './files.css';
 import './cited.css';
+import './bookmarks.css';
+import './article.css';
 import './boxes.css';
 import './prosetables.css';
 import './charts.css';
@@ -126,6 +130,7 @@ import './cardmembers.css';
 import './recordfiles.css';
 import './writebox.css';
 import './runs.css';
+import './jsonview.css';
 import './held.css';
 import './pipelines.css';
 import './design.css';

@@ -354,6 +354,8 @@ page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
 page events/arranged.kept.md
+page events/article.kept.md
+page events/article.missing.md
 page events/automation.acted.md
 page events/automation.due.md
 page events/automation.held.md
@@ -369,6 +371,10 @@ page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
 page events/board.item.updated.md
+page events/bookmark.kept.md
+page events/bookmark.missing.md
+page events/bookmark.picture.kept.md
+page events/bookmark.picture.missing.md
 page events/caller.removed.md
 page events/caller.set.md
 page events/card.approved.md
@@ -434,6 +440,7 @@ page events/device.disconnected.md
 page events/device.invited.md
 page events/device.joined.md
 page events/device.left.md
+page events/device.link.version.md
 page events/device.refused.md
 page events/device.removed.md
 page events/device.sample.md

@@ -49,13 +49,25 @@ function spanOf(steps: Step[], now: number): { began: number; ended: number } | 
   return { began: Math.min(...steps.map((one) => one.started)), ended: Math.max(...steps.map((one) => one.finished ?? now)) };
 }
 
+/** Whether a box stands for a step of `key`: itself, or one of a fan of steps whose keys begin with its own. */
+const standsFor = (box: string, key: string): boolean => (box.endsWith('-') ? key.startsWith(box) : key === box);
+
+/**
+ * The boxes a view of a run's steps shows (card 975): those it shows a line of, by its own key or a step it stands for;
+ * every one where `shown` is none, as where the view leaves nothing out.
+ */
+export function shownBoxes(boxes: Box[], shown: ReadonlySet<string> | null): Box[] {
+  if (!shown) return boxes;
+  return boxes.filter((box) => [...shown].some((key) => standsFor(box.key, key)));
+}
+
 /**
  * The graph of a run: `boxes` its process's steps as laid out and lit by it, `steps` the run's own, `needs` what its
  * graph says each step needs (empty where it says nothing, as a behaviour's does), `now` for what still runs.
  */
 export function runGraphOf(boxes: Box[], steps: Step[], needs: Edge[], now: number): RunGraph {
   const nodes: Node[] = boxes.map((box) => {
-    const mine = steps.filter((one) => (box.key.endsWith('-') ? one.step.startsWith(box.key) : one.step === box.key)).sort((a, b) => a.started - b.started);
+    const mine = steps.filter((one) => standsFor(box.key, one.step)).sort((a, b) => a.started - b.started);
     const span = spanOf(mine, now);
     return { key: box.key, says: box.says, lit: box.lit, steps: mine, action: mine[0]?.decided?.do ?? null, took: span ? span.ended - span.began : null, column: 0, row: 0, extra: box.extra };
   });

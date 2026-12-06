@@ -193,6 +193,7 @@ routes.
 | `POST /api/collections/{project}/{name}/records` | `records:write`, the table's own, and what its fields take | Adds a record: `fields`. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
 | `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view` (as the asker changed it, where they did), `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
 | `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
+| `GET /api/live/{project}/{name}` | as the rows | A table through a saved view, live (`view`, `fields`, `since` or `Last-Event-ID`): its rows (`row`), then each that changes as the view shows it now (`row`, `gone`), read again whole (`again`) where the journal took events out past its place or the table or view changed, `ready` with a place, `ended`. Refuses a table whose rows are files and a view held to a day said by a word. |
 | `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
 | `GET /api/collections/{project}/{name}/talked` | as the rows | Who said something on each record, by its id: each once, by `actor` and the name they said it under (`who`), in the order they first did. |
 | `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`, and of a `button` what a press does (`button`, below). A button is added to a table kept by what keeps it too. |
@@ -596,6 +597,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/icons` | signed in | Whether the factory fetches the small icons of the sites pages link to: `fetching`. |
 | `PUT /api/icons/fetching` | `admin` | Turns fetching sites' icons on or off: `on`. On, a site is asked once, as a link to it is first written into a page. |
 | `GET /api/icons/{site}` | signed in | A site's icon as the factory kept it, by its host and port; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
+| `GET /api/bookmarks` | signed in | What the page a bookmark links to (`url`) said of itself, as the factory kept it once the bookmark was written: `kept`, `title`, `summary`, `site`, and whether it has a `picture`; `kept` false where nothing is, or icons and bookmarks are not fetched. Nothing is fetched here. |
+| `GET /api/bookmarks/picture` | signed in | The picture of the page a bookmark links to (`url`), as the factory kept it; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
+| `POST /api/articles` | `records:read` | The article of the page a link leads to (`url`), read as plain words for the drawer, from a link of a page the asker may read (`page`), which must say the address: fetched the first time it is asked for, kept after. `said` (`read`, `kept` for subscribers, `scripted`, `empty`, `unreachable`), `title`, `summary`, `site`, `blocks`. Nothing is fetched while icons and bookmarks are not. |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |
@@ -604,7 +608,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/devices/{name}` | `admin` | Takes a device out of the fleet. |
 | `POST /api/gateway/join` | `admin` | Joins this device to a hub: `invitation`, `allow`. |
 | `POST /api/gateway/leave` | `admin` | Leaves the hub. |
+| `POST /api/gateway/hub/link` | `admin` | Lets this device link to its hub in version 1 again (`link`: 1), for a hub put back on an older program; it goes to version 2 again where the hub says it has it (card 969). |
 | `POST /api/gateway/hello` | none: what is sent is sealed by a device proving its key | A device's first handshake message, and the hub's sealed answer. |
+| `POST /api/gateway/hello2` | none: sealed | The same in version 2, the hybrid handshake (Noise IKpsk2 with ML-KEM-768, card 969): the answer is the session's name, the ML-KEM ciphertext, then the hub's half of the handshake. |
 | `POST /api/gateway/link` | none: sealed | A member's link: a stream of sealed frames. |
 | `POST /api/gateway/report` | none: sealed | A member's sealed report, and the hub's sealed answer. |
 
@@ -622,7 +628,7 @@ Each of these is the person's own, and follows them to any browser.
 | `POST /api/themes/{id}/offer` | person, `themes:write`, `admin` | Offers one of one's themes to everybody. |
 | `DELETE /api/themes/{id}/offer` | `themes:write`, `admin` | Withdraws a theme offered, whoever offered it. |
 | `GET /api/appearance` | person, `themes:read` | How what one reads looks. |
-| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`. |
+| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links`. |
 | `GET /api/keymap` | person, `themes:read` | The keys one bound to the client's commands oneself. |
 | `PUT /api/keymap` | person, `themes:write` | Sets that whole: a list of sections, each a `context` and its `bindings` of keys to a command id, or to `null`. |
 | `PUT /api/keymap/vim` | person, `themes:write` | Turns Vim mode in the client on or off: `vim`, true or false; the keymap stays as it was. |

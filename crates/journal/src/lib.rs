@@ -44,7 +44,7 @@ use tokio::sync::broadcast;
 
 pub use db::{Db, Turn, db_error, optional};
 pub use disk::Disk;
-pub use events::{EventQuery, Follow, HERE, Holding, READ_BACK, stays_here};
+pub use events::{Behind, EventQuery, Follow, HERE, Holding, READ_BACK, stays_here};
 pub use every::{FollowEvery, Places, joined};
 pub use gather::{gathering_forced, whole};
 pub use giver::Giver;
@@ -106,6 +106,12 @@ struct Inner {
     /// keep, or, for what came before it was opened, the last there was
     /// then ([`Journal::passed_after`]).
     passed: AtomicU64,
+    /// The highest number of an event taken out of the journal (card 947, J1): raised only by the three deletes, a
+    /// prune, a forgetting and letting go, to the highest event each takes out, inside its own transaction and so
+    /// before it commits; and for what came before the journal was opened, the last there was then. A place below it
+    /// may have lost events the log no longer holds ([`Journal::taken`]). Raised by a delete that is then rolled
+    /// back, it only has a follower read again for nothing.
+    taken: AtomicU64,
     /// The highest number given to an event: the same, but while events
     /// are written and the commit that keeps them is not yet made
     /// ([`gather`]). What the next is numbered above, by more than one
@@ -137,6 +143,13 @@ struct Inner {
     /// Where each recent event that is part of a chain is in it
     /// ([`Journal::chain_of`]).
     chains: std::sync::Mutex<std::collections::VecDeque<(u64, kernel::Chain)>>,
+}
+
+impl Inner {
+    /// Raises the mark of what was taken out to `seq` where it is higher (J1): by a delete, inside its transaction.
+    pub(crate) fn taken_up_to(&self, seq: u64) {
+        self.taken.fetch_max(seq, std::sync::atomic::Ordering::SeqCst);
+    }
 }
 
 /// Where a journal's events come by their numbers: the giver it draws
@@ -396,6 +409,13 @@ impl Journal {
         &self.inner.name
     }
 
+    /// Which factory it is a journal of, as a number that is the same for every journal of one factory and another for
+    /// every other factory open in the same program (a test's): for what is said in memory of a write in flight, so
+    /// that a write of a row of the same id in another factory never takes it.
+    pub fn factory(&self) -> usize {
+        Arc::as_ptr(&self.inner.shut) as usize
+    }
+
     /// The giver this journal's numbers come from, for another journal to
     /// draw from as well ([`Journal::open_drawing`]).
     pub fn giver(&self) -> Giver {
@@ -465,6 +485,8 @@ impl Journal {
                 // What a program before this one passed on is gone with it:
                 // a place from before it was opened may have missed some.
                 passed: AtomicU64::new(last_seq as u64),
+                // As for what was passed on: a place from before it was opened may have lost what was taken out.
+                taken: AtomicU64::new(last_seq as u64),
                 given: AtomicU64::new(last_seq as u64),
                 numbers,
                 found: held as u64,

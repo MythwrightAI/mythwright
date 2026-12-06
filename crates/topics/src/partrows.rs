@@ -121,11 +121,14 @@ impl Topics {
             }
             return Ok(Some((Vec::new(), BTreeSet::new())));
         }
-        let tables: Vec<Table> = self
-            .studio
-            .collections
-            .list(Some(project))
-            .await?
+        // The tables and the Trash as of one moment: read apart, a table given back between the two reads was in
+        // neither, and its row was taken away and made again with another number.
+        let (tables, in_trash) = self.studio.collections.tables_and_trashed(project).await?;
+        let trashed: BTreeSet<String> = in_trash
+            .iter()
+            .flat_map(|thing| [format!("table:{thing}"), format!("mockups:{thing}")])
+            .collect();
+        let tables: Vec<Table> = tables
             .into_iter()
             .map(|one: Collection| Table {
                 name: one.name.clone(),
@@ -135,19 +138,7 @@ impl Topics {
                 private: one.reads.is_some(),
             })
             .collect();
-        Ok(Some((parts_of(&tables), self.trashed_tables(project).await?)))
-    }
-
-    /// The keys of `project`'s tables in the Trash.
-    async fn trashed_tables(&self, project: &str) -> Result<BTreeSet<String>> {
-        // Where its tables' rows are kept, as `projects::trashed::not_trashed` reads it.
-        let journal = self.journal.records_of(Some(project));
-        let rows = projects::trashed::rows(&journal, None).await?;
-        Ok(rows
-            .into_iter()
-            .filter(|entry| entry.kind == Kind::Table && entry.project == project)
-            .flat_map(|entry| [format!("table:{}", entry.thing), format!("mockups:{}", entry.thing)])
-            .collect())
+        Ok(Some((parts_of(&tables), trashed)))
     }
 
     /// Makes the row of `part` of `project`, with its entry, in one write: none where its key has an entry by then.

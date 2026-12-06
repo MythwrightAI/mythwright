@@ -6,7 +6,9 @@
 // The page reaches the daemon through something in front of it, which can hold the first thing the client asks
 // (`/api/meta`) and stand for a daemon that is away. A start as it comes: the screen, where it is seen at all, only
 // once loading has taken 400 ms, and gone once the first view is drawn. A start held: the screen comes, the mark alone
-// in the words' faint grey on the theme's ground over the whole window, nothing turning, no accent; let go, it fades
+// in the words' faint grey on the theme's ground over the whole window, nothing turning, no accent, a calm wave passing
+// through its strokes (card 974: each a sine of 1.6 s by transform and opacity, a third of a turn apart, none with less
+// movement; three moments of it in `booting-wave-*.png`); let go, it fades
 // out frame by frame and the sign-in is there. Signed in, the daemon is stopped and started again on the same data:
 // the same screen over the page, saying it waits for the daemon, and once the events arrive again it fades out, the
 // page signed in as it was and answering a press. The start's screen goes as a slight, calm fade (card 938): about 300 ms,
@@ -110,7 +112,9 @@ try {
           const target = one.effect?.target;
           return target && !target.closest?.('#booting, .booting-again') && one.playState === 'running';
         }).length;
-        window.screens.push({ t: Math.round(performance.now()), start: seen(start), again: seen(again), drawn: Boolean(document.querySelector('.shell, .auth, form')), others });
+        // Whether the mark's wave goes on while the screen goes, which it should not.
+        const waving = [...document.querySelectorAll('.booting-going svg > path')].some((path) => path.getAnimations().some((one) => one.playState === 'running'));
+        window.screens.push({ t: Math.round(performance.now()), start: seen(start), again: seen(again), drawn: Boolean(document.querySelector('.shell, .auth, form')), others, waving });
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -138,7 +142,16 @@ try {
         mark: getComputedStyle(screen.querySelector('svg')).fill,
         ...tokens,
         words: screen.textContent.trim(),
-        turning: screen.getAnimations({ subtree: true }).some((one) => one.effect.getComputedTiming().iterations === Infinity),
+        // Anything going round and round but the mark's wave (card 974).
+        turning: screen.getAnimations({ subtree: true }).some((one) => one.effect.getComputedTiming().iterations === Infinity && one.animationName !== 'booting-wave'),
+        // The wave through the mark's strokes: each stroke's, its time, what it changes and where in its turn it is.
+        wave: [...screen.querySelectorAll('svg > path')].map((path) => {
+          const one = path.getAnimations().find((each) => each.animationName === 'booting-wave');
+          if (!one) return null;
+          const timing = one.effect.getComputedTiming();
+          const changes = [...new Set(one.effect.getKeyframes().flatMap((frame) => Object.keys(frame).filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key))))];
+          return { duration: timing.duration, direction: timing.direction, iterations: timing.iterations, changes, at: (Number(one.currentTime) - Number(timing.delay)) % 1600, state: one.playState };
+        }),
         z: getComputedStyle(screen).zIndex,
       };
     }, selector);
@@ -149,6 +162,11 @@ try {
     expect(`${what}: on the theme's ground, the mark in its faint grey, never the accent: ${said}`, look.ground === look.groundToken && look.mark === look.faint && look.mark !== look.accent);
     expect(`${what} saying ${JSON.stringify(words)}: ${said}`, look.words === words);
     expect(`${what} with nothing turning: ${said}`, !look.turning);
+    // A calm wave through the mark (card 974): each stroke a sine of 1.6 s, by transform and opacity alone, each a third
+    // of a turn behind the one before.
+    expect(`${what}: a wave through each of the mark's strokes, 1.6 s a turn, by transform and opacity alone: ${JSON.stringify(look.wave)}`, look.wave.length >= 2 && look.wave.every((one) => one && one.duration === 800 && one.direction === 'alternate' && one.iterations === Infinity && one.state === 'running' && one.changes.sort().join() === 'opacity,transform'));
+    const apart = look.wave.slice(1).map((one, at) => (((one.at - look.wave[at].at) % 1600) + 1600) % 1600);
+    expect(`${what}: each stroke a third of a turn behind the one before, got ${JSON.stringify(apart)}`, apart.every((gap) => Math.abs(gap - 533) <= 20 || Math.abs(gap - 1067) <= 20));
   };
   /** Reads frames until `holds` is true of the newest, by the frames the page notes itself. */
   const until = (page, holds, what) =>
@@ -167,7 +185,8 @@ try {
 
   // ── A start held: the screen comes, quiet; let go, it fades out and the sign-in is there ──
   holding = true;
-  const page = await opened();
+  // Drawn four times as finely, for the pictures of the wave.
+  const page = await opened({ deviceScaleFactor: 4 });
   await page.goto(pageAt);
   await until(page, () => Number(getComputedStyle(document.getElementById('booting')).opacity) === 1, 'the screen come while the start is held');
   const startLook = await lookOf(page, '#booting');
@@ -178,6 +197,16 @@ try {
   const rising = come.filter((one) => one.start > 0.001).map((one) => one.start);
   expect(`the screen fading in, never fainter frame by frame: ${JSON.stringify(rising)}`, rising.every((one, at) => at === 0 || one >= rising[at - 1] - 0.001) && rising.some((one) => one > 0.001 && one < 0.999));
   await page.screenshot({ path: `${out}/booting-1-start-${scheme}.png` });
+  // Three moments of the wave, a third of a turn apart, the mark close: each stroke where the wave has it then.
+  const mark = await page.locator('#booting svg').boundingBox();
+  const clip = { x: mark.x - 18, y: mark.y - 18, width: mark.width + 36, height: mark.height + 36 };
+  const placed = [];
+  for (const nth of [1, 2, 3]) {
+    placed.push(await page.evaluate(() => [...document.querySelectorAll('#booting svg > path')].map((path) => Math.round(path.getBoundingClientRect().top * 100) / 100)));
+    await page.screenshot({ path: `${out}/booting-wave-${nth}-${scheme}.png`, clip, scale: 'device' });
+    await page.waitForTimeout(533);
+  }
+  expect(`the strokes moving with the wave across three moments, got ${JSON.stringify(placed)}`, new Set(placed.map((one) => one.join())).size === 3);
   const heldAt = (await framesOf(page)).length;
   letGo();
   await page.getByLabel('Email').waitFor();
@@ -200,6 +229,7 @@ try {
   const mean = firstHalf.reduce((sum, one) => sum + one, 0) / Math.max(1, firstHalf.length);
   expect(`the fade easing out, its first half fainter than a straight line's, got ${JSON.stringify(firstHalf)}`, firstHalf.length > 0 && mean < 0.72);
   expect(`nothing of the page moving under the screen as it fades: ${JSON.stringify(fade.between.map((one) => one.others))}`, fade.between.every((one) => one.others === 0));
+  expect(`the mark's wave still as the screen fades: ${JSON.stringify(fade.between.map((one) => one.waving))}`, fade.between.every((one) => !one.waving));
 
   // ── Signed in, the daemon started again under the page ─────────────────
   await page.getByLabel('Email').fill('ada@example.com');
@@ -233,6 +263,8 @@ try {
   const still = await opened({ reducedMotion: 'reduce' });
   await still.goto(pageAt);
   await until(still, () => Number(getComputedStyle(document.getElementById('booting')).opacity) === 1, 'the screen there while the start is held, with less movement');
+  const stillWave = await still.evaluate(() => [...document.querySelectorAll('#booting svg > path')].flatMap((path) => path.getAnimations()).length);
+  expect(`no wave through the mark with less movement, got ${stillWave} animations`, stillWave === 0);
   const stillAt = (await framesOf(still)).length;
   letGo();
   await still.getByLabel('Email').waitFor();

@@ -1,0 +1,25 @@
+[package]
+name = "received"
+description = "What the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, made into items, with what was left out counted."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# All tests live in tests/suite.
+test = false
+doctest = false
+
+[dependencies]
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

@@ -519,3 +519,47 @@ async fn a_key_that_may_arrange_pages_moves_them_within_their_owner_and_changes_
     let (status, said) = asked(&rig, &writer, Method::POST, &move_at, Some(json!({ "under": null }))).await;
     assert_eq!(status, StatusCode::OK, "{said}");
 }
+
+/// The keeper read a project's tables and its Trash apart, and a table given back between the two reads was in
+/// neither: its row was taken away and made again with another number (the gate, 2026-12-05). Put in the Trash and
+/// given back over and over, as fast as they are asked, a table keeps the one row throughout.
+#[tokio::test]
+async fn a_table_put_in_the_trash_and_given_back_over_and_over_keeps_its_one_row() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["docs"] })).await;
+    table(&rig, "shop", "customers", "").await;
+    page(&rig, "Notes").await;
+    let customers =
+        settled(&rig, "shop", |kept| kept.contains_key("table:customers")).await["table:customers"].clone();
+    let mark = rig.mark();
+    for _ in 0..20 {
+        let (status, trashed) =
+            rig.call(Method::DELETE, "/api/collections/shop/customers", Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{trashed}");
+        let trash = trashed["trash"].as_str().unwrap().to_string();
+        rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+        assert_eq!(
+            parts(&rig, "shop").await.get("table:customers"),
+            Some(&customers),
+            "the same row, given back"
+        );
+    }
+    // The keeper has come to all that was said, once a project made after it has rows of its own.
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": ["docs"] })).await;
+    settled(&rig, "yard", |kept| !kept.is_empty()).await;
+    let removed = rig
+        .said(journal::EventQuery {
+            after: mark,
+            topics: "record.removed".into(),
+            limit: 1000,
+            ..Default::default()
+        })
+        .await;
+    let taken: Vec<&Value> =
+        removed.iter().map(|event| &event.data).filter(|data| data["id"] == customers.as_str()).collect();
+    assert!(
+        taken.is_empty(),
+        "the row of a table only ever in the Trash or out of it was taken away: {taken:?}"
+    );
+    assert_eq!(parts(&rig, "shop").await.get("table:customers"), Some(&customers));
+}

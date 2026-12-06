@@ -189,7 +189,9 @@ fn read(written: &str) -> Option<String> {
 
 /// The reading of a journal's next event: it has the follower until it
 /// has one, and gives it back with what it read.
-type Reading = Pin<Box<dyn Future<Output = (Box<Follow>, Result<Option<Arc<Event>>>)> + Send>>;
+type Reading = Pin<
+    Box<dyn Future<Output = (Box<Follow>, Result<std::result::Result<Arc<Event>, crate::Behind>>)> + Send>,
+>;
 
 /// What says that a journal was made, once one is.
 type Told = tokio::sync::watch::Receiver<u64>;
@@ -443,6 +445,12 @@ impl FollowEvery {
     /// ([`crate::Follow::next_or_behind`]): what was passed on meanwhile
     /// and not kept is gone, and is read another way by whoever needs it.
     pub async fn next_or_behind(&mut self) -> Result<Option<Arc<Event>>> {
+        Ok(self.next_or_why().await?.ok())
+    }
+
+    /// The next matching event of any journal, or why following one of them is behind ([`crate::Follow::next_or_why`]):
+    /// [`crate::Behind::Taken`] where what was at or after its place there was taken out of it, said once a taking.
+    pub async fn next_or_why(&mut self) -> Result<std::result::Result<Arc<Event>, crate::Behind>> {
         std::future::poll_fn(|cx| {
             // A journal made meanwhile is followed from its beginning.
             while let Some(waiting) = self.made.as_mut() {
@@ -460,7 +468,7 @@ impl FollowEvery {
                 let (name, part) = &mut self.parts[at];
                 let mut reading = match std::mem::replace(part, Part::Taken) {
                     Part::Ready(mut follow) => Box::pin(async move {
-                        let next = follow.next_or_behind().await;
+                        let next = follow.next_or_why().await;
                         (follow, next)
                     }),
                     Part::Reading(reading) => reading,
@@ -474,7 +482,7 @@ impl FollowEvery {
                         self.places.put(name, follow.cursor());
                         *part = Part::Ready(follow);
                         self.turn = (at + 1) % many;
-                        if matches!(next, Ok(Some(_))) {
+                        if matches!(next, Ok(Ok(_))) {
                             self.last = Some(at);
                         }
                         return Poll::Ready(next);

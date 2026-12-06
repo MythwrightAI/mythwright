@@ -22,6 +22,7 @@ const MERGED: &[&str] = &["api", "channelled", "deployed"];
 /// written there instead, and the path it comes to as served.
 const NAMED: &[(&str, &str)] = &[
     ("under_api(HELLO_PATH)", gateway::wire::HELLO_PATH),
+    ("under_api(HELLO2_PATH)", gateway::wire::HELLO2_PATH),
     ("under_api(LINK_PATH)", gateway::wire::LINK_PATH),
     ("under_api(REPORT_PATH)", gateway::wire::REPORT_PATH),
 ];

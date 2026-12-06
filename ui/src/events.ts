@@ -85,14 +85,16 @@ export class Stream {
     // nothing a stream that goes on from a place can hand over: where it
     // may have missed some, it says which topics, and whatever shows
     // something it follows on one of them reads it again.
+    // And where events at or after its place were taken out of the journal (a prune, a forgetting, the daemon
+    // started again), it says `all` (card 947, J1): everything that says how reads again, whatever it follows.
     source.addEventListener('behind', (message) => {
-      let topics: string[] = [];
+      let said: { topics?: string[]; all?: boolean } = {};
       try {
-        topics = JSON.parse((message as MessageEvent).data).topics ?? [];
+        said = JSON.parse((message as MessageEvent).data) ?? {};
       } catch {
         return;
       }
-      this.behind(topics);
+      this.behind(said.topics ?? [], said.all === true);
     });
     source.onmessage = (message) => {
       let event: FleetEvent;
@@ -140,10 +142,13 @@ export class Stream {
     }
   }
 
-  /** Tells each subscription that follows any of `topics`, and says how to read again, to read again. */
-  behind(topics: string[]): void {
+  /**
+   * Tells each subscription that follows any of `topics`, and says how to read again, to read again; with `all`,
+   * every one that says how, whatever it follows.
+   */
+  behind(topics: string[], all = false): void {
     for (const { patterns, again } of this.subscriptions) {
-      if (!again || !followsAny(patterns, topics)) continue;
+      if (!again || (!all && !followsAny(patterns, topics))) continue;
       try {
         again();
       } catch (err) {

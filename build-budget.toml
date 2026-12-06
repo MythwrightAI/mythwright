@@ -348,7 +348,10 @@ test_run_s = 450
 # written in the lockfile by a feature reqwest says weakly (`quinn?/…`) and
 # are built by nothing (`cargo tree` names none of them), as `ring` stays
 # written there and is built by nothing, which the `tls` gate holds.
-packages = 535
+# Raised to 536 on 2026-12-05 for `received` (card 951, O1), the factory's
+# own crate that reads OpenTelemetry: one of the workspace's, using only
+# `serde_json`, `sha2` and `base64`, which were here; nothing new is fetched.
+packages = 536
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -480,12 +483,23 @@ remeasure_after_growth_percent = 10
 # as a row with no program outside the factory. That is two events more a
 # plain card, the measures and the step that reads them: it came to 233,
 # so `plain_events` is 233. The others stayed under theirs.
+# Raised on 2026-12-05 to 945 (train 113 came to 931 once): twelve runs of
+# the budget test, six at release b78d61884 and six at train 113's tip
+# efa1b414b, gave the plain card the same events (233), stored events (62),
+# runs (23), writes (217 or 218) and decided bytes (28330) in both, so no
+# card of the train added an event or a write to a card. Its frames came to
+# 909 to 928 at release and 923 to 933 in the train, with no line between
+# a run's frames and its writes: what spreads is how many pages SQLite
+# writes for the same rows, not what a card does. 930 sat inside that
+# spread; 945 is the spread and a little over, as the others are set.
 # 2026-12-05 (card 934, decision 0012): who opens a project is written in
 # the write that makes what opens it: a project's maker named on it, and
 # each slot of its fleet named on it and `whole` in every workspace, each
 # an `identity.member.*` event in the factory's journal. No write and no
-# commit more: the same writes say more, which the frames count (936, from
-# 903 to 913), so `plain_frames` is 950, the spread and a little over.
+# commit more: the same writes say more, which the frames count: 936 where
+# the base came to 903 to 913, some 23 more. Over release's spread (923 to
+# 933, above) that is up to 956, so `plain_frames` is 960, the spread and
+# a little over.
 [card]
 plain_events = 233
 plain_stored = 65
@@ -494,7 +508,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 950
+plain_frames = 960
 plain_decided = 28740
 command_events = 240
 command_stored = 67
@@ -569,3 +583,11 @@ page_ms = 60
 # moves (0 measured; a mark that breathed for ever drew 606 in five, card
 # 955). A few are let by for a cursor's blink in a field that has the focus.
 page_frames = 5
+# Each other page a person leaves open, a minute each (card 49): the start
+# page, a channel, a board laid out as a board, a project's table, Activity
+# and the agents. The most any of them spends a minute (60 to 110 ms
+# measured, a minute each), and the most frames any draws in ten seconds:
+# none, once the caret a channel's composer opens with is let go of (it
+# drew 20 with it: the browser's blink, not the page's).
+other_pages_ms = 200
+other_pages_frames = 5
