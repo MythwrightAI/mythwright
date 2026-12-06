@@ -27,7 +27,9 @@ fn the_window_is_told_an_address_whether_to_start_a_daemon_and_how_it_is_framed(
             url: Some("http://localhost:7700".into()),
             no_start: true,
             system_frame: true,
-            help: false
+            help: false,
+            link: None,
+            wsl: false,
         }),
         "in any order"
     );
@@ -90,4 +92,54 @@ fn the_window_opens_at_the_link_the_daemons_program_said_and_at_the_address_wher
     // A program that cannot be started opens the address.
     let nothing = std::path::Path::new("/nowhere/at/all/mw");
     assert_eq!(desktop::signed_in_address(url, nothing), url);
+}
+
+#[test]
+fn a_window_on_windows_is_told_its_daemon_is_in_wsl_or_given_a_link_to_sign_in_by_and_starts_none() {
+    let wsl = read(&["--wsl"]).unwrap();
+    assert!(wsl.wsl && wsl.starts_none(), "{wsl:?}");
+    let at = read(&["--wsl", "--url", "http://127.0.0.1:7701"]).unwrap();
+    assert_eq!((at.url.as_deref(), at.wsl), (Some("http://127.0.0.1:7701"), true));
+    let link = "http://127.0.0.1:7700/#once=once_abc";
+    let given = read(&["--link", link]).unwrap();
+    assert_eq!(given.link.as_deref(), Some(link));
+    assert!(given.starts_none(), "a link is made by a daemon running already");
+    assert!(!read(&[]).unwrap().starts_none() && read(&["--no-start"]).unwrap().starts_none());
+    assert_eq!(desktop::link_address(link).as_deref(), Some("http://127.0.0.1:7700"));
+}
+
+#[test]
+fn a_link_that_is_no_sign_in_link_or_one_given_with_another_address_is_refused_in_a_sentence() {
+    for asked in [
+        &["--link"][..],
+        &["--link", "http://127.0.0.1:7700"],
+        &["--link", "http://127.0.0.1:7700/#once="],
+        &["--link", "--wsl"],
+    ] {
+        let said = read(asked).unwrap_err();
+        assert!(
+            said.starts_with("`--link` needs a link `") && said.contains("open --link` printed"),
+            "{asked:?}: {said}"
+        );
+    }
+    for asked in [
+        &["--link", "http://127.0.0.1:7700/#once=once_abc", "--url", "http://127.0.0.1:7701"][..],
+        &["--wsl", "--link", "http://127.0.0.1:7700/#once=once_abc"],
+    ] {
+        let said = read(asked).unwrap_err();
+        assert!(said.contains("`--link` says the daemon's address itself"), "{asked:?}: {said}");
+    }
+    assert_eq!(desktop::link_address("file:///#once=x"), None);
+    assert_eq!(desktop::link_address("not a link"), None);
+}
+
+#[test]
+fn through_wsl_the_link_is_asked_of_wsls_own_program_told_the_daemons_address() {
+    let asked = desktop::wsl_asking("http://127.0.0.1:7700");
+    assert_eq!(&asked[..3], ["--exec", "sh", "-lc"]);
+    let script = &asked[3];
+    assert!(script.contains(&format!("$HOME/.local/bin/{}", brand::CLI)), "{script}");
+    assert!(script.contains("open --link --url \"$1\""), "{script}");
+    // The address is an argument of its own, never a part of the script: it is not read as the shell's words.
+    assert_eq!(&asked[4..], ["sh", "http://127.0.0.1:7700"]);
 }
