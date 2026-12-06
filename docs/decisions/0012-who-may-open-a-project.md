@@ -72,7 +72,7 @@ on its project and `whole` in every workspace; an account invited with nothing s
 - Moving a project to another workspace, and removing a workspace into another, change who opens what, and so take
   `admin`, and say who gains and loses each project.
 - An agent opens its own project and what it is named on, never its maker's; asking one takes opening what it opens.
-- An agent of no project is `whole` in every workspace, so only whoever opens every project makes one or moves one
+- An agent of no project is `whole` in every workspace, so only whoever opens all that makes one or moves one
   out of its project (opus-2's and fable-2's case of a project-less slot made by a member who opens less).
 - An account made before invitations said where is `whole` everywhere, so that nothing made later opens less than it
   would have.

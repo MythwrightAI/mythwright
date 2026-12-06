@@ -837,7 +837,7 @@ async fn agent_add(
 ) -> ApiResult<Json<Value>> {
     let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
-    super::fleetheld::may_place(&app, spec.project.as_deref(), &who).await?;
+    super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
@@ -890,7 +890,7 @@ async fn agent_give(
         if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
             return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
         }
-        super::fleetheld::may_place(&app, project.as_deref(), &who).await?;
+        super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
     let slot = slot.expect("one of the two was said");
