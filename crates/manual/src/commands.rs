@@ -150,6 +150,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["emit"],
     &["measure", "measured"],
     &["insights", "insight"],
+    &["otlp", "opentelemetry", "otel"],
     &["caller", "callers"],
     &["form", "forms"],
     &["metrics"],

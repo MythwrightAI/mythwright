@@ -59,6 +59,8 @@ pub struct Inner {
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
     pub seen: tokio::sync::Mutex<crate::callers::Seen>,
+    /// What each project's signals received over OTLP are held to, as they are now (`crate::routes::otlp`).
+    pub otlp: crate::routes::otlp::Buckets,
     /// Each file being connected, held while a decision of it is checked
     /// and said, so that two sent at once are said once (`sources::Deciding`).
     pub deciding: sources::Deciding,
@@ -169,6 +171,7 @@ impl App {
             names,
             ways: served::ways::Ways::default(),
             seen: Default::default(),
+            otlp: Default::default(),
             deciding: Default::default(),
             stop,
             drain: Default::default(),

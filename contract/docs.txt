@@ -497,6 +497,7 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/message.offer.taken.md
+page events/otlp.set.md
 page events/package.added.md
 page events/package.broken.md
 page events/package.removed.md
@@ -736,6 +737,7 @@ page help/metrics.md
 page help/names.md
 page help/notices.md
 page help/open.md
+page help/otlp.md
 page help/outlives.md
 page help/packages.md
 page help/page.md
