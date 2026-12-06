@@ -70,6 +70,7 @@ mod service;
 pub mod site;
 mod through;
 mod titled;
+mod together;
 pub mod trash;
 pub use ::typed::typedrule;
 mod unsaid;

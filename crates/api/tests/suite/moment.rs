@@ -502,6 +502,19 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
     }
     // A conductor looks again at what it owes as it becomes active (`std/conductor` 4), a run of its own that
     // ends by itself: what is asserted is that no run stays under way, so it is waited for, not read at once.
+    // Each of the copy's three is waited for by its own look's end in the copy, numbered past all it came with:
+    // read before a look had begun, nothing was under way, and a moment later it was (train 113, under the gate's
+    // load).
+    let highest = events.last().copied().unwrap().max(mark) as u64;
+    for place in ["@", "shop", "yard"] {
+        let conductor = crate::conductors::conducted(&dev, place).await["process"]["id"].clone();
+        dev.event("run.finished", |event| {
+            dev.number(event.seq) > highest
+                && event.data["flow"] == "on.listening"
+                && event.source.instance.as_deref() == conductor.as_str()
+        })
+        .await;
+    }
     let mut ended = dev.follow_after(dev.mark(), "run.finished");
     let still = crate::soon("the copy's conductors to have looked once", async {
         loop {
@@ -513,14 +526,17 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
         }
     })
     .await;
-    assert_eq!(crate::observed::at_work(&dev).await.0, 0, "a run is under way in the copy: {still:?}");
+    let (running, _, now) = crate::observed::at_work(&dev).await;
+    assert_eq!(
+        running, 0,
+        "a run is under way in the copy: {now:?}, once the conductors had looked: {still:?}"
+    );
     assert_eq!(crate::observed::at_work(&dev).await.1, 0, "a turn is in hand in the copy");
     for instance in &waiting {
         let one = dev.read(&format!("/api/processes/{instance}")).await;
         assert_ne!(one["instance"]["status"], "active", "{one}");
         assert_ne!(one["instance"]["status"], "starting", "{one}");
     }
-    let highest = events.last().copied().unwrap().max(mark) as u64;
     let mut given = BTreeSet::new();
     for journal in dev.node().app.journal.every() {
         let project = journal::project_of(journal.name()).unwrap_or_default().to_string();

@@ -95,12 +95,17 @@
 .card-parts-list { display: grid; gap: 4px; }
 .card-parts-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .card-parts-list li { gap: 8px; min-width: 0; }
-/* A card that waits on cards not done says so quietly, and names them as it is pointed at or has the keyboard, on lines
-   of its own within the card (`cardmarks.tsx`). */
-.card-blocked-by { display: none; }
-.card > .row > .badge.card-blocked:is(:hover, :focus-visible) { display: block; white-space: normal; height: auto; padding-block: 2px; line-height: 1.45; }
+/* A card that waits on cards not done says so quietly, and names them as it is pointed at or has the keyboard, on a line
+   of their own within the card under its marks (`cardmarks.tsx`), eased open by its rows over 180 ms rather than shown
+   at once: nothing else moves but what is under it, which is let down as the line opens. Shut, the line takes no room,
+   the gap of the row before it taken back. At once where less motion is asked for. */
 .card-blocked > svg { flex: none; vertical-align: -2px; margin-right: 4px; }
-.card-blocked:is(:hover, :focus-visible) .card-blocked-by { display: inline; }
+.card > .row > .card-blocked-by { order: 1; flex: none; width: 100%; display: grid; grid-template-rows: 0fr; margin-top: calc(-6px * var(--density)); opacity: 0; color: var(--dim); font-size: calc(12px * var(--size)); line-height: 1.45; overflow-wrap: anywhere; transition: grid-template-rows 180ms ease, margin-top 180ms ease, opacity 180ms ease; }
+.card > .row > .card-blocked-by > span { min-height: 0; overflow: hidden; }
+.card > .row > .card-blocked:is(:hover, :focus-visible) + .card-blocked-by { grid-template-rows: 1fr; margin-top: 0; opacity: 1; }
+/* The lines of a whole width after it stay after it, in the order they are written. */
+.card > .row > :is(.card-assigned, .card-tags) { order: 2; }
+@media (prefers-reduced-motion: reduce) { .card > .row > .card-blocked-by { transition: none; } }
 .blocked-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .blocked-list .id { color: var(--faint); font-variant-numeric: tabular-nums; }
 /* The release a card goes out in, on its face beside its kind (`views/cardkind.tsx`), cut short where it is long. */

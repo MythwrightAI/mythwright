@@ -378,6 +378,13 @@ impl Journal {
         self.inner.passed.load(Ordering::SeqCst) > after
     }
 
+    /// The highest number of an event taken out of the journal, by a prune, a forgetting or letting go, or for what
+    /// came before it was opened, the last there was then (J1): a follower whose place is below it may have lost
+    /// events the log no longer holds, and is told [`Behind::Taken`].
+    pub fn taken(&self) -> u64 {
+        self.inner.taken.load(Ordering::SeqCst)
+    }
+
     /// Reads stored events.
     pub async fn read(&self, query: EventQuery) -> Result<Vec<Event>> {
         let limit = if query.limit == 0 { PAGE } else { query.limit };
@@ -468,6 +475,9 @@ impl Journal {
             // and going straight to the stream keeps ephemeral and stored
             // events in the order they happened.
             caught_up: after >= self.last_seq(),
+            told: 0,
+            looked: false,
+            behind: None,
         }
     }
 
@@ -554,7 +564,15 @@ impl Journal {
                         other => Err(other),
                     })?;
                 let last = newer.map_or(floor, |seq| seq - 1);
+                // The highest event this takes out, which may be below `last`: an event said under a clock that was
+                // ahead is not old, and stays (J1).
+                let highest: i64 = transaction.query_row(
+                    "SELECT coalesce(max(seq), 0) FROM events WHERE seq <= ?1 AND ts < ?2",
+                    [last, before_ts],
+                    |row| row.get(0),
+                )?;
                 let gone = transaction.execute_kept("DELETE FROM events WHERE seq <= ?1 AND ts < ?2", [last, before_ts])?;
+                inner.taken_up_to(u64::try_from(highest).unwrap_or(0));
                 if gone > 0 {
                     crate::numbered::keep_said(&transaction, inner.given.load(Ordering::SeqCst) as i64)?;
                 }
@@ -588,10 +606,16 @@ impl Journal {
             .db
             .call(move |connection| {
                 let transaction = crate::gather::whole(connection)?;
+                let highest: i64 = transaction.query_row(
+                    "SELECT coalesce(max(seq), 0) FROM events WHERE topic = ?1 AND instr(data, ?2) > 0",
+                    [&topic, &holds],
+                    |row| row.get(0),
+                )?;
                 let gone = transaction.execute_kept(
                     "DELETE FROM events WHERE topic = ?1 AND instr(data, ?2) > 0",
                     [&topic, &holds],
                 )?;
+                inner.taken_up_to(u64::try_from(highest).unwrap_or(0));
                 // The last thing said may be among them, and its number
                 // is not given again.
                 if gone > 0 {
@@ -706,6 +730,17 @@ fn is_one_topic(topics: &str) -> bool {
 /// the API suite).
 pub const READ_BACK: &str = "db.read_back";
 
+/// Why a follower is behind, as it is told (J1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Behind {
+    /// Events at or after its place were taken out of the journal (a prune, a forgetting, letting go, or anything
+    /// before the journal was opened): what it shows of anything is to be read again whole.
+    Taken,
+    /// It fell too far behind what is said as it is said, and went back to the log, which holds everything kept:
+    /// only what was passed on and not kept (`Writing::pass_on`) may be missing.
+    Lagged,
+}
+
 /// A position in the event stream that can be read forward forever.
 pub struct Follow {
     journal: Journal,
@@ -726,6 +761,13 @@ pub struct Follow {
     read: HashSet<u64>,
     backlog: VecDeque<Arc<Event>>,
     caught_up: bool,
+    /// The highest of the journal's mark of what was taken out ([`Journal::taken`]) this follower has been told of,
+    /// and whether its place has been looked at against it yet: a taking is told once, however many pages of the
+    /// log are read under it, and a later one only where it rises above what was told (J1).
+    told: u64,
+    looked: bool,
+    /// What it is to be told before anything else, found as a page of the log was read.
+    behind: Option<Behind>,
 }
 
 impl Follow {
@@ -745,9 +787,24 @@ impl Follow {
     /// something that is only passed on reads what it came to another way.
     /// Asked again, it goes on from the log.
     pub async fn next_or_behind(&mut self) -> Result<Option<Arc<Event>>> {
+        Ok(self.next_or_why().await?.ok())
+    }
+
+    /// The next matching event, or why this is behind: [`Behind::Taken`] where what was at or after its place was
+    /// taken out of the journal (looked at as it begins and after every page it reads back from the log), and
+    /// [`Behind::Lagged`] where it fell behind what is said as it is said. Each is said once for what it is about:
+    /// asked again, it goes on.
+    pub async fn next_or_why(&mut self) -> Result<std::result::Result<Arc<Event>, Behind>> {
+        if !self.looked {
+            self.looked = true;
+            self.taken_since(self.from);
+        }
         loop {
+            if let Some(behind) = self.behind.take() {
+                return Ok(Err(behind));
+            }
             if let Some(event) = self.backlog.pop_front() {
-                return Ok(Some(event));
+                return Ok(Ok(event));
             }
             if !self.caught_up {
                 self.read_backlog().await?;
@@ -766,7 +823,7 @@ impl Follow {
                         }
                     }
                     if self.wants(&event) {
-                        return Ok(Some(event));
+                        return Ok(Ok(event));
                     }
                 }
                 // Fell too far behind the live stream: go back to the log,
@@ -775,7 +832,7 @@ impl Follow {
                 // passed on: whoever asked is told.
                 Err(RecvError::Lagged(_)) => {
                     self.caught_up = false;
-                    return Ok(None);
+                    return Ok(Err(Behind::Lagged));
                 }
                 Err(RecvError::Closed) => {
                     return Err(kernel::Error::unavailable("the journal has shut down"));
@@ -799,14 +856,29 @@ impl Follow {
         self.topics.is_empty() || topic_matches_any(&self.topics, &event.topic)
     }
 
+    /// Whether anything after `start` was taken out of the journal since this was last told: said once, as
+    /// [`Behind::Taken`], before what it reads next. A taking at or below what it was told takes only what whoever
+    /// was told reads again anyway.
+    fn taken_since(&mut self, start: u64) {
+        let taken = self.journal.taken();
+        if taken > start.max(self.told) {
+            self.told = taken;
+            self.behind = Some(Behind::Taken);
+        }
+    }
+
     async fn read_backlog(&mut self) -> Result<()> {
         let target = self.journal.last_seq();
         while self.cursor < target {
             let began = std::time::Instant::now();
+            let start = self.cursor;
             let page = self
                 .journal
                 .read(EventQuery { after: self.cursor, limit: PAGE, ..EventQuery::default() })
                 .await?;
+            // Looked at once the page is read, and before an empty one ends the reading: a delete that committed
+            // before the read raised the mark already, and one after it took nothing the page does not hold (J1).
+            self.taken_since(start);
             let took = began.elapsed().as_secs_f64() * 1000.0;
             self.journal.measure_quietly(READ_BACK, &[], took, true);
             let Some(last) = page.last() else { break };

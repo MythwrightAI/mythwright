@@ -340,8 +340,9 @@ part of itself; that one is not run alone.
 - `tabrow.mjs` (card 971): the desktop window where the client draws its own buttons, twelve pages as tabs and a page's
   drawer open, by element boxes in each density: the drawer from the window's top to its foot with a rule at its left,
   its head on the row of tabs' line and its » clear of the window's buttons; every row ending where its page ends, no tab
-  seen nor Help and the bell over the drawer; the chosen tab on its page's ground with nothing between; split in two,
-  each row over its own column; put away, the row reaching the window's buttons again (`tabrow-*.png`).
+  seen nor Help and the bell over the drawer; the chosen tab on its page's ground with nothing between; split in two
+  at 1400, where the right group would be left a strip, the drawer over the page under the row and a tab of the right
+  row clear of Help and the bell (`cramped.ts`), and at 1960 each row over its own column; put away, the row reaching the window's buttons again (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
   the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
@@ -598,7 +599,9 @@ part of itself; that one is not run alone.
   page, its title nowhere on the table; at a phone's width the picker inside the window.
 - `dependencies.mjs`: a board's dependencies (card 726): a card given what it waits on from its drawer, the
   other said to block it (Blocking in its drawer, and as the terminal reads it), the quiet `blocked` mark on the
-  board naming it on hover and on the keyboard, the drawer saying it is blocked; moved to Doing by keys under
+  board naming it on hover and on the keyboard in a line under the marks that eases open over 180 ms (at once with
+  less motion) and lets the card down without moving the mark, with no tooltip saying the names again, the drawer
+  saying it is blocked; moved to Doing by keys under
   each of the board's Dependencies (allowed with a notice; Ask first, Cancel leaving it and Move it anyway
   moving it; refused by the daemon with its sentence and put back); a ring refused; at a phone's width the mark
   within its card and the part within the screen.
@@ -661,6 +664,15 @@ part of itself; that one is not run alone.
   as wrapped text) with nothing to write in, no toolbar, Save or Remove; its history says
   `conductor (Build times)`, and something said on it is kept; a note of a table people write is a
   form as it always was; a phone (`credited-*.png`, `SCHEME` dark or light).
+- `scrollbar.mjs` (card 977): a wide table of 400 runs drawn as it is scrolled, its scrollbars drawn (`--hide-scrollbars`
+  left off): the head's measured height said to the track (`--grid-head`); beside the head nothing of the scrollbar and
+  just under it the thumb, at its top; scrolled down the head staying and the thumb come down; scrolled sideways the
+  head coming with the rows (`scrollbar-*.png`).
+- `rowfound.mjs` (card 976): a table of 2,500 runs read a page at a time, opened at the address of the 2,000th: the row
+  in sight under its head and marked within the first frames after the drawer shows; its mark one layer's `transform`
+  over the whole row, 450 ms, coming across from the left at three moments (`rowfound-sweep-*.png`), then held over
+  the frozen cells with nothing moving; another row opened taking the mark; a search that leaves it out said at the
+  top of its form, Show it clearing it and the box; with less motion, marked at once and no sweep.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
   read again by itself a moment after rows change, the row at the top of the screen kept.
@@ -690,15 +702,34 @@ part of itself; that one is not run alone.
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's
   renderer's processor time, and the frames the page draws in ten seconds, each held to `[rest]`
-  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956).
+  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956). Then each
+  other page a person leaves open, a minute each by its address (the start page, a channel, a board
+  laid out as a board, a project's table, Activity, the agents): what its renderer spends and the
+  frames it draws, the most of any held to `other_pages_ms` and `other_pages_frames`, a field that
+  opened with the keyboard let go of first and said (card 49). `PAGES=` and `PAGE_MINUTES=` choose.
   `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
-- `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964): an outside link with its
+- `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964, 966): an outside link with its
   site's icon just before it on its line, read from the factory, which fetched it once as the page
-  was written, from a site on the loopback; a click on it opening it in a new tab; a click on the
-  link the caret is in placing the caret and opening nothing; Ctrl with a click on a paragraph
-  placing the caret there and choosing nothing whole; Ctrl with a click on the link opening it; the
-  site asked nothing as the page is viewed; and, turned off, a plain mark before the link.
+  was written, from a site on the loopback; a click on it reading it in the drawer, and, the reader's
+  setting the browser, opening it in a new tab; a click on the link the caret is in placing the caret
+  and opening nothing; Ctrl with a click on a paragraph placing the caret there and choosing nothing
+  whole; Ctrl with a click on the link opening it the other way; the site asked nothing as the page is
+  viewed; and, turned off, a plain mark before the link.
+- `articles.mjs` (card 966): a link read in the drawer: a click on a page's link opening its article as
+  the factory read it out of the page it fetched once, its headline and site at its head, its words,
+  lists, quote and links made whole, nothing of the page's menus or footer; Open in browser at its head
+  opening a tab; a page kept for subscribers and one drawn by its own scripts each saying so; set to
+  the browser, a click opening a tab and Ctrl with a click the drawer, read again from what was kept
+  (`articles-1-read.png`, `articles-2-kept.png`).
+- `bookmarks.mjs` (card 967): a daily note as LifeOS writes one, each pick a paragraph that is only its link with the
+  reader's line as its title: each drawn as a card of what its page said of itself, which the factory fetched once as
+  the note was written from a site on the loopback (its headline, the reader's line over the page's own summary, the
+  site's name and icon, the picture); a page that said nothing a plain card of the link's words; the run a feed, two to
+  a line where the page is wide and one where it is narrow; a press reading the link in the drawer and Ctrl with
+  a press opening it in a new tab; from the keyboard
+  the card chosen whole and Enter showing its line; the site asked nothing as the page is viewed; and, turned off,
+  plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
   drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
   box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,
@@ -768,7 +799,7 @@ part of itself; that one is not run alone.
 - `tablequiet.mjs` (card 877): a table's search, Filter and Sort as a chart's: a table of builds with a view laid out as a table and one as a chart, the row of tools on both the magnifier, Filter and Sort in the muted grey, drawn alike button for button (colour, ground, edge, size), the table's search no field until its magnifier is pressed; the box it opens has the keyboard, no edge and no ground, the magnifier in the words' colour, and "cart" narrows the rows to the two the daemon found; Escape clears it and puts it away, every row back; Ctrl+F from the table opens it again; Filter pointed at is the words' colour, and with a filter set stays so, Sort still muted. Run it with `SCHEME=light` too (`tablequiet-*.png`).
 - `tabletools.mjs`: the Tools panel beside a table: opened from the head's Tools button it slides in and takes room, the table wholly beside it and nothing over it; it stands from the top of the page's area to its foot, the head level with it and ending before it, the row of tabs over both, on a table, a list, a board and a library; it is one list with no tabs, the view's settings first (Layout, Property visibility, Filter, Sort, Group, Load limit, Conditional colour, Chart, Copy link to view), and no gear in the head; Aisle left out under Property visibility is gone from the table at once; the view's Filter dropdown holds it to those doing and its Sort orders them most points first (the column's head saying so) with the panel open; laid out as a list under Layout, the list is held and sorted the same, then a table again; read again, it is open on Chart at once with the rows as left; its close button gives the room back, the head has no Layout button, and opened again at its Layout line it has the ways to lay the view out; a table's Details in their groups (View settings, Table settings with Rename…, Save as type…, Edit properties, Automations and View archived rows, Data, Activity, Last edited; no Copy link but the view's), its Automations saying People write its rows and opening what declared it, and the palette's Details of this page opening the panel there; a board sorted by Created, descending, from its Sort with the panel open (a chip under its views), and its Details hold its settings, data, tables and tools, Add a column asking about the columns; a library's has its layout, and Details with no CSV; at a phone's width it has the screen as the drawer does, its Details whole there, and its way back puts it away (`tabletools-*.png`).
 - `toolslist.mjs`: the Tools panel's list walked by keys and by pointer: the palette's Details of this page opens it with the keyboard on the view's name, the arrows going line by line and stopping at the ends, Home and End; Enter on Filter opens it in the list's place with the way back at its head, Add a filter, a column typed and a value made a condition that holds the table and is the chip under the view at once (one state) and a draft ("Only you see these changes"); Escape back a step at a time, the keyboard on the line it came from, which says what is so; Sort by keys and Backspace back; Group, Layout and Edit properties (a column called something else, one added) by the pointer; Reset taking the draft away and the lines saying None; everything inside the panel, in dark and light; and on a phone the panel over the page, a filter made by touch in a part, its ways back (`toolslist-*.png`).
-- `paged.mjs`: a view read a page at a time (`paging.ts`, `views/pagedrows.tsx`, `views/pagesize.tsx`, `views/boardpages.tsx`): a table of six thousand runs whose view says nothing paged at 50 with no draft, every reading held inside the page; Off in the Tools panel kept as nought and read a window at a time as it is scrolled, never whole; Default there saying nothing again; the control beside the pager by the pointer (75) and the keys (100, the keyboard on it again), a number typed and Off; the reader's own setting (Rows per page) worn at once by a view that says nothing; no pager on a table of fewer rows than a page; a row added from page one of two brought into view on the second; a row opened by its address over the table; 50 a page chosen, a draft; Next and Previous by their buttons and by Alt and Page Down or Page Up, each page from its top and read inside its ends; the page's number typed (card 878): a small field with no edge at rest, 37 and Enter going to page 37 from its top and read inside its ends, 500, 0, "ten" and 2.5 going nowhere, Escape letting a half typed number go, 120 the last with Next closed, 1 the first again (`paged-2-typed-*.png`, `SCHEME=light` too); saved for everyone and read again at page one; words searched for going back to page one; a board laid out as a table paged, and its columns not until the view says 25: the board read with each column's first 25, the long column's next pages read by the rank of their first card by the button and by the keys from a card; a card added while a column shows page 2 and ranked onto page 1 not shown there, and one placed among page 2's cards shown in its place, the column counting both; and on a phone the pager in the window, a page turned and a size chosen by touch (`paged-*.png`). `ROWS=<n>` and `CARDS=<n>` set how many. A check of a table drawn as it is scrolled turns pages off first for who looks (`scripts/unpaged.mjs`).
+- `paged.mjs`: a view read a page at a time (`paging.ts`, `views/pagedrows.tsx`, `views/pagesize.tsx`, `views/boardpages.tsx`): a table of six thousand runs whose view says nothing paged at 50 with no draft, every reading held inside the page; Off in the Tools panel kept as nought and read a window at a time as it is scrolled, never whole; Default there saying nothing again; the control beside the pager by the pointer (75) and the keys (100, the keyboard on it again), a number typed and Off; the reader's own setting (Rows per page) worn at once by a view that says nothing; no pager on a table of fewer rows than a page; a row added from page one of two brought into view on the second; a row opened by its address over the table, the table turned to its page and the row marked (card 976); 50 a page chosen, a draft; Next and Previous by their buttons and by Alt and Page Down or Page Up, each page from its top and read inside its ends; the page's number typed (card 878): a small field with no edge at rest, 37 and Enter going to page 37 from its top and read inside its ends, 500, 0, "ten" and 2.5 going nowhere, Escape letting a half typed number go, 120 the last with Next closed, 1 the first again (`paged-2-typed-*.png`, `SCHEME=light` too); saved for everyone and read again at page one; words searched for going back to page one; a board laid out as a table paged, and its columns not until the view says 25: the board read with each column's first 25, the long column's next pages read by the rank of their first card by the button and by the keys from a card; a card added while a column shows page 2 and ranked onto page 1 not shown there, and one placed among page 2's cards shown in its place, the column counting both; and on a phone the pager in the window, a page turned and a size chosen by touch (`paged-*.png`). `ROWS=<n>` and `CARDS=<n>` set how many. A check of a table drawn as it is scrolled turns pages off first for who looks (`scripts/unpaged.mjs`).
 - `heldby.mjs`: who has a card while the fleet's stand-in agents work it: "Being worked by" on its face (after a reload too), in its form under Assigned to and from `mw board holding`, then "Its command is running" while a command of the review stage holds it, then "In review with", then neither once done; the worker named on it in its Comments, two faces on its face and "2 members are here", which opens to each marked as which; a face's foot (the assignee's line with their face first and whoever else is here after them, who has it, labels) each line 6px apart scaled by the density, at compact and roomy, and on a phone; a card given to the same worker and talked on by nobody has its face in the same place, which opens the worker and not the card.
 - `chained.mjs`: a card waiting on people in turn, each told once by the fleet.
 - `pressed.mjs`: a button a column offers on a card, holding it until pressed.
@@ -784,7 +815,9 @@ part of itself; that one is not run alone.
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
   start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
-  faint grey, no words, nothing turning, never the accent, then fading out as it is let go; signed in, the daemon
+  faint grey, no words, nothing turning, never the accent, a calm wave through the mark's strokes (card 974: each a sine of
+  1.6 s by transform and opacity, a third of a turn apart, still as it fades and with less movement; three moments of
+  it, `booting-wave-*.png`), then fading out as it is let go; signed in, the daemon
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; the start's screen going as a slight fade of about
   300 ms, easing out (its first half fainter than a straight line's), nothing under it animated meanwhile (card 938);
@@ -1311,10 +1344,23 @@ part of itself; that one is not run alone.
   after another four nodes left to right in order with three edges, every node inside the canvas as it opens, the four
   listed with how long each took; the second node pressed chosen in both and opened in the drawer (Status Ended, Action
   shell, Took, what it gave); j choosing the next line and Enter opening it; Zoom in growing the nodes and Fit fitting
-  them again; Table showing the steps' table, kept across a reload, and Graph again; a run whose fourth step failed
+  them again; the path of boxes over the views in Graph, in All steps and in Graph after a reload, and Steps where it was first drawn once the path has come (its row held while it is read, card 912); one tablist on the
+  page, its views Graph and All steps (card 975), the row's line under the view chosen by element boxes once it has
+  slid there (each picture taken then); All steps showing the steps' table, kept across a reload, and Graph again
+  drawing the same four nodes and edges, its Layout offering the ways to lay it out and no Group by; a view
+  of their own filtered to the middle two steps and laid out as a graph drawing those two and the edge between them; a
+  run whose fourth step failed
   showing that node failed and the three before it ended; a run waiting on an event its wait running, and once the
   event is said from a terminal the wait and the last step ended with no reload (`rungraph-*-<scheme>.png`). Run it with
   `SCHEME=light` too.
+- `jsonview.mjs`: what a step gave shown Raw or as a tree (`views/jsonview.tsx`, `jsontree.ts`, card 973): a run whose
+  wait heard a word with a contract in it, its step opened from the graph showing what it gave Raw with Raw | Tree on
+  the head's line; Tree drawing the side panel's lines and boxes with the top's entries and theirs unfolded and the
+  third level folded, each object with its count, each line across at its row's middle and each line down under the box
+  that unfolded it, by element boxes; a fold hiding its branch and the tree shorter; a list in the contract folded and a
+  long string cut on its line, whole on hover; Down, Right and Left moving, unfolding and folding as the side panel's;
+  Copy giving the JSON; Tree kept across a reload, and Raw showing the text as before (`jsonview-*-<scheme>.png`). Run
+  it with `SCHEME=light` too.
 - `secretsplace.mjs`: secrets found where they are wanted (card 939): an agent's line in the Agents list saying Needs a
   key with Set for a secret nobody set, set there and gone, its value never on the page; a project's menu line Secrets
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer

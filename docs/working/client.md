@@ -51,6 +51,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   changed); `onFocusIn` and `onFocusOut` where focus is heard as it moves within a part, as
   compat made of `onFocus` and `onBlur`; `createPortal` from `preact`, which carries context
   (`Headed`, `LiveOf`, `VisualsOf`) as compat's did; and `memo` from `ui/src/memo.ts`.
+- A number given as a style that is a length is in pixels, as compat made it: Preact 11 sets a
+  style's value as it is given, so `ui/src/pixels.ts`, imported first, says it of an element given a
+  style with a number in it, and nothing else (`width: 178` was no width at all without it).
 
 ## Finding in a text
 
@@ -709,7 +712,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   refused (`kept_from`); the page says so above the steps (`keptFrom` in `ui/src/gave.ts`) and
   offers no log.
 - **A run's page shows its steps as a graph beside their list** (card 930; the owner, 2026-12-04, beside a GitHub
-  Actions run; `views/rungraph.tsx` over `rungraph.ts` with its cases): at the left the steps as a list, each its mark
+  Actions run; since card 975 the graph is a layout of the steps' table, its first view, as a board or a chart is a
+  layout of a table's; `views/rungraph.tsx` over `rungraph.ts` with its cases): at the left the steps as a list, each its mark
   of how it stands, its name and how long it took, one that stands for many (`row-`) with each of them under it; the
   main room a canvas (SVG, nothing added) with each step a node (its mark, name, action and time) and an edge from each
   to what it needs, left to right in the order they can run. The nodes are its process's steps laid out (`boxesOf`),
@@ -723,8 +727,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen in both and opened in the drawer: how it stands, its action, how long it took, its desired state and whether
   it was reached (`StepAbout`), what it received and gave, its log, and a call's own run, linked to its page
   (`ChildSteps`). The list goes by the arrows and j and k, Enter opening a step. It is drawn again as the page reads the
-  run again on `run.*` and `step.*`, and on no timer. **Table** shows the steps as the table below, with the row of
-  boxes over it; which one shows is kept in this browser (`client.run.shown`). `rungraph.mjs` checks it.
+  run again on `run.*` and `step.*`, and on no timer. The page has one row of views (card 975; the owner,
+  2026-12-05: two rows of tabs on one page was one too many): the steps are one table with the row of boxes over it as
+  the run's summary (its row held, unseen, while its steps laid out are read, so nothing under it moves as it comes), and its views begin Graph, laid out by the page's own graph (`own` of `Laid`), then All steps,
+  laid out as a table. Others are made with + and laid out by the Layout menu like any table's; laid out as a graph, a
+  view draws the steps it shows and no others (`shownBoxes`). Which view shows, and the views made, are kept in this
+  browser as a list's are (`client.view.@.@steps`, `listviews.ts`); a call's own steps opened in its row are a table of
+  their own (`@called-steps`) whichever view shows. `rungraph.mjs` checks it.
 - **A run's page is a table of its steps, each saying what it made** (card 899; the owner, 2026-12-04: "we need
   to make it more clear whats going on here"; `views/pipelinerun.tsx` over `steprows.ts`, `made.ts` and `staged.ts`).
   Its head says how it went and names the rows it wrote, each opened over the page in the drawer (`openMade`; Ctrl or
@@ -1195,7 +1204,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
   Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`) and `writing`
   (`fades`, `stays`: whether the tabs and the rail fade away while somebody writes, *While writing*, in
-  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`).
+  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`)
+  and `links` (`drawer`, `browser`: where a link to somewhere outside opens as it is pressed, *Links
+  open in*, in Settings alone; Ctrl or Cmd with a press opens it the other way; `views/articledrawer.tsx`;
+  a setting kept before it was a word reads as `drawer`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

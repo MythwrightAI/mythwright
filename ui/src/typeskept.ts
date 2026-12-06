@@ -14,7 +14,7 @@ const at = (name: string, more = '') => `/types/${encodeURIComponent(name)}${mor
 export const typesApi = {
   list: () => call<{ types: KeptType[] }>('GET', '/types').then((r) => r.types),
   /** A type saved: whole, or from a group's table as it is declared now (`{ from: { group, table }, says }`). */
-  save: (name: string, body: unknown) => call<{ type: KeptType; changed: boolean }>('PUT', at(name), body),
+  save: (name: string, body: unknown) => call<{ type: KeptType; changed: boolean; notices?: string[] }>('PUT', at(name), body),
   /** What using or updating a type in a group comes to, with nothing written. */
   plan: (name: string, group: string) => call<TypePlan>('GET', at(name, `/plan?group=${encodeURIComponent(group)}`)),
   /** Uses a type in a group, or updates it there. */

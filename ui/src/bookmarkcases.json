@@ -1,0 +1,16 @@
+{
+  "held": [
+    { "says": "a paragraph that is only a link outside is a bookmark", "body": "Intro.\n\n[The article](https://example.com/a)\n", "marks": [["https://example.com/a", "The article", null]] },
+    { "says": "its title is the summary somebody wrote for it", "body": "[The article](https://example.com/a \"Worth it for the second half.\")\n", "marks": [["https://example.com/a", "The article", "Worth it for the second half."]] },
+    { "says": "as LifeOS's daily note writes one under a subject", "body": "## Reading\n\n### Systems\n\n[Queues in practice](https://blog.example.org/queues \"How backpressure is said\")\n\n[A second](http://example.net/2)\n\nReading: 2 picked.\n", "marks": [["https://blog.example.org/queues", "Queues in practice", "How backpressure is said"], ["http://example.net/2", "A second", null]] },
+    { "says": "a heading ends the paragraph before it, and begins the next", "body": "### Systems\n[Queues](https://example.com/q)\n## Later\n", "marks": [["https://example.com/q", "Queues", null]] },
+    { "says": "a link inside a sentence is a link", "body": "See [the article](https://example.com/a) first.\n", "marks": [] },
+    { "says": "a link in a list is a link", "body": "- [The article](https://example.com/a)\n", "marks": [] },
+    { "says": "a link in a fenced block is a link", "body": "```\n\n[The article](https://example.com/a)\n\n```\n", "marks": [] },
+    { "says": "a line of a paragraph of several is a link", "body": "Words.\n[The article](https://example.com/a)\n", "marks": [] },
+    { "says": "a link to a page of the factory is a page's block, no bookmark", "body": "[Roadmap](topic:@-topics-2)\n", "marks": [] },
+    { "says": "a link to a mail address is a link", "body": "[Write](mailto:ada@example.com)\n", "marks": [] },
+    { "says": "an empty title is no summary", "body": "[The article](https://example.com/a \"\")\n", "marks": [["https://example.com/a", "The article", null]] },
+    { "says": "a title not quoted is no link", "body": "[The article](https://example.com/a title)\n", "marks": [] }
+  ]
+}

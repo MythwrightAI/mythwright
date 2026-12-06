@@ -1,7 +1,8 @@
-// A page's links as Notion has them (cards 963 and 964): an outside link has its site's small icon before it, as the
-// factory fetched it once the link was written, and opens in a new tab as it is clicked; a click on a link the caret
+// A page's links as Notion has them (cards 963, 964 and 966): an outside link has its site's small icon before it, as
+// the factory fetched it once the link was written, is read in the drawer as it is clicked, and opens in a new tab as
+// it is clicked once the reader's setting says the browser; a click on a link the caret
 // is already in places the caret; Ctrl with a click on a paragraph places the caret there and never chooses the
-// paragraph whole (no box round it); Ctrl with a click on a link opens it. With the factory's setting off, a link has
+// paragraph whole (no box round it); Ctrl with a click on a link opens it the other way. With the factory's setting off, a link has
 // a plain mark. The site is on the machine's own loopback, which the `offline` gate lets be asked.
 //
 //   DAEMON=../target/debug/factory node scripts/linkclicks.mjs [out-dir]
@@ -101,13 +102,28 @@ try {
   expect('the icon read from the factory', (await icon.getAttribute('src')).startsWith(`/api/icons/${encodeURIComponent(where)}?by=`));
   await page.screenshot({ path: `${out}/linkclicks-1-icon.png`, clip: { x: linkBox.x - 60, y: linkBox.y - 30, width: 520, height: 120 } });
 
-  // ---- a click on the link opens it in a new tab --------------------------------------------------------------
-  const tab = context.waitForEvent('page');
-  await link.click();
-  const article = await tab;
-  await article.waitForLoadState();
-  expect(`the article opened in a new tab (${article.url()})`, article.url() === `http://${where}/article`);
-  await article.close();
+  // ---- a click on the link reads it in the drawer, as the reader's setting is first (card 966) ---------------
+  // Twice: a press that opens a link leaves the caret where it was, so the same link pressed again opens again.
+  for (let time = 1; time <= 2; time += 1) {
+    await link.click();
+    await page.locator('.drawer .article-read').waitFor();
+    expect(`no tab opened for a click that reads the link in the drawer, time ${time} (${opened.length})`, opened.length === 0);
+    expect(`the caret not put in the link by the press, time ${time}`, await page.evaluate(() => !getSelection()?.anchorNode?.parentElement?.closest('.ProseMirror a[href^="http"]')));
+    await page.locator('.drawer .drawer-fold').click();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
+  }
+
+  // ---- set to the browser, a click on the link opens it in a new tab -------------------------------------------
+  await asking('/appearance', { method: 'PUT', body: JSON.stringify({ links: 'browser' }) });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('client.appearance') ?? '{}').links === 'browser');
+  for (let time = 1; time <= 2; time += 1) {
+    const tab = context.waitForEvent('page');
+    await link.click();
+    const article = await tab;
+    await article.waitForLoadState();
+    expect(`the article opened in a new tab, time ${time} (${article.url()})`, article.url() === `http://${where}/article`);
+    await article.close();
+  }
   opened = [];
 
   // ---- a click on the link with the caret in it already places the caret ---------------------------------------
@@ -142,18 +158,17 @@ try {
   expect(`the caret where Ctrl and the click put it (${JSON.stringify(chosen)})`, chosen.caret);
   await page.screenshot({ path: `${out}/linkclicks-2-ctrl.png`, clip: { x: plainBox.x - 20, y: plainBox.y - 40, width: 640, height: 120 } });
 
-  // ---- Ctrl with a click on the link opens it ------------------------------------------------------------------
-  const again = context.waitForEvent('page');
+  // ---- Ctrl with a click on the link opens it the other way: in the drawer, the reader's setting the browser -------
   await page.keyboard.down('Control');
   await link.click();
   await page.keyboard.up('Control');
-  const second = await again;
-  await second.waitForLoadState();
-  expect(`Ctrl with a click on the link opening it (${second.url()})`, second.url() === `http://${where}/article`);
-  await second.close();
+  await page.locator('.drawer .article-read').waitFor();
+  expect(`no tab opened for Ctrl with a click, the setting the browser (${opened.length})`, opened.length === 0);
+  await page.locator('.drawer .drawer-fold').click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
 
   // ---- viewing a page asks the site nothing more than the tabs did; turned off, a plain mark --------------------
-  expect(`the site asked by the tabs alone, never for its icon by the page (${asked - askedBefore} asked)`, asked - askedBefore === 2);
+  expect(`the site asked by the drawer once and the two tabs, never for its icon by the page (${asked - askedBefore} asked)`, asked - askedBefore === 3);
   const off = await asking('/icons/fetching', { method: 'PUT', body: JSON.stringify({ on: false }) });
   if (!off.ok) throw new Error('fetching icons was not turned off');
   await page.waitForFunction(() => document.querySelector('.ProseMirror .link-site') !== null && document.querySelector('.ProseMirror .link-site img') === null);

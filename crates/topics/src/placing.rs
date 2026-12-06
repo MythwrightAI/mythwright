@@ -226,7 +226,7 @@ impl Topics {
         }
         let placing_body =
             records[0].data.get("body").and_then(Value::as_str).unwrap_or_default().to_string();
-        let _placing = crate::placed::placing(vec![(parent, placing_body)]);
+        let _placing = crate::placed::placing(self.journal.factory(), vec![(parent, placing_body)]);
         let said = move |written: &[Record]| {
             says.into_iter()
                 .filter_map(|(id, say)| written.iter().position(|record| record.id == id).map(|at| (at, say)))

@@ -24,6 +24,7 @@ import { anyResult, keptFrom, letGo, resultOf } from '../gave.ts';
 import { stepSays } from '../runsaid.ts';
 import type { Drawn } from '../runsaid.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
+import { JsonView } from './jsonview.tsx';
 import { WithRunning } from './running.tsx';
 import { classes, duration, show, when } from '../util.ts';
 import { useKept } from './returned.tsx';
@@ -145,9 +146,13 @@ export function RunDetail({ id, step, onStep, drawn, foot }: RunDetailProps) {
                     {whole && (
                       <tr class="run-whole">
                         <td colSpan={4}>
-                          <pre class={classes('code-box', result.failed && 'error-text')}>
-                            <WithRunning text={result.whole === 'error' ? (entry.error ?? '') : show(entry.output)} />
-                          </pre>
+                          {result.whole === 'error' ? (
+                            <pre class={classes('code-box', result.failed && 'error-text')}>
+                              <WithRunning text={entry.error ?? ''} />
+                            </pre>
+                          ) : (
+                            <JsonView value={entry.output} raw={show(entry.output)} label="What it gave" />
+                          )}
                         </td>
                       </tr>
                     )}

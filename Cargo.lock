@@ -1550,6 +1550,7 @@ dependencies = [
 name = "gateway"
 version = "0.4.0"
 dependencies = [
+ "aws-lc-rs",
  "base64",
  "behaviour",
  "brand",
@@ -1567,6 +1568,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.1",
+ "snow",
  "studio",
  "tokio",
 ]
@@ -2511,12 +2513,14 @@ dependencies = [
 name = "link"
 version = "0.4.0"
 dependencies = [
+ "aws-lc-rs",
  "chacha20poly1305",
  "getrandom 0.4.3",
  "reqwest",
  "rustls",
  "sha2 0.11.1",
  "snow",
+ "zeroize",
 ]
 
 [[package]]
@@ -3513,6 +3517,15 @@ name = "raw-window-handle"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
+
+[[package]]
+name = "received"
+version = "0.4.0"
+dependencies = [
+ "base64",
+ "serde_json",
+ "sha2 0.11.1",
+]
 
 [[package]]
 name = "redox_syscall"

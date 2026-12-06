@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Run } from '../api.ts';
 import { boxesOf, litSaid } from '../laidout.ts';
 import type { Lit } from '../laidout.ts';
-import { calledOf, extentOf, fitted, NODE, placeOf, runGraphOf, zoomed } from '../rungraph.ts';
+import { calledOf, extentOf, fitted, NODE, placeOf, runGraphOf, shownBoxes, zoomed } from '../rungraph.ts';
 import type { Edge, Node, Seen } from '../rungraph.ts';
 import { classes, duration } from '../util.ts';
 import { useLaidOut } from './processpage.tsx';
@@ -26,10 +26,13 @@ function LitMark({ lit }: { lit: Lit }) {
 /** How long a node took, in words: nothing where it never ran. */
 const tookSaid = (node: Node): string => (node.took === null ? '' : duration(node.took));
 
-/** The steps of `run` (of the process `instance`) as a list beside a canvas; `needs` what its graph says each needs. */
-export function RunGraph({ run, instance, needs, now, onOpen }: { run: Run; instance: string; needs: Edge[]; now: number; onOpen: (step: string) => void }) {
+/**
+ * The steps of `run` (of the process `instance`) as a list beside a canvas; `needs` what its graph says each needs;
+ * `only` the keys of the steps a view shows, where it leaves some out.
+ */
+export function RunGraph({ run, instance, needs, now, onOpen, only = null }: { run: Run; instance: string; needs: Edge[]; now: number; onOpen: (step: string) => void; only?: ReadonlySet<string> | null }) {
   const laid = useLaidOut(instance);
-  const graph = useMemo(() => runGraphOf(boxesOf(laid, run), run.steps ?? [], needs, now), [laid, run, needs, now]);
+  const graph = useMemo(() => runGraphOf(shownBoxes(boxesOf(laid, run), only), run.steps ?? [], needs, now), [laid, run, needs, now, only && [...only].join('\n')]);
   const [chosen, setChosen] = useState<string | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const open = (node: Node) => {

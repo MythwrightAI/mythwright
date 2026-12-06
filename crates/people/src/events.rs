@@ -239,7 +239,7 @@ pub fn events() -> Vec<EventSpec> {
              dark): heard by them alone.",
         )
         .field("owner", String, "whose setting it is, as an actor")
-        .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows` and `writing`, each a word")
+        .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing` and `links`, each a word")
         .field("nth", Int, "how many times it has been written, which grows with each write"),
         EventSpec::new(
             "keymap.kept",

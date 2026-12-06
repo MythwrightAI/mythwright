@@ -29,6 +29,20 @@ test('where the stream is behind, whatever follows a topic it names reads again,
   assert.ok(!followsAny(['instance.*', 'agent.turn.*'], PASSED_ON));
 });
 
+test('where events were taken out of the journal, every subscription that says how reads again, and only those', () => {
+  const stream = new Stream();
+  const read: string[] = [];
+  stream.on(['record.created', 'record.updated'], () => {}, () => read.push('table'));
+  stream.on(['step.*'], () => {}, () => read.push('run'));
+  stream.on(['channel.*'], () => {});
+  // Behind on the runner's topics alone, a table does not read again.
+  stream.behind(PASSED_ON);
+  assert.deepEqual(read, ['run']);
+  read.length = 0;
+  stream.behind(PASSED_ON, true);
+  assert.deepEqual(read, ['table', 'run']);
+});
+
 /** Every `.ts` and `.tsx` of the client that is not a test. */
 function sources(dir: URL): [string, string][] {
   const found: [string, string][] = [];

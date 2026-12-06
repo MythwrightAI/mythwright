@@ -589,6 +589,12 @@ impl Records {
         self.collections.counted_rows(&table, asked, figures, by).await
     }
 
+    /// The table `table` of `project`, where `by` may read it: as every read of its rows asks, and as a live view of
+    /// it asks as it opens and at each reading again (card 947, L1). One kept from them is not there for them.
+    pub async fn readable_table(&self, project: &str, table: &str, by: &Principal) -> Result<Collection> {
+        self.readable(project, table, by).await
+    }
+
     async fn readable(&self, project: &str, table: &str, by: &Principal) -> Result<Collection> {
         if !by.can("board:read") {
             by.require("records:read")?;

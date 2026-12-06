@@ -14,6 +14,7 @@ mod placing;
 pub mod plan;
 mod sealed;
 mod tls;
+mod versions;
 
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this
@@ -26,7 +27,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use gateway::wire::{HELLO_PATH, REPORT_PATH};
+use gateway::wire::{HELLO_PATH, HELLO2_PATH, REPORT_PATH};
 use gateway::{Carrier, Gateway, LinkError, Shut};
 use hosting::Hosting;
 use journal::{Db, Journal, Logs};
@@ -366,6 +367,8 @@ pub struct Wire {
     pub attempts: AtomicUsize,
     /// Each first message of a handshake, as it crossed.
     pub hellos: Mutex<Vec<Vec<u8>>>,
+    /// Handshakes begun in version 2 (card 969).
+    pub seconds: AtomicUsize,
 }
 
 impl Wire {
@@ -405,16 +408,24 @@ impl Carrier for WireEnd {
     fn exchange(&self, path: &'static str, body: Vec<u8>) -> BoxFut<'static, Result<Vec<u8>, LinkError>> {
         let wire = self.0.clone();
         Box::pin(async move {
-            if path == HELLO_PATH {
+            if path == HELLO_PATH || path == HELLO2_PATH {
                 wire.attempts.fetch_add(1, Ordering::SeqCst);
                 wire.hellos.lock().unwrap().push(body.clone());
+            }
+            if path == HELLO2_PATH {
+                wire.seconds.fetch_add(1, Ordering::SeqCst);
             }
             if !wire.up.load(Ordering::SeqCst) {
                 return Err(wire.down());
             }
             let hub = wire.hub.lock().unwrap().clone();
-            match path {
-                HELLO_PATH => match hub.hello(&body, [127, 0, 0, 1].into()).await {
+            let hello = match path {
+                HELLO_PATH => Some(hub.hello(&body, [127, 0, 0, 1].into()).await),
+                HELLO2_PATH => Some(hub.hello2(&body, [127, 0, 0, 1].into()).await),
+                _ => None,
+            };
+            match (path, hello) {
+                (_, Some(hello)) => match hello {
                     Ok(answer) => Ok(answer),
                     Err(Shut::Unread(message)) => Err(LinkError { said: true, ..LinkError::new(message) }),
                     Err(Shut::Later { wait, message }) => {
@@ -422,8 +433,8 @@ impl Carrier for WireEnd {
                     }
                     Err(Shut::Failed(err)) => Err(LinkError::new(err.message)),
                 },
-                REPORT_PATH => hub.sealed_report(&body).await.map_err(said),
-                other => Err(LinkError::new(format!("nothing is exchanged at {other}"))),
+                (REPORT_PATH, None) => hub.sealed_report(&body).await.map_err(said),
+                (other, None) => Err(LinkError::new(format!("nothing is exchanged at {other}"))),
             }
         })
     }
@@ -507,6 +518,7 @@ impl Rig {
             mute: AtomicBool::new(false),
             attempts: AtomicUsize::new(0),
             hellos: Mutex::default(),
+            seconds: AtomicUsize::new(0),
         });
         shared.wire.set(wire.clone()).ok().expect("one wire");
         Rig { hub, member, invitation: invited.invitation, wire, clock, shared }
