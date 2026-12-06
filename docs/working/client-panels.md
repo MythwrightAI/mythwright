@@ -267,7 +267,7 @@ checks in `client-checks.md`.
   top table; what somebody named the line in the outline stands over both. Its name opens the
   top table; its arrow unfolds the top table's rows, and each row that a table hangs under folds
   into the rows of that table that name it (`naming`), down to rows nothing names. A row's name
-  opens it (a document as its file, any other row in its form). At the tree's end, **Its tables**
+  opens it (a document as its file, any other row in its form). At the tree's end, **Tables**
   folds the tree's tables themselves, each opened as its page.
 - Rows are read the first time their level is unfolded (`rowsOf`, shared with the table view)
   and again as they change; Expand all leaves the tree's folds as they are, since unfolding one
@@ -850,7 +850,7 @@ checks in `client-checks.md`.
   (client-tables.md); what the page has of its own (a board's A/B testing from `startDetails` in
   `views/starts.tsx`, under its own name with Off or On by its switch); the table's settings (Board
   settings, Library settings, Table settings: a board's Card types, a table's Rename…, Edit properties, Automations
-  (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
+  (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
   its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
@@ -868,7 +868,7 @@ checks in `client-checks.md`.
   `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear
   (Members, which opens its drawer, and Add an environment, its primary action as a table's New is): left as they are.
 - A gallery of mockups has no Tools panel, and keeps its gear (`GearActs` in `views/tablehead.tsx`):
-  its blueprint, and the tables beside it under a non-pressable heading (Its tables), from the same
+  its blueprint, and the tables beside it under a non-pressable heading (Tables), from the same
   `blueprintLine` and `besideOffered`.
 - Which lines exist and their words are plain functions with cases (`besideLines`, `boardLines` in
   `ui/src/gear.ts`): a line's explanation is its `hint` where it fits, else a `note` under it.

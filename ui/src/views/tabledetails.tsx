@@ -201,7 +201,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     groups.push({ heading: 'Data', lines: data });
   }
   const beside = besideOffered(table.project, sat);
-  if (beside.length > 0) groups.push({ heading: 'Its tables', lines: beside });
+  if (beside.length > 0) groups.push({ heading: 'Tables', lines: beside });
   groups.push(...(doings?.() ?? []));
   const pins = pinLines(tab);
   if (pins.length > 0) groups.push({ heading: 'Pin', lines: pins });

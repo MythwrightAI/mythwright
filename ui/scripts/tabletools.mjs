@@ -374,7 +374,7 @@ try {
   expect(
     `the board's Details: no A/B testing without a fleet, its data, tables and what is done to it, got ${boardSays.join(' || ')}`,
     boardSays.some((one) => one === 'Data: Export as CSV 2 cards | Import or merge a CSV…') &&
-      boardSays.some((one) => /^Its tables: /.test(one)) &&
+      boardSays.some((one) => /^Tables: /.test(one)) &&
       boardSays.some((one) => one === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.') &&
       boardSays.some((one) => /^Board settings: (Card types \| )?Edit properties /.test(one)) &&
       !boardSays.some((one) => /Copy link(?! to view)/.test(one)),

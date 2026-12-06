@@ -1,7 +1,7 @@
 // The gear of a page's head (`src/views/pagehead.tsx`), for the checks
 // that go through it. What a page once had buttons of its own for is
 // lines of the gear's menu: the tables that sit beside a table, under a
-// heading that says Its tables, and what can be done to a board. A check
+// heading that says Tables, and what can be done to a board. A check
 // that used to press such a button presses the gear and then the line.
 //
 // The menu says what there was when it was opened: a table whose rows were
@@ -35,11 +35,11 @@ export const linesOf = (page) =>
     .locator('button, .menu-said')
     .evaluateAll((all) => all.map((one) => (one.matches('button') ? [...one.querySelectorAll('.truncate, .hint')].map((part) => part.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()));
 
-/** The lines under the heading Its tables in the open menu, each by its name and how many rows it has; none where there is no heading. */
+/** The lines under the heading Tables in the open menu, each by its name and how many rows it has; none where there is no heading. */
 export const tablesOf = (page) =>
   menuOf(page).evaluate((box) => {
     const all = [...box.children];
-    const at = all.findIndex((one) => one.matches('.menu-said') && one.textContent.trim() === 'Its tables');
+    const at = all.findIndex((one) => one.matches('.menu-said') && one.textContent.trim() === 'Tables');
     if (at < 0) return [];
     const under = [];
     for (const one of all.slice(at + 1)) {
@@ -52,7 +52,7 @@ export const tablesOf = (page) =>
 
 /**
  * Opens the gear's menu once every table beside this one has been read,
- * and hands back what is under Its tables. Opened sooner, a line says
+ * and hands back what is under Tables. Opened sooner, a line says
  * `being read`: it is put away and opened again, a frame later.
  */
 export async function tablesRead(page, how = 'click') {
@@ -211,11 +211,11 @@ export const detailGroups = (page) =>
 /** What every line of the list says, in order, with no headings. */
 export const detailLines = async (page) => (await detailGroups(page)).flatMap((group) => group.lines);
 
-/** What is under Its tables in the list, each by its name and how many rows it has, once every one of them was read. */
+/** What is under Tables in the list, each by its name and how many rows it has, once every one of them was read. */
 export async function detailTables(page, how = 'click') {
   await openDetails(page, how);
   for (let tries = 0; ; tries += 1) {
-    const tables = (await detailGroups(page)).find((group) => group.heading === 'Its tables')?.lines ?? [];
+    const tables = (await detailGroups(page)).find((group) => group.heading === 'Tables')?.lines ?? [];
     if (!tables.some((one) => / being read$/.test(one))) return tables;
     if (tries > 300) throw new Error(`the tables beside this one were never read: ${tables.join(' | ')}`);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));

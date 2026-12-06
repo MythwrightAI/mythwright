@@ -731,7 +731,7 @@ reviews, segments and its tables) is in `fleet.md`.
   the way GitHub lists issue types: a row each in the table's order, its
   mark in its colour, its name and description, a ⋯ with Edit and Delete
   (to the Trash), and New type, a form of name, description and colour;
-  `views/cardtypes.tsx`; its own table under *Its tables*; `mw board
+  `views/cardtypes.tsx`; its own table under *Tables*; `mw board
   kinds`), and said in the board's settings file (`settings::file::KINDS`,
   `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
   card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
@@ -832,7 +832,7 @@ reviews, segments and its tables) is in `fleet.md`.
   are not in the board's settings file. They are made and changed as any
   rows are (`POST /api/collections/{project}/releases/records`, `mw record
   add <project> releases title=0.3.0`, the table opened from the board's
-  Details, *Its tables*).
+  Details, *Tables*).
 - **A card's `release` is a `record` of `releases`**: at most one, checked
   as any relation (an id of another table is refused with a sentence; a
   list is refused). It is the card's own: nothing reads the release of the

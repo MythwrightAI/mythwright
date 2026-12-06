@@ -40,7 +40,7 @@ export const headed = (name: string): string => name.charAt(0).toUpperCase() + n
  */
 export function besideLines(sat: Sat[]): Worded<string>[] {
   if (sat.length === 0) return [];
-  return [{ says: 'Its tables' }, ...sat.map(({ table, rows }) => ({ label: table.title_chosen || table.title || headed(table.name), hint: counted(table, rows) || 'being read', does: table.name }))];
+  return [{ says: 'Tables' }, ...sat.map(({ table, rows }) => ({ label: table.title_chosen || table.title || headed(table.name), hint: counted(table, rows) || 'being read', does: table.name }))];
 }
 
 /** What can be done to a board from its Details. */
