@@ -23,12 +23,35 @@ fn narrowing(agent: &str) -> String {
     format!("`POST /api/agents/{agent}/narrow`")
 }
 
+/// Refuses where `member` would be left, after `change`, opening less than an agent of a project they would open, or
+/// wider than a person of its own project: a person, an agent, or each of a group's people and agents, as the group's
+/// rows give them what they open.
+pub(super) async fn member_held(app: &App, member: &str, change: impl Fn(&mut Kept) + Clone) -> Result<(), Error> {
+    let members = match member.strip_prefix("group:") {
+        Some(group) => app.studio.identity.grouped().members(group),
+        None => vec![member.to_string()],
+    };
+    for one in members {
+        person_held(app, &one, change.clone()).await?;
+        agent_held(app, &one, change.clone()).await?;
+    }
+    Ok(())
+}
+
+/// The same of everybody: for a change that moves what many open at once (a project closed to its workspace, or
+/// opened to it).
+pub(super) async fn everyone_held(app: &App, change: impl Fn(&mut Kept) + Clone) -> Result<(), Error> {
+    for account in app.studio.identity.accounts().await? {
+        person_held(app, &format!("user:{}", account.id), change.clone()).await?;
+    }
+    for slot in app.agents.slots().await? {
+        agent_held(app, &format!("agent:{}", slot.name), change.clone()).await?;
+    }
+    Ok(())
+}
+
 /// Refuses where `member`, a person, would open less, after `change`, than an agent of a project they would open.
-pub(super) async fn person_held(
-    app: &App,
-    member: &str,
-    change: impl FnOnce(&mut Kept),
-) -> Result<(), Error> {
+async fn person_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) -> Result<(), Error> {
     if !member.starts_with("user:") {
         return Ok(());
     }
@@ -62,7 +85,7 @@ pub(super) async fn person_held(
 }
 
 /// Refuses where the agent `member` would open, after `change`, more than a person who opens its own project.
-pub(super) async fn agent_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) -> Result<(), Error> {
+async fn agent_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) -> Result<(), Error> {
     let Some(name) = member.strip_prefix("agent:") else { return Ok(()) };
     let Ok(slot) = app.agents.slot(name).await else { return Ok(()) };
     let Some(project) = slot.project.clone().filter(|project| !project.is_empty()) else { return Ok(()) };

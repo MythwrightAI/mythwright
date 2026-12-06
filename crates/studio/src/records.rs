@@ -29,6 +29,7 @@
 use journal::Journal;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 
 use crate::board::{BOARD, Through};
 use crate::collections::{Collection, Collections, Record, Say};
@@ -736,25 +737,12 @@ impl Records {
         Ok(records)
     }
 
-    /// The ids of the rows of `collection` whoever asks may not read by where each is (a page of a project they do not
-    /// open, D5): none for any other table, or for whoever opens everything.
-    async fn unopened(
-        &self,
-        collection: &crate::Collection,
-        by: &Principal,
-    ) -> Result<std::collections::BTreeSet<String>> {
-        if by.opens.every()
-            || collection.project != kernel::place::FACTORY
-            || collection.name != kernel::topics::TOPICS
-        {
-            return Ok(Default::default());
+    /// The ids of the rows of `collection` whoever asks may not read by where each is (D5).
+    async fn unopened(&self, table: &crate::Collection, by: &Principal) -> Result<BTreeSet<String>> {
+        match table.held_by_place(by) {
+            true => Ok(table.unopened(self.collections.records(table).await?, by)),
+            false => Ok(BTreeSet::new()),
         }
-        let records = self.collections.records(collection).await?;
-        Ok(records
-            .into_iter()
-            .filter(|record| !by.opens.row_opened(&collection.project, &collection.name, &record.data))
-            .map(|record| record.id)
-            .collect())
     }
 
     /// How many things were said on each record of a collection, by the
