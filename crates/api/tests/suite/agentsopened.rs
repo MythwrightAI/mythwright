@@ -251,3 +251,27 @@ async fn joining_or_leaving_a_group_is_held_to_the_fleet_as_naming_is() {
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(refused["error"]["message"].as_str().unwrap().contains("Grace"), "{refused}");
 }
+
+#[tokio::test]
+async fn an_agent_moved_to_another_project_leaves_the_one_it_was_named_on() {
+    let rig = Rig::new().await;
+    for name in ["A", "B"] {
+        rig.send("/api/projects", json!({ "name": name })).await;
+    }
+    rig.send("/api/agents", json!({ "name": "mover", "project": "a" })).await;
+    let named = |members: &Value, project: &str| {
+        members["projects"][project].as_array().into_iter().flatten().any(|one| one == "agent:mover")
+    };
+    let before = rig.read("/api/members").await;
+    assert!(named(&before, "a") && !named(&before, "b"), "{before}");
+    let (status, said) =
+        asked(&rig, &rig.token, Method::PATCH, "/api/agents/mover", Some(json!({ "project": "b" }))).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let after = rig.read("/api/members").await;
+    assert!(!named(&after, "a") && named(&after, "b"), "{after}");
+    let (status, said) =
+        asked(&rig, &rig.token, Method::PATCH, "/api/agents/mover", Some(json!({ "project": null }))).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let none = rig.read("/api/members").await;
+    assert!(!named(&none, "a") && !named(&none, "b"), "{none}");
+}
