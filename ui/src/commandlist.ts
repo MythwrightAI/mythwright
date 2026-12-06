@@ -263,6 +263,9 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'drawer.close': {
     run: (on) => {
       if (!drawer.value || paletteOpen.value || shortcutsOpen.value || commandsOpen.value) return false;
+      // A dialog over the drawer (`Modal`: a file's viewer opened from its Attachments) is what Escape closes there, and
+      // only that: the drawer under it stays.
+      if (on.el?.closest('.scrim')) return false;
       drawer.value = null;
       // Closed from inside it, the keyboard goes back to the page it lay over, and not to nowhere.
       if (on.el?.closest('.main > .drawer')) requestAnimationFrame(() => paneFocus('page'));
