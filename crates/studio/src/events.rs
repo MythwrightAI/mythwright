@@ -315,6 +315,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("retyped", List, "the lists it had that now name records, by name: every word its rows held of each is the id of one")
         .field("worded", List, "the rules of its history it was given, by the event (or the field of one) each says: `board.item.updated.after.added`")
         .maybe("paired", List, "the relations it had that are now named back by another of its fields (a card's `after`, by `blocking`), by name: each row was named back as it named")
+        .maybe("coloured", List, "the choices it had that said no colour of their options and are now declared to say some (a board's columns), by name: each was given those of what it offers, under whatever somebody chose")
         .field("by", String, "what declares it: the blueprint, by name")
         .of_table(),
         EventSpec::new("collection.views", "The views kept of a collection changed.")

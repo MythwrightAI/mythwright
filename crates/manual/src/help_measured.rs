@@ -1,5 +1,5 @@
-//! `help measure` and `help insights`: a command run and measured, said as an event of the project's own, and the
-//! ready-made tables a project switches on to keep what is said.
+//! `help measure`, `help insights` and `help otlp`: a command run and measured, said as an event of the project's own;
+//! the ready-made tables a project switches on to keep what is said; and the OpenTelemetry an application sends.
 
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
@@ -37,6 +37,56 @@ whoever this command line is, which takes `emit:<the topic>`.
 A factory that does not answer, or that refuses it, is said so once on the
 standard error, and the command's own code is kept: a build is never failed
 for being measured."
+        ),
+        "otlp" | "opentelemetry" | "otel" => format!(
+            "POST /api/otlp/<project>/v1/traces
+POST /api/otlp/<project>/v1/metrics
+POST /api/otlp/<project>/v1/logs
+GET  /api/otlp/<project>
+PUT  /api/otlp/<project>
+
+Where an application sends its OpenTelemetry over HTTP: its spans, metric
+points and log records, in protobuf (`application/x-protobuf`) or JSON
+(`application/json`), as they are or with gzip (`Content-Encoding: gzip`).
+Give an exporter `<factory>/api/otlp/<project>` as its endpoint and a key as a
+bearer token: `{cli} key shop-traces --scope emit:otel.spans.shop --scope
+emit:otel.metrics.shop --scope emit:otel.logs.shop` says every signal of
+`shop` and nothing else.
+
+Each request's items are said as events of the project's own, on
+`otel.spans.<project>`, `otel.metrics.<project>` or `otel.logs.<project>`, in
+one write: at most 1,000 items and 64 KiB an event, each saying `project`,
+`items`, `part` and `of`, the first also `left` (what was left out, counted).
+A pipeline that fills a table hears them (`{cli} help pipeline`). They are told
+to whoever holds both `records:read` and `blueprints:read`, and handed only to
+a follower that asks for them (`{cli} events --follow --topics 'otel.**'`),
+never to a page.
+
+What a request may be: 4 MiB as sent and as it inflates (413 past it); at
+most 4 MiB of items written, the first item past it ending the request and the
+rest counted as rejected in the answer's partial success. A log less severe
+than the project's level (`warn` unless said) is left out.
+
+What a project's signals may write, each on its own: 256 KiB a minute, holding
+4 MiB, and 8 MiB a minute received, holding 8 MiB. A request is let in only
+while both hold something, and is answered 429 with `Retry-After` while either
+is empty. As it is let in it holds back the most it may write, 4 MiB, and is
+given back what it did not write: so one request that writes its whole 4 MiB
+leaves its signal refused for some 16 minutes at the default rate. The
+buckets are kept in memory: a daemon started again starts them full.
+
+The rates and the level are the project's setting, read by whoever may read
+the project and set by whoever may change it, said as `otlp.set`:
+
+  {cli} api GET /api/otlp/shop
+  {cli} api PUT /api/otlp/shop --body '{{\"written_per_minute\": 1048576, \"level\": \"info\"}}'
+
+Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
+with no key or a key that is no longer good, 403 for a key that may not say
+the signal, 404 for a project there is not, 415 for another encoding, 400 for
+a body that cannot be read. An event on an `otel.` topic said through
+`{cli} emit` is told to the same readers, and is not decoded, split or
+counted."
         ),
         "insights" | "insight" => format!(
             "{cli} insights <project>

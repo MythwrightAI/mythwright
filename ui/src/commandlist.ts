@@ -23,7 +23,8 @@ import { readsRuns } from './blueprintlist.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { showSettings } from './settingsshown.ts';
+import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, shortcutsOpen, showSide, tabs } from './store.ts';
 import { foldRail } from './railshown.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
@@ -325,11 +326,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'view.page-prev': { run: (on) => pageTurned(on, 'prev'), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
-    run: () => {
-      openTab({ kind: 'settings' });
-      settingsPart.value = 'keys';
-      return true;
-    },
+    run: () => (showSettings('keys'), true),
   },
   // Offered only while elevated (`views/elevated.tsx`).
   'elevation.end': {

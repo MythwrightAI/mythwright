@@ -102,7 +102,7 @@ pub(crate) async fn said_before(
         for event in &said {
             let ours = event.source.step.as_deref() == Some(cx.step())
                 && event.data["doing"].as_str() == Some(cx.doing())
-                && event.data["instance"].as_str() == Some(cx.instance());
+                && event.data["instance"].as_str() == Some(cx.process());
             if ours {
                 found.push(event.data.clone());
             }
@@ -216,7 +216,7 @@ async fn load(studio: &Studio, cx: &ActionCx, args: &kernel::Fields) -> ActionRe
         let mut refusals = 0;
         let added = loop {
             let mut data = json!({
-                "project": project, "instance": cx.instance(), "table": table.name, "window": window,
+                "project": project, "instance": cx.process(), "table": table.name, "window": window,
                 "through": at, "added": wanted.len(), "refused": refused + refusals as u64, "doing": cx.doing(),
             });
             if !private {

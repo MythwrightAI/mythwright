@@ -120,7 +120,7 @@ impl Order {
 fn asks(query: &crate::EventQuery, event: &kernel::Event) -> bool {
     let topics = query.topics.trim();
     (topics.is_empty() || kernel::event::topic_matches_any(topics, &event.topic))
-        && query.instance.as_ref().is_none_or(|instance| event.source.instance.as_ref() == Some(instance))
+        && query.process.as_ref().is_none_or(|process| event.source.instance.as_ref() == Some(process))
         && query.run.as_ref().is_none_or(|run| event.source.run.as_ref() == Some(run))
         && event.seq > query.after
         && (query.before == 0 || event.seq < query.before)

@@ -408,6 +408,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("device", "invite"),
     ("file", "read"),
     ("fleet", "channel"),
+    // A form read (`form read shop form_…`), as `read` is a channel's.
+    ("form", "read"),
     ("inbox", "read"),
     ("notices", "read"),
     ("part", "decline"),

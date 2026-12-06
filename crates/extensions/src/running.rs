@@ -26,7 +26,7 @@
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, RwLock};
 
-use hosting::kept::{self, Files, Lines, Process};
+use hosting::kept::{self, Files, KeptProgram, Lines};
 use tokio::io::{AsyncBufReadExt, BufReader};
 
 use crate::adapter::{self, Group, Turn};
@@ -78,14 +78,14 @@ impl Outliving {
 /// Whether the program of a turn an earlier daemon left in hand under
 /// `files` is there to be taken up: still at work where its slot
 /// `outlives` the daemon, or ended having said how. One the daemon ended
-/// as it stopped ([`kept::Process::was_cut`]), and one still at work for a
+/// as it stopped ([`kept::KeptProgram::was_cut`]), and one still at work for a
 /// slot that does not outlive it (the daemon went without stopping, and
 /// could not end it), is ended now and its files taken away: what becomes
 /// of the turn is what becomes of one that was cut off. One that is gone
 /// without a word (killed outright with its wrapper, or the machine was
 /// started again) was cut off after all.
 pub async fn there_to_take_up(files: &Files, watch: &hosting::Watch, outlives: bool) -> bool {
-    let Some(mut process) = Process::found(files, watch) else { return false };
+    let Some(mut process) = KeptProgram::found(files, watch) else { return false };
     if process.was_cut() || (!outlives && !process.has_ended() && process.is_there()) {
         process.stop().await;
         process.forget();
@@ -138,7 +138,7 @@ pub enum Running {
         stderr: Option<tokio::process::ChildStderr>,
     },
     Kept {
-        process: Box<Process>,
+        process: Box<KeptProgram>,
         said: Lines,
         changes: hosting::Changes,
         heard: VecDeque<String>,
@@ -178,7 +178,7 @@ pub async fn begin(
     let watch = turn.hosting.as_ref().map(|hosting| hosting.watch().clone());
     match (&turn.kept, watch) {
         (Some(kept), Some(watch)) if kept.taken_up => {
-            let process = Process::found(&kept.files, &watch).ok_or(GONE)?;
+            let process = KeptProgram::found(&kept.files, &watch).ok_or(GONE)?;
             if !process.is_there() {
                 process.forget();
                 return Err(GONE.to_string());
@@ -207,7 +207,7 @@ pub async fn begin(
     }
 }
 
-fn kept_running(process: Process, watch: &hosting::Watch, outlives: Outlives) -> Running {
+fn kept_running(process: KeptProgram, watch: &hosting::Watch, outlives: Outlives) -> Running {
     let (said, changes) = (process.said(), process.changes(watch));
     let heard = VecDeque::new();
     Running::Kept { process: Box::new(process), said, changes, heard, ended: None, outlives, settled: false }
@@ -310,7 +310,7 @@ impl Running {
 /// failed. Where its slot outlives the daemon, as the slot says now, it
 /// is left to go on and is taken up by the next daemon; otherwise it is
 /// ended with all it started, as one on pipes is, and is said to have
-/// been ended so ([`kept::Process::cut`]). One that has ended already is
+/// been ended so ([`kept::KeptProgram::cut`]). One that has ended already is
 /// left as it is, its answer for whoever takes it up.
 impl Drop for Running {
     fn drop(&mut self) {

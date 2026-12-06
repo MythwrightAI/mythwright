@@ -60,7 +60,7 @@ pub const RESOLVED: &str = "resolved";
 const LATELY: usize = 500;
 
 /// What is said on a record, beside who says it.
-pub(crate) struct Saying<'a> {
+pub struct Saying<'a> {
     pub body: &'a str,
     pub public: bool,
     pub anchor: Option<&'a kernel::anchor::Anchor>,
@@ -86,7 +86,7 @@ pub(crate) struct Saying<'a> {
 
 impl<'a> Saying<'a> {
     /// Something plainly said: not public, on no words, asking nobody.
-    pub(crate) fn plain(body: &'a str) -> Self {
+    pub fn plain(body: &'a str) -> Self {
         Saying {
             body,
             public: false,
@@ -559,7 +559,7 @@ impl Records {
     /// [`Saying`] says: what a behaviour's step that says which saying it is
     /// (`once`) says is kept with that, so that the step done again finds it
     /// ([`Records::once_at`]). What is said, and the number it was said at.
-    pub(crate) async fn say_on(
+    pub async fn say_on(
         &self,
         id: &str,
         saying: Saying<'_>,
@@ -677,7 +677,7 @@ impl Records {
     /// a stop looks here before it says it a second time. Of what was said
     /// in its project lately, the newest first: a step under way when the
     /// daemon stopped said what it said a moment before.
-    pub(crate) async fn once_at(&self, record: &str, once: &str) -> Result<Option<u64>> {
+    pub async fn once_at(&self, record: &str, once: &str) -> Result<Option<u64>> {
         let project = self.collections.record(record).await?.1.project;
         let lately = journal::EventQuery {
             topics: COMMENTED.into(),

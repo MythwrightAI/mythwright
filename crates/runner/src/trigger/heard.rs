@@ -39,7 +39,7 @@ impl Handler {
     }
 
     pub(super) async fn hears_nothing(&self, error: String) {
-        let source = kernel::Source::instance(&self.live.id);
+        let source = kernel::Source::process(&self.live.id);
         let data = json!({ "handler": self.trigger.name, "error": error });
         self.engine.emit("handler.failed", source, data).await;
     }

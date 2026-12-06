@@ -12,9 +12,9 @@ impl Engine {
     /// first: from what is in hand, which every instance of a running
     /// tree is, and from its row where it is not. Never more than one past
     /// the bound, which is all that is asked of it.
-    pub(crate) async fn chain_above(&self, instance: &str) -> Vec<String> {
+    pub(crate) async fn chain_above(&self, process: &str) -> Vec<String> {
         let mut chain = Vec::new();
-        let mut at = Some(instance.to_string());
+        let mut at = Some(process.to_string());
         while let Some(id) = at.take() {
             if chain.len() > DEEPEST {
                 break;
@@ -24,7 +24,7 @@ impl Engine {
                     let meta = live.meta();
                     (meta.behaviour, meta.parent)
                 }
-                None => match self.inner.store.instance(&id).await.ok().flatten() {
+                None => match self.inner.store.process(&id).await.ok().flatten() {
                     Some(info) => (info.behaviour, info.parent),
                     None => break,
                 },

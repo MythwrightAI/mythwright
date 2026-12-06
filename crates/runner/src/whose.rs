@@ -62,15 +62,15 @@ impl Engine {
     pub(crate) fn acting_now(
         &self,
         principal: &Principal,
-        instance: &str,
+        process: &str,
         project: Option<&str>,
     ) -> Principal {
         let Some(opens) = self.journal().opens_now(&principal.actor()) else { return principal.clone() };
         let now = Principal { opens, ..principal.clone() };
         if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project))
-            && self.inner.unopened.lock().expect("engine lock").insert(instance.to_string())
+            && self.inner.unopened.lock().expect("engine lock").insert(process.to_string())
         {
-            let said = json!({ "instance": instance, "project": project, "applier": principal.actor() });
+            let said = json!({ "instance": process, "project": project, "applier": principal.actor() });
             let journal = self.journal().clone();
             self.spawn(async move {
                 let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;

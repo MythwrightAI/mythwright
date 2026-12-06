@@ -335,7 +335,7 @@ impl From<String> for Unread {
 pub enum Command {
     Help,
     Status,
-    Instances,
+    Processes,
     Board {
         project: String,
     },
@@ -442,7 +442,7 @@ impl Command {
         Ok(match crate::taken::key(written).as_str() {
             "help" => Command::Help,
             "status" => Command::Status,
-            "processes" => Command::Instances,
+            "processes" => Command::Processes,
             "board" => Command::Board { project: project_of()? },
             "board add" => {
                 let mut fields = Map::new();

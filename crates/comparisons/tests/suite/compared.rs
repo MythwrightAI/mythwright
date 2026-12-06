@@ -8,7 +8,7 @@ use std::time::Duration;
 use comparisons::{CAME, Compare, Counted, GIVEN, Reads, Way};
 use journal::MetricQuery;
 use kernel::{ErrorKind, Principal, PrincipalKind, Source};
-use runner::{InstanceFilter, InstanceInfo};
+use runner::{ProcessFilter, ProcessInfo};
 use serde_json::json;
 
 use crate::plan::{Plan, hearing, plan_taking, step};
@@ -93,8 +93,8 @@ pub(crate) fn tones(ways: Vec<Way>) -> Compare {
     }
 }
 
-pub(crate) async fn child(rig: &Rig, key: &str) -> InstanceInfo {
-    let all = rig.engine.instances(InstanceFilter::default()).await.unwrap();
+pub(crate) async fn child(rig: &Rig, key: &str) -> ProcessInfo {
+    let all = rig.engine.processes(ProcessFilter::default()).await.unwrap();
     all.into_iter().find(|one| one.key == key).unwrap_or_else(|| panic!("no `{key}`"))
 }
 
@@ -228,7 +228,7 @@ async fn a_ways_own_behaviour_that_calls_what_it_stands_in_for_has_the_thing_its
     assert_eq!(inner.labels.get("way").map(String::as_str), Some("around"), "and it is counted with its way");
     // One thing went each way, and nothing was started beside what was asked.
     assert_eq!(went(&rig, "tones").await, [("theirs".to_string(), 1), ("around".to_string(), 1)]);
-    let all = rig.engine.instances(InstanceFilter::default()).await.unwrap();
+    let all = rig.engine.processes(ProcessFilter::default()).await.unwrap();
     assert_eq!(all.iter().filter(|one| one.behaviour == "test/around-work@1").count(), 1);
     // The way's two steps and the work's one, beside the one of the work as it ships.
     let steps = counted(&rig, "tones", "step").await;

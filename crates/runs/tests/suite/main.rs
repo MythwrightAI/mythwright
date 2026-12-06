@@ -34,7 +34,7 @@ use std::sync::Arc;
 use journal::{Db, EventQuery, Journal};
 use kernel::{Cancel, Fields, ManualClock, Principal, Source};
 use runs::{
-    Becomes, Ending, InstanceInfo, InstanceStatus, RunInfo, RunStatus, StepInfo, StepStatus, Store, to_say,
+    Becomes, Ending, InstanceStatus, ProcessInfo, RunInfo, RunStatus, StepInfo, StepStatus, Store, to_say,
 };
 use serde_json::{Value, json};
 
@@ -45,8 +45,8 @@ async fn kept() -> (Journal, Store) {
 }
 
 /// An instance that is nobody's.
-fn instance(id: &str) -> InstanceInfo {
-    InstanceInfo {
+fn instance(id: &str) -> ProcessInfo {
+    ProcessInfo {
         id: id.into(),
         behaviour: "greet".into(),
         revision: "r1".into(),
@@ -74,8 +74,8 @@ fn instance(id: &str) -> InstanceInfo {
 }
 
 /// An instance of `project`, started under `parent` where there is one.
-fn of_project(id: &str, project: Option<&str>, parent: Option<&str>) -> InstanceInfo {
-    InstanceInfo { project: project.map(str::to_string), parent: parent.map(str::to_string), ..instance(id) }
+fn of_project(id: &str, project: Option<&str>, parent: Option<&str>) -> ProcessInfo {
+    ProcessInfo { project: project.map(str::to_string), parent: parent.map(str::to_string), ..instance(id) }
 }
 
 fn run(id: &str, of: &str) -> RunInfo {
@@ -144,8 +144,8 @@ fn told_apart(connection: &rusqlite::Connection) -> rusqlite::Result<Vec<(String
         // What a row is named after: itself, or what it is reached through.
         let named = match told {
             runs::apart::Told::Says => "id",
-            runs::apart::Told::Instance(column)
-            | runs::apart::Told::SaysOrInstance(column)
+            runs::apart::Told::Process(column)
+            | runs::apart::Told::SaysOrProcess(column)
             | runs::apart::Told::Run(column) => column,
         };
         let reads = told.reads();
@@ -182,7 +182,7 @@ async fn said(journal: &Journal) -> Vec<String> {
 }
 
 fn says(topic: &'static str, of: &str) -> Vec<runs::Say> {
-    vec![to_say(topic, Source::instance(of), json!({}))]
+    vec![to_say(topic, Source::process(of), json!({}))]
 }
 
 #[tokio::test]
@@ -210,14 +210,14 @@ async fn an_instance_is_written_and_said_to_have_started_in_one_write_or_not_at_
     // What it would be started under was cancelled first: nothing of it.
     let under = Cancel::new();
     under.cancel();
-    let wrote = store.insert_instance(instance("late"), Some(under), says("instance.started", "late")).await;
+    let wrote = store.insert_process(instance("late"), Some(under), says("instance.started", "late")).await;
     assert!(!wrote.unwrap());
-    assert!(store.instance("late").await.unwrap().is_none());
+    assert!(store.process("late").await.unwrap().is_none());
     assert!(said(&journal).await.is_empty());
 
-    let wrote = store.insert_instance(instance("one"), Some(Cancel::new()), says("instance.started", "one"));
+    let wrote = store.insert_process(instance("one"), Some(Cancel::new()), says("instance.started", "one"));
     assert!(wrote.await.unwrap());
-    assert_eq!(store.instance("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
+    assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
     assert_eq!(said(&journal).await, ["instance.started"]);
     // What it starts with is its first version.
     let versions = store.versions("one", 10).await.unwrap();
@@ -232,9 +232,9 @@ fn ending(run: &str, of: &str, still: bool) -> Ending {
         error: None,
         now: 9,
         steps: Vec::new(),
-        says: vec![to_say("run.finished", Source::instance(of), json!({}))],
+        says: vec![to_say("run.finished", Source::process(of), json!({}))],
         becomes: Some(Becomes {
-            instance: of.into(),
+            process: of.into(),
             status: Some(InstanceStatus::Active),
             note: None,
             update: None,
@@ -249,32 +249,32 @@ fn ending(run: &str, of: &str, still: bool) -> Ending {
 #[tokio::test]
 async fn a_run_that_no_longer_speaks_for_its_instance_ends_and_says_nothing_of_it() {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.insert_run(run("first", "one")).await.unwrap();
     // Somebody took the instance in hand since: the run ends, and says so.
     assert!(!store.end_run(ending("first", "one", false)).await.unwrap());
     assert_eq!(store.run("first").await.unwrap().unwrap().status, RunStatus::Ok);
-    assert_eq!(store.instance("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
+    assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
     assert_eq!(said(&journal).await, ["run.finished"]);
 
     // One that still does settles it, in the write that ends the run.
     store.insert_run(run("second", "one")).await.unwrap();
     assert!(store.end_run(ending("second", "one", true)).await.unwrap());
-    assert_eq!(store.instance("one").await.unwrap().unwrap().status, InstanceStatus::Active);
+    assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Active);
     assert_eq!(said(&journal).await, ["run.finished", "run.finished", "instance.active"]);
 
     // And an instance that is over is nobody's to settle again.
-    store.stop_instance("one", 10, says("instance.stopped", "one")).await.unwrap();
+    store.stop_process("one", 10, says("instance.stopped", "one")).await.unwrap();
     store.insert_run(run("third", "one")).await.unwrap();
     assert!(!store.end_run(ending("third", "one", true)).await.unwrap());
-    assert_eq!(store.instance("one").await.unwrap().unwrap().status, InstanceStatus::Stopped);
+    assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Stopped);
     assert_eq!(said(&journal).await.last().map(String::as_str), Some("run.finished"));
 }
 
 #[tokio::test]
 async fn a_step_written_again_keeps_what_is_kept_beside_it_until_its_next_try() {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.insert_run(run("first", "one")).await.unwrap();
     let nothing = || (Vec::new(), Vec::new());
     let started = says("step.started", "one");
@@ -299,7 +299,7 @@ async fn what_the_rows_of_a_copy_say_was_under_way_is_ended_there_and_ended_once
         Journal::open(Db::open(&original).unwrap(), Arc::new(ManualClock::new()), "here").await.unwrap();
     let store = Store::open(&journal).await.unwrap();
     for id in ["one", "making"] {
-        store.insert_instance(instance(id), None, Vec::new()).await.unwrap();
+        store.insert_process(instance(id), None, Vec::new()).await.unwrap();
         store.insert_run(run(&format!("run-of-{id}"), id)).await.unwrap();
         let begun = step(&format!("run-of-{id}"), 1, StepStatus::Running);
         store.put_step_saying(begun, || (Vec::new(), Vec::new()), Vec::new()).await.unwrap();
@@ -329,6 +329,6 @@ async fn what_the_rows_of_a_copy_say_was_under_way_is_ended_there_and_ended_once
     assert_eq!(runs::copy::leave_out(&connection, 60, None).unwrap(), runs::copy::Ended::default());
     drop(connection);
     // The factory copied goes on as it was.
-    assert_eq!(store.instance("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
+    assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Starting);
     assert_eq!(store.place("one", "heard", journal.name()).await.unwrap(), Some(4));
 }

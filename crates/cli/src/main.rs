@@ -40,6 +40,7 @@ mod flagged;
 mod folders;
 mod followed;
 mod follows;
+mod formed;
 mod gitseen;
 mod grouped;
 mod histories;
@@ -258,8 +259,8 @@ async fn act(args: &Args) -> ExitCode {
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
         "fleet" => work::fleet(&client, args).await,
         "apply" => work::apply(&client, args).await,
-        "processes" => work::instances(&client, args).await,
-        "process" => work::instance(&client, args).await,
+        "processes" => work::processes(&client, args).await,
+        "process" => work::process(&client, args).await,
         "stop" => work::stop(&client, args).await,
         "runs" => ran::runs(&client, args).await,
         "run" => ran::run(&client, args).await,
@@ -309,6 +310,7 @@ async fn act(args: &Args) -> ExitCode {
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,
+        "form" | "forms" => formed::form(&client, args).await,
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "member" | "members" => members::member(&client, args).await,

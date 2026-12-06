@@ -49,7 +49,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::{Journal, Logs};
 use kernel::{Result, Source};
-use runner::{Engine, InstanceInfo, Registry};
+use runner::{Engine, ProcessInfo, Registry};
 use serde_json::json;
 use tokio::task::AbortHandle;
 
@@ -318,7 +318,7 @@ impl Hosting {
     /// instance stops, what it held is stopped with it.
     pub fn attach(&self, engine: &Engine) {
         let hosting = self.clone();
-        engine.on_stop(Arc::new(move |info: InstanceInfo| {
+        engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let hosting = hosting.clone();
             Box::pin(async move {
                 for hold in &info.holds {

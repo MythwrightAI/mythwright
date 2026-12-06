@@ -143,11 +143,11 @@ impl Doing {
             Command::Help => help(speaker, within),
             Command::Status => {
                 let meta = get("/api/meta".into()).await?;
-                let instances = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
+                let processes = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
                 let agents = get("/api/agents".into()).await?;
-                let instances = list(&instances["instances"]);
+                let processes = list(&processes["instances"]);
                 let agents: Vec<&Value> = list(&agents["agents"]).iter().filter(ours).collect();
-                let behind = instances.iter().filter(|instance| !instance["behind"].is_null()).count();
+                let behind = processes.iter().filter(|process| !process["behind"].is_null()).count();
                 let working = agents.iter().filter(|agent| agent["active"] == true).count();
                 let profile = meta["profile"].as_str().map(|name| format!(" ({name})")).unwrap_or_default();
                 let whose = within.map(|project| format!("For `{project}`: ")).unwrap_or_default();
@@ -156,21 +156,20 @@ impl Doing {
                      there. {working} {} up.",
                     text(&meta, "name"),
                     text(&meta, "version"),
-                    count(instances.len(), "process is", "processes are"),
+                    count(processes.len(), "process is", "processes are"),
                     if working == 1 { "agent is" } else { "agents are" },
                 )
             }
-            Command::Instances => {
+            Command::Processes => {
                 let found = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
-                let lines = list(&found["instances"]).iter().map(|instance| {
-                    let behind =
-                        if instance["behind"].is_null() { "" } else { ", behind the text now there" };
+                let lines = list(&found["instances"]).iter().map(|process| {
+                    let behind = if process["behind"].is_null() { "" } else { ", behind the text now there" };
                     format!(
                         "- `{}` {} as {}: {}{behind}",
-                        text(instance, "id"),
-                        text(instance, "blueprint"),
-                        text(instance, "key"),
-                        text(instance, "status"),
+                        text(process, "id"),
+                        text(process, "blueprint"),
+                        text(process, "key"),
+                        text(process, "status"),
                     )
                 });
                 listed(lines.collect(), "Nothing is running.", "processes")

@@ -67,7 +67,7 @@ fn record(number: i64, data: Value) -> Record {
 }
 
 fn rows_of(tables: Vec<file::Table>) -> Rows {
-    Rows { columns: None, tables, channel: None, blocked_start: None }
+    Rows { columns: None, colours: None, tables, channel: None, blocked_start: None }
 }
 
 fn team() -> &'static file::Kind {
@@ -268,6 +268,7 @@ fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none
     let board = file::kind("board").unwrap();
     let rows = Rows {
         columns: Some(vec!["ready".into(), "done".into()]),
+        colours: None,
         tables: Vec::new(),
         channel: None,
         blocked_start: None,
@@ -279,6 +280,46 @@ fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none
     assert!(wrong[0].starts_with("line 1: `columns` is the board's columns"), "{wrong:?}");
     let wrong = file::read(team(), "columns = [\"ready\"]\n", &[]).unwrap_err();
     assert!(wrong[0].starts_with("line 1: a team file has no `columns`"), "{wrong:?}");
+}
+
+#[test]
+fn the_boards_file_says_the_colour_of_each_column_and_reads_it_back_refusing_a_word_that_is_none() {
+    let board = file::kind("board").unwrap();
+    let colours =
+        vec![("ready".to_string(), "yellow".to_string()), ("done".to_string(), "green".to_string())];
+    let rows = Rows {
+        columns: Some(vec!["ready".into(), "done".into()]),
+        colours: Some(colours),
+        ..rows_of(Vec::new())
+    };
+    let text = file::render(board, "shop", 2, &rows);
+    assert!(
+        text.contains(
+            "columns = [\"ready\", \"done\"]\ncolours = { ready = \"yellow\", done = \"green\" }\n"
+        ),
+        "{text}"
+    );
+    let read = file::read(board, &text, &[]).unwrap().rows;
+    let mut read = read.colours.unwrap();
+    read.sort();
+    assert_eq!(
+        read,
+        [("done".to_string(), "green".to_string()), ("ready".to_string(), "yellow".to_string())]
+    );
+    // `gray` is grey; a word that is no colour, or no table of them, is refused naming its line and the column.
+    let grey = file::read(board, "colours = { done = \"Gray\" }\n", &[]).unwrap().rows.colours;
+    assert_eq!(grey, Some(vec![("done".to_string(), "grey".to_string())]));
+    let wrong = file::read(board, "colours = { done = \"teal\" }\n", &[]).unwrap_err();
+    assert!(
+        wrong[0].starts_with("line 1: the column `done` cannot be drawn in `teal`: the colours are"),
+        "{wrong:?}"
+    );
+    let wrong = file::read(board, "colours = \"green\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: `colours` is the colour each of the board's columns"), "{wrong:?}");
+    let wrong = file::read(team(), "colours = { done = \"green\" }\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: a team file has no `colours`"), "{wrong:?}");
+    // A board none of whose columns is drawn in a colour says none.
+    assert!(!file::render(board, "shop", 2, &Rows { colours: Some(Vec::new()), ..rows }).contains("colours"));
 }
 
 #[test]

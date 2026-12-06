@@ -374,7 +374,7 @@ the simulation, stopped at each point and restarted.
   `prompts/lane-round/resumed.md`); it is not counted as a retry.
 - An instance never becomes another blueprint by being given its text: its
   name is what it is listed, compared and pinned by
-  (`update_instance_definition`). So a row told another kind keeps the old
+  (`update_process_definition`). So a row told another kind keeps the old
   instance with what it had in hand, and a new instance of the new kind is
   made under another key (`working-<row>`, `reviewing-<row>`,
   `planning-<row>`; `other` and `another` in `std/arrangement`).

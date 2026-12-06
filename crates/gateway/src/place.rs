@@ -20,7 +20,7 @@
 
 use std::sync::Mutex;
 
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde::Serialize;
 
 use crate::Gateway;
@@ -188,7 +188,7 @@ impl Gateway {
             tokio::task::spawn_blocking(move || hosting::resources(&dir)).await.ok().and_then(Result::ok);
         let instances = match self.engine() {
             Some(engine) => engine
-                .instances(InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() })
+                .processes(ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() })
                 .await
                 .map_or(0, |instances| instances.len()),
             None => 0,

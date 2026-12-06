@@ -11,8 +11,8 @@ use kernel::{BoxFut, ErrorKind, Fields};
 use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
-use crate::Studio;
-use crate::board::{Changes, item_value};
+use studio::Studio;
+use studio::board::{Changes, item_value};
 
 pub(crate) fn add<F, Fut>(registry: &mut Registry, studio: &Studio, spec: ActionSpec, run: F)
 where
@@ -40,34 +40,13 @@ pub(crate) fn project_of(cx: &ActionCx, args: &Fields) -> Result<String, ActionE
         .ok_or_else(|| ActionError::new("which project? give `project`, or apply this blueprint within one"))
 }
 
-/// A table as `collection.ensure` is asked to declare it, by `behaviour`.
-pub fn declared(args: &Fields, behaviour: &str) -> kernel::Result<crate::collections::Spec> {
-    let fields = args.get("fields").cloned().unwrap_or(Value::Null);
-    let views = args.get("views").cloned().unwrap_or(Value::Null);
-    Ok(crate::collections::Spec::read(&fields, &views, text(args, "store").as_deref())?
-        .kept_at(text(args, "at").as_deref())
-        .modelled(text(args, "model").as_deref())
-        .taking(text(args, "takes").as_deref())?
-        .read_by(text(args, "reads").as_deref())?
-        .steering(text(args, "steers").as_deref())
-        .keeping_fields(text(args, "fields_kept").as_deref())?
-        .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
-        .grouped(args.get("groups").unwrap_or(&Value::Null))?
-        .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
-        .titled(text(args, "title").as_deref())?
-        .described(text(args, "description").as_deref())?
-        .with_history(args.get("history").unwrap_or(&Value::Null))?
-        .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
-        .declared_by(behaviour))
-}
-
 /// What `wrote` of an action that adds is.
 const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:<name>`), where that is known from what is written: its history says so beside this blueprint. Anything else, or nothing, says nobody";
 
 /// The step this action is, for what it does to a card: the card's history
 /// then says the behaviour did it, and not whoever applied the behaviour.
-pub(crate) fn through(cx: &ActionCx) -> crate::board::Through {
-    crate::board::Through {
+pub(crate) fn through(cx: &ActionCx) -> studio::board::Through {
+    studio::board::Through {
         behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
         source: cx.source(),
         doing: Some(cx.doing().to_string()),
@@ -80,17 +59,17 @@ const CREDIT: &str = "what the row is written for, as the factory's own doing: t
 
 /// The same, with what the row is written for where the step says
 /// (`credit`, `typed::through`).
-pub(crate) fn through_for(cx: &ActionCx, args: &Fields) -> crate::board::Through {
-    crate::board::Through { credit: text(args, "credit"), ..through(cx) }
+pub(crate) fn through_for(cx: &ActionCx, args: &Fields) -> studio::board::Through {
+    studio::board::Through { credit: text(args, "credit"), ..through(cx) }
 }
 
 /// The same, with whose work it was done from where the step says
 /// (`wrote`): an agent, by its actor, and nothing else, so that what a
 /// history says came of an agent's work is said of an agent.
-pub(crate) fn through_wrote(cx: &ActionCx, args: &Fields) -> crate::board::Through {
+pub(crate) fn through_wrote(cx: &ActionCx, args: &Fields) -> studio::board::Through {
     let wrote =
         text(args, "wrote").filter(|wrote| wrote.strip_prefix("agent:").is_some_and(|name| !name.is_empty()));
-    crate::board::Through { wrote, ..through_for(cx, args) }
+    studio::board::Through { wrote, ..through_for(cx, args) }
 }
 
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
@@ -129,17 +108,17 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .output("id", "the card's id")
             // The same done twice: a step done again because the daemon
             // stopped in the middle of it finds the card it added, by
-            // what was said of it (`crate::left`).
+            // what was said of it (`studio::left`).
             .idempotent(),
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
-            if let Some(id) = studio.left(&cx, (&project, Some(crate::board::BOARD)), "board.item.created").await? {
+            if let Some(id) = studio.left(&cx, (&project, Some(studio::board::BOARD)), "board.item.created").await? {
                 return Ok(match studio.board.get(&id).await {
                     Ok(card) => item_value(&card),
                     Err(_) => json!({ "id": id }),
                 });
             }
-            let card = crate::board::New {
+            let card = studio::board::New {
                 title: text(&args, "title").unwrap_or_default(),
                 body: text(&args, "body").unwrap_or_default(),
                 status: text(&args, "status"),
@@ -205,9 +184,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let name = text(&args, "name").unwrap_or_default();
-            let spec = declared(&args, cx.behaviour())?;
+            let spec = studio::declared(&args, cx.behaviour())?;
             let collection =
-                studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
+                studio.collections.ensure(&project, &name, spec, Some(cx.process()), cx.principal()).await?;
             // The instance whose behaviour said so is the one that has it.
             cx.hold(&format!("collection:{}", collection.name)).await?;
             let records = studio.collections.count(&collection).await?;
@@ -237,7 +216,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let decided = text(&args, "decided").filter(|by| by.strip_prefix("agent:").is_some_and(|name| !name.is_empty()));
             let had = args.get("had").and_then(Value::as_u64);
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
-            let (note, through) = (text(&args, "note"), crate::board::Through { decided, had, uncounted, ..through(&cx) });
+            let (note, through) = (text(&args, "note"), studio::board::Through { decided, had, uncounted, ..through(&cx) });
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
             let moved = studio.board.moved(&id, &to, (None, note.as_deref(), give), cx.principal(), Some(&through), (None, None));
             Ok(item_value(&moved.await?))
@@ -419,7 +398,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 };
                 ranked.insert(field.name.clone(), rank);
             }
-            let mut card = item_value(&crate::board::item(record));
+            let mut card = item_value(&studio::board::item(record));
             card["ranked"] = Value::Object(ranked);
             Ok(card)
         },
@@ -461,7 +440,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             if let Some(declaring) = args.get("declaring").filter(|said| !said.is_null()) {
                 let at = (project.as_str(), collection.as_str());
                 let declaring = (declaring, args.get("by_hand").unwrap_or(&Value::Null));
-                let added = studio.records.add_declaring(at, fields, declaring, cx.instance(), cx.principal(), Some(&through));
+                let added = studio.records.add_declaring(at, fields, declaring, cx.process(), cx.principal(), Some(&through));
                 return Ok(json!(added.await?));
             }
             let added = studio.records.add(&project, &collection, fields, cx.principal(), Some(&through));
@@ -543,7 +522,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let (id, body) = (text(&args, "id").unwrap_or_default(), text(&args, "body").unwrap_or_default());
             if cx.again() {
                 let (_, record) = studio.collections.record(&id).await?;
-                if studio.left(&cx, (&record.project, None), crate::records::COMMENTED).await?.is_some() {
+                if studio.left(&cx, (&record.project, None), studio::records::COMMENTED).await?.is_some() {
                     return Ok(json!(record));
                 }
             }
@@ -711,7 +690,7 @@ fn outside(registry: &mut Registry, studio: &Studio) {
         .idempotent(),
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
-            let done = crate::site::export(
+            let done = studio::site::export(
                 &studio,
                 &project,
                 &text(&args, "collection").unwrap_or_default(),

@@ -139,7 +139,6 @@ const READERS: &[(&str, usize, &str)] = &[
          line; a seat of any other kind is refused, and a conductor is no seat",
     ),
     ("crates/cli/src/compare.rs", 1, NOT_AN_ACTOR),
-    ("crates/cli/src/credential.rs", 1, NOT_AN_ACTOR),
     ("crates/cli/src/followed.rs", 1, TAIL_AS_NAME),
     ("crates/cli/src/follows.rs", 1, NOT_AN_ACTOR),
     ("crates/cli/src/outlined.rs", 2, NOT_AN_ACTOR),
@@ -172,6 +171,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/kernel/src/addressed.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/contents.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/following.rs", 2, NOT_AN_ACTOR),
+    ("crates/kernel/src/git.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/members.rs", 2, NO_AGENT),
     ("crates/kernel/src/parts.rs", 1, AS_THE_FACTORY),
     ("crates/kernel/src/pinned.rs", 1, NOT_AN_ACTOR),
@@ -222,7 +222,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/setup/src/followed.rs", 1, NO_AGENT),
     ("crates/shaped/src/sheet.rs", 1, NOT_AN_ACTOR),
     (
-        "crates/studio/src/actions.rs",
+        "crates/acting/src/actions.rs",
         3,
         "only an agent's work is said to be an agent's; asked what somebody holds, any kind but an \
          agent asked of as a person is looked up, and a conductor is found holding nothing",
@@ -233,7 +233,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
     (
-        "crates/studio/src/questioned.rs",
+        "crates/acting/src/questioned.rs",
         2,
         "a person or an agent has a handle and an agent asks; anybody else has none, and what they \
          ask the factory's bot says",

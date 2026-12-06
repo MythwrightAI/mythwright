@@ -80,3 +80,6 @@ index lists every entry with its status and date.
 | [0010](0010-the-link-is-hybrid-its-kem-from-aws-lc-rs.md) | The link between installations is hybrid, its KEM from aws-lc-rs | accepted | 2026-12-05 |
 | [0011](0011-a-live-query-is-one-table-through-a-view.md) | A live query is one table through a view: a snapshot, row diffs, read-again; nothing stored per subscriber | proposed | 2026-12-05 |
 | [0012](0012-who-may-open-a-project.md) | Who may open a project is said by membership, of a workspace and of a project | accepted | 2026-12-05 |
+| [0013](0013-the-code-keeps-its-own-words-behind-peoples.md) | The code keeps its own words behind people's | superseded by [0014](0014-one-language-the-code-says-what-people-read.md) | 2026-11-28 |
+| [0014](0014-one-language-the-code-says-what-people-read.md) | One language: the code says what people read | accepted | 2026-12-05 |
+| [0015](0015-a-stored-or-heard-name-stays-readable-under-it.md) | What a factory has stored or heard under a name stays readable under it | accepted | 2026-12-05 |

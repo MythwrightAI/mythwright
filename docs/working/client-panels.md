@@ -482,12 +482,12 @@ checks in `client-checks.md`.
   what existed when opened, so a check waits for a new workspace to be read before looking for it.
 - The menu reads top down (`offered` in `views/chosen.tsx`): the current workspace with its project
   count, who is signed in, the workspaces, New workspace (`forSpace` in `views/spaces.tsx`), then
-  set apart Settings (opens Settings at the workspace's part: `settingsPart`), Invite members only
+  set apart Settings (opens Settings at its Workspace section: `showSettings`, `/settings/workspace`), Invite members only
   for somebody who may invite (`can_invite`), and Log out (`signOut`).
-- Settings has a part for the panel's workspace (`views/spacesettings.tsx`, first after the
-  profile): its name is a field saved on Enter or blur, sent once and only if changed, with the
+- Settings has a Workspace section for the panel's workspace (`views/spacesettings.tsx`, first of the
+  Workspace group in Settings' list, card 984): its name is a field saved on Enter or blur, sent once and only if changed, with the
   daemon's refusal shown under it, following terminal renames while not being edited. Removal is at
-  the very foot of Settings (`SpaceRemoval`, Remove this workspace), only while another workspace
+  the foot of that section (`SpaceRemoval`, Remove this workspace), only while another workspace
   exists. Both need `projects:write`; others see the name as text. The removal question
   (`RemoveSpace`) asks where the contents go (other workspaces, the usual one first), always sends
   that, and keeps its button closed until the workspace's name is typed exactly (`removeClosed`,
@@ -547,9 +547,12 @@ checks in `client-checks.md`.
 ## Activity's Processes and the conductors
 
 - Wherever a person sees one, a blueprint at work is a **process** (card 858): Activity's tab
-  Processes, `/api/processes`, `mw processes`; the code keeps `instance` (the tab kind
-  `instance`, its address `/instance/<id>`, which `kernel::paths::RESERVED` holds with the
-  client's `RESERVED`, the event topics `instance.*`, the JSON keys `instances` and `instance`).
+  Processes, `/api/processes`, `mw processes`. The code's own names say process too since card
+  902's R1a (`ProcessInfo`, `ProcessFilter`, `runs::processes`, the engine's `processes`); what is
+  stored, heard or on the wire still says `instance` until R1w and R1b: the tab kind `instance`,
+  its address `/instance/<id>` (which `kernel::paths::RESERVED` holds with the client's
+  `RESERVED`), the event topics `instance.*`, the table `instances`, the JSON keys `instances` and
+  `instance`, `InstanceStatus`, and the two column lists the SQL names (`INSTANCE_COLUMNS`).
   "Programs" is what the agents' own programs are called, so that a process is always a blueprint
   at work.
 - **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of

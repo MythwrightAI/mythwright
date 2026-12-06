@@ -263,7 +263,7 @@ list, never those after it (the `layers` gate):
 `brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
-`comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
+`comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
 `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
@@ -294,6 +294,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `comparisons`: one behaviour started several ways and counted.
 - `hosting`: programs, services, ports, the wrapper, walls, file watching, secrets on disk.
 - `studio`: a project's tables, records, board and files.
+- `acting`: the studio's actions: what a behaviour can do with the board, records, tables and a project's files, registered for the runner.
 - `forms`: a form's send and who may send it: one row added as a person in a session the form lets in, writing only what it asks, every miss one sentence.
 - `deciding`: the blocks the fleet's behaviours call to decide things, each with a table of cases.
 - `trash`: reading, restoring and emptying the Trash.

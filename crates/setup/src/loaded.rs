@@ -144,7 +144,7 @@ async fn settle(hands: &Hands, waits: &mut Waits) {
 
 /// When `instance` was taken down, where it has ended otherwise than well.
 async fn taken_down(hands: &Hands, instance: &str) -> Option<i64> {
-    let info = hands.engine.instance(instance).await.ok()?;
+    let info = hands.engine.process(instance).await.ok()?;
     let ended = !info.status.is_live() && info.status.as_str() != "done";
     ended.then_some(info.updated)
 }

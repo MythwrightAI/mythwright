@@ -11,7 +11,7 @@ use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use kernel::Error;
-use runner::{InstanceFilter, InstanceInfo};
+use runner::{ProcessFilter, ProcessInfo};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -160,8 +160,8 @@ async fn channel_remove(
     let found = app.studio.channels.may_find(&id, &who).await?;
     let channel = app.studio.channels.get(&found, &id).await?;
     if !how.force {
-        let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
-        let live = app.engine.instances(filter).await?;
+        let filter = ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() };
+        let live = app.engine.processes(filter).await?;
         let posting = posts_in(&channel, &live);
         if let Some(first) = posting.first() {
             let named: Vec<String> =
@@ -205,9 +205,9 @@ async fn running(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     let reader = channels.may_read(&id, &who).await?;
     who.require("blueprints:read")?;
     let channel = channels.get(&reader, &id).await?;
-    let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
-    let live = app.engine.instances(filter).await?;
-    let posting: Vec<InstanceInfo> = posts_in(&channel, &live).into_iter().cloned().collect();
+    let filter = ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() };
+    let live = app.engine.processes(filter).await?;
+    let posting: Vec<ProcessInfo> = posts_in(&channel, &live).into_iter().cloned().collect();
     Ok(Json(json!({ "channel": channel.id, "instances": app.engine.shown(posting) })))
 }
 
@@ -297,13 +297,13 @@ async fn discussion_end(
     let ended = app.studio.channels.end_discussion(&who, &id, &root).await?;
     // A stretch is held by the text, or by the behaviour that took its place.
     for held_by in ["std/discussion", "std/discussion@2"] {
-        let filter = InstanceFilter {
+        let filter = ProcessFilter {
             live_only: true,
             behaviour: Some(held_by.into()),
             limit: 100_000,
             ..Default::default()
         };
-        let stretches = app.engine.instances(filter).await?;
+        let stretches = app.engine.processes(filter).await?;
         for stretch in stretches.iter().filter(|one| one.params["root"] == json!(root)) {
             app.engine.stop(&stretch.id).await?;
         }

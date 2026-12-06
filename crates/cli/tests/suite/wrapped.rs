@@ -19,7 +19,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use hosting::Watch;
-use hosting::kept::{Files, Process};
+use hosting::kept::{Files, KeptProgram};
 use hosting::wrapped::Asked;
 
 use crate::{BINARY, scratch, soon};
@@ -265,11 +265,11 @@ async fn a_program_is_started_only_once_the_moment_it_began_is_written_down_and_
     // The wrapper says which process it is, and waits.
     says(&dir.join("turn.pid"), &child.id().unwrap().to_string()).await;
     assert!(!at_work.exists(), "a program was started before its wrapper was told");
-    let mut process = Process::started(child, &files).unwrap();
+    let mut process = KeptProgram::started(child, &files).unwrap();
     assert_eq!(soon("the program to end", process.wait()).await, Some(0));
     assert!(at_work.exists());
     assert_eq!(process.said().more(true), ["Add a cart"]);
-    assert!(Process::found(&files, &Watch::new()).is_some_and(|found| found.has_ended()));
+    assert!(KeptProgram::found(&files, &Watch::new()).is_some_and(|found| found.has_ended()));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -288,7 +288,7 @@ async fn a_daemon_gone_before_it_wrote_down_when_a_program_began_leaves_no_progr
     assert!(!at_work.exists(), "a program was started with nothing written down to find it by");
     // The daemon after it finds nothing to take up, and there is nothing
     // it would have had to stop.
-    assert!(Process::found(&files, &Watch::new()).is_none());
+    assert!(KeptProgram::found(&files, &Watch::new()).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -299,14 +299,14 @@ async fn a_wrapper_found_again_by_its_files_is_waited_for_by_a_daemon_that_is_no
     let held = pipe(&dir);
     let files = Files::new(&dir, "turn");
     let (mut command, at_work) = kept(&dir, &files, "read go < \"$1\"; echo finished; exit 5", &[&held]);
-    let theirs = Process::started(command.spawn().unwrap(), &files).unwrap();
+    let theirs = KeptProgram::started(command.spawn().unwrap(), &files).unwrap();
     says(&at_work, "there").await;
 
     // Another daemon's code, given only the files: it is no parent of the
     // wrapper, and hears of its end from what the wrapper writes.
     let watch = Watch::new();
     watch.folder(&dir);
-    let mut found = Process::found(&files, &watch).unwrap();
+    let mut found = KeptProgram::found(&files, &watch).unwrap();
     assert_eq!(found.pid(), theirs.pid());
     assert!(found.is_there() && !found.has_ended());
     let_go(&held);
@@ -323,12 +323,12 @@ async fn one_killed_outright_wrapper_and_all_says_nothing_and_is_not_there_to_be
     let _ended = crate::Ended(&dir);
     let files = Files::new(&dir, "turn");
     let (mut command, at_work) = kept(&dir, &files, "exec sleep 300", &[]);
-    let mut theirs = Process::started(command.spawn().unwrap(), &files).unwrap();
+    let mut theirs = KeptProgram::started(command.spawn().unwrap(), &files).unwrap();
     says(&at_work, "there").await;
     // The whole group, as the machine being started again ends it.
     hosting::group::stop(theirs.pid(), true).unwrap();
     assert_eq!(soon("the wrapper to be gone", theirs.wait()).await, None);
-    let found = Process::found(&files, &Watch::new()).unwrap();
+    let found = KeptProgram::found(&files, &Watch::new()).unwrap();
     assert!(!found.has_ended(), "something said how a program ended whose wrapper was ended with it");
     assert!(!found.is_there(), "a program that was cut off was taken for one to be taken up");
     // And a group that is gone was stopped: asking again is no failure.

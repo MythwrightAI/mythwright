@@ -78,17 +78,26 @@ export function partsOf(read: { parts?: unknown } | null | undefined): Part[] {
   return listed.filter((part): part is Part => typeof part?.kind === 'string' && drawn.includes(part.kind));
 }
 
-/** What a part of cards is headed with: which cards, and where those passed and failed go. */
-export function headOf(part: CardsPart): { title: string; goes: string } {
+/**
+ * What a part of cards is called, said to a screen reader and not drawn (the owner, 2026-12-05: the
+ * page shows the table alone), and what Pass and Fail do, said on each button as it is pointed at.
+ */
+export function headOf(part: CardsPart): { title: string } & Goes {
   const title = !part.column ? `Cards labelled ${part.label}` : part.kept ? `Cards that were in ${part.column}` : `Cards in ${part.column}`;
-  return { title, goes: goesOf(part) };
+  return { title, ...goesOf(part) };
+}
+
+/** What Pass and Fail do, each as its button says it. */
+export interface Goes {
+  pass: string;
+  fail: string;
 }
 
 /** What pressing does, by what the part says: where a card passed goes, or what is pressed on it, or that it stays; and where one failed goes. */
-export function goesOf(part: Pick<CardsPart, 'pass_to' | 'pass_press' | 'fail_to' | 'reason'>): string {
-  const passed = part.pass_to ? `Passed are approved and go to ${part.pass_to}` : part.pass_press ? `Passed are approved and have ${part.pass_press} pressed` : 'Passed are approved and stay';
-  const failed = `failed go back to ${part.fail_to}${part.reason ? ', with why' : ''}`;
-  return `${passed}; ${failed}.`;
+export function goesOf(part: Pick<CardsPart, 'pass_to' | 'pass_press' | 'fail_to' | 'reason'>): Goes {
+  const pass = part.pass_to ? `Approve it: it goes to ${part.pass_to}` : part.pass_press ? `Approve it: ${part.pass_press} is pressed on it` : 'Approve it: it stays';
+  const fail = `It goes back to ${part.fail_to}${part.reason ? ', with why' : ''}`;
+  return { pass, fail };
 }
 
 /** Where a card the part lists is, where that is not where the part says (one it kept that moved on, or is gone): said where Pass and Fail would be. */

@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use runner::{InstanceInfo, RunStatus};
+use runner::{ProcessInfo, RunStatus};
 
 use crate::Rig;
 
@@ -27,7 +27,7 @@ struct Said {
 
 /// What is not so of the runs of `all`, each in a sentence that names
 /// the instance by `path` and never by an id.
-pub async fn amiss(rig: &Rig, all: &[InstanceInfo], path: &dyn Fn(&str) -> String) -> Vec<String> {
+pub async fn amiss(rig: &Rig, all: &[ProcessInfo], path: &dyn Fn(&str) -> String) -> Vec<String> {
     let mut said: HashMap<String, Said> = HashMap::new();
     for event in rig.events("run.started,run.resumed,run.finished").await {
         let Some(run) = event.source.run.clone() else { continue };

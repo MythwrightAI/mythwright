@@ -59,6 +59,7 @@ mod machine;
 mod membered;
 mod members;
 mod offered;
+pub(crate) mod otlp;
 mod outlined;
 mod outside;
 mod parts;
@@ -176,6 +177,7 @@ pub fn router(app: App) -> Router {
         .merge(articled::routes())
         .merge(git::routes())
         .merge(outside::routes())
+        .merge(otlp::routes())
         .merge(machine::routes())
         .merge(compared::routes())
         .merge(behaved::routes())
@@ -607,7 +609,7 @@ async fn events(
                         }
                     },
                 };
-                if !app.may_hear(&who, &event) || (quiet && ASKED_ONLY.contains(&event.topic.as_str())) {
+                if !app.may_hear(&who, &event) || (quiet && asked_only(&event.topic)) {
                     continue;
                 }
                 let mut frame = SseEvent::default().json_data(&*event).unwrap_or_default();
@@ -636,6 +638,16 @@ fn behind() -> SseEvent {
 /// happens, and read by no page. A page at rest was handed this device's sample every half minute, which woke the
 /// daemon's stream and the page for nothing (card 972); `mw events --follow --topics device.sample` still has it.
 const ASKED_ONLY: &[&str] = &["device.sample"];
+
+/// The families of what the stream hands on only to whoever names it: what is received over OTLP (`otel.*`, card
+/// 951, O2), up to 64 KiB an event and read by no page, which every open page would otherwise be handed.
+const ASKED_ONLY_FAMILIES: &[&str] = &[received::way::FAMILY];
+
+/// Whether `topic` is handed on only to a follower that names it: one of [`ASKED_ONLY`], or of a family of
+/// [`ASKED_ONLY_FAMILIES`].
+fn asked_only(topic: &str) -> bool {
+    ASKED_ONLY.contains(&topic) || ASKED_ONLY_FAMILIES.contains(&topic.split('.').next().unwrap_or_default())
+}
 
 /// What the stream says where events at or after the follower's place were taken out of the journal (a prune, a
 /// forgetting, letting go, or anything before the daemon was started again; card 947, J1): `behind` with `all`, so
@@ -680,7 +692,7 @@ async fn recent_events(
     let most = query.limit.unwrap_or(100).min(MOST_RECENT);
     let asked = EventQuery {
         topics: query.topics.unwrap_or_default(),
-        instance: query.instance,
+        process: query.instance,
         run: query.run,
         limit: most,
         newest_first: true,

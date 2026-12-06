@@ -52,7 +52,7 @@ use serde_json::{Map, Value, json};
 
 mod read;
 pub use read::{
-    Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, instance_called, measured, run_called,
+    Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, measured, process_called, run_called,
     tabs,
 };
 
@@ -230,7 +230,7 @@ pub struct Runs {
 /// Whose runs a part of runs lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunsOf {
-    Instance(String),
+    Process(String),
     Key(String),
     Environment(String),
 }
@@ -624,7 +624,7 @@ pub fn tabbed(kept: &Value) -> Vec<(String, Part)> {
                     let of =
                         match (part["instance"].as_str(), part["key"].as_str(), part["environment"].as_str())
                         {
-                            (Some(instance), _, _) => RunsOf::Instance(instance.to_string()),
+                            (Some(process), _, _) => RunsOf::Process(process.to_string()),
                             (_, Some(key), _) => RunsOf::Key(key.to_string()),
                             (_, _, Some(environment)) => RunsOf::Environment(environment.to_string()),
                             _ => return None,

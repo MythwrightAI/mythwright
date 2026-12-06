@@ -54,6 +54,7 @@ forms = { path = "crates/forms" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
 studio = { path = "crates/studio" }
+acting = { path = "crates/acting" }
 deciding = { path = "crates/deciding" }
 trash = { path = "crates/trash" }
 places = { path = "crates/places" }
@@ -109,6 +110,9 @@ aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-
 zeroize = { version = "1.9.1", default-features = false }
 # An invitation as one string, and a sealed frame as a line of the link.
 base64 = "0.23.1"
+# Gzip a received OTLP body arrives in (card 951, O2; the owner's word, 2026-12-05), inflated with the
+# pure-Rust backend and no C library.
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
 sysinfo = { version = "0.40.1", default-features = false, features = ["system", "disk"] }
 rusqlite = { version = "0.41.1", features = ["bundled", "hooks", "backup"] }
 # Asking a program and everything it started to stop is a call to the

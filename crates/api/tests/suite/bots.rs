@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::kept::{key, person};
-use crate::snapshots::stop_instance;
+use crate::snapshots::stop_process;
 
 /// What `token` is handed of every bot.
 async fn bots(rig: &Rig, token: &str) -> Value {
@@ -91,7 +91,7 @@ steps:
     assert_eq!(rig.call(Method::GET, "/api/bots", Some(&none), None).await.0, StatusCode::FORBIDDEN);
 
     // Stopped, it leaves its channel and is no bot of it any more.
-    stop_instance(&rig, &parrot).await;
+    stop_process(&rig, &parrot).await;
     crate::soon("the stopped bot to leave", async {
         while named(&bots(&rig, &rig.token).await).iter().any(|(name, _)| name == "Parrot") {
             rig.event("channel.left", |_| true).await;

@@ -54,6 +54,11 @@ test('a pipeline’s four steps say where its rows came from, what was read, how
   );
 });
 
+test('rounds whose rows are of a table not the reader’s to read are said as kept from them, never as nothing written', () => {
+  const kept = builds({ steps: { ...builds().steps, writes: { added: 0, changed: 0, removed: 0, kept: 9 } } });
+  assert.deepEqual([stepsOf(kept, String)[3]!.words, stepsOf(kept, String)[3]!.more], ['+0 added  ~0 changed  −0 removed', '0 failed · 9 rounds kept from you']);
+});
+
 test('a step that failed today says so in a sentence, and a contract refused is its Shapes step’s failure', () => {
   const failed = builds({ failed: { writes: { count: 2, why: '`card` is no card of the board', run: 'r9' } } });
   assert.equal(stepsOf(failed, String)[3]!.failed, '2 rounds failed today: `card` is no card of the board');

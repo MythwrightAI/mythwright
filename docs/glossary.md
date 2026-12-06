@@ -28,7 +28,7 @@ rename like any other.
 
 | People read | Code says | Where | Meaning | Split |
 |---|---|---|---|---|
-| process | `InstanceInfo`, `instances` (table), `instance.started` (event), `/api/processes` (route) | `crates/runs/src/store.rs`, `crates/runner`, `crates/api/src/routes/work.rs`, `ui/src/views/processes.tsx` | What runs a blueprint: started, listening for what it hears, and ended; each a row the runner keeps. | on purpose |
+| process | What card 902's R1a left: `InstanceStatus`, `INSTANCE_COLUMNS` and `INSTANCE_WRITTEN` (captured in SQL), the field `instance` of 16 serialized types (`RunInfo`, `Applied`, `SaidBy`, …), `instances` (table), `instance.started` (event); the code's own names say `ProcessInfo` and `ProcessFilter` | `crates/runs/src/store.rs`, `crates/runner`, `crates/api/src/routes/work.rs`, `ui/src/views/processes.tsx` | What runs a blueprint: started, listening for what it hears, and ended; each a row the runner keeps. | on purpose |
 | blueprint | `Behaviour` (trait), `behaviour`, `behaviours` (crates), `/api/blueprints` (route) | `crates/behaviour/src/lib.rs`, `crates/behaviours`, `crates/api/src/routes/behaved.rs`, `ui/src/views/blueprints.tsx` | What decides what happens next, step by step: one pure function asked by the runner; one's own is a JavaScript file. | on purpose |
 | page | `topics` (crate, table), `kernel::topics`, `/api/pages` (route) | `crates/topics`, `crates/kernel/src/topics.rs`, `crates/api/src/routes/topics.rs`, `ui/src/views/pagehead.tsx` | A page of the factory's, with words and a discussion beside them, in a wiki's tree; a library's document is one too. | on purpose |
 | wiki | `Tree`, `PARENT` (`kernel::topics`) | `crates/kernel/src/topics.rs`, `crates/topics/src/shelf.rs` | Pages in a tree, each under the one above it. | |
@@ -56,5 +56,6 @@ rename like any other.
 | turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
 | secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
 | view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |
+| form | same | `crates/typed/src/forms.rs`, `crates/forms`, `ui/src/views/formedit.tsx`, `ui/src/views/formfill.tsx` | A view of a table that others fill in, each send one row; filled in at `/form/<project>/<table>/<id>` and on a page. A row's own page is not called its form. | |
 | Trash | same | `crates/trash` | What was taken away, kept to be given back for a while. | |
 | council | same | `crates/agents/src/council.rs` | Agents asked the same thing, each in a seat, and what they came to. | |

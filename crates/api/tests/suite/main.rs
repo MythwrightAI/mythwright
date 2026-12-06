@@ -167,6 +167,7 @@ mod ownwalled;
 pub use fileholders::holding;
 mod connected;
 mod filled;
+mod filledcounted;
 mod filledkept;
 mod filtered;
 mod finishing;
@@ -189,6 +190,7 @@ mod greeted;
 mod grouped;
 mod guarded;
 mod halfdone;
+mod handed;
 mod held;
 mod hiddentests;
 mod histories;
@@ -234,6 +236,7 @@ mod members;
 mod merging;
 mod mirrored;
 mod mockups;
+mod modelblock;
 mod models;
 mod moment;
 mod moved;
@@ -242,6 +245,7 @@ mod notices;
 mod observed;
 mod opened;
 mod ordered;
+mod otlp;
 mod out_of_hand;
 mod outlined;
 mod outlinelinks;
@@ -957,13 +961,8 @@ impl Rig {
     }
 }
 
+pub use handed::{client, client_builder, own};
 pub use kept_ways::{one_journal, one_write};
-
-/// Leave to read and write any channel, for what a test here does to
-/// the channels its own rig holds.
-pub fn own() -> studio::Reader {
-    studio::Channels::daemon("a test reads and writes what its own rig holds")
-}
 
 /// An event as the rig hands it over: with where it came among
 /// everything written as its `seq`. One that was not kept has none, and
@@ -995,6 +994,3 @@ impl Followed {
         }
     }
 }
-
-/// An HTTP client for a test, built where every client is (`link::tls`); and one built as the test says.
-pub use link::tls::{builder as client_builder, client};

@@ -621,7 +621,8 @@ rows and nothing else:
 
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
-  {folder}/boards/<project>.toml      the board's columns; stages, steps (the
+  {folder}/boards/<project>.toml      the board's columns and their colours
+                                      (help columns); stages, steps (the
                                       table `segments`), actions, tells, chain
   {folder}/pipelines/<project>.toml   triggers
   {folder}/pages/<project>.toml       page-visuals: Visuals picked as a page

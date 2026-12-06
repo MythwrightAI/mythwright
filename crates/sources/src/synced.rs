@@ -95,7 +95,7 @@ impl Connects {
 
     /// Each round of the pipeline of row `id` of `project` (`sync-<id>-<n>`),
     /// those under way and those that ended.
-    pub(crate) async fn rounds(&self, project: &str, id: &str) -> Result<Vec<runner::InstanceInfo>> {
+    pub(crate) async fn rounds(&self, project: &str, id: &str) -> Result<Vec<runner::ProcessInfo>> {
         let mine = format!("{ROUND}{id}-");
         Ok(self.going(project).await?.into_iter().filter(|one| one.key.starts_with(&mine)).collect())
     }

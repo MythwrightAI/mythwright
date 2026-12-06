@@ -36,6 +36,7 @@ mod flagged;
 mod fleets;
 mod folders;
 mod followed;
+mod formed;
 mod guarded;
 mod histories;
 mod inbox;

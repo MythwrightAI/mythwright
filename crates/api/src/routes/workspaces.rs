@@ -6,7 +6,7 @@ use axum::extract::{Path, State};
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use kernel::Error;
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Value, json};
 use studio::Belongs;
 
@@ -129,8 +129,8 @@ async fn place_channel(
     if let Some(project) = &channel.project
         && belongs != Belongs::Project(project)
     {
-        let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
-        let live = app.engine.instances(filter).await?;
+        let filter = ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() };
+        let live = app.engine.processes(filter).await?;
         let posting = channelled::posts_in(&channel, &live);
         if let Some(first) = posting.iter().find(|one| one.project.as_deref() == Some(project.as_str())) {
             return Err(Error::conflict(format!(

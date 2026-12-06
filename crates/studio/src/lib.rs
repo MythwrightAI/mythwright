@@ -5,10 +5,8 @@
 //! its own, what it does is an event, and what a behaviour may do with it is
 //! an action registered here.
 
-mod actions;
-mod alongside;
-pub use actions::declared;
 pub mod added;
+mod alongside;
 pub mod apart;
 pub mod attaching;
 pub mod automated;
@@ -23,6 +21,7 @@ mod column;
 mod commented;
 mod counted;
 mod declared;
+pub use declared::declared;
 pub mod defaults;
 mod depended;
 pub mod documents;
@@ -52,7 +51,6 @@ pub mod named;
 pub use ::pages::made as pages;
 pub use commented::Talker;
 pub mod pressed;
-mod questioned;
 pub mod records;
 mod replied;
 pub mod retired;
@@ -88,7 +86,7 @@ use std::sync::Arc;
 
 use journal::{Db, Journal};
 use kernel::{Principal, Result};
-use runner::{Engine, Registry};
+use runner::Engine;
 
 pub use attaching::Attached;
 pub use board::{Approval, Board, Changes, Doing, Item, Membered};
@@ -243,13 +241,6 @@ impl Studio {
         self.workspaces.settle(owner.map(|owner| owner.name.as_str())).await
     }
 
-    /// Adds this crate's actions to `registry`.
-    pub fn register(&self, registry: &mut Registry) {
-        actions::register(registry, self);
-        search::actions::register(registry, &self.search);
-        registry.emits(events::events());
-    }
-
     /// Tells the engine where projects live, so steps run in the right place.
     pub fn attach(&self, engine: &Engine) {
         let projects = self.projects.clone();
@@ -300,7 +291,7 @@ impl Studio {
                     continue;
                 };
                 let Some(instance) = &event.source.instance else { continue };
-                if let Ok(info) = engine.instance(instance).await
+                if let Ok(info) = engine.process(instance).await
                     && let Some(project) = info.project
                 {
                     let _ = studio.projects.scan(&project).await;

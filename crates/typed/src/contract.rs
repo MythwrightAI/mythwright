@@ -54,6 +54,9 @@ pub const CHANGES: [&str; 9] = [
 ];
 /// The most fields a contract says.
 pub const MOST_FIELDS: usize = 200;
+/// The most items one event of a list of items carries, as the OpenTelemetry routes split a request (card 951): one
+/// window of a write, so that a pipeline writes such an event as one.
+pub const MOST_ITEMS: usize = 1_000;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Contract {
@@ -289,11 +292,14 @@ pub fn check(contract: &Contract) -> Vec<String> {
         {
             wrong.push(format!("{named}: {why}"));
         }
+        if field.kind == "choice" {
+            wrong.extend(unkept(&named, &field.of));
+        }
         if !field.colours.is_empty()
             && let Err(why) = crate::hues::declared(
                 &field.to,
                 &field.kind,
-                &field.of,
+                &field.of.iter().map(|one| kernel::text::slug(one)).collect::<Vec<_>>(),
                 Some(&serde_json::json!(field.colours)),
             )
         {
@@ -439,6 +445,31 @@ pub fn fits(data: &Map<String, Value>, name: &str) -> Result<(), String> {
     }
 }
 
+/// Why the options of a choice cannot each be kept as a table keeps one,
+/// as lowercase words joined by dashes (`fields::read`; `daemon with a page`
+/// is kept as `daemon-with-a-page`, card 996): one with no letter or digit,
+/// which comes to nothing, and two that come to the same.
+fn unkept(named: &str, of: &[String]) -> Vec<String> {
+    let mut wrong = Vec::new();
+    let mut kept: Vec<(String, &str)> = Vec::new();
+    for option in of {
+        let word = kernel::text::slug(option);
+        if word.is_empty() {
+            wrong.push(format!(
+                "{named} offers `{option}`, which has no letter or digit, and a table keeps a choice by its \
+                 letters and digits: write it in some"
+            ));
+        } else if let Some((_, first)) = kept.iter().find(|(one, _)| *one == word) {
+            wrong.push(format!(
+                "{named} offers `{first}` and `{option}`, which a table keeps as one, `{word}`: offer one of them"
+            ));
+        } else {
+            kept.push((word, option));
+        }
+    }
+    wrong
+}
+
 /// Why `contract` does not fit the table it fills as that table is (its
 /// fields, each a name and a kind), a sentence each; nothing where it does.
 pub fn fits_table(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
@@ -471,8 +502,13 @@ pub fn unoffered(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
         let Some(one) = fields.iter().find(|one| one.name == field.to && one.kind == "choice") else {
             continue;
         };
-        let lacking: Vec<String> =
-            field.of.iter().filter(|word| !one.of.contains(word)).map(|word| format!("`{word}`")).collect();
+        // Each kept as the table keeps a choice (card 996).
+        let lacking: Vec<String> = field
+            .of
+            .iter()
+            .filter(|word| !one.of.contains(&kernel::text::slug(word)))
+            .map(|word| format!("`{word}`"))
+            .collect();
         let them = match lacking.len() {
             0 => continue,
             1 => "it",

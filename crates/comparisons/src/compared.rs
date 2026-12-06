@@ -443,7 +443,7 @@ impl Comparisons {
         let mut at = Some(start.parent.to_string());
         for _ in 0..64 {
             let Some(id) = at else { return false };
-            let Ok(above) = self.engine.instance(&id).await else { return false };
+            let Ok(above) = self.engine.process(&id).await else { return false };
             // An instance of a behaviour is called by its name and version.
             let named = behaviour::split(&above.behaviour).map_or(above.behaviour.as_str(), |(name, _)| name);
             if named == own {

@@ -12,7 +12,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviours::conducts::NAME;
 use kernel::{BoxFut, Fields, Principal};
-use runner::{ActionCx, ActionError, ActionResult, Engine, InstanceInfo, Registry};
+use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Conducting;
@@ -127,7 +127,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
 }
 
 /// Whether something live looks after `one`.
-pub(crate) async fn looked_after(engine: &Engine, one: &InstanceInfo) -> bool {
+pub(crate) async fn looked_after(engine: &Engine, one: &ProcessInfo) -> bool {
     match one.supervisor.as_deref() {
         Some(supervisor) => engine.is_there(supervisor).await,
         None => false,
@@ -155,7 +155,7 @@ fn factorys(cx: &ActionCx, action: &str) -> Result<(), ActionError> {
 impl Conducting {
     /// The installed conductor the step asking is, read from the rows; a
     /// refusal for anything else.
-    pub(crate) async fn installed(&self, cx: &ActionCx) -> Result<InstanceInfo, ActionError> {
+    pub(crate) async fn installed(&self, cx: &ActionCx) -> Result<ProcessInfo, ActionError> {
         let project = cx.project();
         let refused = || {
             ActionError::new(format!(
@@ -165,20 +165,20 @@ impl Conducting {
                     Some(project) => format!("`{project}`"),
                     None => "the factory".to_string(),
                 },
-                cx.instance(),
+                cx.process(),
             ))
         };
         if cx.principal().id != Principal::conductor(project).id {
             return Err(refused());
         }
         match self.answer.installed(cx.engine(), project).await.map_err(failed)? {
-            Some(me) if me.id == cx.instance() => Ok(me),
+            Some(me) if me.id == cx.process() => Ok(me),
             _ => Err(refused()),
         }
     }
 
     /// What `me` owes ([`process.owed`]).
-    async fn owed(&self, cx: &ActionCx, me: &InstanceInfo) -> kernel::Result<Value> {
+    async fn owed(&self, cx: &ActionCx, me: &ProcessInfo) -> kernel::Result<Value> {
         let project = cx.project();
         // A project gone, or in the Trash, has its conductor stopped by the factory's, which may come after it
         // hears what failed there (the daemon stopped between the two, train 91): until then it owes nothing,
@@ -198,7 +198,7 @@ impl Conducting {
         if project.is_some() {
             return Ok(json!({ "adopt": adopt, "owed": owed }));
         }
-        let conductors: Vec<InstanceInfo> =
+        let conductors: Vec<ProcessInfo> =
             live(cx.engine()).await?.into_iter().filter(|one| one.project.is_some()).collect();
         for one in &conductors {
             if !looked_after(cx.engine(), one).await {
@@ -217,9 +217,9 @@ impl Conducting {
     }
 
     /// Has `me` take up `id` ([`process.adopt`]).
-    async fn adopt(&self, cx: &ActionCx, me: &InstanceInfo, id: &str) -> ActionResult {
+    async fn adopt(&self, cx: &ActionCx, me: &ProcessInfo, id: &str) -> ActionResult {
         let refused = |why: &str| ActionError::new(format!("`{id}` was not taken up: {why}"));
-        let row = cx.engine().instance(id).await.map_err(|_| refused("there is no such process"))?;
+        let row = cx.engine().process(id).await.map_err(|_| refused("there is no such process"))?;
         if row.supervisor.as_deref() == Some(me.id.as_str()) {
             return Ok(json!({ "adopted": false }));
         }

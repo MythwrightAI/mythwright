@@ -13,13 +13,13 @@ use crate::reapplied::{WORKER, began, stand_ins};
 
 /// Everything alive that is the project's: its behaviour and the key it runs as.
 async fn alive_in_shop(rig: &crate::Rig) -> Vec<(String, Option<String>)> {
-    let filter = runner::InstanceFilter {
+    let filter = runner::ProcessFilter {
         live_only: true,
         project: Some("shop".into()),
         limit: 1000,
         ..Default::default()
     };
-    let found = rig.node().app.engine.instances(filter).await.unwrap();
+    let found = rig.node().app.engine.processes(filter).await.unwrap();
     found.into_iter().map(|one| (one.behaviour, one.principal.key)).collect()
 }
 
@@ -81,7 +81,7 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
     // called off, which is no failure of the agent's.
     let left = alive_in_shop(&rig).await;
     assert!(left.iter().all(|(_, key)| key.as_deref() != Some(id)), "{left:?}");
-    assert!(left.iter().any(|(behaviour, _)| behaviour == "std/board@22"), "{left:?}");
+    assert!(left.iter().any(|(behaviour, _)| behaviour == "std/board@23"), "{left:?}");
     let ended =
         rig.event("agent.turn.finished", |event| event.seq > from && event.data["slot"] == WORKER).await;
     assert_eq!(ended.data["called_off"], true, "{:?}", ended.data);

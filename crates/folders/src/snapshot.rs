@@ -738,7 +738,7 @@ pub(crate) fn register(registry: &mut Registry, source: Source, projects: Projec
                 id: journal.new_id("snap"),
                 made: journal.now_ms(),
                 device: journal.device().to_string(),
-                by: (cx.instance().to_string(), cx.run().to_string()),
+                by: (cx.process().to_string(), cx.run().to_string()),
             };
             let cancel = cx.cancel().clone();
             // The copying is done off the threads everything else runs on,

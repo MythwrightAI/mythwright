@@ -39,7 +39,7 @@ pub const KEPT: &[(&str, Whose, &str)] = &[
     ),
     (
         crate::instead::NAMESPACE,
-        Whose::Instance,
+        Whose::Process,
         "what a thing reads in place of a file is settled as it is started, for what started it, and goes with that",
     ),
 ];

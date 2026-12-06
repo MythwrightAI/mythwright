@@ -1168,6 +1168,16 @@ session. So whoever could have a command run could be the owner.
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).
+- The program's own model viewer (`_app/model/index.html`, card 910, C8)
+  is the one page under a way in whose policy differs from a frame's
+  (`ways::policy_viewer`): framed by anything, as a frame's page is, and
+  reading the `blob:` and `data:` addresses three makes of a model's
+  pictures and buffers beside its own way in. Neither reaches another
+  address, and it still makes no worker (`worker-src 'none'`). What it
+  draws is a file of a project, under `assets/_files/<project>/`, read as
+  a frame's file is (`sitetopics::framed`: `may_read_path`, nothing
+  hidden or unlisted); the address after its `#` is held to an ordinary
+  path there.
 ## Files of this machine outside every project
 
 - A text column may say its words name a file (`file` of its declaration,
@@ -1267,7 +1277,7 @@ session. So whoever could have a command run could be the owner.
 ## Other rules
 
 - Nothing is started under an instance that is stopping or gone
-  (`Engine::apply_from`, `Store::insert_instance`): a stop cancels first
+  (`Engine::apply_from`, `Store::insert_process`): a stop cancels first
   and counts children after, and a child is written only where the
   cancel has not happened. A test that reads what an instance started
   waits for that to be emitted, not for the request to return.

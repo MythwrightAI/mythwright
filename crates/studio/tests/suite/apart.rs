@@ -61,6 +61,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "page_views" => "kept.collection",
         // What an automation did, by which acting.
         "automation_acts" => "kept.act",
+        // Each time a form was sent, by which form.
+        "form_sent" => "kept.form",
         _ => "kept.id",
     };
     let mut found = Vec::new();

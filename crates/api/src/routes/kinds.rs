@@ -1,5 +1,5 @@
-//! A board's kinds of card, what of those that ship it is offered, and a
-//! card's parts. The kinds are rows of the table beside the board
+//! A board's columns and the colour each is drawn in, its kinds of card,
+//! what of those that ship it is offered, and a card's parts. The kinds are rows of the table beside the board
 //! (`kinds`, `std/board`), changed as any rows are; what is here is what
 //! ships of them and is offered (`studio::defaults`): `GET` says the
 //! kinds and the offer, `POST` takes a kind (one that ships, by its name,
@@ -7,7 +7,7 @@
 //! away; any other, made), or turns what is offered down.
 
 use axum::extract::{Path, State};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use behaviours::board::{KINDS, kinds};
 use kernel::Error;
@@ -19,8 +19,46 @@ use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
+        .route("/board/{project}/columns", post(columns))
         .route("/board/{project}/kinds", get(listed).post(changed))
         .route("/board/items/{id}/parts", get(parts))
+}
+
+/// A board's columns arranged, left to right (`columns`), and drawn in
+/// colours (`colours`: `{"done": "green"}`, a column `null` to draw it as
+/// its board declares), either or both: the columns and the colour each
+/// is then drawn in.
+async fn columns(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let board = &app.studio.board;
+    let (columns, colours) = (channelled::strings(&body, "columns"), body.get("colours"));
+    if columns.is_none() && colours.is_none() {
+        return Err(Error::invalid(
+            "say `columns`, the board's columns left to right, or `colours`, the colour each is drawn in \
+             (`{\"done\": \"green\"}`), or both",
+        )
+        .into());
+    }
+    if let Some(columns) = columns {
+        board.set_columns(&project, columns, &who).await?;
+    }
+    if let Some(colours) = colours {
+        let colours = colours.as_object().ok_or_else(|| {
+            Error::invalid("`colours` says a colour for each column, or null to draw it as its board declares, as in `{\"done\": \"green\"}`")
+        })?;
+        board.set_colours(&project, colours, &who).await?;
+    }
+    let colours = coloured(board.colours(&project).await?);
+    Ok(Json(json!({ "columns": board.columns(&project).await?, "colours": colours })))
+}
+
+/// The colour each column is drawn in, as the API says it: an object by column.
+pub(crate) fn coloured(colours: Vec<(String, String)>) -> Value {
+    Value::Object(colours.into_iter().map(|(column, hue)| (column, Value::String(hue))).collect())
 }
 
 /// The kinds that ship, as rows.

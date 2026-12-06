@@ -146,7 +146,7 @@ async fn waits(app: &impl Daemon) -> Result<(Vec<Value>, Vec<Value>)> {
     let turns = turns.into_iter().map(|turn| json!(turn)).collect();
     let mut runs = Vec::new();
     for run in app.engine().under_way().await? {
-        let of = app.engine().instance(&run.instance).await.map(|instance| instance.behaviour);
+        let of = app.engine().process(&run.instance).await.map(|process| process.behaviour);
         runs.push(json!({
             "run": run.id,
             "of": of.unwrap_or_else(|_| run.instance.clone()),

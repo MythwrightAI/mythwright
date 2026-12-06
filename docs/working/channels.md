@@ -514,7 +514,7 @@ value said as `null` (`usual`) is said no more.
 
 ### What blueprints post
 
-- Blueprints post through `channel.post` (`crates/studio/src/actions.rs`): as
+- Blueprints post through `channel.post` (`crates/talk/src/actions.rs`): as
   the bot named by `as:`, else as the factory's one bot (`studio::speaker`,
   `Channels::post_speaker`), with the step kept on the message (`said_by`). No
   blueprint names the speaker; one that needs the bot's name gets it from
@@ -763,7 +763,9 @@ value said as `null` (`usual`) is said no more.
   `POST`/`GET /api/records/{id}/attachments`, `DELETE …/{attachment}`,
   `GET /api/attachments/{id}` (a `ratt_` id is a record's,
   `attaching::is_of_a_record`), `mw record attach|attachments|detach`,
-  `mw attachment`, and the action `record.attach`.
+  `mw attachment`, and the actions `record.attach` and `record.attachments`
+  (what is attached to a record, for a blueprint that asks whether a card
+  carries its evidence, card 1003).
 - Stored like a channel's: a file in the same data folder
   (`snapshot::ATTACHMENTS`; a copy takes it by the ids its databases list,
   `attaching::attached_ids`, `copy::attached`) and a row of

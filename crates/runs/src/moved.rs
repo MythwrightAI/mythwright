@@ -31,11 +31,11 @@ pub fn tables() -> Vec<Kept> {
         .map(|(table, told)| {
             let depth = match told {
                 Told::Says => 0,
-                Told::Instance(_) | Told::SaysOrInstance(_) => 1,
+                Told::Process(_) | Told::SaysOrProcess(_) => 1,
                 Told::Run(_) => 2,
             };
             Kept {
-                says: matches!(told, Told::SaysOrInstance(_)),
+                says: matches!(told, Told::SaysOrProcess(_)),
                 follows: FOLLOWS.contains(table),
                 ..Kept::rows(table, told.reads(), depth)
             }
@@ -45,8 +45,8 @@ pub fn tables() -> Vec<Kept> {
 
 /// The instance a key of something kept by instance is of, as the
 /// database is asked it of a row called `row`: the key, as far as the
-/// first `/` or line break ([`crate::beside::instance_of`]).
-fn instance_of(row: &str) -> String {
+/// first `/` or line break ([`crate::beside::process_of`]).
+fn process_of(row: &str) -> String {
     let (key, line) = (format!("{row}.key"), "char(10)");
     format!(
         "CASE WHEN instr({key}, '/') > 0 AND (instr({key}, {line}) = 0 OR instr({key}, '/') < instr({key}, {line}))
@@ -58,8 +58,8 @@ fn instance_of(row: &str) -> String {
 
 /// The project of the instance a key of `row` is of, where the rows
 /// that are asked hold that instance.
-fn of_instance(row: &str) -> String {
-    format!("(SELECT project FROM instances WHERE id = {})", instance_of(row))
+fn of_process(row: &str) -> String {
+    format!("(SELECT project FROM instances WHERE id = {})", process_of(row))
 }
 
 /// What is kept beside the rows under the names of `lists`, as the move
@@ -89,7 +89,7 @@ fn of_instance(row: &str) -> String {
 pub fn beside(lists: &[&[(&'static str, Whose, &'static str)]]) -> Vec<Kept> {
     let kept = lists.iter().flat_map(|list| list.iter());
     kept.filter_map(|(name, whose, _)| match whose {
-        Whose::Instance => Some(Kept::beside(name, of_instance("kept"), 1)),
+        Whose::Process => Some(Kept::beside(name, of_process("kept"), 1)),
         Whose::Project => {
             let whose = "CASE WHEN instr(kept.key, char(10)) > 1
                               THEN substr(kept.key, 1, instr(kept.key, char(10)) - 1) END";
@@ -106,7 +106,7 @@ pub fn beside(lists: &[&[(&'static str, Whose, &'static str)]]) -> Vec<Kept> {
                 "(SELECT ?1 WHERE EXISTS (
                     SELECT 1 FROM kv pins, json_tree(CASE WHEN json_valid(pins.value) THEN pins.value END) named
                     WHERE pins.namespace = '{PINNED}' AND {} IS ?1 AND named.atom = kept.key))",
-                of_instance("pins")
+                of_process("pins")
             );
             Some(Kept::beside(name, whose, 2).staying())
         }
@@ -142,7 +142,7 @@ pub struct UnderWay {
     pub run: String,
     /// What it is a run of: its steps, or a handler by its name.
     pub flow: String,
-    pub instance: String,
+    pub process: String,
     pub behaviour: String,
     /// What the instance is called where it was started.
     pub key: String,
@@ -163,7 +163,7 @@ pub fn under_way(connection: &Connection, project: &str) -> rusqlite::Result<Vec
         Ok(UnderWay {
             run: row.get(0)?,
             flow: row.get(1)?,
-            instance: row.get::<_, Option<String>>(2)?.unwrap_or_default(),
+            process: row.get::<_, Option<String>>(2)?.unwrap_or_default(),
             behaviour: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
             key: row.get::<_, Option<String>>(4)?.unwrap_or_default(),
             started: row.get(5)?,

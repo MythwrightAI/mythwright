@@ -44,6 +44,7 @@
 
 import { effect, signal, untracked } from '@preact/signals';
 import { aboutShowing, showAbout } from './aboutshown.ts';
+import { settingsShowing, showSettings } from './settingsshown.ts';
 import { gitShowing, showGit } from './gitshown.ts';
 import { askMembers, membersShowing, membersTabOf } from './membersshown.ts';
 import { inPlace, named, opensApart } from './inplace.ts';
@@ -85,6 +86,8 @@ function shownNow(tab: Tab): Shown {
       return { part: tab.at ?? (gitShowing.value[tab.project] || undefined) };
     case 'about':
       return { part: tab.at ?? (aboutShowing.value || undefined) };
+    case 'settings':
+      return { part: active.value === 'settings' ? (settingsShowing.value ?? undefined) : tab.at };
     case 'members':
       // The tab that shows, where the page is drawn; and where it is not yet, the one it was kept at.
       return { part: active.value === 'members' ? membersShowing.value : tab.at };
@@ -155,6 +158,7 @@ function show(asked: Extract<Asked, { tab: Tab }>): void {
   const { tab, shown } = asked;
   if (tab.kind === 'git' && shown.part) return showGit(tab.project, shown.part);
   if (tab.kind === 'about' && shown.part) return showAbout(shown.part);
+  if (tab.kind === 'settings' && shown.part) return showSettings(shown.part);
   // A project's Pipelines page at the pipeline the address says, brought into view and marked.
   if (tab.kind === 'pipelines' && shown.part) askPipeline(tab.project, shown.part);
   // The Members page is asked for the tab the address says, its people where it says none: Back from the agents is the people.
