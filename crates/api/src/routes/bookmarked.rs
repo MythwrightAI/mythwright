@@ -15,8 +15,8 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use kernel::Source;
 use kernel::bookmarks::{self, PAGE_MOST, PICTURE_MOST};
+use kernel::{Error, Source};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -35,7 +35,10 @@ pub const PICTURED: &str = "bookmark.picture.kept";
 pub const UNPICTURED: &str = "bookmark.picture.missing";
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/bookmarks", get(bookmark)).route("/bookmarks/picture", get(picture))
+    Router::new()
+        .route("/bookmarks", get(bookmark))
+        .route("/bookmarks/picture", get(picture))
+        .route("/bookmarks/framed", get(framed))
 }
 
 #[derive(Deserialize)]
@@ -110,6 +113,35 @@ async fn picture(
             .into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     })
+}
+
+/// `GET /api/bookmarks/framed?url=`: the page that shows the page at `url` in a frame beside a page (card 1019), where
+/// the factory found as it fetched it once, as a bookmark or as a link read beside, that it lets itself be framed
+/// elsewhere. Nothing is fetched here: the frame in it is the reader's browser asking the site, as a tab of it would.
+async fn framed(State(app): State<App>, Auth(_who): Auth, Query(asked): Query<Asked>) -> ApiResult<Response> {
+    let file = format!("{}.json", bookmarks::key_of(&asked.url));
+    let said = |kind: &'static str| {
+        let kept = Fetcher::new(&app.journal, &app.place.data, kind).ok()?.kept(&file)?;
+        serde_json::from_slice::<Value>(&kept).ok()
+    };
+    let lets = [PAGES, crate::routes::articled::KIND]
+        .into_iter()
+        .any(|kind| said(kind).is_some_and(|read| read["framed"] == true));
+    if !(lets && fetching(&app).await?) {
+        return Err(Error::not_found(format!(
+            "{} is no page the factory found it may show in a frame here: open it in a browser tab",
+            asked.url
+        ))
+        .into());
+    }
+    let headers = [
+        (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+        (header::CONTENT_SECURITY_POLICY, kernel::sites::FRAMING_POLICY),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::CACHE_CONTROL, "private, no-cache"),
+    ];
+    Ok((headers, kernel::sites::framing(&asked.url)).into_response())
 }
 
 /// What a page fetched is kept as: what it says of itself, where it says anything.

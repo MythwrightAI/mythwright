@@ -2,7 +2,8 @@
 // of that line where its page says one (card 1018), the headline, a line of summary and the article's picture, as the
 // factory kept them when the bookmark was first written (`bookmarks.ts`); a run of them is a feed, in one column, or a
 // grid where the page is wide. Before the page was fetched, or with fetching off, it is a plain card of its link's
-// words and its site. Pressed, it opens the link as any outside link does (`linksopen.ts`).
+// words and its site. Pressed, it opens the link as any outside link does (`linksopen.ts`): both ways offered at the
+// pointer, beside the page or in a browser tab, until the reader chooses one (card 1019).
 
 import { render } from 'preact';
 import type { Bookmark } from '../bookmarks.ts';
@@ -31,11 +32,11 @@ export function BookmarkCard({ mark, page = null }: { mark: Bookmark; page?: str
       rel="noopener noreferrer"
       data-bookmark={mark.url}
       onClick={(event) => {
-        // Shift with a press, or another button, does what the browser does with a link; Ctrl or Cmd opens it the
-        // other way from the reader's setting.
+        // Shift with a press, or another button, does what the browser does with a link; Ctrl or Cmd opens a browser
+        // tab, and a press alone offers both ways at the pointer, as the reader's setting says (`linksopen.ts`).
         if (event.button !== 0 || event.shiftKey) return;
         event.preventDefault();
-        openLink(mark.url, page, event.ctrlKey || event.metaKey);
+        openLink(mark.url, page, event);
       }}
     >
       <span class="bookmark-words">

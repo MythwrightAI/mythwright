@@ -78,8 +78,9 @@ pub const PAGE: &[&str] = &["left", "centred", "full"];
 pub const ROWS: &[&str] = &["25", "50", "75", "100", "off"];
 /// Whether the row of tabs and the rail fade away while somebody writes in a page, back as the pointer moves.
 pub const WRITING: &[&str] = &["fades", "stays"];
-/// Where a link to somewhere outside opens as it is pressed: its article read in the drawer, or the browser.
-pub const LINKS: &[&str] = &["drawer", "browser"];
+/// Where a link to somewhere outside opens as it is pressed: both offered at the pointer, the page beside (in the
+/// drawer), or a browser tab.
+pub const LINKS: &[&str] = &["ask", "beside", "browser"];
 /// What a setting whose words are none until one is chosen is where nothing is said (`page`).
 pub const UNCHOSEN: &str = "";
 /// Each thing a setting says, its words, and the one it is where nothing is said: [`UNCHOSEN`] for one that is none
@@ -94,7 +95,7 @@ pub const SETTINGS: [(&str, &[&str], &str); 10] = [
     ("page", PAGE, UNCHOSEN),
     ("rows", ROWS, "50"),
     ("writing", WRITING, "fades"),
-    ("links", LINKS, "drawer"),
+    ("links", LINKS, "ask"),
 ];
 
 pub(crate) const SCHEMA: &[&str] = &["
@@ -136,6 +137,17 @@ pub struct Setting {
     pub links: String,
 }
 
+impl Setting {
+    /// As it is worn: a word a setting no longer has is as usual (`links: drawer`, kept before both ways were offered
+    /// at the pointer, card 1019, is `ask`).
+    pub fn worn(mut self) -> Setting {
+        if !LINKS.contains(&self.links.as_str()) {
+            self.links = links_usually();
+        }
+        self
+    }
+}
+
 fn contents_usually() -> String {
     "shown".to_string()
 }
@@ -157,7 +169,7 @@ fn writing_usually() -> String {
 }
 
 fn links_usually() -> String {
-    "drawer".to_string()
+    "ask".to_string()
 }
 
 /// What somebody is handed of their setting.
@@ -228,7 +240,8 @@ fn kept_of(connection: &rusqlite::Connection, account: &str) -> rusqlite::Result
     ))?;
     Ok(match row {
         Some((setting, nth, changed)) => {
-            Kept { appearance: serde_json::from_str(&setting).ok(), nth, changed: Some(changed) }
+            let appearance = serde_json::from_str::<Setting>(&setting).ok().map(Setting::worn);
+            Kept { appearance, nth, changed: Some(changed) }
         }
         None => Kept { appearance: None, nth: 0, changed: None },
     })

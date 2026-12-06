@@ -713,12 +713,13 @@ part of itself; that one is not run alone.
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
 - `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964, 966): an outside link with its
   site's icon just before it on its line, read from the factory, which fetched it once as the page
-  was written, from a site on the loopback; a click on it reading it in the drawer, and, the reader's
+  was written, from a site on the loopback; a click on it offering both ways at the pointer and Open
+  beside reading it in the drawer, and, the reader's
   setting the browser, opening it in a new tab; a click on the link the caret is in placing the caret
   and opening nothing; Ctrl with a click on a paragraph placing the caret there and choosing nothing
   whole; Ctrl with a click on the link opening it the other way; the site asked nothing as the page is
   viewed; and, turned off, a plain mark before the link.
-- `articles.mjs` (card 966): a link read in the drawer: a click on a page's link opening its article as
+- `articles.mjs` (card 966): a link read in the drawer: a click on a page's link, Open beside chosen, opening its article as
   the factory read it out of the page it fetched once, its headline and site at its head, its words,
   lists, quote and links made whole, nothing of the page's menus or footer; Open in browser at its head
   opening a tab; a page kept for subscribers and one drawn by its own scripts each saying so; set to
@@ -728,10 +729,20 @@ part of itself; that one is not run alone.
   reader's line as its title: each drawn as a card of what its page said of itself, which the factory fetched once as
   the note was written from a site on the loopback (its headline, the reader's line over the page's own summary, the
   site's name and icon, the picture); a page that said nothing a plain card of the link's words; the run a feed, two to
-  a line where the page is wide and one where it is narrow; a press reading the link in the drawer and Ctrl with
+  a line where the page is wide and one where it is narrow; a press offering both ways and Open beside reading the link
+  in the drawer, and Ctrl with
   a press opening it in a new tab; from the keyboard
   the card chosen whole and Enter showing its line; the site asked nothing as the page is viewed; and, turned off,
   plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`).
+- `linkbeside.mjs` (cards 1018, 1019): a daily note that is a library's document written by a blueprint through the
+  runner's file action, nobody's edit: its bookmarks fetched once all the same, each card with its picture, its site's
+  icon and the day the article was written at the right of the site's line (`5 Dec 2026`; none where its page says
+  none); a press offering both ways at the pointer with their keys; Open beside showing, for a page that refuses
+  frames, its article as the factory read it with its picture and Open in browser, and nothing said of the note it was
+  opened from, and, for one that lets itself be framed, the page itself in the factory's sandboxed frame; Ctrl with a
+  press, and Alt+Shift+Enter, opening a browser tab and Alt+Enter the drawer; the site asked nothing as the note is
+  viewed; at 1280 and 390 across (`linkbeside-1-cards-*.png`, `linkbeside-2-menu-*.png`, `linkbeside-3-article-*.png`,
+  `linkbeside-4-framed-*.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
   drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
   box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,

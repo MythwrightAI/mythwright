@@ -231,7 +231,7 @@ async fn a_bookmark_in_a_document_a_blueprint_writes_is_fetched_once_as_it_is_wr
 }
 
 #[tokio::test]
-async fn a_link_of_a_librarys_document_is_read_beside_it_with_nothing_asked_of_it_as_a_page_of_a_wiki() {
+async fn a_link_of_a_librarys_document_is_read_beside_it_and_framed_only_where_its_page_lets_itself_be() {
     let rig = Rig::new().await;
     let (site, asked) = site().await;
     let (refuses, framed) = (format!("http://{site}/article"), format!("http://{site}/framed"));
@@ -245,13 +245,15 @@ async fn a_link_of_a_librarys_document_is_read_beside_it_with_nothing_asked_of_i
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(written)).await;
     assert_eq!(status, StatusCode::OK, "{said}");
-    rig.event("bookmark.kept", |event| event.data["url"] == framed).await;
-    assert_eq!(rig.read(&asked_of(&framed)).await["framed"], true);
 
     // The link in its words, read beside the document: nothing of it is asked as a page of a wiki is.
-    let read = rig.send("/api/articles", json!({ "url": refuses, "page": "shop-docs:days:monday" })).await;
+    let asking = json!({ "url": refuses, "page": "shop-docs:days:monday" });
+    let (status, read) = rig.post("/api/articles", asking).await;
+    assert_eq!(status, StatusCode::OK, "a link of a library's document was not read beside it: {read}");
     assert_eq!((&read["framed"], &read["published"]), (&json!(false), &json!("2026-12-05")), "{read}");
     assert_eq!(count(&asked, "/article"), 1);
+    rig.event("bookmark.kept", |event| event.data["url"] == framed).await;
+    assert_eq!(rig.read(&asked_of(&framed)).await["framed"], true);
     // Only an address the document says.
     let (status, _) = rig
         .post(
@@ -260,4 +262,18 @@ async fn a_link_of_a_librarys_document_is_read_beside_it_with_nothing_asked_of_i
         )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Framed by the factory's own page where the page lets itself be, and nowhere else; nothing fetched for it.
+    let before = bookmarked(&asked);
+    let framing = |url: &str| format!("{}/api/bookmarks/framed?url={}", rig.url, urlencoding(url));
+    let page = crate::client().get(framing(&framed)).bearer_auth(&rig.token).send().await.unwrap();
+    assert_eq!(page.status(), StatusCode::OK);
+    assert_eq!(page.headers()["content-security-policy"], kernel::sites::FRAMING_POLICY);
+    assert!(page.text().await.unwrap().contains(&format!("<iframe src=\"{framed}\"")));
+    let refused = crate::client().get(framing(&refuses)).bearer_auth(&rig.token).send().await.unwrap();
+    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
+    assert_eq!(bookmarked(&asked), before, "the site was asked as its page was framed");
+    turn(&rig, false).await;
+    let off = crate::client().get(framing(&framed)).bearer_auth(&rig.token).send().await.unwrap();
+    assert_eq!(off.status(), StatusCode::NOT_FOUND);
 }
