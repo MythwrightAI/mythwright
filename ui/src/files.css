@@ -47,7 +47,7 @@ a.file-download:hover { background: var(--bg2); }
 .viewer .picture-stage { flex: 1; }
 
 /* What a library holds beside its documents, and the folders files are dropped on. */
-.library-file .library-file-kind { width: 1.2em; text-align: center; color: var(--dim); }
+.library-file .library-file-kind { display: inline-grid; place-items: center; width: 1.2em; color: var(--dim); }
 .library-shelf h2 .library-folder { padding: 0; font: inherit; color: inherit; }
 .library-shelf h2 .library-folder:hover { color: var(--text); text-decoration: underline; }
 .library-gallery { justify-self: start; margin: 2px 0 0 4px; font-size: calc(12px * var(--size)); }

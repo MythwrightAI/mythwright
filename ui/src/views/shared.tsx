@@ -47,7 +47,7 @@ export async function libraryShare(project: string, library: Collection): Promis
   if (writes) {
     const [to, which] = [String(writes.params.to ?? USUAL.to), String(writes.params.publish ?? USUAL.publish) === 'all' ? 'every document' : 'the documents marked public'];
     lines.push(
-      { label: 'What writes it out', mark: glyph('◈'), hint: `${to}/`, apart: true, act: () => openTab({ kind: 'instance', id: writes.id }) },
+      { label: 'What writes it out', mark: glyph('blueprint'), hint: `${to}/`, apart: true, act: () => openTab({ kind: 'instance', id: writes.id }) },
       note(`It is written out to ${to}/ in the project as pages anything can serve, ${which}, and again whenever one changes.`),
     );
     return lines;

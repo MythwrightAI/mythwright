@@ -39,7 +39,8 @@ import type { Tab } from '../tab.ts';
 import { useEvents } from '../ui.tsx';
 import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
-import { signs } from './signs.tsx';
+import { kindSign, signs } from './signs.tsx';
+import type { Drawn } from '../linemarks.ts';
 import { FollowButton } from './followbutton.tsx';
 import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
@@ -146,7 +147,7 @@ export interface Tool {
 }
 
 /** A mark of the client's own that stands for a kind of thing wherever it is listed, as a line's drawing. */
-export const glyph = (mark: string) => <span class="glyph">{mark}</span>;
+export const glyph = (mark: Drawn) => <span class="glyph">{kindSign(mark, 14)}</span>;
 
 interface Props {
   /** What the page is of: its address and its pin are that thing's. */
@@ -262,10 +263,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
       // Each by the mark its line of the side panel has.
       // A table's or a library's Analytics leads them, as what is known of the thing itself; a board's is a button of its head.
       const itsOwn = analysed && !analysed.button;
-      if (itsOwn) all.push({ label: 'Analytics', mark: glyph('◑'), apart: all.length > 0, act: openAnalytics });
+      if (itsOwn) all.push({ label: 'Analytics', mark: glyph('analytics'), apart: all.length > 0, act: openAnalytics });
       all.push(
-        { label: `Activity of ${called}`, mark: glyph('↻'), apart: !itsOwn && all.length > 0, act: narrowed({ kind: 'activity' }) },
-        { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
+        { label: `Activity of ${called}`, mark: glyph('activity'), apart: !itsOwn && all.length > 0, act: narrowed({ kind: 'activity' }) },
+        { label: `Measurements of ${called}`, mark: glyph('metrics'), act: narrowed({ kind: 'metrics' }) },
       );
     }
     all.push(...(more?.() ?? []));
@@ -293,9 +294,9 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
         {analysed?.button && (
           <button type="button" class="ghost head-analytics" {...placing({ kind: 'analytics', project: analysed.project, name: analysed.name })} aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
             <span class="glyph" aria-hidden="true">
-              ◑
+              {kindSign('analytics', 13)}
             </span>
-            Analytics
+            <span class="head-analytics-says">Analytics</span>
           </button>
         )}
         {followable && <FollowButton thing={followable} />}

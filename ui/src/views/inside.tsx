@@ -64,7 +64,7 @@ function Lines({ held, mark, press, current, more }: { held: Held[] | null; mark
           named={{ 'data-held': one.key }}
         />
       ))}
-      {held.length > FIRST_ROWS && <Line mark={{ glyph: '…' }} label={MORE_ROWS} title="Open it, where all of them are" press={more} />}
+      {held.length > FIRST_ROWS && <Line mark={{ sign: 'more' }} label={MORE_ROWS} title="Open it, where all of them are" press={more} />}
     </>
   );
 }

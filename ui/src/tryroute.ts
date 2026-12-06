@@ -324,6 +324,3 @@ export function routeNamed(written: string, routes: readonly Route[]): Route | n
 export function areasOf(routes: readonly Route[]): string[] {
   return [...new Set(routes.map((route) => route.area))];
 }
-
-/** The mark of the API page, on its line and its tab. */
-export const API_GLYPH = '⇄';

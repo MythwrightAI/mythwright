@@ -16,7 +16,7 @@ import { Line } from './navtree.tsx';
 
 /** A part of a page, as a line under the page's own. */
 function Part({ tab, part, label }: { tab: Tab; part: string; label?: string }) {
-  return <Line mark={{ glyph: '·' }} label={label ?? part} press={() => openPart(tab, part)} title={`Open it at ${label ?? part}`} />;
+  return <Line mark={{ sign: 'dot' }} label={label ?? part} press={() => openPart(tab, part)} title={`Open it at ${label ?? part}`} />;
 }
 
 /** A Factory line that unfolds to its page's parts. */
@@ -31,7 +31,7 @@ function Parted(props: { at: string; tab: Tab; mark: Mark; label: string; held?:
 export function ActivityLine({ held }: { held?: boolean }) {
   const tab: Tab = { kind: 'activity' };
   return (
-    <Parted at={FACTORY_FOLDS.activity} tab={tab} mark={{ glyph: '↻' }} label="Activity" held={held}>
+    <Parted at={FACTORY_FOLDS.activity} tab={tab} mark={{ sign: 'activity' }} label="Activity" held={held}>
       <Part tab={tab} part="processes" label="Processes" />
       <Part tab={tab} part="runs" label="Recent runs" />
       <Part tab={tab} part="log" label="Log" />
@@ -46,7 +46,7 @@ const MEASURED = ['Run time', 'Steps', 'Runs', 'Requests'];
 export function MetricsLine({ held }: { held?: boolean }) {
   const tab: Tab = { kind: 'metrics' };
   return (
-    <Parted at={FACTORY_FOLDS.metrics} tab={tab} mark={{ glyph: '◔' }} label="Measurements" held={held}>
+    <Parted at={FACTORY_FOLDS.metrics} tab={tab} mark={{ sign: 'metrics' }} label="Measurements" held={held}>
       {MEASURED.map((part) => (
         <Part key={part} tab={tab} part={part} />
       ))}
@@ -54,12 +54,12 @@ export function MetricsLine({ held }: { held?: boolean }) {
   );
 }
 
-export function ApiLine({ glyph, held }: { glyph: string; held?: boolean }) {
+export function ApiLine({ held }: { held?: boolean }) {
   const tab: Tab = { kind: 'api' };
   const routes = routesServed.value;
   return (
     // Its areas are read as it is unfolded, as the page reads them.
-    <Parted at={FACTORY_FOLDS.api} tab={tab} mark={{ glyph }} label="API" held={held} onOpen={() => void readRoutes().catch(() => {})}>
+    <Parted at={FACTORY_FOLDS.api} tab={tab} mark={{ sign: 'api' }} label="API" held={held} onOpen={() => void readRoutes().catch(() => {})}>
       <Part tab={tab} part="Saved" label="Saved requests" />
       {(routes ? areasOf(routes) : []).map((area) => (
         <Part key={area} tab={tab} part={area} />

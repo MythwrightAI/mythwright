@@ -66,7 +66,7 @@ function Lines({ project, entries, under, open, turn }: LinesProps) {
           <span class="nav-twist" aria-hidden="true" />
           <button class="nav-item repo-more" onClick={() => setDrawn((was) => was + FIRST)}>
             <span class="glyph" aria-hidden="true">
-              …
+              <MarkOf mark={{ sign: 'more' }} />
             </span>
             <span class="truncate">{moreSays(left)}</span>
           </button>
