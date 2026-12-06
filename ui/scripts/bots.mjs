@@ -25,8 +25,8 @@
 // #counter, what Shop's conductor said is said as Shop conductor, the
 // name it had then, drawn as a bot is and marked conductor, never as a
 // person; pointed at, it is the factory's own voice there, written to by
-// its name now, @shop-foreman. The card's Members has
-// foreman, marked a bot that moved it, with no Settings. Nothing on the
+// its name now, @shop-foreman. The card's Members, in its
+// Details, have foreman, marked a bot that moved it, with no Settings. Nothing on the
 // tab lies over anything else at the desk's width and a phone's. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -220,14 +220,15 @@ try {
   expect(`pointed at, the factory's own voice there, written to by its name, got "${cardSaid}"`, cardSaid.includes('conductor') && cardSaid.includes("The factory's own voice in this project's channels") && cardSaid.includes('Write @shop-foreman'));
   await page.screenshot({ path: `${out}/bots-6-conductor.png` });
 
-  // ── The card it moved: the bot among its Members ────────────────────────────
+  // ── The card it moved: the bot among its Members, in its Details ────────────
   await page.evaluate(() => (location.hash = '#/board/shop'));
   await page.locator('.board .card', { hasText: 'Ledger' }).click();
   const drawn = drawerAtRest(page);
-  await drawn.locator('.card-tabs [role="tablist"]').first().getByRole('tab', { name: /^Members/ }).click();
+  await drawn.locator('.card-tabs [role="tablist"]').first().getByRole('tab', { name: 'Details', exact: true }).click();
   // In a project, the factory's bot that moved the card is the project's conductor.
-  const bot = drawn.locator('.card-member[data-actor="conductor:shop"]');
+  const bot = drawn.locator('section.card-members-field .card-member[data-actor="conductor:shop"]');
   await bot.waitFor();
+  await bot.scrollIntoViewIfNeeded();
   const kind = (await bot.locator('.card-member-kind').innerText()).trim();
   expect(`the project's conductor marked as one that moved the card, got "${kind}"`, kind === 'conductor · Moved it');
   expect('no Settings for the bot', (await bot.locator('.card-member-open').count()) === 0);

@@ -337,12 +337,13 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
-- `tabrow.mjs` (card 971): the desktop window where the client draws its own buttons, twelve pages as tabs and a page's
-  drawer open, by element boxes in each density: the drawer from the window's top to its foot with a rule at its left,
-  its head on the row of tabs' line and its » clear of the window's buttons; every row ending where its page ends, no tab
-  seen nor Help and the bell over the drawer; the chosen tab on its page's ground with nothing between; split in two
-  at 1400, where the right group would be left a strip, the drawer over the page under the row and a tab of the right
-  row clear of Help and the bell (`cramped.ts`), and at 1960 each row over its own column; put away, the row reaching the window's buttons again (`tabrow-*.png`).
+- `tabrow.mjs` (card 995, in place of card 971's): the desktop window where the client draws its own buttons, twelve
+  pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the right edge reaching the
+  window's buttons over the drawer, Help and the bell above it; the drawer from just under the page's top row to the
+  foot with a rule at its left, every button of that row pressed where it is drawn; the chosen tab on its page's ground
+  with nothing between; split in two at 1400, where the right group would be left a strip, the drawer over the page under
+  the row and a tab of the right row clear of Help and the bell (`cramped.ts`), and at 1960 the left row over its own
+  column and the drawer under the right page's top row; put away, the row reaching the window's buttons (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
   the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
@@ -845,7 +846,7 @@ part of itself; that one is not run alone.
   (`lightly-*-<scheme>.png`, each held a third of its way). Run it with `SCHEME=light` too.
 - `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
   by the gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big
-  and as far in; the panel's on the page title's line, the drawer's on the row of tabs' line and as tall, card 971); a
+  and as far in, as tall; the panel's on the page title's line, the drawer's just under the page's action row, card 995); a
   channel's gear (`oneside-*-<scheme>.png`).
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
   settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
@@ -865,7 +866,7 @@ part of itself; that one is not run alone.
 - `drawertabs.mjs` (card 856): a tab's drawer there at once: the API page with Try in its drawer (which comes in as it is opened), the Members page with an agent's setup in its drawer, and Start with none, each shown by its tab in turn: in the first frame drawn after, the drawer of the tab shown is where it rests, given back, moved by nothing, and no copy of a drawer glides; the showing tab pressed again putting its drawer away as it came. Run it with `SCHEME=light` too (`drawertabs-*.png`).
 - `tabsstay.mjs`: a row's drawer keeps its row of tabs where it is: a run of a table its pipeline keeps (`by_hand: false`) opened from the table and by pressing a point of its chart, and a note of a hand-kept table, each shown on Details, Comments, History, Attachments and Details again, the row of tabs, the copy-link mark and the drawer's content at the same top, left and width on every one; the copy-link mark at the right end of the row of tabs, on its line, with no row of its own over them, and a run's fields its labels in one column and its values beside them (card 880) (in a browser whose scroll bars take room, as a desktop's do: `--hide-scrollbars` left out) (`tabsstay-*.png`). Run it with `LOOK` and `SCHEME=light` too.
 - `gitwork.mjs`: a package's table about cards shown in a card's Details.
-- `contested.mjs`: a card's Testing tab (its A/B tests) in its drawer, after Details, Stages, Comments, Members, History and Attachments, two roles, a judge, a reviewer.
+- `contested.mjs`: a card's Testing tab (its A/B tests) in its drawer, after Details, Stages, Comments, History and Attachments, two roles, a judge, a reviewer.
 
 ### Documents, library and files
 
@@ -1253,7 +1254,7 @@ part of itself; that one is not run alone.
 - `namedchart.mjs` (card 886): a linked series as a small chart in a row's drawer: Samples naming their Build, twelve of Build 1 taken five seconds apart; from the Build column's menu Show on Builds, then Shown as (List at first), A chart, first guessed as Lines along At up Cpu and Memory and kept on the column; Build 1's form with Samples drawn under its label the form's whole width, a panel for Cpu and one for Memory, a point for every sample, the leftmost Sample 1 at 0 said pointed at; a sample added from the terminal coming in as a point; a point pressed opening its sample; Points and Memory left out from the menu, one panel of points, kept; at 390 px the chart inside the drawer and nothing over anything or sideways; A list again putting the chips back and keeping nothing of the chart. Run it with `SCHEME=light` too (`namedchart-*-<scheme>.png`).
 - `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840), a group under a quiet
   Properties heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
-  drawer attached, flush right from the window's top to the foot with the row of tabs ending at it (card 971), square, no shadow, a rule at its left, the page beside it; at a desk's width
+  drawer attached, flush right from just under the page's top row to the foot with the row of tabs across the top over it (card 995), square, no shadow, a rule at its left, the page beside it; at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
   (nothing typed) opening the drawer at Details with no heading of its own, Title, Public and Tags its first lines
   above Discussion, Public said once, Title changed there (Enter keeps, Escape does not) and the breadcrumb following,
@@ -1281,13 +1282,17 @@ part of itself; that one is not run alone.
   Ada; its menu says who sees it, and that whoever runs the machine can read it; Share with everyone
   takes the lock away and gives Ada the tab (`privateviews-*.png`).
 - `reviewed.mjs`: a told line's parts: cards with Pass, Fail and Discuss; a card opened from the
-  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; runs
-  `toldtabs.mjs`.
+  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; beside the
+  drawer at 1600, 1520, 1480, 1440, 1360 and 1280 wide (card 991), the cards a table only where it has
+  the room its cells ask for (a name in Assigned to whole, to a fraction of a pixel) and a card under
+  its title elsewhere, nothing past the frame, the page meeting the drawer on its own ground with
+  nothing of another between, and its scroll bar thin, its track the page's (`reviewed-1-drawer-at-*.png`);
+  runs `toldtabs.mjs`.
 - `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.
 - `cardtalk.mjs`: the factory's assistant named on a card in its Comments, offered as answering when named; its typing line while it works, its answer as its comment, said to follow the card; answered without naming, it moves the card with the factory's command and says so, the card in doing and its History saying the assistant moved it; Stop says `@assistant stop` and nobody follows; replies: its answer under what asked it, Reply under a comment opens a box given the keyboard, a reply is drawn under its comment as replied, the assistant named in a reply answers in that thread, told to stop there, and five replies fold the earlier two behind `2 more replies`, which unfolds them oldest first.
-- `cardmembers.mjs`: a card's Members right after Comments: nobody on it, then an agent of the project added by part of its name; made a reviewer here and set to answer only when named, the card waiting in review for a person is reviewed at once with it seated, its line saying it has the card in its review; its name opens it in the drawer with the line back to the card's Members, which goes back; it approves, the card is done and its History says who brought it on and set what; the tabs' counts, each within its tab's box and Comments counted live; at the drawer's usual width and a phone's, every tab's name whole, in sight or reached by scrolling the row, the one showing whole in sight, the last too once chosen.
+- `cardmembers.mjs`: a card's Members in its Details, no tab of their own: under its fields and headed as they are, nobody on it, then an agent of the project added by part of its name and Enter, the card's form not saved by it; made a reviewer here and set to answer only when named, the card waiting in review for a person is reviewed at once with it seated, its line saying it has the card in its review; its name opens it in the drawer with the line back to the card's Details, which goes back with the Members in sight; it approves, the card is done and its History says who brought it on and set what; how many are on it in their head; the tabs' counts, each within its tab's box and Comments counted live; at the drawer's usual width and a phone's, every tab's name whole, in sight or reached by scrolling the row, the one showing whole in sight, the last too once chosen; on a phone the Members within the drawer.
 - `tagged.mjs`: somebody named with @ on a card, a record or in a topic's reply, told in their inbox; a name drawn as a mention, with who it is on hover and focus; a page somebody follows, changed, as one line of their inbox.
 - `conversed.mjs`: a conversation to people and agents, in the inbox, opened as a channel.
 - `topics.mjs`: the Pages panel on the rail, its list, search, folds, New discussion; a status chosen in the drawer's Details and taken away from the badge by the title; a thread, a summary added and emptied, Write an article making it an article, its reply in Comments, the drawer there again after a reload by `#comments`.

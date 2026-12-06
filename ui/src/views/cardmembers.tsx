@@ -1,15 +1,13 @@
-// A card's Members tab: everyone on the card (whom it is given to, whoever
-// the fleet has given it to now, its reviewers and the seats of its review,
-// whoever said something on it, the agents following it, whoever was
-// brought onto it, and the factory's bot where it moved the card or gave
-// it to somebody), each by name with their face and marked as which; Add
-// member, which brings a person or an agent onto it by name; and for each,
-// what they do on this card only, each setting over what the board or
-// they themselves say, with what applies otherwise. Pressing a name opens
-// them, as a name pressed in the card's Comments does, and the way back
-// returns here. What is laid out is the daemon's (`cardmembers.ts`): read
-// as the tab opens and again as the card's history, its turns or who is on
-// it change.
+// A card's Members, in its Details under the card's fields (the owner, 2026-12-05: "move members to details"): everyone
+// on the card (whom it is given to, whoever the fleet has given it to now, its reviewers and the seats of its review,
+// whoever said something on it, the agents following it, whoever was brought onto it, and the factory's bot where it
+// moved the card or gave it to somebody), each by name with their face and marked as which; Add member, which brings
+// a person or an agent onto it by name; and for each, what they do on this card only, each setting over what the
+// board or they themselves say, with what applies otherwise. Headed as a field of the form is, with how many there
+// are. Pressing a name opens them, as a name pressed in the card's Comments does, and the way back returns to its
+// Details, scrolled where it was. What is laid out is the daemon's (`cardmembers.ts`): read as the card opens and
+// again as the card's history, its turns or who is on it change. It stands in the card's form but is not its fields:
+// who may bring somebody onto a card is not who may change it, and Enter in it never saves the card.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
@@ -31,25 +29,6 @@ const CHANGES = ['collection.history', 'board.item.updated', 'board.item.moved',
 function ofCard(event: { data?: Record<string, unknown> }, card: string): boolean {
   const thread = event.data?.thread;
   return event.data?.record === card || event.data?.id === card || (typeof thread === 'string' && thread.split(':')[1] === card);
-}
-
-/** How many are on the card, which its Members tab says: read alone, without what each does there, and again as it changes. */
-export function useMembersCount(card: string): number | null {
-  const [count, setCount] = useState<number | null>(null);
-  const asked = useRef(0);
-  const read = useMemo(() => {
-    const now = () => {
-      const mine = (asked.current += 1);
-      void call<{ count: number }>('GET', `/board/items/${encodeURIComponent(card)}/members?count=true`).then(
-        (got) => mine === asked.current && setCount(got.count),
-        () => {},
-      );
-    };
-    return { now, soon: coalesce(now, 250) };
-  }, [card]);
-  useEffect(() => read.now(), [read]);
-  useEvents(CHANGES, (event) => ofCard(event, card) && read.soon(), [card, read], read.soon);
-  return count;
 }
 
 /** Who is on the card, read once and again as anything that changes it is said. */
@@ -76,18 +55,30 @@ function useMembers(card: string): [Members | null, (got: Members) => void] {
   return [members, took];
 }
 
-/** The card's Members: who is on it, Add member, and what each does there. */
-export function MembersPanel({ card }: { card: string }) {
+/** The card's Members, headed as a field is with how many there are: who is on it, Add member, and what each does there. */
+export function CardMembersField({ card }: { card: string }) {
   const [members, took] = useMembers(card);
+  const count = members?.members.length ?? 0;
+  return (
+    // Enter in what is typed here (whom to add, a limit) is answered here, and never the card's form saving the card.
+    <section class="card-members-field" aria-label="Members" onKeyDown={(event) => event.key === 'Enter' && event.target instanceof HTMLInputElement && event.preventDefault()}>
+      <h3 class="card-members-head">
+        Members{count > 0 && <span class="faint tab-count"> ({count})</span>}
+      </h3>
+      {members ? <MembersList card={card} members={members} took={took} /> : <p class="faint card-members-none">Reading who is on {card}</p>}
+    </section>
+  );
+}
+
+function MembersList({ card, members, took }: { card: string; members: Members; took: (got: Members) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!members) return <p class="faint card-members-none">Reading who is on {card}</p>;
   const change = async (body: Record<string, unknown>) => {
     const got = await attempt(() => call<Members>('POST', `/board/items/${encodeURIComponent(card)}/members`, body));
     if (got) took(got);
     return got;
   };
   return (
-    <div class="card-members" aria-label="Members">
+    <div class="card-members">
       {members.members.length === 0 && <p class="faint">Nobody is on this card yet.</p>}
       <ul class="card-members-list">
         {members.members.map((one) => (

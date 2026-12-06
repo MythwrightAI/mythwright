@@ -51,8 +51,10 @@ button.inbox-open { cursor: pointer; }
 /* A line a blueprint told, as a page of its own (`views/inboxpage.tsx`): a column a reader's width, its words whole. */
 .inbox-page { min-height: 0; overflow-y: auto; }
 .inbox-page-title { min-width: 0; overflow-wrap: anywhere; }
-/* As wide as a document is read (`--column`, which Wide in how what is read looks widens), its words at that width. */
-.inbox-page-message { box-sizing: border-box; max-width: calc(var(--column) + 38px); margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+/* As wide as a document is read (`--column`, which Wide in how what is read looks widens), its words at that width.
+   Drawn on the page's own ground, its rule round it: filled with another, the room at its right and the page's scroll
+   bar were a dark column between it and the drawer beside the page (card 991). */
+.inbox-page-message { box-sizing: border-box; max-width: calc(var(--column) + 38px); margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: none; }
 .inbox-page-message.unread { border-color: var(--text); }
 /* One that lists cards fills its tab, with the room at its sides at either side (as a page of tables fills its tab),
    its words still a reader's width: at a reader's width the table's title had a few letters' room and whom a card is
