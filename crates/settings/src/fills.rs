@@ -57,6 +57,9 @@ pub fn declared(contract: &Contract) -> Value {
             "record" | "records" => about["of"] = json!(field.of.first()),
             _ => {}
         }
+        if let Value::Object(about) = &mut about {
+            about.extend(field.said());
+        }
         fields.insert(field.to.clone(), about);
     }
     json!({

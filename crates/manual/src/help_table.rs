@@ -60,6 +60,7 @@ on a library's in the Pages panel and in a table's settings.
 {cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off | --show-chart <json>|off
 {cli} table column <project> <table> <field> --kind <kind> [--of <a,b>] | --of <a,b> | --rename <option> --to <option>
 {cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --button <json>
+{cli} table column <project> <table> <field> [--description <words>] [--describe <option>=<words>]... [--option-label <option>=<words>]...
 
 One column of a table, said as it is (its name, what it holds, and what
 somebody chose of it), or changed one thing at a time, as its menu in the
@@ -84,6 +85,14 @@ client changes it:
                   row that chose it
   --colour        the colour of an option of a choice (`done=green`), or the
                   colours its table declares again
+  --description   what the column is for, shown on hovering its head and
+                  under its name in a form; \"\" for none, `declared` for
+                  as its table declares it
+  --describe      of a choice, what an option means (`c=processors 16-23`),
+                  shown wherever the option is read: a cell, a filter, a
+                  group, a chart's legend, a form; the row keeps the word
+  --option-label  of a choice, a longer name of an option (`c=Lane C`),
+                  shown beside its word where there is room
   --blocked-start of a table's dependency, what moving a blocked card to
                   where cards are begun does
   --button        of a button somebody added, what a press does, as JSON;
@@ -92,7 +101,10 @@ client changes it:
 What it is called, whether it opens a file, whether it shows on what it
 names and the order and colours of a choice are how the table is looked at,
 for whoever may save a view (`records:write`); what it holds and offers, of
-whoever may change the table's columns (`columns`)."
+whoever may change the table's columns (`columns`). What it and its options
+say of themselves (a description, an option's meaning and longer name) is
+said by whoever may change its columns, of a declared table too, and stands
+over what its table declares, which is kept beside it."
         )),
         "columns" | "colours" => Some(format!(
             "{cli} board columns <project>

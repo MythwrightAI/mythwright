@@ -144,6 +144,39 @@ pub struct Filled {
     /// is declared where the pipeline declares it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub colours: std::collections::BTreeMap<String, String>,
+    /// What the field is for (`description = "..."`), and of a choice what
+    /// each option means and a longer name of it (`descriptions = { c =
+    /// "processors 16–23" }`, `labels`), as its table is declared where the
+    /// pipeline declares it ([`crate::described`]).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub descriptions: std::collections::BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub labels: std::collections::BTreeMap<String, String>,
+}
+
+impl Filled {
+    /// What its table's field is declared to say of itself beside its kind
+    /// and what it offers: a choice's colours, what it is for, and what each
+    /// of its options means and is called at length. Nothing it does not say.
+    pub fn said(&self) -> serde_json::Map<String, Value> {
+        let mut said = serde_json::Map::new();
+        let choice = self.kind == "choice";
+        if choice && !self.colours.is_empty() {
+            said.insert("colours".into(), serde_json::json!(self.colours));
+        }
+        if !self.description.is_empty() {
+            said.insert("description".into(), Value::from(self.description.clone()));
+        }
+        if !self.descriptions.is_empty() {
+            said.insert("descriptions".into(), serde_json::json!(self.descriptions));
+        }
+        if !self.labels.is_empty() {
+            said.insert("labels".into(), serde_json::json!(self.labels));
+        }
+        said
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -305,6 +338,10 @@ pub fn check(contract: &Contract) -> Vec<String> {
         {
             wrong.push(why.message);
         }
+        let of: Vec<String> = field.of.iter().map(|one| kernel::text::slug(one)).collect();
+        if let Err(why) = crate::described::declared(&field.to, &field.kind, &of, &field.said()) {
+            wrong.push(why.message);
+        }
     }
     if !sync.key.is_empty() && !contract.fields.iter().any(|field| field.to == sync.key) {
         wrong.push(format!("`[sync] key` is `{}`, and no field is written to it", sync.key));
@@ -403,6 +440,18 @@ pub fn render(contract: &Contract) -> String {
                 .map(|(option, colour)| format!("{option} = {}", quoted(colour)))
                 .collect();
             out.push_str(&format!("colours = {{ {} }}\n", each.join(", ")));
+        }
+        if !field.description.is_empty() {
+            out.push_str(&format!("description = {}\n", quoted(&field.description)));
+        }
+        for (key, each) in [("descriptions", &field.descriptions), ("labels", &field.labels)] {
+            if !each.is_empty() {
+                let each: Vec<String> = each
+                    .iter()
+                    .map(|(option, words)| format!("{} = {}", quoted(option), quoted(words)))
+                    .collect();
+                out.push_str(&format!("{key} = {{ {} }}\n", each.join(", ")));
+            }
         }
     }
     out

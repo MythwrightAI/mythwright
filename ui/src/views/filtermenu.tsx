@@ -11,6 +11,7 @@ import { conditionCalled, conditionsOf, DAYS, becomes } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { holds } from '../ordered.ts';
 import { holding as stampHolding, REACHES } from '../stamps.ts';
+import { optionLabel, optionTitle } from '../described.ts';
 import { heading } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { classes } from '../util.ts';
@@ -201,7 +202,8 @@ function DayPick({ name, value, onValue }: { name: string; value: unknown; onVal
 function Things({ field, rows, say, chosen, onChosen }: { field: Field; rows: Row[]; say: (thing: string) => string; chosen: string[]; onChosen: (value: string[]) => void }) {
   const [typed, setTyped] = useState('');
   const all = thingsIn(field, rows, chosen);
-  const shown = all.filter((thing) => say(thing).toLowerCase().includes(typed.trim().toLowerCase()));
+  // Found by its longer name too, where its field says one (`described.ts`).
+  const shown = all.filter((thing) => `${say(thing)} ${optionLabel(field, thing) ?? ''}`.toLowerCase().includes(typed.trim().toLowerCase()));
   return (
     <div class="tune-things">
       {all.length > 6 && <input type="text" class="tune-value" aria-label={`Find among what ${heading(field)} holds`} placeholder="Find…" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />}
@@ -210,6 +212,11 @@ function Things({ field, rows, say, chosen, onChosen }: { field: Field; rows: Ro
           <label key={thing} class="tune-thing">
             <input type="checkbox" checked={chosen.includes(thing)} onChange={(event) => onChosen(event.currentTarget.checked ? [...chosen, thing] : chosen.filter((one) => one !== thing))} />
             {worded(field) ? <Tag of={thing} field={field} small /> : <span class="truncate">{say(thing)}</span>}
+            {optionLabel(field, thing) && (
+              <span class="faint truncate" title={optionTitle(field, thing)}>
+                {optionLabel(field, thing)}
+              </span>
+            )}
           </label>
         ))}
         {all.length === 0 && <span class="faint">No row holds anything here yet.</span>}

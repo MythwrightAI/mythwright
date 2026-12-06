@@ -396,7 +396,8 @@ async fn column_add(
 /// one thing it offers called something else (`rename`: `from`, `to`),
 /// whether its words name a file (`file`, or `null` for as declared), what
 /// a press of a button does (`button`), the colour of each option of a
-/// choice (`colours`: `{"failed": "red"}`, `null` for as declared), or of
+/// choice (`colours`: `{"failed": "red"}`, `null` for as declared), what it and
+/// its options say of themselves (`description`, `descriptions`, `labels`), or of
 /// a board's dependency what moving a blocked card does (`blocked_start`), or of a relation whether the
 /// rows it names show the rows that name them (`shown_on`, card 851) and as what chart (`shown_chart`, card 886).
 async fn column_change(
@@ -411,6 +412,9 @@ async fn column_change(
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
         _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
         _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
+        _ if ["description", "descriptions", "labels"].iter().any(|key| body.get(key).is_some()) => {
+            Change::Described(body.clone())
+        }
         _ if body.get("shown_on").is_some() => Change::ShownOn(body["shown_on"].as_bool().unwrap_or(false)),
         _ if body.get("shown_chart").is_some() => Change::ShownChart(body["shown_chart"].clone()),
         _ if body.get("blocked_start").is_some() => {
