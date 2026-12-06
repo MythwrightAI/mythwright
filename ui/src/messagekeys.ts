@@ -52,6 +52,9 @@ export function messageAct(el: Element | null, act: keyof typeof PRESSES): boole
  * Presses the bookmark of the inbox line the keyboard is on, or on one of whose actions it is (card 992): `s` saves it
  * or takes it off Saved, as on a message. Whether it had one.
  */
+/** Whether `el` is a line of the inbox, or of Saved, or in one: where s saves. */
+export const inboxLineAt = (el: Element | null): boolean => Boolean(el?.closest('.inbox-side .inbox-line'));
+
 export function inboxLineSaved(el: Element | null): boolean {
   const button = el?.closest('.inbox-side .inbox-line')?.querySelector<HTMLButtonElement>('[data-act="save"]');
   if (!button) return false;

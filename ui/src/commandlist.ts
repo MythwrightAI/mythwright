@@ -41,7 +41,7 @@ import { goStop } from './simframes.ts';
 import { openLinkAt } from './linksopen.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
-import { inboxLineSaved, messageAct, messageMoved } from './messagekeys.ts';
+import { inboxLineAt, inboxLineSaved, messageAct, messageMoved } from './messagekeys.ts';
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
@@ -66,6 +66,11 @@ export interface Command extends CommandSpec {
   offered?(): boolean;
   /** The key that ran it goes on to whatever else hears it, as Escape goes on to close a dialog too. */
   lets?: boolean;
+  /**
+   * Whether it applies on `el`, for a command bound in a wide context that does something only on some of what is in it
+   * (s saves an inbox line, and is no key of the side panel's tree): where it does not, its keys are left to others.
+   */
+  appliesAt?(el: Element | null): boolean;
 }
 
 /** The palette of commands, open on what had the keyboard as it was asked for; `null` while it is closed. */
@@ -220,7 +225,7 @@ const colour = (word: string) => () => {
   return true;
 };
 
-const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
+const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt'>> = {
   // Asked for again while it is open, it closes, as Ctrl and K closes the search.
   'palette.show': { run: (on) => ((commandsOpen.value = commandsOpen.value ? null : on), true) },
   'search.everything': { run: () => ((paletteOpen.value = !paletteOpen.value), true) },
@@ -301,7 +306,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'message.end': { run: (on) => messageMoved(on.el, 'end') },
   'message.thread': { run: (on) => messageAct(on.el, 'thread') },
   'message.save': { run: (on) => messageAct(on.el, 'save') },
-  'inbox.save': { run: (on) => inboxLineSaved(on.el) },
+  'inbox.save': { run: (on) => inboxLineSaved(on.el), appliesAt: inboxLineAt },
   'message.pin': { run: (on) => messageAct(on.el, 'pin') },
   'board.down': { run: (on) => boardMoved(on.el, 'down') },
   'board.up': { run: (on) => boardMoved(on.el, 'up') },
@@ -437,6 +442,11 @@ export function madeCommands(): Command[] {
 
 /** A command by its id: the client's, one made of what there is, or one a package will add. */
 export const commandOf = (id: string): Command | undefined => byId.get(id) ?? (spaceOf(id) !== null ? madeCommands().find((one) => one.id === id) : undefined);
+
+/** Whether the command `id` applies on `el`: one that says nothing of where applies wherever its context does. */
+export function appliesAt(id: string, el: Element | null): boolean {
+  return commandOf(id)?.appliesAt?.(el) ?? true;
+}
 
 /** Runs a command on `on`: whether it did anything. Nobody signed in runs any. */
 export function runCommand(id: string, on: On): boolean {
