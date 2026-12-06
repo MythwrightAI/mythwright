@@ -1669,8 +1669,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `ui/src/slid.ts`), on the board and on any table laid out in columns (`ColumnsLayout`). What
   is drawn reduces to one word per arrangement (`arrangementOf`); boxes are noted before and
   read after, and each moved card slides by `transform` (`card-slid` in `drawer.css`). A card
-  whose start is outside its column's clipped list flies over the page as a still copy
-  (`card-flying`).
+  whose start is outside its column's clipped list flies as a still copy (`card-flying`) in a
+  frame held to what is in sight of the board (`card-flight`: the board's columns within the
+  window, left of a drawer lying over them), never over the page's head, the side panel or a
+  drawer. Its ends are put by `flight` in `slid.ts` (card 1034): an end in a part of its column
+  scrolled away is moved to that column's edge in sight, the copy faded there to as much of the
+  card as is in sight (`card-fading`); with neither end in sight, or a column out of sight
+  sideways, nothing flies.
 - A card moved again while its copy is on its way lands first and is then flown on from there
   (`goesOn`), waiting on nothing but the copy's animation. The board draws each word that a card
   went to another column as it comes, at the foot of that column (`cardsmoved.ts`), before it
@@ -1682,7 +1687,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   go had the fleet's move of it, a moment later, drawn as a flash). Nothing slides during a
   carry, for the card let go by hand (`byHand`, the one drawing that puts it where it was let
   go), for one out of sight, or with reduced motion. A card opts in with `data-slides`; new code
-  that draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` checks it.
+  that draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` and `flight.mjs` check it.
 
 ## The card form and record forms
 
