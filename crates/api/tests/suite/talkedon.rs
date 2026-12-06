@@ -336,6 +336,25 @@ async fn a_cards_work_on_its_branch_is_shown_with_its_commits_and_whole_where_as
     assert_eq!(worked["worked"]["patch"], "", "the change itself only where asked");
     let whole = rig.read(&format!("/api/board/items/{id}/diff?whole=true")).await;
     assert!(whole["worked"]["patch"].as_str().unwrap().contains("+Blue mugs"), "{whole}");
+    // A file as it stands at the branch's tip, as its review draws a document rendered (card 983).
+    let file = rig.read(&format!("/api/board/items/{id}/file?path=mugs.md")).await;
+    assert_eq!((&file["text"], &file["cut"]), (&json!("Blue mugs\n"), &json!(false)), "{file}");
+    // One the branch has not got is not there; one that leaves the repository is refused; and a reader who may not
+    // read the board is told nothing of it.
+    let (status, _) = rig
+        .call(Method::GET, &format!("/api/board/items/{id}/file?path=none.md"), Some(&rig.token), None)
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    for path in ["../secret", "/etc/hosts", "-p"] {
+        let asked = format!("/api/board/items/{id}/file?path={}", path.replace('/', "%2F"));
+        let (status, said) = rig.call(Method::GET, &asked, Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}: {said}");
+    }
+    let key = rig.send("/api/credentials", json!({ "name": "boardless", "scopes": ["channels:read"] })).await;
+    let token = key["token"].as_str().unwrap_or_default().to_string();
+    let (status, _) =
+        rig.call(Method::GET, &format!("/api/board/items/{id}/file?path=mugs.md"), Some(&token), None).await;
+    assert_ne!(status, StatusCode::OK);
 }
 
 /// What a person says on the card to the agent.
