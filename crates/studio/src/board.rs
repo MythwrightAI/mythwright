@@ -28,6 +28,7 @@ use crate::models::Card;
 mod adding;
 mod approved;
 mod changing;
+mod hued;
 mod legacy;
 mod membered;
 mod moving;
