@@ -250,7 +250,7 @@ part of itself; that one is not run alone.
   workspace's tree linking each kind; in a browser at 1280 and 390, Resources unfolded whole, Channels with
   who is in one, Pages, the tree, the bar over a library's page, and in the window with a tab of each kind:
   each element that is a thing's mark holds an svg or only ASCII (a channel's `#`), a page's own emoji let
-  be; the page whose icon is no drawing is drawn as a page; each link of the tree by its kind's drawing; the
+  be, and nothing a style puts before or after anything there is a letter outside ASCII (a line's dot); the page whose icon is no drawing is drawn as a page; each link of the tree by its kind's drawing; the
   side panel's lines as tall as one with no mark (27px, 40 on a phone). A library's page with the side panel folded
   says its name once: the bar over it says its project, with the project's mark.
 - `marked.mjs`: every line of a project's tree in Resources with a toggle and a mark in columns of
