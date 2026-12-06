@@ -1266,8 +1266,12 @@ part of itself; that one is not run alone.
   Ada; its menu says who sees it, and that whoever runs the machine can read it; Share with everyone
   takes the lock away and gives Ada the tab (`privateviews-*.png`).
 - `reviewed.mjs`: a told line's parts: cards with Pass, Fail and Discuss; a card opened from the
-  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; runs
-  `toldtabs.mjs`.
+  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; beside the
+  drawer at 1600, 1520, 1480, 1440, 1360 and 1280 wide (card 991), the cards a table only where it has
+  the room its cells ask for (a name in Assigned to whole, to a fraction of a pixel) and a card under
+  its title elsewhere, nothing past the frame, the page meeting the drawer on its own ground with
+  nothing of another between, and its scroll bar thin, its track the page's (`reviewed-1-drawer-at-*.png`);
+  runs `toldtabs.mjs`.
 - `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.
