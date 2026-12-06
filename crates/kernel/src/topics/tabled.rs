@@ -11,9 +11,11 @@
 //! ```
 //! ````
 //!
-//! A form on a page (card 926, F8) is a table block laid out as one, naming the form by its id:
-//! `layout: form` and `form: form_<id>`, and `form:` with nothing else. It is drawn through the form, never the
-//! table: whoever the form lets in sends it there, whether or not they may read the table.
+//! A form on a page (card 926, F8) is a table block laid out as one, naming the form by its id and no page's row:
+//! `layout: form`, `form: form_<id>` and, where it is another's than the page's, `project: <id>`. A private table
+//! has no page row, and is the table a form is most for (decision 0002); so a form is named by itself. It is drawn
+//! through the form, never the table: whoever the form lets in sends it there, whether or not they may read the
+//! table.
 //!
 //! A bare `layout:` is drawn with what it goes by taken as the client takes
 //! it for a new view (`goesBy`, `ui/src/table.ts`): a board by the first
@@ -35,13 +37,14 @@ pub enum Shown {
 /// A table block as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tabled {
-    /// The table's part row.
-    pub page: String,
+    /// The table's part row; nothing for a form, which is named by its id.
+    pub page: Option<String>,
     pub shown: Shown,
     /// Whether the page is the table, where its body allows it.
     pub full: bool,
-    /// Laid out as a form: the form's id (card 926, F8).
+    /// Laid out as a form: the form's id (card 926, F8), and its project where it is not the page's.
     pub form: Option<String>,
+    pub project: Option<String>,
 }
 
 /// The kinds of view a block may name: `typed::LAYOUTS`, which this crate cannot read, kept equal by a case.
@@ -70,11 +73,12 @@ pub const AS_TABLE: &str = "drawn as a table: name a saved view";
 
 /// The block read from the lines inside its fence.
 pub fn read(inside: &str) -> Result<Tabled, String> {
-    let (mut page, mut layout, mut view, mut full, mut form) = (None, None, None, false, None);
+    let (mut page, mut layout, mut view, mut full) = (None, None, None, false);
+    let (mut form, mut project) = (None, None);
     for line in inside.lines().map(str::trim).filter(|line| !line.is_empty()) {
         let Some((key, value)) = line.find(':').map(|at| (line[..at].trim(), line[at + 1..].trim())) else {
             return Err(format!(
-                "`{line}` is not a line of a table block: write `page:`, `layout:` or `view:`, `form:` and `full:`"
+                "`{line}` is not a line of a table block: write `page:`, `layout:` or `view:`, and `full:`; or `layout: form`, `form:` and `project:`"
             ));
         };
         match key {
@@ -82,6 +86,7 @@ pub fn read(inside: &str) -> Result<Tabled, String> {
             "layout" => layout = Some(value.to_string()),
             "view" => view = Some(value.to_string()),
             "form" => form = Some(value.to_string()),
+            "project" => project = Some(value.to_string()),
             "full" => match value {
                 "true" | "yes" => full = true,
                 "false" | "no" => full = false,
@@ -91,14 +96,11 @@ pub fn read(inside: &str) -> Result<Tabled, String> {
             },
             other => {
                 return Err(format!(
-                    "a table block has no `{other}`: it says `page:`, `layout:` or `view:`, `form:` and `full:`"
+                    "a table block has no `{other}`: it says `page:`, `layout:` or `view:`, and `full:`; or `layout: form`, `form:` and `project:`"
                 ));
             }
         }
     }
-    let page = page.filter(|page| is_row(page)).ok_or(
-        "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it",
-    )?;
     let shown = match (layout, view) {
         (Some(_), Some(_)) => return Err("a table block says `layout:` or `view:`, not both".into()),
         (None, Some(view)) if view.is_empty() => return Err("`view:` names a saved view of the table".into()),
@@ -112,14 +114,25 @@ pub fn read(inside: &str) -> Result<Tabled, String> {
         (Some(layout), None) => Shown::Layout(layout),
         (None, None) => Shown::Layout("table".into()),
     };
-    let laid_as_form = shown == Shown::Layout("form".into());
-    match (&form, laid_as_form) {
-        (Some(_), false) => return Err("`form:` is said with `layout: form` and nothing else".into()),
-        (None, true) => return Err(NO_FORM.into()),
-        (Some(form), true) if !is_row(form) => return Err(NO_FORM.into()),
-        _ => {}
+    if shown != Shown::Layout("form".into()) {
+        if form.is_some() || project.is_some() {
+            return Err("`form:` and `project:` are said with `layout: form` and nothing else".into());
+        }
+        let page = page.filter(|page| is_row(page)).ok_or(
+            "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it",
+        )?;
+        return Ok(Tabled { page: Some(page), shown, full, form: None, project: None });
     }
-    Ok(Tabled { page, shown, full, form })
+    if page.is_some() {
+        return Err(
+            "a form is named by its id and not by a page's row: leave `page:` out, and say `form:`".into()
+        );
+    }
+    let form = form.filter(|form| is_row(form)).ok_or(NO_FORM)?;
+    if project.as_deref().is_some_and(|project| !is_row(project)) {
+        return Err("`project:` names the form's project by its id, as `project: shop`".into());
+    }
+    Ok(Tabled { page: None, shown, full, form: Some(form), project })
 }
 
 /// Said where a block laid out as a form names none.

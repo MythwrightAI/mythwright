@@ -163,3 +163,38 @@ async fn the_limits_sentence_is_said_only_to_somebody_the_form_lets_in_whose_ans
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
     limited(send(&rig, &theo.token, "salaries", &id, json!({ "name": "Bo" })).await, "takes no more");
 }
+
+#[tokio::test]
+async fn several_sessions_of_one_person_count_as_one_person() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let id = talk(&rig).await;
+    let theo = person(&rig, "Theo").await;
+    let_in(&rig, &rig.token, "leads", &id, &["members"]).await;
+    limit(&rig, 1, "day", true).await;
+    // Theo signed in again, as in another browser: another session, the same person.
+    let body = json!({ "email": "theo@example.com", "password": "correct horse" });
+    let (status, signed) = rig.call(Method::POST, "/api/auth/login", None, Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{signed}");
+    let other = signed["token"].as_str().unwrap().to_string();
+    assert_ne!(other, theo.token);
+    let (status, sent) = send(&rig, &theo.token, "leads", &id, json!({ "name": "Ada" })).await;
+    assert_eq!(status, StatusCode::OK, "{sent}");
+    limited(send(&rig, &other, "leads", &id, json!({ "name": "Ada" })).await, "1 a day");
+}
+
+#[tokio::test]
+async fn a_send_says_the_moment_it_is_counted_at() {
+    let (rig, clock) = clocked("api-formlimit-at").await;
+    shop(&rig).await;
+    let id = talk(&rig).await;
+    let theo = person(&rig, "Theo").await;
+    let_in(&rig, &rig.token, "leads", &id, &["members"]).await;
+    limit(&rig, 1, "hour", true).await;
+    let (_, sent) = send(&rig, &theo.token, "leads", &id, json!({ "name": "Ada" })).await;
+    let at = sent["at"].as_i64().unwrap();
+    clock.advance(Duration::from_secs(600));
+    let said = limited(send(&rig, &theo.token, "leads", &id, json!({ "name": "Bo" })).await, "1 an hour");
+    // The next is taken an hour after the moment the first said it was sent.
+    assert_eq!(said["error"]["next_at"].as_i64(), Some(at + 3_600_000), "{said}");
+}

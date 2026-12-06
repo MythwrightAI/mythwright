@@ -61,3 +61,13 @@ pub async fn read(
     }
     Ok(answer)
 }
+
+/// The form `id` of `project`, found by its id among the project's tables (a form's id is its project's alone, C2),
+/// and read as [`read`] reads it: what a page's form block asks, which names the form and never its table.
+pub async fn read_in(studio: &Studio, (project, id): (&str, &str), who: &Principal) -> Result<Value> {
+    let tables = studio.collections.list(Some(project)).await.map_err(|_| not_here(id))?;
+    let Some(table) = tables.iter().find(|table| typed::forms::shared(table, id).is_some()) else {
+        return Err(not_here(id));
+    };
+    read(studio, (project, &table.name, id), who).await
+}
