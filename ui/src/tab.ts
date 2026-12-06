@@ -4,6 +4,7 @@
 // were lately opened, which are pinned) can be tested without one.
 
 import { isSlug } from './contents.ts';
+import { isSettingsSection } from './settingsparts.ts';
 
 export type Tab =
   /**
@@ -71,7 +72,8 @@ export type Tab =
   | { kind: 'design'; project: string }
   /** The blueprints a project runs, each with its version, what it is written in, its settings and its runs. */
   | { kind: 'blueprints'; project: string }
-  | { kind: 'settings' }
+  /** Settings, at the section the address says after `/settings/` (`settingsshown.ts`): no part of what the tab is known by. */
+  | { kind: 'settings'; at?: string }
   /** What was deleted, kept to be given back: the factory's page, under Resources. */
   | { kind: 'trash' }
   /** The factory's secrets: the owner's page, reached from Settings. */
@@ -475,6 +477,9 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/#${keptAs(tab)}`;
     case 'form':
       return `/form/${part(tab.project)}/${part(tab.table)}/${part(tab.form)}`;
+    // Settings at a section: `/settings/secrets` (card 984).
+    case 'settings':
+      return tab.at ? `/settings/${part(tab.at)}` : '/settings';
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -553,6 +558,8 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
     const part = shown.part ?? tab.at;
     return part === 'agents' ? '/agents' : part === 'bots' ? '/#/members/bots' : '/#/members';
   }
+  // Settings at the section it shows, as a path and not after a `#`: `/settings/secrets` (card 984).
+  if (tab.kind === 'settings') return pathOf({ kind: 'settings', at: shown.part ?? tab.at }, known);
   const path = pathOf(tab, known);
   if (path === null) return null;
   if (path.startsWith('/#')) return path;
@@ -718,6 +725,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;
   const page = PAGES.find(([word]) => word === first);
+  // Settings at a section by its word, which the page shows (card 984).
+  if (first === 'settings' && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
   if (page) return second === undefined ? named({ kind: page[1] } as Tab) : null;
   if (isReserved(first)) return null;
   const project = first;

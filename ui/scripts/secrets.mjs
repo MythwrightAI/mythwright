@@ -20,6 +20,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis, stopsAll } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -88,7 +89,7 @@ try {
 
   // The owner is offered the page from Settings, and it begins with nothing kept.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Manage secrets', exact: true }).click();
+  await settingsAt(page, 'secrets');
   await page.getByRole('heading', { name: 'Secrets', level: 1 }).waitFor();
   await page.getByText('No secrets yet').waitFor();
   await page.screenshot({ path: `${out}/secrets-0-none.png` });
@@ -201,7 +202,7 @@ try {
   await other.getByRole('button', { name: 'Settings', exact: true }).click();
   await other.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
   await other.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();
-  expect('a member not to be offered the page', (await other.getByRole('button', { name: 'Manage secrets' }).count()) === 0 && (await other.getByRole('heading', { name: 'Secrets' }).count()) === 0);
+  expect('a member not to be offered the page', (await other.locator('.settings-nav [data-section="secrets"]').count()) === 0 && (await other.getByRole('heading', { name: 'Secrets' }).count()) === 0);
   const refused = await other.evaluate(async () => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
     const read = await fetch('/api/secrets?named=true', { headers: mine });

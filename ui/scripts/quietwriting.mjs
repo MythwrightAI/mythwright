@@ -205,7 +205,7 @@ try {
   expect(`with less motion, back at once as the pointer moves, got ${now}`, now.every((one) => one === 1));
 
   // ── While writing kept as Keep them: nothing fades ────────────────────
-  await desk.goto(`${url}/settings`);
+  await desk.goto(`${url}/settings/appearance`);
   const keep = desk.locator('.appearance-setting [role="radio"]', { hasText: 'Keep them' });
   await keep.click();
   await desk.waitForFunction(() => document.querySelector('.appearance-setting [role="radio"][aria-checked="true"]')?.closest('.pills') && [...document.querySelectorAll('.appearance-setting [role="radio"]')].some((one) => one.textContent === 'Keep them' && one.getAttribute('aria-checked') === 'true'));

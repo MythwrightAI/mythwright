@@ -1,12 +1,18 @@
-// Settings: the workspace the side panel is of (`spacesettings.tsx`, and at the foot its removal), who you are, who else is here, and keys for scripts. The agents are a tab of the Members page (`members.tsx`).
+// Settings: a list of sections down the left, the chosen one alone on the right (card 984): who you are and how the
+// client looks, the workspace the side panel is of (`spacesettings.tsx`, its removal at the foot of its section), who
+// else is here, what is held only once you confirm it's you, and what this machine keeps. The agents are a tab of the
+// Members page (`members.tsx`).
 
 import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Credential, Device, HubLink } from '../api.ts';
-import { attempt, me, meta, openTab, settingsPart, signOut, signedIn, toast } from '../store.ts';
+import { attempt, me, meta, signOut, signedIn, toast } from '../store.ts';
+import { sayShowing, settingsAsked, settingsShowing } from '../settingsshown.ts';
+import { Secrets } from './secrets.tsx';
 import { Beyond } from './given.tsx';
 import { PeopleGroups } from './peoplegroups.tsx';
 import type { Listed } from '../given.ts';
@@ -83,37 +89,25 @@ export function Profile() {
   );
 }
 
-/**
- * What Settings holds, a link to each (card 939; the owner looked for where to put a key, and Secrets sat unseen at the
- * foot). Read from the panels' own headings as they are drawn, so the list says what this reader is shown and never
- * drifts from it; a link brings its panel into view and gives it the keyboard.
- */
-function Sections() {
-  const list = useRef<HTMLElement>(null);
-  const [names, setNames] = useState<string[]>([]);
-  const headings = () => [...(list.current?.parentElement?.querySelectorAll<HTMLElement>(':scope > .panel > .panel-head > h2') ?? [])];
-  useLayoutEffect(() => {
-    const now = headings().map((one) => one.textContent ?? '');
-    if (now.join('\n') !== names.join('\n')) setNames(now);
-  });
-  const go = (name: string) => {
-    const panel = headings().find((one) => one.textContent === name)?.closest<HTMLElement>('.panel');
-    if (!panel) return;
-    panel.scrollIntoView({ block: 'start' });
-    panel.setAttribute('tabindex', '-1');
-    panel.focus({ preventScroll: true });
-  };
-  return (
-    <nav class="settings-sections" ref={list} aria-label="What Settings holds">
-      {names.map((name) => (
-        <button key={name} type="button" class="ghost link settings-section-link" data-section={name} onClick={() => go(name)}>
-          {name}
-        </button>
-      ))}
-    </nav>
-  );
+/** One section of Settings: its address word, the name it is listed by, the group it is under, and what it shows. */
+interface Section {
+  /** One of `SETTINGS_SECTIONS` (`settingsparts.ts`): a test holds the two to each other. */
+  key: string;
+  name: string;
+  group: string;
+  draw: () => ComponentChildren;
 }
 
+/** The groups the sections are listed under, in order. */
+const GROUPS = ['Account', 'Workspace', 'Security', 'This machine'];
+
+/**
+ * Settings, as Notion's are (card 984; the owner of the row of links across the top, which card 939 added: "when
+ * did i agree to listing all the nav items like this?"): a list of sections down the left under small headings, and
+ * the chosen one alone on the right, its address in the bar (`/settings/secrets`) so a link and the palette land on it
+ * (`settingsshown.ts`). Up and down move along the list, Enter shows; on a narrow window the list is a menu at the top.
+ * Removing the workspace is at the foot of the Workspace section, never in the list.
+ */
 export function Settings() {
   const who = me.value!;
   const admin = who.principal.scopes.includes('*') || who.principal.scopes.includes('admin');
@@ -124,6 +118,7 @@ export function Settings() {
   const [issued, setIssued] = useState('');
   // What the key just made holds, as the daemon said.
   const [held, setHeld] = useState<string[]>([]);
+  const space = useRef<HTMLDivElement>(null);
 
   const reload = () => {
     if (!admin) return;
@@ -131,202 +126,265 @@ export function Settings() {
     void api.credentials().then(setKeys).catch(() => {});
   };
   useEffect(reload, [admin]);
-  // Asked for from elsewhere (the workspace's menu): the workspace, or who is here to invite somebody, is brought into view, once.
-  const people = useRef<HTMLDivElement>(null);
-  const space = useRef<HTMLDivElement>(null);
-  const keysAt = useRef<HTMLDivElement>(null);
-  const noticesAt = useRef<HTMLDivElement>(null);
-  const part = settingsPart.value;
+
+  const sections: Section[] = [
+    { key: 'theme', name: 'Theme', group: 'Account', draw: () => <ThemePanel /> },
+    { key: 'appearance', name: 'Appearance', group: 'Account', draw: () => <AppearancePanel /> },
+    { key: 'keys', name: 'Keys', group: 'Account', draw: () => <KeysPanel /> },
+    { key: 'code', name: 'Code blocks', group: 'Account', draw: () => <CodePanel /> },
+    { key: 'links', name: 'Links', group: 'Account', draw: () => <IconsPanel /> },
+    { key: 'time', name: 'Time', group: 'Account', draw: () => <ClockPanel /> },
+    { key: 'following', name: 'Following', group: 'Account', draw: () => <FollowingPanel /> },
+    { key: 'notifications', name: 'Notifications', group: 'Account', draw: () => <NoticesPanel /> },
+    { key: 'views', name: 'Views', group: 'Account', draw: () => <ViewsPanel /> },
+    ...(meta.value?.profile ? [{ key: 'profile', name: 'Profile', group: 'Account', draw: () => <WherePanel /> }] : []),
+    {
+      key: 'workspace',
+      name: 'Workspace',
+      group: 'Workspace',
+      draw: () => (
+        <>
+          <SpaceSettings at={space} />
+          <PartsPanel />
+          {/* Last of the section, set apart as what cannot be undone. */}
+          <SpaceRemoval />
+        </>
+      ),
+    },
+    ...(admin ? [{ key: 'people', name: 'People', group: 'Workspace', draw: () => <People accounts={accounts} setAccounts={setAccounts} inviting={inviting} /> }] : []),
+    ...(admin ? [{ key: 'groups', name: 'Groups', group: 'Workspace', draw: () => <PeopleGroups people={accounts} changed={reload} /> }] : []),
+    { key: 'plan', name: 'Plan', group: 'Workspace', draw: () => <Plan admin={admin} /> },
+    { key: 'experiments', name: 'Experiments', group: 'Workspace', draw: () => <ExperimentsPanel admin={admin} /> },
+    { key: 'elevated', name: 'Elevated access', group: 'Security', draw: () => <ElevationPanel /> },
+    { key: 'devices', name: 'Devices', group: 'Security', draw: () => <Devices admin={admin} /> },
+    ...(admin ? [{ key: 'secrets', name: 'Secrets', group: 'Security', draw: () => <Secrets /> }] : []),
+    ...(admin
+      ? [
+          {
+            key: 'credentials',
+            name: 'Credentials',
+            group: 'Security',
+            draw: () => <Credentials keys={keys} issued={issued} held={held} reload={reload} issue={(token, scopes) => (setIssued(token), setHeld(scopes))} />,
+          },
+        ]
+      : []),
+    // The owner's to say, so nobody else is shown them.
+    ...(admin
+      ? [
+          { key: 'logs', name: 'Logs of runs', group: 'This machine', draw: () => <LogsPanel /> },
+          { key: 'files', name: 'Files of this machine', group: 'This machine', draw: () => <FoldersPanel /> },
+          { key: 'trash', name: 'Trash', group: 'This machine', draw: () => <TrashPanel /> },
+        ]
+      : []),
+  ];
+  // The section asked for by an address or from elsewhere, once; else the one shown last, else the first.
+  const asked = settingsAsked.value;
+  const [chosen, choose] = useState<string>(() => asked?.at ?? settingsShowing.peek() ?? sections[0]!.key);
   useEffect(() => {
-    if (!part) return;
-    (part === 'people' ? people : part === 'keys' ? keysAt : part === 'notices' ? noticesAt : space).current?.scrollIntoView({ block: 'start' });
-    settingsPart.value = null;
-  }, [part]);
+    if (asked) choose(asked.at);
+  }, [asked?.asked]);
+  const shown = sections.find((one) => one.key === chosen) ?? sections[0]!;
+  useEffect(() => sayShowing(shown.key), [shown.key]);
+  const list = useRef<HTMLElement>(null);
+  const moved = (event: KeyboardEvent) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const buttons = [...(list.current?.querySelectorAll<HTMLButtonElement>('.settings-nav-item') ?? [])];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = buttons[Math.min(buttons.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
 
   return (
-    <div>
+    <div class="settings-page">
       <div class="view-head">
         <h1>Settings</h1>
       </div>
-      <div class="view-body stack settings-panels" style="gap:20px">
-        <Sections />
-        <WherePanel />
-        <PartsPanel />
-        <SpaceSettings at={space} />
-        <ThemePanel />
-        <AppearancePanel />
-        <KeysPanel at={keysAt} />
-        <CodePanel />
-        <IconsPanel />
-        <ClockPanel />
-        <FollowingPanel />
-        <NoticesPanel at={noticesAt} />
-        <ViewsPanel />
-
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="grow">Plan</h2>
-            <span class="badge plain">{who.tier}</span>
-          </div>
-          <div class="stack" style="padding:14px">
-            {TIERS.map(([tier, meaning]) => (
-              <div key={tier} class="row">
-                <strong style="width:90px;text-transform:capitalize">{tier}</strong>
-                <span class="muted grow">{meaning}</span>
-                {admin && (
-                  <button
-                    disabled={who.tier === tier}
-                    onClick={async () => {
-                      if (await attempt(() => api.setTier(tier))) await signedIn();
-                    }}
-                  >
-                    {who.tier === tier ? 'Current' : 'Switch'}
+      <div class="settings-split">
+        <nav class="settings-nav" ref={list} aria-label="Sections of Settings" onKeyDown={moved}>
+          {GROUPS.map((group) => {
+            const under = sections.filter((one) => one.group === group);
+            if (under.length === 0) return null;
+            return (
+              <div key={group} class="settings-nav-group" role="group" aria-label={group}>
+                <span class="settings-nav-heading">{group}</span>
+                {under.map((one) => (
+                  <button key={one.key} type="button" class={one.key === shown.key ? 'ghost settings-nav-item on' : 'ghost settings-nav-item'} aria-current={one.key === shown.key ? 'page' : undefined} data-section={one.key} onClick={() => choose(one.key)}>
+                    {one.name}
                   </button>
-                )}
+                ))}
               </div>
+            );
+          })}
+        </nav>
+        <label class="settings-menu">
+          <span class="faint">Section</span>
+          <select value={shown.key} onChange={(event) => choose((event.target as HTMLSelectElement).value)}>
+            {GROUPS.map((group) => (
+              <optgroup key={group} label={group}>
+                {sections
+                  .filter((one) => one.group === group)
+                  .map((one) => (
+                    <option key={one.key} value={one.key}>
+                      {one.name}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
-            <p class="faint">
-              The plan is recorded on this installation. When the account service is connected it decides the plan instead.
-            </p>
-          </div>
-        </div>
-
-        {admin && (
-          <div class="panel people-panel" ref={people}>
-            <div class="panel-head">
-              <h2 class="grow">People</h2>
-              {inviting.button}
-            </div>
-            {inviting.under}
-            <Cardable at={640}>
-              <table>
-                <tbody>
-                  {accounts.map((account) => (
-                    <Fragment key={account.id}>
-                      <tr class="account-line">
-                        <td>
-                          <strong>{account.name}</strong>
-                        </td>
-                        <td class="muted">{account.email}</td>
-                        <td>{account.role}</td>
-                        <td class="muted">joined {ago(account.created)}</td>
-                      </tr>
-                      {/* What they hold, beyond their role, on a line of its own under theirs. */}
-                      <tr class="account-holds">
-                        <td colSpan={4}>
-                          <Beyond account={account} changed={(now) => setAccounts((all) => all.map((one) => (one.id === now.id ? now : one)))} />
-                        </td>
-                      </tr>
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </Cardable>
-          </div>
-        )}
-
-        {admin && <PeopleGroups people={accounts} changed={reload} />}
-
-        <ElevationPanel />
-
-        <Devices admin={admin} />
-
-        {/* The owner's to say, so nobody else is shown it. */}
-        {admin && <LogsPanel />}
-        {admin && <FoldersPanel />}
-        {admin && <TrashPanel />}
-
-        {/* Managing them is the owner's, so nobody else is offered the page. */}
-        {admin && (
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Secrets</h2>
-              <span class="muted grow">keys and tokens handed to the programs that name them</span>
-              <button onClick={() => openTab({ kind: 'secrets' })}>Manage secrets</button>
-            </div>
-          </div>
-        )}
-
-        {admin && (
-          <div class="panel credentials-panel">
-            <div class="panel-head">
-              <h2>Credentials</h2>
-              <span class="muted grow">what agents and scripts sign in with</span>
-              <button
-                onClick={async () => {
-                  const answer = await attempt(() => api.issueKey('script'));
-                  if (answer) {
-                    setIssued(answer.token);
-                    setHeld(answer.scopes ?? []);
-                    // The page holds it until it is closed, so that Try can send as it (`trysent.ts`); it is never kept.
-                    holdToken({ id: answer.id, name: answer.name, scopes: answer.scopes ?? [] }, answer.token);
-                    reload();
-                  }
-                }}
-              >
-                Make a key for scripts
-              </button>
-            </div>
-            {issued && (
-              <div style="padding:10px 14px 0">
-                <Field label="Copy this now: it is shown once and only its hash is kept">
-                  <code class="code-box" onClick={() => void navigator.clipboard?.writeText(issued).then(() => toast('Copied.'))}>
-                    {issued}
-                  </code>
-                </Field>
-                {/* A key made here names no scopes, so it holds its maker's. */}
-                <p class="faint" style="margin:6px 0 0;font-size:calc(12px * var(--size))">
-                  It can do what you can{held.length > 0 ? ` (${held.join(', ')})` : ''}. For one that can do less, name what it needs:{' '}
-                  <code>{meta.value?.cli} key ci --scope board:read</code>
-                </p>
-              </div>
-            )}
-            <Cardable at={640}>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Kind</th>
-                    <th>Speaks for</th>
-                    <th>Name</th>
-                    <th>Made</th>
-                    <th />
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {keys
-                    .filter((key) => !key.revoked)
-                    .map((key) => (
-                    <tr key={key.id}>
-                      <td>{key.kind}</td>
-                      <td>
-                        <code>{key.subject}</code>
-                      </td>
-                      <td>{key.name}</td>
-                      <td class="muted">{ago(key.created)}</td>
-                      <td>
-                        <Badge status="active">in use</Badge>
-                      </td>
-                      <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Cardable>
-            {keys.some((key) => key.revoked) && (
-              <p class="faint" style="padding:8px 14px">
-                {keys.filter((key) => key.revoked).length} earlier credentials have been revoked and no longer work.
-              </p>
-            )}
-          </div>
-        )}
-
-        <ExperimentsPanel admin={admin} />
-
-        {/* Last of all, set apart as what cannot be undone. */}
-        <SpaceRemoval />
+          </select>
+        </label>
+        <section class="settings-shown settings-panels view-body stack" aria-label={shown.name} data-section={shown.key}>
+          {shown.draw()}
+        </section>
       </div>
     </div>
+  );
+}
+
+/** The plan this installation is on, and switching it, for its owner. */
+function Plan({ admin }: { admin: boolean }) {
+  const who = me.value!;
+  return (
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="grow">Plan</h2>
+        <span class="badge plain">{who.tier}</span>
+      </div>
+      <div class="stack" style="padding:14px">
+        {TIERS.map(([tier, meaning]) => (
+          <div key={tier} class="row">
+            <strong style="width:90px;text-transform:capitalize">{tier}</strong>
+            <span class="muted grow">{meaning}</span>
+            {admin && (
+              <button
+                disabled={who.tier === tier}
+                onClick={async () => {
+                  if (await attempt(() => api.setTier(tier))) await signedIn();
+                }}
+              >
+                {who.tier === tier ? 'Current' : 'Switch'}
+              </button>
+            )}
+          </div>
+        ))}
+        <p class="faint">The plan is recorded on this installation. When the account service is connected it decides the plan instead.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Who has an account here, and what each holds beyond their role; inviting somebody. */
+function People({ accounts, setAccounts, inviting }: { accounts: Listed[]; setAccounts: (change: (all: Listed[]) => Listed[]) => void; inviting: ReturnType<typeof useInviting> }) {
+  return (
+    <div class="panel people-panel">
+      <div class="panel-head">
+        <h2 class="grow">People</h2>
+        {inviting.button}
+      </div>
+      {inviting.under}
+      <Cardable at={640}>
+        <table>
+          <tbody>
+            {accounts.map((account) => (
+              <Fragment key={account.id}>
+                <tr class="account-line">
+                  <td>
+                    <strong>{account.name}</strong>
+                  </td>
+                  <td class="muted">{account.email}</td>
+                  <td>{account.role}</td>
+                  <td class="muted">joined {ago(account.created)}</td>
+                </tr>
+                {/* What they hold, beyond their role, on a line of its own under theirs. */}
+                <tr class="account-holds">
+                  <td colSpan={4}>
+                    <Beyond account={account} changed={(now) => setAccounts((all) => all.map((one) => (one.id === now.id ? now : one)))} />
+                  </td>
+                </tr>
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </Cardable>
+    </div>
+  );
+}
+
+/** What agents and scripts sign in with, and a key made for scripts. */
+function Credentials({ keys, issued, held, reload, issue }: { keys: Credential[]; issued: string; held: string[]; reload: () => void; issue: (token: string, scopes: string[]) => void }) {
+  return (
+    <div class="panel credentials-panel">
+      <div class="panel-head">
+        <h2>Credentials</h2>
+        <span class="muted grow">what agents and scripts sign in with</span>
+        <button
+          onClick={async () => {
+            const answer = await attempt(() => api.issueKey('script'));
+            if (answer) {
+              issue(answer.token, answer.scopes ?? []);
+              // The page holds it until it is closed, so that Try can send as it (`trysent.ts`); it is never kept.
+              holdToken({ id: answer.id, name: answer.name, scopes: answer.scopes ?? [] }, answer.token);
+              reload();
+            }
+          }}
+        >
+          Make a key for scripts
+        </button>
+      </div>
+        {issued && (
+          <div style="padding:10px 14px 0">
+            <Field label="Copy this now: it is shown once and only its hash is kept">
+              <code class="code-box" onClick={() => void navigator.clipboard?.writeText(issued).then(() => toast('Copied.'))}>
+                {issued}
+              </code>
+            </Field>
+            {/* A key made here names no scopes, so it holds its maker's. */}
+            <p class="faint" style="margin:6px 0 0;font-size:calc(12px * var(--size))">
+              It can do what you can{held.length > 0 ? ` (${held.join(', ')})` : ''}. For one that can do less, name what it needs:{' '}
+              <code>{meta.value?.cli} key ci --scope board:read</code>
+            </p>
+          </div>
+        )}
+        <Cardable at={640}>
+          <table>
+            <thead>
+              <tr>
+                <th>Kind</th>
+                <th>Speaks for</th>
+                <th>Name</th>
+                <th>Made</th>
+                <th />
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {keys
+                .filter((key) => !key.revoked)
+                .map((key) => (
+                <tr key={key.id}>
+                  <td>{key.kind}</td>
+                  <td>
+                    <code>{key.subject}</code>
+                  </td>
+                  <td>{key.name}</td>
+                  <td class="muted">{ago(key.created)}</td>
+                  <td>
+                    <Badge status="active">in use</Badge>
+                  </td>
+                  <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Cardable>
+        {keys.some((key) => key.revoked) && (
+          <p class="faint" style="padding:8px 14px">
+            {keys.filter((key) => key.revoked).length} earlier credentials have been revoked and no longer work.
+          </p>
+        )}
+      </div>
   );
 }
 
