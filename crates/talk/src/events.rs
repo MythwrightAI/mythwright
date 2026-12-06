@@ -310,11 +310,12 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("told", Bool, "whether they are told; nothing where the choice was taken back"),
         EventSpec::new(
             "inbox.saved",
-            "Somebody saved a message to come back to, or took it off what they saved: heard by them alone.",
+            "Somebody saved a message or a line of their inbox to come back to, or took it off what they saved: heard by them alone.",
         )
         .field("owner", String, "whose list it is, as an actor")
-        .field("message", String, "the message's id")
-        .field("channel", String, "the id of the channel it was said in")
+        .maybe("message", String, "the message's id, where a message was saved")
+        .maybe("channel", String, "the id of the channel it was said in, where a message was saved")
+        .maybe("line", String, "the inbox line's id, where a line was saved as itself")
         .field("saved", Bool, "whether it is saved now"),
         EventSpec::new("inbox.read", "Lines of somebody's inbox were read by their owner, who alone hears it.")
             .field("owner", String, "whose inbox, as an actor")

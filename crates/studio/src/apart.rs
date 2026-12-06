@@ -105,6 +105,8 @@ pub const TABLES: &[(&str, Told)] = &[
     // What was addressed to somebody: a person's or an agent's, and no
     // project's whatever it is about.
     ("inbox", Told::Factory),
+    // A line of somebody's inbox they saved: theirs, as the line is.
+    ("saved_lines", Told::Factory),
     ("follows", Told::Factory),
     ("follow_changes", Told::Factory),
     ("notice_kinds", Told::Factory),

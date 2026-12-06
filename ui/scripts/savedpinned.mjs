@@ -144,7 +144,7 @@ try {
   // ── Saved at the head of her inbox: the three, the latest first; the reply opens in its thread ─────────
   await theirs.locator('.rail .rail-inbox').click();
   const entry = theirs.locator('.inbox-side .saved-entry');
-  await until('the Saved line to count three', () => entry.getAttribute('aria-label'), 'Saved: 3 messages');
+  await until('the Saved line to count three', () => entry.getAttribute('aria-label'), 'Saved: 3 items');
   await entry.click();
   const list = theirs.getByRole('navigation', { name: 'Saved' });
   const words = () => list.locator('.saved-line .inbox-words').allInnerTexts().then((all) => all.join(' | '));
@@ -159,7 +159,7 @@ try {
   await theirs.getByRole('navigation', { name: 'Inbox' }).waitFor();
   await theirs.locator('button.bell').click();
   const bellSaved = theirs.locator('.bell-log .bell-saved');
-  await until('the bell\'s Saved line', () => bellSaved.innerText().then((text) => text.replace(/\s+/g, ' ').trim()), 'Saved 3 messages');
+  await until('the bell\'s Saved line', () => bellSaved.innerText().then((text) => text.replace(/\s+/g, ' ').trim()), 'Saved 3 items');
   await bellSaved.click();
   await list.waitFor();
   expect('the log put away', (await theirs.locator('.bell-log').count()) === 0);

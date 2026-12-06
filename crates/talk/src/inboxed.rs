@@ -186,7 +186,7 @@ pub(crate) fn tell_joined(
 /// The message a line of something said is shown with, by its id: what
 /// it is about for somebody named, and for a conversation the one that
 /// raised it last.
-fn message_of(line: &Line) -> Option<&str> {
+pub(crate) fn message_of(line: &Line) -> Option<&str> {
     match line.kind {
         Kind::Named => Some(&line.about),
         Kind::Message => line.said_by.as_deref(),

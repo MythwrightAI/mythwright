@@ -36,9 +36,13 @@ button.inbox-open { cursor: pointer; }
 .inbox-links { display: none; }
 .inbox-away { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin: 5px 4px 0 0; color: var(--faint); }
 .inbox-away:hover { color: var(--text); }
+/* Its bookmark beside Put away, the same size, and drawn as the text is while the line is saved. */
+.inbox-save { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin: 5px 0 0; color: var(--faint); }
+.inbox-save:hover, .inbox-save.on { color: var(--text); }
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .inbox-all { height: calc(36px * var(--tall)); }
-  .inbox-away { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); margin: 0; }
+  /* A finger's size, over the narrower width every icon button has (`button.icon`). */
+  .inbox-line button:is(.inbox-away, .inbox-save) { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); margin: 0; }
   .inbox-open { padding-top: 10px; padding-bottom: 10px; font-size: calc(14px * var(--size)); }
   .inbox-line.unread .inbox-open::before { top: 17px; }
 }
