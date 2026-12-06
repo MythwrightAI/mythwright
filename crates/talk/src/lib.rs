@@ -54,6 +54,7 @@ mod reading;
 pub mod renamed;
 pub mod said;
 pub mod saved;
+pub mod savedlines;
 mod schema;
 pub mod speaker;
 pub mod taken;

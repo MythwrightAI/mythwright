@@ -2,7 +2,8 @@
 // (card 707): a list of their own, kept with their account
 // (`talk::saved`, `/api/saved`), which the inbox and the bell's log reach,
 // each line opening the message where it was said, in its thread where it
-// was said in one.
+// was said in one; and the lines of their inbox they saved as themselves
+// (card 992), each opening as it does in the box.
 //
 // Read once something asks for it (a message drawn with its bookmark, the
 // list shown) and followed: what is said of it (`inbox.saved`) is heard by
@@ -13,6 +14,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
+import { savedIdOf } from './marking.ts';
 import type { SavedLine } from './marking.ts';
 import { stream } from './events.ts';
 import { readsInbox } from './inboxed.ts';
@@ -21,7 +23,7 @@ import { attempt, me, toast } from './store.ts';
 /** How many are read at once. */
 export const WINDOW = 40;
 
-/** The ids of every message saved that may be read now. */
+/** The ids of every message and line saved that may be read now. */
 export const savedIds = signal<ReadonlySet<string>>(new Set());
 /** The list as far as it was read, the latest saved first. */
 export const savedLines = signal<SavedLine[]>([]);
@@ -53,13 +55,13 @@ export function savedOnce(): void {
 export async function moreSaved(): Promise<void> {
   const last = savedLines.peek().at(-1);
   if (!last) return;
-  const read = await call<{ saved: SavedLine[]; more: boolean }>('GET', `/saved?limit=${WINDOW}&before=${encodeURIComponent(last.message.id)}`);
-  const known = new Set(savedLines.peek().map((one) => one.message.id));
-  savedLines.value = [...savedLines.peek(), ...read.saved.filter((one) => !known.has(one.message.id))];
+  const read = await call<{ saved: SavedLine[]; more: boolean }>('GET', `/saved?limit=${WINDOW}&before=${encodeURIComponent(savedIdOf(last))}`);
+  const known = new Set(savedLines.peek().map(savedIdOf));
+  savedLines.value = [...savedLines.peek(), ...read.saved.filter((one) => !known.has(savedIdOf(one)))];
   savedMore.value = read.more;
 }
 
-/** Saves the message `id` where it is not saved, and takes it off where it is; said in a line either way. */
+/** Saves the message or line `id` where it is not saved, and takes it off where it is; said in a line either way. */
 export async function toggleSaved(id: string): Promise<void> {
   const was = savedIds.peek().has(id);
   const done = await attempt(() => call<{ saved: boolean }>(was ? 'DELETE' : 'PUT', `/saved/${encodeURIComponent(id)}`));
@@ -81,6 +83,10 @@ stream.onStatus((up) => {
 // A message of a channel kept from its owner since is not handed: read again as channels are kept, joined or left.
 stream.on(['channel.kept', 'channel.joined', 'channel.left', 'channel.removed', 'channel.created'], () => {
   if (asked) void readSaved().catch(() => undefined);
+});
+// A line saved is shown with its latest words: read again where a telling raised one of them.
+stream.on('inbox.told', (event) => {
+  if (asked && savedIds.peek().has(String(event.data?.line))) void readSaved().catch(() => undefined);
 });
 // Nobody's once somebody else is signed in.
 let signedAs: string | undefined;

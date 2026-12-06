@@ -29,7 +29,8 @@
 // is always there, and is listed when the pointer has left.
 //
 // What a line is and what the list is worked out from is `inbox.ts`;
-// what reads and follows the box is `inboxed.ts`.
+// what reads and follows the box is `inboxed.ts`. Beside each line's Put
+// away is its bookmark, which saves it to Saved (card 992).
 
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
@@ -54,7 +55,8 @@ import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
 import { addressesIn, shortOf } from '../linked.ts';
 import { RowActs } from './rowacts.tsx';
-import { savedOpen } from '../savedmessages.ts';
+import { savedIds, savedOnce, savedOpen, toggleSaved } from '../savedmessages.ts';
+import { savedIdOfLine } from '../marking.ts';
 import { SavedEntry, SavedSide } from './savedside.tsx';
 
 /**
@@ -130,6 +132,29 @@ const topicOf = (line: Line): string | null => {
   return on && on.project === '@' && on.table === 'topics' ? on.record : null;
 };
 
+/**
+ * Beside a line's Put away, its bookmark (card 992): saves the line to Saved, or takes it off, filled while it is saved.
+ * A line of something said is saved as its message (`savedIdOfLine`), so its bookmark is the message's; any other line
+ * is saved as itself, and stays on Saved once it is put away. `s` presses it where the keyboard is on the line.
+ */
+function SaveLine({ line, words }: { line: Line; words: string }) {
+  savedOnce();
+  const id = savedIdOfLine(line);
+  const saved = savedIds.value.has(id);
+  return (
+    <button
+      class={classes('ghost icon inbox-save', saved && 'on')}
+      data-act="save"
+      aria-pressed={saved}
+      aria-label={`${saved ? 'Remove from saved' : 'Save for later'}: ${fromOf(line)}, ${words}`}
+      title={saved ? 'Remove from saved (s)' : 'Save for later (s): listed under Saved, kept when put away'}
+      onClick={() => void toggleSaved(id)}
+    >
+      {signs.bookmark(saved)}
+    </button>
+  );
+}
+
 function Row({ line }: { line: Line }) {
   const [where, to] = [whereOf(line), opens(line) ?? opensRecord(line)];
   // What a blueprint told is pressed whatever it is about: it is then read, and its own page opened.
@@ -188,6 +213,7 @@ function Row({ line }: { line: Line }) {
         </div>
       )}
       <RowActs class="inbox-acts">
+        <SaveLine line={line} words={words} />
         <button class="ghost icon inbox-away" aria-label={`Put away: ${fromOf(line)}, ${words}`} title="Put away" onClick={() => void attempt(() => inbox.away(line.id))}>
           {signs.cross()}
         </button>

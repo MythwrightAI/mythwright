@@ -1159,6 +1159,12 @@ part of itself; that one is not run alone.
   the channel's head (dropped down, Escape) and in the Tools panel's Pinned tab, and the mark over
   the message; Nell sees both there, has no Pin and no Unpin; Ada unpins one from the list; at a
   phone's width, the actions brought up by a touch. Crowded with `crowd-ui.sh`.
+- `savedlines.mjs`: a line of the inbox saved (card 992): Ada saves a told line from the bookmark
+  beside its Put away (filled, its tip, as large and on the same line as the ×) and a conversation's
+  line by s (saved as its message, whose own bookmark is then filled); Saved counts two items; the
+  told line put away stays on Saved, listed with who told it beside the message, opens its own page
+  from there and is taken off there; at a phone's width the bookmark is a finger's size inside the
+  screen and a touch takes the message off, which her other page follows.
 - `posted.mjs`: a project file posted in a channel as that file, and a copy added to a project.
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
