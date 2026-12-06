@@ -283,6 +283,7 @@ page commands/logout.md
 page commands/logs.md
 page commands/mcp.md
 page commands/measure.md
+page commands/member.md
 page commands/metrics.md
 page commands/names.md
 page commands/notices.md
@@ -470,6 +471,14 @@ page events/identity.group.renamed.md
 page events/identity.key.made.md
 page events/identity.key.revoked.md
 page events/identity.key.rolled.md
+page events/identity.member.moved.md
+page events/identity.member.named.md
+page events/identity.member.new_projects.md
+page events/identity.member.new_workspaces.md
+page events/identity.member.open.md
+page events/identity.member.put.md
+page events/identity.member.taken_off.md
+page events/identity.member.taken_out.md
 page events/identity.password.md
 page events/identity.registered.md
 page events/identity.renamed.md
@@ -493,6 +502,7 @@ page events/instance.labelled.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md
+page events/instance.unopened.md
 page events/instance.update_failed.md
 page events/instance.updated.md
 page events/keymap.kept.md
@@ -735,6 +745,7 @@ page help/limits.md
 page help/logs.md
 page help/mcp.md
 page help/measure.md
+page help/member.md
 page help/metrics.md
 page help/names.md
 page help/notices.md

@@ -657,7 +657,8 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     // What is running that brings each up and counts it, where something
     // does: its project is that one's, and it is not moved from here.
     let brought = app.agents.bringing(&app.engine).await?;
-    for slot in app.agents.slots().await? {
+    // Of the projects whoever asks opens: one of no project is the factory's (decision 0012, D8).
+    for slot in app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)) {
         let mut described = json!(slot);
         described["model_name"] = json!(app.agents.model_name(&slot));
         // The id its program last said it used, so that a message that names it is said by the name above.
@@ -825,6 +826,7 @@ async fn agent_add(
 ) -> ApiResult<Json<Value>> {
     let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
+    super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
@@ -873,6 +875,11 @@ async fn agent_give(
         slot = Some(crate::byhand::give(&app.engine, &app.agents, &name, scopes, &who).await?);
     }
     if let Some(project) = project {
+        // Made or moved into a project by whoever opens it, an agent that is listed to them (decision 0012, §3).
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
     let slot = slot.expect("one of the two was said");
@@ -964,6 +971,12 @@ async fn agent_turns(
     // What an agent was asked holds what was said where it listens, and
     // what it answered was said there: both are the channels' to show.
     who.require("channels:read")?;
+    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8).
+    if let Some(slot) = app.agents.find(&kernel::text::slug(&name)).await?
+        && !slot.shown_to(&who)
+    {
+        return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+    }
     // One asked in a channel kept to its members is shown whole to whoever
     // reads that channel, and to anybody else without its words.
     Ok(Json(json!({ "turns": app.agents.turns_for(&name, 50, &who).await? })))

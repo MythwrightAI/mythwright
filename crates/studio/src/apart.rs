@@ -77,6 +77,12 @@ pub const TABLES: &[(&str, Told)] = &[
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),
+    // Who opens which project and workspace (decision 0012): the factory's, as who is in a group is.
+    ("project_members", Told::Factory),
+    ("workspace_members", Told::Factory),
+    ("project_reach", Told::Factory),
+    ("workspace_reach", Told::Factory),
+    ("member_defaults", Told::Factory),
     // The list a project is found in.
     ("projects", Told::Factory),
     // What a scan last saw of a project's files.

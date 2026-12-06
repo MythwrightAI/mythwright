@@ -45,6 +45,10 @@ impl Agents {
         by.require("projects:read")?;
         let project = tab.project_of().unwrap_or_default();
         studio.projects.get(project).await.map_err(|_| gone())?;
+        // Of a project whoever asks does not open, as of one that is not there (decision 0012, D10).
+        if !by.opens(project) {
+            return Err(gone());
+        }
         match (tab.kind.as_str(), tab.name.as_deref(), tab.path.as_deref()) {
             ("board", ..) => studio.collections.get(project, "board").await.map_err(|_| gone())?.may_read(by),
             (_, Some(name), _) => {

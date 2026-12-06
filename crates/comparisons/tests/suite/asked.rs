@@ -221,6 +221,7 @@ async fn one_started_by_somebody_who_holds_less_than_an_instance_runs_with_leave
         scopes: vec!["blueprints".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     };
     rig.compared.compare(asked("ab", vec![tone("loud", 1)]), &less).await.unwrap();
     ask(&rig, &[("t1", "ab", "loud")], 0).await;

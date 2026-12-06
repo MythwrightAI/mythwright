@@ -960,10 +960,12 @@ changes.
 In a workspace's own channel the factory's bot is the factory's; in a
 project's it is that project's (`{cli} help channel`).
 
-Making, renaming and removing one, and putting a project in another, take
-what adding a project takes (`projects:write`). Removing one that holds
-channels of its own moves them, and takes what saying what each belongs to
-takes as well. Saying what a
+Making, renaming and removing one take what adding a project takes
+(`projects:write`). Putting a project in another, and removing one into
+another, take managing the factory (`admin`) as well: who opens a project
+by being a member of its workspace changes with it, and is said. Removing
+one that holds channels of its own moves them, and takes what saying what
+each belongs to takes as well. Saying what a
 channel belongs to takes what changing a channel takes (`channels:write`)."
         ),
         // The first things anybody types have a file of their own.

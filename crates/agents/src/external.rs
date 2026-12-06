@@ -380,7 +380,9 @@ impl Agents {
             let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
             // What it holds is what its slot says: its credential holds
             // that from when it has one.
-            if actor == author || told || studio.channels.may_read(channel, &slot.principal()).await.is_err()
+            if actor == author
+                || told
+                || studio.channels.may_read(channel, &self.principal_of(slot)).await.is_err()
             {
                 continue;
             }

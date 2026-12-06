@@ -52,6 +52,7 @@ mod livelisted;
 mod mcp;
 mod measured;
 mod measuring;
+mod membered;
 mod mirrored;
 mod noticed;
 mod opened;

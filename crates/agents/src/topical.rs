@@ -91,6 +91,18 @@ impl Agents {
         if author.starts_with("agent:") {
             return;
         }
+        // A page is handed to an agent as what it is asked about only where it opens the page's place, and only by
+        // whoever opens all it opens (decision 0012, §3).
+        if let Ok((table, row)) = self.inner.studio.collections.record(&id).await {
+            let mut kept = Vec::new();
+            for slot in targets {
+                let opens = self.principal_of(slot).opens.row_opened(&table.project, &table.name, &row.data);
+                if opens && self.may_be_asked(slot, &author).await.is_ok() {
+                    kept.push(slot);
+                }
+            }
+            targets = kept;
+        }
         if targets.is_empty() {
             return;
         }
@@ -119,7 +131,7 @@ impl Agents {
             }
             // Offered only what it may run: what it is refused it would
             // try, and fill its answer with having been refused.
-            let principal = slot.principal();
+            let principal = self.principal_of(slot);
             let may = May { read: principal.can("records:read"), write: principal.can("records:write") };
             let asks = visualise.clone().filter(|_| may.read && may.write).unwrap_or_default();
             let about = About { asks, ..about.clone() };
@@ -162,7 +174,7 @@ impl Agents {
             None if answer.reply.text.trim().is_empty() => format!("{name} gave no answer."),
             None => {
                 let agent = match self.slot(name).await {
-                    Ok(slot) => slot.principal(),
+                    Ok(slot) => self.principal_of(&slot),
                     // Taken away since it answered: its answer is its all the same.
                     Err(_) => Principal {
                         kind: PrincipalKind::Agent,
@@ -171,6 +183,7 @@ impl Agents {
                         scopes: Vec::new(),
                         key: None,
                         held_back: Vec::new(),
+                        opens: kernel::Opens::nothing(),
                     },
                 };
                 match self.say_once(&topic, parent, &agent, &answer.reply.text, unless_said).await {

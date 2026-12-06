@@ -58,16 +58,18 @@ pub struct Looking {
     pub actor: String,
     /// Whether they manage the project's environments, and so see all.
     pub manages: bool,
+    /// Whether they open the project (decision 0012): of one they do not, nothing is seen, whatever else they are.
+    pub opened: bool,
 }
 
 impl Looking {
-    pub fn of(who: &Principal) -> Looking {
-        Looking { actor: who.actor(), manages: who.can(MANAGES) }
+    pub fn of(who: &Principal, project: &str) -> Looking {
+        Looking { actor: who.actor(), manages: who.can(MANAGES), opened: who.opens(project) }
     }
 
     /// Whether they see the page, kept to `page`.
     pub fn sees_page(&self, page: &[String]) -> bool {
-        self.manages || admits(page, &self.actor)
+        self.opened && (self.manages || admits(page, &self.actor))
     }
 
     /// Whether they see `environment` of a page kept to `page`.

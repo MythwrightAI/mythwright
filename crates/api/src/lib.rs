@@ -13,6 +13,7 @@
 pub mod commands;
 pub mod documented;
 mod documents;
+pub mod doors;
 pub mod events;
 pub(crate) mod fetched;
 mod filed;
@@ -26,6 +27,7 @@ mod state;
 mod taken;
 mod through;
 mod trash;
+mod whose;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -388,6 +390,8 @@ impl Node {
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
         let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
+        // What is told goes by who opens what (decision 0012, D6), from before anything is run or taken up.
+        whose::install(&journal, &studio, &engine);
         if let Some(most) = config.most_decided {
             engine.set_most_decided(most);
         }
@@ -450,6 +454,9 @@ impl Node {
         // for whatever a stop left undone, before anybody is answered.
         // Where that is so already nothing is written and nothing said.
         studio.settle().await?;
+        // Everybody there was before membership is given their rows, once, now that every workspace and slot is
+        // there (decision 0012): so a factory from before opens to each what it did.
+        studio.identity.upgrade_members().await?;
         // And every topic is somewhere there is (`topics::Topics::settle`).
         topics::Topics::new(journal.clone(), studio.clone(), None).settle(None).await?;
         // Whether a run holds a go-ahead to start something under an

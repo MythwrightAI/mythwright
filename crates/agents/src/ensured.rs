@@ -11,7 +11,7 @@
 
 use kernel::principal::AGENT_SCOPES;
 use kernel::{Error, Principal, Result, Source};
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde_json::json;
 
 use crate::external::{EXTERNAL, may_give};
@@ -369,11 +369,21 @@ impl Agents {
     pub(crate) async fn write_slot(&self, row: Slot) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
+        let membered = self.inner.studio.identity.membered().clone();
         self.inner
             .journal
-            .db()
-            .call(move |connection| {
-                let within = journal::whole(connection)?;
+            .write(move |writing| {
+                let within = writing.transaction();
+                // A slot made, and not one written over, is given what it opens in the write that makes it
+                // (decision 0012, §4): named on its project, and `whole` in every workspace as every slot is.
+                let anew: bool = within
+                    .query_row("SELECT NOT EXISTS (SELECT 1 FROM slots WHERE name = ?1)", [&row.name], |found| found.get(0))?;
+                // A slot moved leaves the project it was named on as it was made, and is named on the one it goes to.
+                let was: Option<String> = within
+                    .query_row("SELECT project FROM slots WHERE name = ?1", [&row.name], |found| found.get(0))
+                    .optional()?
+                    .flatten()
+                    .filter(|project: &String| !project.is_empty());
                 // Another program finds nothing by what this one remembered
                 // of a conversation: put on one, an agent begins each afresh.
                 within.execute(
@@ -412,7 +422,20 @@ impl Agents {
                         row.order
                     ],
                 )?;
-                within.commit()
+                let now = row.project.as_deref().filter(|project| !project.is_empty());
+                let source = kernel::Source::actor("system");
+                if anew {
+                    membered.made_slot(writing, &row.name, now, &source)?;
+                } else if was.as_deref() != now {
+                    let member = format!("agent:{}", row.name);
+                    if let Some(was) = &was {
+                        membered.take_off(writing, was, &member, &source)?;
+                    }
+                    if let Some(now) = now {
+                        membered.name_on(writing, now, &member, &source)?;
+                    }
+                }
+                Ok(())
             })
             .await?;
         // Once its row says so: what answers whether an agent is of a
