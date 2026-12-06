@@ -145,6 +145,7 @@ page actions/project.set_up.md
 page actions/record.add.md
 page actions/record.ask.md
 page actions/record.attach.md
+page actions/record.attachments.md
 page actions/record.change.md
 page actions/record.comment.md
 page actions/record.get.md

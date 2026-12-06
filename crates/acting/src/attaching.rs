@@ -1,6 +1,8 @@
 //! `record.attach`: a file of a project attached to a record, a card
-//! included, as a copy. What is attached and how it is kept is the
-//! studio's (`studio::attaching`).
+//! included, as a copy; and `record.attachments`: what is attached to one,
+//! read by whoever may read it, so that a blueprint can ask whether a card
+//! carries its evidence (card 1003). What is attached and how it is kept
+//! is the studio's (`studio::attaching`).
 
 use behaviour::ActionSpec;
 
@@ -11,8 +13,8 @@ use serde_json::json;
 use crate::actions::{add, text, through};
 use studio::Studio;
 
-/// The action a behaviour asks to attach a file of a project to a record,
-/// which reaches the project's files.
+/// The actions a behaviour asks to attach a file of a project to a record,
+/// which reaches the project's files, and to read what is attached to one.
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
     add(
         registry,
@@ -39,6 +41,30 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             let name = text(&args, "name").unwrap_or_else(|| path.rsplit('/').next().unwrap_or(&path).to_string());
             let attached = studio.records.attach(&id, (&name, None), bytes, by, Some(&through(&cx))).await?;
             Ok(json!({ "id": attached.id, "name": attached.name, "size": attached.size }))
+        },
+    );
+
+    add(
+        registry,
+        studio,
+        ActionSpec::new(
+            "record.attachments",
+            "Read what is attached to a record, a card included: a picture, a log, anything that shows something.",
+        )
+        .deciding()
+        .required("id", T::String, "the record")
+        .capability("records:read")
+        .output(
+            "attached",
+            "what is attached, oldest first: each with its `id`, `name`, `media`, `size` in bytes, who added it (`by`, \
+             and `who` by name) and when (`at`)",
+        )
+        .output("count", "how many things are attached")
+        .idempotent(),
+        |studio, cx, args| async move {
+            // Read as the record is, by whoever asks.
+            let attached = studio.records.attachments(&text(&args, "id").unwrap_or_default(), cx.principal()).await?;
+            Ok(json!({ "count": attached.len(), "attached": attached }))
         },
     );
 }
