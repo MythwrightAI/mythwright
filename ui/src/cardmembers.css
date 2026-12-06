@@ -1,4 +1,4 @@
-/* A card's Members tab (`views/cardmembers.tsx`): everyone on the card, a
+/* A card's Members, in its Details (`views/cardmembers.tsx`): everyone on the card, a
    line each with their face, name and what counts them, and under one
    opened what they do on this card only. Everything wraps where the drawer
    or the Tools panel is narrow, and nothing leaves it. */
@@ -25,3 +25,7 @@
 /* A name in the "members are here" list that opens them. */
 .person-pressed { width: 100%; height: auto; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
 .person-pressed:hover, .person-pressed:focus-visible { background: var(--bg2); }
+/* Members in a card's Details, headed as the fields above it are labelled (`label` in `style.css`): its name as
+   small and as dim, as far from what it heads. */
+.card-members-field { display: grid; gap: 4px; min-width: 0; }
+.card-members-head { margin: 0; font-size: calc(12px * var(--size)); font-weight: inherit; line-height: inherit; letter-spacing: normal; text-transform: none; color: var(--dim); }

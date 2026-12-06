@@ -32,6 +32,7 @@ import { ownTab, PROCESS_TAB } from '../cardtabs.ts';
 import { CardTalk } from './cardtalk.tsx';
 import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
+import { CardMembersField } from './cardmembers.tsx';
 import { CardParts } from './cardkind.tsx';
 import { openNamed } from './relation.tsx';
 import { usePagesNamed } from './others.ts';
@@ -346,6 +347,8 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
       >
         <HeldNow project={item.project} card={item.id} />
       </CardInputs>
+      {/* Everyone on it, under what it holds, and not in its fieldset: who may bring somebody onto a card is not who may change it. */}
+      <CardMembersField card={item.id} />
       <CardParts card={item.id} rows={about.others.board?.rows ?? []} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}
