@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
@@ -53,6 +53,14 @@ ceilings, one test binary per crate) are at the end.
   `kernel` when it reached its size, which offers each module under the
   name it had (`kernel::cards`, …), so nothing that uses them changed. A
   new function of how work goes that needs nothing of `kernel` goes here.
+- **`received`**: what the factory makes of OpenTelemetry it receives (card 951, O1;
+  decision 0008): an OTLP request's spans, metric points and log records, in protobuf
+  or JSON, decoded by hand against the pinned release kept whole under its `proto/`,
+  made into items (JSON objects, ready to be said in events) with what was left out
+  counted by why. It holds the rules for untrusted bytes (depth, lengths, varints,
+  wire types, a malformed body refused whole) and bounds what a request makes
+  (`Limits`). Stands on nothing else here; the routes that receive (O2) are `api`'s.
+  Its cases encode every request by the numbers the pinned files give (`pinned.rs`).
 - **`kernel`**: plain values and functions of plain values, standing on
   nothing in the workspace but `work`, each with a table of cases in its suite:
   `Clock`, `principal`, `why`, `git`, `sides`, `rows`,

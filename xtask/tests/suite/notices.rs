@@ -59,7 +59,7 @@ fn every_library_in_the_notices_names_a_licence_and_has_its_text_and_none_is_the
     // What was read is the whole of each half: written again from it, the
     // file is the file.
     let file = std::fs::read_to_string(top().join(notices::FILE)).unwrap();
-    assert_eq!(notices::whole(&read.marks, &read.crates_half, &read.packages_half), file);
+    assert_eq!(notices::whole(&read.marks, &read.crates_half, &read.packages_half, &read.brought_half), file);
     // And nothing in it says where it was made.
     for line in file.lines() {
         assert!(!line.contains("/home/") && !line.contains("/Users/") && !line.contains(":\\"), "{line}");
@@ -319,6 +319,7 @@ fn made() -> String {
         &marks(),
         &format!("\n{}\n", notices::half(&crates, Of::Crates)),
         &format!("\n{}", notices::half(&packages, Of::Packages)),
+        "",
     )
 }
 
@@ -381,7 +382,7 @@ fn what_the_file_holds_is_read_back_out_of_it_and_nothing_inside_a_text_is_read_
     assert!(file.contains("- `Apache-2.0`: 1\n- `MIT`: 3\n"), "{file}");
     assert!(file.contains("built from 1 packages:\n\n- `ISC`: 1\n"), "{file}");
     // And the file is what is written again from what was read of it.
-    assert_eq!(notices::whole(&read.marks, &read.crates_half, &read.packages_half), file);
+    assert_eq!(notices::whole(&read.marks, &read.crates_half, &read.packages_half, &read.brought_half), file);
     assert_eq!(notices::amiss(&read, &["cli".to_string()]), Vec::<String>::new());
 }
 
@@ -455,6 +456,7 @@ fn a_library_under_a_licence_that_asks_for_its_source_says_where_its_source_is()
         &marks(),
         &format!("\n{}", notices::half(&[group("a-crate")], Of::Crates)),
         &format!("\n{}", notices::half(&[group("a-package")], Of::Packages)),
+        "",
     );
     for wanted in [
         "- `a-crate` 0.2.0\n  Source: this is `a-crate` 0.2.0 as its authors published it, with nothing in it changed here. Its source is that crate: https://crates.io/crates/a-crate/0.2.0\n",
@@ -542,4 +544,25 @@ fn records_that_are_not_whole_are_refused_saying_what_is_missing() {
         assert!(refused.contains(why), "`{why}` in `{refused}`");
     }
     assert_eq!(notices::records("").unwrap(), Vec::<Group>::new());
+}
+
+#[test]
+fn a_folder_kept_whole_in_the_repository_is_named_under_its_licence_in_a_part_of_its_own() {
+    // The notices file holds it as it holds a library: by name and release, under its licence, with the licence's
+    // text as the folder carries it (`xtask/src/brought.rs`).
+    let read = the_file();
+    let named: Vec<(&str, &str, &str)> = read
+        .brought
+        .iter()
+        .map(|one| (one.name.as_str(), one.version.as_str(), one.licence.as_str()))
+        .collect();
+    assert_eq!(named, [("opentelemetry-proto", "1.12.0", "Apache-2.0")]);
+    assert!(read.brought[0].text > 10_000, "the whole of its licence: {}", read.brought[0].text);
+    assert!(read.brought_half.contains("crates/received/proto"));
+    // And what is in the part is what is in the folder now.
+    assert_eq!(read.brought_half.trim(), xtask::brought::part(top()).unwrap().trim());
+    for one in xtask::brought::BROUGHT {
+        assert!(xtask::brought::is_brought(&format!("{}LICENSE", one.folder)));
+    }
+    assert!(!xtask::brought::is_brought("crates/received/src/lib.rs"));
 }
