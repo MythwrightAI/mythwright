@@ -10,7 +10,8 @@
 // Home and End, a trackpad scrolled sideways (not down), a swipe on a phone (not a finger moved down), and the strip
 // at its foot; nothing coming in softly where less movement is asked for; the log read in place, the long one only in part, said so. Escape closes it
 // with the drawer still open and the keyboard back on the likeness pressed; so does a press beside it. At a phone's
-// width it has the whole screen and every button in it is at least 40px tall. The environment variables are those of
+// width it has the whole screen and every button in it is at least 40px tall. A page's pictures open in the same viewer,
+// among the page's: one in a reply in its Comments pressed (Escape leaving them open), and one in the page's text by Open in the bar of the one chosen in its editor. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -21,6 +22,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { inPane, openPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -243,6 +245,40 @@ try {
   await viewer(page).waitFor({ state: 'detached' });
   await drawer.locator('.record-file').first().waitFor();
   await page.waitForFunction(() => document.activeElement?.matches('.record-file-name') && document.activeElement.textContent.includes('shot-chart.png'));
+
+  // ── A page's pictures, written in its editor, opened by Open in the bar of the one chosen ───────────────────────
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Till notes', '--body', 'Before.\n', '--json')).stdout).id;
+  const onPage = [];
+  for (const name of ['shot-chart.png', 'shot-phone.png']) onPage.push(/ratt_\w+/.exec((await cli('record', 'attach', topic, join(home, name))).stdout)?.[0]);
+  await cli('record', 'set', topic, `body=The till before:\n\n![Before](attachment:${onPage[0]})\n\nand after:\n\n![After](attachment:${onPage[1]})\n`);
+  await cli('page', 'reply', topic, `Fixed, as it was after: ![the after](attachment:${onPage[1]})`);
+  await page.goto(`${url}/topic/${encodeURIComponent('Till notes')}`);
+  // A reply's picture, in the page's Comments, pressed, opens among the page's pictures; Escape leaves the Comments open.
+  const comments = await openPane(page, 'comments', "the page's Comments");
+  const inReply = comments.locator('.topic-reply-words a.picture-open');
+  await inReply.waitFor();
+  await inReply.click();
+  await showing(page, '2 of 2', 'shot-phone.png');
+  await page.keyboard.press('ArrowRight');
+  await showing(page, '1 of 2', 'shot-chart.png');
+  await page.keyboard.press('Escape');
+  await viewer(page).waitFor({ state: 'detached' });
+  await inPane(page, 'comments', "the page's Comments still open");
+  await page.waitForFunction(() => document.activeElement?.matches('.topic-reply-words a.picture-open'));
+  const written = page.locator('.topic-post .writer-picture');
+  await written.nth(1).locator('img.picture-drawn').waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('.topic-post .writer-picture img')].filter((one) => one.naturalWidth > 0).length === 2);
+  await written.nth(1).locator('img').click();
+  const open = written.nth(1).locator('.writer-picture-bar').getByRole('button', { name: 'Open', exact: true });
+  await open.click();
+  await showing(page, '2 of 2', 'shot-phone.png');
+  await page.keyboard.press('ArrowLeft');
+  await showing(page, '1 of 2', 'shot-chart.png');
+  await page.keyboard.press('Escape');
+  await viewer(page).waitFor({ state: 'detached' });
+  // The keyboard back in the editor it was in, the picture still the one chosen.
+  await page.waitForFunction(() => document.activeElement?.matches('.topic-post .ProseMirror') && document.querySelectorAll('.topic-post .writer-picture.chosen').length === 1);
+  expect('the page left as it was written', (await written.count()) === 2);
 
   // ── At a phone's width: the list, and the viewer over the whole screen ─────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
