@@ -74,6 +74,7 @@ import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
 import { drawerTop } from './drawertop.ts';
+import { useUnderPlus } from './tabunder.ts';
 import { titleShowing } from './profiles.ts';
 import { Activity } from './views/activity.tsx';
 import { BoardView } from './views/board.tsx';
@@ -504,25 +505,7 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     sized.observe(tail);
     return () => sized.disconnect();
   }, [topRight]);
-  // The tab shown is drawn over the + so that its foot, curving into the page, is whole where the + stands snug after it;
-  // scrolled so that a tab passes under the +, the + is drawn over it instead (`data-under`, `tabstrip.css`), so the +
-  // is never covered: a tab's words stand a layer up, over its own pill (card 1020: the row narrower by the program's
-  // mark, a scroll half way put a tab's words over the +).
-  useEffect(() => {
-    const strip = row.current;
-    if (!strip) return;
-    const looked = () => {
-      const plus = strip.querySelector<HTMLElement>('.tabs-new')?.getBoundingClientRect();
-      const under = Boolean(plus) && [...strip.querySelectorAll<HTMLElement>('.tab')].some((one) => {
-        const tab = one.getBoundingClientRect();
-        return tab.right > plus!.left + 1 && tab.left < plus!.right - 1;
-      });
-      if (under !== strip.hasAttribute('data-under')) strip.toggleAttribute('data-under', under);
-    };
-    looked();
-    strip.addEventListener('scroll', looked, { passive: true });
-    return () => strip.removeEventListener('scroll', looked);
-  }, [entry.active, entry.tabs.length]);
+  useUnderPlus(row, [entry.active, entry.tabs.length]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
     const strip = row.current;
