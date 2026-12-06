@@ -30,7 +30,7 @@ import { notesOf, widerSays } from '../designauto.ts';
 import { InstancePanel, SlotField } from './designinstance.tsx';
 import { PrototypePanel } from './designprotopanel.tsx';
 import type { Flow, Page } from '../designscreen.ts';
-import { signs } from './signs.tsx';
+import { kindSign, signs } from './signs.tsx';
 
 /** The inspector's parts, each its title and the properties it sets, in order: two in a list side by side, as Figma has them. */
 const PARTS: [string, (string | [string, string])[]][] = [
@@ -116,12 +116,12 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
               <span class="canvas-insert-name">Text</span>
             </button>
             <button type="button" title="Put in an image (Alt+I)" onClick={() => editor.insert(BLANKS.image)}>
-              <span class="canvas-insert-mark" aria-hidden="true">▨</span>
+              <span class="canvas-insert-mark" aria-hidden="true">{kindSign('picture', 15)}</span>
               <span class="canvas-insert-name">Image</span>
             </button>
             {[...library.components.values()].map((component) => (
               <button key={component.name} type="button" data-insert-component={component.name} title={`Put in a ${component.title ?? component.name}`} onClick={() => editor.insert(instanceOf(component.name, component.title ?? component.name))}>
-                <span class="canvas-insert-mark" aria-hidden="true">◇</span>
+                <span class="canvas-insert-mark" aria-hidden="true">{kindSign('diamond', 15)}</span>
                 <span class="canvas-insert-name">{component.title ?? component.name}</span>
               </button>
             ))}

@@ -34,6 +34,7 @@ import { PlanBar } from './planbar.tsx';
 import { atWork } from './seen.tsx';
 import { BootMark } from './restarting.tsx';
 import { reads, runsOn, Standing } from './who.tsx';
+import { kindSign } from './signs.tsx';
 
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
@@ -59,7 +60,9 @@ function Line({ one, onAsk, onClose }: { one: Mentionable; onAsk: () => void; on
   return (
     <div class={classes('agents-line', turn && 'busy')} role="group" aria-label={one.handle} data-handle={one.handle}>
       <div class="agents-line-head">
-        {agent ? <Standing agent={one.handle} /> : <span class="asking-bot" aria-hidden="true">◇</span>}
+        {agent ? <Standing agent={one.handle} /> : <span class="asking-bot" aria-hidden="true">
+            {kindSign('diamond', 7)}
+          </span>}
         {/* What is said of it is under its name and whole, as where a name is offered as it is typed. */}
         <span class="asked-words">
           <strong class="asked-name">{one.handle}</strong>

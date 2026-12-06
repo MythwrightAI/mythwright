@@ -208,7 +208,7 @@ try {
   // Its source, from the bar and from the file's name.
   await head.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content', { hasText: '<canvas id="drawn"' }).waitFor();
-  await page.locator('.tab', { hasText: 'index.html' }).filter({ hasText: '▷' }).click();
+  await page.locator('.tab', { hasText: 'index.html' }).filter({ has: page.locator('svg[data-sign="run"]') }).click();
   await head.waitFor();
 
   // A browser tab of its own, at its served address: sent on to the page under a way in.

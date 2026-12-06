@@ -410,7 +410,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
   nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
-  folded away.
+  folded away. It says what shows as its tab would, but for a project's board, table, library,
+  mockups, repo and Git, whose page names them in its head: over those it says where they are, the
+  project with its mark (`placeOf` in `ui/src/placesaid.ts`, card 1015), so that a library's name is
+  not said twice.
 - **What a table's lines open is shown in the table's place** (card 799, `ui/src/views/sametab.tsx`;
   the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
   make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows

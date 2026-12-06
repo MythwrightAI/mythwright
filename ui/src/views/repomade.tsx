@@ -18,7 +18,7 @@ import type { Made } from '../repomade.ts';
 import { me, openFolder, openTab, projects, refreshTree, trees, turn, turned } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import type { Offered } from './grouped.tsx';
-import { signs } from './signs.tsx';
+import { kindSign, signs } from './signs.tsx';
 
 /** What is being made, and where, while the dialog that names it is open. */
 const making = signal<{ made: Made; project: string; folder: string; fold?: string } | null>(null);
@@ -37,7 +37,7 @@ export function askToMake(made: Made, project: string, folder: string, fold?: st
 export function makeLines(project: string, folder: string, fold?: string): Offered[] {
   return mayMake().map((made, nth) => ({
     label: lineOf(made),
-    mark: made === 'file' ? signs.plus() : <span class="glyph">▸</span>,
+    mark: made === 'file' ? signs.plus() : <span class="glyph">{kindSign('folder', 14)}</span>,
     apart: nth === 0,
     act: () => askToMake(made, project, folder, fold),
   }));

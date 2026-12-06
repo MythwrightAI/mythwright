@@ -118,7 +118,7 @@ try {
   const notes = folder.locator('.tree-line[data-tree-link="table:mill/notes"]');
   await notes.waitFor({ timeout: 10000 });
   await folder.locator('.tree-line[data-tree-link="table:mill/days"]').waitFor();
-  expect(`the notes' link by its name and mark, got ${await notes.innerText()}`, (await notes.innerText()).replace(/\s+/g, ' ').trim() === '▦ notes');
+  expect(`the notes' link by its name and mark, got ${await notes.innerText()}`, (await notes.innerText()).replace(/\s+/g, ' ').trim() === 'notes' && (await notes.locator('.glyph svg[data-sign="table"]').count()) === 1);
   await page.screenshot({ path: `${out}/tree-2-links-${scheme}.png` });
   await notes.locator('.nav-item').click();
   await page.locator('.tab[aria-selected="true"]', { hasText: /notes/i }).first().waitFor({ timeout: 10000 });

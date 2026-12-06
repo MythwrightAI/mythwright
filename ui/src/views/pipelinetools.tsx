@@ -37,7 +37,7 @@ export function pipelineGroups(project: string, view: Detail, applies: boolean):
   // Shown in the page's place, with the way back over it, held to the project as its own page holds them.
   const narrowed = (places: Tab): ToolLine => ({
     label: `${places.kind === 'activity' ? 'Activity' : 'Measurements'} of ${projectName(project)}`,
-    mark: glyph(places.kind === 'activity' ? '↻' : '◔'),
+    mark: glyph(places.kind === 'activity' ? 'activity' : 'metrics'),
     places,
     narrows: project,
     act: () => {

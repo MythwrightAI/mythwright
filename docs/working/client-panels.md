@@ -711,6 +711,14 @@ checks in `client-checks.md`.
 - Drawings are a few strokes each in `views/signs.tsx`, never from the column icon set
   (`icons:set`), which is loaded only where a column icon is drawn. A workspace is drawn by its
   first letter (`Face`, `letter`); a picture would be everybody's and so the daemon's to keep.
+- **Every mark of a thing is a drawing** (card 1014): the side panel's lines, the tabs and the bar over
+  what shows, a workspace's tree, the lists of a page's Tools and menus, a library's files, a design's
+  layers and who is offered to be named. Each kind's is named (`Drawn` in `ui/src/linemarks.ts`) and
+  drawn by `kindSign` in `views/signs.tsx`, saying which it is (`data-sign`); a name it has no drawing
+  of is drawn as a page. They were letters from the corners of Unicode (▦ ▥ ❏ ▭ ◇ ⎇ ↻ ◔ …), which many
+  fonts lack: on Windows a table's rows and a library were drawn as empty boxes. A letter stays only
+  where every font has it: a channel's `#`, a design's text `T`. Something new with a mark of its own
+  is a name of `Drawn` and a drawing beside the others. `glyphless.mjs` checks it.
 - Something new in either menu that leads outside the daemon is an address from `brand.toml`, or it
   is not drawn. `foot.mjs` checks it, and `bell.mjs` Help's place beside the bell.
 
