@@ -299,6 +299,19 @@ gives nothing in a project not opened.
   and a workspace's own page to its place (`Rows::row_opened`). The leak
   suite (`leaks.rs`) asks every route classified as handing out rows, as a
   member given one project, of another's card and page.
+- **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
+  D11). A project's channel is there for whoever opens the project, and a
+  workspace's own channel for the workspace's members; a conversation is
+  its people's wherever it is listed (`talk::kept`: one channel, the lists,
+  and what is kept from somebody, which the workspaces and the search's
+  message hits leave out). An address of something of a project not
+  opened resolves to nothing, a page's by its place (`resources`). The
+  Trash lists nothing of a project not opened, and a page deleted from the
+  factory's own place, which says no place any more, only to whoever opens
+  everything; a pin of a project not opened is not there. A told line, or
+  a notice, of a project is told only to whoever opens it
+  (`served::told`). The leak suite asks a project's channel, a workspace's
+  own channel, the inbox and the Trash too.
 
 ## Elevated access: what the owner holds for minutes
 
