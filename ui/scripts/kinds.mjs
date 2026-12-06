@@ -108,6 +108,16 @@ try {
   const { stdout: till } = await cli('record', 'show', 'shop-4', '--json');
   expect(`the till to be of the kind Bug, got ${till}`, JSON.parse(till).data.kind === 'shop-kinds-3');
   await face('Fix the till').locator('.card-kind .tag', { hasText: 'Bug' }).waitFor();
+  // Its kind at the card's top right, on the id's line across from it (card 1012), not on a line under the title.
+  const placed = await face('Fix the till').evaluate((card) => {
+    const box = (one) => one.getBoundingClientRect();
+    const id = box(card.querySelector('.id'));
+    const tag = box(card.querySelector('.card-kind .tag'));
+    const name = box(card.querySelector('.card-name'));
+    const inner = box(card).right - parseFloat(getComputedStyle(card).paddingRight) - parseFloat(getComputedStyle(card).borderRightWidth);
+    return { id: { left: id.left, right: id.right, middle: (id.top + id.bottom) / 2 }, tag: { left: tag.left, right: tag.right, top: tag.top, bottom: tag.bottom }, nameTop: name.top, inner };
+  });
+  expect(`the kind on the id's line, at the card's right, got ${JSON.stringify(placed)}`, placed.tag.top <= placed.id.middle && placed.tag.bottom >= placed.id.middle && placed.tag.left > placed.id.right && Math.abs(placed.tag.right - placed.inner) <= 1 && placed.tag.bottom <= placed.nameTop + 0.5);
 
   // The cart's face says how far its parts have come, and follows a part being done.
   await face('A cart').locator('.card-parts', { hasText: '0 of 2 done' }).waitFor();

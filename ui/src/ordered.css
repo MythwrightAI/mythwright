@@ -88,6 +88,11 @@
 .layout-option > .grow { white-space: nowrap; }
 /* A card's kind and how far its parts have come, on its face (`views/cardkind.tsx`): a line of their own, wrapping. */
 .card > .card-kind { flex-wrap: wrap; gap: 4px; min-width: 0; }
+/* Its id and, across from it at the top right, its kind (card 1012): the id gives way, the kind keeps its words. */
+.card > .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.card-head > .id { min-width: 0; }
+.card-kind-top { flex: none; display: inline-flex; max-width: 50%; }
+.card-kind-top > .tag { max-width: 100%; }
 .card-kind > .tag { max-width: 100%; }
 .card-parts { white-space: nowrap; }
 .card-parent { min-width: 0; max-width: 100%; font-size: calc(12px * var(--size)); }

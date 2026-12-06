@@ -25,8 +25,9 @@ export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: s
  * worked out once for every card of a board (`parts`, `parent`: `longcolumns.ts`, which a board drawn a window at a
  * time says of the cards it did not read).
  */
-export function CardKind({ card, kinds, releases = [], cards = [], finished, parts: counted, parent: named }: { card: Card; kinds: Row[]; releases?: Row[]; cards?: Card[]; finished: string | undefined; parts?: { parts: string[]; done: number }; parent?: { id: string; title?: string } | null }) {
-  const kind = cardKind(card.more, kinds);
+export function CardKind({ card, kinds, releases = [], cards = [], finished, parts: counted, parent: named, kindApart = false }: { card: Card; kinds: Row[]; releases?: Row[]; cards?: Card[]; finished: string | undefined; parts?: { parts: string[]; done: number }; parent?: { id: string; title?: string } | null; kindApart?: boolean }) {
+  // On a board's card the kind is drawn at the top right, across from the id (`KindTag`), and this line says the rest.
+  const kind = kindApart ? null : cardKind(card.more, kinds);
   const release = cardRelease(card.more, releases);
   const parts = counted ?? (named === undefined ? partsOf(card.id, cards, finished) : { parts: [], done: 0 });
   const progress = progressSaid(parts);
@@ -55,6 +56,22 @@ export function CardKind({ card, kinds, releases = [], cards = [], finished, par
           Part of {parent.title ?? parent.id}
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * A card's kind alone, at the top right of a board's card across from its id (the owner, 2026-12-06, card 1012), in the
+ * colour the kind is drawn in. Nothing where it is of no kind.
+ */
+export function KindTag({ card, kinds }: { card: Card; kinds: Row[] }) {
+  const kind = cardKind(card.more, kinds);
+  if (!kind) return null;
+  return (
+    <span class="card-kind card-kind-top">
+      <span class={`tag tag-${kind.tag} tag-small`} data-kind={kind.id} title={`Of kind ${kind.title}`}>
+        {kind.title}
+      </span>
     </span>
   );
 }
