@@ -37,6 +37,7 @@ mod json;
 mod model;
 mod proto;
 mod value;
+pub mod way;
 mod wire;
 
 pub use items::{kind_of, severity_name, severity_of_text, status_of};
@@ -62,13 +63,16 @@ pub struct Limits {
     pub most_text: usize,
     /// The most bytes of a long one: a span's `error`, a log's `body`, a point's `attrs` as written.
     pub most_long: usize,
+    /// The most bytes of items a request makes, each as written (O2): a small body copies its resource's and scope's
+    /// texts into every item, so what it may make is held in what is written, not in what was sent.
+    pub most_bytes: usize,
 }
 
 impl Default for Limits {
-    /// At most 5,000 items a request, each at most some 25 KiB of text: a request makes at most some 120 MiB of
-    /// items, and each fits well inside the 256 KiB an event may carry.
+    /// At most 5,000 items a request, and at most 4 MiB of them as written, each at most some 25 KiB of text, so
+    /// that each fits well inside the 64 KiB an event of them carries (O2).
     fn default() -> Self {
-        Limits { most_items: 5_000, most_text: 1_024, most_long: 8_192 }
+        Limits { most_items: 5_000, most_text: 1_024, most_long: 8_192, most_bytes: MOST_WRITTEN }
     }
 }
 
@@ -87,7 +91,7 @@ pub struct Left {
     pub no_value: u64,
     /// A log record with no severity number and no text read as one.
     pub no_severity: u64,
-    /// What would have been kept past `most_items`.
+    /// What would have been kept past `most_items`, or past `most_bytes` (the first item over it ends the request).
     pub over: u64,
     /// Items kept with a value past [`DEEPEST`], written as `"…"`, counting each resource and scope that had one too.
     pub deep: u64,
@@ -96,9 +100,31 @@ pub struct Left {
 }
 
 impl Left {
-    /// What was left out on purpose, and is never reported to the sender as refused.
+    /// What the server chose to leave out, and never reports to the sender as refused: a child span, a record below
+    /// the level, a point flagged as having no value, a record with no severity.
     pub fn dropped(&self) -> u64 {
-        self.not_kept + self.bad_ids + self.unsupported + self.no_value + self.no_severity
+        self.not_kept + self.no_value + self.no_severity
+    }
+
+    /// What could not be taken, and is reported to the sender as rejected (`partial_success`, spec): bad ids, what is
+    /// not supported, and what was past the request's limits.
+    pub fn rejected(&self) -> u64 {
+        self.bad_ids + self.unsupported + self.over
+    }
+
+    /// The sentence a partial success says of what was rejected: each kind with its count.
+    pub fn rejected_said(&self) -> String {
+        let kinds = [
+            (self.bad_ids, "with ids not as the spec has them"),
+            (self.unsupported, "of a kind not kept here (exponential histograms, summaries, no temporality)"),
+            (self.over, "past what one request may write, 4 MiB of items: send them in smaller requests"),
+        ];
+        let said: Vec<String> = kinds
+            .iter()
+            .filter(|(count, _)| *count > 0)
+            .map(|(count, why)| format!("{count} {why}"))
+            .collect();
+        format!("Not taken: {}.", said.join("; "))
     }
 }
 
@@ -146,6 +172,9 @@ pub fn logs(body: &[u8], encoding: Encoding, limits: &Limits, level: i64) -> Res
 
 /// The severity number a log record is kept at or above where nothing else is said: `WARN`.
 pub const WARN: i64 = 13;
+
+/// The most bytes of items one request may make, as written (O2).
+pub const MOST_WRITTEN: usize = 4 * 1024 * 1024;
 
 fn made(
     body: &[u8],
