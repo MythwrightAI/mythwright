@@ -2,12 +2,13 @@
 //! plain words (`kernel::article`), fetched once by the factory and kept, behind the same setting as links' icons and
 //! bookmarks (`routes::iconed`), since fetching tells a site a link to it is kept here.
 //!
-//! Asked for by whoever presses a link on a page they may read (`POST /api/articles`), and only for an address that
-//! page says: a person makes the factory fetch nothing but what a page they read already links to. Fetched once, at
-//! most [`MOST`] of it read, whether it answered or not; asked again, what was kept is answered and nothing is
-//! fetched. What is kept says what the page let be read (`said`: the article, kept for subscribers, drawn by its
-//! scripts, or nothing), and the drawer says so and offers the browser where it has little; and whether the page lets
-//! itself be framed elsewhere, by what it answered with (`framed`).
+//! Asked for by whoever presses a link on a page they may read, of a wiki or a library's document (`POST
+//! /api/articles`), and only for an address that page says: a person makes the factory fetch nothing but what a page
+//! they read already links to. Fetched once, at most [`MOST`] of it read, whether it answered or not; asked again,
+//! what was kept is answered and nothing is fetched. What is kept says what the page let be read (`said`: the
+//! article, kept for subscribers, drawn by its scripts, or nothing), and the drawer says so and offers the browser
+//! where it has little; and whether the page lets itself be framed elsewhere, by what it answered with (`framed`),
+//! where the drawer shows the page itself (card 1019).
 
 use axum::extract::State;
 use axum::routing::post;
@@ -85,7 +86,9 @@ async fn article(
         .into());
     }
     let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
-    let page = pages.find(&asked.page, &who).await?;
+    // A page of a wiki or a document of a library alike: asked only whether it says the address, and nothing else of a
+    // page (a document has no follows, visuals or answers of a wiki's page to be asked of).
+    let page = pages.page(&asked.page, &who).await?;
     let says = ["body", "summary"].iter().filter_map(|field| page.data.get(*field).and_then(Value::as_str));
     if !says.into_iter().any(|said| said.contains(&url)) {
         return Err(Error::invalid(format!(
