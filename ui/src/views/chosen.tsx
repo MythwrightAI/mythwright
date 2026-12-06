@@ -38,7 +38,8 @@ import { useRef } from 'preact/hooks';
 import { held, hold, waiting } from '../chosen.ts';
 import { counted } from '../help.ts';
 import { workspaces } from '../spaces.ts';
-import { me, openTab, settingsPart, signOut } from '../store.ts';
+import { me, signOut } from '../store.ts';
+import { showSettings } from '../settingsshown.ts';
 import { foldSide, side } from '../sidepanel.ts';
 import { sameHeld } from '../workspaces.ts';
 import type { Held } from '../workspaces.ts';
@@ -79,10 +80,7 @@ function offered(now: Held): (Offered | Said)[] {
     ...all.map((one) => choice({ kind: 'space', id: one.id }, one.name)),
     ...forSpace(),
   ];
-  const settings = (part: 'workspace' | 'people') => () => {
-    settingsPart.value = part;
-    openTab({ kind: 'settings' });
-  };
+  const settings = (part: 'workspace' | 'people') => () => showSettings(part);
   // Opened from here it shows what is of the workspace this menu is of.
   lines.push({ label: 'Settings', mark: signs.gear(), apart: true, act: settings('workspace') });
   // For whoever may invite somebody as things stand (the daemon says: the factory's owner, on a plan that has more than one person).

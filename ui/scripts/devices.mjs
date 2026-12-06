@@ -16,6 +16,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis, stopsAll } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
@@ -128,6 +129,7 @@ try {
   await page.locator('table tbody tr', { hasText: 'afar' }).first().waitFor({ timeout: 40_000 });
   await shot('1-activity');
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'devices');
   await page.getByRole('heading', { name: 'Devices' }).scrollIntoViewIfNeeded();
   // The device is there by the short name of the key it proved, and this
   // one says its own, for the two to be compared.

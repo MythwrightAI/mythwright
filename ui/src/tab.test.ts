@@ -134,6 +134,11 @@ test('the page about the program is one tab, and its address says the tab it sho
   assert.equal(addressOf({ kind: 'about' }, known, { part: 'technical' }), '/about#technical');
   assert.equal(addressOf({ kind: 'about' }, known, { part: 'docs/blueprints' }), '/about#docs/blueprints');
   assert.equal(addressOf({ kind: 'about' }, known), '/about');
+  // Settings at a section, as a path (card 984).
+  assert.equal(addressOf({ kind: 'settings' }, known, { part: 'secrets' }), '/settings/secrets');
+  assert.equal(addressOf({ kind: 'settings' }, known), '/settings');
+  assert.deepEqual(tabAt('/settings/secrets', known), { tab: { kind: 'settings' }, shown: { part: 'secrets' } });
+  assert.equal(tabKey({ kind: 'settings', at: 'secrets' }), 'settings');
   assert.deepEqual(tabAt('/about#docs/blueprints', known), { tab: { kind: 'about' }, shown: { part: 'docs/blueprints' } });
   assert.deepEqual(tabAt('/about#technical', known), { tab: { kind: 'about' }, shown: { part: 'technical' } });
   assert.equal(tabAt('/about/more', known), null);

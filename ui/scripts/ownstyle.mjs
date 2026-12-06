@@ -186,7 +186,7 @@ try {
   await light.close();
 
   // ---- Settings › Appearance says it is worn, with its file and its switch
-  await page.goto(`${url}/settings`);
+  await page.goto(`${url}/settings/appearance`);
   const line = page.locator('.own-style');
   await line.waitFor();
   const says = await line.innerText();

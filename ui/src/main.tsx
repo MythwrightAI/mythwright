@@ -81,6 +81,7 @@ import './groups.css';
 import './agentlist.css';
 import './cardable.css';
 import './needskey.css';
+import './settingsnav.css';
 import './agentedit.css';
 import './aboutmark.css';
 import './council.css';

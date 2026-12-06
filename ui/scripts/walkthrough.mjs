@@ -29,6 +29,7 @@ import { unfoldAll } from './folded.mjs';
 import { closeTools, detailLine, headButtons, openDetails, openLayout, openProperties } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 /** A project's Blueprints page, which has no line of the side panel: from a page of the project in front, by the palette's command. */
@@ -801,6 +802,7 @@ await page.locator('.hit').first().waitFor();
 await page.keyboard.press('Escape');
 
 await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
+await settingsAt(page, 'plan');
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');
 

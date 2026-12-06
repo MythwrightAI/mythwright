@@ -26,6 +26,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -142,6 +143,7 @@ try {
 
   // ── Settings → Following: daily, then unfollow ──────────────────────────
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await settingsAt(page, 'following');
   const panel = page.locator('.following-panel');
   await panel.waitFor();
   const wikiLine = panel.locator(`.following-line[data-thing="page:${wiki}"]`);
@@ -165,7 +167,7 @@ try {
   await inWindow(phone, phoneBell, 'the Follow bell at a phone');
   await crowded(phone, `.topic-page[data-topic="${wiki}"] .topic-top`, 'in the wiki page head at a phone');
   await phone.screenshot({ path: `${out}/following-4-phone-head${looked}.png` });
-  await phone.goto(`${url}/settings`);
+  await phone.goto(`${url}/settings/following`);
   const phonePanel = phone.locator('.following-panel');
   await phonePanel.waitFor();
   await phonePanel.locator('.following-line').first().waitFor();

@@ -1,0 +1,21 @@
+/* Settings, as Notion's are (card 984): a list of sections down the left under small headings, the chosen one alone on
+   the right; on a narrow window the list is a menu at the top. */
+
+.settings-split { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 24px; align-items: start; min-width: 0; }
+.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 16px 12px; }
+.settings-nav-group { display: flex; flex-direction: column; gap: 1px; }
+.settings-nav-heading { font-size: calc(11.5px * var(--size)); color: var(--dim); padding: 0 8px 4px; }
+.settings-nav .settings-nav-item { justify-content: flex-start; text-align: left; height: auto; padding: 4px 8px; border-radius: calc(5px * var(--round)); color: var(--text); font-weight: 400; }
+.settings-nav .settings-nav-item.on { background: var(--bg2, var(--line)); font-weight: 600; }
+.settings-menu { display: none; }
+.settings-shown { min-width: 0; gap: 20px; }
+/* A whole page drawn as a section (Secrets, Logs of runs, Trash) begins where a panel does, not a page's inset in. */
+.settings-shown > div > .view-head { padding: 0 0 calc(10px * var(--density)); }
+.settings-shown > div > .view-body { padding: 4px 0 0; }
+
+@media (max-width: 760px) {
+  .settings-split { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { display: none; }
+  .settings-menu { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px; }
+  .settings-menu select { flex: 1; min-width: 0; }
+}
