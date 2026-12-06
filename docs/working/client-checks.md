@@ -768,6 +768,10 @@ part of itself; that one is not run alone.
   moving it to another; no days for a key kept from them.
 - `slid.mjs`: a card moved from a terminal slides to its column; one a stand-in fleet takes on
   from Ready at once lands in Ready and then slides on to Doing, read frame by frame; when nothing slides.
+- `flight.mjs`: on a board whose columns scroll, a card's flight read every frame stays within what is
+  in sight of the board: from out of sight in Backlog it enters at Backlog's edge, to the foot of
+  Doing out of sight it leaves at Doing's edge, and with neither end in sight nothing flies; at
+  1280 and a phone's 390, each held half way for its picture (`flight-*.png`; card 1034).
 - `addcard.mjs`: a board's Add card at the right of its views' row: on their line while they fit,
   with more views than fit the views under it on a line of their own, scrolling sideways by wheel
   and trackpad with Add a view in sight, Add card not moved a pixel; the view looked at kept in
