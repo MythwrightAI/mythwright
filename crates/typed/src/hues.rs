@@ -157,3 +157,100 @@ pub fn renamed(field: &mut Field, from: &str, to: &str) {
         field.colours_chosen.insert(to.to_string(), colour);
     }
 }
+
+/// The colour each column of a board is drawn in, of those drawn in one,
+/// left to right: what somebody chose, else what the board declares
+/// (`status`, [`crate::boarded::COLUMN`]). A column somebody added and
+/// gave none is in none, and is drawn in the one its word comes to.
+pub fn of_columns(status: &Field) -> Vec<(String, String)> {
+    status.of.iter().filter_map(|column| Some((column.clone(), of(status, column)?.to_string()))).collect()
+}
+
+/// The colours a board's columns are to be drawn in (`wanted`: a column
+/// and a colour, or nothing to draw it as its board declares), as its
+/// `status` is told them ([`read`]): refused, naming the column, where the
+/// board has no such column or a word is no colour.
+pub fn columns_chosen(
+    status: &Field,
+    wanted: &serde_json::Map<String, Value>,
+) -> Result<serde_json::Map<String, Value>> {
+    let mut chosen = serde_json::Map::new();
+    for (column, said) in wanted {
+        crate::boarded::check_status(&status.of, column)?;
+        let colour = match said {
+            Value::Null => Value::Null,
+            Value::String(word) if word.trim().is_empty() => Value::Null,
+            said => Value::String(column_hue(column, &kernel::text::display(said))?),
+        };
+        chosen.insert(column.clone(), colour);
+    }
+    Ok(chosen)
+}
+
+/// A colour said of a board's column, or why it is none, naming the column.
+pub fn column_hue(column: &str, written: &str) -> Result<String> {
+    hue(written).map_err(|_| {
+        let shown: String = written.chars().take(24).collect();
+        Error::invalid(format!(
+            "the column `{column}` cannot be drawn in `{shown}`: the colours are {}",
+            HUES.join(", ")
+        ))
+    })
+}
+
+/// Whether `declared` says colours of what a choice that `written` keeps,
+/// declared and as a choice, offers, where it says none: a table made
+/// before its declaration said them (a board's columns, card 988), which
+/// is given them as the daemon starts ([`given`]).
+pub fn uncoloured(declared: &Field, written: &[Field]) -> bool {
+    written.iter().any(|kept| {
+        kept.name == declared.name
+            && kept.kind == "choice"
+            && !kept.added
+            && kept.colours.is_empty()
+            && declared.colours.keys().any(|option| kept.of.contains(option))
+    })
+}
+
+/// Those of `declared` that are [`uncoloured`] in `written`.
+pub fn uncoloured_of(declared: &[Field], written: &[Field]) -> Vec<Field> {
+    declared.iter().filter(|one| uncoloured(one, written)).cloned().collect()
+}
+
+/// Gives each field of `fields` that is [`uncoloured`] by one of
+/// `declared` the colours that one says of what it offers, whatever
+/// somebody chose standing over them: their names.
+pub fn given(fields: &mut [Field], declared: &[Field]) -> Vec<String> {
+    let mut given = Vec::new();
+    for declared in declared {
+        let Some(kept) = fields.iter_mut().find(|kept| uncoloured(declared, std::slice::from_ref(kept)))
+        else {
+            continue;
+        };
+        let offered = |(option, _): &(&String, &String)| kept.of.contains(option);
+        let colours =
+            declared.colours.iter().filter(offered).map(|(option, hue)| (option.clone(), hue.clone()));
+        kept.colours = colours.collect();
+        given.push(declared.name.clone());
+    }
+    given
+}
+
+/// What `--colour` says of a board's columns, each `<column>=<colour>`
+/// (`done=declared`, or nothing after `=`, to draw it as declared), as
+/// the board's door takes it.
+pub fn columns_said(given: &[&str]) -> std::result::Result<serde_json::Map<String, Value>, String> {
+    let mut said = serde_json::Map::new();
+    for one in given {
+        let Some((column, colour)) = one.split_once('=') else {
+            return Err(format!(
+                "`--colour {one}` says a column and its colour, as in `--colour done=green`, or `done=declared` to \
+                 draw it as its board declares"
+            ));
+        };
+        let colour = colour.trim();
+        let declared = colour.is_empty() || colour == "declared";
+        said.insert(column.trim().into(), if declared { Value::Null } else { Value::from(colour) });
+    }
+    Ok(said)
+}
