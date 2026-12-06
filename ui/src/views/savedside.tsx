@@ -5,18 +5,23 @@
 //
 // A line is where the message was said, who said it and when, and its
 // words; pressed, it opens the message where it was said, in its thread
-// where it was said in one (`openMessage`). Beside it is what takes it off
-// Saved. A message of a channel the reader no longer reads is not listed:
-// the daemon does not hand it.
+// where it was said in one (`openMessage`). A line of the inbox saved as
+// itself (card 992) is drawn as the box draws it, who told it, when and its
+// words, and opens as it does there (`openLine`), put away or not. Beside
+// each is what takes it off Saved. What the reader is no longer shown (a
+// message of a channel they left, a line of something kept from them) is
+// not listed: the daemon does not hand it.
 
 import { ago, classes } from '../util.ts';
-import { lineOf, savedCalled, whereSaved } from '../marking.ts';
-import type { SavedLine } from '../marking.ts';
+import { isInboxLine, lineOf, savedCalled, savedCount, savedIdOf, whereSaved } from '../marking.ts';
+import type { SavedMessage, SavedOfInbox } from '../marking.ts';
+import { fromOf, lineCalled, whereOf, wordsOf } from '../inbox.ts';
 import { moreSaved, savedIds, savedLines, savedMore, savedOnce, savedOpen, toggleSaved } from '../savedmessages.ts';
 import { attempt, showSide } from '../store.ts';
 import { grab } from '../titlebar.tsx';
 import { SideFold } from '../ui.tsx';
 import { openMessage } from './marked.tsx';
+import { openLine } from './inbox.tsx';
 import { RowActs } from './rowacts.tsx';
 import { SpaceFoot } from './chosen.tsx';
 import { signs } from './signs.tsx';
@@ -53,12 +58,34 @@ export function BellSaved({ onGo }: { onGo: () => void }) {
         {signs.bookmark()}
       </span>
       <span class="bell-what truncate">Saved</span>
-      <span class="bell-go faint">{count === 1 ? '1 message' : `${count} messages`}</span>
+      <span class="bell-go faint">{savedCount(count)}</span>
     </button>
   );
 }
 
-function SavedRow({ line }: { line: SavedLine }) {
+/** A line of the inbox saved as itself: drawn as the box draws it, and opened as it opens there. */
+function SavedOfInboxRow({ saved }: { saved: SavedOfInbox }) {
+  const { line } = saved;
+  const [words, where] = [wordsOf(line), whereOf(line)];
+  const called = lineCalled(line);
+  return (
+    <div class="inbox-line saved-line" data-line={line.id} data-kind={line.kind}>
+      <button class="inbox-open" title={called} aria-label={called} onClick={() => openLine(line)}>
+        <span class="inbox-from truncate">{fromOf(line)}</span>
+        <span class="inbox-when">{ago(line.raised)}</span>
+        {where && <span class="inbox-where truncate">{where}</span>}
+        <span class="inbox-words">{words}</span>
+      </button>
+      <RowActs class="inbox-acts">
+        <button class="ghost icon saved-unsave" data-act="save" aria-label={`Remove from saved: ${fromOf(line)}, ${words}`} title="Remove from saved (s)" onClick={() => void toggleSaved(line.id)}>
+          {signs.bookmark(true)}
+        </button>
+      </RowActs>
+    </div>
+  );
+}
+
+function SavedRow({ line }: { line: SavedMessage }) {
   const words = lineOf(line.message);
   const called = `${line.message.author_name} in ${whereSaved(line)}: ${words}`;
   return (
@@ -74,7 +101,7 @@ function SavedRow({ line }: { line: SavedLine }) {
         <span class="inbox-words">{words}</span>
       </button>
       <RowActs class="inbox-acts">
-        <button class="ghost icon saved-unsave" aria-label={`Remove from saved: ${called}`} title="Remove from saved" onClick={() => void toggleSaved(line.message.id)}>
+        <button class="ghost icon saved-unsave" data-act="save" aria-label={`Remove from saved: ${called}`} title="Remove from saved (s)" onClick={() => void toggleSaved(line.message.id)}>
           {signs.bookmark(true)}
         </button>
       </RowActs>
@@ -86,7 +113,7 @@ function SavedRow({ line }: { line: SavedLine }) {
 export function SavedSide() {
   savedOnce();
   // A line taken off Saved here goes at once: the list is read again as that is said, and holds none that is not saved.
-  const lines = savedLines.value.filter((line) => savedIds.value.has(line.message.id));
+  const lines = savedLines.value.filter((line) => savedIds.value.has(savedIdOf(line)));
   return (
     <nav class="sidebar inbox-side saved-side" aria-label="Saved">
       <div class="brand" onMouseDown={grab}>
@@ -101,15 +128,13 @@ export function SavedSide() {
         </span>
       </div>
       <div class={classes('inbox-lines', 'saved-lines')}>
-        {lines.map((line) => (
-          <SavedRow key={line.message.id} line={line} />
-        ))}
+        {lines.map((line) => (isInboxLine(line) ? <SavedOfInboxRow key={line.line.id} saved={line} /> : <SavedRow key={line.message.id} line={line} />))}
         {savedMore.value && (
           <button class="ghost link saved-more" onClick={() => void attempt(() => moreSaved())}>
             Show more
           </button>
         )}
-        {lines.length === 0 && <p class="inbox-none faint">Nothing is saved. Save a message with its bookmark to come back to it here; nobody else sees what you save.</p>}
+        {lines.length === 0 && <p class="inbox-none faint">Nothing is saved. Save a message or a line of your inbox with its bookmark to come back to it here; nobody else sees what you save.</p>}
       </div>
       <SpaceFoot />
     </nav>

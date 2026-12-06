@@ -302,6 +302,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Messages** of a channel or a thread (`messagekeys.ts`, `message`): Tab comes to the newest; j, k and the arrows
   go between them, Home and End (`g g`, G) to either end; r replies in its thread, s saves it, p pins it for whoever
   manages the channel, each pressing the message's own action (`channels.md`, *A message's actions*).
+  A line of the inbox, and one of Saved, has s too where the keyboard is on it (`inbox.save`, of `side`:
+  `inboxLineSaved`), pressing its bookmark (card 992, `inbox.md`).
 - **Boards** (`views/boardkeys.tsx`, `board`): the arrows and h, j, k, l card by card, past a column's last card read to
   its Show more, which pressed by keys leaves the keyboard on the first card it read; `m` then a column's letter or
   place (each column shows its letter meanwhile, `takeNextKey`); `a` gives through a menu of whom the card's drawer
