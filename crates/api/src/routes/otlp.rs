@@ -1,0 +1,374 @@
+//! OpenTelemetry received over HTTP (card 951, O2; `docs/design/otel.md` §1 to §4): an application's spans, metric
+//! points and log records, sent to `POST /api/otlp/{project}/v1/{traces|metrics|logs}` with a key that holds
+//! `emit:otel.<signal>.<project>`, made into items (`received`) and said as events of the project's journal, in one
+//! write, for its pipelines to hear.
+//!
+//! **The order of checks.** The credential and its scope first, so that a caller with none learns nothing of which
+//! projects there are; then the project; then the body, read here and no further than 4 MiB; then its type and
+//! encoding; then the rate; then what it says. Every refusal the route answers is a `Status` in the request's own
+//! encoding (spec); what the guard turns away is answered before the route, and is not.
+//!
+//! **The rate**, per project and signal, is two buckets (`received::way::Held`): bytes received, charged before
+//! anything is decoded, and bytes written, from which a request reserves the most it may write as it is let in and is
+//! given back what it did not write once it is written. So requests in flight at once write no more than what the
+//! bucket held and one request. Buckets are kept in memory, at most [`MOST_BUCKETS`], the one filled longest ago let
+//! go of first; a daemon started again starts them full.
+
+use std::collections::BTreeMap;
+use std::sync::{Mutex, PoisonError};
+use std::time::Instant;
+
+use axum::body::{Body, Bytes};
+use axum::extract::{DefaultBodyLimit, Path, State};
+use axum::http::header::{CONTENT_ENCODING, CONTENT_TYPE, RETRY_AFTER};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use kernel::{Error, Source};
+use received::way::{self, Held, Rates, Said, Signal};
+use received::{Encoding, Limits, MOST_WRITTEN};
+use serde_json::{Value, json};
+
+use crate::http::{ApiError, ApiResult};
+use crate::routes::outside::{Sayer, may_say, source_of};
+use crate::state::{App, Auth};
+
+/// The most a request's body may be, as it is sent and as it inflates.
+pub const MOST_BODY: usize = 4 * 1024 * 1024;
+/// The most buckets kept at once: past it, the one filled longest ago is let go of, its debt with it.
+pub const MOST_BUCKETS: usize = 1_024;
+/// Where a project's setting is kept, in the kv of the journal that keeps its records.
+const KEPT_AS: &str = "otlp.setting";
+
+/// Each project's signal's buckets, by the project and the signal's word.
+pub type Buckets = Mutex<BTreeMap<(String, &'static str), Held>>;
+
+pub fn routes() -> Router<App> {
+    Router::new()
+        .route("/otlp/{project}/v1/{signal}", post(receive).layer(DefaultBodyLimit::disable()))
+        .route("/otlp/{project}", get(setting).put(set))
+}
+
+/// What a project's signals are held to: each bucket's rate a minute, and the level a log is kept at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Setting {
+    rates: Rates,
+    level: i64,
+}
+
+impl Default for Setting {
+    fn default() -> Setting {
+        Setting { rates: Rates::default(), level: received::WARN }
+    }
+}
+
+impl Setting {
+    fn said(&self) -> Value {
+        json!({
+            "written_per_minute": self.rates.written.0, "received_per_minute": self.rates.received.0,
+            "level": received::severity_name(self.level),
+        })
+    }
+}
+
+async fn setting_of(app: &App, project: &str) -> Result<Setting, Error> {
+    let kept = app.journal.records_of(Some(project)).kv_get(KEPT_AS, project).await?.unwrap_or(Value::Null);
+    let mut setting = Setting::default();
+    if let Some(rate) = kept["written_per_minute"].as_u64() {
+        setting.rates.written.0 = rate;
+    }
+    if let Some(rate) = kept["received_per_minute"].as_u64() {
+        setting.rates.received.0 = rate;
+    }
+    if let Some(level) = kept["level"].as_str().and_then(received::severity_of_text) {
+        setting.level = level;
+    }
+    Ok(setting)
+}
+
+/// `{ "written_per_minute", "received_per_minute", "level" }`: what a project's signals are held to, to whoever may
+/// read the project.
+async fn setting(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
+    who.require("projects:read")?;
+    app.studio.projects.get(&project).await?;
+    Ok(Json(json!({ "project": project, "setting": setting_of(&app, &project).await?.said() })))
+}
+
+/// Says what a project's signals are held to, each where it is said, by whoever may change the project; said as
+/// `otlp.set` in the write that keeps it.
+async fn set(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Json(asked): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require("projects:write")?;
+    app.studio.projects.get(&project).await?;
+    let was = setting_of(&app, &project).await?;
+    let mut now = was;
+    let rate = |name: &str| -> Result<Option<u64>, Error> {
+        match asked.get(name) {
+            None => Ok(None),
+            Some(value) => value.as_u64().filter(|rate| *rate >= 1024).map(Some).ok_or_else(|| {
+                Error::invalid(format!("`{name}` is a number of bytes a minute, at least 1024"))
+            }),
+        }
+    };
+    if let Some(rate) = rate("written_per_minute")? {
+        now.rates.written.0 = rate;
+    }
+    if let Some(rate) = rate("received_per_minute")? {
+        now.rates.received.0 = rate;
+    }
+    if let Some(level) = asked.get("level") {
+        now.level = level.as_str().and_then(received::severity_of_text).ok_or_else(|| {
+            Error::invalid(
+                "`level` is the least severity a log is kept at: trace, debug, info, warn, error or fatal",
+            )
+        })?;
+    }
+    let data = json!({ "project": project, "setting": now.said(), "was": was.said(), "by": who.actor() });
+    let (kept, journal) = (now.said(), app.journal.records_of(Some(&project)));
+    let (project_key, actor) = (project.clone(), who.actor());
+    journal
+        .write(move |writing| {
+            writing.keep(KEPT_AS, &project_key, &kept)?;
+            writing.say("otlp.set", Source::actor(actor), data)?;
+            Ok(())
+        })
+        .await?;
+    // A bucket kept at an old rate fills at the new one from now.
+    Ok(Json(json!({ "project": project, "setting": now.said() })))
+}
+
+/// A refusal the route answers: its status, and its `Status` in the request's own encoding.
+fn refused(code: StatusCode, said: Said, message: &str) -> Response {
+    (code, [(CONTENT_TYPE, said.content_type())], way::status(said, message)).into_response()
+}
+
+/// How a request is encoded, by its `Content-Type`; JSON where it says neither, for the refusal's sake.
+fn encoding_of(headers: &HeaderMap) -> (Said, Option<Encoding>) {
+    let said = headers.get(CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or_default();
+    match said.split(';').next().unwrap_or_default().trim() {
+        "application/x-protobuf" => (Said::Protobuf, Some(Encoding::Protobuf)),
+        "application/json" => (Said::Json, Some(Encoding::Json)),
+        _ => (Said::Json, None),
+    }
+}
+
+async fn receive(
+    State(app): State<App>,
+    sayer: Result<Sayer, ApiError>,
+    Path((project, signal)): Path<(String, String)>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let began = Instant::now();
+    let (said, encoding) = encoding_of(&headers);
+    let Some(signal) = Signal::of_path(&signal) else {
+        return refused(
+            StatusCode::NOT_FOUND,
+            said,
+            "an OTLP path ends in /v1/traces, /v1/metrics or /v1/logs",
+        );
+    };
+    let answered = taken(&app, sayer, (&project, signal), (&headers, said, encoding), body).await;
+    let ok = answered.status().is_success();
+    let took = began.elapsed().as_secs_f64() * 1000.0;
+    app.journal.measure("otlp.received", &[("signal", signal.word()), ("project", &project)], took, ok);
+    answered
+}
+
+async fn taken(
+    app: &App,
+    sayer: Result<Sayer, ApiError>,
+    (project, signal): (&str, Signal),
+    (headers, said, encoding): (&HeaderMap, Said, Option<Encoding>),
+    body: Body,
+) -> Response {
+    let topic = way::topic(signal, project);
+    // The credential and what it holds, before anything of the project is said.
+    let sayer = match sayer {
+        Ok(sayer) => sayer,
+        Err(ApiError(error)) => return refused(StatusCode::UNAUTHORIZED, said, &error.message),
+    };
+    if let Err(error) = may_say(&sayer, &topic) {
+        return refused(StatusCode::FORBIDDEN, said, &error.message);
+    }
+    if app.studio.projects.get(project).await.is_err() {
+        return refused(StatusCode::NOT_FOUND, said, &format!("there is no project `{project}`"));
+    }
+    let body = match axum::body::to_bytes(body, MOST_BODY).await {
+        Ok(body) => body,
+        Err(_) => {
+            let most = MOST_BODY / (1024 * 1024);
+            return refused(StatusCode::PAYLOAD_TOO_LARGE, said, &format!("a request is at most {most} MiB"));
+        }
+    };
+    let Some(encoding) = encoding else {
+        return refused(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            said,
+            "send application/x-protobuf or application/json",
+        );
+    };
+    let gzip = match headers.get(CONTENT_ENCODING).and_then(|value| value.to_str().ok()).map(str::trim) {
+        None | Some("" | "identity") => false,
+        Some("gzip") => true,
+        Some(other) => {
+            return refused(
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                said,
+                &format!("a body is sent as it is or with gzip, and `{other}` is neither"),
+            );
+        }
+    };
+    let setting = match setting_of(app, project).await {
+        Ok(setting) => setting,
+        Err(error) => return refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message),
+    };
+    let now = app.journal.now_ms();
+    let mut reserved = match Reserved::admit(app, (project, signal), &setting.rates, body.len() as u64, now) {
+        Ok(reserved) => reserved,
+        Err(wait) => return too_many(said, (project, signal), &setting, wait),
+    };
+    let (answer, wrote) =
+        written(app, &sayer, (project, signal, &topic), (said, encoding, gzip), body, setting).await;
+    reserved.wrote = wrote;
+    answer
+}
+
+/// The 429, with the seconds until a request would be let in, and what the rate means.
+fn too_many(said: Said, (project, signal): (&str, Signal), setting: &Setting, wait: way::Wait) -> Response {
+    let seconds = ((wait.0 + 999) / 1000).max(1);
+    let message = format!(
+        "{project}'s {} may write {} KiB a minute; one request that writes its whole 4 MiB holds them back for some \
+         {} minutes. Try again in {seconds} seconds, or raise the rate (`{} help otlp`)",
+        signal.word(),
+        setting.rates.written.0 / 1024,
+        (MOST_WRITTEN as u64).div_ceil(setting.rates.written.0.max(1)),
+        brand::CLI
+    );
+    let mut answer = refused(StatusCode::TOO_MANY_REQUESTS, said, &message);
+    if let Ok(value) = seconds.to_string().parse() {
+        answer.headers_mut().insert(RETRY_AFTER, value);
+    }
+    answer
+}
+
+/// A request let in, holding the most it may write from its signal's written bucket until it is dropped, when what
+/// it did not write is given back: however it ends, an answer, a refusal, or a sender gone before it was answered.
+struct Reserved {
+    app: App,
+    key: (String, &'static str),
+    /// What it wrote, set once it is written; nothing until then.
+    wrote: u64,
+}
+
+impl Reserved {
+    /// Lets a request in, both buckets taken from at once under the one lock; past [`MOST_BUCKETS`], the one filled
+    /// longest ago is let go of first, its debt with it.
+    fn admit(
+        app: &App,
+        (project, signal): (&str, Signal),
+        rates: &Rates,
+        body: u64,
+        now: i64,
+    ) -> Result<Reserved, way::Wait> {
+        let key = (project.to_string(), signal.word());
+        let mut buckets = app.otlp.lock().unwrap_or_else(PoisonError::into_inner);
+        if !buckets.contains_key(&key) && buckets.len() >= MOST_BUCKETS {
+            let oldest = buckets.iter().min_by_key(|(_, held)| held.received.at).map(|(key, _)| key.clone());
+            if let Some(oldest) = oldest {
+                buckets.remove(&oldest);
+            }
+        }
+        let held = buckets.entry(key.clone()).or_insert_with(|| Held::full(rates, now));
+        held.admit(rates, body, MOST_WRITTEN as u64, now)?;
+        Ok(Reserved { app: app.clone(), key, wrote: 0 })
+    }
+}
+
+impl Drop for Reserved {
+    fn drop(&mut self) {
+        let mut buckets = self.app.otlp.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(held) = buckets.get_mut(&self.key) {
+            held.settle(MOST_WRITTEN as u64, self.wrote);
+        }
+    }
+}
+
+/// What a request let in comes to: its answer, and the bytes it wrote.
+async fn written(
+    app: &App,
+    sayer: &Sayer,
+    (project, signal, topic): (&str, Signal, &str),
+    (said, encoding, gzip): (Said, Encoding, bool),
+    body: Bytes,
+    setting: Setting,
+) -> (Response, u64) {
+    let body = match gzip {
+        false => body.to_vec(),
+        true => match way::inflate(&body, MOST_BODY) {
+            Ok(inflated) => inflated,
+            Err(way::Inflated::TooLarge) => {
+                let message =
+                    "it inflates past 4 MiB, which is more than a request may be: send less at a time";
+                return (refused(StatusCode::PAYLOAD_TOO_LARGE, said, message), 0);
+            }
+            Err(way::Inflated::Malformed(why)) => {
+                return (
+                    refused(
+                        StatusCode::BAD_REQUEST,
+                        said,
+                        &format!("the body is not gzip as it says: {why}"),
+                    ),
+                    0,
+                );
+            }
+        },
+    };
+    // Decoding is work for a processor, not for the runtime's threads.
+    let limits = Limits::default();
+    let decoded = tokio::task::spawn_blocking(move || match signal {
+        Signal::Spans => received::spans(&body, encoding, &limits),
+        Signal::Metrics => received::metrics(&body, encoding, &limits),
+        Signal::Logs => received::logs(&body, encoding, &limits, setting.level),
+    })
+    .await;
+    let mut batch = match decoded {
+        Ok(Ok(batch)) => batch,
+        Ok(Err(refusal)) => return (refused(StatusCode::BAD_REQUEST, said, &refusal.0), 0),
+        Err(_) => {
+            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, "the request could not be read"), 0);
+        }
+    };
+    let events =
+        way::split(project, std::mem::take(&mut batch.items), typed::contract::MOST_ITEMS, &mut batch.left);
+    let wrote: u64 =
+        events.iter().map(|data| serde_json::to_string(data).map_or(0, |text| text.len() as u64)).sum();
+    if !events.is_empty() {
+        let source = source_of(sayer, topic, None);
+        let journal = app.journal.rows_of(project).unwrap_or_else(|| app.journal.clone());
+        let topic = topic.to_string();
+        let kept = journal
+            .write(move |writing| {
+                for data in events {
+                    writing.say(&topic, source.clone(), data)?;
+                }
+                Ok(())
+            })
+            .await;
+        if let Err(error) = kept {
+            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message), 0);
+        }
+    }
+    let answer =
+        (StatusCode::OK, [(CONTENT_TYPE, said.content_type())], way::answer(signal, said, &batch.left));
+    (answer.into_response(), wrote)
+}

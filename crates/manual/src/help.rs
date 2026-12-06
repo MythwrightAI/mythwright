@@ -744,7 +744,8 @@ program: `POST /api/emit/shop.paid` with the key as a bearer token and the
 mapping as JSON. A service that can only be given an address to call is given
 `/in/<the key>/shop.paid`, which takes only a key that holds nothing but
 `emit:<topic>`. A service that signs what it sends needs no key in its address
-at all: `{cli} help caller`. What the system says of itself (`instance.failed`,
+at all: `{cli} help caller`. An application's OpenTelemetry has addresses of
+its own: `{cli} help otlp`. What the system says of itself (`instance.failed`,
 `board.item.moved`) cannot be said this way by anyone.
 
 The event says who said it, in `event.source.actor`: `user:<id>` for a person

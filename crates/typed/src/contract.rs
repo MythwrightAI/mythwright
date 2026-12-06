@@ -54,6 +54,9 @@ pub const CHANGES: [&str; 9] = [
 ];
 /// The most fields a contract says.
 pub const MOST_FIELDS: usize = 200;
+/// The most items one event of a list of items carries, as the OpenTelemetry routes split a request (card 951): one
+/// window of a write, so that a pipeline writes such an event as one.
+pub const MOST_ITEMS: usize = 1_000;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Contract {
