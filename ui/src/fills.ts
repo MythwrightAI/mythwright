@@ -66,7 +66,8 @@ export interface Fill {
     source: { last: number | null; today: number; from: SaidBy | null };
     reads: { today: number; refused: number; none: number };
     shapes: { version: number };
-    writes: { added: number; changed: number; removed: number };
+    /** `kept`: the rounds whose rows are of a table not the reader's to read, so not counted for them. */
+    writes: { added: number; changed: number; removed: number; kept?: number };
   };
   failed: Record<string, { count: number; why?: string | null; run: string }>;
   rounds: Round[];
@@ -163,7 +164,7 @@ export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
       n: 4,
       name: 'Writes',
       words: `+${writes.added} added  ~${writes.changed} changed  −${writes.removed} removed`,
-      more: `${fill.failed.writes?.count ?? 0} failed`,
+      more: `${fill.failed.writes?.count ?? 0} failed${writes.kept ? ` · ${plural(writes.kept, 'round')} kept from you` : ''}`,
       failed: failed('writes'),
     },
   ];
