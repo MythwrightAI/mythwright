@@ -48,10 +48,20 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
   };
   const sized = new ResizeObserver(soon);
   let slotWatched: HTMLElement | null = null;
+  // The mark of the page whose row is over the drawer, kept as wide as the row reaches left past the drawer's edge.
+  let spaced: HTMLElement | null = null;
+  const space = (mark: HTMLElement | null, width: number) => {
+    if (spaced && spaced !== mark) spaced.style.removeProperty('width');
+    spaced = mark;
+    if (!mark) return;
+    if (width <= 0) mark.style.removeProperty('width');
+    else if (mark.style.width !== `${width}px`) mark.style.width = `${width}px`;
+  };
   const measure = () => {
     const drawn = main.querySelector<HTMLElement>(':scope > .drawer');
     if (!drawn) {
       if (bandOf.peek()) bandOf.value = null;
+      space(null, 0);
       return;
     }
     const page = atEdge(panes);
@@ -65,6 +75,7 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
     const holds = beside ? page : null;
     if (bandOf.peek() !== holds) {
       bandOf.value = holds;
+      space(null, 0);
       // The row moves at the next drawing: measured again then, as the band may come back at the size it had.
       soon();
       return;
@@ -81,7 +92,11 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
     if (holds && slot && slot.childElementCount > 0) {
       // On the line the row stood on in its page (where it left its mark), never above the page's top.
       const box = holds.getBoundingClientRect();
-      const mark = holds.querySelector(`.${MARK}`)?.getBoundingClientRect();
+      const marked = holds.querySelector<HTMLElement>(`.${MARK}`);
+      const mark = marked?.getBoundingClientRect();
+      // A row wider than the drawer reaches left over the page, on one line (`drawer.css`): the page keeps that much of
+      // its head free where the row stood, so that nothing of it lies under the row.
+      space(marked, Math.ceil(box.right - slot.getBoundingClientRect().left));
       const tall = slot.offsetHeight;
       const middle = Math.max(mark ? (mark.top + mark.bottom) / 2 : box.top, box.top + tall / 2);
       const top = Math.round(middle - tall / 2 - main.getBoundingClientRect().top);
@@ -109,6 +124,7 @@ export function drawerTop(panes: HTMLElement | null): (() => void) | undefined {
   measure();
   return () => {
     bandOf.value = null;
+    space(null, 0);
     sized.disconnect();
     changed.disconnect();
     cancelAnimationFrame(frame);

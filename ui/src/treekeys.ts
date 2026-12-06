@@ -13,7 +13,7 @@
 // folds): every part of the client and every check finds them as buttons,
 // and what a tree adds is said on them.
 
-import { runCommand } from './commandlist.ts';
+import { appliesAt, runCommand } from './commandlist.ts';
 import { contextsAt } from './keyed.ts';
 import { resolve, pressOf } from './commands.ts';
 import { keymap, mac } from './keymapkept.ts';
@@ -117,7 +117,8 @@ export function treeTyped(event: KeyboardEvent, element: Element | null): boolea
     }
   }
   const bound = resolve(keymap.value.bindings, [press], here, options);
-  const alone = bound.exact.length > 0;
+  // A key bound in the side panel that does nothing on a line of its tree (s, which saves an inbox line) is no key of it.
+  const alone = bound.exact.some((one) => !one.command || appliesAt(one.command, line));
   if (!going && alone) return false;
   const typed = `${going ? going.typed : ''}${event.key}`;
   const lines = linesOf(tree);
