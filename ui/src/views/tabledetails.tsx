@@ -36,7 +36,7 @@ import type { Tab } from '../tab.ts';
 import { columns as columnsOf } from '../table.ts';
 import type { Row } from '../table.ts';
 import { CsvImport } from './csvdialog.tsx';
-import { glyph, useEdited } from './pagehead.tsx';
+import { glyph, pinNewestLines, useEdited } from './pagehead.tsx';
 import type { Lines } from './pagehead.tsx';
 import { pinLines } from './pinto.tsx';
 import { openAside } from './records.tsx';
@@ -203,7 +203,8 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   const beside = besideOffered(table.project, sat);
   if (beside.length > 0) groups.push({ heading: 'Its tables', lines: beside });
   groups.push(...(doings?.() ?? []));
-  const pins = pinLines(tab);
+  // Its newest row pinned at the top of Resources by one of its dates (card 1017), then the page to a channel's Tools panel.
+  const pins = [...pinNewestLines(tab), ...pinLines(tab)];
   if (pins.length > 0) groups.push({ heading: 'Pin', lines: pins });
   // What is known of it elsewhere: its Analytics where its head has no button for them (a board's has), and what runs
   // and what was measured in its project, held to that project as the project's own page holds them.
