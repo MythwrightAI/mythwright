@@ -282,6 +282,8 @@ pub fn media(path: &str) -> &'static str {
         "csv" => "text/csv; charset=utf-8",
         "xml" => "application/xml",
         "wasm" => "application/wasm",
+        "gltf" => "model/gltf+json",
+        "glb" => "model/gltf-binary",
         _ => "application/octet-stream",
     }
 }
@@ -319,6 +321,15 @@ pub fn policy_sending(host: Option<&str>, own: &str) -> String {
 pub fn policy_framed(host: Option<&str>, own: &str) -> String {
     let policy = policy(host, own);
     policy.trim_end_matches("; frame-ancestors 'self'").to_string()
+}
+
+/// What the page of the program's own model viewer is sent with (`_app/model/index.html`, card 910, C8):
+/// [`policy_framed`], and its own `blob:` and `data:` addresses read beside its way in. three makes a binary glTF's
+/// pictures into `blob:` addresses and reads a glTF's buffers held in `data:` ones, each fetched; both are what the
+/// page holds itself, and neither reaches another address. The one page of the program's own whose policy is not a
+/// frame's.
+pub fn policy_viewer(host: Option<&str>, own: &str) -> String {
+    policy_framed(host, own).replacen("connect-src ", "connect-src blob: data: ", 1)
 }
 
 fn policy_with(host: Option<&str>, own: &str, sending: bool) -> String {

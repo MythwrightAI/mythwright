@@ -86,3 +86,9 @@ a.file-download:hover { background: var(--bg2); }
   .repo-line > .repo-size { display: none; }
   .repo-line > .repo-when { width: 64px; }
 }
+
+/* A model on a page (card 910, C8): the viewer in a room as tall as its block says, framed as a picture is. */
+.model-block { margin: 12px 0; }
+.model-block-room { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: hidden; }
+.model-block-room > .picture-stage { flex: 1; min-height: 0; }
+.model-block-said { margin: 6px 0 0; font-size: calc(13px * var(--size)); }

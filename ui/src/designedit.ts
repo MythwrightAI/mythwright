@@ -176,7 +176,8 @@ export function whereToPut(screen: Written, selected: string | null): { parent: 
 export const BLANKS: Record<'frame' | 'text' | 'image', Raw> = {
   frame: { id: 'frame', kind: 'frame', name: 'Frame', style: { display: 'flex', 'flex-direction': 'column', gap: '8px', padding: '16px', 'min-height': '48px' } },
   text: { id: 'text', kind: 'text', name: 'Text', props: { tag: 'p', text: 'Text' } },
-  image: { id: 'image', kind: 'image', name: 'Image', props: { alt: 'A picture' }, style: { width: '160px', height: '120px', background: '#d0d4dc' } },
+  // A new image fills its parent's width, its height kept to its width (card 910, C10): what reflows as the page narrows.
+  image: { id: 'image', kind: 'image', name: 'Image', props: { alt: 'A picture' }, style: { width: '100%', 'aspect-ratio': '4 / 3', background: '#d0d4dc' } },
 };
 
 /** An instance of the component `name`, with no props of its own yet. */

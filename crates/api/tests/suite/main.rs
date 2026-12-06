@@ -229,6 +229,7 @@ mod membered;
 mod merging;
 mod mirrored;
 mod mockups;
+mod modelblock;
 mod models;
 mod moment;
 mod moved;
