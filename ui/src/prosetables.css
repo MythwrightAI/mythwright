@@ -10,12 +10,13 @@
 .wider[data-more-left]::before, .wider[data-more-right]::after { opacity: 1; }
 
 /* A table (`views/prosetable.tsx`), ruled as a paper's are: a rule over it, one under its headings and one under its
-   last row, thin rules between rows, none between columns. */
+   last row, thin rules between rows, none between columns. It is as wide as the page's words, its rules running the
+   whole width as a document's tables do (card 1009); one wider than that scrolls in its own box. */
 .prose-table-frame { margin: calc(8px * var(--density)) 0; }
 .prose-table-frame + * { margin-top: 6px; }
 * + .prose-table-frame { margin-top: calc(10px * var(--density)); }
 .prose-table-box { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
-.prose-table { width: auto; border-collapse: collapse; font-size: 0.94em; line-height: 1.4; white-space: normal; border-top: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); }
+.prose-table { width: 100%; border-collapse: collapse; font-size: 0.94em; line-height: 1.4; white-space: normal; border-top: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); }
 .prose-table th, .prose-table td { padding: calc(5px * var(--density)) 12px; border-bottom: 0; text-align: left; vertical-align: top; overflow-wrap: normal; }
 .prose-table th:first-child, .prose-table td:first-child { padding-left: 2px; }
 .prose-table th:last-child, .prose-table td:last-child { padding-right: 2px; }
@@ -71,7 +72,7 @@
 .ProseMirror .writer-drawn.under { margin: 6px 0 12px; }
 .ProseMirror .writer-drawn-apart { margin: 0; padding: 4px 8px; border: 1px dashed var(--line); border-radius: calc(6px * var(--round)); font-size: calc(12.5px * var(--size)); }
 /* In the editor, which is a page (`page.css`, boxed cells across its whole width), a table drawn is drawn as one read. */
-.page .writer-drawn .prose-table { width: auto; margin: 0; font-size: 0.94em; }
+.page .writer-drawn .prose-table { width: 100%; margin: 0; font-size: 0.94em; }
 .page .writer-drawn .prose-table :is(th, td) { border: 0; padding: calc(5px * var(--density)) 12px; overflow-wrap: normal; }
 .page .writer-drawn .prose-table th { background: none; font-weight: 650; border-bottom: 1px solid var(--dim); }
 .page .writer-drawn .prose-table tbody tr:not(:first-child) td { border-top: 1px solid var(--line); }
