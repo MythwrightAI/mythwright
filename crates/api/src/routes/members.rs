@@ -80,8 +80,7 @@ async fn name(
     let named = |kept: &mut studio::membered::Kept| {
         kept.projects.entry(project.clone()).or_default().insert(member.trim().to_string());
     };
-    super::fleetheld::person_held(&app, member.trim(), named).await?;
-    super::fleetheld::agent_held(&app, member.trim(), named).await?;
+    super::fleetheld::member_held(&app, member.trim(), named).await?;
     app.studio.identity.name_member(&project, &member, &who).await?;
     Ok(Json(json!({ "project": project, "member": member.trim() })))
 }
@@ -97,7 +96,7 @@ async fn unname(
             named.remove(member.trim());
         }
     };
-    super::fleetheld::person_held(&app, member.trim(), unnamed).await?;
+    super::fleetheld::member_held(&app, member.trim(), unnamed).await?;
     app.studio.identity.unname_member(&id, &member, &who).await?;
     Ok(Json(json!({ "project": id, "member": member.trim() })))
 }
@@ -111,6 +110,15 @@ async fn open(
     manages(&who)?;
     let open = said(&body, "open_to_workspace")?;
     let project = project(&app, &id).await?;
+    // Closed or opened, what everybody of its workspace opens moves: held as any narrowing or widening is (§3).
+    let reached = |kept: &mut studio::membered::Kept| {
+        if open {
+            kept.closed.remove(&project);
+        } else {
+            kept.closed.insert(project.clone());
+        }
+    };
+    super::fleetheld::everyone_held(&app, reached).await?;
     app.studio.identity.open_project(&project, open, &who).await?;
     Ok(Json(json!({ "project": project, "open_to_workspace": open })))
 }
@@ -128,8 +136,7 @@ async fn put_in(
     let put = |kept: &mut studio::membered::Kept| {
         kept.workspaces.entry(workspace.clone()).or_default().insert(member.trim().to_string(), reach);
     };
-    super::fleetheld::person_held(&app, member.trim(), put).await?;
-    super::fleetheld::agent_held(&app, member.trim(), put).await?;
+    super::fleetheld::member_held(&app, member.trim(), put).await?;
     app.studio.identity.put_member(&workspace, &member, reach, &who).await?;
     Ok(Json(json!({ "workspace": workspace, "member": member.trim(), "reach": reach })))
 }
@@ -146,7 +153,7 @@ async fn take_out(
             members.remove(member.trim());
         }
     };
-    super::fleetheld::person_held(&app, member.trim(), taken).await?;
+    super::fleetheld::member_held(&app, member.trim(), taken).await?;
     app.studio.identity.take_member(&workspace, &member, &who).await?;
     Ok(Json(json!({ "workspace": workspace, "member": member.trim() })))
 }

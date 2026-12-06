@@ -111,3 +111,80 @@ async fn an_agent_is_asked_only_by_whoever_opens_every_project_it_opens() {
     let note = crate::soon("roamer to be refused", note).await;
     assert!(note.data["body"].as_str().unwrap().contains("/api/agents/roamer/narrow"), "{}", note.data);
 }
+
+/// The owner's factory with `a` and `b` in `home`, an agent of `a` narrowed to it and then named on `b` too, and Grace
+/// invited (`whole` in `home`): her actor.
+async fn named_on_b(rig: &Rig) -> String {
+    for name in ["A", "B"] {
+        rig.send("/api/projects", json!({ "name": name })).await;
+    }
+    rig.send("/api/agents", json!({ "name": "builder-a", "project": "a" })).await;
+    rig.send("/api/agents/builder-a/narrow", json!({})).await;
+    let (status, said) =
+        rig.call(Method::PUT, "/api/projects/b/members/agent:builder-a", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
+    let grace = json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
+    format!("user:{}", rig.send("/api/auth/register", grace).await["account"]["id"].as_str().unwrap())
+}
+
+#[tokio::test]
+async fn closing_a_project_to_its_workspace_is_held_to_the_fleet_as_any_narrowing_is() {
+    let rig = Rig::new().await;
+    named_on_b(&rig).await;
+    // Grace opens `b` by being `whole` in its workspace; closed, she would open less than builder-a, of `a`.
+    let (status, refused) = asked(
+        &rig,
+        &rig.token,
+        Method::PATCH,
+        "/api/projects/b/reach",
+        Some(json!({ "open_to_workspace": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("builder-a"), "{refused}");
+    assert!(rig.read("/api/members").await["closed"].as_array().unwrap().is_empty(), "nothing was closed");
+}
+
+#[tokio::test]
+async fn a_group_is_held_to_the_fleet_through_its_people() {
+    let rig = Rig::new().await;
+    let grace = named_on_b(&rig).await;
+    let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+    let group = rig.send("/api/groups", json!({ "name": "Crew", "holds": [] })).await;
+    let group = group["group"]["id"].as_str().unwrap().to_string();
+    rig.send(&format!("/api/groups/{group}/members"), json!({ "who": grace })).await;
+    // Her own row out of the workspace, so that the group's row decides what she opens there.
+    let (status, _) = asked(&rig, &rig.token, Method::DELETE, &format!("/api/workspaces/{home}/members/{grace}"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, said) = asked(
+        &rig,
+        &rig.token,
+        Method::PUT,
+        &format!("/api/workspaces/{home}/members/group:{group}"),
+        Some(json!({ "reach": "whole" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    // The group made `named` would leave her opening nothing of `home`'s, while builder-a opens `b`: refused.
+    let (status, refused) = asked(
+        &rig,
+        &rig.token,
+        Method::PUT,
+        &format!("/api/projects/a/members/group:{group}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "naming the group on `a` widens nobody past builder-a: {refused}");
+    let (status, refused) = asked(
+        &rig,
+        &rig.token,
+        Method::PUT,
+        &format!("/api/workspaces/{home}/members/group:{group}"),
+        Some(json!({ "reach": "named" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("builder-a"), "{refused}");
+}

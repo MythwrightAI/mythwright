@@ -33,6 +33,8 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/meta", Factory(PROGRAM)),
     ("/api/routes", Factory(PROGRAM)),
     ("/api/icons", Factory(PROGRAM)),
+    ("/api/bookmarks", Factory("what a page outside said of itself, kept by its address, of no project")),
+    ("/api/articles", Door("D5: read from a link of a page whoever asks opens by its place")),
     ("/api/actions", Factory(PROGRAM)),
     ("/api/examples", Factory("an example is loaded as the factory's blueprints, which are no project's")),
     ("/api/experiments", Factory(PROGRAM)),

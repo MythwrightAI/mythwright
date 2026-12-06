@@ -52,6 +52,51 @@ impl Collection {
         self.open_to(by)
     }
 
+    /// What a page's row is held to beside its view (decision 0012, D5): of the pages at the factory's own place, only those
+    /// of a project, or of a workspace, whoever reads opens. A row says one or the other and nothing of the other, so each
+    /// column holds one of what is opened, or nothing.
+    pub fn placed(
+        &self,
+        columns: &[windowed::window::Column],
+        reader: &Principal,
+    ) -> Result<Vec<windowed::window::Held>> {
+        let kernel::Opens::Only { projects, workspaces } = &reader.opens else { return Ok(Vec::new()) };
+        if self.project != kernel::place::FACTORY || self.name != kernel::topics::TOPICS {
+            return Ok(Vec::new());
+        }
+        [("project", projects), ("workspace", workspaces)]
+            .into_iter()
+            .map(|(name, opened)| {
+                let column = columns.iter().find(|column| column.name == name).cloned().ok_or_else(|| {
+                    Error::internal(format!(
+                        "the pages' table has no `{name}`, by which a page is held to its place"
+                    ))
+                })?;
+                let test = windowed::window::filter::Test::Any {
+                    any: opened.iter().cloned().collect(),
+                    nothing: true,
+                };
+                Ok(windowed::window::Held { column, test })
+            })
+            .collect()
+    }
+
+    /// Whether this table's rows are each held to their place for `by`: the pages', to whoever opens less than
+    /// everything (decision 0012, D5).
+    pub fn held_by_place(&self, by: &Principal) -> bool {
+        self.project == kernel::place::FACTORY && self.name == kernel::topics::TOPICS && !by.opens.every()
+    }
+
+    /// Of `records` of this, the ids `by` does not open by where each is.
+    pub fn unopened(
+        &self,
+        records: Vec<windowed::Record>,
+        by: &Principal,
+    ) -> std::collections::BTreeSet<String> {
+        let shut = |one: &windowed::Record| !by.opens.row_opened(&self.project, &self.name, &one.data);
+        records.into_iter().filter(shut).map(|one| one.id).collect()
+    }
+
     /// Refuses unless `by` may read the row `id` of this, which holds `data`: as any of its rows, and a page by its
     /// place (decision 0012, D5), one not opened answered as a row that is not there.
     pub fn may_read_row(&self, id: &str, data: &Map<String, Value>, by: &Principal) -> Result<()> {

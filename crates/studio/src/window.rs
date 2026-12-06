@@ -60,29 +60,6 @@ struct Viewed {
     order: Order,
 }
 
-/// What a page's row is held to beside its view (decision 0012, D5): of the pages at the factory's own place, only those
-/// of a project, or of a workspace, whoever reads opens. A row says one or the other and nothing of the other, so each
-/// column holds one of what is opened, or nothing.
-fn placed(table: &Collection, columns: &[Column], reader: &Principal) -> Result<Vec<Held>> {
-    let kernel::Opens::Only { projects, workspaces } = &reader.opens else { return Ok(Vec::new()) };
-    if table.project != kernel::place::FACTORY || table.name != kernel::topics::TOPICS {
-        return Ok(Vec::new());
-    }
-    [("project", projects), ("workspace", workspaces)]
-        .into_iter()
-        .map(|(name, opened)| {
-            let column = columns.iter().find(|column| column.name == name).cloned().ok_or_else(|| {
-                Error::internal(format!(
-                    "the pages' table has no `{name}`, by which a page is held to its place"
-                ))
-            })?;
-            let test =
-                windowed::window::filter::Test::Any { any: opened.iter().cloned().collect(), nothing: true };
-            Ok(Held { column, test })
-        })
-        .collect()
-}
-
 fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -> Result<Viewed> {
     let columns = columns_of(table);
     // The reader's own changes to the view, unsaved, stand in its place.
@@ -111,7 +88,7 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
     // Whoever reads with a key is the key, as what they change is said to be the key's (`Records::write_also`).
     let me = reader.key.as_ref().map_or_else(|| reader.actor(), |key| format!("key:{key}"));
     let mut held = held_to(&columns, &conditions, band, &Reader::new(now, asked.zone.as_deref(), &me));
-    held.extend(placed(table, &columns, reader)?);
+    held.extend(table.placed(&columns, reader)?);
     let hides = view.and_then(|view| view.hides.clone()).unwrap_or_default();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &hides, typed));
     let group = by.and_then(|by| columns.iter().find(|column| column.name == by).cloned());
