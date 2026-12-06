@@ -229,3 +229,35 @@ async fn a_bookmark_in_a_document_a_blueprint_writes_is_fetched_once_as_it_is_wr
     assert_eq!(count(&asked, "/article"), 1, "a bookmark's site was asked again");
     assert_eq!(count(&asked, "/favicon.ico"), 1, "a site's icon was asked again");
 }
+
+#[tokio::test]
+async fn a_link_of_a_librarys_document_is_read_beside_it_with_nothing_asked_of_it_as_a_page_of_a_wiki() {
+    let rig = Rig::new().await;
+    let (site, asked) = site().await;
+    let (refuses, framed) = (format!("http://{site}/article"), format!("http://{site}/framed"));
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let docs = json!({ "blueprint": "std/docs", "project": "shop", "wait": true });
+    assert_eq!(rig.send("/api/apply", docs).await["finished"]["status"], "ok");
+    turn(&rig, true).await;
+    // Written by a person through the factory: a bookmark of a page that lets itself be framed, and a link in words.
+    let body = format!("# Monday\n\n[Framed]({framed})\n\nA sentence with [the article]({refuses}) in it.\n");
+    let written = json!({ "path": "docs/days/monday.md", "content": body });
+    let (status, said) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(written)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    rig.event("bookmark.kept", |event| event.data["url"] == framed).await;
+    assert_eq!(rig.read(&asked_of(&framed)).await["framed"], true);
+
+    // The link in its words, read beside the document: nothing of it is asked as a page of a wiki is.
+    let read = rig.send("/api/articles", json!({ "url": refuses, "page": "shop-docs:days:monday" })).await;
+    assert_eq!((&read["framed"], &read["published"]), (&json!(false), &json!("2026-12-05")), "{read}");
+    assert_eq!(count(&asked, "/article"), 1);
+    // Only an address the document says.
+    let (status, _) = rig
+        .post(
+            "/api/articles",
+            json!({ "url": format!("http://{site}/bare"), "page": "shop-docs:days:monday" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
