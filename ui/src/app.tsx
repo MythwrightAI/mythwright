@@ -51,6 +51,7 @@ import {
   turned,
   unread,
 } from './store.ts';
+import { holdBand } from './drawerband.ts';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
 import { openedOut } from './views/drawerout.tsx';
@@ -206,6 +207,8 @@ export function App() {
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}
       <div class="main" style={{ [DRAWER_WIDTH]: `${drawerWidth.value}px` }}>
         <Workbench />
+        {/* The band over a drawer beside the page, which holds that page's action row (`drawerband.ts`, card 1013). */}
+        {drawer.value && !phone.value && <div class="drawer-band" ref={holdBand} />}
         {/* One element for as long as a drawer is open, whatever it is handed meanwhile: it slides in when it opens, and not when its contents change. */}
         {drawer.value && (
           // Given back to its tab, it is simply there: it does not come in again.
