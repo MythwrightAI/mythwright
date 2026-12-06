@@ -1303,7 +1303,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   mark in the faint grey on the theme's ground, in `index.html` before anything of the client
   has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
   and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
-  could not start it goes at once, so that what is said of it is seen.
+  could not start it goes at once, so that what is said of it is seen. The mark is still (card
+  987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
+  `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
+  as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.
 - **The same over an open page while the daemon is away** (`views/restarting.tsx`): the events'
   stream lost (`standing`), after the same moment, saying "Waiting for the daemon", over the page
   and taking every press, until the events arrive again. A daemon that drained and stopped is not
