@@ -47,6 +47,7 @@ mod keyed;
 mod keys;
 mod kinds;
 mod library;
+mod livelisted;
 mod mcp;
 mod measured;
 mod measuring;

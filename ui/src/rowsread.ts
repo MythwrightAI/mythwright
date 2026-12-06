@@ -393,6 +393,9 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
       else soon();
     },
     [project, name, on, soon],
+    // Where events were taken out of the journal past where the stream had got to, the window is read again
+    // (`behind` with `all`, card 947): a row changed in what was taken would otherwise stay as it was.
+    soon,
   );
 
   return {

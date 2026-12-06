@@ -78,3 +78,4 @@ index lists every entry with its status and date.
 | [0008](0008-permissions-come-with-the-type.md) | Permissions come with the type | accepted | 2026-12-05 |
 | [0009](0009-otlp-decoded-here-from-a-pinned-release.md) | OpenTelemetry is received over HTTP and decoded here from a pinned release, with no gRPC and no protobuf library | proposed | 2026-12-05 |
 | [0010](0010-the-link-is-hybrid-its-kem-from-aws-lc-rs.md) | The link between installations is hybrid, its KEM from aws-lc-rs | accepted | 2026-12-05 |
+| [0011](0011-a-live-query-is-one-table-through-a-view.md) | A live query is one table through a view: a snapshot, row diffs, read-again; nothing stored per subscriber | proposed | 2026-12-05 |
