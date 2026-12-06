@@ -266,6 +266,17 @@ pub fn shipped() -> Vec<NoticeKind> {
             "",
             true,
         )),
+        // Of who opens what (decision 0012, PM8): told to whoever manages the factory, who alone hears it, once they
+        // turn it on, as the work's news is.
+        chosen_only(to_everybody(ships(
+            "process.unopened",
+            "A process’s applier no longer opens its project",
+            "instance.unopened",
+            "",
+            "A process of {project} acts there no more as {applier}, who no longer opens it: apply it again as somebody who does",
+            "project:project",
+            true,
+        ))),
         ships("named", "Somebody names you in a channel", "", "", "", "", false),
         chosen_only(ships("followed", "A page you follow changes", "", "", "", "", false)),
         chosen_only(ships("following", "Something else you follow changes", "", "", "", "", false)),

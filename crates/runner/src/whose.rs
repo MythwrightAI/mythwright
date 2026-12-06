@@ -20,8 +20,8 @@
 //! meant, until somebody applies it again: which it is, is kept with the
 //! text (`Definition::heard`, `instances.heard`).
 
-use kernel::Event;
-use serde_json::Value;
+use kernel::{Event, Principal, Source};
+use serde_json::{Value, json};
 
 use crate::engine::{Engine, Live};
 
@@ -53,6 +53,30 @@ impl Engine {
         std::iter::once(self)
             .chain(others.iter())
             .find_map(|one| one.inner.whose.lock().expect("engine lock").get(process).cloned())
+    }
+
+    /// `principal`, as a process acts with it at a step (decision 0012, PM8): opening what its applier opens now, read
+    /// from who opens what wherever the node said what answers it, and never what was kept of it. A process whose
+    /// applier no longer opens its project acts there as one that is not, and that is said once, to whoever manages
+    /// the factory (`instance.unopened`), who may apply it again as somebody who does.
+    pub(crate) fn acting_now(
+        &self,
+        principal: &Principal,
+        instance: &str,
+        project: Option<&str>,
+    ) -> Principal {
+        let Some(opens) = self.journal().opens_now(&principal.actor()) else { return principal.clone() };
+        let now = Principal { opens, ..principal.clone() };
+        if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project))
+            && self.inner.unopened.lock().expect("engine lock").insert(instance.to_string())
+        {
+            let said = json!({ "instance": instance, "project": project, "applier": principal.actor() });
+            let journal = self.journal().clone();
+            self.spawn(async move {
+                let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;
+            });
+        }
+        now
     }
 
     /// The project `event` is of; none where it is nobody's.

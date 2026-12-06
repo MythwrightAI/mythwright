@@ -69,6 +69,14 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("parent", String, "the instance that called or spawned it")
             .maybe("project", String, "the project it is in")
             .field("revision", String, "the text it runs"),
+        instance(
+            "instance.unopened",
+            "An instance's applier no longer opens its project (decision 0012): from its next step it acts there as \
+             somebody who does not, until it is applied again as somebody who does. Heard by whoever manages the factory.",
+        )
+        .field("instance", String, "the instance")
+        .field("project", String, "its project")
+        .field("applier", String, "who applied it, as an actor"),
         instance("instance.active", "An instance's steps ended well and it stays, listening.").field(
             "outputs",
             Object,
@@ -181,6 +189,7 @@ pub fn events() -> Vec<EventSpec> {
             ("run", "blueprints:read"),
             ("step", "blueprints:read"),
             ("instance", "blueprints:read"),
+            ("instance.unopened", "admin"),
             ("handler", "blueprints:read"),
             ("hook", "blueprints:read"),
             ("poll", "blueprints:read"),

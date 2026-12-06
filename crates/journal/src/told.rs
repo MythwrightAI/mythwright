@@ -146,6 +146,12 @@ impl Journal {
         self.tells(event, &who.scopes, || who.actor()) && opened(&who.opens, whose)
     }
 
+    /// What `actor` opens now, where the node said what answers it (`Opened`): what a process acts with at each step
+    /// is worked out so, never trusted from what was kept of it (decision 0012, PM8).
+    pub fn opens_now(&self, actor: &str) -> Option<Opens> {
+        self.inner.told.opened.get().map(|opened| (opened.actor)(actor))
+    }
+
     /// Whether `opens` opens what `event` is of.
     fn opens(&self, opens: &Opens, event: &Event) -> bool {
         opens.every() || opened(opens, &self.whose(event))
