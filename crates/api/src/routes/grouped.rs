@@ -100,6 +100,9 @@ async fn join(
 ) -> ApiResult<Json<Value>> {
     who.require("admin")?;
     let member = member(&app, required(&body, "who")?).await?;
+    // What its rows give is held to the board's work as naming is (decision 0012, §3).
+    let id = app.studio.identity.group(&group)?.id;
+    super::fleetheld::grouped_held(&app, &member, &id, true).await?;
     Ok(Json(changed(&app.studio.identity.join_group(&group, &member, &who).await?)))
 }
 
@@ -113,6 +116,9 @@ async fn leave(
         true => member,
         false => self::member(&app, &member).await?,
     };
+    if let Ok(found) = app.studio.identity.group(&group) {
+        super::fleetheld::grouped_held(&app, &member, &found.id, false).await?;
+    }
     Ok(Json(changed(&app.studio.identity.leave_group(&group, &member, &who).await?)))
 }
 

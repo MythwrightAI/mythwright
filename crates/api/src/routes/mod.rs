@@ -44,6 +44,7 @@ mod external;
 mod files;
 mod filled;
 mod fleet;
+mod fleetheld;
 mod forms;
 pub mod git;
 mod grouped;
@@ -56,6 +57,7 @@ mod lanes;
 mod live;
 mod machine;
 mod membered;
+mod members;
 mod offered;
 pub(crate) mod otlp;
 mod outlined;
@@ -157,6 +159,8 @@ pub fn router(app: App) -> Router {
         .merge(settled::routes())
         .merge(fleet::routes())
         .merge(grouped::routes())
+        .merge(members::routes())
+        .merge(fleetheld::routes())
         .merge(elevated::routes())
         .merge(bot::routes())
         .merge(devices::routes())
@@ -199,6 +203,9 @@ pub fn router(app: App) -> Router {
         .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
         .nest_service("/agent/templates", resourced::templates(&app))
+        // A route whose path names a project is answered as for one that is not there to whoever does not open it
+        // (decision 0012, `doors`): around every route above, and not the fallback.
+        .route_layer(middleware::from_fn_with_state(app.clone(), crate::doors::layer))
         .fallback(no_such_route);
     Router::new()
         .nest("/api", api)

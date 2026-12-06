@@ -44,6 +44,9 @@ impl Told {
                 scopes: held.to_vec(),
                 key: None,
                 held_back: Vec::new(),
+                // Asked of its scopes alone (`may_hear`); which project an event is of is the journal's to ask
+                // (`may_tell_as`), by the actor.
+                opens: kernel::Opens::nothing(),
             };
             let event = Event {
                 seq: 0,
@@ -193,13 +196,17 @@ impl talk::noticing::Factory for Told {
         Box::pin(Told::holder(self, from))
     }
 
-    /// A project's environment kept to its members is seen by them, and by
-    /// whoever manages the project's environments.
+    /// What is said of a project is seen by whoever opens it (decision 0012, D11), and a project's environment kept
+    /// to its members by them, and by whoever manages the project's environments.
     fn sees<'a>(&'a self, actor: &'a str, event: &'a Event) -> BoxFut<'a, bool> {
         Box::pin(async move {
             let text =
                 |field: &str| event.data.get(field).and_then(Value::as_str).unwrap_or_default().to_string();
             let (project, name) = (text("project"), text("environment"));
+            // Of a project the actor does not open, nothing is told them (decision 0012, D11).
+            if !project.is_empty() && !self.studio.identity.opens_of_actor(actor).project_opened(&project) {
+                return false;
+            }
             if !event.topic.starts_with("project.environment.") || project.is_empty() || name.is_empty() {
                 return true;
             }
@@ -214,6 +221,8 @@ impl talk::noticing::Factory for Told {
             let looking = environments::members::Looking {
                 actor: actor.to_string(),
                 manages: kernel::principal::covers(&held, environments::members::MANAGES),
+                // Asked above: a project the actor does not open is told them nothing.
+                opened: true,
             };
             let page = self.engine.environments_page(&project).await.unwrap_or_default();
             match self.engine.environment_of(&project, &name).await {

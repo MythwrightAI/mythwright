@@ -116,6 +116,7 @@ async fn handing_an_agent_a_key_takes_being_allowed_to_have_secrets_used_and_is_
         .collect(),
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     };
     let refused = rig.agents.ensure(of(&["REMOTE_TOKEN=remote-bot"]), &grace).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied);

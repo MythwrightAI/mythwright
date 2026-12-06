@@ -757,11 +757,20 @@ async fn nobody_moves_a_channel_by_taking_its_workspace_away_who_could_not_move_
     assert_eq!((front.projects, front.channels), (vec!["shop".to_string()], vec![plans.id.clone()]));
     assert!(rig.events("workspace.removed").await.is_empty());
     assert_eq!(rig.events("channel.placed").await.len(), 1);
-    // Only where there is a channel to move: one that holds projects
-    // alone, or nothing, is theirs to take away as it always was.
-    workspaces.place_project("shop", Some("attic"), &adder).await.unwrap();
-    workspaces.remove("attic", Some("side"), &adder).await.unwrap();
+    // Only where there is a channel to move. One that holds projects is
+    // taken away into another by whoever manages the factory, since who
+    // opens each changes with it (decision 0012), and so is a project
+    // put in another; one that holds nothing is theirs to take away as
+    // it always was.
+    let moving = workspaces.place_project("shop", Some("attic"), &adder).await.unwrap_err();
+    assert!(moving.message.contains("admin"), "{moving}");
+    workspaces.place_project("shop", Some("attic"), &ada()).await.unwrap();
+    let moving = workspaces.remove("attic", Some("side"), &adder).await.unwrap_err();
+    assert!(moving.message.contains("admin"), "{moving}");
+    workspaces.remove("attic", Some("side"), &ada()).await.unwrap();
     assert_eq!(workspaces.of_project("shop").await.unwrap().as_deref(), Some("side"));
+    workspaces.create("Empty", &ada()).await.unwrap();
+    workspaces.remove("empty", Some("side"), &adder).await.unwrap();
     // And somebody who may change channels too takes it away with its channel.
     let both = agent("both", &["projects", "channels"]);
     workspaces.remove("front", Some("side"), &both).await.unwrap();

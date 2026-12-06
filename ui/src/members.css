@@ -63,3 +63,31 @@
 @media (pointer: coarse) {
   .bots-listed .bot-open { min-height: calc(46px * var(--tall)); }
 }
+/* What a person opens (decision 0012, views/membersaccess.tsx), to whoever manages the factory: a faint line that gives way before
+   the name, Access beside Message, and what Access opens on a row of its own under the line, as wide as it. */
+.people-listed .person-line { flex-wrap: wrap; }
+.people-listed .person-access { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); }
+.person-access-edit { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; padding: 4px 0 10px 34px; min-width: 0; }
+.person-space { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.person-space > .row { gap: 8px; min-width: 0; }
+.person-space > .row > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-space select { max-width: 60%; }
+.person-project, .invite-project { display: block; min-width: 0; overflow-wrap: anywhere; }
+.person-access-edit > .members-admins { grid-column: 1 / -1; }
+/* That admins open everything, said where who is an admin is shown: plain, set apart by a rule, never in the accent. */
+.members-admins { margin: 0 14px 10px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text); }
+.person-access-edit > .members-admins { margin: 0; }
+.members-access-said { margin: 10px 14px 6px; }
+.members-space { padding: 0 14px 10px; }
+.members-space > h3 { margin: 6px 0; font-size: calc(13px * var(--size)); }
+.members-space > ul { list-style: none; margin: 0; padding: 0; }
+.members-project { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: calc(32px * var(--tall)); min-width: 0; }
+.members-project + .members-project { border-top: 1px solid var(--line); }
+.members-project > .grow { flex: 1 1 120px; min-width: 0; }
+.invite-where { padding: 8px 14px 0; min-width: 0; }
+.invite-where > summary { cursor: pointer; overflow-wrap: anywhere; }
+.invite-where-choices { gap: 6px; padding: 6px 0 0 16px; max-width: 520px; }
+.invite-where-choices > .row { gap: 8px; }
+.invite-where-choices select { max-width: 70%; }
+.members-project > label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
+.members-project > label > input { margin: 0; }

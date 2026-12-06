@@ -26,10 +26,10 @@
 //! registered and for one an earlier program made, in which a workspace
 //! was something a project or a channel might not have.
 //!
-//! It is grouping and nothing else. Being in a workspace changes nothing
-//! of a project (its id, its cards' ids, its folder, its fleet) and lets
-//! nobody in and keeps nobody out: whoever may read channels reads the
-//! channels of every workspace, as before there were any.
+//! Being in a workspace changes nothing of a project (its id, its cards'
+//! ids, its folder, its fleet). Who opens a project by being a member of
+//! its workspace is kept with the people (`people::membered`, decision
+//! 0008); what is placed and made here gives and says it ([`members`]).
 //!
 //! What belongs where is kept here and not on the project or the channel:
 //! a row for each project, saying its workspace, and one for each
@@ -137,6 +137,8 @@ pub struct Settled {
 /// `resources`' to read and change; it is named here so that a workspace taken away forgets it in the write that takes
 /// the workspace away, and a start forgets any whose workspace is not there ([`Workspaces::settle`]).
 pub const TREE: &str = "workspace.tree";
+
+pub mod members;
 
 const USUAL: &str = "SELECT id FROM workspaces ORDER BY created, rowid LIMIT 1";
 
@@ -324,6 +326,7 @@ enum Wrote {
 pub struct Workspaces {
     journal: Journal,
     channels: Channels,
+    membered: people::Membered,
 }
 
 impl Workspaces {
@@ -332,12 +335,16 @@ impl Workspaces {
     /// ([`place_new`], [`forget_project`]): `studio` does, as it opens
     /// both, since this stands below it and knows of the projects only
     /// their table.
-    pub async fn open(journal: Journal, channels: Channels) -> Result<Workspaces> {
+    pub async fn open(
+        journal: Journal,
+        channels: Channels,
+        membered: people::Membered,
+    ) -> Result<Workspaces> {
         journal.db().migrate("workspaces", SCHEMA).await?;
         // From here on a channel that is no project's is made with the
         // workspace it is the own of.
         channels.makes_with(Arc::new(place_made));
-        Ok(Workspaces { journal, channels })
+        Ok(Workspaces { journal, channels, membered })
     }
 
     /// The project of that id, as whoever keeps the projects answers for
@@ -437,7 +444,7 @@ impl Workspaces {
     pub async fn settle(&self, owner: Option<&str>) -> Result<Settled> {
         let name = owner.map(called_after);
         let now = self.journal.now_ms();
-        let system = || Source::actor("system");
+        let (system, membered) = (|| Source::actor("system"), self.membered.clone());
         let written = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let mut settled = Settled::default();
@@ -449,6 +456,7 @@ impl Workspaces {
                     let id = kernel::text::slug(&name);
                     transaction.execute(MAKE, params![id, name, now])?;
                     writing.say("workspace.created", system(), json!({ "workspace": id, "name": name }))?;
+                    membered.made_workspace(writing, &id, &system())?;
                     settled.made = Some(id.clone());
                     id
                 }
@@ -464,6 +472,7 @@ impl Workspaces {
             settled.placed = loose.query_map([], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
             for project in &settled.placed {
                 transaction.execute(PLACE, params![project, into])?;
+                membered.placed(writing, project, &into);
                 writing.say_here(
                     "project.placed",
                     system(),
@@ -531,12 +540,14 @@ impl Workspaces {
             return Err(nameless());
         }
         let (row, source) = ((id.clone(), name, self.journal.now_ms()), Source::actor(by.actor()));
+        let membered = self.membered.clone();
         let written = self.journal.write(move |writing| {
             if let Some(other) = called_so(writing.transaction(), &row.1, None)? {
                 return Ok(Err(taken_name(&row.1, &other)));
             }
             writing.transaction().execute(MAKE, params![row.0, row.1, row.2])?;
-            writing.say("workspace.created", source, json!({ "workspace": row.0, "name": row.1 }))?;
+            writing.say("workspace.created", source.clone(), json!({ "workspace": row.0, "name": row.1 }))?;
+            membered.made_workspace(writing, &row.0, &source)?;
             Ok(Ok(()))
         });
         written
@@ -678,6 +689,10 @@ impl Workspaces {
                 }
             }
         }
+        // Who opens each project it moves changes with it: the factory's manager's to say (decision 0012).
+        if into.is_some() && !gone.projects.is_empty() {
+            by.require("admin")?;
+        }
         let asked: Vec<String> = gone.channels.clone();
         // Said to whoever may read projects, so of the channels that were
         // its own only those anybody reads: one kept to its members is
@@ -689,7 +704,7 @@ impl Workspaces {
         if let Some(into) = &into {
             said["to"] = json!(into);
         }
-        let (id, source) = (gone.id.clone(), Source::actor(by.actor()));
+        let (id, source, membered) = (gone.id.clone(), Source::actor(by.actor()), self.membered.clone());
         let written = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             // As things are in this write, which may not be as they were
@@ -751,7 +766,11 @@ impl Workspaces {
             for project in projects {
                 let moved = json!({ "project": project, "workspace": into, "was": id });
                 writing.say_here("project.placed", source.clone(), moved)?;
+                if let Some(into) = &into {
+                    membered.moved(writing, &project, Some(&id), into, &source)?;
+                }
             }
+            membered.workspace_gone(writing, &id)?;
             for (channel, name) in channels {
                 // Of a channel kept to its members it is said to them.
                 let Some(into) = &into else { continue };
@@ -779,7 +798,11 @@ impl Workspaces {
     /// still grouping and nothing else: every channel anybody reads is
     /// listed for everybody, whichever workspace it is of, and what is
     /// left out is left out by the channel, which is asked.
-    pub async fn shown_to(&self, mut workspace: Workspace, by: &Principal) -> Result<Workspace> {
+    pub async fn shown_to(&self, workspace: Workspace, by: &Principal) -> Result<Workspace> {
+        let id = workspace.id.clone();
+        let Some(mut workspace) = members::seen(workspace, by) else {
+            return Err(Error::not_found(format!("there is no workspace `{id}`")));
+        };
         if !workspace.channels.is_empty() {
             let kept = self.channels.unlisted_for(by).await?;
             workspace.channels.retain(|channel| !kept.contains(channel));
@@ -789,7 +812,8 @@ impl Workspaces {
 
     /// Every workspace as `by` is shown it ([`Self::shown_to`]).
     pub async fn list_for(&self, by: &Principal) -> Result<Vec<Workspace>> {
-        let mut all = self.list().await?;
+        let mut all: Vec<Workspace> =
+            self.list().await?.into_iter().filter_map(|one| members::seen(one, by)).collect();
         if all.iter().any(|one| !one.channels.is_empty()) {
             let kept = self.channels.unlisted_for(by).await?;
             for one in &mut all {
@@ -836,6 +860,8 @@ impl Workspaces {
         by: &Principal,
     ) -> Result<Workspace> {
         by.require("projects:write")?;
+        // Who opens it changes with it: the factory's manager's to say (decision 0012).
+        by.require("admin")?;
         let project = self.project(project).await?;
         let Some(workspace) = workspace else {
             return Err(Error::invalid(format!(
@@ -845,7 +871,8 @@ impl Workspaces {
             )));
         };
         let into = self.get(workspace).await?;
-        let (row, source) = ((project, into.id.clone()), Source::actor(by.actor()));
+        let (row, source, membered) =
+            ((project, into.id.clone()), Source::actor(by.actor()), self.membered.clone());
         let written = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let (project, into) = row;
@@ -867,9 +894,10 @@ impl Workspaces {
             transaction.execute(PLACE, params![project, into])?;
             writing.say_here(
                 "project.placed",
-                source,
+                source.clone(),
                 json!({ "project": project, "workspace": into, "was": was }),
             )?;
+            membered.moved(writing, &project, was.as_deref(), &into, &source)?;
             Ok(Wrote::Done)
         });
         match written.await?.0 {

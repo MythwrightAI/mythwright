@@ -20,8 +20,8 @@
 //! meant, until somebody applies it again: which it is, is kept with the
 //! text (`Definition::heard`, `instances.heard`).
 
-use kernel::Event;
-use serde_json::Value;
+use kernel::{Event, Principal, Source};
+use serde_json::{Value, json};
 
 use crate::engine::{Engine, Live};
 
@@ -39,6 +39,46 @@ pub fn named(event: &Event) -> Option<&str> {
 }
 
 impl Engine {
+    /// The project of the process `process`, from what is in hand alone, with no lookup: `Some(None)` for one of
+    /// no project, and nothing for one not in hand (for who is told what it said, `journal::Opened`).
+    pub fn whose_now(&self, process: &str) -> Option<Option<String>> {
+        let project = |live: std::sync::Arc<Live>| live.meta.lock().expect("live lock").project.clone();
+        if let Some(live) = self.live(process) {
+            return Some(project(live));
+        }
+        let others = self.others();
+        if let Some(live) = others.iter().find_map(|other| other.live(process)) {
+            return Some(project(live));
+        }
+        std::iter::once(self)
+            .chain(others.iter())
+            .find_map(|one| one.inner.whose.lock().expect("engine lock").get(process).cloned())
+    }
+
+    /// `principal`, as a process acts with it at a step (decision 0012, PM8): opening what its applier opens now, read
+    /// from who opens what wherever the node said what answers it, and never what was kept of it. A process whose
+    /// applier no longer opens its project acts there as one that is not, and that is said once, to whoever manages
+    /// the factory (`instance.unopened`), who may apply it again as somebody who does.
+    pub(crate) fn acting_now(
+        &self,
+        principal: &Principal,
+        process: &str,
+        project: Option<&str>,
+    ) -> Principal {
+        let Some(opens) = self.journal().opens_now(&principal.actor()) else { return principal.clone() };
+        let now = Principal { opens, ..principal.clone() };
+        if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project))
+            && self.inner.unopened.lock().expect("engine lock").insert(process.to_string())
+        {
+            let said = json!({ "instance": process, "project": project, "applier": principal.actor() });
+            let journal = self.journal().clone();
+            self.spawn(async move {
+                let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;
+            });
+        }
+        now
+    }
+
     /// The project `event` is of; none where it is nobody's.
     pub async fn whose(&self, event: &Event) -> Option<String> {
         // The factory's own place for tables (`@`) is no project's.
@@ -69,12 +109,17 @@ impl Engine {
             found = other.inner.store.project_of(said_by).await.ok().flatten();
         }
         let project = found.flatten();
+        self.keep_whose(said_by, project.clone());
+        project
+    }
+
+    /// Keeps whose the instance `id` is, which is no longer in hand.
+    pub(crate) fn keep_whose(&self, id: &str, project: Option<String>) {
         let mut kept = self.inner.whose.lock().expect("engine lock");
         if kept.len() >= KEPT {
             kept.clear();
         }
-        kept.insert(said_by.to_string(), project.clone());
-        project
+        kept.insert(id.to_string(), project);
     }
 
     /// The project `event` is of, heard in the journal called `heard_in`:

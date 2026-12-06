@@ -29,6 +29,7 @@
 use journal::Journal;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 
 use crate::board::{BOARD, Through};
 use crate::collections::{Collection, Collections, Record, Say};
@@ -175,8 +176,17 @@ impl Records {
     }
 
     /// What every event about a record says of it.
-    pub(crate) fn about(record: &Record) -> Value {
-        json!({ "id": record.id, "project": record.project, "collection": record.collection })
+    pub fn about(record: &Record) -> Value {
+        let mut about =
+            json!({ "id": record.id, "project": record.project, "collection": record.collection });
+        // A page says its place, by which what is said of it is told (decision 0012, D6).
+        if record.project == kernel::place::FACTORY && record.collection == kernel::topics::TOPICS {
+            about["place"] = json!({
+                "project": record.data.get("project").cloned().unwrap_or(Value::Null),
+                "workspace": record.data.get("workspace").cloned().unwrap_or(Value::Null),
+            });
+        }
+        about
     }
 
     /// Adds a record to a project's collection, after the ones it has.
@@ -692,7 +702,7 @@ impl Records {
         }
         // A card is the board's to show, as it is the board's to change.
         let (collection, record) = self.collections.record(id).await?;
-        collection.may_read(by)?;
+        collection.may_read_row(&record.id, &record.data, by)?;
         Ok(record)
     }
 
@@ -721,7 +731,18 @@ impl Records {
         }
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
-        self.collections.records(&collection).await
+        let mut records = self.collections.records(&collection).await?;
+        // A page by its place (decision 0012, D5).
+        records.retain(|record| by.opens.row_opened(&collection.project, &collection.name, &record.data));
+        Ok(records)
+    }
+
+    /// The ids of the rows of `collection` whoever asks may not read by where each is (D5).
+    async fn unopened(&self, table: &crate::Collection, by: &Principal) -> Result<BTreeSet<String>> {
+        match table.held_by_place(by) {
+            true => Ok(table.unopened(self.collections.records(table).await?, by)),
+            false => Ok(BTreeSet::new()),
+        }
     }
 
     /// How many things were said on each record of a collection, by the
@@ -738,7 +759,10 @@ impl Records {
         }
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
-        self.collections.commented(&collection).await
+        let unopened = self.unopened(&collection, by).await?;
+        let mut commented = self.collections.commented(&collection).await?;
+        commented.retain(|record, _| !unopened.contains(record));
+        Ok(commented)
     }
 
     /// Who said something on each record of a collection, for whoever may
@@ -754,7 +778,10 @@ impl Records {
         }
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
-        self.collections.talked(&collection).await
+        let unopened = self.unopened(&collection, by).await?;
+        let mut talked = self.collections.talked(&collection).await?;
+        talked.retain(|record, _| !unopened.contains(record));
+        Ok(talked)
     }
 
     /// Takes a record away, into the Trash where the factory keeps what

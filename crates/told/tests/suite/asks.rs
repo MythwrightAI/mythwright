@@ -19,6 +19,12 @@ fn data(value: Value) -> Map<String, Value> {
 }
 
 /// The helper, an agent that may write records and nothing more.
+/// Grace as she is let in now: opening what her rows say at this request.
+async fn grace(rig: &Rig) -> Principal {
+    let identity = &rig.studio.identity;
+    identity.principal_of(&identity.account(&rig.grace.id).await.unwrap())
+}
+
 fn helper() -> Principal {
     agent("helper", &["projects", "records", "channels"])
 }
@@ -30,6 +36,10 @@ async fn workers(rig: &Rig) -> String {
     // The helper can act, with what it holds: a change is made as it only while it can.
     let scopes = Some(helper().scopes);
     rig.studio.identity.issue(CredentialKind::Agent, "helper", "helper", scopes).await.unwrap();
+    // Both open the shop (decision 0012): what they may do there is what this holds them to.
+    let identity = &rig.studio.identity;
+    identity.name_member("shop", "agent:helper", &rig.ada).await.unwrap();
+    identity.name_member("shop", &rig.grace.actor(), &rig.ada).await.unwrap();
     let fields = json!({
         "title": { "type": "text", "required": true },
         "count": { "type": "number" },
@@ -84,7 +94,7 @@ async fn a_change_the_asker_may_not_make_is_kept_unmade_and_told_to_whoever_coul
     let lines = rig.studio.channels.inbox.list(&rig.ada, false).await.unwrap();
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert_eq!(lines[0].from, "agent:helper");
-    assert!(rig.studio.channels.inbox.list(&rig.grace, false).await.unwrap().is_empty());
+    assert!(rig.studio.channels.inbox.list(&grace(&rig).await, false).await.unwrap().is_empty());
     let told = rig.events("record.asked").await;
     assert_eq!(told.len(), 1);
     assert_eq!(told[0].data["cells"], json!(["permission"]), "the cells' names, and never their values");
@@ -100,7 +110,7 @@ async fn approved_it_is_made_as_the_asker_with_who_approved_it_and_approving_aga
     let row = workers(&rig).await;
     let ask = asked(&rig, &helper(), &row, json!({ "permission": "full" }), json!({})).await;
     // Grace could not make it, so she may not approve it, nor may the asker.
-    let refused = asks(&rig).decide(&rig.grace, &ask.id, true, "").await.unwrap_err();
+    let refused = asks(&rig).decide(&grace(&rig).await, &ask.id, true, "").await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied, "{refused:?}");
     let refused = asks(&rig).decide(&helper(), &ask.id, true, "").await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied, "{refused:?}");

@@ -65,13 +65,14 @@ impl Identity {
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
-        let said = (issuer.to_string(), subject.to_string());
+        let (said, membered) = ((issuer.to_string(), subject.to_string()), self.membered.clone());
         // One piece of work, so that whose the account is, is decided
-        // and written among the accounts as they are at one moment.
+        // and written among the accounts as they are at one moment, with
+        // what a member made so opens (decision 0012, §4).
         let account = self
             .journal
-            .db()
-            .call(move |connection| {
+            .write(move |writing| {
+                let connection = writing.transaction();
                 let known = optional(connection.query_row(
                     &format!("SELECT {ACCOUNT} FROM accounts WHERE external = ?1"),
                     [&external],
@@ -107,9 +108,17 @@ impl Identity {
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                     params![made.id, made.email, made.name, role, made.tier.as_str(), external, made.created],
                 )?;
+                match role {
+                    "owner" => membered.owner_made(writing, &made.id),
+                    _ => {
+                        let source = kernel::Source::actor(format!("user:{}", made.id));
+                        membered.made_account(writing, &format!("user:{}", made.id), None, &source)?;
+                    }
+                }
                 Ok(Ok(Account { role: role.to_string(), ..made }))
             })
-            .await??;
+            .await?
+            .0?;
         self.start_session(account).await
     }
 }

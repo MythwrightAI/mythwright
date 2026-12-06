@@ -88,7 +88,7 @@ impl Identity {
                 ))));
             }
             let grouped = crate::groups::held_through(transaction, &format!("user:{id}"))?;
-            if account.principal_with(&grouped).can(&scope) {
+            if account.principal_with(&grouped, kernel::Opens::nothing()).can(&scope) {
                 return Ok(Ok(Given { account, changed: false, keys: 0 }));
             }
             account.given.push(scope.clone());
@@ -148,7 +148,7 @@ impl Identity {
             transaction.execute("UPDATE accounts SET given = ?1 WHERE id = ?2", params![kept, id])?;
             // Their keys hold no more than they do now, groups and all.
             let whose = format!("user:{id}");
-            let holds = account.principal_with(&crate::groups::held_through(transaction, &whose)?).scopes;
+            let holds = account.principal_with(&crate::groups::held_through(transaction, &whose)?, kernel::Opens::nothing()).scopes;
             let narrowed = narrow_keys(transaction, &id, &holds)?;
             let data = json!({ "account": id, "scope": scope, "given": account.given, "keys": narrowed });
             writing.say("identity.taken", Source::actor(actor), data)?;

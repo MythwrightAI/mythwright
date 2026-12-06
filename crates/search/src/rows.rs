@@ -90,6 +90,8 @@ pub trait Rows: Send + Sync {
     fn replies<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Reply>>;
     /// Whether `who` may read the rows of the table `table` kept at `at`.
     fn may_read<'a>(&'a self, at: &'a str, table: &'a str, who: &'a Principal) -> Asked<'a, bool>;
+    /// Whether `who` opens where the row `id` is (decision 0012, D5): a page by its place, anything else by its project.
+    fn row_opened<'a>(&'a self, id: &'a str, who: &'a Principal) -> Asked<'a, bool>;
 }
 
 pub(crate) fn row_ref(id: &str) -> String {
@@ -292,6 +294,16 @@ impl Source for Tables {
                         tables.insert(table, reads);
                         reads
                     }
+                };
+                // A row at the factory's own place that says no project (a workspace's own page) is held to its place,
+                // read again; one that says its project is held to it with every hit (`Finding::readable`).
+                let placed = reads
+                    && !who.opens.every()
+                    && hit.project.is_none()
+                    && said("at") == kernel::place::FACTORY;
+                let reads = match placed {
+                    true => rows.row_opened(&said("id"), who).await.unwrap_or(false),
+                    false => reads,
                 };
                 may.push(reads);
             }

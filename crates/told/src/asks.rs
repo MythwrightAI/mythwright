@@ -116,7 +116,7 @@ impl Ask {
         cells.filter_map(|cell| Some((cell["name"].as_str()?.to_string(), cell["after"].clone()))).collect()
     }
 
-    /// Who asked, as their principal: holding nothing, since the change is
+    /// Who asked, as their principal: holding and opening nothing, since the change is
     /// theirs by name and never by what they hold.
     pub fn asker(&self) -> Principal {
         let text = |key: &str| self.asker[key].as_str().unwrap_or_default().to_string();
@@ -127,6 +127,8 @@ impl Ask {
             scopes: Vec::new(),
             key: self.asker["key"].as_str().map(str::to_string),
             held_back: Vec::new(),
+            // And opening nothing (decision 0012).
+            opens: kernel::Opens::nothing(),
         }
     }
 
@@ -547,11 +549,14 @@ impl Asks {
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
         self.may_make(&collection, &ask.record, &fields, by).await?;
-        self.studio.collections.not_its_own(&collection, &ask.record, &ask.asker()).await?;
+        // A change is made as whoever asked, opening what their rows say now (decision 0012): what they no longer open
+        // is not made as them.
+        let asker =
+            Principal { opens: self.studio.identity.opens_of_actor(&ask.asker().actor()), ..ask.asker() };
+        self.studio.collections.not_its_own(&collection, &ask.record, &asker).await?;
         // A change is made as whoever asked, so only while they can act:
         // one taken away, stopped, or whose key was withdrawn is not made
         // anything as. It may still be declined.
-        let asker = ask.asker();
         let now_as = asker.key.as_ref().map_or_else(|| asker.actor(), |key| format!("key:{key}"));
         if approve && self.studio.identity.holder(&now_as).await?.is_none() {
             return Err(Error::conflict(format!(

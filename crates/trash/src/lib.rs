@@ -212,6 +212,20 @@ impl Trash {
 
     /// Whether `by` could read what `entry` is of, as things stand.
     fn sees(&self, entry: &Trashed, by: &Principal) -> bool {
+        // What is of a project whoever asks does not open is not there for them (decision 0012, D10); a page deleted
+        // from the factory's own place says no place any more, and is listed only to whoever opens everything.
+        if !entry.project.is_empty()
+            && !kernel::place::is_factory(&entry.project)
+            && !by.opens(&entry.project)
+        {
+            return false;
+        }
+        if kernel::place::is_factory(&entry.project)
+            && entry.table.as_deref() == Some(kernel::topics::TOPICS)
+            && !by.opens.every()
+        {
+            return false;
+        }
         let reads = entry.reads.as_deref().is_none_or(|scope| by.can(scope));
         match entry.kind {
             Kind::Project => by.can("projects:read"),

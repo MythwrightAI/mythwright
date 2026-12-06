@@ -130,6 +130,42 @@ pub fn events() -> Vec<EventSpec> {
             .field("name", String, "what it was called")
             .field("members", List, "who was in it, as actors")
             .field("keys", Int, "how many keys of its people were narrowed to what they hold now"),
+        EventSpec::new("identity.member.named", "Somebody was named on a project, and opens it (decision 0012).")
+            .field("project", String, "the project's id")
+            .field("member", String, "who: `user:<id>`, `agent:<name>` or `group:<id>`"),
+        EventSpec::new("identity.member.taken_off", "Somebody was taken off a project they were named on.")
+            .field("project", String, "the project's id")
+            .field("member", String, "who: `user:<id>`, `agent:<name>` or `group:<id>`"),
+        EventSpec::new("identity.member.put", "Somebody was made a member of a workspace, or their reach in it changed.")
+            .field("workspace", String, "the workspace's id")
+            .field("member", String, "who: `user:<id>`, `agent:<name>` or `group:<id>`")
+            .field("reach", String, "`whole` (every project of it open to it) or `named` (only those named on)"),
+        EventSpec::new("identity.member.taken_out", "Somebody was taken out of a workspace.")
+            .field("workspace", String, "the workspace's id")
+            .field("member", String, "who: `user:<id>`, `agent:<name>` or `group:<id>`"),
+        EventSpec::new(
+            "identity.member.open",
+            "Whether a project is open to its workspace's members whose reach is `whole` was said.",
+        )
+        .field("project", String, "the project's id")
+        .field("open_to_workspace", Bool, "whether it is"),
+        EventSpec::new("identity.member.new_projects", "Whether a workspace's new projects are made open to it was said.")
+            .field("workspace", String, "the workspace's id")
+            .field("new_projects_open", Bool, "whether they are"),
+        EventSpec::new(
+            "identity.member.new_workspaces",
+            "Whether a workspace made from now takes in everybody whose reach is `whole` somewhere was said.",
+        )
+        .field("new_workspaces_open", Bool, "whether it does"),
+        EventSpec::new(
+            "identity.member.moved",
+            "A project was moved to another workspace: who opens it by being in one and not the other.",
+        )
+        .field("project", String, "the project's id")
+        .maybe("was", String, "the workspace it was in")
+        .field("workspace", String, "the workspace it is in now")
+        .field("gains", List, "who opens it now and did not, by the workspace it went to")
+        .field("loses", List, "who opened it and does not now, by the workspace it left"),
         EventSpec::new(
             "theme.kept",
             "A theme somebody made was made or changed: heard by them alone, and by whoever may read themes \

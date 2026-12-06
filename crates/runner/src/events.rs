@@ -69,6 +69,14 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("parent", String, "the instance that called or spawned it")
             .maybe("project", String, "the project it is in")
             .field("revision", String, "the text it runs"),
+        process(
+            "instance.unopened",
+            "An instance's applier no longer opens its project (decision 0012): from its next step it acts there as \
+             somebody who does not, until it is applied again as somebody who does. Heard by whoever manages the factory.",
+        )
+        .field("instance", String, "the instance")
+        .field("project", String, "its project")
+        .field("applier", String, "who applied it, as an actor"),
         process("instance.active", "An instance's steps ended well and it stays, listening.").field(
             "outputs",
             Object,
@@ -181,6 +189,7 @@ pub fn events() -> Vec<EventSpec> {
             ("run", "blueprints:read"),
             ("step", "blueprints:read"),
             ("instance", "blueprints:read"),
+            ("instance.unopened", "admin"),
             ("handler", "blueprints:read"),
             ("hook", "blueprints:read"),
             ("poll", "blueprints:read"),
@@ -198,8 +207,21 @@ impl crate::Engine {
     /// started said is its own to hear whatever it holds.
     pub async fn hears(&self, who: &kernel::Principal, process: &str, event: &kernel::Event) -> bool {
         // What an event says hearing it takes is held to first, and for
-        // everybody: it was said of something kept from those without it.
-        if !self.journal().may_tell(who, event) {
+        // everybody: it was said of something kept from those without it;
+        // and, for whoever opens less than everything, whose it is by who
+        // opens what (decision 0012), read here, where it can be waited
+        // for, of one said by an instance that is no longer in hand.
+        let told = match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
+            (true, None) => {
+                let whose = match self.whose(event).await {
+                    Some(project) => journal::Whose::Project(project),
+                    None => journal::Whose::Factory,
+                };
+                self.journal().may_tell_of(who, event, &whose)
+            }
+            _ => self.journal().may_tell(who, event),
+        };
+        if !told {
             return false;
         }
         if self.may_hear(who, &event.topic) {

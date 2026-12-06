@@ -24,7 +24,19 @@ use std::any::Any;
 use std::sync::{Arc, OnceLock};
 
 use kernel::principal::{OWN, covers, kept_to};
-use kernel::{Event, Principal};
+use kernel::{Event, Opens, Principal};
+
+/// What an event is of, for who is told it (`Journal::whose`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Whose {
+    /// Of no project: everybody's who may hear its topic.
+    Factory,
+    Project(String),
+    /// A page's place.
+    Place(kernel::topics::Place),
+    /// Not known: told only to whoever opens everything.
+    Unknown,
+}
 
 use crate::Journal;
 
@@ -39,10 +51,36 @@ pub type Members = Arc<dyn Fn(&str, &str, &[String]) -> bool + Send + Sync>;
 /// answer keeps that for a later saying to be handed back.
 type From = Arc<dyn Any + Send + Sync>;
 
+/// The project of a process, by its id (`Opened::process`).
+pub type ProcessOf = dyn Fn(&str) -> Option<Option<String>> + Send + Sync;
+
+/// What answers, for what is told, who opens what (decision 0012, D6): what an actor opens now, and the project a
+/// process is of. Each is asked as an event is handed over, from what is kept in memory, and waits for nothing.
+#[derive(Clone)]
+pub struct Opened {
+    /// What the actor of `may_tell_as` opens now.
+    pub actor: Arc<dyn Fn(&str) -> Opens + Send + Sync>,
+    /// The project of a process, by its id: `Some(None)` for one of no project (the factory's), `None` for one not
+    /// known.
+    pub process: Arc<ProcessOf>,
+}
+
+/// Whether `opens` opens what is `whose`.
+fn opened(opens: &Opens, whose: &Whose) -> bool {
+    match whose {
+        _ if opens.every() => true,
+        Whose::Factory => true,
+        Whose::Project(project) => opens.project_opened(project),
+        Whose::Place(place) => opens.place_opened(Some(place)),
+        Whose::Unknown => false,
+    }
+}
+
 /// What every journal of a factory asks, held once for all of them.
 #[derive(Default)]
 pub(crate) struct Told {
     members: OnceLock<(Members, Option<From>)>,
+    opened: OnceLock<Opened>,
 }
 
 impl Journal {
@@ -73,18 +111,78 @@ impl Journal {
         said.1.clone().and_then(|from| from.downcast::<T>().ok())
     }
 
+    /// Says what answers who opens what (`Opened`). Said once, as the daemon starts; until then an event is held to
+    /// what it says of itself alone: its project, and a page's place.
+    pub fn opened_with(&self, opened: Opened) {
+        let _ = self.inner.told.opened.set(opened);
+    }
+
     /// Whether `who` may be handed `event`, as far as what the event
     /// itself takes goes: one that takes nothing is not kept from
-    /// anybody here. What its topic takes is asked beside this.
+    /// anybody here, and one of a project they do not open is (decision
+    /// 0008, D6). What its topic takes is asked beside this.
     pub fn may_tell(&self, who: &Principal, event: &Event) -> bool {
-        self.tells(event, &who.scopes, || who.actor())
+        self.tells(event, &who.scopes, || who.actor()) && self.opens(&who.opens, event)
     }
 
     /// The same, of whoever is known only by the actor they were and what
     /// they held: somebody who asked for something that goes on without
-    /// them.
+    /// them. What they open is what they open now.
     pub fn may_tell_as(&self, actor: &str, held: &[String], event: &Event) -> bool {
-        self.tells(event, held, || actor)
+        if !self.tells(event, held, || actor) {
+            return false;
+        }
+        match self.inner.told.opened.get() {
+            Some(opened) => self.opens(&(opened.actor)(actor), event),
+            // Nothing says who opens what: a journal used alone, with no people (a conductor's own suite). The node
+            // says it as it starts, before anything is run, taken up or told (`api::whose`).
+            None => true,
+        }
+    }
+
+    /// [`Journal::may_tell`], where whose `event` is was read already, as what hears it can, waiting for it
+    /// (`runner::Engine::hears`).
+    pub fn may_tell_of(&self, who: &Principal, event: &Event, whose: &Whose) -> bool {
+        self.tells(event, &who.scopes, || who.actor()) && opened(&who.opens, whose)
+    }
+
+    /// What `actor` opens now, where the node said what answers it (`Opened`): what a process acts with at each step
+    /// is worked out so, never trusted from what was kept of it (decision 0012, PM8).
+    pub fn opens_now(&self, actor: &str) -> Option<Opens> {
+        self.inner.told.opened.get().map(|opened| (opened.actor)(actor))
+    }
+
+    /// Whether `opens` opens what `event` is of.
+    fn opens(&self, opens: &Opens, event: &Event) -> bool {
+        opens.every() || opened(opens, &self.whose(event))
+    }
+
+    /// What `event` is of: its project, a page's place (said with it, `place`), the project of the process that said
+    /// it, or the factory's. An event of the factory's own place that says no place (one said before places were said)
+    /// is told only to whoever opens everything, as is one of a process not known.
+    pub fn whose(&self, event: &Event) -> Whose {
+        let said =
+            |key: &str| event.data.get(key).and_then(serde_json::Value::as_str).filter(|one| !one.is_empty());
+        match said("project") {
+            Some(place) if place == kernel::place::FACTORY => {
+                let place = event.data.get("place").and_then(serde_json::Value::as_object);
+                match place.and_then(kernel::topics::Place::of) {
+                    Some(place) => Whose::Place(place),
+                    None => Whose::Unknown,
+                }
+            }
+            Some(project) => Whose::Project(project.to_string()),
+            None => match event.source.instance.as_deref() {
+                None => Whose::Factory,
+                Some(process) => {
+                    match self.inner.told.opened.get().and_then(|opened| (opened.process)(process)) {
+                        Some(Some(project)) => Whose::Project(project),
+                        Some(None) => Whose::Factory,
+                        None => Whose::Unknown,
+                    }
+                }
+            },
+        }
     }
 
     fn tells<A: AsRef<str>>(&self, event: &Event, held: &[String], actor: impl FnOnce() -> A) -> bool {

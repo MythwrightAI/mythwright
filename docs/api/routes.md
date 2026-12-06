@@ -65,7 +65,7 @@ with the kind `elevate`.
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
 | `PUT /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant`, holding `{scope}` | Gives a person one scope beyond their role. |
 | `DELETE /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant` | Takes a given scope away, from the person and from their keys. |
-| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d). |
+| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. |
 | `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
 | `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
 | `POST /api/groups` | `admin` and `elevated:grant` | Makes a group: `name`, `holds`. |
@@ -73,6 +73,15 @@ with the kind `elevate`.
 | `DELETE /api/groups/{group}` | `admin` and `elevated:grant` | Removes a group. |
 | `POST /api/groups/{group}/members` | `admin` and `elevated:grant`, holding all the group holds | Puts a person or an agent in a group: `who`. |
 | `DELETE /api/groups/{group}/members/{member}` | `admin` and `elevated:grant` | Takes a member out of a group. |
+| `GET /api/members` | `admin` | Who opens what (decision 0012): each project's named members (`projects`), each workspace's members and their reach (`workspaces`), the projects closed to their workspace (`closed`), the workspaces whose new projects are made closed (`shut`), and `new_workspaces_open`. |
+| `PATCH /api/members` | `admin` | Says whether a workspace made from now takes in everybody whose reach is `whole` somewhere: `new_workspaces_open`. |
+| `PUT /api/projects/{id}/members/{member}` | `admin` | Names a person (`user:<id>`, or their handle or email), an agent (`agent:<name>`) or a group (`group:<id>`) on a project, who opens it; `member` names each of these routes' members so. |
+| `DELETE /api/projects/{id}/members/{member}` | `admin` | Takes a member off a project. |
+| `PATCH /api/projects/{id}/reach` | `admin` | Says whether a project is open to its workspace's members whose reach is `whole`: `open_to_workspace`. |
+| `PUT /api/workspaces/{id}/members/{member}` | `admin` | Makes somebody a member of a workspace, or changes their reach: `reach`, `whole` (every project of it open to it; the default) or `named` (only the projects they are named on). |
+| `DELETE /api/workspaces/{id}/members/{member}` | `admin` | Takes a member out of a workspace. |
+| `PATCH /api/workspaces/{id}/reach` | `admin` | Says whether a workspace's new projects are made open to it: `new_projects_open`. |
+| `POST /api/agents/{name}/narrow` | `admin` | Narrows an agent to its own project: out of every workspace and off every other project, so that a member of its project who opens less may still have it work their board (decision 0012). |
 
 ## Events
 
@@ -94,7 +103,7 @@ with the kind `elevate`.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects` | `projects:read` | Lists the projects. |
+| `GET /api/projects` | `projects:read` | Lists the projects whoever asks opens (decision 0012). A route whose path names a project answers whoever does not open it as for a project that is not there. |
 | `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with, and `channel`: a channel there is for its fleet to report in, in the place of one of its own, which is then not made (`blueprints:run`, and read of the channel). |
 | `GET /api/projects/{id}` | `projects:read` | One project. |
 | `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
@@ -112,7 +121,7 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/folders` | `projects:write` | Makes a folder at `path`, with what it is in. |
 | `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel; `gone`, for whoever may arrange it, the keys of its links to what is deleted for good. |
 | `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
-| `PUT /api/projects/{id}/workspace` | `projects:write` | Moves a project to another workspace: `workspace`. |
+| `PUT /api/projects/{id}/workspace` | `projects:write` and `admin` | Moves a project to another workspace: `workspace`. Who gains and loses it by that is said (`identity.member.moved`). |
 | `GET /api/projects/{id}/git` | `projects:read` | The project's repository: branches, commits of `branch`, remotes. |
 | `POST /api/projects/{id}/git/commits/known` | `projects:read` | Which of `words` are commits of the project's repository, each with the commit whole. |
 | `GET /api/projects/{id}/git/commits/{commit}` | `projects:read` | One commit: its message, author and committer, parents, the branches that hold it, where a remote shows it, and its files with their patch. |
@@ -121,11 +130,11 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
 | `POST /api/examples/{name}` | `blueprints:run` | Loads an example's blueprints into the factory, each kept as a version and made current. |
 | `GET /api/examples` | signed in | The examples that come with the program. |
-| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
+| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`: those whoever asks is a member of, or opens a project in, with the projects they open (decision 0012). |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
 | `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
-| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes. |
+| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `admin` and `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes, and who gains and loses each project by it is said (`identity.member.moved`). |
 
 ### Files of this machine outside every project
 
@@ -416,7 +425,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
-| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`, and a `template` to start from, which what else is said goes over. A new agent told no `scopes` and no template holds nothing. |
+| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`, and a `template` to start from, which what else is said goes over. A new agent told no `scopes` and no template holds nothing. Its `project` is one whoever asks opens; one of no project is `whole` in every workspace, and is made only by whoever opens all that does (decision 0012). |
 | `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. |
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |

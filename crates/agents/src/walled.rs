@@ -302,7 +302,7 @@ impl Agents {
         // card's worktree. (And in the repository, where its history has
         // any of it: that is why it may then do nothing with git, above.)
         if let (Some(id), Some(project)) = (&slot.project, &project) {
-            let kept = self.inner.studio.projects.kept_from(id, &slot.principal());
+            let kept = self.inner.studio.projects.kept_from(id, &self.principal_of(slot));
             let lanes = std::fs::read_dir(project.join(".lanes")).into_iter().flatten().flatten();
             let places: Vec<PathBuf> =
                 std::iter::once(project.clone()).chain(lanes.map(|lane| lane.path())).collect();

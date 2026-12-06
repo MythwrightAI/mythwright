@@ -266,6 +266,10 @@ pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
     if let Some(once) = parts.extensions.get::<crate::routes::elevated::Once>() {
         return Ok(once.0.clone());
     }
+    // Worked out already by the layer that asks what a route's project is opened by (`doors`).
+    if let Some(known) = parts.extensions.get::<crate::doors::Known>() {
+        return Ok(known.0.clone());
+    }
     let bearing = Bearing::of(parts, app).ok_or_else(|| Error::unauthenticated("sign in first"))?;
     bearing.who(app).await
 }

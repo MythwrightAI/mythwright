@@ -34,6 +34,7 @@ pub(crate) fn person(id: &str) -> Principal {
         scopes: kernel::principal::MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect(),
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 
