@@ -1,0 +1,210 @@
+/* A form (card 926): filled in on its own tab and on a page (`formfill.tsx`), and edited where a view draws it
+   (`formedit.tsx`). One column of questions, at the width a form is read at. */
+
+.form-view,
+.form-fill,
+.form-page {
+  max-width: 40rem;
+}
+
+.form-page {
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.form-fill {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-title {
+  margin: 0;
+}
+
+.form-lead,
+.form-help {
+  margin: 0;
+}
+
+.form-question {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.form-question > label {
+  display: block;
+  font-weight: 600;
+}
+
+.form-question textarea,
+.form-question input[type='text'],
+.form-question input[type='number'],
+.form-question input[type='date'],
+.form-question select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-question input[type='checkbox'] {
+  align-self: flex-start;
+}
+
+.form-required {
+  color: var(--bad);
+}
+
+.form-refused {
+  margin: 0;
+  color: var(--bad);
+}
+
+.form-send {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.form-sent {
+  align-items: flex-start;
+}
+
+.form-missing {
+  margin: 0;
+  color: var(--dim);
+}
+
+.form-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.form-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-title-edit input {
+  font-size: 1.4em;
+  font-weight: 600;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
+.form-editor input[type='text'],
+.form-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-question-edit {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: calc(6px * var(--round));
+}
+
+.form-question-edit.dragging {
+  opacity: 0.5;
+}
+
+.form-grip {
+  cursor: grab;
+  color: var(--dim);
+  padding-top: 0.3rem;
+}
+
+.form-question-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.form-required-edit {
+  white-space: nowrap;
+  padding-top: 0.3rem;
+}
+
+.form-question-moves {
+  display: flex;
+  gap: 0.1rem;
+}
+
+.form-add,
+.form-thanks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.form-often,
+.form-senders {
+  border: 1px solid var(--line);
+  border-radius: calc(6px * var(--round));
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-often-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.form-often-said input[type='number'] {
+  width: 4rem;
+}
+
+.form-sharing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.form-sharing .faint {
+  margin: 0;
+}
+
+.form-block {
+  margin: 0.5rem 0;
+}
+
+/* A box ticked and its words on one line. */
+.form-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.form-check input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+}
+
+.form-often-said select,
+.form-often-said input {
+  width: auto;
+}

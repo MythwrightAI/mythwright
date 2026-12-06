@@ -69,7 +69,7 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   series: (text, code, record) => <BoxBlock lang="series" text={text} code={code} record={record} />,
   note: (text, code, record) => <BoxBlock lang="note" text={text} code={code} record={record} />,
   // A table on the page, by its part's row, laid out as the block says (card 905, B2, `pageblock.tsx`).
-  table: (text, code) => <TableBlock text={text} code={code} />,
+  table: (text, code, record) => <TableBlock text={text} code={code} record={record} />,
   // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
   linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).

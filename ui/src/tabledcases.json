@@ -1,14 +1,22 @@
 {
-  "layouts": ["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph"],
+  "layouts": ["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph", "form"],
   "read": [
-    { "says": "a page and a layout", "inside": "page: @-topics-120\nlayout: board\nfull: true\n", "block": { "page": "@-topics-120", "layout": "board", "view": null, "full": true } },
-    { "says": "a saved view", "inside": "page: @-topics-120\nview: Open cards\n", "block": { "page": "@-topics-120", "layout": null, "view": "Open cards", "full": false } },
-    { "says": "nothing said is a table", "inside": "page: @-topics-120\n", "block": { "page": "@-topics-120", "layout": "table", "view": null, "full": false } },
+    { "says": "a page and a layout", "inside": "page: @-topics-120\nlayout: board\nfull: true\n", "block": { "page": "@-topics-120", "layout": "board", "view": null, "full": true, "form": null, "project": null } },
+    { "says": "a form on a page, by its id, the page the form", "inside": "layout: form\nform: form_01jz8k3m9qx4t7wb\nfull: true\n", "block": { "page": null, "layout": "form", "view": null, "full": true, "form": "form_01jz8k3m9qx4t7wb", "project": null } },
+    { "says": "a form of another project", "inside": "layout: form\nform: form_01jz8k3m9qx4t7wb\nproject: shop\n", "block": { "page": null, "layout": "form", "view": null, "full": false, "form": "form_01jz8k3m9qx4t7wb", "project": "shop" } },
+    { "says": "a form not named", "inside": "layout: form\n", "error": "`layout: form` names its form: `form: form_<id>`, as the editor's insert writes it" },
+    { "says": "a form named as no id is", "inside": "layout: form\nform: my form\n", "error": "`layout: form` names its form: `form: form_<id>`, as the editor's insert writes it" },
+    { "says": "a form named by a page", "inside": "page: @-topics-120\nlayout: form\nform: form_01jz8k3m9qx4t7wb\n", "error": "a form is named by its id and not by a page's row: leave `page:` out, and say `form:`" },
+    { "says": "a project named as no id is", "inside": "layout: form\nform: form_01jz8k3m9qx4t7wb\nproject: my shop\n", "error": "`project:` names the form's project by its id, as `project: shop`" },
+    { "says": "a form said of another layout", "inside": "page: @-topics-120\nlayout: board\nform: form_01jz8k3m9qx4t7wb\n", "error": "`form:` and `project:` are said with `layout: form` and nothing else" },
+    { "says": "a project said of a table", "inside": "page: @-topics-120\nproject: shop\n", "error": "`form:` and `project:` are said with `layout: form` and nothing else" },
+    { "says": "a saved view", "inside": "page: @-topics-120\nview: Open cards\n", "block": { "page": "@-topics-120", "layout": null, "view": "Open cards", "full": false, "form": null, "project": null } },
+    { "says": "nothing said is a table", "inside": "page: @-topics-120\n", "block": { "page": "@-topics-120", "layout": "table", "view": null, "full": false, "form": null, "project": null } },
     { "says": "no page", "inside": "layout: board\n", "error": "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it" },
     { "says": "a table's name is no row", "inside": "page: shop/tasks\n", "error": "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it" },
     { "says": "both", "inside": "page: @-topics-1\nlayout: board\nview: Open\n", "error": "a table block says `layout:` or `view:`, not both" },
-    { "says": "no such kind", "inside": "page: @-topics-1\nlayout: kanban\n", "error": "`layout: kanban` is no kind of view: it is one of table, board, list, gallery, calendar, order, study, chart, graph" },
-    { "says": "a line of something else", "inside": "page: @-topics-1\ncolour: red\n", "error": "a table block has no `colour`: it says `page:`, `layout:` or `view:`, and `full:`" }
+    { "says": "no such kind", "inside": "page: @-topics-1\nlayout: kanban\n", "error": "`layout: kanban` is no kind of view: it is one of table, board, list, gallery, calendar, order, study, chart, graph, form" },
+    { "says": "a line of something else", "inside": "page: @-topics-1\ncolour: red\n", "error": "a table block has no `colour`: it says `page:`, `layout:` or `view:`, and `full:`; or `layout: form`, `form:` and `project:`" }
   ],
   "full": [
     { "says": "a full table alone: the page is the table", "body": "```table\npage: @-topics-120\nfull: true\n```\n", "sub": [], "full": true },

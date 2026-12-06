@@ -53,5 +53,6 @@ rename like any other.
 | turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
 | secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
 | view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |
+| form | same | `crates/typed/src/forms.rs`, `crates/forms`, `ui/src/views/formedit.tsx`, `ui/src/views/formfill.tsx` | A view of a table that others fill in, each send one row; filled in at `/form/<project>/<table>/<id>` and on a page. A row's own page is not called its form. | |
 | Trash | same | `crates/trash` | What was taken away, kept to be given back for a while. | |
 | council | same | `crates/agents/src/council.rs` | Agents asked the same thing, each in a seat, and what they came to. | |

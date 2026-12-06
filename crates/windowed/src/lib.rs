@@ -12,6 +12,7 @@
 pub mod acts;
 pub mod files;
 pub mod lane;
+pub mod sent;
 pub mod tables;
 pub mod window;
 

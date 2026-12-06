@@ -6,6 +6,30 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     match name {
+        "form" | "forms" => Some(format!(
+            "{cli} form read <project> <form>
+{cli} form send <project> <form> [field=value]...
+{cli} form senders <project> <form> [members|user:<id>|group:<id>]...
+
+A form (`form_…`, its id) is a view of a table that others fill in, each
+send one row of it. It is found by its id among its project's tables, and
+is read and sent only by a person signed in whom it lets in: whoever may
+change its table, or whoever its senders name while whoever said so may
+change the table still. Nobody else learns whether it is there, nor its
+table's name: each is told there is no such form, or it is not theirs to
+send. A key sends none.
+
+`read` says what it asks, each question by its field (`*` where it must be
+answered), and how many sends are left where it is limited for each
+person. `send` adds the row: each answer `field=value`, a list between
+commas. Past how often it may be sent, it says so and when the next is
+taken. `senders` says who may send it (`members`, a person by
+`user:<id>`, a group by `group:<id>`), by whoever may change the table.
+
+In the client, Add a view makes one, edited where it is drawn; Share
+gives it its id, and Copy link its address,
+`/form/<project>/<table>/<form>`."
+        )),
         "table" | "tables" => Some(format!(
             "{cli} table remove <project> <table>
 

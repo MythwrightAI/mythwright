@@ -255,6 +255,8 @@ export function LayoutMark({ kind }: { kind: Layout['kind'] }) {
     study: 'M4.5 2.5h9v8h-9zM2.5 5v8.5h9M7 5.5h4M7 7.5h3',
     chart: 'M2.5 2.5v11h11M5 10.5l2.6-3.2 2.3 1.7 3.6-4.5',
     graph: 'M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1',
+    // A sheet with lines to fill in, and a box ticked: questions answered.
+    form: 'M3.5 2.5h9v11h-9zM5.5 5h5M5.5 7.5h5M5.5 10.5h1.5v1.5H5.5zM8.5 11.25h2',
   }[kind];
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>

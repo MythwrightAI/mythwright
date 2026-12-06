@@ -452,15 +452,17 @@ impl Collections {
             return Err(Error::invalid("a view needs a name"));
         }
         let (saving, held, now) = (saving.clone(), by.clone(), self.factory.now_ms());
-        self.change_views(project, name, by, move |collection| {
+        self.change_views_among(project, name, by, move |collection, elsewhere| {
             may_save(collection, &held)?;
             view.check(&collection.fields)?;
             view.shows(&collection.fields)?;
             let actor = held.actor();
             let table = collection.name.clone();
             let kept = typed::whose::put(&table, &mut collection.views, view, &saving, &actor, || Ok(()))?;
-            // A form is checked as it is saved, and is given its id as it is first shared (`typed::forms`).
-            Ok((typed::forms::settled(collection, &kept.name, now)?, Vec::new()))
+            // A form is checked as it is saved, and is given its id as it is first shared, one no other form of the
+            // project has (C2, `typed::forms`): a page names a form by its id alone.
+            let taken = |id: &str| elsewhere.iter().any(|one| one == id);
+            Ok((typed::forms::settled(collection, &kept.name, now, &taken)?, Vec::new()))
         })
         .await
     }
@@ -498,6 +500,18 @@ impl Collections {
         by: &Principal,
         work: impl FnOnce(&mut Collection) -> Result<(View, Vec<Say>)> + Send + 'static,
     ) -> Result<Collection> {
+        self.change_views_among(project, name, by, move |collection, _| work(collection)).await
+    }
+
+    /// The same, `work` handed besides the ids of the forms of the project's other tables, read in the same write:
+    /// what a form's id is held unique among (C2).
+    async fn change_views_among(
+        &self,
+        project: &str,
+        name: &str,
+        by: &Principal,
+        work: impl FnOnce(&mut Collection, &[String]) -> Result<(View, Vec<Say>)> + Send + 'static,
+    ) -> Result<Collection> {
         let (project, name, now, actor) =
             (project.to_string(), name.to_string(), self.factory.now_ms(), by.actor());
         let ((collection, _), _) = self
@@ -507,7 +521,15 @@ impl Collections {
                 let select = format!("SELECT {COLLECTION} FROM collections WHERE project = ?1 AND name = ?2");
                 let read = transaction.query_row(&select, [&project, &name], read_collection);
                 let Some(mut collection) = optional(read)? else { return Ok(Err(missing(&project, &name))) };
-                let (view, also) = match work(&mut collection) {
+                let elsewhere: Vec<String> = transaction
+                    .prepare_cached(
+                        "SELECT json_extract(shown.value, '$.form.id') FROM collections, json_each(collections.views) AS shown
+                         WHERE collections.project = ?1 AND collections.name <> ?2
+                           AND json_extract(shown.value, '$.form.id') IS NOT NULL",
+                    )?
+                    .query_map([&project, &name], |row| row.get(0))?
+                    .collect::<rusqlite::Result<_>>()?;
+                let (view, also) = match work(&mut collection, &elsewhere) {
                     Ok(done) => done,
                     Err(refused) => return Ok(Err(refused)),
                 };
