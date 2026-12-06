@@ -91,7 +91,7 @@ impl SaidBy {
             known.clear();
         }
         // Said by its name, a behaviour's without its version, as an
-        // action says it (`crate::actions::through`).
+        // action says it (`acting`'s `actions::through`).
         let behaviour = kernel::worded::bare(&behaviour).to_string();
         known.insert(instance.to_string(), behaviour.clone());
         Some(behaviour)

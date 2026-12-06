@@ -204,7 +204,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/setup/src/followed.rs", 1, NO_AGENT),
     ("crates/shaped/src/sheet.rs", 1, NOT_AN_ACTOR),
     (
-        "crates/studio/src/actions.rs",
+        "crates/acting/src/actions.rs",
         3,
         "only an agent's work is said to be an agent's; asked what somebody holds, any kind but an \
          agent asked of as a person is looked up, and a conductor is found holding nothing",
@@ -215,7 +215,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
     (
-        "crates/studio/src/questioned.rs",
+        "crates/acting/src/questioned.rs",
         2,
         "a person or an agent has a handle and an agent asks; anybody else has none, and what they \
          ask the factory's bot says",

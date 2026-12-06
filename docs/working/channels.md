@@ -514,7 +514,7 @@ value said as `null` (`usual`) is said no more.
 
 ### What blueprints post
 
-- Blueprints post through `channel.post` (`crates/studio/src/actions.rs`): as
+- Blueprints post through `channel.post` (`crates/talk/src/actions.rs`): as
   the bot named by `as:`, else as the factory's one bot (`studio::speaker`,
   `Channels::post_speaker`), with the step kept on the message (`said_by`). No
   blueprint names the speaker; one that needs the bot's name gets it from

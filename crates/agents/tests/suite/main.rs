@@ -376,7 +376,7 @@ async fn build(
         agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));
     }
     let mut registry = Registry::new();
-    studio.register(&mut registry);
+    acting::register(&mut registry, studio);
     agents.register(&mut registry);
     blocks::words::register(&mut registry);
     registry.also(agents.actions(&hosting));

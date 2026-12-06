@@ -351,7 +351,10 @@ test_run_s = 450
 # Raised to 536 on 2026-12-05 for `received` (card 951, O1), the factory's
 # own crate that reads OpenTelemetry: one of the workspace's, using only
 # `serde_json`, `sha2` and `base64`, which were here; nothing new is fetched.
-packages = 536
+# Raised to 537 on 2026-12-05 for `acting` (card 998), the studio's actions
+# moved out of `studio` when that was at its ceiling: one of the workspace's,
+# using only crates of its own and `serde_json`; nothing new is fetched.
+packages = 537
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
