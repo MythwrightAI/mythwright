@@ -51,6 +51,7 @@ import { pageErrors } from './networked.mjs';
 import { boardDetails, boardDetailsAt, boardDetailsOnPhone } from './boarddetails.mjs';
 import { closeTools, detailGroups, detailLine, detailLines, openDetails, openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
+import { actsOf } from './drawer.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -571,7 +572,9 @@ try {
   expect(`a document's top row to have Share and Source, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Appearance | Copy link | Pin | Details, comments and history');
   expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
-  const docGear = docTop.locator('.topic-drawer-open');
+  // Its action row, in its top or over the drawer while the drawer is open beside it (card 1013).
+  const docRow = actsOf(page, docTop);
+  const docGear = docRow.locator('.topic-drawer-open');
   const docDrawer = page.locator('.drawer[data-rest] .topic-drawer');
   const changed = () => docDrawer.locator('.doc-detail', { hasText: /^Changed/ }).locator('dd').textContent();
   await docGear.click();
@@ -609,7 +612,7 @@ try {
   await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
 
   // Share: its mark, which the daemon writes into the file, and its page.
-  const docShare = docTop.getByRole('button', { name: 'Share', exact: true });
+  const docShare = docRow.getByRole('button', { name: 'Share', exact: true });
   await docShare.click();
   await menu.waitFor();
   shared = await lines();
@@ -637,7 +640,7 @@ try {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   // With something just written, Share saves it first: the daemon writes the mark into the file, under what is written.
-  await docTop.getByRole('button', { name: 'Source', exact: true }).click();
+  await docRow.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+End');
   await page.keyboard.type('Words just written.');
@@ -647,7 +650,7 @@ try {
   expect('what was written saved before Share opened', (await readFile(join(shop, 'docs/welcome.md'), 'utf8')).includes('Words just written.'));
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  await docTop.getByRole('button', { name: 'Source', exact: true }).click();
+  await docRow.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.topic-page[data-file="docs/welcome.md"] .topic-post .ProseMirror', { hasText: 'Words just written.' }).waitFor();
 
   // A copy goes beside it and opens, of what is saved; a second is numbered.
@@ -667,7 +670,7 @@ try {
 
   // Moved to the Trash behind a question: its tab closes, and what this browser kept of it goes with it.
   await openDoc('/file/shop/docs/welcome-copy.md', 'docs/welcome-copy.md');
-  await docTop.locator('.head-pin').click();
+  await docRow.locator('.head-pin').click();
   await away();
   await listed('Pinned', 'Shop | Shop tickets | welcome-copy.md', 'the copy to be pinned');
   await doing('Delete this file…');

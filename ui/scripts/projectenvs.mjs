@@ -43,7 +43,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { drawerAtRest } from './drawer.mjs';
+import { actsOf, drawerAtRest } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
@@ -343,7 +343,7 @@ try {
   await line.locator('td.grid-title').hover();
   await line.locator('.grid-open').click();
   await page.locator('.view-head', { hasText: 'std/board · 1 child · under staging' }).first().waitFor();
-  await page.locator('.view-head').getByRole('button', { name: 'Details', exact: true }).click();
+  await actsOf(page, page.locator('.view-head')).getByRole('button', { name: 'Details', exact: true }).click();
   await page.locator('[data-under]', { hasText: 'under staging' }).waitFor();
   await page.screenshot({ path: `${out}/projectenvs-6-instance.png` });
 
@@ -463,11 +463,13 @@ try {
   expect('no Add an environment for her', (await theirs.getByRole('button', { name: 'Add an environment', exact: true }).count()) === 0);
   expect('no Members button in the head', (await theirs.locator('.view-head').getByRole('button', { name: /^Members/ }).count()) === 0);
   await theirs.screenshot({ path: `${out}/projectenvs-12-rules-read.png` });
-  await theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).click();
+  // The head's gear: over the drawer while the drawer is open beside the page (card 1013).
+  const theirGear = actsOf(theirs, theirs.locator('.view-head')).getByRole('button', { name: 'Settings', exact: true });
+  await theirGear.click();
   const settings = drawerAtRest(theirs).locator('[data-page-details]');
   await settings.locator('dt', { hasText: /^Everyone in the project$/ }).waitFor();
   await settings.locator('[data-page-members] h4', { hasText: 'Members' }).waitFor();
-  expect('the gear says its settings are open', (await theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).getAttribute('aria-pressed')) === 'true');
+  expect('the gear says its settings are open', (await theirGear.getAttribute('aria-pressed')) === 'true');
   await theirs.screenshot({ path: `${out}/projectenvs-12-settings.png` });
   await graces.close();
 
