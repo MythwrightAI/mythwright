@@ -54,7 +54,8 @@ const site = createServer((request, answer) => {
   if (request.url === '/queues.png') return answer.writeHead(200, { 'content-type': 'image/png' }).end(PICTURE);
   const page = pages[request.url];
   if (!page) return answer.writeHead(404).end();
-  answer.writeHead(200, { 'content-type': 'text/html' }).end(page);
+  // Each refuses to be framed elsewhere, as most news sites do: beside, its article is read (card 1019).
+  answer.writeHead(200, { 'content-type': 'text/html', 'x-frame-options': 'DENY' }).end(page);
 });
 await new Promise((listening) => site.listen(0, '127.0.0.1', listening));
 const where = `http://127.0.0.1:${site.address().port}`;
@@ -167,8 +168,9 @@ try {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.waitForFunction(() => document.querySelector('.ProseMirror')?.classList.contains('bookmarks-wide'));
 
-  // ---- pressed, a card's link is read in the drawer (card 966); with Ctrl, in a new tab -------------------------------
+  // ---- pressed, a card's link is read beside, chosen at the pointer (cards 966, 1019); with Ctrl, in a new tab -------------------------------
   await queues.locator('.bookmark-title').click();
+  await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).click();
   await page.locator('.drawer .article-title', { hasText: 'Queues in practice' }).waitFor();
   await page.locator('.drawer .drawer-fold').click();
   await page.locator('.drawer').waitFor({ state: 'detached' });

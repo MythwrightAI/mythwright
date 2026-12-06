@@ -155,7 +155,7 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
             "folds": "boxes",
             "rows": "50",
             "writing": "fades",
-            "links": "drawer"
+            "links": "ask"
         })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
@@ -163,15 +163,22 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
 }
 
 #[test]
-fn a_setting_kept_before_links_was_a_word_of_it_opens_them_in_the_drawer_and_the_browser_is_kept_as_said() {
+fn a_setting_kept_before_links_was_a_word_of_it_or_with_one_it_no_longer_has_asks_and_the_browser_is_kept_as_said()
+ {
     let before =
         json!({ "text": "larger", "width": "wide", "colour": "dark", "rows": "75", "writing": "stays" });
     let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
-    assert_eq!((kept.writing.as_str(), kept.links.as_str()), ("stays", "drawer"));
-    assert_eq!(checked(&json!({})).unwrap().links, "drawer");
+    assert_eq!((kept.writing.as_str(), kept.links.as_str()), ("stays", "ask"));
+    let drawer: people::appearance::Setting = serde_json::from_value(
+        json!({ "text": "larger", "width": "wide", "colour": "dark", "links": "drawer" }),
+    )
+    .unwrap();
+    assert_eq!(drawer.worn().links, "ask", "a word links no longer has is worn as usual");
+    assert_eq!(checked(&json!({})).unwrap().links, "ask");
     assert_eq!(checked(&json!({ "links": "browser" })).unwrap().links, "browser");
-    let refused = checked(&json!({ "links": "tab" })).unwrap_err();
-    assert!(refused.contains("`links` is one of drawer, browser"), "{refused}");
+    assert_eq!(checked(&json!({ "links": "beside" })).unwrap().links, "beside");
+    let refused = checked(&json!({ "links": "drawer" })).unwrap_err();
+    assert!(refused.contains("`links` is one of ask, beside, browser"), "{refused}");
 }
 
 #[test]

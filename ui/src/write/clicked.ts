@@ -1,9 +1,9 @@
 // A link on a page opens as it is clicked, as Notion has it (card 963), and Ctrl or Cmd with a click never chooses
 // a whole paragraph (card 964).
 //
-// - A link to somewhere outside opens where the reader said (card 966, `linksopen.ts`): its article read in the
-//   drawer, or a new tab (the system's browser from the desktop window, which opens every outside address there);
-//   Ctrl or Cmd with a click opens it the other way. A press that opens a link leaves the caret where it was, so the
+// - A link to somewhere outside opens where the reader said (cards 966 and 1019, `linksopen.ts`): until they say,
+//   both ways offered at the pointer, the page beside in the drawer or a browser tab (the system's browser from the
+//   desktop window, which opens every outside address there); Ctrl or Cmd with a click opens a browser tab. A press that opens a link leaves the caret where it was, so the
 //   same link pressed again opens again. The caret is put in a link from the keyboard, or by a click on a link the
 //   caret is in already: a click there places it, as in Notion. A link to a page opens it (`linked.ts`).
 // - Ctrl (Cmd on macOS) with a click is how the editor chooses the block clicked as a whole, which drew a box round
@@ -136,8 +136,8 @@ export function linksClicked(page: string | null = null): Plugin {
           held.opening = null;
           if (!href || event.button !== 0) return false;
           event.preventDefault();
-          // Where the reader said, the other way with Ctrl or Cmd (card 966).
-          openLink(href, page, event.ctrlKey || event.metaKey);
+          // Where the reader said, both ways offered at the pointer until they say; a browser tab with Ctrl or Cmd.
+          openLink(href, page, event);
           return true;
         },
       },

@@ -38,6 +38,7 @@ import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
 import { actOnChart, CHART_COMMANDS } from './chartcommands.ts';
 import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
+import { openLinkAt } from './linksopen.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
 import { inboxLineSaved, messageAct, messageMoved } from './messagekeys.ts';
@@ -398,6 +399,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   ...Object.fromEntries(CANVAS_COMMANDS.map((command) => [command.id, { run: (on: On) => actOn(on.el, command.id) }])),
   // Each done by the player the keyboard is in.
   ...Object.fromEntries(PLAYER_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnPlayer(on.el, command.id) }])),
+  'link.beside': { run: (on) => openLinkAt(on.el, 'beside') },
+  'link.browser': { run: (on) => openLinkAt(on.el, 'browser') },
   'visual.next': { run: (on) => goStop(on.el, 1) },
   'visual.prev': { run: (on) => goStop(on.el, -1) },
   // Each told to the frame the keyboard is on; Escape with no stop to go back to goes to the page.

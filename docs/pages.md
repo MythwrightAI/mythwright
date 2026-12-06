@@ -579,6 +579,27 @@ none, and a link to one in what the card quotes is said as a page they
 cannot open. A page is read once for its card while the client runs, and
 again only after something is said of it.
 
+**A link to somewhere outside** (`https://…`) is drawn with its site's
+small icon before it, and a paragraph that is nothing but one such link is
+a **bookmark**, drawn as a card: the site's icon and name, with the day
+the article was written at the right of that line where its page says one,
+its headline, a line of summary (the link's title, where the writer gave
+one, over the page's own) and its picture. A run of them is a feed. What
+they show is fetched by the factory once, as the link is first written
+into a page of a wiki or a library's document, whoever writes it (a person
+in the client, a blueprint through its file action, an agent), and kept;
+never as a page is viewed, and nothing at all while the factory's setting
+to fetch icons and bookmarks is off (Settings, Links, for whoever manages
+the factory). Pressed, a link offers two ways at the pointer: **Open in a
+browser tab**, and **Open beside**, which shows the page in the drawer:
+the page itself, in a frame, where the site lets itself be framed (as the
+factory found when it fetched it), and otherwise its article as the
+factory read it once, its picture over it, with **Open in browser** at
+its head. Ctrl (Cmd on a Mac) with a press opens a browser tab at once,
+as browsers do; Alt+Enter opens the link that has the keyboard (or that
+the caret is in) beside, and Alt+Shift+Enter in a tab. Appearance's
+*Links open in* chooses one way for every press instead of asking.
+
 **Linked from**, at the end of a page's article, lists the pages that link
 to it, each with the wiki it is in, each opening it; it says nothing where
 none do. Every page of a series carries the same series box, so the pages

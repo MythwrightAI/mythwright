@@ -170,6 +170,9 @@ export const COMMANDS: CommandSpec[] = [
   // played where the keyboard is on it, from its one list too (`simcommands.ts`).
   { id: 'visual.next', name: 'The next visual or simulation on the page', context: 'page' },
   { id: 'visual.prev', name: 'The visual or simulation on the page before', context: 'page' },
+  // The outside link that has the keyboard, or that the caret is in (card 1019, `linksopen.ts`).
+  { id: 'link.beside', name: 'Open the link beside the page', context: 'page' },
+  { id: 'link.browser', name: 'Open the link in a browser tab', context: 'page' },
   ...SIM_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'visual' })),
   // A workspace's graph, where the keyboard is on it (`graphcommands.ts`).
   ...GRAPH_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'graph' })),
@@ -339,6 +342,8 @@ export const CLIENT_KEYS: Binding[] = [
   // The player's, heard where the keyboard is on it, after the prototype's own keys.
   ...PLAYER_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('player', keys, command.id))),
   // Vim's: outside a box and in one in Normal mode; with Vim off they are bound by whoever wants them (Settings › Keys).
+  bind('page', 'alt+enter', 'link.beside'),
+  bind('page', 'alt+shift+enter', 'link.browser'),
   bind('vim', '] v', 'visual.next'),
   bind('vim', '[ v', 'visual.prev'),
   bind('vim_normal', '] v', 'visual.next'),

@@ -60,7 +60,7 @@ async fn how_what_somebody_reads_looks_is_theirs_wherever_they_sign_in_and_nobod
     // signed in again, as in another browser, and for a key of hers that
     // reads it.
     let kept = keeps(rig, &mira.token, json!({ "width": "wide", "text": "largest" })).await;
-    let hers = json!({ "text": "largest", "width": "wide", "colour": "automatic", "contents": "shown", "typeface": "sans", "folds": "boxes", "rows": "50", "writing": "fades", "links": "drawer" });
+    let hers = json!({ "text": "largest", "width": "wide", "colour": "automatic", "contents": "shown", "typeface": "sans", "folds": "boxes", "rows": "50", "writing": "fades", "links": "ask" });
     assert_eq!((&kept["appearance"], &kept["nth"]), (&hers, &json!(1)));
     to_mira.until("largest").await;
     let elsewhere = signed_in(rig, "Mira").await;
