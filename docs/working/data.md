@@ -78,6 +78,19 @@ record, or anything that deletes.
 - A new record is numbered under the collection's lock (`Collections::add`),
   never by reading the last one: two records added together would get one
   number.
+- A number is never given twice. `last_number_of` takes the highest among
+  the rows, the Trash and, in the same statement, the highest a model's
+  keeper took away for good (`studio::retired`, `records.retired` in the
+  small state, kept in the write that removes the row, card 905): what is
+  kept under a record's id after it goes (its history, written by a
+  follower after the events, who looked at it) would otherwise be another
+  record's. A number asked for (`record.keep`) at or under that mark is
+  refused. Only tables the journal's database keeps have the mark.
+- A model that comes to have a field a table has an added column of
+  (the pages' `home`, card 905) makes room first (`studio::roomed`): the
+  column is called the next free name, with its views, its cells and,
+  through `records.renamed`, the cells of rows in the Trash as they come
+  back; its label stays as people wrote it.
 - A new record is placed after the last by one row of an index
   (`Collections::last_position`, over `records_placed`; `placed_at` says
   whether a place is taken, which a row restored from the Trash calls). The

@@ -73,7 +73,7 @@ function Pressing({ command, onDone }: { command: Command; onDone: () => void })
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
   return (
-    <button ref={box} type="button" class="keys-pressing" data-takes-keys aria-label={`Press the keys for ${command.name}`} onBlur={onDone}>
+    <button ref={box} type="button" class="keys-pressing" data-takes-keys aria-label={`Press the keys for ${command.name}`} onFocusOut={onDone}>
       Press the keys… <span class="faint">Esc to leave them</span>
     </button>
   );

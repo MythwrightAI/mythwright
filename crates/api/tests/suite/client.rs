@@ -45,7 +45,7 @@ async fn announced(rig: &Rig, build: &str) -> Arc<Event> {
 }
 
 async fn page(rig: &Rig, path: &str) -> (StatusCode, String) {
-    let response = reqwest::get(format!("{}{path}", rig.url)).await.unwrap();
+    let response = crate::client().get(format!("{}{path}", rig.url)).send().await.unwrap();
     (response.status(), response.text().await.unwrap())
 }
 

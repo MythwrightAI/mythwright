@@ -389,7 +389,7 @@ fn looked(data: &Path, only: Option<&str>) -> Result<Looked> {
                 None => "its steps".to_string(),
             };
             in_the_way
-                .push(format!("`{}` (`{}`, {}) has {what} under way", run.behaviour, run.key, run.instance));
+                .push(format!("`{}` (`{}`, {}) has {what} under way", run.behaviour, run.key, run.process));
         }
         for turn in agents::moved::in_hand(&connection, &id).map_err(wrong)? {
             in_the_way

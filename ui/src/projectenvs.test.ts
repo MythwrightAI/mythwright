@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { type Environment, applyClosed, asked, counted, handedAs, mayOf, nameRefused, rowsOf, secretSaid, underSaid, valueOf, written } from './projectenvs.ts';
+import { type Environment, applyClosed, asked, counted, handedAs, handedTo, mayOf, nameRefused, rowsOf, secretNameFor, secretSaid, underSaid, valueOf, written } from './projectenvs.ts';
 
 const prod: Environment = {
   name: 'prod',
@@ -71,4 +71,29 @@ test('a value typed is true or false, a number, or the text as it was typed', ()
   assert.equal(valueOf('https://shop.example'), 'https://shop.example');
   assert.equal(valueOf(' eu '), ' eu ');
   assert.equal(valueOf(''), '');
+});
+
+test("a secret's name that would be refused is offered as what it may be called: lowercase, its other letters underscores", () => {
+  assert.equal(secretNameFor('RIOT_API_KEY'), 'riot_api_key');
+  assert.equal(secretNameFor('Mail Password'), 'mail_password');
+  assert.equal(secretNameFor('_Stripe.'), 'stripe');
+  // A name that is right, or nothing, offers nothing.
+  assert.equal(secretNameFor('riot_api_key'), null);
+  assert.equal(secretNameFor('mail.password'), null);
+  assert.equal(secretNameFor(''), null);
+  assert.equal(secretNameFor('!!!'), null);
+});
+
+test('what hands a secret is each service and each agent by the variable it reads it as, the agents marked for said once', () => {
+  const named = {
+    instances: [],
+    services: [{ name: 'web', variable: 'RIOT_API_KEY' }],
+    agents: [
+      { name: 'worker', variable: 'RIOT' },
+      { name: 'architect', variable: 'RIOT' },
+      { name: 'crawler', variable: 'RIOT_KEY' },
+    ],
+  };
+  assert.deepEqual(handedTo(named, 'RIOT'), ['the service web as RIOT_API_KEY', 'the agent crawler as RIOT_KEY']);
+  assert.deepEqual(handedTo(named, null).length, 4);
 });

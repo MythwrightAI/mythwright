@@ -968,9 +968,25 @@ of a screen (card 713, the first of "publish a topic as a web page"):
   (`sandbox="allow-scripts allow-forms allow-modals"`, never
   `allow-same-origin`), as tall as its link says (`?h=`). The page around
   it holds no script. Its file is written beside the site
-  (`_frames/<project>/<path>`, with each file it names from beside it), and
-  the live preview serves it from the project as the reader may read it,
-  in a place of its own as every page of the way in is.
+  (`_frames/<project>/<path>`) with its whole folder, subfolders included,
+  up to 400 files and 64 MB; where its folder is the project's top, the
+  design's or where the site is published, only what its HTML names, and
+  the notes say so (`served::exported`). The live preview serves it from
+  the project as the reader may read it, in a place of its own as every
+  page of the way in is.
+- **three in a frame** (card 910). Every page a way in sends that has a
+  script is given one import map, laid under the page's own, naming
+  `three` and `three/addons/` under that way in's `_app/three/`, which
+  serves three as the client's build copied it (`ui/threeshipped.mjs`:
+  three, its core and its addons, less what needs WebGPU, fetches from a
+  CDN or decodes in a worker, and what imports one of those). `_app/` of a
+  way in is the program's. An exported site whose frames import three is
+  given it once at its top, only what they import, with three's licence
+  and notices, each frame's map naming it by a path from where it is; the
+  notes say a site with module frames is served over http by a host that
+  answers `Access-Control-Allow-Origin: *`. A frame makes no workers
+  (`worker-src 'none'`), so a scene's models are glTF not compressed, or
+  compressed with meshopt.
 - **Not here yet**: drafts, preview links, scheduling, who may see a page
   published, a published mark, hosting. A topic the reader may not read is
   drawn as a page saying there is nothing there, and the publish says why.

@@ -100,15 +100,25 @@ try {
   // ---- open: Grace sees both, and is told who says who the members are -------------------------
   await rows(grace.page).nth(1).waitFor();
   expect(`Grace to see both, got ${await names(grace.page)}`, (await names(grace.page)) === 'dev,prod');
-  await grace.page.locator('[data-page-members-open]').click();
+  // No Members button: the gear of the page's head opens its settings, whose Details hold the members (the owner's word).
+  expect('no Members button in the head', (await grace.page.locator('.view-head').getByRole('button', { name: /^Members/ }).count()) === 0);
+  await grace.page.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).click();
   const graceDrawer = drawerAtRest(grace.page);
+  const details = graceDrawer.locator('[data-page-details]');
+  await details.getByRole('heading', { name: 'Details', level: 3 }).waitFor();
+  await details.locator('[data-page-members]').getByRole('heading', { name: 'Members', level: 4 }).waitFor();
+  // Everyone in the project does the standard things with no member added by hand; secrets and changes are given apart.
+  await details.locator('dt', { hasText: /^Everyone in the project$/ }).waitFor();
+  await details.locator('[data-standard]', { hasText: /variables and runs, and run one as its rules allow/ }).waitFor();
+  await details.locator('[data-granular]', { hasText: /^Secrets and who the members are/ }).waitFor();
   await graceDrawer.locator('[data-members-said]', { hasText: /^Open: whoever may read the project/ }).waitFor();
+  await grace.page.screenshot({ path: `${out}/envmembers-0-settings-open.png` });
   await graceDrawer.getByText('Whoever manages environments (who may change their secrets) says who their members are.').waitFor();
   expect('no Add member for whoever does not manage them', (await graceDrawer.getByRole('button', { name: '+ Add member' }).count()) === 0);
   await grace.page.keyboard.press('Escape');
 
   // ---- Ada keeps the page to Grace, by typing and Enter -----------------------------------------
-  await ada.page.locator('[data-page-members-open]').click();
+  await ada.page.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).click();
   const adaDrawer = drawerAtRest(ada.page);
   const pagePart = adaDrawer.locator('[data-page-members]');
   await pagePart.waitFor();
@@ -118,6 +128,7 @@ try {
   await ada.page.keyboard.press('Enter');
   await pagePart.locator('[data-member="Grace"]').waitFor();
   await pagePart.locator('[data-members-said]', { hasText: /^Kept to one member/ }).waitFor();
+  await adaDrawer.locator('[data-page-details] dt', { hasText: /^Its members$/ }).waitFor();
   await ada.page.locator('.view-head h1 .envs-kept').waitFor();
   await ada.page.screenshot({ path: `${out}/envmembers-0-page-kept.png` });
   // Grace is a member: she still sees both, and the lock that says it is members-only.
@@ -134,8 +145,11 @@ try {
 
   // ---- prod kept to the agent alone, from its drawer: absent from Grace's page --------------------
   await rows(ada.page).filter({ has: ada.page.locator('code', { hasText: /^prod$/ }) }).click();
-  const prod = drawerAtRest(ada.page).locator('[data-opened="prod"] [data-env-members]');
+  // An environment's members are a section of its drawer's Details.
+  const prod = drawerAtRest(ada.page).locator('[data-opened="prod"] [data-env-details] [data-env-members]');
   await prod.waitFor();
+  await drawerAtRest(ada.page).locator('[data-opened="prod"] [data-env-details]').getByRole('heading', { name: 'Details', level: 3 }).waitFor();
+  await prod.getByRole('heading', { name: 'Members', level: 4 }).waitFor();
   await prod.locator('[data-members-said]', { hasText: /^Open: whoever sees the project's environments sees prod/ }).waitFor();
   await prod.getByRole('button', { name: '+ Add member' }).click();
   await ada.page.keyboard.type('sco');
@@ -156,7 +170,7 @@ try {
   await ada.page.keyboard.press('Escape');
 
   // ---- the page kept to Ada alone: refused to Grace, with a sentence, and gone from her side panel ----
-  await ada.page.locator('[data-page-members-open]').click();
+  await ada.page.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).click();
   await pagePart.getByRole('button', { name: '+ Add member' }).click();
   await ada.page.keyboard.type('ada');
   await pagePart.locator('.envs-members-offer', { hasText: 'Ada' }).click();
@@ -164,6 +178,7 @@ try {
   await pagePart.getByRole('button', { name: 'Remove Grace', exact: true }).click();
   await pagePart.locator('[data-member="Grace"]').waitFor({ state: 'detached' });
   await grace.page.locator('[data-kept-from]', { hasText: 'The environments of `shop` are kept to their members, and you are not one' }).waitFor();
+  expect('no settings gear for whoever the page is kept from', (await grace.page.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).count()) === 0);
   await grace.page.locator('.nav [data-project="shop"]').getByText('Environments', { exact: true }).waitFor({ state: 'detached' });
   expect('nothing of the page read again on Grace\'s side', grace.reads() === readsBefore);
   await grace.page.screenshot({ path: `${out}/envmembers-5-grace-kept-from.png` });

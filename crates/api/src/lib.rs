@@ -14,8 +14,8 @@ pub mod commands;
 pub mod documented;
 mod documents;
 pub mod events;
+pub(crate) mod fetched;
 mod filed;
-mod followers;
 mod handed;
 mod http;
 mod letgo;
@@ -324,6 +324,7 @@ impl Node {
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
         settings::register(&mut registry, &studio);
+        forms::register(&mut registry);
         sources::register(&mut registry, &studio, (hosting.watch(), journal.now_ms()));
         design::actions::register(&mut registry, studio.projects.clone());
         // A page's blocks of code, run while a package that says runners is installed.
@@ -343,7 +344,12 @@ impl Node {
         // before anything the node starts asks for it, and measured: the
         // engine the build compiled, or one compiled here (`modules::ahead`).
         modules::ahead::ready(&journal).await;
-        served::sites::register(&mut registry, studio.clone(), modules::drawn::topics());
+        served::sites::register(
+            &mut registry,
+            studio.clone(),
+            modules::drawn::topics(),
+            config.ui_dir.clone(),
+        );
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));
@@ -538,18 +544,28 @@ impl Node {
         tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::resourced::follow_types(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::iconed::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::bookmarked::follow(app.clone())).abort_handle());
         let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
         tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_visuals()).abort_handle());
+        tasks.push(tokio::spawn(pages.clone().follow_parts()).abort_handle());
+        tasks.push(tokio::spawn(pages.clone().follow_placing()).abort_handle());
         tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());
         tasks.push(
             tokio::spawn(setup::fenced::follow_boards(app.journal.clone(), app.studio.clone()))
                 .abort_handle(),
         );
-        tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
-        tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
-        tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
+        tasks.push(
+            tokio::spawn(channelled::followers::told(&routes::channels(&app)).followers()).abort_handle(),
+        );
+        tasks.push(
+            tokio::spawn(channelled::followers::told(&routes::channels(&app)).digests()).abort_handle(),
+        );
+        tasks.push(
+            tokio::spawn(channelled::followers::told(&routes::channels(&app)).notices()).abort_handle(),
+        );
         let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, &app.engine);
         if config.removes {
             tasks.push(tokio::spawn(removed.keep()).abort_handle());
@@ -740,7 +756,7 @@ async fn take_up(app: &App) -> Result<usize> {
     // steps find their services where they left them.
     app.resuming.now(Doing::Services);
     app.hosting.resume().await?;
-    app.resuming.now(Doing::Instances);
+    app.resuming.now(Doing::Processes);
     // A visual whose blueprint is over and never said how it came out is said failed, before anything runs again.
     let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let _ = topics.left_making().await;

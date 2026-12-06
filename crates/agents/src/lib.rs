@@ -34,7 +34,9 @@ pub mod carded;
 pub use kernel::came;
 pub mod copy;
 mod council;
+pub mod councilled;
 mod credential;
+pub use credential::measure_key_in;
 mod discussing;
 pub mod dispatch;
 pub mod docs;
@@ -66,6 +68,7 @@ mod plans;
 pub mod present;
 pub mod prompts;
 pub mod real;
+mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;
@@ -87,7 +90,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::{Journal, optional};
 use kernel::{Cancel, Error, Principal, PrincipalKind, Result, Source};
-use runner::{Engine, InstanceFilter, InstanceInfo, Registry};
+use runner::{Engine, ProcessFilter, ProcessInfo, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
 use studio::Studio;
@@ -133,7 +136,7 @@ const RETIRED_SAID: &str = "extension.retired";
 /// Where it keeps the model each agent's program last said it was using.
 const MODEL_REPORTED: &str = "agent.model";
 
-fn every_mode() -> Vec<String> {
+pub(crate) fn every_mode() -> Vec<String> {
     PERMISSIONS.iter().map(|(name, _)| name.to_string()).collect()
 }
 
@@ -192,6 +195,8 @@ pub struct Provider {
     pub models: &'static str,
     /// The permission modes an agent on it can be held to.
     pub permissions: Vec<String>,
+    /// Its program's own approval modes, each in the program's words with the factory's word it stands for.
+    pub modes: Vec<extensions::modes::Mode>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -627,6 +632,7 @@ impl Agents {
                     available: extension.available(),
                     models: extension.models_kind(),
                     permissions: extension.permissions(),
+                    modes: extension.modes(),
                     name,
                 },
                 None if name == "builtin" => Provider {
@@ -636,6 +642,7 @@ impl Agents {
                     available: true,
                     models: "none",
                     permissions: every_mode(),
+                    modes: extensions::modes::plain(&every_mode()),
                     name,
                 },
                 None => Provider {
@@ -645,6 +652,7 @@ impl Agents {
                     available: true,
                     models: "none",
                     permissions: every_mode(),
+                    modes: extensions::modes::plain(&every_mode()),
                     name,
                 },
             })
@@ -798,6 +806,11 @@ impl Agents {
             .await
     }
 
+    /// Where the daemon is asked from this machine, as an agent's program is told it.
+    pub fn api_url(&self) -> &str {
+        &self.inner.config.api_url
+    }
+
     /// The environment an agent's process is given: where the daemon is, who
     /// it is, and the command-line client on its PATH. The credential itself
     /// is in a file, never in the environment or on a command line.
@@ -809,6 +822,12 @@ impl Agents {
         env.insert(brand::env_var("SLOT"), slot.name.clone());
         if let Some(project) = &slot.project {
             env.insert(brand::env_var("PROJECT"), project.clone());
+            // Its project's measuring key, where insights are on: a file, as its own credential is, holding saying
+            // the project's measurements and nothing else (`measure`).
+            let measuring = self.measure_key_path(project);
+            if measuring.is_file() {
+                env.insert(brand::env_var("MEASURE_KEY_FILE"), measuring.to_string_lossy().into_owned());
+            }
         }
         let path = std::env::var("PATH").unwrap_or_default();
         let separator = if cfg!(windows) { ';' } else { ':' };
@@ -829,9 +848,11 @@ impl Agents {
     /// language for editors lists the actions in the order they are added.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
         letgo::register(registry, self);
+        councilled::register(registry, self);
         lead::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
@@ -852,15 +873,15 @@ impl Agents {
         let _ = self.inner.environs.set(engine.environments().clone());
         own::install(&self.inner.studio, engine.downgrade());
         let (agents, weak) = (self.clone(), engine.downgrade());
-        engine.on_stop(Arc::new(move |info: InstanceInfo| {
+        engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let (agents, engine) = (agents.clone(), weak.upgrade());
             Box::pin(async move {
                 if !info.holds.iter().any(|hold| hold.starts_with("agent:")) {
                     return;
                 }
-                let filter = InstanceFilter { live_only: true, limit: 100_000, ..InstanceFilter::default() };
+                let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
                 let live = match &engine {
-                    Some(engine) => engine.instances(filter).await.unwrap_or_default(),
+                    Some(engine) => engine.processes(filter).await.unwrap_or_default(),
                     None => Vec::new(),
                 };
                 for hold in &info.holds {

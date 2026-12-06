@@ -226,8 +226,9 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* Folding the side panel away is at its head, the last of what is pressed there. */
 .brand .side-fold { flex: none; width: 22px; height: calc(24px * var(--tall)); margin: -2px -6px -2px 0; color: var(--faint); }
 .brand .side-fold:hover { color: var(--text); }
-/* The product's mark beside its name where one signs in: the quill, in the accent colour, as tall as the name. */
-.brand-mark { flex: none; display: grid; place-items: center; width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); color: var(--accent); }
+/* The product's mark beside its name where one signs in: the quill, as tall as the name and in its colour, white on
+   dark (card 935, the owner), as the window's icon and the tab's are. */
+.brand-mark { flex: none; display: grid; place-items: center; width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); color: var(--text); }
 .brand-mark svg { width: 100%; height: 100%; }
 /* The stream of events is lost: drawn only then, where the panel is headed. */
 .stream-lost { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); animation: pulse 1s infinite; }
@@ -427,6 +428,8 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .tab .close { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); padding: 0; justify-content: center; border: 0; background: transparent; color: var(--faint); border-radius: calc(4px * var(--round)); }
 .tab .close:hover { background: var(--bg3); color: var(--text); }
 .view { position: absolute; overflow: auto; background: var(--bg0); }
+/* A tab kept drawn while another shows (`awake.ts`): where it was, as it was, and nothing of it laid out, painted or seen. */
+.view[data-away] { content-visibility: hidden; visibility: hidden; pointer-events: none; z-index: -1; }
 .view-head { display: flex; align-items: center; gap: 10px; padding: calc(14px * var(--density)) 20px calc(10px * var(--density)); flex-wrap: wrap; }
 .view-body { padding: 4px 20px 24px; }
 /* What a table is for, as its blueprint says: a line of its own at the foot of its head. */
@@ -818,8 +821,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .panel { background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: calc(10px * var(--density)) 14px; border-bottom: 1px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-/* What a resource group's page is, beside its name (`views/project.tsx`, card 865): a quiet word, as a kind is said. */
-.project-kind { font-size: calc(12px * var(--size)); white-space: nowrap; }
 .tile { padding: 12px 14px; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); display: grid; gap: 2px; }
 .tile .value { font-size: calc(22px * var(--size)); font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .tile .value small { font-size: calc(12px * var(--size)); font-weight: 400; color: var(--dim); letter-spacing: 0; }

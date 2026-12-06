@@ -1,4 +1,4 @@
-// A workspace's tree in the side panel (card 865, G3; `crates/resources/src/tree.rs`): how its resource groups, its
+// A workspace's tree in the side panel (card 865, G3; `crates/resources/src/tree.rs`): how its projects, its
 // own pages and channels, folders of its own and links to any resource are arranged, above each group's outline. It is
 // read once for each workspace as the workspaces are read, whichever is shown, so that choosing one asks the daemon
 // nothing that says which is looked at (`tabbed.mjs`), and again as `workspace.arranged` (or a group or channel coming

@@ -1,0 +1,57 @@
+# Glossary: the words people read, and the code's
+
+One table, a row a word people read: in the client, in what `mw` says and in
+the guides. Where the code says something else (a crate, a type, a column of
+a database, an event, a route), it is beside it, with where each lives and
+what the word means. A pair split on purpose is marked so: people's word and
+the code's were kept apart by a decision of their own, and every
+conversation about one goes through the translation (card 902). The plan is
+to bring the code to people's words a pair at a time, most confusing first,
+by a design reviewed before any rename; until then this table is the
+translation, and nothing is renamed by it.
+
+It is held to what is so by the `glossary` gate (`xtask/src/glossary.rs`):
+each word people read is found in the client (`ui/src`) or in `mw`'s help
+and guides (`crates/manual/src`), each code word in backticks is found in
+the sources (`crates`, `behaviours`, `ui/src`; a route by what follows
+`/api`), and each place named in backticks is there. A rename that misses
+this table fails the gate, naming the row.
+
+Cells: **People read** is the word as people read it; **Code says** is the
+code's word, `same` where it is people's; **Split** says `on purpose` for a
+pair kept apart by a decision (people were to read one word while the code
+kept its own; card 902 names them), and is empty otherwise: a pair whose words
+differ only because the code was written first is not marked, and is a
+rename like any other.
+
+## Words
+
+| People read | Code says | Where | Meaning | Split |
+|---|---|---|---|---|
+| process | What card 902's R1a left: `InstanceStatus`, `INSTANCE_COLUMNS` and `INSTANCE_WRITTEN` (captured in SQL), the field `instance` of 16 serialized types (`RunInfo`, `Applied`, `SaidBy`, …), `instances` (table), `instance.started` (event); the code's own names say `ProcessInfo` and `ProcessFilter` | `crates/runs/src/store.rs`, `crates/runner`, `crates/api/src/routes/work.rs`, `ui/src/views/processes.tsx` | What runs a blueprint: started, listening for what it hears, and ended; each a row the runner keeps. | on purpose |
+| blueprint | `Behaviour` (trait), `behaviour`, `behaviours` (crates), `/api/blueprints` (route) | `crates/behaviour/src/lib.rs`, `crates/behaviours`, `crates/api/src/routes/behaved.rs`, `ui/src/views/blueprints.tsx` | What decides what happens next, step by step: one pure function asked by the runner; one's own is a JavaScript file. | on purpose |
+| page | `topics` (crate, table), `kernel::topics`, `/api/pages` (route) | `crates/topics`, `crates/kernel/src/topics.rs`, `crates/api/src/routes/topics.rs`, `ui/src/views/pagehead.tsx` | A page of the factory's, with words and a discussion beside them, in a wiki's tree; a library's document is one too. | on purpose |
+| wiki | `Tree`, `PARENT` (`kernel::topics`) | `crates/kernel/src/topics.rs`, `crates/topics/src/shelf.rs` | Pages in a tree, each under the one above it. | |
+| pipeline | `std/fill`, `std/fills`, `Fills`, `fills` (table), `/api/fills` (route) | `behaviours/std/fill.js`, `behaviours/std/fills.js`, `crates/settings/src/fills.rs`, `crates/api/src/routes/filled.rs`, `ui/src/views/fills.tsx` | Of a table: what fills it from an event or a file by its contract, a round each time; and of a project, steps run as its triggers say (`std/pipeline`). | on purpose |
+| conductor | `conducting` (crate), `supervisor` (an instance's column), `std/conductor` | `crates/conducting`, `crates/runs/src/store.rs`, `crates/behaviours/src/conducts.rs`, `ui/src/views/conductor.tsx` | What looks after the processes of a project, or of the factory, and decides what failed. | on purpose |
+| card | `Item`, `/api/board` (route), `board.item.moved` (event) | `crates/studio/src/board.rs`, `crates/api/src/routes/collab.rs`, `ui/src/views/board.tsx` | A row of a board: a piece of work in a column. | |
+| column | `status` (a card's field), `columns` | `crates/studio/src/board.rs`, `ui/src/views/boardcolumn.tsx` | Of a board, where its cards stand; of a table, one of its fields. | |
+| table | `Collection`, `collections` (table), `/api/collections` (route) | `crates/typed/src/collection.rs`, `crates/studio/src/collections.rs`, `ui/src/views/table.tsx` | Rows of a project's, each the fields its table declares. | |
+| row | `Record`, `records` (table), `/api/records` (route) | `crates/windowed/src/lib.rs`, `crates/studio/src/records.rs`, `ui/src/views/records.tsx` | One of a table's: what each of its fields holds. | |
+| library | `Documents` (`Store`), `documents` | `crates/typed/src/collection.rs`, `crates/studio/src/documents.rs`, `ui/src/views/library.tsx` | A table whose rows are documents, a file each in a folder of the project. | |
+| agent | `Slot`, `slots` | `crates/agents/src/lib.rs`, `ui/src/views/agents.tsx` | A command-line program the factory runs as somebody's, with what it may do and the turns it takes. | |
+| package | `extensions` (crate), `Extension` | `crates/extensions`, `extensions`, `ui/src/views/extensions.tsx` | What brings an agent's program, or blueprints, into a factory. | |
+| key | `credentials`, `/api/credentials` (route) | `crates/people`, `crates/api/src/routes/fleet.rs`, `ui/src/views/keys.tsx` | What a script or another program signs in with, holding what it was given. | |
+| inbox | `told` (crate), `inbox` | `crates/told`, `crates/talk/src/inbox.rs`, `ui/src/views/inbox.tsx` | What was addressed to somebody: a line each, done or put away. | |
+| project | same | `crates/projects`, `ui/src/views/project.tsx` | A folder of work with its board, tables, library, pipelines and environments. | |
+| workspace | same | `crates/workspaces`, `ui/src/workspaces.ts` | What groups projects and channels. | |
+| channel | same | `crates/talk/src/channels.rs`, `ui/src/views/channel.tsx` | Where people and agents talk, kept or open. | |
+| environment | same | `crates/environments`, `ui/src/views/projectenvs.tsx` | Of a project: a set of variables and secrets, each built from a branch. | |
+| profile | same | `crates/folders/src/profile.rs` | A separate copy of the factory, with data of its own. | |
+| run | same | `crates/runner/src/run.rs`, `ui/src/views/runsin.tsx` | One time a process does what its blueprint decides, step after step. | |
+| step | same | `crates/runner/src/run.rs` | One decision of a run, done by an action. | |
+| turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
+| secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
+| view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |
+| Trash | same | `crates/trash` | What was taken away, kept to be given back for a while. | |
+| council | same | `crates/agents/src/council.rs` | Agents asked the same thing, each in a seat, and what they came to. | |

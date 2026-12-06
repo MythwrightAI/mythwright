@@ -170,7 +170,7 @@ async fn found(handles: &Handles, address: &Address, by: &Principal) -> Result<O
             made(slot.project.as_deref(), slot.name, "/agents".to_string())
         }
         Address::Process(id) => {
-            let instance = handles.engine.instance(id).await?;
+            let instance = handles.engine.process(id).await?;
             let name =
                 if instance.key.is_empty() { instance.behaviour.clone() } else { instance.key.clone() };
             made(instance.project.as_deref(), name, format!("/instance/{}", part(&instance.id)))

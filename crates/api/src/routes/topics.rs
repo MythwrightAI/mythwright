@@ -112,8 +112,8 @@ async fn join(
     Ok(Json(keeper(&app).join(&app.live, &id, field, &who).await?))
 }
 
-/// Steps of a document of a page, sent at the version the page has:
-/// `taken` and the version they come to, or what the page is to do first.
+/// Steps of a document of a page, sent at the version the page has, with the sub-pages whose blocks they took out
+/// (`took_out`): `taken` and the version they come to, or what the page is to do first.
 async fn steps(
     State(app): State<App>,
     Auth(who): Auth,
@@ -134,7 +134,21 @@ async fn steps(
         })?;
     let room = said(&body, "room")
         .ok_or_else(|| Error::invalid("`room` is the room the page joined, as joining it said"))?;
-    Ok(Json(keeper(&app).send(&app.live, &id, (field, room, &client, version), steps, &who).await?))
+    // The sub-pages whose blocks these steps took out (card 905, B1), by their ids: for the note that says so.
+    let took_out: Vec<String> = match body.get("took_out") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(pages)) if pages.iter().all(Value::is_string) && pages.len() <= 1000 => {
+            pages.iter().filter_map(Value::as_str).map(str::to_string).collect()
+        }
+        Some(_) => {
+            return Err(Error::invalid(
+                "`took_out` is the pages whose blocks the steps took out, by their ids",
+            )
+            .into());
+        }
+    };
+    let sent = (steps, took_out.as_slice());
+    Ok(Json(keeper(&app).send(&app.live, &id, (field, room, &client, version), sent, &who).await?))
 }
 
 /// Where the page `client` is in a page (`field`, `anchor`, `head`, at
@@ -260,8 +274,9 @@ async fn answer(
     Ok(Json(keeper(&app).answered(&id, reply, &who).await?))
 }
 
-/// `{ "workspace" | "project" }`: a wiki, with every page under it, put
-/// somewhere else.
+/// `{ "workspace" | "project" }`: a page, with every page under it, given
+/// to another owner; one under another comes out from under it. Neither
+/// said is refused.
 async fn place(
     State(app): State<App>,
     Auth(who): Auth,
@@ -303,7 +318,7 @@ async fn follow(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    super::follows::followed(&app, &who, "page", &id, &body).await?;
+    channelled::follows::followed(&super::channels(&app), &who, "page", &id, &body).await?;
     Ok(Json(keeper(&app).read(&id, &who).await?["page"].take()))
 }
 

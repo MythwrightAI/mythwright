@@ -191,20 +191,41 @@ impl Records {
     ) -> Result<Record> {
         by.require("records:write")?;
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
-        not_a_board(&collection, "added")?;
         collection.may_change(by)?;
-        let mended = self.collections.kept_from(&collection, by, through, (self.writing, "added")).await?;
-        crate::models::own_refused(&collection, fields.keys())?;
-        crate::models::values_refused(&collection, fields.keys(), &fields)?;
-        self.attached_own(&collection, None, &fields).await?;
-        let last = self.collections.last_position(&collection).await?;
+        self.added(&collection, fields, by, through, None).await
+    }
+
+    /// The add path past its gate (`records:write`, `may_change`): every check a row takes and the one write that
+    /// keeps it, shared with a form's send (`forms`), whose sender is let in by the form and not by the table
+    /// (card 926, F2). `sent` is the form it came through, marked on `record.created`, and what else that write keeps.
+    pub async fn added(
+        &self,
+        collection: &Collection,
+        fields: Map<String, Value>,
+        by: &Principal,
+        through: Option<&Through>,
+        sent: Option<(String, crate::whole::Also)>,
+    ) -> Result<Record> {
+        not_a_board(collection, "added")?;
+        let mended = self.collections.kept_from(collection, by, through, (self.writing, "added")).await?;
+        crate::models::own_refused(collection, fields.keys())?;
+        crate::models::values_refused(collection, fields.keys(), &fields)?;
+        self.attached_own(collection, None, &fields).await?;
+        let last = self.collections.last_position(collection).await?;
+        let (form, also) = sent.map_or((None, None), |(form, also)| {
+            let of: crate::retired::AlsoOf = Box::new(move |_: &str| also);
+            (Some(form), Some(of))
+        });
         let created = |record: &Record| {
             let mut about = Self::about(record);
             crate::left::mark(through, &mut about);
             ::typed::kept::mark(mended, &mut about);
-            vec![Say::new("record.created", said_of(&collection, by, through, about))]
+            if let Some(form) = form {
+                about["form"] = json!(form);
+            }
+            vec![Say::new("record.created", said_of(collection, by, through, about))]
         };
-        self.collections.add_saying(&collection, fields, last + 1.0, by, created).await
+        self.collections.add_numbered(collection, fields, (last + 1.0, None), by, created, also).await
     }
 
     /// Keeps a record under `number`, one of the caller's choosing that is
@@ -226,6 +247,9 @@ impl Records {
         self.collections.kept_from(&collection, by, through, (self.writing, "added")).await?;
         let id = crate::collections::record_id(project, &collection.name, number);
         if self.collections.one(&collection, &id, number).await?.is_none() {
+            // Added, it is held to what any record added is: no field its model's doors keep, each value one it may be.
+            crate::models::own_refused(&collection, fields.keys())?;
+            crate::models::values_refused(&collection, fields.keys(), &fields)?;
             let last = self.collections.last_position(&collection).await?;
             let created = |record: &Record| {
                 vec![Say::new("record.created", said_of(&collection, by, through, Self::about(record)))]
@@ -236,6 +260,7 @@ impl Records {
                 (last + 1.0, Some(number)),
                 by,
                 created,
+                None,
             );
             match added.await {
                 Err(there) if there.kind == kernel::ErrorKind::Conflict => {}
@@ -336,6 +361,7 @@ impl Records {
         let (collection, mut record) = self.collections.record(id).await?;
         not_a_board(&collection, "changed")?;
         collection.may_change(by)?;
+        ::typed::models::not_held(&collection, &record.id, &record.data)?;
         self.collections.not_its_own(&collection, id, by).await?;
         for name in fields.keys() {
             crate::fields::known(&collection, name)?;
@@ -544,6 +570,7 @@ impl Records {
         if !answered {
             collection.may_change(by)?;
         }
+        ::typed::models::not_held(&collection, &record.id, &record.data)?;
         // An agent's answer is to what was asked when it could be; the rest said of the whole is its keeper's to refuse.
         let quiet = self.collections.keeper_of(&collection).and_then(|keeper| keeper.quiet(&record));
         let quiet = quiet.or_else(|| ::typed::documents::quiet(&collection, &record));
@@ -754,6 +781,7 @@ impl Records {
         let (collection, record) = self.collections.record(id).await?;
         not_a_board(&collection, "taken away")?;
         collection.may_change(by)?;
+        ::typed::models::not_removed_held(&collection, &record.id, &record.data)?;
         self.collections.not_its_own(&collection, id, by).await?;
         let mended =
             self.collections.kept_from(&collection, by, through, (self.writing, "taken away")).await?;

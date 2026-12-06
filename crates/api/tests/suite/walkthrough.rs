@@ -386,7 +386,7 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
 async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let client = reqwest::Client::new();
+    let client = crate::client();
     let open = |last: Option<String>| {
         let mut request =
             client.get(format!("{}/api/events?topics=board.**", rig.url)).bearer_auth(&rig.token);
@@ -542,7 +542,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@22", "std/cards@8"],
+        ["std/board@22", "std/cards@9"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -786,12 +786,12 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
             event.data["said_by"]["detail"].as_str().is_some_and(|detail| detail.starts_with(flow))
         }
     };
-    journal.emit("run.failed", kernel::Source::instance(fleet), failed("on.first")).await.unwrap();
+    journal.emit("run.failed", kernel::Source::process(fleet), failed("on.first")).await.unwrap();
     rig.event("channel.message", of("on.first")).await;
     // What fails as a whole is said as an instance failing, once, and not
     // here as well.
-    journal.emit("run.failed", kernel::Source::instance(fleet), failed("main")).await.unwrap();
-    journal.emit("run.failed", kernel::Source::instance(fleet), failed("on.back")).await.unwrap();
+    journal.emit("run.failed", kernel::Source::process(fleet), failed("main")).await.unwrap();
+    journal.emit("run.failed", kernel::Source::process(fleet), failed("on.back")).await.unwrap();
     rig.event("channel.message", of("on.back")).await;
 
     let said = rig.read("/api/channels/shop/messages").await;

@@ -70,7 +70,7 @@ async fn a_librarys_pages_and_a_mockups_address_count_the_cookie_only_with_what_
  {
     let rig = Rig::new().await;
     life(&rig).await;
-    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let client = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     let at = |path: &str| format!("{}{path}", rig.url);
     let login = json!({ "email": "ada@example.com", "password": "correct horse", "page": true });
     let response = client.post(at("/api/auth/login")).json(&login).send().await.unwrap();
@@ -150,7 +150,7 @@ async fn a_librarys_pages_and_a_mockups_address_count_the_cookie_only_with_what_
 async fn a_page_opened_at_its_bare_address_is_sent_through_the_client_which_signs_in_whoever_is_not() {
     let rig = Rig::new().await;
     life(&rig).await;
-    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let client = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     let at = |path: &str| format!("{}{path}", rig.url);
     let login = json!({ "email": "ada@example.com", "password": "correct horse", "page": true });
     let response = client.post(at("/api/auth/login")).json(&login).send().await.unwrap();

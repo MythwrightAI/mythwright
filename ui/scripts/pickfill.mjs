@@ -10,7 +10,7 @@
 // in a dialog narrower than the form's, the keyboard on the first. Nothing in it is in the accent at either step but a
 // form's primary button. The figure 3 picks a person; the way back is to the lines, the keyboard on the person again; 1
 // picks an agent run here, whose form is under its title: its name first, then what runs it two to a row (Runs on and
-// Model side by side, May do, unasked under Runs on), its standing instructions and what it may do in the channel folded
+// Model side by side, Approval mode under Runs on), its standing instructions and what it may do in the channel folded
 // until opened. A name typed there is kept over going back and picking a person and the agent again. Escape closes it.
 // The Agents tab's Add or invite an agent lists the two ways the same, and 1 opens the form of one run here. Dark and
 // light; pictures of both steps are `pickfill-*.png`. The environment variables are those of walkthrough.mjs; several
@@ -159,12 +159,12 @@ try {
       const at = (one) => (one ? (({ left, top, right, bottom }) => ({ left, top, right, bottom }))(one.getBoundingClientRect()) : null);
       const fields = [...shown.querySelectorAll('input, select, textarea')].filter((one) => one.offsetParent !== null);
       const folded = [...shown.querySelectorAll('details.add-folded')].map((one) => ({ said: one.querySelector('summary').textContent, open: one.open }));
-      return { width: box.width, name: at(labelOf('Name') ?? shown.querySelector('label')), first: fields[0]?.getAttribute('aria-label') ?? fields[0]?.closest('label')?.firstChild?.textContent?.trim(), runs: at(labelOf('Runs on')), model: at(labelOf('Model')), may: at(labelOf('May do')), folded };
+      return { width: box.width, name: at(labelOf('Name') ?? shown.querySelector('label')), first: fields[0]?.getAttribute('aria-label') ?? fields[0]?.closest('label')?.firstChild?.textContent?.trim(), runs: at(labelOf('Runs on')), model: at(labelOf('Model')), may: at(labelOf('Approval mode')), folded };
     });
     expect(`a wider dialog for the form, got ${step2.width}`, step2.width > step1.width);
     expect(`its name first, got ${step2.first}`, /Name/.test(step2.first ?? ''));
     expect(`Runs on and Model side by side, got ${JSON.stringify(step2)}`, step2.runs && step2.model && Math.abs(step2.runs.top - step2.model.top) < 1 && step2.model.left >= step2.runs.right - 0.5);
-    expect(`May do, unasked under Runs on, got ${JSON.stringify(step2)}`, step2.may && Math.abs(step2.may.left - step2.runs.left) < 1 && step2.may.top >= step2.runs.bottom - 0.5);
+    expect(`Approval mode under Runs on, got ${JSON.stringify(step2)}`, step2.may && Math.abs(step2.may.left - step2.runs.left) < 1 && step2.may.top >= step2.runs.bottom - 0.5);
     expect(`its name over what runs it, got ${JSON.stringify(step2)}`, step2.name && step2.name.bottom <= step2.runs.top + 0.5);
     expect(`standing instructions and what it may do in the channel folded, got ${JSON.stringify(step2.folded)}`, step2.folded.map((one) => `${one.said}:${one.open}`).join() === 'Standing instructions:false,What it may do in the channel:false');
     const second = await accented();

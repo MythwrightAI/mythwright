@@ -19,10 +19,16 @@
 // pipeline alone (`by_hand: false`); a row is credited to the factory for
 // the pipeline (`credit`): its history and who made it say the factory's
 // bot did it, for the pipeline by its name. No agent is asked.
+//
+// Version 3 finds the row a key names through the daemon (`rows.keyed`, a
+// window of the rows whose key cell says it), where 2 read every row of
+// the table into the round (`rows.read`): a table whose rows came to more
+// than a round may hold (64 MB) stopped every round (card 843). A round
+// of 2 taken up mid-way goes on with what its `had` read.
 
 var meta = {
   name: "std/fill",
-  version: "2",
+  version: "3",
   labels: ["pipeline"],
   // Called by its pipeline's name (Build times), not by what runs it (card 901).
   process_name: "${params.pipeline}",
@@ -46,7 +52,7 @@ var meta = {
   },
   // One event at a time: two said at once for one key are one row.
   one_at_a_time: true,
-  does: ["fill.contract", "fill.shape", "collection.ensure", "rows.read", "record.add", "record.update"],
+  does: ["fill.contract", "fill.shape", "collection.ensure", "rows.keyed", "record.add", "record.update"],
   holds: ["records", "projects", "board", "blueprints"],
   ends: ["filled"],
   cases: [
@@ -79,13 +85,31 @@ var meta = {
         done: [
           contract({ key: "release" }),
           { key: "shaped", do: "fill.shape", status: "ended", output: { fields: { release: "abcdef01", on_main: "yes", commits: 3 }, key: "abcdef01", refused: [] } },
+          { key: "had", do: "rows.keyed", status: "ended", output: { row: { id: "shop-trains-2", release: "abcdef01", on_main: "no", commits: 3 } } },
+        ],
+      },
+      answer: { do: [
+        read(),
+        { key: "shaped", must: true, do: "fill.shape", with: { contract: keyed("release"), data: { release: "abcdef01", on_main: "yes" } } },
+        { key: "had", must: true, do: "rows.keyed", with: { project: "shop", collection: "build-times", cell: "release", says: "abcdef01" } },
+        { key: "row", must: true, do: "record.update", with: { id: "shop-trains-2", fields: { on_main: "yes" }, credit: "Build times" }, desired: { says: "a row of build-times keyed abcdef01", check: "id" } },
+      ] },
+    },
+    {
+      name: "a round of version 2 taken up mid-way goes on with the row its reading of the whole table found",
+      view: {
+        about: about(),
+        heard: heard({ release: "abcdef01", on_main: "yes" }),
+        done: [
+          contract({ key: "release" }),
+          { key: "shaped", do: "fill.shape", status: "ended", output: { fields: { release: "abcdef01", on_main: "yes", commits: 3 }, key: "abcdef01", refused: [] } },
           { key: "had", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-trains-2", release: "abcdef01", on_main: "no", commits: 3 }] } },
         ],
       },
       answer: { do: [
         read(),
         { key: "shaped", must: true, do: "fill.shape", with: { contract: keyed("release"), data: { release: "abcdef01", on_main: "yes" } } },
-        { key: "had", must: true, do: "rows.read", with: { project: "shop", collection: "build-times", saying: { release: "abcdef01" } } },
+        { key: "had", must: true, do: "rows.keyed", with: { project: "shop", collection: "build-times", cell: "release", says: "abcdef01" } },
         { key: "row", must: true, do: "record.update", with: { id: "shop-trains-2", fields: { on_main: "yes" }, credit: "Build times" }, desired: { says: "a row of build-times keyed abcdef01", check: "id" } },
       ] },
     },
@@ -97,7 +121,7 @@ var meta = {
         done: [
           makesNone(contract({ key: "release" })),
           { key: "shaped", do: "fill.shape", status: "ended", output: { fields: { release: "abcdef01", installed: "yes" }, key: "abcdef01", refused: [] } },
-          { key: "had", do: "rows.read", status: "ended", output: { chosen: [] } },
+          { key: "had", do: "rows.keyed", status: "ended", output: { row: null, rows: [], count: 0 } },
         ],
       },
       answer: { end: "filled", said: { added: 0, changed: 0, removed: 0, refused: [], none: "no row of release abcdef01 is kept, and this pipeline makes none" } },
@@ -110,7 +134,7 @@ var meta = {
         done: [
           contract({ key: "release" }),
           { key: "shaped", do: "fill.shape", status: "ended", output: { fields: { release: "abcdef01" }, key: "abcdef01", refused: [] } },
-          { key: "had", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-trains-2", release: "abcdef01" }] } },
+          { key: "had", do: "rows.keyed", status: "ended", output: { row: { id: "shop-trains-2", release: "abcdef01" } } },
         ],
       },
       answer: { end: "filled", said: {
@@ -243,9 +267,9 @@ function next(view) {
     var key = (contract.sync || {}).key;
     var had = null;
     if (key) {
-      var saying = {};
-      saying[key] = shaped.key;
-      had = (s.need("had", "rows.read", { project: about.project, collection: contract.fills, saying: saying }).chosen || [])[0] || null;
+      var found = s.need("had", "rows.keyed", { project: about.project, collection: contract.fills, cell: key, says: shaped.key });
+      // A round of version 2 taken up mid-way read the table whole (`chosen`).
+      had = found.row || (found.chosen || [])[0] || null;
     }
     if (had) {
       var now = {}, changes = {}, any = false;

@@ -33,7 +33,7 @@ async fn a_handlers_places_in_two_journals_are_kept_apart_and_neither_moves_the_
     let (journal, store) = kept().await;
     let (factory, project) = (journal.name().to_string(), of_shop());
     assert_ne!(factory, project);
-    store.insert_instance(of_project("one", Some("shop"), None), None, Vec::new()).await.unwrap();
+    store.insert_process(of_project("one", Some("shop"), None), None, Vec::new()).await.unwrap();
     let place = |journal: &str| {
         let (store, journal) = (store.clone(), journal.to_string());
         async move { store.place("one", "heard", &journal).await.unwrap() }
@@ -68,7 +68,7 @@ async fn a_handlers_places_in_two_journals_are_kept_apart_and_neither_moves_the_
     // Both are the project's, each said with its journal.
     let places = store.places_of(Some("shop")).await.unwrap();
     let at = |journal: &str, seq: u64| Place {
-        instance: "one".into(),
+        process: "one".into(),
         handler: "heard".into(),
         journal: journal.into(),
         seq,
@@ -90,7 +90,7 @@ async fn a_handlers_places_in_two_journals_are_kept_apart_and_neither_moves_the_
 async fn a_text_that_is_taken_gives_each_handler_it_brings_its_place_and_leaves_one_that_was_there() {
     let (journal, store) = kept().await;
     let here = journal.name().to_string();
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.set_place("one", "heard", &here, 12).await.unwrap();
     let definition = Definition {
         revision: "r2".into(),
@@ -112,7 +112,7 @@ async fn a_text_that_is_taken_gives_each_handler_it_brings_its_place_and_leaves_
             ("new".into(), of_shop(), 3),
         ],
     };
-    assert!(store.update_instance_definition("one", taken, 5, Vec::new()).await.unwrap().is_some());
+    assert!(store.update_process_definition("one", taken, 5, Vec::new()).await.unwrap().is_some());
     assert_eq!(store.place("one", "heard", &here).await.unwrap(), Some(12));
     assert_eq!(store.place("one", "new", &here).await.unwrap(), Some(40));
     assert_eq!(store.place("one", "new", &of_shop()).await.unwrap(), Some(3));
@@ -123,11 +123,11 @@ async fn a_text_that_is_taken_gives_each_handler_it_brings_its_place_and_leaves_
 #[tokio::test]
 async fn a_run_keeps_where_its_journal_had_got_to_as_it_was_written_and_says_everything_after_it() {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     let before = journal.emit("said.before", kernel::Source::default(), serde_json::json!({})).await.unwrap();
     store.insert_run(run("first", "one")).await.unwrap();
     assert_eq!(store.run_place("first").await.unwrap(), before.seq);
-    let of_run = kernel::Source { run: Some("first".into()), ..kernel::Source::instance("one") };
+    let of_run = kernel::Source { run: Some("first".into()), ..kernel::Source::process("one") };
     let said = journal.emit("run.started", of_run, serde_json::json!({})).await;
     assert!(said.unwrap().seq > store.run_place("first").await.unwrap());
     store.insert_triggered_run(run("heard", "one"), "on", journal.name(), before.seq).await.unwrap();

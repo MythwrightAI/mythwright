@@ -15,6 +15,7 @@ import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
 import { agents, openTab, toast } from '../store.ts';
 import { tableTab } from './relation.tsx';
+import { showView } from '../viewshown.ts';
 import { runsOn } from './who.tsx';
 
 /** The agents a council of `channel` may seat: those in it, then the rest of its project's. */
@@ -154,15 +155,19 @@ export function CouncilSeen({ member, channel }: { member: Member; channel?: str
   );
 }
 
-/** A council's sessions and its seats' answers, each a table opened as its tab: a row a session, a row a seat. */
+/** A council's sessions and its seats' answers, each a table opened as its tab at the council's view where it has one: a row a session, a row a seat. */
 export function CouncilTablesOpen({ tables }: { tables: CouncilTables }) {
+  const open = (table: string) => {
+    if (tables.view) showView(tables.project, table, tables.view);
+    openTab(tableTab(tables.project, table));
+  };
   return (
     <p class="row council-tables">
       <span class="faint council-tables-said">Kept as tables</span>
-      <button type="button" class="ghost council-sessions" title="A row each time it was asked: what, by whom, about what, which round, what it came to" onClick={() => openTab(tableTab(tables.project, tables.sessions))}>
+      <button type="button" class="ghost council-sessions" title="A row each time it was asked: what, by whom, about what, which round, what it came to" onClick={() => open(tables.sessions)}>
         Sessions
       </button>
-      <button type="button" class="ghost council-seats" title="A row each seat answered: its word, its reason, its word the round before" onClick={() => openTab(tableTab(tables.project, tables.seats))}>
+      <button type="button" class="ghost council-seats" title="A row each seat answered: its word, its reason, its word the round before" onClick={() => open(tables.seats)}>
         Seats
       </button>
     </p>

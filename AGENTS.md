@@ -260,18 +260,20 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+`brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
-`comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
+`comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `api`, `mcp` → `cli`.
+`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
 - `brand`: the product's name, read from `brand.toml`.
 - `link`: the installation's secret, its keys, the Noise handshake, sealed frames.
+- `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns; `kernel` offers each under its old name.
+- `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted (card 951, O1).
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
@@ -292,6 +294,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `comparisons`: one behaviour started several ways and counted.
 - `hosting`: programs, services, ports, the wrapper, walls, file watching, secrets on disk.
 - `studio`: a project's tables, records, board and files.
+- `forms`: a form's send and who may send it: one row added as a person in a session the form lets in, writing only what it asks, every miss one sentence.
 - `deciding`: the blocks the fleet's behaviours call to decide things, each with a table of cases.
 - `trash`: reading, restoring and emptying the Trash.
 - `places`: a piece of work's git worktree and branch; a repository as the Git page reads it.
@@ -316,6 +319,8 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
 - `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; its routes are merged by `api`.
+- `channelled`: the routes of channels, conversations, the inbox, follows and asks, merged by `api`.
+- `deployed`: the routes of a project's environments, secrets and feature flags, merged by `api`.
 - `api`: the HTTP routes and the node.
 - `mcp`: the command line as one MCP tool over standard input and output, for an app with no terminal; it knows nothing of the workspace but `brand`.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.
@@ -327,6 +332,8 @@ From the top of the repository:
 - `cargo xtask check`: every gate. It must pass before work is called done.
 - `cargo xtask check --changed`: only what local changes affect.
 - `cargo xtask check --fast`: the static gates, in under a second.
+- `cargo xtask check --only <gate>`: one gate alone, as `offline`; never in
+  place of the whole check.
 - `cargo xtask crowd <crate> <module::test>`: run one test many times at
   once on few processors, to find a test that fails now and then. Name the
   test whole; failing runs' output is kept under `target/xtask/crowd/`.
@@ -378,8 +385,9 @@ When a gate fails it says why it exists.
   agent program is in its package under `extensions/`
   ([docs/extensions.md](docs/extensions.md)). A package's name, or its
   program's, appears nowhere else but Markdown; hosting services' names
-  are in `extensions/reserved`. The two exceptions are written in
-  `xtask/src/gates.rs`.
+  are in `extensions/reserved`. The exceptions are written in
+  `xtask/src/gates.rs`, and another project's files kept whole as they
+  came in `xtask/src/brought.rs`.
 - **The runner and the blocks know no process** (`general`). `runner`,
   `runs`, `comparisons` and `blocks` name no card, board, stage, lane or
   fleet. What a piece of work is lives in behaviours and table rows. Exceptions are listed with reasons in `xtask/src/general.rs`.
@@ -398,6 +406,10 @@ When a gate fails it says why it exists.
   sent outside.
 - **No sleeping in tests** (`sleeps`). Time is a `kernel::Clock`; tests
   use `ManualClock` and wait on events.
+- **Every HTTP client is built by `link::tls`** (`tls`). The client has
+  TLS with no provider of its own, and one built before the provider is
+  installed stops the process; `link::tls::client()` and `builder()`
+  install it first, and no other Rust names how a client is made.
 - **Formatting and lints** (`fmt`, `clippy`): `cargo fmt` and
   `clippy -D warnings`, no exceptions and no `#[allow]`, but the one
   `#[expect(unsafe_code)]` said next.
@@ -449,6 +461,17 @@ When a gate fails it says why it exists.
   README's index lists every entry with its status and date. A decision
   that no longer holds is marked superseded and linked, never rewritten
   or deleted.
+- **What people read and what the code says are written down side by
+  side** (`glossary`). `docs/glossary.md` is one table, a row a word people
+  read (in the client, in `mw` and the guides), with the code's word where
+  it differs, where each lives, what it means, and `on purpose` for a pair
+  kept apart by a decision (a process is an `instance`, a blueprint a
+  `Behaviour`, a page a `topic`, a pipeline that fills a table a `fill`).
+  Every conversation about such a pair goes through that translation, so
+  the gate holds each row to what is so: the word people read is in the
+  client or `mw`'s help, each code word is in the sources, each place is
+  there. A rename on either side that misses the glossary fails, naming the
+  row: change the row with the rename.
 
 The `ui` gate type-checks, tests and builds the client.
 
@@ -496,6 +519,7 @@ Each file under [docs/working/](docs/working/) is readable on its own.
 Read the one for the area you change.
 
 - [decisions/](docs/decisions/README.md): the ledger of architectural decisions, with their reasons, what each lost to and what supersedes it (`decisions` gate).
+- [glossary.md](docs/glossary.md): each word people read beside the code's, where each lives and what it means; the pairs split on purpose (`glossary` gate).
 
 - [crates.md](docs/working/crates.md): each crate, and where new code goes.
 - [runner.md](docs/working/runner.md): instances, runs, handlers, words, comparisons.

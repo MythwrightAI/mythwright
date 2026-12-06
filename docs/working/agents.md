@@ -28,6 +28,12 @@ the stand-in program (`crates/hosting/standin`).
   `byhand`, so that a project's fork of `std/agent` sets it up. A setting new
   to a slot is a param of `std/agent` (with its `description`), a line of
   `byhand::params_of` and `said`, and an argument of `agent.ensure`.
+- An agent's `permission_mode` is its program's own approval mode (card 918), kept as the factory's
+  word it stands for (`read`, `edit`, `full`), which a package's `args` start a turn by. It is said in the
+  program's words where the package says its `modes` (`extensions::modes`, `docs/extensions.md`), or by
+  the word; `agent.ensure` maps one to the other (`word_of`) and refuses a mode the program lacks naming
+  the ones it has (`refused`). A fleet row's `permission` is a text that suggests the three words, and
+  any other word takes `shell`, as `full` does (`*` in a text's `takes`, `typed::fields::OTHER`).
 - A turn is started as its slot says (`permission_mode`, the wall, `web`),
   and nothing else is read: not the row, the stage, nor whoever moved the
   card. The one thing a card says of it is the model its turns there run
@@ -415,7 +421,7 @@ the stand-in program (`crates/hosting/standin`).
 
 - The words as they ship say what the code said before they were files,
   byte for byte: the agents suite's `worded.rs` (and `docsed.rs`,
-  `briefed.rs`), the deciding suite's `worded.rs`, the kernel suite's
+  `briefed.rs`), the deciding suite's `worded.rs`, the work suite's
   `discussed.rs` and the API suite's `talkedon.rs` hold them to
   `tests/suite/told/*.txt` (`WRITE_TOLD=1` writes them again, for a change
   of words meant). A new file the daemon tells is a `prompt!` of its
@@ -488,11 +494,11 @@ the stand-in program (`crates/hosting/standin`).
   before that forgets the group but leaves the files (`Process::forget`).
   Checked by `restarted.rs`.
 - The wrapper waits to be told to start: the daemon records the wrapper's start
-  time and only then signals it down a private pipe (`kept::Process::started`,
+  time and only then signals it down a private pipe (`kept::KeptProgram::started`,
   `wraps`); a daemon killed between leaves a wrapper that starts nothing. New
   wrapper work goes before that wait.
 - Whether such a program can be taken up is decided in one place
-  (`kept::Process::is_there`): alive first, then how it ended.
+  (`kept::KeptProgram::is_there`): alive first, then how it ended.
 
 ## Git
 
@@ -785,7 +791,7 @@ external agent is in a kept channel as a person is.
   handle), but on a card whose Members name one; another program begins them
   afresh (what is kept of a conversation names the program that held it, and
   a slot put on another program forgets its handles in the write that puts
-  it there: `write_slot`, `kernel::remembered`); another project begins those
+  it there: `write_slot`, `agents::remembered`); another project begins those
   held in the old folder afresh; full leave and no wall say what they let it
   do, in `mw help wall`'s words. It sends what the drawer's setup sends (the
   whole setup with the one change, `POST /api/agents`; a move alone,

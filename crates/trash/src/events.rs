@@ -15,6 +15,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("store", String, "where its rows are kept: `local`, `files`, `documents` or `mockups`")
             .field("trash", String, "what it is in the Trash, by its id")
             .field("by", String, "who did it, as an actor")
+            // The table gone or back: a live view of it ends, or is read again whole (card 947, L1).
+            .of_table()
     };
     let all = vec![
         table(

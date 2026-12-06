@@ -1,4 +1,4 @@
-//! The one door that uses a type in a resource group, and updates it there (design §7, *Using a type in a group*):
+//! The one door that uses a type in a project, and updates it there (design §7, *Using a type in a group*):
 //! `type use` and `type update`, their routes and New → *type* in the side panel all come here.
 //!
 //! It is two steps. It declares the table itself, owned by the type (`type:<name>`, which `Collections::ensure`
@@ -12,11 +12,17 @@
 //! declaration never sees fewer fields and drops nothing, and a new row is made without it.
 
 use kernel::{Error, Principal, Result};
-use runner::{Apply, InstanceFilter};
+use runner::{Apply, ProcessFilter};
 use serde_json::{Value, json};
 
 use crate::Handles;
 use crate::types::{Type, key_of, owner_of};
+
+/// What is said to whoever asks of a group's table of a type that is kept from them, or that it does not have: the
+/// same words, so that nothing is said of the one kept.
+pub fn not_yours(group: &str, name: &str) -> String {
+    format!("`{group}` has no table of the type `{name}` to update: use the type there first")
+}
 
 /// Refuses using `one` to whoever does not hold what it takes, before anything is written.
 fn may_use(one: &Type, group: &str, by: &Principal) -> Result<()> {
@@ -38,11 +44,16 @@ fn may_use(one: &Type, group: &str, by: &Principal) -> Result<()> {
 
 impl Handles {
     /// What using or updating the type `name` in `group` comes to, with nothing written: the table, whether it is
-    /// made, the fields it gains and those hidden, and the blueprint's version from and to.
+    /// made, the fields it gains and those hidden, what changing, reading and steering its records take from and to
+    /// (card 907, K1), and the blueprint's version from and to. A table kept from whoever asks is not planned for
+    /// them, in words that say nothing of it.
     pub async fn type_plan(&self, group: &str, name: &str, by: &Principal) -> Result<Value> {
         let one = self.type_named(name, by).await?;
         self.studio.projects.get(group).await?;
         let table = self.studio.collections.find(group, name).await?;
+        if table.as_ref().is_some_and(|table| table.open_to(by).is_err()) {
+            return Err(Error::not_found(not_yours(group, name)));
+        }
         let declared: Vec<String> = table
             .iter()
             .flat_map(|table| table.fields.iter().filter(|field| !field.added && !field.hidden))
@@ -52,10 +63,22 @@ impl Handles {
         let added: Vec<&String> = wanted.keys().filter(|field| !declared.contains(field)).collect();
         let hidden: Vec<&String> = declared.iter().filter(|field| !wanted.contains_key(*field)).collect();
         let running = self.type_process(group, name).await?;
+        let was = |of: fn(&typed::Collection) -> &Option<String>| {
+            table.as_ref().and_then(|table| of(table).clone())
+        };
+        let (takes, reads, steers) =
+            (was(|table| &table.takes), was(|table| &table.reads), was(|table| &table.steers));
+        // Declared again so that it steers nothing, or something else, takes `admin` (`Collections::ensure`).
+        let steering_takes_admin = steers.is_some() && steers != one.steers;
         Ok(json!({
             "group": group, "type": name, "table": name, "made": table.is_none(),
             "version": { "from": table.as_ref().and_then(|table| table.type_version), "to": one.version },
             "fields": { "added": added, "hidden": hidden },
+            "permissions": {
+                "takes": { "from": takes, "to": one.takes },
+                "reads": { "from": reads, "to": one.reads },
+                "steers": { "from": steers, "to": one.steers, "takes_admin": steering_takes_admin },
+            },
             "blueprint": {
                 "from": running.as_ref().map(|process| process.behaviour.clone()),
                 "to": one.blueprint,
@@ -108,15 +131,15 @@ impl Handles {
     }
 
     /// What runs under `type.<name>` at the top of `group`, where something does.
-    async fn type_process(&self, group: &str, name: &str) -> Result<Option<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn type_process(&self, group: &str, name: &str) -> Result<Option<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             live_only: true,
             roots_only: true,
             project: Some(group.to_string()),
             limit: 1000,
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
         let key = key_of(name);
-        Ok(self.engine.instances(filter).await?.into_iter().find(|one| one.key == key))
+        Ok(self.engine.processes(filter).await?.into_iter().find(|one| one.key == key))
     }
 }

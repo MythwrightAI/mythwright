@@ -1,5 +1,5 @@
 //! The door of a channel kept to its members, through the daemon's
-//! routes (`talk::door`, `agents::door`, `routes/kept.rs`): one made
+//! routes (`talk::door`, `agents::door`, `channelled/src/kept.rs`): one made
 //! with who is in it and what it belongs to, an open one kept, a kept
 //! one opened again by the factory's owner and nobody else, somebody
 //! added and somebody leaving, and whether its agents are asked nowhere

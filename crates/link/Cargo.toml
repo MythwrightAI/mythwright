@@ -17,6 +17,12 @@ doctest = false
 
 [dependencies]
 snow = { workspace = true }
+# The hybrid handshake's ML-KEM-768, and clearing the psk made of it (`sealed`, card 969).
+aws-lc-rs = { workspace = true }
+zeroize = { workspace = true }
 chacha20poly1305 = { workspace = true }
 sha2 = { workspace = true }
 getrandom = { workspace = true }
+# The HTTP clients the program builds, each with TLS's provider installed first (`tls`).
+reqwest = { workspace = true }
+rustls = { workspace = true }

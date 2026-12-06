@@ -14,7 +14,7 @@
 //! handlers had got to are carried as they are.
 
 use kernel::{Result, Source};
-use runs::{Definition, InstanceFilter, InstanceInfo, to_say};
+use runs::{Definition, ProcessFilter, ProcessInfo, to_say};
 use serde_json::json;
 
 use crate::engine::Engine;
@@ -25,27 +25,27 @@ pub const FLEET: &str = "fleet";
 
 impl Engine {
     pub(crate) async fn carry_to_behaviours(&self) -> Result<()> {
-        let live = InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
-        let instances = self.inner.store.instances(live.clone()).await?;
-        for info in &instances {
+        let live = ProcessFilter { live_only: true, limit: 100_000, ..Default::default() };
+        let processes = self.inner.store.processes(live.clone()).await?;
+        for info in &processes {
             self.carry_one(info).await?;
         }
         // A project's own fleet text only ever started the fleet that
         // ships, which is the project's rows and its settings now.
-        let retired = instances.iter().filter(|one| {
+        let retired = processes.iter().filter(|one| {
             one.parent.is_none()
                 && one.project.is_some()
                 && one.behaviour == FLEET
                 && behaviour::of_source(&one.source).is_none()
         });
-        let retired: Vec<InstanceInfo> = retired.cloned().collect();
+        let retired: Vec<ProcessInfo> = retired.cloned().collect();
         if retired.is_empty() {
             return Ok(());
         }
         let now = self.inner.own.now_ms();
         for wrapper in retired {
-            let below = InstanceFilter { parent: Some(wrapper.id.clone()), ..live.clone() };
-            let children = self.inner.store.instances(below).await?;
+            let below = ProcessFilter { parent: Some(wrapper.id.clone()), ..live.clone() };
+            let children = self.inner.store.processes(below).await?;
             let up = children.iter().map(|child| {
                 let key =
                     behaviour::split(&child.behaviour).map_or(child.behaviour.as_str(), |(name, _)| name);
@@ -61,8 +61,8 @@ impl Engine {
                 wrapper.supervisor,
             );
             let says = vec![
-                to_say("instance.stopped", Source::instance(&wrapper.id), said),
-                to_say("instance.finished", Source::instance(&wrapper.id), over),
+                to_say("instance.stopped", Source::process(&wrapper.id), said),
+                to_say("instance.finished", Source::process(&wrapper.id), over),
             ];
             self.inner.store.hand_up(&wrapper.id, up.collect(), note, now, says).await?;
         }
@@ -73,11 +73,11 @@ impl Engine {
     /// was: one that ships under a name no behaviour has, which what took
     /// the place of what started it does itself, or any other, which this
     /// program does not run. It is over, as one that keeps nothing is.
-    pub(crate) fn folded(&self, info: &InstanceInfo) -> bool {
+    pub(crate) fn folded(&self, info: &ProcessInfo) -> bool {
         behaviour::of_source(&info.source).is_none()
     }
 
-    async fn carry_one(&self, info: &InstanceInfo) -> Result<()> {
+    async fn carry_one(&self, info: &ProcessInfo) -> Result<()> {
         let name = info.behaviour.as_str();
         // What ships with the program or a package is named in its place
         // (`std/review`, `<package>/<name>`); a project's own text has a name
@@ -101,7 +101,7 @@ impl Engine {
             "blueprint": named, "revision": definition.revision, "from": info.revision,
             "in_place": true, "upgraded": true,
         });
-        let says = vec![to_say("instance.updated", Source::instance(&info.id), said)];
+        let says = vec![to_say("instance.updated", Source::process(&info.id), said)];
         let now = self.inner.own.now_ms();
         self.inner.store.carry_to_behaviour(&info.id, &named, definition, now, says).await
     }

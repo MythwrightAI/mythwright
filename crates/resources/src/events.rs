@@ -1,7 +1,8 @@
 //! What is said of a workspace's tree (`crate::tree`): that it was changed, said in the write that keeps it, and heard
 //! by whoever may read projects. It carries no tree: what it names may be kept from some who hear it, who read it again
 //! as they may see it. And of the resource types (`crate::types`): one saved or taken away, said in the write that
-//! keeps it, and a type's file that does not read, said once; each heard by whoever may read projects.
+//! keeps it, and a type's file that does not read, said once; each heard by whoever may read projects. And what a page
+//! measured of its own frames, a minute at a time (`crate::frames`), heard so too.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -14,12 +15,15 @@ pub const TYPE_SAVED: &str = "type.saved";
 pub const TYPE_REMOVED: &str = "type.removed";
 /// Said once of a type's file that does not read, by what it says.
 pub const TYPE_REFUSED: &str = "type.refused";
+/// Said of a minute a page measured its own frames, with the frame meter on (`crate::frames`).
+/// Not under `client.`, which only the program says: a pipeline hears only what may be said from outside.
+pub const FRAMES: &str = "frames.measured";
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
         EventSpec::new(
             ARRANGED,
-            "How a workspace's resource groups, pages, channels, folders and links are arranged in the side panel \
+            "How a workspace's projects, pages, channels, folders and links are arranged in the side panel \
              was changed: a folder made or renamed, something moved, a link put in or taken out.",
         )
         .field("workspace", String, "the workspace")
@@ -44,6 +48,30 @@ pub fn events() -> Vec<EventSpec> {
         .field("name", String, "the type the file is called after")
         .field("path", String, "the file, from the top of the application project")
         .field("why", String, "what is wrong, beginning with the line it is on"),
+        EventSpec::new(
+            FRAMES,
+            "A page with the client's frame meter on said what it measured of its own frames for the minute just \
+             gone: how far apart they came while the pointer moved over a table and while nothing happened, and its \
+             longest drawing with what set it off. Kept as a row of Client frames where the person keeps it so.",
+        )
+        .field("date", String, "the day it was said")
+        .field("at", String, "when it was said, to the millisecond")
+        .field("engine", String, "the engine the page ran in, as it says itself")
+        .field("window", String, "`desktop` for the desktop window, `tab` for a browser's")
+        .maybe("pointer_frames", Number, "how many frames were drawn while the pointer moved over a table")
+        .maybe("pointer_middle", Number, "the middle gap between them, in ms")
+        .maybe("pointer_p95", Number, "the gap 95 in a hundred came within, in ms")
+        .maybe("pointer_slowest", Number, "the slowest gap, in ms")
+        .maybe("rest_frames", Number, "how many frames were drawn while nothing happened")
+        .maybe("rest_middle", Number, "the middle gap between them, in ms")
+        .maybe("rest_p95", Number, "the gap 95 in a hundred came within, in ms")
+        .maybe("rest_slowest", Number, "the slowest gap, in ms")
+        .maybe("other_frames", Number, "how many frames were drawn otherwise")
+        .maybe("renders", Number, "how many times the page drew itself again")
+        .maybe("render_longest", Number, "the longest of those, in ms")
+        .maybe("renders_over_16", Number, "how many took longer than a frame")
+        .maybe("cause", String, "what set the longest off: an event's topic, or what was pressed")
+        .field("by", String, "who had the page, as an actor"),
     ];
     behaviour::events::heard(
         all,
@@ -52,6 +80,7 @@ pub fn events() -> Vec<EventSpec> {
             (TYPE_SAVED, "projects:read"),
             (TYPE_REMOVED, "projects:read"),
             (TYPE_REFUSED, "projects:read"),
+            (FRAMES, "projects:read"),
         ],
     )
 }

@@ -84,11 +84,11 @@ const IN_ORDER: &str = "nth IS NOT NULL, nth, started, step";
 /// that a conductor that starts on a run still under way says the right
 /// thing of it as it ends it. Found among the runs under way, which are
 /// few.
-pub(crate) fn carried(connection: &rusqlite::Connection, instance: &str) -> rusqlite::Result<usize> {
+pub(crate) fn carried(connection: &rusqlite::Connection, process: &str) -> rusqlite::Result<usize> {
     connection.execute_kept(
         "UPDATE runs SET carries = 'false'
          WHERE id IN (SELECT run FROM under_way WHERE instance = ?1) AND carries IS NOT NULL",
-        [instance],
+        [process],
     )
 }
 
@@ -108,7 +108,7 @@ fn make(
         &format!(
             "INSERT INTO runs ({RUN_COLUMNS}, carries, place, project)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, {})",
-            crate::apart::of_instance(2)
+            crate::apart::of_process(2)
         ),
         params![
             run.id,
@@ -134,12 +134,12 @@ fn make(
 fn asked(
     connection: &rusqlite::Connection,
     run: &str,
-    instance: &str,
+    process: &str,
     asking: &kernel::asking::Asking,
 ) -> rusqlite::Result<()> {
     let is: bool = connection.query_row_kept(
         "SELECT EXISTS (SELECT 1 FROM instances WHERE id = ?1 AND parent = ?2 AND key = ?3)",
-        params![instance, asking.parent, asking.key],
+        params![process, asking.parent, asking.key],
         |row| row.get(0),
     )?;
     if !is {
@@ -214,9 +214,9 @@ impl Store {
     /// The same of a run that was begun with nobody asking (the start of a
     /// conductor came to a child a step had asked for, owed its beginning,
     /// before the step was taken up): kept as the step finds it.
-    pub async fn asked_for(&self, run: &str, instance: &str, asking: kernel::asking::Asking) -> Result<()> {
-        let (run, instance) = (run.to_string(), instance.to_string());
-        self.db.call(move |connection| asked(connection, &run, &instance, &asking)).await
+    pub async fn asked_for(&self, run: &str, process: &str, asking: kernel::asking::Asking) -> Result<()> {
+        let (run, process) = (run.to_string(), process.to_string());
+        self.db.call(move |connection| asked(connection, &run, &process, &asking)).await
     }
 
     /// The run a step of `parent`'s asked for, where the event that set
@@ -427,8 +427,8 @@ impl Store {
     }
 
     /// The last run of an instance's own steps, without its steps.
-    pub async fn last_main(&self, instance: &str) -> Result<Option<RunInfo>> {
-        let instance = instance.to_string();
+    pub async fn last_main(&self, process: &str) -> Result<Option<RunInfo>> {
+        let process = process.to_string();
         let found = self
             .db
             .call(move |connection| {
@@ -438,7 +438,7 @@ impl Store {
                         "SELECT {RUN_COLUMNS} FROM runs WHERE instance = ?1 AND flow = 'main' \
                          ORDER BY rowid DESC LIMIT 1"
                     ),
-                    [&instance],
+                    [&process],
                     read_run,
                 )
             })
@@ -447,8 +447,8 @@ impl Store {
     }
 
     /// Runs of an instance, newest first, without their steps.
-    pub async fn runs(&self, instance: &str, limit: usize) -> Result<Vec<RunInfo>> {
-        let instance = instance.to_string();
+    pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
+        let process = process.to_string();
         self.db
             .call(move |connection| {
                 collect(
@@ -456,7 +456,7 @@ impl Store {
                     &format!(
                         "SELECT {RUN_COLUMNS} FROM runs WHERE instance = ?1 ORDER BY rowid DESC LIMIT {limit}"
                     ),
-                    [&instance],
+                    [&process],
                     read_run,
                 )
             })
@@ -507,8 +507,8 @@ impl Store {
     }
 
     /// The latest main run of an instance.
-    pub async fn last_main_run(&self, instance: &str) -> Result<Option<RunInfo>> {
-        let instance = instance.to_string();
+    pub async fn last_main_run(&self, process: &str) -> Result<Option<RunInfo>> {
+        let process = process.to_string();
         self.db
             .call(move |connection| {
                 optional(connection.query_row_kept(
@@ -516,7 +516,7 @@ impl Store {
                         "SELECT {RUN_COLUMNS} FROM runs WHERE instance = ?1 AND flow = 'main'
                          ORDER BY rowid DESC LIMIT 1"
                     ),
-                    [&instance],
+                    [&process],
                     read_run,
                 ))
             })

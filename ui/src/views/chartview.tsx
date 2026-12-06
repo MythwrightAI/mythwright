@@ -9,7 +9,9 @@
 // and in a document being written where it is drawn as read, `write/drawn.ts`): a
 // Chart button shows on pointing at it, and the chart takes its place, a
 // press from the table again. `ChartView` alone is a project's table's
-// chart, in its Tools panel beside it (`tabletools.tsx`).
+// chart, in its Tools panel beside it (`tabletools.tsx`). Counted, what is
+// counted may be read as a table instead, each value with a bar for its
+// share of every row (`counttable.tsx`, card 946).
 
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
@@ -17,12 +19,19 @@ import { KINDS, MOST_SERIES, chartKey, choiceOf, columnsOf, countable, drawnFrom
 import type { Choice, Column, Kept } from '../charts.ts';
 import { classes, many } from '../util.ts';
 import { Legend, Panels, colourOf } from './charted.tsx';
+import { CountTable } from './counttable.tsx';
 import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 
-/** A table's chart and what it is drawn by. */
-export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[]; keyed: string; what?: string }) {
+/** A table's chart and what it is drawn by; `more` is what the page draws it by beside, `tableFirst` whether what is counted is read as a table until the reader says otherwise, `first` what it is drawn by until then. */
+export function ChartView({ columns, keyed, what = 'table', more, tableFirst = false, first }: { columns: Column[]; keyed: string; what?: string; more?: ComponentChildren; tableFirst?: boolean; first?: Partial<Choice> }) {
   const [kept, setKept] = useState<Kept>(() => keptChart(keyed));
-  const choice = choiceOf(kept, columns);
+  // What the page would have it drawn by first, under whatever the reader chose.
+  const choice = choiceOf({ ...first, ...kept }, columns);
+  const tabled = kept.table ?? tableFirst;
+  const showTable = (on: boolean) => {
+    setKept((now) => ({ ...now, table: on }));
+    keepChart(keyed, { table: on });
+  };
   const full = useFullScreen();
   const change = (next: Partial<Choice>) => {
     const was = { ...choice, ...next };
@@ -37,11 +46,25 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
   const canScatter = columns.some((one) => one.numeric) && columns.filter(placeable).length >= 2;
   const away = choice.log && choice.kind !== 'stacked' ? unplaced(plot) : 0;
   const drawn = plot.panels.length > 0 && plot.labels.length > 0;
+  // What is counted is read as a table where the reader says so: there is no kind of chart, nor series, nor scale to it.
+  const counting = choice.count && countable(x);
+  const asTable = counting && tabled;
+  const shownAs = counting && (
+    <div class="chart-kinds" role="radiogroup" aria-label="Shown as">
+      {[false, true].map((table) => (
+        <button key={String(table)} type="button" role="radio" class="ghost chart-kind" aria-checked={asTable === table} onClick={() => showTable(table)}>
+          {table ? 'Table' : 'Chart'}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <FullBox full={full} class="chart-full">
-      <div class="chart-view" data-kind={choice.kind}>
+      <div class="chart-view" data-kind={asTable ? 'table' : choice.kind}>
         <div class="chart-controls" role="group" aria-label="How the chart is drawn">
-          <div class="chart-kinds" role="radiogroup" aria-label="Kind of chart">
+          {more}
+          {shownAs}
+          {!asTable && <div class="chart-kinds" role="radiogroup" aria-label="Kind of chart">
             {KINDS.map((one) => (
               <button
                 key={one.id}
@@ -56,9 +79,9 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
                 {one.name}
               </button>
             ))}
-          </div>
+          </div>}
           <label class="chart-pick">
-            <span class="faint">X axis</span>
+            <span class="faint">{asTable ? 'By' : 'X axis'}</span>
             <select value={choice.x} onChange={(event) => change({ x: (event.currentTarget as HTMLSelectElement).value, series: [] })}>
               {columns
                 .filter((one) => choice.kind !== 'scatter' || placeable(one))
@@ -75,14 +98,16 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
               Count {what === 'table' ? 'rows' : many(what)}
             </label>
           )}
-          <label class="chart-check" title={choice.kind === 'stacked' ? 'Stacked bars are drawn on a scale that starts at nothing' : 'Each ruling ten times the one under it, for values far apart'}>
+          {!asTable && <label class="chart-check" title={choice.kind === 'stacked' ? 'Stacked bars are drawn on a scale that starts at nothing' : 'Each ruling ten times the one under it, for values far apart'}>
             <input type="checkbox" checked={choice.log && choice.kind !== 'stacked'} disabled={choice.kind === 'stacked'} onChange={(event) => change({ log: (event.currentTarget as HTMLInputElement).checked })} />
             Log scale
-          </label>
+          </label>}
           <span class="grow" />
           {!full.on && <FullButton full={full} class="ghost chart-full-enter" />}
         </div>
-        {offered.length > 0 && (
+        {asTable ? (
+          <CountTable columns={from} what={what} />
+        ) : offered.length > 0 && (
           <div class="chart-series" role="group" aria-label="Series drawn">
             <span class="faint" aria-hidden="true">
               Series
@@ -110,7 +135,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
             })}
           </div>
         )}
-        {drawn ? (
+        {asTable ? null : drawn ? (
           <>
             {offered.length === 0 && <Legend plot={plot} kind={choice.kind} />}
             <Panels plot={plot} kind={choice.kind} log={choice.log} tall={full.on} />
@@ -118,7 +143,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
         ) : (
           <p class="faint chart-none">{plot.labels.length === 0 ? `There are no ${what === 'table' ? 'rows' : many(what)} to draw.` : 'No column of this table is numbers to draw. Count its rows by a column of words, or choose another x axis.'}</p>
         )}
-        {away > 0 && (
+        {!asTable && away > 0 && (
           <p class="faint chart-note">
             {away === 1 ? 'One value' : `${away} values`} of nothing or less {away === 1 ? 'is' : 'are'} not drawn on a log scale.
           </p>

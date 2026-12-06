@@ -49,7 +49,7 @@ fn now() -> u64 {
 /// A call as a service makes it: no key, no session, these bytes and
 /// these headers.
 async fn called(rig: &Rig, path: &str, headers: &[(&str, &str)], body: &[u8]) -> (StatusCode, Value) {
-    let mut request = reqwest::Client::new().post(format!("{}{path}", rig.url)).body(body.to_vec());
+    let mut request = crate::client().post(format!("{}{path}", rig.url)).body(body.to_vec());
     for (name, value) in headers {
         request = request.header(*name, *value);
     }

@@ -33,7 +33,7 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::shipped::{self, Locked};
-use crate::{sha256, tools};
+use crate::{brought, sha256, tools};
 
 /// The file. Markdown by its name: the gates let a library's name be
 /// spelled there (a library may be called what the application may not
@@ -56,6 +56,8 @@ pub const CRATES: &str = "## The programs: Rust crates";
 pub const PACKAGES: &str = "## The client: packages";
 /// What the marks at the head are called.
 const MARK_CRATES: &str = "crates";
+/// What is kept whole in the repository: each folder's licence and note (`brought.rs`).
+const MARK_BROUGHT: &str = "kept-whole";
 
 /// The files a crate may say something more in than its licence: a notice
 /// its licence asks to be handed on, whose work it holds beside its own.
@@ -143,7 +145,7 @@ pub struct Group {
 /// A text as it is kept: no line ends in a space or as another system ends
 /// one, and no empty line is before it or after it. What is in it is not
 /// touched.
-fn kept(text: &str) -> String {
+pub fn kept(text: &str) -> String {
     let lines: Vec<&str> = text.lines().map(|line| line.trim_end()).collect();
     let first = lines.iter().position(|line| !line.is_empty()).unwrap_or(lines.len());
     let last = lines.iter().rposition(|line| !line.is_empty()).map_or(first, |at| at + 1);
@@ -360,9 +362,12 @@ pub struct Read {
     pub marks: Vec<(String, String)>,
     pub crates: Vec<Named>,
     pub packages: Vec<Named>,
-    /// Each half as it is written, from its heading to the next.
+    /// What is kept whole in the repository (`brought.rs`), the file's third part, where it has one.
+    pub brought: Vec<Named>,
+    /// Each part as it is written, from its heading to the next.
     pub crates_half: String,
     pub packages_half: String,
+    pub brought_half: String,
 }
 
 /// Reads a notices file. Nothing between the marks of a text is read as
@@ -373,6 +378,7 @@ pub fn read(file: &str) -> Read {
         Head,
         Crates,
         Packages,
+        Brought,
     }
     let mut read = Read::default();
     let mut part = Part::Head;
@@ -386,6 +392,7 @@ pub fn read(file: &str) -> Read {
             Part::Head => None,
             Part::Crates => Some((&mut read.crates_half, &mut read.crates)),
             Part::Packages => Some((&mut read.packages_half, &mut read.packages)),
+            Part::Brought => Some((&mut read.brought_half, &mut read.brought)),
         };
         if let Some(end) = &fence {
             if let Some((written, named)) = half {
@@ -404,8 +411,12 @@ pub fn read(file: &str) -> Read {
             }
             continue;
         }
-        if line == CRATES || line == PACKAGES {
-            part = if line == CRATES { Part::Crates } else { Part::Packages };
+        if line == CRATES || line == PACKAGES || line == brought::HEADING {
+            part = match line {
+                CRATES => Part::Crates,
+                PACKAGES => Part::Packages,
+                _ => Part::Brought,
+            };
             (licence, waiting) = (None, 0);
             continue;
         }
@@ -470,9 +481,14 @@ fn counted(named: &[Named]) -> String {
 }
 
 /// The whole file, from what it was made from and its two halves as they
-/// are laid out.
-pub fn whole(marks: &[(String, String)], crates: &str, packages: &str) -> String {
-    let body = format!("{CRATES}\n{crates}{PACKAGES}\n{packages}");
+/// are laid out, and what is kept whole in the repository where there is any.
+pub fn whole(marks: &[(String, String)], crates: &str, packages: &str, kept_whole: &str) -> String {
+    let besides = if kept_whole.trim().is_empty() {
+        String::new()
+    } else {
+        format!("{}\n{kept_whole}", brought::HEADING)
+    };
+    let body = format!("{CRATES}\n{crates}{PACKAGES}\n{packages}{besides}");
     let body = body.trim_end();
     let named = read(body);
     let marks: String = marks.iter().map(|(what, mark)| format!("  {what}  {mark}\n")).collect();
@@ -537,6 +553,11 @@ pub fn stale(read: &Read, now: &[(String, String)]) -> Vec<String> {
                  into a program (a manifest)"
                     .to_string()
             }
+            MARK_BROUGHT => {
+                "a folder kept whole in the repository (`xtask/src/brought.rs`) is not as it was: its \
+                             licence or its note changed, or one was added or taken away"
+                    .to_string()
+            }
             file => format!("`{file}` is not as it was when it was made"),
         };
         match said {
@@ -559,8 +580,8 @@ pub fn stale(read: &Read, now: &[(String, String)]) -> Vec<String> {
 /// each of two texts it carries of one.
 pub fn amiss(read: &Read, own: &[String]) -> Vec<String> {
     let mut problems = Vec::new();
-    for (half, named) in [("crate", &read.crates), ("package", &read.packages)] {
-        if named.is_empty() {
+    for (half, named) in [("crate", &read.crates), ("package", &read.packages), ("folder", &read.brought)] {
+        if named.is_empty() && half != "folder" {
             problems.push(format!("{FILE}: it names no {half} at all"));
         }
         for one in named {
@@ -775,7 +796,8 @@ pub fn now(top: &Path) -> Result<Now, String> {
     let root = text("Cargo.toml")?;
     let manifests = shipped::manifests(top, &root);
     let reached = shipped::reached(&text("Cargo.lock")?, &root, &manifests, &shipped::PROGRAMS);
-    let marks = marks(&reached, &text(CONFIG)?, &text(TEMPLATE)?);
+    let mut marks = marks(&reached, &text(CONFIG)?, &text(TEMPLATE)?);
+    marks.push((MARK_BROUGHT.to_string(), brought::mark(top)));
     Ok(Now { marks, reached, own: manifests.into_iter().map(|(name, _)| name).collect() })
 }
 
@@ -812,7 +834,7 @@ pub fn run(top: &Path, args: &[String]) -> Result<(), String> {
     println!("making {FILE}");
     let crates = crates_half(top, &read(&before), &marks)?;
     let packages = packages_half(top)?;
-    let made = whole(&marks, &crates, &packages);
+    let made = whole(&marks, &crates, &packages, &brought::part(top)?);
     // Nothing is written that the test of it would then refuse.
     let read = read(&made);
     let mut problems = amiss(&read, &own);

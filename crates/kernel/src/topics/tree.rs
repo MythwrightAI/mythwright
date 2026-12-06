@@ -14,14 +14,19 @@ use std::collections::{HashMap, HashSet};
 pub const PARENT: &str = "parent";
 
 /// A page as the tree is read from: its id, the page above it as its row
-/// says, where it stands among the pages beside it, and the workspace its
-/// place is of (a project's being its project's), where that is known.
+/// says, where it stands among the pages beside it, and its owner, the
+/// project or workspace it is of (`project:<id>`, `workspace:<id>`), where
+/// it has one and that is asked: a page goes under a page of its own owner
+/// alone, so that placing a page never changes whose it is (card 905).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
     pub id: String,
     pub parent: Option<String>,
     pub position: f64,
-    pub space: Option<String>,
+    pub owner: Option<String>,
+    /// The kind of part it is the row of (`part::HOME`), where it is one: left out of the tree until the project's
+    /// tree is drawn (card 905, B3), so that no page is shown under one and no reader lists one.
+    pub home: Option<String>,
 }
 
 /// The pages as one tree. A `parent` that names no page there is, and
@@ -36,10 +41,11 @@ impl<'a> Tree<'a> {
     pub fn read(lines: &'a [Line]) -> Tree<'a> {
         let said: HashMap<&str, Option<&str>> = lines
             .iter()
+            .filter(|line| line.home.is_none())
             .map(|line| (line.id.as_str(), line.parent.as_deref().filter(|parent| !parent.is_empty())))
             .collect();
         let mut above = HashMap::new();
-        for line in lines {
+        for line in lines.iter().filter(|line| line.home.is_none()) {
             let id = line.id.as_str();
             let parent = said[id].filter(|parent| said.contains_key(parent));
             above.insert(id, parent.filter(|_| !in_a_ring(&said, id)));
@@ -54,7 +60,7 @@ impl<'a> Tree<'a> {
 
     /// The line of `id`.
     pub fn line(&self, id: &str) -> Option<&'a Line> {
-        self.lines.iter().find(|line| line.id == id)
+        self.lines.iter().find(|line| line.id == id && line.home.is_none())
     }
 
     /// The page `id` is under, as the tree is read; nothing for a wiki.
@@ -65,7 +71,7 @@ impl<'a> Tree<'a> {
     /// The pages from its wiki down to `id`, its wiki first and `id` last.
     pub fn path(&self, id: &str) -> Vec<&'a str> {
         let mut path = Vec::new();
-        let mut at = self.lines.iter().find(|line| line.id == id).map(|line| line.id.as_str());
+        let mut at = self.line(id).map(|line| line.id.as_str());
         while let Some(page) = at {
             if path.contains(&page) {
                 break;
@@ -91,7 +97,7 @@ impl<'a> Tree<'a> {
     /// order they stand.
     pub fn beside(&self, parent: Option<&str>) -> Vec<&'a Line> {
         let mut beside: Vec<&Line> =
-            self.lines.iter().filter(|line| self.above(&line.id) == parent).collect();
+            self.lines.iter().filter(|line| self.has(&line.id) && self.above(&line.id) == parent).collect();
         beside.sort_by(|one, other| {
             one.position.total_cmp(&other.position).then_with(|| one.id.cmp(&other.id))
         });
@@ -156,7 +162,10 @@ pub enum Refused {
     Gone(String),
     /// It was asked under itself or a page under it.
     Itself,
-    /// It was asked into a wiki of another workspace.
+    /// It was asked under a page of another owner: another project, or a
+    /// workspace where it is a project's, or a project where it is a
+    /// workspace's. Whose a page is changes only as it is put somewhere else
+    /// on purpose (`place`), never as it is moved.
     Elsewhere,
     /// It was asked before a page that is not under the page it goes under.
     Beside,
@@ -201,8 +210,8 @@ pub fn landing(
         if tree.under(under, page) {
             return Err(Refused::Itself);
         }
-        let space = |id: &str| tree.line(id).and_then(|line| line.space.clone());
-        if space(under) != space(page) {
+        let owner = |id: &str| tree.line(id).and_then(|line| line.owner.clone());
+        if owner(under) != owner(page) {
             return Err(Refused::Elsewhere);
         }
     }

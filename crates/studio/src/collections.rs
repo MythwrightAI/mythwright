@@ -340,6 +340,7 @@ impl Collections {
             .filter(|view| view.check(&spec.fields).is_ok())
             .cloned()
             .collect();
+        let declared_views = spec.views.clone();
         let views = typed::whose::kept_over(spec.views, saved);
         let mut collection = Collection {
             project: project.to_string(),
@@ -367,7 +368,7 @@ impl Collections {
             created: existing.as_ref().map_or(now, |c| c.created),
             updated: now,
         };
-        self.keep(&mut collection).await?;
+        self.keep(&mut collection, declared_views).await?;
         crate::closed::say_kept(&collection, &self.projects);
         // A number from before comes to a word of a choice now (`reworded`).
         self.reword(&collection, &reworded, by, through.as_deref()).await?;
@@ -385,13 +386,25 @@ impl Collections {
     /// somebody chose for a field's column, and a column somebody added,
     /// is theirs and not the declaration's, and is the row's own in this
     /// write (`added::carry`).
-    async fn keep(&self, collection: &mut Collection) -> Result<()> {
+    async fn keep(&self, collection: &mut Collection, declared: Vec<View>) -> Result<()> {
         let mut row = collection.clone();
-        (collection.fields, collection.shown) = self
+        (collection.fields, collection.shown, collection.views) = self
             .rows(&collection.project)
             .db()
             .call(move |connection| {
                 crate::added::carry(connection, &mut row)?;
+                // The views somebody saved as they are now, read in this write: one saved, or a form's senders
+                // changed, since the table was read above is kept, not written over (card 926, F0).
+                let now: Option<String> = optional(connection.query_row(
+                    "SELECT views FROM collections WHERE project = ?1 AND name = ?2",
+                    [&row.project, &row.name],
+                    |found| found.get(0),
+                ))?;
+                if let Some(now) = now {
+                    let saved = serde_json::from_str::<Vec<View>>(&now).unwrap_or_default().into_iter();
+                    let saved = saved.filter(|view| view.saved && view.check(&row.fields).is_ok()).collect();
+                    row.views = typed::whose::kept_over(declared, saved);
+                }
                 connection.execute_kept(
                     &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)"),
                     params![
@@ -415,7 +428,7 @@ impl Collections {
                         row.type_version
                     ],
                 )?;
-                Ok((row.fields, row.shown))
+                Ok((row.fields, row.shown, row.views))
             })
             .await?;
         Ok(())
@@ -434,16 +447,22 @@ impl Collections {
         saving: &typed::whose::Saving,
         by: &Principal,
     ) -> Result<Collection> {
-        let mut collection = self.get(project, name).await?;
-        may_save(&collection, by)?;
         let view = view.into_saved();
         if view.name.is_empty() {
             return Err(Error::invalid("a view needs a name"));
         }
-        view.check(&collection.fields)?;
-        view.shows(&collection.fields)?;
-        let kept = typed::whose::put(name, &mut collection.views, view, saving, &by.actor(), || Ok(()))?;
-        self.viewed(collection, &kept, by).await
+        let (saving, held, now) = (saving.clone(), by.clone(), self.factory.now_ms());
+        self.change_views(project, name, by, move |collection| {
+            may_save(collection, &held)?;
+            view.check(&collection.fields)?;
+            view.shows(&collection.fields)?;
+            let actor = held.actor();
+            let table = collection.name.clone();
+            let kept = typed::whose::put(&table, &mut collection.views, view, &saving, &actor, || Ok(()))?;
+            // A form is checked as it is saved, and is given its id as it is first shared (`typed::forms`).
+            Ok((typed::forms::settled(collection, &kept.name, now)?, Vec::new()))
+        })
+        .await
     }
 
     /// Takes a view of a collection away. Its records are not touched: a
@@ -455,38 +474,62 @@ impl Collections {
         view: &str,
         by: &Principal,
     ) -> Result<Collection> {
-        let mut collection = self.get(project, name).await?;
-        may_save(&collection, by)?;
-        let gone = typed::whose::take(name, &mut collection.views, view, &by.actor(), || Ok(()))?;
-        self.viewed(collection, &gone, by).await
+        let (view, held) = (view.to_string(), by.clone());
+        self.change_views(project, name, by, move |collection| {
+            may_save(collection, &held)?;
+            let table = collection.name.clone();
+            Ok((
+                typed::whose::take(&table, &mut collection.views, &view, &held.actor(), || Ok(()))?,
+                Vec::new(),
+            ))
+        })
+        .await
     }
 
-    async fn viewed(&self, collection: Collection, view: &View, by: &Principal) -> Result<Collection> {
-        // Only the views are written, and the row is handed back as it
-        // then is: the rest of it is as whoever wrote it last left it (an
-        // icon chosen for a field), whatever was read here a moment ago.
-        let row = (collection.project.clone(), collection.name.clone(), self.factory.now_ms());
-        let views = serde_json::to_string(&collection.views).unwrap_or_default();
-        let collection = self
-            .rows(&collection.project)
-            .db()
-            .call(move |connection| {
-                connection.execute_kept(
+    /// Changes a table's views as `work` says, from the table as it is read in the one write that keeps the change
+    /// and says it (`collection.views`, of the view `work` gives back, and what else it says), so that two changes at
+    /// once are made one after the other, each to what the last left: a view now holds who may send a form (card 926,
+    /// F0), and one change written over another's would take that away or give it back unsaid. Only the views are
+    /// written.
+    pub async fn change_views(
+        &self,
+        project: &str,
+        name: &str,
+        by: &Principal,
+        work: impl FnOnce(&mut Collection) -> Result<(View, Vec<Say>)> + Send + 'static,
+    ) -> Result<Collection> {
+        let (project, name, now, actor) =
+            (project.to_string(), name.to_string(), self.factory.now_ms(), by.actor());
+        let ((collection, _), _) = self
+            .rows(&project)
+            .write(move |writing| {
+                let transaction = writing.transaction();
+                let select = format!("SELECT {COLLECTION} FROM collections WHERE project = ?1 AND name = ?2");
+                let read = transaction.query_row(&select, [&project, &name], read_collection);
+                let Some(mut collection) = optional(read)? else { return Ok(Err(missing(&project, &name))) };
+                let (view, also) = match work(&mut collection) {
+                    Ok(done) => done,
+                    Err(refused) => return Ok(Err(refused)),
+                };
+                let views = serde_json::to_string(&collection.views).unwrap_or_default();
+                transaction.execute(
                     "UPDATE collections SET views = ?3, updated = ?4 WHERE project = ?1 AND name = ?2",
-                    params![row.0, row.1, views, row.2],
+                    params![project, name, views, now],
                 )?;
-                connection.query_row_kept(
-                    &format!("SELECT {COLLECTION} FROM collections WHERE project = ?1 AND name = ?2"),
-                    [&row.0, &row.1],
-                    read_collection,
-                )
+                let collection = transaction.query_row(&select, [&project, &name], read_collection)?;
+                // Of one somebody keeps to themselves, nobody else hears even its name.
+                let data =
+                    json!({ "project": collection.project, "name": collection.name, "view": view.name });
+                let source =
+                    Source::actor(actor).taking(view.private_to().map(kernel::principal::own).as_deref());
+                writing.say("collection.views", source, data)?;
+                for said in also {
+                    writing.say(&said.topic, said.source, said.data)?;
+                }
+                Ok(Ok((collection, view)))
             })
-            .await?;
-        // Of one somebody keeps to themselves, nobody else hears even its name.
-        let data = json!({ "project": collection.project, "name": collection.name, "view": view.name });
-        let source =
-            Source::actor(by.actor()).taking(view.private_to().map(kernel::principal::own).as_deref());
-        let _ = self.factory.emit("collection.views", source, data).await;
+            .await
+            .and_then(|(done, said)| done.map(|done| (done, said)))?;
         Ok(collection)
     }
 
@@ -672,7 +715,7 @@ impl Collections {
         Err(missing())
     }
 
-    /// One record of a table its address names whole (`record:<group>/<table>/<id>`, the crate `resources`): within one
+    /// One record of a table its address names whole (`record:<project>/<table>/<id>`, the crate `resources`): within one
     /// known table its id reads one way, whatever it holds, so nothing is tried in turn as `record` tries prefixes. A
     /// document or a mockup is found by its file and held to be of this table; any other by the number at its end.
     pub async fn record_in(&self, table: &Collection, id: &str) -> Result<Option<Record>> {
@@ -754,11 +797,12 @@ impl Collections {
         by: &Principal,
         say: impl FnOnce(&Record) -> Vec<Say> + Send,
     ) -> Result<Record> {
-        self.add_numbered(collection, data, (position, None), by, say).await
+        self.add_numbered(collection, data, (position, None), by, say, None).await
     }
 
-    /// The same, numbered `number` where one is said ([`crate::records::Records::keep`]):
-    /// refused where a record of the table has that number.
+    /// The same, numbered `number` where one is said ([`crate::records::Records::keep`]): refused where a record of
+    /// the table has that number, or had it and was taken away for good. With what else the write that adds it does
+    /// (`also`, as its model's keeper adds one, or a form's `form.sent`): only of a table kept in the journal's database ([`Collections::save_also`]).
     pub async fn add_numbered(
         &self,
         collection: &Collection,
@@ -766,6 +810,7 @@ impl Collections {
         (position, number): (f64, Option<i64>),
         by: &Principal,
         say: impl FnOnce(&Record) -> Vec<Say> + Send,
+        also: Option<crate::retired::AlsoOf>,
     ) -> Result<Record> {
         let mut data = check(collection, data)?;
         let said = |value: &Value| !value.is_null() && *value != json!("") && *value != json!([]);
@@ -809,6 +854,16 @@ impl Collections {
                     collection.name
                 )));
             }
+            // A number taken away for good is never given again (card 905, B3): what was kept under its id (its
+            // history, who looked at it) would be another record's.
+            // Refused as nothing there to change: a conflict would be taken for a record standing under it.
+            Some(number) if number <= self.retired_of(collection).await? => {
+                return Err(Error::invalid(format!(
+                    "`{}`'s record numbered {number} was taken away for good, and its number is not given again: \
+                     keep it under a number above every record the table has had",
+                    collection.name
+                )));
+            }
             Some(number) => number,
             None => self.last_number_of(collection).await? + 1,
         };
@@ -827,7 +882,8 @@ impl Collections {
         };
         let said = say(&record);
         crate::whole::made(&mut record, &said);
-        self.save(collection, &record, said).await?;
+        let also = also.map(|also| also(&record.id));
+        self.save_also(collection, &record, said, also).await?;
         Ok(record)
     }
 
@@ -844,13 +900,20 @@ impl Collections {
         }
         let (project, name) = (collection.project.clone(), collection.name.clone());
         // And after what of it is in the Trash, which is given back under the id it had.
+        // And after every number taken away for good where that is kept (`RETIRED`), read in the same reading, so that
+        // a removal landing between two readings never gives its number again.
         let highest = format!(
-            "SELECT max((SELECT coalesce(max(number), 0) FROM records WHERE project = ?1 AND collection = ?2), ({}))",
-            Collections::trashed_number_sql()
+            "SELECT max((SELECT coalesce(max(number), 0) FROM records WHERE project = ?1 AND collection = ?2), ({}), \
+             (SELECT coalesce(max(CAST(value AS INTEGER)), 0) FROM kv WHERE namespace = '{}' AND key = ?3))",
+            Collections::trashed_number_sql(),
+            crate::retired::RETIRED
         );
+        let key = crate::retired::key_of(collection);
         self.rows(&collection.project)
             .db()
-            .call(move |connection| connection.query_row_kept(&highest, [&project, &name], |row| row.get(0)))
+            .call(move |connection| {
+                connection.query_row_kept(&highest, [&project, &name, &key], |row| row.get(0))
+            })
             .await
     }
 

@@ -9,7 +9,7 @@
 // canvas, a drawer) would hear the same key.
 
 import type { ComponentChildren } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { placed } from '../icons.ts';
 import { phone } from '../phone.ts';

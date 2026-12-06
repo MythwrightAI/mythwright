@@ -8,7 +8,7 @@
 //! piece of work while whoever saw it moved away is still deciding.
 
 use behaviour::{Hears, Shipped, View};
-use runner::{InstanceFilter, InstanceInfo, InstanceStatus};
+use runner::{InstanceStatus, ProcessFilter, ProcessInfo};
 use serde_json::{Value, json};
 
 use crate::Rig;
@@ -63,16 +63,16 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
 }
 
 /// The kid alive under the keeper, once it is the one begun for `count`.
-async fn kid(rig: &Rig, keeper: &str, count: i64) -> InstanceInfo {
+async fn kid(rig: &Rig, keeper: &str, count: i64) -> ProcessInfo {
     let filter =
-        InstanceFilter { parent: Some(keeper.into()), live_only: true, limit: 10, ..Default::default() };
+        ProcessFilter { parent: Some(keeper.into()), live_only: true, limit: 10, ..Default::default() };
     rig.soon(&format!("the kid begun for {count}"), async {
         let mut begun = rig.follow("instance.active");
         loop {
-            let alive = rig.engine.instances(filter.clone()).await.unwrap();
+            let alive = rig.engine.processes(filter.clone()).await.unwrap();
             // Begun, and not only being begun: what is asked of it after is asked of one that runs.
             let begun_for =
-                |kid: &InstanceInfo| kid.params["count"] == count && kid.status == InstanceStatus::Active;
+                |kid: &ProcessInfo| kid.params["count"] == count && kid.status == InstanceStatus::Active;
             if let Some(kid) = alive.into_iter().find(begun_for) {
                 return kid;
             }
@@ -117,7 +117,7 @@ async fn interleaved(
     keeper: &str,
     count: i64,
     unless: Value,
-) -> (InstanceInfo, InstanceInfo, Value) {
+) -> (ProcessInfo, ProcessInfo, Value) {
     say(rig, "sparing.begin", json!({ "count": count })).await;
     let first = kid(rig, keeper, count).await;
     let mark = rig.mark();

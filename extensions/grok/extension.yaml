@@ -21,6 +21,23 @@ install: Install Grok Build as its makers say (curl -fsSL https://x.ai/cli/insta
 agent:
   program: grok
 
+  # Its own approval modes, in its own words (card 918): how much it does
+  # without asking, which the program enforces and not the factory. Run for
+  # one turn nobody can answer it, so whatever a mode would have it ask
+  # about is refused, never waited on. Each stands for one of the factory's
+  # words (`is`), by which a turn is started below.
+  modes:
+    - name: dontAsk
+      is: read
+      says: 'It looks and changes nothing: a call nobody approved ahead is refused, save for the command of the factory and the web where the agent may use it.'
+    - name: dontAsk+edits
+      is: edit
+      default: true
+      says: 'As dontAsk, and it changes files where it works without asking.'
+    - name: always-approve
+      is: full
+      says: 'Every call is approved: it does anything its own deny rules leave it, as whoever runs the daemon.'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     # `-p` is its mode for one request, and it takes what it is asked as

@@ -100,6 +100,19 @@ pub fn conditions(kind: &str) -> &'static [Offered] {
     family(kind).and_then(|family| DEFINED.conditions.get(family)).map_or(&[], Vec::as_slice)
 }
 
+/// Whether `condition` of a column of `kind` is worked out at the moment it is read, so that a row leaves or enters
+/// what it holds with nothing said of the row: `since` (how far back from now), or a day said by a word (`today`,
+/// a week or a month) of a column of days or moments, which moves on as the days do. A live view cannot follow one
+/// (card 947, L1). `me` is the reader, who stays who they are for a stream, and is not one.
+pub fn moves_with_time(condition: &Condition, kind: &str) -> bool {
+    if condition.is == "since" {
+        return true;
+    }
+    let dated = matches!(family(kind), Some("day" | "moment"));
+    let worded = condition.value.as_ref().and_then(Value::as_str).map(str::trim);
+    dated && worded.is_some_and(|said| DEFINED.days.iter().any(|days| days.is == said))
+}
+
 /// Says what is wrong with `condition` of a column of `kind`, as a
 /// sentence, where anything is. Nothing given is nothing wrong: it holds
 /// nothing back until it is.
@@ -144,7 +157,7 @@ pub fn check(condition: &Condition, kind: &str) -> Result<(), String> {
             format!("a day written year-month-day, like 2026-12-01, or one of: {}", words.join(", "))
         }
         Some("things") => "a list of what the column holds".to_string(),
-        Some("reach") => "hour, day, week or month".to_string(),
+        Some("reach") => kernel::stamped::SINCE.iter().map(|(word, _)| *word).collect::<Vec<_>>().join(", "),
         Some("length") => "a length of time, like 2h, 90m or 1d 4h".to_string(),
         _ => "words".to_string(),
     };

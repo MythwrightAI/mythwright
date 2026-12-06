@@ -14,6 +14,11 @@ export interface Desktop {
    * and the client draws none.
    */
   frame: 'page' | 'overlay' | 'system';
+  /**
+   * How many tabs not showing stay drawn (`awake.ts`), where the window says: the client's checks say none, so that
+   * what each asks of the page finds what shows alone, but for the one that holds the tabs kept drawn (`tabswitch.mjs`).
+   */
+  awake?: number;
 }
 
 export type Edge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';

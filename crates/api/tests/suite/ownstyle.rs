@@ -39,7 +39,7 @@ async fn fetched(
     path: &str,
     token: Option<&str>,
 ) -> (StatusCode, reqwest::header::HeaderMap, String) {
-    let mut asked = reqwest::Client::new().get(format!("{}{path}", rig.url));
+    let mut asked = crate::client().get(format!("{}{path}", rig.url));
     if let Some(token) = token {
         asked = asked.bearer_auth(token);
     }
@@ -103,7 +103,7 @@ async fn the_factorys_own_stylesheet_is_served_to_everybody_signed_in_and_said_a
 
     // Saved through the daemon, as an editor does: said to a member's page, and served to them as it is, with a
     // picture beside it reached through the daemon and an address elsewhere as it was written.
-    let opened = reqwest::Client::new().get(format!("{}/api/events", rig.url)).bearer_auth(&grace);
+    let opened = crate::client().get(format!("{}/api/events", rig.url)).bearer_auth(&grace);
     let mut stream = opened.send().await.unwrap();
     assert_eq!(stream.status(), StatusCode::OK);
     let mut seen = String::new();

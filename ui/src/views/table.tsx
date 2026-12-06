@@ -83,6 +83,8 @@ export interface Rows {
   tint?: (row: Row) => Tinted;
   /** How deep each row is set in under the one it is under, by its id, where the rows are a tree drawn as one (`rowtree.ts`). */
   depth?: ReadonlyMap<string, number>;
+  /** The row whose drawer is open, by its id: marked where it is drawn, its mark swept in once (card 976). */
+  current?: string | null;
 }
 
 /** What is in a cell, as it is read. */
@@ -228,7 +230,7 @@ export function Editing({ project, field, value, people, others, self, onHue, on
     const now = value ? String(value) : '';
     return (
       <div class="cell-edit" ref={box}>
-        <select value={now} aria-label={heading(field)} onChange={(event) => done(event.currentTarget.value || null)} onBlur={() => done()} onKeyDown={(event) => event.key === 'Escape' && done()}>
+        <select value={now} aria-label={heading(field)} onChange={(event) => done(event.currentTarget.value || null)} onFocusOut={() => done()} onKeyDown={(event) => event.key === 'Escape' && done()}>
           <option value="">nobody</option>
           {now && !people.some((person) => person.value === now) && <option value={now}>{now}</option>}
           {people.map((person) => (
@@ -285,7 +287,7 @@ export function Editing({ project, field, value, people, others, self, onHue, on
         inputMode={number ? 'decimal' : undefined}
         aria-label={heading(field)}
         defaultValue={said(value)}
-        onBlur={(event) => done(read(event.currentTarget.value))}
+        onFocusOut={(event) => done(read(event.currentTarget.value))}
         onKeyDown={(event) => {
           if (event.key === 'Enter') done(read(event.currentTarget.value));
           else if (event.key === 'Escape') done();
@@ -410,7 +412,7 @@ export function FieldInput({ project, field, value, people, others, self, placeh
         inputMode={number ? 'decimal' : undefined}
         placeholder={placeholder}
         value={said(value)}
-        onBlur={(event) => field.zoned && onChange(ownZone(field, event.currentTarget.value))}
+        onFocusOut={(event) => field.zoned && onChange(ownZone(field, event.currentTarget.value))}
         onInput={(event) => {
           const written = event.currentTarget.value;
           // A number that is not one is left as it was written, for the daemon to say what is wrong with it.
@@ -458,7 +460,7 @@ function Aside({ fields, row, people, others, tinted }: { fields: Field[]; row: 
 }
 
 /** A line a record. */
-export function ListLayout({ fields, rows, people, named: others, onOpen, within, opens, turnSaid, inOrder, tint }: Rows) {
+export function ListLayout({ fields, rows, people, named: others, onOpen, within, opens, turnSaid, inOrder, tint, current }: Rows) {
   const title = titleField(fields);
   const [opened, setOpened] = useState<string[]>([]);
   const besides = asideOf(fields).map((field) => field.name);
@@ -468,7 +470,7 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
         const called = said(title && row.data[title.name]) || row.id;
         const tinted = tint?.(row);
         const line = (
-          <button key={row.id} class={classes('rows-line', tintClass(tinted?.row, 'row'))} aria-description={tintsSaid(tinted, besides) || undefined} onClick={() => onOpen(row)}>
+          <button key={row.id} class={classes('rows-line', tintClass(tinted?.row, 'row'))} data-row={row.id} aria-current={current === row.id || undefined} aria-description={tintsSaid(tinted, besides) || undefined} onClick={() => onOpen(row)}>
             <span class="truncate grow">{called}</span>
             <Aside fields={fields} row={row} people={people} others={others} tinted={tinted} />
             <span class="id faint">{row.id}</span>
@@ -493,7 +495,7 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
 }
 
 /** A card a record. */
-export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder, tint }: Rows) {
+export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder, tint, current }: Rows) {
   const title = titleField(fields);
   // What a record says at length, if it says anything: its other text.
   const words = fields.find((field) => field.kind === 'text' && field !== title);
@@ -503,7 +505,7 @@ export function GalleryLayout({ fields, rows, people, named: others, onOpen, inO
       {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
         const tinted = tint?.(row);
         return (
-          <button key={row.id} class={classes('rows-card', tintClass(tinted?.row, 'row'))} aria-description={tintsSaid(tinted, shown) || undefined} onClick={() => onOpen(row)}>
+          <button key={row.id} class={classes('rows-card', tintClass(tinted?.row, 'row'))} data-row={row.id} aria-current={current === row.id || undefined} aria-description={tintsSaid(tinted, shown) || undefined} onClick={() => onOpen(row)}>
             <strong>{said(title && row.data[title.name]) || row.id}</strong>
             {words && said(row.data[words.name]) && <span class={classes('rows-card-words', tintClass(tinted?.cells[words.name], 'cell'))}>{said(row.data[words.name])}</span>}
             <span class="rows-card-foot">

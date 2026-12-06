@@ -217,7 +217,7 @@ async fn what_a_blueprints_step_does_to_a_record_is_said_of_the_blueprint() {
     let records = &rig.studio.records;
     let step = Through {
         behaviour: "plan".into(),
-        source: Source::instance("inst_1"),
+        source: Source::process("inst_1"),
         wrote: None,
         decided: None,
         had: None,

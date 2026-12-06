@@ -119,6 +119,8 @@ try {
     env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
   });
   page = await browser.newPage({ viewport: { width: 1350, height: 760 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  // A run's steps in their view All steps, a table, which this check opens into their logs (the graph is `rungraph.mjs`'s).
+  await page.addInitScript(() => localStorage.setItem('client.view.@.@steps', 'All steps'));
   const problems = [];
   page.on('pageerror', (err) => problems.push(err.message));
   const expect = (what, ok) => {

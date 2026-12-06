@@ -26,7 +26,10 @@
 //     which its row says;
 //   - Build-times' Automations names the process that fills it first, Build
 //     times, and nothing else, nor anything of other tables; pressed, it
-//     opens that process's page on its runs (card 904);
+//     opens that process's page on its runs (card 904), its tab called
+//     Build times and nothing of its blueprint or key, its Triggers naming
+//     build.ran (no `${params.topic}`) and its path Shop › Build times ›
+//     Build times (card 928);
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's.
 //
@@ -217,7 +220,7 @@ try {
   const panel = await part.innerText();
   // The process that fills it, by its name and nothing else (card 904): what it hears, when it last ran and what it
   // wrote are read on its page, which the line opens on its runs.
-  expect(`the process that fills it first, by its name alone, got "${panel}"`, panel.trim().split('\n')[1]?.trim() === 'Build times');
+  expect(`the process that fills it first, by its name alone, got "${panel}"`, panel.trim().split('\n')[0]?.trim() === 'Build times');
   expect(`nothing of what it hears or how it last ran, got "${panel}"`, !/Hears|said by|added/.test(panel));
   expect(`nothing of what fills other tables, got "${panel}"`, !panel.includes('train.landed') && !panel.includes('release.installed'));
   await page.screenshot({ path: `${out}/fedby-4-fed.png` });
@@ -225,6 +228,12 @@ try {
   const fedPage = page.locator('.view:not([hidden]) .blueprint-page[data-blueprint="std/fill"]');
   await fedPage.locator('[data-process-tab="runs"][aria-selected="true"]').waitFor();
   await fedPage.locator('.process-runs tbody tr[data-row]').first().waitFor();
+  // Its tab says what it is called, as its page's title does, and nothing of its blueprint or key.
+  const shownTab = page.locator('.panes > .tabs [role="tab"][aria-selected="true"], .placebar-shown').first();
+  await page.waitForFunction(() => /Build times/.test(document.querySelector('.panes > .tabs [role="tab"][aria-selected="true"], .placebar-shown')?.textContent ?? ''), null, { timeout: 10000 }).catch(async () => {
+    throw new Error(`expected the process's tab to be called Build times, got "${await shownTab.innerText()}"`);
+  });
+  expect(`its tab nothing of its blueprint or key, got "${await shownTab.innerText()}"`, !/std\/fill|fill-shop/.test(await shownTab.innerText()));
   await page.screenshot({ path: `${out}/fedby-4-process.png` });
   // Its steps laid out, as its blueprint says them: each event heard, step by step.
   await fedPage.locator('[data-process-tab="steps"]').click();
@@ -232,9 +241,21 @@ try {
   await laid.waitFor();
   expect(`the step that reads the contract said by what it does, got "${await laid.innerText()}"`, (await laid.innerText()).includes('read the contract'));
   await page.screenshot({ path: `${out}/fedby-4-steps.png` });
+  // What it hears, as its own settings fill what its blueprint writes for it (card 928): the event, never the hole.
+  await fedPage.locator('[data-process-tab="triggers"]').click();
+  const heard = await fedPage.locator('.process-triggers li').first();
+  await heard.waitFor();
+  const triggers = await fedPage.locator('.process-triggers').innerText();
+  expect(`its Triggers to name build.ran and no hole, got "${triggers}"`, triggers.trim() === 'build.ran' && !triggers.includes('${'));
+  // Where it was opened from: its project first, then the table it fills by what people call it.
+  const path = (await page.locator('.view:not([hidden]) .sametab-trail').innerText()).replace(/\s+/g, ' ').trim();
+  expect(`its path to begin with its project and the table, got "${path}"`, path === 'Shop › Build times › Build times');
+  await page.screenshot({ path: `${out}/fedby-4-triggers.png` });
   // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out.
   await fedPage.locator('[data-process-tab="runs"]').click();
   // A run of what it heard (its own steps' run, which makes the table, is its housekeeping).
+  // Its steps in their view All steps, a table, under the row of boxes (the graph is `rungraph.mjs`'s).
+  await page.evaluate(() => localStorage.setItem('client.view.@.@steps', 'All steps'));
   await fedPage.locator('.process-runs tbody tr[data-row]', { hasText: 'heard: build.ran' }).first().locator('.cell-opens').click();
   const run = page.locator('.view:not([hidden]) .pipeline-run');
   await run.locator('.run-boxes [data-box="had"]').waitFor();

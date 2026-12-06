@@ -21,9 +21,15 @@ import type { Field, Row, View } from './table.ts';
 
 /** What the list is called, as its views are kept (`listviews.ts`). */
 export const STEPS_LIST = '@steps';
+/**
+ * What a call's own steps opened in its row are called, apart from a run's: they have no row of views of their own and
+ * are always a table, whichever view of a run's steps is looked at.
+ */
+export const CALLED_LIST = '@called-steps';
 /** Where its views are kept: of no project, whatever run is read. */
 export const STEPS_AT = '@';
 export const ALL_STEPS = 'All steps';
+export const GRAPH = 'Graph';
 
 /** Where a step stands against what it is meant to reach, in words, in the order a column offers them (card 904). */
 export const TRACKS = ['reached', 'not reached', 'on track', 'stuck', 'running', 'waiting', 'failed', 'skipped', 'cancelled'];
@@ -61,6 +67,9 @@ export const STEP_FIELDS: Field[] = [
   field('took', 'duration', { label_chosen: 'Took' }),
   field('made', 'text', { label_chosen: 'Made' }),
 ];
+
+/** The view a run's steps are first looked at in: drawn as a graph beside their list (card 930, `views/rungraph.tsx`; card 975). */
+export const GRAPH_VIEW: Pick<View, 'name' | 'kind'> & Partial<View> = { name: GRAPH, kind: 'graph' };
 
 /** The view everything is in, its columns as wide as what they hold is long. */
 export const FIRST_VIEW: Pick<View, 'name' | 'kind'> & Partial<View> = { name: ALL_STEPS, kind: 'table', widths: { title: 160, status: 100, action: 120, desired: 220, track: 100, started: 110, took: 80, made: 300 } };

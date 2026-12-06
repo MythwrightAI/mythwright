@@ -22,6 +22,13 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'search.open', name: 'Search everything, as an editor searches its files', context: 'anywhere' },
   { id: 'search.side', name: 'Search in the side panel', context: 'anywhere' },
   { id: 'side.fold', name: 'Collapse or expand the side panel', context: 'anywhere' },
+  // The factory's secrets for whoever manages them, or the environment's in view (card 939, `projectsecrets.tsx`).
+  { id: 'secrets.open', name: 'Open secrets', context: 'anywhere' },
+  { id: 'secrets.add', name: 'Add a secret', context: 'anywhere' },
+  // The rail at the frame's left, its places still reached by their keys and from here (`railshown.ts`).
+  { id: 'rail.fold', name: 'Show or hide the rail', context: 'anywhere' },
+  // How far apart this page's frames come, shown in a corner and kept a minute at a time (`meter.ts`, card 960).
+  { id: 'meter.toggle', name: "Measure this page's frames", context: 'anywhere' },
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },
   { id: 'side.resources', name: 'Show Resources in the side panel', context: 'anywhere' },
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
@@ -177,6 +184,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'mod+\\', 'side.fold'),
   // The panel at the right as the side panel at the left, Shift held.
   bind('anywhere', 'mod+shift+\\', 'tools.fold'),
+  // The rail beside the side panel, Alt held: Shift is the Tools panel's already.
+  bind('anywhere', 'mod+alt+\\', 'rail.fold'),
   // A page turned as a reader's Page Down and Page Up go down and up one, Alt held.
   bind('anywhere', 'alt+pagedown', 'view.page-next'),
   bind('anywhere', 'alt+pageup', 'view.page-prev'),

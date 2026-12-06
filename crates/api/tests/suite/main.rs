@@ -71,7 +71,9 @@ mod apart;
 mod appearance;
 mod archived;
 mod around;
+mod articled;
 mod asked;
+mod askedonly;
 mod assigned;
 mod athand;
 mod atonce;
@@ -83,6 +85,7 @@ mod became;
 mod behaved;
 mod beyond;
 mod boardwindows;
+mod bookmarked;
 mod botdone;
 mod bots;
 mod brought;
@@ -114,6 +117,7 @@ mod copies;
 mod costed;
 mod councilled;
 mod councils;
+mod councilsone;
 mod credited;
 mod cut;
 mod dependencies;
@@ -151,6 +155,10 @@ mod fetched;
 mod fieldsaid;
 mod fieldsbeside;
 mod fileholders;
+mod filledlarge;
+mod forms;
+mod framed;
+mod iconed;
 mod ownwalled;
 pub use fileholders::holding;
 mod connected;
@@ -186,6 +194,7 @@ mod hued;
 mod icons;
 mod inbox;
 mod inside;
+mod insights;
 mod journals;
 mod kept;
 mod kept_agents;
@@ -206,6 +215,7 @@ mod library;
 mod librarypages;
 mod limited;
 mod listening;
+mod live;
 mod livepages;
 mod loaded;
 mod logfiles;
@@ -213,6 +223,8 @@ mod looked;
 mod made;
 mod managed;
 mod marked;
+mod measured;
+mod measuring;
 mod membered;
 mod merging;
 mod mirrored;
@@ -237,8 +249,10 @@ mod ownround;
 mod ownscript;
 mod ownstyle;
 mod ownviews;
+mod pageblocks;
 mod paged;
 mod pagediscussions;
+mod pageparts;
 mod pagerelations;
 mod passed;
 mod passedwhole;
@@ -267,6 +281,7 @@ mod profiles;
 mod projectbots;
 mod projectsaid;
 mod proposalraced;
+mod publicsite;
 mod queued;
 mod quiet;
 mod ran;
@@ -295,6 +310,7 @@ mod rescanned;
 mod resources;
 mod restarted;
 mod restarting;
+mod resting;
 mod retitled;
 mod reverted;
 mod reviewed;
@@ -356,6 +372,7 @@ mod studiomoved;
 mod styled;
 mod synced;
 mod syncedraced;
+mod tableblocks;
 mod tablemade;
 mod tableremoved;
 mod tagged;
@@ -368,6 +385,7 @@ mod texted;
 mod texts;
 mod themed;
 mod threaded;
+mod threed;
 mod tidied;
 mod timed;
 mod timedplayed;
@@ -390,6 +408,7 @@ mod tree;
 mod twice;
 mod typefiles;
 mod types;
+mod typescoped;
 mod under;
 mod updated;
 mod upgraded;
@@ -555,14 +574,7 @@ impl Rig {
         let mut config = config(&dir);
         change(&mut config, &dir);
         let node = in_time("a node to start", Node::start(config.clone())).await.unwrap();
-        Rig {
-            url: node.url(),
-            node: Some(node),
-            dir,
-            token: String::new(),
-            config,
-            client: reqwest::Client::new(),
-        }
+        Rig { url: node.url(), node: Some(node), dir, token: String::new(), config, client: crate::client() }
     }
 
     /// A node with its owner, Ada, signed in.
@@ -974,4 +986,14 @@ impl Followed {
             }
         }
     }
+}
+
+/// An HTTP client for a test, built where every client is (`link::tls`).
+pub fn client() -> reqwest::Client {
+    link::tls::client()
+}
+
+/// The same, to be built as the test says.
+pub fn client_builder() -> reqwest::ClientBuilder {
+    link::tls::builder()
 }

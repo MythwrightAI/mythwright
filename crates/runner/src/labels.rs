@@ -20,7 +20,7 @@
 use behaviour::Labels;
 pub(crate) use behaviour::labels::beside;
 use kernel::{Fields, Result};
-use runs::InstanceInfo;
+use runs::ProcessInfo;
 use runs::Step;
 
 use crate::action::ActionError;
@@ -64,7 +64,7 @@ impl Engine {
     /// Gives an instance that is applied again the labels it is applied
     /// with this time, whether or not anything else about it changed: what
     /// it does from here on is measured with them.
-    pub(crate) async fn relabel(&self, existing: &mut InstanceInfo, labels: Labels) -> Result<()> {
+    pub(crate) async fn relabel(&self, existing: &mut ProcessInfo, labels: Labels) -> Result<()> {
         if existing.labels == labels {
             return Ok(());
         }

@@ -12,8 +12,10 @@
 use serde_json::{Map, Value};
 
 pub mod cover;
+pub mod held;
 pub mod linked;
 pub mod page;
+pub mod tabled;
 pub mod tree;
 pub mod visual;
 
@@ -360,7 +362,10 @@ pub fn status_said(before: Option<&Map<String, Value>>, after: &Map<String, Valu
 /// wiki, in another workspace or project (`topic.placed` of a page that
 /// is under none). A page put in another order among the pages beside
 /// it, and one carried along with the page above it, is where it was in
-/// its wiki, and tells nobody; nor does anything else of it.
+/// its wiki, and tells nobody; nor does anything else of it. A page cut
+/// loose from the page above it as it is put with another owner says both
+/// in one write, its `topic.moved` with `placed`: that one tells nobody,
+/// so that its followers are told once, by its `topic.placed` (card 905).
 pub fn tells_followers(topic: &str, data: &Value, under: bool) -> bool {
     fn parent(data: Option<&Value>) -> Option<&str> {
         data.and_then(|data| data.get(PARENT)).and_then(Value::as_str).filter(|said| !said.is_empty())
@@ -375,8 +380,12 @@ pub fn tells_followers(topic: &str, data: &Value, under: bool) -> bool {
         | "topic.untracked"
         | "topic.discussion.on"
         | "topic.discussion.off" => true,
-        "topic.moved" => parent(Some(data)) != parent(data.get("was")),
+        "topic.moved" => {
+            parent(Some(data)) != parent(data.get("was")) && data.get("placed") != Some(&Value::Bool(true))
+        }
         "topic.placed" => !under,
+        // A sub-page's block taken out of the body above it, or put back: the page's own arranging (card 905, B1).
+        "topic.unplaced" => false,
         _ => false,
     }
 }
@@ -485,3 +494,31 @@ pub fn fits(data: &serde_json::Map<String, serde_json::Value>, name: &str) -> Re
     cover::fits(data, name)?;
     page::fits(data, name)
 }
+
+/// The field of a topic that says it is a project's part's row, by the kind of part (card 905, B3; `typed::parts`):
+/// set by the keeper alone, and holding the row.
+pub const HOME: &str = "home";
+
+/// Where which part each part's row is, is kept, in the factory's small state: one value per project, from each
+/// part's key to its row's id. Read by the keeper alone, and handed out by no route.
+pub const PARTS: &str = "pages.parts";
+
+/// The kind of part a row of the topics table is, where it is one.
+pub fn home_of(data: &Map<String, Value>) -> Option<&str> {
+    data.get(HOME).and_then(Value::as_str).filter(|said| !said.is_empty())
+}
+
+/// What a change of a page's sub-pages leaves for the keeper of their places to do (card 905, B1), in the factory's
+/// small state: one value per page, by its id, until the keeper has done it.
+pub const PLACING: &str = "pages.placing";
+
+/// That every page's sub-pages were given a block as B1 came, once, with the version of what did it: kept, so that it
+/// is never done again, in a copy of the factory too.
+pub const BLOCKED: &str = "pages.blocked";
+
+/// The field of a page that says its block was taken out of the body of the page it is under, and by whom (an actor,
+/// or [`UNPLACED_BY_NOBODY`]): written by the keeper alone, and cleared by the note's × or a block typed back.
+pub const UNPLACED: &str = "unplaced";
+
+/// What [`UNPLACED`] holds where who took the block out is not known (a stop in between).
+pub const UNPLACED_BY_NOBODY: &str = "-";

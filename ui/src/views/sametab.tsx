@@ -36,9 +36,10 @@ import { Fragment } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
 import { openApart } from '../address.ts';
 import { nameOf } from '../behaving.ts';
+import { tableCalled } from '../called.ts';
 import { inPlace, named, names, opensApart } from '../inplace.ts';
 import { runsKnown } from '../runread.ts';
-import { active, collections, drawer, letGoOf, narrowTo, openTab, tabs } from '../store.ts';
+import { active, collections, drawer, letGoOf, narrowTo, openTab, projectName, tabs } from '../store.ts';
 import { bare, fromOf, placed, tabKey, trailOf } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { goesBack } from '../toolsback.ts';
@@ -113,8 +114,9 @@ function wordOf(tab: Tab, before: Tab | undefined): string {
     case 'table':
     case 'library':
     case 'mockups': {
+      // As people call it, as the side panel does: never its name as the daemon keeps it (card 928).
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
-      return table?.title_chosen || table?.title || tab.name;
+      return tableCalled(table ?? { name: tab.name });
     }
     case 'board':
       return headWord(tab.project, 'board', 'Board');
@@ -142,13 +144,26 @@ function wordOf(tab: Tab, before: Tab | undefined): string {
 }
 
 /**
- * The path over what is shown in a table's place: the table and each thing shown in its place, each pressed to go back
+ * The path over what is shown in a table's place: its project, the table and each thing shown in its place, each pressed to go back
  * to it, what shows last. The part before the last is the way back (`sametab-back`), which the palette's Back presses.
  */
 export function Trail({ tab }: { tab: Tab }) {
   const trail = trailOf(tab);
+  // The project it is of first (card 928): what is shown in a table's place is always of a project's thing.
+  const root = trail[0];
+  const project = root && 'project' in root && typeof root.project === 'string' ? root.project : null;
   return (
     <nav class="sametab-trail" aria-label="Where this was opened from">
+      {project && (
+        <>
+          <button type="button" class="ghost sametab-crumb sametab-project" title={`Open ${projectName(project)}`} onClick={() => openTab({ kind: 'project', id: project })}>
+            <span class="truncate">{projectName(project)}</span>
+          </button>
+          <span class="sametab-sep" aria-hidden="true">
+            ›
+          </span>
+        </>
+      )}
       {trail.map((one, at) => {
         const word = wordOf(one, trail[at - 1]);
         const last = at === trail.length - 1;

@@ -38,6 +38,7 @@
 pub mod catalog;
 pub mod events;
 pub mod given;
+pub mod insights;
 pub mod merged;
 pub mod offered;
 pub mod packaged;

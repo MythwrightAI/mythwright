@@ -17,7 +17,10 @@ test = false
 doctest = false
 
 [dependencies]
+link = { workspace = true }
 resources = { workspace = true }
+channelled = { workspace = true }
+deployed = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 windowed = { workspace = true }
@@ -51,6 +54,7 @@ behaviour = { workspace = true }
 behaviours = { workspace = true }
 gateway = { workspace = true }
 folders = { workspace = true }
+forms = { workspace = true }
 setup = { workspace = true }
 settings = { workspace = true }
 sources = { workspace = true }
@@ -64,6 +68,8 @@ axum = { workspace = true }
 tower = { workspace = true }
 futures-util = { workspace = true }
 rusqlite = { workspace = true }
+# The site's icon fetched once as a link to it is written into a page (`routes::iconed`).
+reqwest = { workspace = true }
 
 [dev-dependencies]
 extensions = { workspace = true }

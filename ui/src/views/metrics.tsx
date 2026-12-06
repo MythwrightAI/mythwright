@@ -19,6 +19,7 @@ import { Comparisons } from './compared.tsx';
 import { Narrow } from './narrow.tsx';
 import { useKept } from './returned.tsx';
 import { scrollToPart, usePartAsked } from '../pageparts.ts';
+import { SHOWN_VIEW } from '../away.ts';
 
 const WINDOWS = {
   '1h': { label: 'Last hour', ms: 3_600_000, step: '1m' },
@@ -102,7 +103,7 @@ async function load(window: Window, projects: string[] | null, choice: Choice): 
 
 export function Metrics() {
   // A part asked for from the side panel (`pageparts.ts`): scrolled into view.
-  usePartAsked('metrics', (part) => scrollToPart(document.querySelector('.view'), part));
+  usePartAsked('metrics', (part) => scrollToPart(document.querySelector(SHOWN_VIEW), part));
   // Everything, or only what was measured for the projects what was chosen
   // comes to: those of the workspace the side panel is of, or one of them.
   // Until it is known which workspace that is, nothing is read.

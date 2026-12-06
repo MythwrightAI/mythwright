@@ -75,11 +75,7 @@ pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
     })
 }
 
-pub(super) fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
-    body.get(key)
-        .and_then(Value::as_array)
-        .map(|items| items.iter().filter_map(|item| item.as_str().map(str::to_string)).collect())
-}
+pub(super) use channelled::strings;
 
 #[derive(Deserialize)]
 struct CollectionsQuery {

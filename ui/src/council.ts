@@ -83,17 +83,21 @@ export function lacks(form: CouncilForm, handle: string, taken: boolean): string
   return null;
 }
 
-/** The tables a council keeps in its channel's project (`std/council` 2): a row a session, and a row a seat's answer. */
+/**
+ * The tables a council keeps in its channel's project: a row a session, and a row a seat's answer. Of every council of
+ * the project, from `std/council` 3 (card 962), each with a view of its rows alone (`view`, `@<name>`); its own before.
+ */
 export interface CouncilTables {
   project: string;
   sessions: string;
   seats: string;
+  view?: string;
 }
 
 /** The tables a council keeps, as what runs it remembers them; none where it keeps none, or what runs it is not read. */
 export function tablesOf(bot: Pick<Bot, 'instance'> | null | undefined): CouncilTables | null {
   const kept = bot?.instance?.state?.tables as Partial<CouncilTables> | null | undefined;
   return kept && typeof kept.project === 'string' && typeof kept.sessions === 'string' && typeof kept.seats === 'string' && kept.project && kept.sessions
-    ? { project: kept.project, sessions: kept.sessions, seats: kept.seats }
+    ? { project: kept.project, sessions: kept.sessions, seats: kept.seats, ...(typeof kept.view === 'string' && kept.view ? { view: kept.view } : {}) }
     : null;
 }

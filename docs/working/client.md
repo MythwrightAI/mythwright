@@ -42,6 +42,19 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 - Reading a file the daemon follows is itself reported as an event on that file.
   `hosting::Watch` drops those; anything that woke on them would read for ever.
 
+## Preact without compat
+
+- The client is Preact alone: nothing imports `preact/compat`, whose hook on every element drawn
+  cost about a tenth of every drawing (cards 955, 957; `compatless.test.ts` holds it). What compat
+  made of React's words is said as Preact says it: `onInput` on a box typed in (`onChange` is the
+  commit, as the browser says it: Enter or leaving the box, and a checkbox, radio, file or select
+  changed); `onFocusIn` and `onFocusOut` where focus is heard as it moves within a part, as
+  compat made of `onFocus` and `onBlur`; `createPortal` from `preact`, which carries context
+  (`Headed`, `LiveOf`, `VisualsOf`) as compat's did; and `memo` from `ui/src/memo.ts`.
+- A number given as a style that is a length is in pixels, as compat made it: Preact 11 sets a
+  style's value as it is given, so `ui/src/pixels.ts`, imported first, says it of an element given a
+  style with a number in it, and nothing else (`width: 178` was no width at all without it).
+
 ## Finding in a text
 
 - Finding is the code editor's, wherever that editor is: a file opened as code, a document's
@@ -239,6 +252,24 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `:` the palette. The status line (`views/vimline.tsx`) stands over a short box and at the window's foot beside a
   long one.
 
+## Tables that become cards
+
+- **A plain table of the client becomes cards where its own room is narrow** (card 942; the owner, 2026-12-04: "lets
+  make it so tables are responsive and become cards when squished / mobile view"). It is drawn inside `Cardable`
+  (`views/cardable.tsx`), whose box is a container (`cardable.css`), so the width asked is the table's own room and not
+  the window's: a drawer beside the page turns it as a phone does. `at` says below which width (480, 640 or 820) it is
+  cards, about what its columns need. As cards each row is a card: its first cell the title, each other cell a line
+  said by its column's head (`data-label`, given each cell as the table is drawn and as its rows change: `cardable.ts`),
+  a cell of actions alone (no head, only something to press) at the card's corner; nothing scrolls sideways and nothing
+  is cut. Something new that draws a list as a `<table>` draws it inside `Cardable`.
+- Not so: a table that says one thing's values a row each (a card's times, what an agent holds, a request's headers),
+  one laid out as a matrix (a project's flags, Measurements), a change's lines (a diff) and a page's peek at a table,
+  each read as it is at any width; and the told tables of the inbox, which become cards their own way
+  (`reviewed.css`). The data tables with views (the grid, `views/table*.tsx`, `windowed.tsx`) keep their own phone
+  layout: a row there is a row of cells under heads that stay and are scrolled across, since a grid is changed cell by
+  cell and its columns are what a view is made of; `Cardable` is for lists that are only read and pressed.
+- `tablecards.mjs` checks it.
+
 ## Keys everywhere
 
 The client is used without a pointer (card 664). Every key below is a command of the registry, in the palette and in
@@ -283,7 +314,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the keyboard back to what opened it (or to what had it, where that cannot). In the one menu j and k go down and up,
   round again, as the arrows do (the owner, 2026-12-04), so they are no letters of a name there; a box being typed in
   keeps them. Vim mode's page keys (`vim`) are not heard in a menu (`contextsAt`): j and k there never move the page
-  under it. `menukeys.mjs` checks it.
+  under it. The line the keys are on is marked by the menu itself (`data-current`, set as a line is given the
+  keyboard by keys) and drawn as `:focus-visible` is, so one line is seen chosen whatever the engine makes of a
+  `focus()` from a script (card 943: the owner saw it go in the desktop window, whose engine is WebKit's); while it is
+  marked, the pointer's hover draws nothing beside it, and the pointer moved over the menu gives the hover back.
+  `menukeys.mjs` checks it.
   Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
   none of the page's contexts apply in it (`contextsAt`).
 - **A long page's editor keeps the reader's place** (`ui/src/write/placed.ts`, with cases; card 758):
@@ -316,6 +351,28 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   look a zone up, a person's included.
 - Something new that draws a time calls `clock` or `when`, never `toLocaleTimeString`, the hours
   of a `Date`, or a zone written out. A test of a drawn time sets the zone first (`worn.value`).
+
+## Writing quiets the frame, and the rail's key
+
+- **Typing in a page fades the tabs and the rail away** (card 925; the owner, 2026-12-04, of Notion's: "if you
+  focus and start typing, the top tab row disappears (fades away)"; `ui/src/quietwriting.ts` with its cases,
+  `quietwriting.css`). Only what is typed in a long-form writer does it (`LONG_FORM`: the writer of a page or a
+  document, and the code editor of a file opened as a page), and nothing while a dialog, a menu or a picker is open
+  (`OVER`); reading and scrolling never do. The page's root is marked `data-quiet` and the rows of tabs (or, in a
+  browser, the bar over what shows), the desktop window's corner and the rail fade over 600 ms. The pointer moved
+  four pixels or more from where it was (`STIRRED`), a press, Escape, or the keyboard leaving the writer brings them
+  back at once (120 ms). Where the system asks for less motion nothing fades: they are hidden and shown.
+- **They keep their room.** Had the page grown into it, its column would move and its lines wrap anew under the
+  caret as they came and went, which reads as the page jumping; Notion keeps its bar's room too. Where the side
+  panel is folded away, the frame's ground the rail leaves turns the page's, so no band of another grey stands at
+  the left; beside an open side panel it is the panel's already.
+- Nothing else goes: a dialog, a menu, the drawer and a toast are none of these. *While writing* in Settings ›
+  Appearance (`writing`, above) keeps them.
+- **The rail is hidden and shown by a key** (`rail.fold`, *Show or hide the rail*, Ctrl, Alt and `\`; the owner
+  asked for one beside Ctrl and `\`, and Ctrl, Shift and `\` folds the Tools panel already). It is kept in this
+  browser as the side panel's fold is (`railshown.ts`, `client.rail`). Hidden, the side panel or the page takes its
+  room (`.shell.rail-hidden`), and its places are still reached by Alt and 1 to 6 and from the palette. Never on a
+  phone, where the rail lies over the page with the side panel and goes with it. `quietwriting.mjs` checks all of it.
 
 ## Tabs: in a browser and in the desktop window
 
@@ -604,9 +661,22 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
   name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
   × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
-  as something else; the name is a hover away.
+  as something else. Under each is its name (card 932; the owner, 2026-12-04, of a CSV whose square said only CSV: "we
+  still need a title"), on one line as wide as the item, cut short with its ending kept (`endKept` in `peeked.ts`:
+  `quarter…2026.csv`) and whole where it is pointed at.
+- **A file is looked at before it goes** (card 932; `views/peek.tsx`, `peeked.ts` with its cases): its square pressed,
+  or Enter on it, opens it in a dialog that changes nothing (× stays its own button): a picture as itself, a CSV or TSV
+  as a table (its header, the first 500 rows, scrolled both ways, and how many more there are), text, Markdown, JSON and
+  code as their lines, numbered, a PDF in a frame where the browser shows one (the daemon serves an attachment
+  `sandbox`ed, which a browser may refuse a PDF under; Save a copy opens it then), and anything else its name, kind and
+  size and that it cannot be shown here. Its head has the name, kind and size, and Close (Esc). It is read from the
+  daemon's copy (`api.attachmentUrl`) and only as far as is shown (`TABLE_ROWS`, `TEXT_MOST`): how many more rows is
+  exact where the file was read to its end, and reckoned from its size where it was not. A file posted that is no
+  picture and no page (`attached.tsx`) opens the same, with Save a copy, on a press; pressed with Ctrl (or ⌘, Shift,
+  Alt) it is saved at once, as a link is. It is put on the page's body: the strip over the box is a layer of its own,
+  under the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
-- `attaching.mjs` checks all three.
+- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
 
 ## Changes made in turn
 
@@ -641,6 +711,29 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A run the reader may not be told the trigger of arrives without step output and its logs are
   refused (`kept_from`); the page says so above the steps (`keptFrom` in `ui/src/gave.ts`) and
   offers no log.
+- **A run's page shows its steps as a graph beside their list** (card 930; the owner, 2026-12-04, beside a GitHub
+  Actions run; since card 975 the graph is a layout of the steps' table, its first view, as a board or a chart is a
+  layout of a table's; `views/rungraph.tsx` over `rungraph.ts` with its cases): at the left the steps as a list, each its mark
+  of how it stands, its name and how long it took, one that stands for many (`row-`) with each of them under it; the
+  main room a canvas (SVG, nothing added) with each step a node (its mark, name, action and time) and an edge from each
+  to what it needs, left to right in the order they can run. The nodes are its process's steps laid out (`boxesOf`),
+  lit by the run. A behaviour decides one step at a time and says no needs, so where the graph of what it ran says none
+  (`needs` edges), a step needs the column before it and the columns are the run's own: one that began before the
+  column before it had ended ran beside it and is stacked in it. A step laid out that the run never came to is drawn
+  faint and dashed, beside the step that ran in its place (`had`, where `std/fill`'s row was new, beside `row`), else
+  after what it follows; a failed one in the colour of what is wrong. The canvas fits the graph as it opens and as steps
+  are added, until somebody moves it (never below half its size: past that it is panned to); a drag or the wheel pans
+  it, Ctrl or ⌘ and the wheel zoom about the pointer, and its corner has +, − and Fit. A node or its line pressed is
+  chosen in both and opened in the drawer: how it stands, its action, how long it took, its desired state and whether
+  it was reached (`StepAbout`), what it received and gave, its log, and a call's own run, linked to its page
+  (`ChildSteps`). The list goes by the arrows and j and k, Enter opening a step. It is drawn again as the page reads the
+  run again on `run.*` and `step.*`, and on no timer. The page has one row of views (card 975; the owner,
+  2026-12-05: two rows of tabs on one page was one too many): the steps are one table with the row of boxes over it as
+  the run's summary (its row held, unseen, while its steps laid out are read, so nothing under it moves as it comes), and its views begin Graph, laid out by the page's own graph (`own` of `Laid`), then All steps,
+  laid out as a table. Others are made with + and laid out by the Layout menu like any table's; laid out as a graph, a
+  view draws the steps it shows and no others (`shownBoxes`). Which view shows, and the views made, are kept in this
+  browser as a list's are (`client.view.@.@steps`, `listviews.ts`); a call's own steps opened in its row are a table of
+  their own (`@called-steps`) whichever view shows. `rungraph.mjs` checks it.
 - **A run's page is a table of its steps, each saying what it made** (card 899; the owner, 2026-12-04: "we need
   to make it more clear whats going on here"; `views/pipelinerun.tsx` over `steprows.ts`, `made.ts` and `staged.ts`).
   Its head says how it went and names the rows it wrote, each opened over the page in the drawer (`openMade`; Ctrl or
@@ -657,7 +750,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   steps, a table of their own (none past `DEEPEST`). The step whose failure is the run's is marked, brought into view
   and open as the run is first read. Which rows are open is kept by the tab (`openedAs`). A run with no step says how
   it ended and what it answered (`noStepsSaid`). It is drawn again as `run.*` and `step.*` say something of it, and
-  on no timer. `pipelines.mjs`, `failedrun.mjs` and `returned.mjs` check it.
+  on no timer. Since card 930 it is the run page's Table, beside the graph. `pipelines.mjs`, `failedrun.mjs` and
+  `returned.mjs` check it, each keeping Table as the run's view.
 - **Over a run's steps, its process's steps laid out** (card 904): a row of boxes, each lit by how the run came to
   it (`laidout.ts`, from `GET /api/processes/{id}/steps`): as its blueprint lays them out (`steps` of its meta), else
   learned from its runs; one never decided hollow, one nothing lays out where it began. Nothing is drawn there until
@@ -673,7 +767,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Triggers, Settings and Versions. The process of a pipeline that fills a table gathers that pipeline's rounds on its
   Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.
   A table's Automations name each process that feeds it, by its name and nothing else, opening its page, which the
-  path over the table's place names by what the process does. `behaving.mjs` and `fedby.mjs` check it.
+  path over the table's place names by what the process does. Its Triggers say what it hears as its own settings fill
+  what its blueprint writes for it (card 928; the owner: "should say the event it hears", not `${params.topic}`): the
+  daemon fills each `on`, `at` and `where` of the meta it hands with a process (`GET /api/processes/{id}`) as the runner
+  fills what a handler hears (`runs::holes::hears_filled`), and says in `unfilled` why one could not be; `saidOf` in
+  `behaving.ts` says that plainly, and says a hole nothing filled (a blueprint's own page) in words, never as written.
+  `behaving.mjs` and `fedby.mjs` check it.
 - **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
   here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
   hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment
@@ -989,8 +1088,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a page is in (`.where-band`, `.where-chip`: `--bg3`); and words said on (`.commented`, `.cm-commented`, the
   highlights elsewhere: a `--bg3` ground with a `--line-strong` line under them, darker while their card is open).
   Charts keep their series' colours (`--series`, and `--info` for a spark line) and none is the accent; the first
-  tag's colour is `--faint` and `--info` in equal parts, where it was the accent. Kept in the accent: the primary button, a chosen tab's line (`.slide-mark`, a view's tab, the icon
-  picker's shelves), the product's own mark (`.brand-mark`, `.about-mark`), a published page's own accent
+  tag's colour is `--faint` and `--info` in equal parts, where it was the accent. The product's own mark beside its
+  name, where one signs in and on the About page (`.brand-mark`, `.about-mark`), is the name's colour (`--text`),
+  white on dark (card 935), as the window's icon and the tab's are; the rail's foot draws it `--dim` and the start
+  screen `--faint`. Kept in the accent: the primary button, a chosen tab's line (`.slide-mark`, a view's tab, the icon
+  picker's shelves), a published page's own accent
   (`page.css`), a page's design library's own accent on its buttons (`layoutblocks.css`), a theme's sample of its
   own accent in the theme panel, and the accent handed to a page drawn in a frame (`viewcolours.ts`), which is that
   page's to use. The inbox's count, the rail's waiting dot, a phone's waiting dot on its side panel button and a
@@ -1100,7 +1202,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
   a setting kept before it was a word reads as `50`) and `properties` (`shown`, `hidden`: a document's
   properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
-  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`).
+  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`) and `writing`
+  (`fades`, `stays`: whether the tabs and the rail fade away while somebody writes, *While writing*, in
+  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`)
+  and `links` (`drawer`, `browser`: where a link to somewhere outside opens as it is pressed, *Links
+  open in*, in Settings alone; Ctrl or Cmd with a press opens it the other way; `views/articledrawer.tsx`;
+  a setting kept before it was a word reads as `drawer`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

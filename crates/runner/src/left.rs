@@ -35,7 +35,7 @@ impl Engine {
     pub(crate) async fn end_left(&self, run: &RunInfo, why: &str, now: i64) -> Result<()> {
         let store = &self.inner.store;
         let whole = store.run(&run.id).await?.unwrap_or_else(|| run.clone());
-        let of = store.instance(&run.instance).await?;
+        let of = store.process(&run.instance).await?;
         let text = of
             .as_ref()
             .and_then(|info| self.compile(&info.behaviour, &info.source, info.project.as_deref()).ok());
@@ -93,7 +93,7 @@ impl Engine {
 /// text from before is not run again, one that something started is
 /// begun again by that where it still needs it, and anyone may start one
 /// of their own again by its name.
-fn kept_nothing(info: &crate::InstanceInfo) -> String {
+fn kept_nothing(info: &crate::ProcessInfo) -> String {
     let cli = brand::CLI;
     if behaviour::of_source(&info.source).is_none() && behaviour::split(&info.behaviour).is_none() {
         return format!(
@@ -130,7 +130,7 @@ impl Engine {
     /// whether to wait for it or to call again (`child::had`), so that
     /// run is ended here, with the instance, and whoever waits on it is
     /// told.
-    pub(crate) async fn over_at_start(&self, info: &crate::InstanceInfo) -> Result<()> {
+    pub(crate) async fn over_at_start(&self, info: &crate::ProcessInfo) -> Result<()> {
         self.teardown(&info.id).await;
         let now = self.inner.own.now_ms();
         let actor = Some(info.principal.actor());
@@ -162,8 +162,8 @@ impl Engine {
         let over =
             crate::supervised::said(json!({ "status": "stopped", "key": info.key }), info.supervisor.clone());
         let says = vec![
-            to_say("instance.stopped", Source::instance(&info.id), stopped),
-            to_say("instance.finished", Source::instance(&info.id), over),
+            to_say("instance.stopped", Source::process(&info.id), stopped),
+            to_say("instance.finished", Source::process(&info.id), over),
         ];
         self.inner.store.stop_with_its_runs(&info.id, kept_nothing(info), now, runs, says).await?;
         for id in ids {

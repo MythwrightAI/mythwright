@@ -33,15 +33,15 @@ with more authority than whoever asked for it.
 - A change is never refused once it is made. A route that changes
   something and then reads for its answer, or makes a second change,
   under another scope either asks everything that takes before the first
-  change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
-  decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
+  change (the documents a channel keeps, `channelled/src/channeldocs.rs`; an ask
+  decided or taken back, `may_be_shown` in `channelled/src/asked.rs`; a page
   followed, `follows::followed`; a card passed from a told line, which is
   approved in the one write of its move or press, after all either asks,
   `told::press` over `Board::move_approved` and `Board::press`; a card changed and moved at
   once, `item_change` in `routes/collab.rs`; an agent given scopes and
   moved at once, `byhand::may_give_and_move`), or answers with what the
   scope it changed with may know (the inbox's marks, `changed` in
-  `routes/inbox.rs`: a key with `inbox:write` alone is told the line's id,
+  `channelled/src/inbox.rs`: a key with `inbox:write` alone is told the line's id,
   `read` and `away`, and no count). Each has a test in which the second
   part is refused (a key holding only one of the scopes, a column the
   board has not got, work in hand) and nothing is written or said.
@@ -185,6 +185,31 @@ with more authority than whoever asked for it.
   keeps a table private and reads it as somebody else gives that key the
   scope. What reads a kept channel one is not in is `elevated:read`,
   held only while elevated (*Elevated access*).
+- `records:arrange` (card 905, B1b) lets its holder reorder pages and move
+  one under another page of its own project or workspace, and nothing
+  that changes what a page says: no save, live step, rename, new page,
+  `place` to another owner, or move of a library's document (which moves
+  its file). `covers` knows no verb that includes another, so
+  `records:write` stands in for it at the one check that asks,
+  `Collection::may_arrange` (`move_to`'s `arranged_by`), as `board:write`
+  does for `records:write` in `may_save`. Standing in gives nobody the
+  word: `records:write` alone cannot give `records:arrange`, and giving a
+  group the area `records` takes all three of its parts. An arranger also
+  needs `records:read`, without which nothing is found. The client offers
+  the drag and Move to…'s page lines (`mayArrangeTopic`), never Another
+  place. Tests: the API suite's `pageparts.rs`, the people suite's
+  `groups.rs`.
+- A project's parts have rows of the pages' table (card 905, B3), which
+  anyone who reads records may read row by row: so no row and no body
+  holds a part's name (a row says its kind alone, `home`, and is called by
+  its kind's word; which part it is is kept in `pages.parts`, which no
+  route hands out), and a table kept private has no row at all. What a
+  reader can still tell is how many parts that are not private a project
+  has, and of which kinds, which the side panel lists to them anyway.
+  Only the keeper writes or removes one (`Model::holds`), for good and
+  never through the Trash, and a number it removes is never given again
+  (`records.retired`), so nothing kept under a removed row's id reaches
+  another page. Tests: the API suite's `pageparts.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or
@@ -794,6 +819,34 @@ session. So whoever could have a command run could be the owner.
   (`projects::trashed::not_trashed`). Removing it and giving it back take
   `projects:write`, `records:write`, `columns` and what changing its rows
   takes (`takes`).
+- What is published is read as whoever will read it, never as whoever
+  publishes it (card 911): a site (`design.publish`, `served::sites`, and
+  the files handed to the command line) and a library written out as
+  pages (`library.export`, `std/site`) are read as
+  `Principal::public()`, which holds `PUBLIC_SCOPES` (reading what any
+  member reads) and nothing a table, a field or a folder is kept private
+  under, and as the publisher too: nobody publishes what they may not read
+  themselves. A private table draws no records, a page of a private library
+  and a file of a folder kept private are not written, a library kept
+  private is not written out at all, and the answer names each the
+  publisher may read in `left_out`. The design itself is the publisher's,
+  and is what they publish. `docs.export` writes the program's own pages
+  and reads nothing of a factory.
+- A form (card 926; decisions 0001 and 0002) opens writing a row of a
+  table, never reading it, to whoever its view's `senders` let in: a
+  person in a session only (no key, however narrowed, nor an agent, a
+  device or a caller), named by `members`, `user:<id>` or a `group:<id>`
+  they are in, while whoever said so (`granted_by`) may change the table
+  still; whoever may change the table sends it anyway. A send writes only
+  what the form asks: an answer to any other field is refused and nothing
+  is written. It goes through the add path past its gate
+  (`studio::Records::added`), so `record.created` keeps to the table's
+  `reads`, and `form.sent` is told to the sender alone; no answer says a
+  row's id. Every miss (no such project, table or form, not shared, not
+  theirs, broken since it was saved, a lapsed leave) is one sentence and
+  one status (`forms::not_here`). Which form it is, who may send it and
+  who let them in are never read from what is sent or declared, and left
+  out of what a table type writes.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -933,7 +986,7 @@ session. So whoever could have a command run could be the owner.
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
-  live instances' texts (`names_in` in `crates/api/src/routes/secrets.rs`).
+  live instances' texts (`names_in` in `crates/deployed/src/secrets.rs`).
   A new place a secret can be named is added there.
 - A saved request of the API (`requests`) names an environment's secret
   as `{{name}}`; the daemon fills it into the request it hands its own
@@ -1097,8 +1150,19 @@ session. So whoever could have a command run could be the owner.
 - A device has no credential but the key it proves. Its link is a Noise
   handshake and sealed frames (`link::sealed`); nothing a device sends is
   taken in the clear and no route takes a device's word. The handshake and
-  ciphers are the `snow` crate's (built without its `std` feature, which
-  would bring in `ring` and C); nothing here is a cipher of its own. The
+  ciphers are the `snow` crate's; nothing here is a cipher of its own.
+  Version 2 of the link (card 969, decision 0010) is
+  `Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s` with a psk made of an ML-KEM-768
+  exchange inside the handshake (aws-lc-rs, C and assembly that TLS builds
+  already): `SHA-256("a device and its hub, version 2, psk" ‖ K ‖ ct)`, set
+  in snow's slot 2 before the answer is written and read, so that what is
+  said needs X25519 and ML-KEM both broken to be read. Hubs say they have
+  it in invitations and sealed answers; a device told keeps to it, and a
+  hub keeps a member that shook hands in it to it (`Member::link`): a 404
+  at `/api/gateway/hello2` is then a failure, never a fall-back, and only
+  `mw device hub --link 1` at the device lets it back. Whatever carries
+  links (a relay, a proxy) passes `/api/gateway/hello2` before a hub of
+  this program says it has version 2 to devices behind it. The
   curve and ciphers are built optimised in the dev profile (root
   `Cargo.toml`), which tests that make many handshakes rely on.
 - What a link is made of is the `link` crate, standing on nothing else;
@@ -1141,7 +1205,7 @@ session. So whoever could have a command run could be the owner.
 ## Other rules
 
 - Nothing is started under an instance that is stopping or gone
-  (`Engine::apply_from`, `Store::insert_instance`): a stop cancels first
+  (`Engine::apply_from`, `Store::insert_process`): a stop cancels first
   and counts children after, and a child is written only where the
   cancel has not happened. A test that reads what an instance started
   waits for that to be emitted, not for the request to return.

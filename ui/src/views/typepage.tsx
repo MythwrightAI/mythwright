@@ -1,5 +1,5 @@
 // A resource type's own page (card 865, G4), at its address as a resource (`/resource/type:<name>`): what it is, its
-// version and what keeps its tables, the fields and views it declares and its buttons, and Use in a resource group,
+// version and what keeps its tables, the fields and views it declares and its buttons, and Use in a project,
 // which shows what it comes to first (`typeused.tsx`). Followed as the types are (`typeskept.ts`).
 
 import { useState } from 'preact/hooks';
@@ -30,7 +30,7 @@ export function TypePage({ name }: { name: string }) {
       </div>
       <div class="stack" style="padding:16px 20px">
         {one.says && <p>{one.says}</p>}
-        <p class="faint">{one.blueprint ? `Its tables are kept by ${one.blueprint}, run as whoever used or last updated the type in their group.` : 'Nothing keeps its tables: people write their rows.'}</p>
+        <p class="faint">{one.blueprint ? `Its tables are kept by ${one.blueprint}, run as whoever used or last updated the type in their project.` : 'Nothing keeps its tables: people write their rows.'}</p>
         <h2>Properties</h2>
         <ul class="type-fields">
           {fields.map((field) => (
@@ -74,8 +74,8 @@ export function TypePage({ name }: { name: string }) {
               if (group) useTypeIn(group, name);
             }}
           >
-            <select aria-label="Resource group" value={group} onChange={(event) => setGroup(event.currentTarget.value)}>
-              <option value="">Choose a resource group</option>
+            <select aria-label="Project" value={group} onChange={(event) => setGroup(event.currentTarget.value)}>
+              <option value="">Choose a project</option>
               {projects.value.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}

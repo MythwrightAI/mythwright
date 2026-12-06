@@ -17,7 +17,7 @@ use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use gateway::wire::{HELLO_PATH, LINK_PATH, REPORT_PATH};
+use gateway::wire::{HELLO_PATH, HELLO2_PATH, LINK_PATH, REPORT_PATH};
 use gateway::{Shut, invited};
 use kernel::Error;
 use serde_json::{Value, json};
@@ -35,7 +35,9 @@ pub fn routes() -> Router<App> {
         .route("/devices/{name}", delete(device_remove))
         .route("/gateway/join", post(join))
         .route("/gateway/leave", post(leave))
+        .route("/gateway/hub/link", post(link_version))
         .route(under_api(HELLO_PATH), post(hello))
+        .route(under_api(HELLO2_PATH), post(hello2))
         .route(under_api(LINK_PATH), post(link))
         .route(under_api(REPORT_PATH), post(report))
 }
@@ -99,6 +101,19 @@ async fn join(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) 
     Ok(Json(json!({ "hub": app.gateway.uplink() })))
 }
 
+/// Lets this device link to its hub in version 1 again (card 969): `{ "link": 1 }`, for a hub put back on an older
+/// program. Version 2 is gone to again where the hub says it has it.
+async fn link_version(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let link =
+        body.get("link").and_then(Value::as_u64).ok_or_else(|| Error::invalid("`link` is a version: 1"))?;
+    let now = app.gateway.link_in(u8::try_from(link).unwrap_or(0), &who).await?;
+    Ok(Json(json!({ "link": now, "hub": app.gateway.uplink() })))
+}
+
 async fn leave(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     app.gateway.leave(&who).await?;
     Ok(Json(json!({ "ok": true })))
@@ -126,7 +141,24 @@ async fn hello(
     if app.engine.is_halting() {
         return Ok(restarting());
     }
-    match app.gateway.hello(&body, from.ip()).await {
+    answered(app.gateway.hello(&body, from.ip()).await)
+}
+
+/// The same in version 2, the hybrid handshake (card 969).
+async fn hello2(
+    State(app): State<App>,
+    ConnectInfo(from): ConnectInfo<SocketAddr>,
+    body: Bytes,
+) -> ApiResult<Response> {
+    if app.engine.is_halting() {
+        return Ok(restarting());
+    }
+    answered(app.gateway.hello2(&body, from.ip()).await)
+}
+
+/// What is sent back for a first message: the sealed answer, or words where nothing can be sealed.
+fn answered(answer: std::result::Result<Vec<u8>, Shut>) -> ApiResult<Response> {
+    match answer {
         Ok(answer) => Ok(sealed(answer)),
         // Nothing can be sealed for whoever sent this, so it is told in
         // words; a device takes those as proof of nothing.

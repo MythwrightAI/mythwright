@@ -60,7 +60,7 @@ export function rowsRead(project: string, name: string): number | null {
 }
 
 /** What a row of `table` opens: a card on its board, a document as its file, mockups as their page, any other row its form over its table. */
-function opened(project: string, table: Collection, row: Row): { tab: Tab | null; press: () => void } {
+export function opened(project: string, table: Collection, row: Row): { tab: Tab | null; press: () => void } {
   if (table.name === 'board') return { tab: null, press: () => showCard(row.id, project) };
   if (table.store === 'documents') {
     const tab: Tab = { kind: 'file', project, path: fileOf(table, row) };

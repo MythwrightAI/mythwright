@@ -194,7 +194,7 @@ pub(crate) fn titles(board: &Value) -> Vec<&str> {
     board["items"].as_array().unwrap().iter().map(|item| item["title"].as_str().unwrap()).collect()
 }
 
-pub(crate) async fn stop_instance(rig: &Rig, id: &str) {
+pub(crate) async fn stop_process(rig: &Rig, id: &str) {
     rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
 }
 
@@ -386,7 +386,9 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
-    assert_eq!(state, ["journal.drawn", "journal.holes"]);
+    // And that its pages were given their blocks once (card 905, B1), which is content too: a copy that did not know
+    // it would give a block back to every page whose block somebody took out.
+    assert_eq!(state, ["journal.drawn", "journal.holes", "pages.blocked.done"]);
     let (drawn, held): (i64, i64) = copy
         .query_row(
             "SELECT (SELECT CAST(value AS INTEGER) FROM kv WHERE namespace = 'journal' AND key = 'drawn'),
@@ -542,7 +544,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     dev.send("/api/board/web/items", json!({ "title": "Only in dev" })).await;
     assert_eq!(titles(&dev.read("/api/board/web").await).len(), 3);
     for instance in dev.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap() {
-        stop_instance(&dev, instance["id"].as_str().unwrap()).await;
+        stop_process(&dev, instance["id"].as_str().unwrap()).await;
     }
 
     // And the factory it was copied from is as it was: signed in, running
@@ -564,7 +566,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     assert_eq!(prod.read("/api/devices").await["devices"][0]["name"], "builder-1", "still invited there");
     assert!(!prod.dir.join("data").join(api::arrival::MARKER).exists());
     for instance in prod.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap() {
-        stop_instance(&prod, instance["id"].as_str().unwrap()).await;
+        stop_process(&prod, instance["id"].as_str().unwrap()).await;
     }
 }
 

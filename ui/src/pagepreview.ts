@@ -64,7 +64,7 @@ export function plainOf(markdown: string, readable: (id: string) => boolean, mos
 
 /** Where a page is: the wiki it is in and the page right above it, by their titles; nothing of either where it is a wiki, or above one the reader may not read. */
 export function whereOf(lines: readonly TopicLine[], id: string): { wiki: string | null; under: string | null } {
-  const path = pathOf(readTree(lines.map((line) => ({ id: line.id, parent: line.parent, position: line.position, space: line.workspace }))), id);
+  const path = pathOf(readTree(lines.map((line) => ({ id: line.id, parent: line.parent, position: line.position, owner: null }))), id);
   const title = (at: string | undefined) => (at === undefined ? null : (lines.find((line) => line.id === at)?.title ?? null));
   if (path.length < 2) return { wiki: null, under: null };
   return { wiki: title(path[0]), under: path.length > 2 ? title(path.at(-2)) : null };

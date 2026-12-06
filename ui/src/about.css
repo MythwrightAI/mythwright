@@ -1,6 +1,7 @@
 /* The page about the program (views/about.tsx): its mark beside its name, its tabs in its head, a column of a reader's width. */
 .about-page .view-body { max-width: 900px; }
-.about-mark { display: inline-grid; place-items: center; color: var(--accent); flex: none; }
+/* Beside its name in the text's colour, as where one signs in (card 935): the accent is the bell's alone. */
+.about-mark { display: inline-grid; place-items: center; color: var(--text); flex: none; }
 .about-tabs { min-width: 0; }
 .about-tab { flex: none; white-space: nowrap; }
 .about-panel { min-width: 0; }

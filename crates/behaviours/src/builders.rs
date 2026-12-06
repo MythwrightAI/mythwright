@@ -10,7 +10,11 @@
 //! branch, or its commit where Run hands one, as a worktree of the
 //! project's repository in `.builds/<environment>`, which git is told to
 //! leave out), then what the shape does there, one decision after the one
-//! before has ended. What was asked of the person is written as the
+//! before has ended. The checkout is the daemon's action `place.checkout`,
+//! made under the repository's turn as a card's place is (card 914): a
+//! builder written before said it with `git worktree` in `shell` steps of
+//! its own, which could meet a card's place being made; it is the person's
+//! own blueprint, and goes on as it was until it is made again. What was asked of the person is written as the
 //! defaults of its settings, so a run may be handed others, and nothing
 //! said is ever pasted into the code: each value is written as JSON.
 //!
@@ -252,18 +256,28 @@ pub fn written(project: &str, shape: &str, name: &str, said: &Map<String, Value>
         let kind = if field.kind == "number" { "number" } else { "text" };
         takes.push(json!({ "name": field.name, "kind": kind, "default": settings[field.name], "sentence": field.sentence }));
     }
-    let mut does = vec!["fs.write", "shell"];
+    let mut does = vec!["fs.write", "place.checkout", "shell"];
     does.extend(shape.does);
     let mut holds = vec!["shell", "projects:write"];
     holds.extend(shape.holds);
     let mut about = settings.clone();
     about.insert("branch".into(), json!("main"));
     about.insert("commit".into(), json!(""));
-    let case = json!({
-        "name": "the branch is checked out first",
-        "view": { "about": about, "environment": { "name": "dev" } },
-        "answer": { "do": [{ "key": "ignored", "do": "fs.write", "with": { "path": ".builds/.gitignore", "content": "*\n" } }] },
-    });
+    let ignored = json!({ "key": "ignored", "do": "fs.write", "with": { "path": ".builds/.gitignore", "content": "*\n" } });
+    let checkout =
+        json!({ "key": "checked-out", "do": "place.checkout", "with": { "item": "dev", "commit": "main" } });
+    let case = json!([
+        {
+            "name": "the builds' folder is left out of the repository first",
+            "view": { "about": about, "environment": { "name": "dev" } },
+            "answer": { "do": [ignored] },
+        },
+        {
+            "name": "then the branch is checked out by the daemon, in the builds' folder for the environment",
+            "view": { "about": about, "environment": { "name": "dev" }, "done": [{ "key": "ignored", "do": "fs.write", "status": "ended", "output": {} }] },
+            "answer": { "do": [ignored, checkout] },
+        },
+    ]);
     let text = |value: &Value| serde_json::to_string(value).unwrap_or_default();
     let pretty =
         |value: &Value| serde_json::to_string_pretty(value).unwrap_or_default().replace('\n', "\n  ");
@@ -309,7 +323,8 @@ const TEMPLATE: &str = r#"// {{NAME}}: a builder of {{PROJECT}}'s environments (
 // (`blueprint load {{NAME}} {{NAME}}.js --project {{PROJECT}}`), as any of your own.
 //
 // Run hands it the branch (and its commit). It checks that out as a worktree of the project's
-// repository in `.builds/<environment>`, which git is told to leave out, and works there.
+// repository in `.builds/<environment>`, which git is told to leave out, and works there: the
+// checkout is the daemon's (`place.checkout`), made in its turn among the project's worktrees.
 
 var meta = {
   name: {{META_NAME}},
@@ -318,7 +333,7 @@ var meta = {
   does: {{DOES}},
   holds: {{HOLDS}},
   ends: ["done"],
-  cases: [{{CASE}}],
+  cases: {{CASE}},
 };
 
 function next(view) {
@@ -338,9 +353,7 @@ function next(view) {
   }
   try {
     then({ key: "ignored", do: "fs.write", with: { path: ".builds/.gitignore", content: "*\n" } });
-    then({ key: "pruned", do: "shell", with: { cmd: ["git", "worktree", "prune"] } });
-    then({ key: "cleared", do: "shell", with: { cmd: ["git", "worktree", "remove", "--force", where], ok_codes: [0, 128] } });
-    then({ key: "checked-out", do: "shell", with: { cmd: ["git", "worktree", "add", "--force", "--detach", where, about.commit || about.branch] } });
+    then({ key: "checked-out", do: "place.checkout", with: { item: environment, commit: about.commit || about.branch } });
     return { end: "done", said: build(about, where, service, handed, then) };
   } catch (waiting) {
     if (waiting === decided) return { do: decided };

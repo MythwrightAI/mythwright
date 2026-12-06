@@ -21,10 +21,13 @@ import { drawer, me, openTab, projects } from '../store.ts';
 import { Empty, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { asking, openEnvironment, openedEnvironment } from './envdrawer.tsx';
-import { KeptMark, openPageMembers } from './envmembers.tsx';
+import { KeptMark, openPageSettings, settingsTitle } from './envmembers.tsx';
+import { ProjectNeedsKeys } from './needskey.tsx';
 import { PageActs } from './pagehead.tsx';
+import { signs } from './signs.tsx';
 import { FlagsPart } from './projectflags.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { Cardable } from './cardable.tsx';
 
 export function ProjectEnvironments({ project }: { project: string }) {
   const may = mayOf(me.value?.principal.scopes ?? []);
@@ -55,6 +58,14 @@ export function ProjectEnvironments({ project }: { project: string }) {
   const current = openedEnvironment();
   const open = current?.project === project ? current.name : null;
   const press = (name: string) => (open === name ? (drawer.value = null) : openEnvironment(project, name));
+  const settingsOpen = drawer.value?.title === settingsTitle(name);
+  const settingsTool = {
+    label: 'Settings',
+    title: 'Settings of this page: who may do what, and its members',
+    mark: signs.gear(),
+    pressed: settingsOpen,
+    onPress: () => (settingsOpen ? (drawer.value = null) : openPageSettings(project, name)),
+  };
 
   return (
     <div class="envs-page">
@@ -64,14 +75,8 @@ export function ProjectEnvironments({ project }: { project: string }) {
           {name} {headWord(project, 'environments', 'environments')}
           <ThingWas project={project} thing="environments" />
         </h1>
-        {/* Who sees them: the page's members, in the drawer, as a topic's Details is opened. */}
-        {!page?.refused && (
-          <button type="button" class="envs-members-head" data-page-members-open onClick={() => openPageMembers(project, name)}>
-            Members{(page?.members.length ?? 0) > 0 ? ` · ${page!.members.length}` : ''}
-          </button>
-        )}
-        {/* Its gear holds its own lines alone, and it has none: the link is the button beside it (the owner's word). */}
-        <PageActs own tab={{ kind: 'environments', project }} last={!may.change} />
+        {/* Its settings, the gear at the end of its head: their Details say who may do what, and hold the page's members (the owner's word: no Members button). */}
+        <PageActs own tab={{ kind: 'environments', project }} last={!may.change} tool={page?.refused ? undefined : settingsTool} />
         {may.change && !page?.refused && (
           <button class="primary" onClick={() => setAdding(true)}>
             Add an environment
@@ -79,6 +84,8 @@ export function ProjectEnvironments({ project }: { project: string }) {
         )}
       </div>
       <div class="view-body stack envs-body">
+        {/* What of the project names a secret nobody has set, with Set beside each (card 939). */}
+        <ProjectNeedsKeys project={project} />
         {adding && <AddEnvironment project={project} onClose={() => setAdding(false)} onMade={(made) => openEnvironment(project, made)} />}
         <div class="panel envs-panel">
           {page?.refused ? (
@@ -92,45 +99,47 @@ export function ProjectEnvironments({ project }: { project: string }) {
               <p class="muted">A project with none runs everything as it always did. Once it has one, everything applied for it says which it runs under.</p>
             </Empty>
           ) : (
-            <table class="envs-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Variables</th>
-                  <th>Secrets</th>
-                  <th>For agents</th>
-                  <th>In use</th>
-                  <th>Last run</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    key={row.name}
-                    class={classes('clickable', open === row.name && 'current')}
-                    data-environment={row.name}
-                    aria-selected={open === row.name}
-                    tabIndex={0}
-                    onClick={() => press(row.name)}
-                    onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), press(row.name))}
-                  >
-                    <td>
-                      <span class="envs-row-name">
-                        <code>{row.name}</code>
-                        {row.kept && <KeptMark what={row.name} />}
-                      </span>
-                    </td>
-                    <td class="muted">{counted(row.vars, 'variable')}</td>
-                    <td class="muted">{row.secrets === null ? 'not shown' : counted(row.secrets, 'secret')}</td>
-                    <td class="muted">{counted(row.agents, 'entry', 'entries')}</td>
-                    <td class="muted">{row.running === 0 ? 'nothing runs under it' : `${row.running} running`}</td>
-                    <td class="muted" data-last-run>
-                      <LastRun last={environments?.find((one) => one.name === row.name)?.last} />
-                    </td>
+            <Cardable at={820}>
+              <table class="envs-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Variables</th>
+                    <th>Secrets</th>
+                    <th>For agents</th>
+                    <th>In use</th>
+                    <th>Last run</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr
+                      key={row.name}
+                      class={classes('clickable', open === row.name && 'current')}
+                      data-environment={row.name}
+                      aria-selected={open === row.name}
+                      tabIndex={0}
+                      onClick={() => press(row.name)}
+                      onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), press(row.name))}
+                    >
+                      <td>
+                        <span class="envs-row-name">
+                          <code>{row.name}</code>
+                          {row.kept && <KeptMark what={row.name} />}
+                        </span>
+                      </td>
+                      <td class="muted">{counted(row.vars, 'variable')}</td>
+                      <td class="muted">{row.secrets === null ? 'not shown' : counted(row.secrets, 'secret')}</td>
+                      <td class="muted">{counted(row.agents, 'entry', 'entries')}</td>
+                      <td class="muted">{row.running === 0 ? 'nothing runs under it' : `${row.running} running`}</td>
+                      <td class="muted" data-last-run>
+                        <LastRun last={environments?.find((one) => one.name === row.name)?.last} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           )}
         </div>
         {(environments?.length ?? 0) > 0 && <FlagsPart project={project} />}

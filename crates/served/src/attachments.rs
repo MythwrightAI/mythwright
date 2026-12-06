@@ -33,7 +33,7 @@
 //! is shown in a box with no origin of its own ([`view`]).
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
-//! its routes (`routes/posted.rs`, `routes/talk.rs`) are each a call of
+//! its routes (`routes/posted.rs`, `channelled/src/channels.rs`) are each a call of
 //! what is here, handed the studio and whoever asks.
 
 use std::path::Path as FsPath;

@@ -18,7 +18,7 @@
 // words (`PinnedMark`).
 
 import type { RefObject } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Channel, Message } from '../api.ts';
 import { placed, stepTo } from '../bell.ts';

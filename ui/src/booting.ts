@@ -5,19 +5,23 @@
 // loading has taken a moment (`BOOTING_WAITS`), so a quick start shows nothing of it; it fades out once the first view
 // has been drawn whole (`booted`, from `main.tsx`), or at once where the client could not start, to say so. Where the
 // daemon is not answering an open page (it is being started again), `views/restarting.tsx` puts the same screen over
-// the page, saying what it waits on, until the events arrive again. Where less movement is asked for it appears and
-// goes without fading.
+// the page, saying what it waits on, until the events arrive again. While it waits, a calm wave passes through the
+// mark's strokes (card 974, `booting.css`), stilled as the screen goes. It goes as a slight, calm fade, nothing else
+// moving (card 938, the owner: "just a very slight fade nothing crazy"); where less movement is asked for, a shorter one, since
+// a fade moves nothing, and where the engine has no `animate`, the same fade as a transition of its opacity.
 
 import { still as lessMotion } from './tabheld.ts';
 
 /** How long loading goes on before the screen begins to come, in milliseconds: the style sheet's delay too. */
 export const BOOTING_WAITS = 400;
-/** How long the screen takes to go, in milliseconds. */
-export const BOOTING_GOES = 200;
+/** How long the screen takes to go, in milliseconds: a slight fade, easing out. */
+export const BOOTING_GOES = 300;
+/** How long it takes where less movement is asked for: shorter, but still a fade and not a cut. */
+export const BOOTING_GOES_STILL = 120;
 
 /**
- * Has `screen` go: faded out from where it stands, then `gone`; at once where it was never seen or nothing fades. The
- * start's screen is taken off the page (`remove`); one a view draws is put away by the view, told by `gone`.
+ * Has `screen` go: faded out from where it stands, then `gone`; at once only where it was never seen. The start's screen
+ * is taken off the page (`remove`); one a view draws is put away by the view, told by `gone`.
  */
 export function goes(screen: HTMLElement | null, gone?: () => void, remove = true): void {
   if (!screen?.isConnected) return gone?.();
@@ -26,11 +30,29 @@ export function goes(screen: HTMLElement | null, gone?: () => void, remove = tru
     if (remove) screen.remove();
     gone?.();
   };
-  if (now < 0.01 || lessMotion() || typeof screen.animate !== 'function') return off();
+  if (now < 0.01) return off();
+  const duration = lessMotion() ? BOOTING_GOES_STILL : BOOTING_GOES;
   screen.style.animation = 'none';
   screen.style.opacity = String(now);
   screen.classList.add('booting-going');
-  screen.animate([{ opacity: now }, { opacity: 0 }], { duration: BOOTING_GOES, easing: 'ease-in', fill: 'forwards' }).finished.then(off, off);
+  if (typeof screen.animate === 'function') {
+    screen.animate([{ opacity: now }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' }).finished.then(off, off);
+    return;
+  }
+  // No `animate` in this engine: the same fade as a transition, begun from where it stands once that is drawn. A
+  // transition that never ends (a page hidden meanwhile) is not waited on past its time and a frame or two.
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    off();
+  };
+  screen.addEventListener('transitionend', end, { once: true });
+  requestAnimationFrame(() => {
+    screen.style.transition = `opacity ${duration}ms ease-out`;
+    screen.style.opacity = '0';
+    setTimeout(end, duration + 100);
+  });
 }
 
 /** The first view is drawn whole, or the client could not start (`failed`): the start's screen goes. */

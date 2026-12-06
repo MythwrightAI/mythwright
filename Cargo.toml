@@ -31,6 +31,8 @@ new_without_default = "allow"
 [workspace.dependencies]
 brand = { path = "crates/brand" }
 link = { path = "crates/link" }
+work = { path = "crates/work" }
+received = { path = "crates/received" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
 behaviour = { path = "crates/behaviour" }
@@ -48,6 +50,7 @@ talk = { path = "crates/talk" }
 workspaces = { path = "crates/workspaces" }
 search = { path = "crates/search" }
 typed = { path = "crates/typed" }
+forms = { path = "crates/forms" }
 comparisons = { path = "crates/comparisons" }
 hosting = { path = "crates/hosting" }
 studio = { path = "crates/studio" }
@@ -75,11 +78,15 @@ served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 shaped = { path = "crates/shaped" }
 resources = { path = "crates/resources" }
+channelled = { path = "crates/channelled" }
+deployed = { path = "crates/deployed" }
 api = { path = "crates/api" }
 mcp = { path = "crates/mcp" }
 
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+# `float_roundtrip`: a double read from JSON is the double that was written, to the last bit, as one read from
+# protobuf is (`received`: one point sent in both encodings is the same text).
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "process", "net", "io-util", "fs", "signal"] }
 getrandom = "0.4.3"
 regex-lite = "0.1.9"
@@ -87,14 +94,19 @@ argon2 = "0.6.0"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "matched-path"] }
 futures-util = { version = "0.3.34", default-features = false }
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
-reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "rustls"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws-lc-rs", "std", "tls12", "prefer-post-quantum"] }
 sha2 = "0.11.1"
 hmac = "0.13.0"
-# The Noise handshake between two installations (`link::sealed`). Only
-# what `Noise_IK_25519_ChaChaPoly_BLAKE2s` needs, in Rust throughout: no C or
-# assembly is built for it.
+# The Noise handshake between two installations (`link::sealed`): snow has
+# only what `Noise_IK_25519_ChaChaPoly_BLAKE2s` and its `psk2` form need, in
+# Rust. The hybrid handshake's ML-KEM-768 is aws-lc-rs's, C and assembly,
+# which TLS builds already with the same features (ledger 0008, card 969);
+# zeroize clears the psk made of it.
 chacha20poly1305 = { version = "0.10.1", default-features = false, features = ["alloc"] }
 snow = { version = "0.10.0", default-features = false, features = ["default-resolver", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+zeroize = { version = "1.9.1", default-features = false }
 # An invitation as one string, and a sealed frame as a line of the link.
 base64 = "0.23.1"
 sysinfo = { version = "0.40.1", default-features = false, features = ["system", "disk"] }

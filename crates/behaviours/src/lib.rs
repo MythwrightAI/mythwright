@@ -156,8 +156,11 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/visualise", "5"),
     ("std/design", "1"),
     ("std/council", "1"),
+    ("std/council", "2"),
     ("std/council-session", "1"),
+    ("std/council-session", "2"),
     ("std/fill", "1"),
+    ("std/fill", "2"),
     ("std/fills", "1"),
     ("std/fills", "2"),
     ("std/connect", "2"),
@@ -201,6 +204,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(pool::behaviour()));
     into.add(Arc::new(pool::was()));
     into.add(Arc::new(cards::behaviour()));
+    into.add(Arc::new(cards::was()));
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));

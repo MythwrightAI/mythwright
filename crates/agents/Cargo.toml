@@ -33,6 +33,8 @@ topics = { workspace = true }
 extensions = { workspace = true }
 places = { workspace = true }
 told = { workspace = true }
+trash = { workspace = true }
+windowed = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

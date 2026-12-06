@@ -63,7 +63,7 @@ export function PagePick({ pages, page, writes, onPage, onAdd, onRename, onRemov
                       if (event.key === 'Enter') renamed(one.id, event.currentTarget.value);
                       if (event.key === 'Escape') ((settled.current = true), setRenaming(null));
                     }}
-                    onBlur={(event) => renamed(one.id, event.currentTarget.value)}
+                    onFocusOut={(event) => renamed(one.id, event.currentTarget.value)}
                   />
                 ) : (
                   <button type="button" class="ghost canvas-page-line" aria-current={one.id === page?.id ? 'page' : undefined} onClick={() => (onPage(one.id), close(), opener.current?.focus())}>

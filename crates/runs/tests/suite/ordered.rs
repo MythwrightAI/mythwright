@@ -35,7 +35,7 @@ async fn put(store: &Store, step: StepInfo) {
 /// A store with an instance and a run of it called `first`.
 async fn running() -> (Journal, Store) {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.insert_run(run("first", "one")).await.unwrap();
     (journal, store)
 }
@@ -218,7 +218,7 @@ async fn a_copy_reads_a_runs_steps_in_the_order_they_began() {
     };
     let journal = open(&original).await.unwrap();
     let store = Store::open(&journal).await.unwrap();
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.insert_run(run("first", "one")).await.unwrap();
     for name in ["zulu", "alpha", "mid"] {
         put(&store, called("first", name, StepStatus::Running, 3)).await;

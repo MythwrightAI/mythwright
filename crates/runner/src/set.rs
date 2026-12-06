@@ -254,7 +254,7 @@ impl Engine {
                 return true;
             }
             if matches!(one.stands(), standing::STARTING | standing::DOWN)
-                && one.inner.store.instance(id).await.ok().flatten().is_some_and(|kept| kept.status.is_live())
+                && one.inner.store.process(id).await.ok().flatten().is_some_and(|kept| kept.status.is_live())
             {
                 return true;
             }
@@ -379,15 +379,15 @@ impl Engine {
     }
 
     /// What an instance is called and what started it.
-    pub async fn above(&self, instance: &str) -> Option<(String, Option<String>)> {
-        if let Some(live) = self.live(instance) {
+    pub async fn above(&self, process: &str) -> Option<(String, Option<String>)> {
+        if let Some(live) = self.live(process) {
             let meta = live.meta();
             return Some((meta.key, meta.parent));
         }
-        let info = match self.inner.store.instance(instance).await.ok().flatten() {
+        let info = match self.inner.store.process(process).await.ok().flatten() {
             Some(info) => info,
             // Another conductor's: asked of the one that keeps it.
-            None => return Box::pin(self.elsewhere(instance).await?.above(instance)).await,
+            None => return Box::pin(self.elsewhere(process).await?.above(process)).await,
         };
         Some((info.key, info.parent))
     }

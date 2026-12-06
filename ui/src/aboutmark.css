@@ -1,5 +1,7 @@
 /* What a panel is, behind a question mark in its head: the words open under the mark, over what the panel holds. */
 .about-mark { position: relative; display: inline-flex; }
+/* The About page has a mark of the same name in the accent (`about.css`): the ? is not it. */
+.about-mark:has(> .about-mark-press) { color: inherit; }
 .about-mark-press { color: var(--dim); }
 .about-mark-press[aria-expanded="true"] { background: var(--bg3); color: var(--text); }
 .about-mark-said {

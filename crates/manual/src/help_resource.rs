@@ -9,22 +9,22 @@ What an address names, and the page that opens it. An address says every
 part of what it names outright, so that nothing is ever read out of an id:
 
   page:<id>                     a page, by its id (`{cli} page show` says it)
-  table:<group>/<name>          a table of a resource group
-  record:<group>/<table>/<id>   a row of one, by its id, whatever the id holds
+  table:<project>/<name>        a table of a project
+  record:<project>/<table>/<id> a row of one, by its id, whatever the id holds
   channel:<id>                  a channel
-  repository:<group>            a resource group's home folder
-  library:<group>/<name>        a library of its documents
+  repository:<project>          a project's home folder
+  library:<project>/<name>      a library of its documents
   agent:<name>                  an agent
   process:<id>                  a process, by its instance's id
-  project:<id>                  a resource group itself
+  project:<id>                  a project itself
   type:<name>                   a resource type (`{cli} help type`)
 
-A resource group is what the commands call a project (`{cli} project ...`),
-and its id is the project's. `record:shop/notes/shop-notes-3` is the third
-note of `shop`, and never card 3 of a group called `shop-notes`, which is
-`record:shop-notes/board/shop-notes-3`.
+A project is its tables, libraries, board, channels, agents and processes,
+and its home folder (`{cli} project ...`). `record:shop/notes/shop-notes-3`
+is the third note of `shop`, and never card 3 of a project called
+`shop-notes`, which is `record:shop-notes/board/shop-notes-3`.
 
-It prints what the address names: its type, its group, what it is called
+It prints what the address names: its type, its project, what it is called
 and the client's path of its page; `--open` opens that page in a browser,
 signed in, as `{cli} open` does. What you may not read is answered as
 nothing there, in the same words as an address of nothing, and an address
@@ -44,12 +44,12 @@ pub fn tree() -> String {
 {cli} tree <workspace> link <address> [--in <folder>] [--before <node>]
 {cli} tree <workspace> unlink <address>
 
-How a workspace is arranged in the side panel, above each resource group's
-own outline: its resource groups (`project:<id>`), its own pages
+How a workspace is arranged in the side panel, above each project's
+own outline: its projects (`project:<id>`), its own pages
 (`page:<id>`) and channels (`channel:<id>`), folders of its own (`w1`,
 `w2`, ...) and links to any resource by its address (`link:<address>`,
 `{cli} help resource`). A tree nobody arranged is drawn as the panel always
-was; what is moved stays where it was put, and a group moved to another
+was; what is moved stays where it was put, and a project moved to another
 workspace is drawn there.
 
 With nothing after it, it prints the tree as you may see it: a link to
@@ -72,26 +72,26 @@ pub fn types() -> String {
         "{cli} type list
 {cli} type show <type>
 {cli} type save <file>|-
-{cli} type save <type> --from <group>/<table> [--says <words>]
+{cli} type save <type> --from <project>/<table> [--says <words>]
 {cli} type remove <type> [--yes]
-{cli} type use <group> <type> [--yes]
-{cli} type update <group> <type> [--yes]
+{cli} type use <project> <type> [--yes]
+{cli} type update <project> <type> [--yes]
 
 A resource type is a table with a shape that you make once and use in any
-resource group: its fields, views and buttons (`actions`), what it is
+project: its fields, views and buttons (`actions`), what it is
 called and says, a version, and optionally a blueprint pinned as
 `name@version` that keeps a table of it. The factory keeps it; where it
 has an application project it is also the file `types/<name>.toml` there,
 which you or an agent may write: a file that reads is taken, and a wrong
 line is refused by its line, the kept type standing.
 
-`save` keeps a type from its file, or from a group's table as it is
+`save` keeps a type from its file, or from a project's table as it is
 declared now (Save as type), at the type's next version. A change of a
 type is a new version: a changed type that keeps its version is refused.
 A type takes no name the factory itself uses for a table or a thing.
 Writing one takes `projects:write` or `admin`.
 
-`use` gives a group the type's table, owned by the type and written by
+`use` gives a project the type's table, owned by the type and written by
 hand, and starts its blueprint there under the key `type.<name>`, as you.
 `update` brings the table to the type's version: a field it no longer has
 is kept, hidden and not needed, and what people added and saved is kept.

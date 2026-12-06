@@ -27,7 +27,7 @@
 // it puts it away too. It is the command `notifications.show` (`commandspecs.ts`).
 
 import type { RefObject } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { bellCalled, bellOpen, elsewhereSays, happened, listedOf, placed, stepTo } from '../bell.ts';
 import { elsewhere, hold, outOfSight } from '../chosen.ts';

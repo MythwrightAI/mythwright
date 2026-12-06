@@ -24,6 +24,7 @@ import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { foldRail } from './railshown.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
 import { spaceOf, spaceSpecs } from './spacecommands.ts';
@@ -41,9 +42,12 @@ import { messageAct, messageMoved } from './messagekeys.ts';
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
+import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
 import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
+import { SHOWN_VIEW } from './away.ts';
+import { meterOn, turnMeter } from './meter.ts';
 
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
@@ -90,7 +94,7 @@ export function closeShown(): boolean {
 
 /** What scrolls the page in the pane that has the keyboard: the tallest thing in it that scrolls up and down. */
 function pageScroller(): HTMLElement | null {
-  const pane = document.querySelector<HTMLElement>('.view[data-focused="true"]') ?? document.querySelector<HTMLElement>('.view');
+  const pane = document.querySelector<HTMLElement>('.view[data-focused="true"]') ?? document.querySelector<HTMLElement>(SHOWN_VIEW);
   if (!pane) return null;
   let best: HTMLElement | null = null;
   for (const one of [pane, ...pane.querySelectorAll<HTMLElement>('*')]) {
@@ -121,7 +125,7 @@ function pageEnd(foot: boolean): boolean {
 function composer(): boolean {
   const box =
     document.querySelector<HTMLTextAreaElement>('.view[data-focused="true"] textarea[aria-label="Message"]') ??
-    (document.querySelectorAll('.view textarea[aria-label="Message"]').length === 1 ? document.querySelector<HTMLTextAreaElement>('.view textarea[aria-label="Message"]') : null);
+    (document.querySelectorAll(`${SHOWN_VIEW} textarea[aria-label="Message"]`).length === 1 ? document.querySelector<HTMLTextAreaElement>(`${SHOWN_VIEW} textarea[aria-label="Message"]`) : null);
   if (!box) return false;
   box.focus();
   return true;
@@ -220,6 +224,10 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'search.open': { run: () => ((paletteOpen.value = true), true) },
   'search.side': { run: () => (showSide('search', false), true) },
   'side.fold': { run: () => (foldSide(), true) },
+  'secrets.open': { run: () => openSecrets(false), offered: offersSecrets },
+  'secrets.add': { run: () => openSecrets(true), offered: offersSecrets },
+  'rail.fold': { run: () => (foldRail(), true) },
+  'meter.toggle': { run: () => (turnMeter(!meterOn.peek()), true) },
   'tools.fold': { run: () => (foldContext(), true) },
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },

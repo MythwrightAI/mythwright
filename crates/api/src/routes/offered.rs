@@ -53,8 +53,8 @@ async fn take(
     }
     let body = json!({ "blueprint": offer.blueprint, "params": offer.with, "key": offer.process });
     let mut applied = super::work::applying(&app, who.clone(), &body).await?;
-    let instance = applied["instance"].as_str().unwrap_or_default().to_string();
-    app.conducting.taken(&offer, &who, &instance, false).await?;
+    let process = applied["instance"].as_str().unwrap_or_default().to_string();
+    app.conducting.taken(&offer, &who, &process, false).await?;
     applied["found"] = json!(false);
     Ok(Json(applied))
 }

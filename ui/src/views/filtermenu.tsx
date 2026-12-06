@@ -161,7 +161,7 @@ function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => send(now), 400);
     },
-    onBlur: () => send(typed),
+    onFocusOut: () => send(typed),
     onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLInputElement }) => event.key === 'Enter' && send(event.currentTarget.value),
   };
   return kind === 'number' ? <input type="number" step="any" {...typing} /> : <input type="text" {...typing} />;

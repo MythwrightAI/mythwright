@@ -47,7 +47,10 @@ mod keyed;
 mod keys;
 mod kinds;
 mod library;
+mod livelisted;
 mod mcp;
+mod measured;
+mod measuring;
 mod mirrored;
 mod noticed;
 mod opened;
@@ -462,4 +465,14 @@ impl Rig {
     pub fn placed(&self, id: &str) -> PathBuf {
         self.dir.join("data").join("blueprints").join("projects").join(id)
     }
+}
+
+/// An HTTP client for a test, built where every client is (`link::tls`).
+pub fn client() -> reqwest::Client {
+    link::tls::client()
+}
+
+/// The same, to be built as the test says.
+pub fn client_builder() -> reqwest::ClientBuilder {
+    link::tls::builder()
 }

@@ -15,14 +15,16 @@ import type { Visual } from '../visuals.ts';
 import { elapsedSaid, partialOf, planOf, sketchOf, STAGE_SAID, STAGES, stageOf, threadOf } from '../making.ts';
 import { topicsApi } from '../topicsread.ts';
 import { watchedOf } from '../watching.ts';
+import { useAwayRef } from '../away.ts';
 
 export function Making({ topic, visual, mayStop }: { topic: string; visual: Visual; mayStop: boolean }) {
   const thread = threadOf(topic, visual.id, visual.at);
   const watched = watchedOf(thread);
   // The clock that says how long it has taken: what it draws is the time, and nothing is asked of the daemon by it.
   const [now, setNow] = useState(() => Date.now());
+  const awayRef = useAwayRef();
   useEffect(() => {
-    const ticking = setInterval(() => setNow(Date.now()), 1000);
+    const ticking = setInterval(() => awayRef.current || setNow(Date.now()), 1000);
     return () => clearInterval(ticking);
   }, []);
   const [stopping, setStopping] = useState(false);
@@ -117,7 +119,7 @@ export function AsWritten({ project }: { project: string }) {
       </label>
       <label class="faint">
         <span>at most</span>
-        <input type="number" min={0} max={10} value={now.most} disabled={!now.on} aria-label="How many at most a page" onChange={(event) => set({ most: Number(event.currentTarget.value) })} />
+        <input type="number" min={0} max={10} value={now.most} disabled={!now.on} aria-label="How many at most a page" onInput={(event) => set({ most: Number(event.currentTarget.value) })} />
         <span>a page</span>
       </label>
       <p class="faint visual-never">{NEVER_LIMITED}</p>

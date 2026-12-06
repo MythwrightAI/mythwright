@@ -59,7 +59,13 @@ pub fn agents(project: &Value) -> Value {
             "rank": { "type": "number" },
             "adapter": { "type": "text" },
             "model": { "type": "text" },
-            "permission": { "type": "choice", "of": ["read", "edit", "full"], "takes": { "full": "shell" }, "stands": true },
+            // Its program's own approval mode, in that program's words (`acceptEdits`) or as the factory's word it
+            // stands for, which is what the agent is checked against as it is brought up (card 918). Any word but
+            // `read` and `edit` may hold it to nothing, so it takes `shell`, as `full` always did.
+            "permission": {
+                "type": "text", "suggests": ["read", "edit", "full"], "takes": { "full": "shell", "*": "shell" },
+                "stands": true,
+            },
             "holds": {
                 "type": "list",
                 "takes": "each",

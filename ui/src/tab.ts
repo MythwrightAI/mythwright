@@ -45,7 +45,7 @@ export type Tab =
   | { kind: 'extension'; name: string }
   /**
    * A resource type the factory keeps (card 865, G4, `views/typepage.tsx`): what it declares, what keeps it, and Use in a
-   * resource group. Its address is the resource's (`/resource/type:<name>`, `resourced.ts`).
+   * project. Its address is the resource's (`/resource/type:<name>`, `resourced.ts`).
    */
   | { kind: 'type'; name: string }
   /** A project's files. Kept under the word open tabs were first kept by, which a browser may still hold. */

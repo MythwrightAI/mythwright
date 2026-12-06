@@ -63,12 +63,16 @@ import { titled } from './running.ts';
 import { whatIs } from './views/running.tsx';
 import { Returned } from './views/returned.tsx';
 import { forgetReturned } from './returned.ts';
+import { Away } from './away.ts';
+import type { AwayOf } from './away.ts';
+import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle } from './inboxed.ts';
 import { Bell } from './views/bell.tsx';
 import { Help } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
+import { cramped } from './cramped.ts';
 import { titleShowing } from './profiles.ts';
 import { Activity } from './views/activity.tsx';
 import { BoardView } from './views/board.tsx';
@@ -178,9 +182,13 @@ const percent = (share: number) => `${share * 100}%`;
 /**
  * How wide what a group shows is: as its box is, and where its box reaches the workbench's right edge, narrower by the
  * room an open drawer takes there (`--drawer-room`, on `.main` while one is open, `drawer.css`): the drawer is attached
- * beside the page, which narrows, and does not lie over it.
+ * beside the page, which narrows, and does not lie over it. A row of tabs is as wide as its page (card 971).
  */
 const besideDrawer = (box: { x: number; w: number }) => (box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - var(--drawer-room, 0px))` : percent(box.w));
+
+// The window's own buttons stand over the top right corner: an open drawer, which runs from the window's top there
+// (card 971), keeps their room at the right of its head (`--corner-room`, `drawer.css`).
+if (typeof document !== 'undefined' && cornered) document.documentElement.style.setProperty('--corner-room', `${CORNER}px`);
 
 /** Where a held tab's left edge is over a row, as wide as that row's tabs are: the pointer as far along it as where it was taken. */
 const leftIn = (row: Row, x: number, held: Carried) => x - held.dx * (row.width / held.w);
@@ -282,6 +290,15 @@ function letGo(apply: boolean): void {
   }
 }
 
+/** What a tab's view is told of being away, the same each time for each tab and each way (`away.ts`). */
+const awayValues = new Map<string, AwayOf>();
+const awayOf = (key: string, away: boolean): AwayOf => {
+  const name = `${away ? 1 : 0}${key}`;
+  let value = awayValues.get(name);
+  if (!value) awayValues.set(name, (value = { away, overflowed: () => letGoOfAway(key) }));
+  return value;
+};
+
 export function Workbench() {
   const dragging = carried.value;
   useEffect(() => {
@@ -314,7 +331,21 @@ export function Workbench() {
       const tab = entry.active ? open.get(entry.active) : undefined;
       return tab ? [{ key: entry.active!, tab, box: placed.groups.find((box) => box.id === entry.id)! }] : [];
     })
-    .sort((a, b) => (a.key < b.key ? -1 : 1));
+    .map((one) => ({ ...one, away: false }));
+  // The tabs shown lately, kept drawn and hidden in their groups' places (`awaketabs.ts`): shown again, each is there.
+  const awake = awayNow().flatMap((key) => {
+    const tab = open.get(key);
+    const box = placed.groups.find((one) => one.id === holding(arranged, key)?.id) ?? placed.groups[0];
+    return tab && box && !views.some((one) => one.key === key) ? [{ key, tab, box, away: true }] : [];
+  });
+  const drawn = [...views, ...awake].sort((a, b) => (a.key < b.key ? -1 : 1));
+  // What those away draw between them is held to a figure: past it, the one shown longest ago is let go of.
+  useLayoutEffect(() => keepWithin((key) => area?.querySelector(`.view[data-away][data-tab="${CSS.escape(key)}"]`)?.getElementsByTagName('*').length ?? 0));
+  // The page at the right edge beside an open drawer is never narrower than a page can be read at: where it would be (a
+  // split whose right group is narrow), the drawer lies over the page under the row of tabs, as it does where the whole
+  // workbench is too narrow for both (`drawer.css`). So no row ends so near its start that its tail covers its tabs.
+  const share = Math.min(...placed.groups.filter((box) => box.x + box.w > 1 - EDGE).map((box) => box.w));
+  useLayoutEffect(() => cramped(area, share), [share]);
   // A window with no tab open (Start closed too) shows the start screen in the one group there is then, as an editor's
   // empty window does. In a browser something always shows: the start page at `/`.
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
@@ -334,14 +365,18 @@ export function Workbench() {
       {inPlace
         ? bar && <PlaceBar shown={views[0]?.tab} />
         : all.map((entry) => <Strip key={entry.id} entry={entry} box={placed.groups.find((box) => box.id === entry.id)!} open={open} />)}
-      {views.map(({ key, tab, box }) => (
+      {drawn.map(({ key, tab, box, away }) => (
         <div
           key={key}
           class="view"
           // Which tab it is of, for what is kept by the tab while its view is away.
           data-tab={key}
+          // Kept drawn while another shows: nothing of it laid out, painted, pressed or reached (`awake.ts`).
+          data-away={away || undefined}
+          inert={away}
+          aria-hidden={away || undefined}
           // Which of the panes has the keyboard, for a key that goes to what is in it.
-          data-focused={focused.value === box.id}
+          data-focused={!away && focused.value === box.id}
           data-group={box.id}
           style={{
             left: percent(box.x),
@@ -349,13 +384,15 @@ export function Workbench() {
             top: `calc(${percent(box.y)} + var(--strip))`,
             height: `calc(${percent(box.h)} - var(--strip))`,
           }}
-          onPointerDownCapture={() => focusGroup(box.id)}
+          onPointerDownCapture={() => away || focusGroup(box.id)}
         >
           {/* What it showed is kept by its tab, and it is drawn again as it was left when its tab shows again. */}
-          <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
-            {fromOf(tab) && <Trail tab={tab} />}
-            <View tab={tab} />
-          </Returned>
+          <Away.Provider value={awayOf(key, away)}>
+            <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
+              {fromOf(tab) && <Trail tab={tab} />}
+              <View tab={tab} />
+            </Returned>
+          </Away.Provider>
         </div>
       ))}
       {bare && (
@@ -438,9 +475,10 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
   // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
   // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
-  const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
-  // A row lower down at the right edge stands beside an open drawer, which is attached under the first row (`besideDrawer`).
-  const width = topRight ? `calc(${across} - var(--side-slid))` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
+  // An open drawer runs from the window's top beside the page (card 971): a row that reaches the right edge ends where
+  // the page does, at the drawer, which keeps the window's buttons over its own head; with none open, at the buttons.
+  const across = top && topRight ? `${percent(box.w)} - max(${CORNER}px, var(--drawer-room, 0px))` : `${percent(box.w)} - var(--drawer-room, 0px)`;
+  const width = topRight ? `calc(${across} - var(--side-slid))` : besideDrawer(box);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);

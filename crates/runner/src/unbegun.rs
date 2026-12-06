@@ -182,7 +182,7 @@ impl Engine {
         trigger::prepare(self, live, None).await;
         // Said by whoever applied the version gone back to.
         let said = json!({ "error": err.message, "kept": live.meta().revision });
-        let says = vec![to_say("instance.update_failed", self.instance_source(live), said)];
+        let says = vec![to_say("instance.update_failed", self.process_source(live), said)];
         let now = self.inner.own.now_ms();
         let looks = previous.before.as_ref().is_some_and(|stood| stood.below);
         if store.go_back(&live.id, previous, message, now, says).await.unwrap_or(false) {
@@ -206,7 +206,7 @@ impl Engine {
         let error = format!("{COULD_NOT}{}", err.message);
         let now = self.inner.own.now_ms();
         let store = &self.inner.store;
-        let source = self.instance_source(live);
+        let source = self.process_source(live);
         let key = live.meta().key;
         // A step that called it fails with what its apply answered: said
         // here too, so that whoever tells people says it once.
@@ -217,7 +217,7 @@ impl Engine {
         // Written as failed and said to be, in one write. Stopped
         // meanwhile, it is stopped, and whoever stopped it said so.
         let says = vec![to_say("instance.failed", source.clone(), failed)];
-        if !store.fail_instance(&live.id, error.clone(), true, now, says).await.unwrap_or(false) {
+        if !store.fail_process(&live.id, error.clone(), true, now, says).await.unwrap_or(false) {
             return;
         }
         self.teardown(&live.id).await;

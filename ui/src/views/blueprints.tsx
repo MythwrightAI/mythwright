@@ -33,6 +33,7 @@ import { Applying } from './applying.tsx';
 import { compareWays } from './compared.tsx';
 import { PageActs } from './pagehead.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { Cardable } from './cardable.tsx';
 
 const RUNNING = new Set(['starting', 'active']);
 
@@ -73,21 +74,23 @@ export function BlueprintsView({ project }: { project: string }) {
           </Empty>
         ) : (
           <div class="panel blueprints-panel">
-            <table class="blueprints-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Version</th>
-                  <th scope="col">Settings</th>
-                  <th scope="col">Latest run</th>
-                </tr>
-              </thead>
-              <tbody>
-                {listed.map((one) => (
-                  <Row key={one.name} one={one} open={() => open(one)} />
-                ))}
-              </tbody>
-            </table>
+            <Cardable at={640}>
+              <table class="blueprints-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Settings</th>
+                    <th scope="col">Latest run</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {listed.map((one) => (
+                    <Row key={one.name} one={one} open={() => open(one)} />
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           </div>
         )}
         {/* What runs there as a text is no blueprint, and is said rather than left to look like nothing. */}

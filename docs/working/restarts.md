@@ -189,8 +189,8 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   since taken. What is in hand changes in that same write (`Becomes::then`),
   and `Engine::settled` checks once more before starting handlers or letting
   go. Likewise an instance is written as stopped, or a text as taken, only
-  where it is still running (`Store::stop_instance`,
-  `update_instance_definition`). An apply that finds the instance ended is
+  where it is still running (`Store::stop_process`,
+  `update_process_definition`). An apply that finds the instance ended is
   retried once where applies come in (`Engine::apply_from` over
   `apply_once`), and only one that ends again in that moment is told to ask
   again (`update::ended_meanwhile`). Checked by `settled.rs`. Something new
@@ -351,7 +351,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   half done. Something new done as a node starts that a write may meet
   goes inside `take_up` in `crates/api/src/lib.rs`, before the door
   opens; something new that says how a daemon stands reads what is
-  written and waits for no conductor (`Engine::instances_written`,
+  written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
   holds a start there (`Config::held`).
 
@@ -458,7 +458,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   steps it takes up settle or at once (`Engine::resume`).
 - A text taken before the look is over keeps the look owed, whoever gives
   it: the write keeps the note and reports it
-  (`Store::update_instance_definition` returns `runs::Below`). The write and
+  (`Store::update_process_definition` returns `runs::Below`). The write and
   the clearing are under one lock (`Engine::take_owing`, `Live::looks`), and
   a look clears the note only if no text was taken owing one since it began.
   An update reverted owes no look unless the note was there before it

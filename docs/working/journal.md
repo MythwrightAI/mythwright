@@ -185,6 +185,22 @@ each point and restarted, then compared with a run never stopped.
 - Never order two journals' events by number or take `highest()` for a
   place; what people see is ordered by time. An event's place in a stream is
   `FollowEvery::after(event)`.
+- A follower is told why it is behind (card 947, J1): `next_or_why` answers
+  `Behind::Lagged` where it fell behind what is said as it is said (it goes
+  back to the log, which has everything kept; only what was passed on is
+  missing), and `Behind::Taken` where events at or after its place were
+  taken out of the journal. Each journal's mark `taken` is raised only by
+  the three deletes (`prune_events`, `forget_events`, each batch of
+  `let_go_of`), with `fetch_max` to the highest event each actually takes
+  out, inside its transaction and so before it commits; it starts at the
+  last place as the journal is opened, as `passed` does. A follower looks
+  at it as it begins and after every page it reads back, and tells a
+  taking once: it keeps the highest mark it told, and tells only a rise
+  above both that and the page's start. A new delete of events raises the
+  mark too, or a follower past it is never told. `/api/events` says
+  `behind` with `"all": true` for `Taken`, and the client reads again
+  everything that says how; the live table (`/api/live`) reads its view
+  again.
 
 ## The runner across journals
 
@@ -274,11 +290,11 @@ each point and restarted, then compared with a run never stopped.
   (`Told`) beside `runs::copy::TABLES`; `crates/runs/tests/suite/apart.rs`
   checks every row.
 - A row copies its project in the write that makes it, from its instance's
-  row (`apart::of_instance`), never from the caller. Runs and places use the
+  row (`apart::of_process`), never from the caller. Runs and places use the
   empty text for nobody; a run with no project (earlier version) is reached
   through its instance.
 - The database enforces it: an instance under another project's instance is
-  refused (`Store::insert_instance`), and `instances.project`,
+  refused (`Store::insert_process`), and `instances.project`,
   `runs.instance`, `runs.project`, `places.project` must match the instance
   and never change (rules in `crates/runs/src/schema.rs`). A test writing a
   run or place by hand states whose it is.

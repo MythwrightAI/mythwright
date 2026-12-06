@@ -1,5 +1,5 @@
 //! A channel called something else, through the daemon's routes
-//! (`talk::renamed`, `routes/renamed.rs`): an open one by its name, which
+//! (`talk::renamed`, `channelled/src/renamed.rs`): an open one by its name, which
 //! is then free, and one kept to its members by its title, which only its
 //! members are told; by whoever manages it; refused for a name
 //! another has, for one that is archived and while something running
@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::kept::{Told, key, person, say};
-use crate::snapshots::{Shared, stop_instance, taken};
+use crate::snapshots::{Shared, stop_process, taken};
 
 async fn rename(rig: &Rig, token: &str, channel: &str, to: &str) -> (StatusCode, Value) {
     rig.call(Method::PATCH, &format!("/api/channels/{channel}"), Some(token), Some(json!({ "name": to })))
@@ -195,12 +195,12 @@ async fn a_channel_is_not_renamed_while_it_is_archived_or_something_running_find
     assert!(why(&refused).contains(&format!("stop {bot}")), "{refused}");
     assert_eq!(called(&rig, "general").await.len(), 1);
     // One told it by its id finds it whatever it is called.
-    stop_instance(&rig, &bot).await;
+    stop_process(&rig, &bot).await;
     let params = json!({ "channel": id, "name": "Parrot", "run": "exit 0" });
     let by_id = json!({ "blueprint": "std/bot", "key": "bot-parrot", "params": params, "wait": true });
     let by_id = rig.send("/api/apply", by_id).await["instance"].as_str().unwrap().to_string();
     assert_eq!(rename(&rig, &rig.token, "general", "lobby").await.0, StatusCode::OK);
-    stop_instance(&rig, &by_id).await;
+    stop_process(&rig, &by_id).await;
 
     // Archived, it is given back first.
     rig.send("/api/channels/lobby/archive", json!({})).await;

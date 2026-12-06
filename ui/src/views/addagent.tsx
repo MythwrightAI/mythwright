@@ -39,6 +39,7 @@ import { workspaces } from '../spaces.ts';
 import { hashed } from '../kept.ts';
 import { sameScopes, sectionKey, settingsOf } from '../membersettings.ts';
 import type { Of } from '../membersettings.ts';
+import { AboutMark } from './aboutmark.tsx';
 import { adapters, agents, channels, me, meta, permissionModes, projects, providers, refreshAgents, showSide, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { beginsWith, holdsSaid, offeredOf, projectFrom, readTemplates, standingOf, vouchFor } from '../templates.ts';
@@ -396,18 +397,40 @@ export interface Program {
   instructions: string;
 }
 
-/** How much an agent on `adapter` may do unasked, of what its program can be held to: `asked` where that is one, else the usual, changing files where it works. */
+/**
+ * The approval mode an agent on `adapter` is given, as the factory's word its program's mode stands for: `asked` where
+ * its program has it; else the nearest its program has that lets it do no more (from `edit`, `read`); else its program's
+ * default; else the first. Changing what runs an agent keeps the nearest, as its model is kept.
+ */
 export function modeOf(adapter: string, asked: string): string {
   const modes = modesOf(adapter);
   if (modes.some((one) => one.name === asked)) return asked;
-  return (modes.find((mode) => mode.name === 'edit') ?? modes[0])?.name ?? '';
+  const order = ['read', 'edit', 'full'];
+  const less = order.slice(0, Math.max(0, order.indexOf(asked))).reverse().find((word) => modes.some((one) => one.name === word));
+  return less ?? (modes.find((one) => one.usual) ?? modes.find((one) => one.name === 'edit') ?? modes[0])?.name ?? '';
 }
 
-/** How much an agent on `adapter` may be let do unasked: what its program can be held to. */
-export const modesOf = (adapter: string) => {
+/** One approval mode an agent's program offers: the factory's word it is kept as (`name`), and what its program calls it and says of it. */
+export interface Offered {
+  name: string;
+  called: string;
+  means: string;
+  usual: boolean;
+}
+
+/** The approval modes of the program `adapter` runs (card 918): its own, in its words, or the factory's where its package says none. */
+export const modesOf = (adapter: string): Offered[] => {
   const chosen = providers.value.find((provider) => provider.name === adapter);
-  return permissionModes.value.filter((mode) => chosen?.permissions?.includes(mode.name) ?? true);
+  if (chosen?.modes?.length) return chosen.modes.map((mode) => ({ name: mode.is, called: mode.name, means: mode.says, usual: mode.default }));
+  return permissionModes.value.filter((mode) => chosen?.permissions?.includes(mode.name) ?? true).map((mode) => ({ name: mode.name, called: mode.name, means: mode.means, usual: mode.name === 'edit' }));
 };
+
+/** What its program's mode is called where a person reads it: its own word, and the factory's beside it where they differ. */
+export const modeSaid = (mode: Offered): string => (mode.called === mode.name ? mode.called : `${mode.called} (${mode.name})`);
+
+/** What the ? beside an agent's approval mode says: which enforces what, of the three things that hold an agent. */
+export const modeAbout = (program: string): string =>
+  `How much ${program} does without asking: its own approval mode, which ${program} enforces, not the factory, and which differs from one program to another. Run for a piece of work, nobody can answer it, so whatever it would ask about is refused. It is not what the agent holds (what it may ask of the factory, which the daemon enforces), nor its wall (what of this device it is shown, which the system enforces).`;
 
 /**
  * The fields of what runs an agent, as the dialog that adds one asks them
@@ -423,7 +446,8 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed, pa
   const mode = modeOf(adapter, value.mode);
   const shut = !!closed;
   // A model belongs to what offers it; another provider starts from its own default.
-  const pick = (name: string) => onChange({ ...value, adapter: name, model: '', mode: '' });
+  // Its approval mode is kept, or the nearest the other program has (`modeOf`).
+  const pick = (name: string) => onChange({ ...value, adapter: name, model: '', mode: modeOf(name, modeOf(adapter, value.mode)) });
   const runs = (
     <>
       <label>
@@ -455,17 +479,20 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed, pa
       )}
       {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} fresh={fresh} />}
       {chosen && chosen.kind !== 'builtin' && modes.length > 0 && (
-        <label>
-          May do, unasked
+        <label class="program-mode">
+          <span class="program-mode-head">
+            Approval mode, set by {chosen.title}
+            <AboutMark about={modeAbout(chosen.title)} />
+          </span>
           <select value={mode} disabled={shut} title={closed ?? undefined} onChange={(event) => onChange({ ...value, mode: event.currentTarget.value })}>
             {modes.map((one) => (
               <option key={one.name} value={one.name} disabled={one.name === 'full' && !!fullClosed && mode !== 'full'} title={one.name === 'full' ? (fullClosed ?? undefined) : undefined}>
-                {one.name}: {one.means}
+                {one.called}: {one.means}
               </option>
             ))}
           </select>
           {modes.length < permissionModes.value.length && (
-            <span class="muted">{chosen.title} cannot be held to less: run for one request, its program asks nobody's leave.</span>
+            <span class="muted">{chosen.title} has no mode that does less: run for one request, its program asks nobody's leave.</span>
           )}
         </label>
       )}

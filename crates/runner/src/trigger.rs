@@ -509,7 +509,7 @@ impl Handler {
                     "the handler `{}` hears nothing, because its `for` could not be worked out: {error}",
                     self.trigger.name
                 );
-                let source = kernel::Source::instance(&self.live.id);
+                let source = kernel::Source::process(&self.live.id);
                 let data = json!({ "handler": self.trigger.name, "error": error });
                 self.engine.emit("handler.failed", source, data).await;
                 return;
@@ -519,7 +519,7 @@ impl Handler {
         let store = self.engine.inner.store.clone();
         let labels = self.labels();
         let wanted = |after: u64| Wanted {
-            instance: id.clone(),
+            process: id.clone(),
             handler: name.clone(),
             pattern: pattern.to_string(),
             address: address.clone(),
@@ -762,7 +762,7 @@ impl Handler {
             "within_ms": within_ms,
             "error": error,
         });
-        self.engine.emit("handler.runaway", kernel::Source::instance(id), said).await;
+        self.engine.emit("handler.runaway", kernel::Source::process(id), said).await;
     }
 
     async fn tick(&mut self, every_ms: u64) {

@@ -6,6 +6,16 @@
    it stays inside the room it leaves at its sides and foot, so what is
    to stay at its very edge is told how much room that is (`heads.css`). */
 .grid-scroll { --side: 20px; --foot: 20px; min-height: 0; overflow: auto; padding: 0 var(--side) var(--foot); }
+/* Its scrollbar is beside the rows alone and never over the head, which stays as the rows scroll under it (card 977; the
+   owner, 2026-12-05): the track's top is held in by the head's height, measured (`--grid-head`, `views/windowed.tsx`).
+   A track can be held in only where the scrollbar is drawn by these rules, so here it is, as thin and as quiet as
+   everywhere else (`style.css`'s `scrollbar-width: thin`, which would otherwise win over them). */
+.grid-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+.grid-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.grid-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); background-clip: content-box; border: 2px solid transparent; border-radius: calc(5px * var(--round)); }
+.grid-scroll::-webkit-scrollbar-track { background: transparent; }
+.grid-scroll::-webkit-scrollbar-track:vertical { margin-top: var(--grid-head, 0px); }
+.grid-scroll::-webkit-scrollbar-corner { background: transparent; }
 /* Read a window at a time it takes the keys that scroll; it is the table, and is not marked as having them. */
 .grid-scroll:focus:not(:focus-visible) { outline: none; }
 .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
@@ -25,6 +35,11 @@
 .grid.lined th:not(:first-child), .grid.lined td:not(:first-child) { border-left: 1px solid var(--line); }
 .grid .grid-title { min-width: 260px; max-width: 420px; }
 .grid td.grid-title { font-weight: 600; }
+/* Each row is a painting of its own (`isolation`), so that the pointer moving onto a row repaints that row and the one
+   it left and nothing else: lit by its cells' ground, a row painted with the page repainted the whole page with it at
+   each move, which in the desktop window left the lit row behind the pointer (card 955, `hovering.mjs`). A row whose
+   cell is being changed is not one, so that what its editor opens is over the rows under it. */
+.grid tbody tr:not(:has(> td.editing)) { isolation: isolate; }
 .grid tbody tr:hover td { background: var(--bg1); }
 .grid-head { display: flex; align-items: center; gap: 7px; width: 100%; height: calc(33px * var(--tall)); padding: 0 9px; border: 0; border-radius: 0; background: transparent; color: var(--dim); font-size: calc(12.5px * var(--size)); justify-content: flex-start; }
 .grid-head:hover { background: var(--bg2); color: var(--text); }
@@ -138,8 +153,24 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .grid tr:hover .grid-live-said { visibility: hidden; }
 /* The row gone to. */
 .grid tr.grid-gone-to td { background: var(--bg3); }
-/* The row a page was asked to show (a pipeline a table's Fed by opened): the client's grey of a thing chosen. */
-.grid tr[aria-current="true"] td { background: var(--bg3); }
+/* The row a page was asked to show, and the row whose drawer is open (card 976): the client's grey of a thing chosen,
+   drawn as one layer over the whole row, its frozen cells too, that sweeps in once from the row's left edge to its
+   right (about 450 ms, easing out) and then holds; there at once, and still, for whoever asks for less motion. One
+   composited layer scaled across, never each cell's ground repainted a frame at a time. The same in a list's line, a
+   gallery's card and a board's card. */
+.grid tbody tr[aria-current="true"], :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"] { position: relative; }
+.grid tbody tr[aria-current="true"]::after, :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"]::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  transform-origin: left center; animation: row-found 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes row-found { from { transform: scaleX(0); } }
+/* A row whose drawer is open and the view leaves out, said at the top of its form with a way to show it (card 976). */
+.row-out { margin: 8px 14px 0; font-size: calc(12.5px * var(--size)); color: var(--dim); }
+.row-out > button { margin-left: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .grid tbody tr[aria-current="true"]::after, :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"]::after { animation: none; }
+}
 /* What changed, counted at the top of the rows: it lies over them and moves nothing, as tall as nothing where it is. */
 .grid-live { position: sticky; left: 0; z-index: 6; height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
 .grid-live-line { margin-top: 6px; display: inline-flex; align-items: center; gap: 10px; padding: calc(4px * var(--density)) 6px calc(4px * var(--density)) 12px; border: 1px solid var(--line-strong); border-radius: calc(16px * var(--round)); background: var(--bg2); font-size: calc(12px * var(--size)); white-space: nowrap; pointer-events: auto; box-shadow: var(--shadow); }
@@ -231,9 +262,10 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-tab-sized { display: inline-grid; min-width: 0; }
 .view-tab-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 1px; }
 .view-tab-name, .view-tab-name:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; outline: none; box-shadow: none; }
-/* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
-   and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
-.tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
+/* A row of tabs has no line under the whole of it, wherever it is (the owner, 2026-12-04, of a card's tabs: "the orange border we
+   want but we don't want the grey border that extends from out of it", as beside a channel since card 837): the accent's line
+   under the one showing is all. The class stays as what such a row is called; its tabs still reach down to the row's foot. */
+.tabs-ruled { box-shadow: none; }
 .view-add { left: 0; right: auto; }
 .view-add.view-add-leftward { left: auto; right: 0; }
 .layout-name { width: 100%; margin-bottom: 8px; font-weight: 600; }

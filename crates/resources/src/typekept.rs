@@ -142,8 +142,15 @@ impl Handles {
         let mut said = HashSet::new();
         let mut due = true;
         loop {
-            let folders: Vec<PathBuf> =
-                self.shaped.folder().map(|top| top.join(FOLDER)).into_iter().collect();
+            // The types' folder where it is there, else the application project's, which the system says of a
+            // folder made in: one not there is followed by looking at it once a second, which woke the daemon at
+            // rest in every factory that had no type yet (card 956).
+            let folders: Vec<PathBuf> = self
+                .shaped
+                .folder()
+                .map(|top| if top.join(FOLDER).is_dir() { top.join(FOLDER) } else { top })
+                .into_iter()
+                .collect();
             let named: Vec<&Path> = folders.iter().map(PathBuf::as_path).collect();
             if !watch.within_now(&mut changes, &named).is_empty() {
                 due = true;

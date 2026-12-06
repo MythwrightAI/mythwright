@@ -1,5 +1,5 @@
 // Resource types (card 865, G4) as the client reads them: a type is a table with a shape, kept by the factory under its
-// name (`/api/types`), used in a resource group as a table of its name owned by it (`type:<name>`), and kept there by
+// name (`/api/types`), used in a project as a table of its name owned by it (`type:<name>`), and kept there by
 // its blueprint's process under the key `type.<name>`. Holds nothing of the page, so that its tests can read it.
 //
 // A table owned by a type has no instance for an owner: what declares it is said as the type, and its process is
@@ -19,6 +19,10 @@ export interface KeptType {
   icon?: string;
   /** What keeps its table, pinned as `name@version`. */
   blueprint?: string;
+  /** What changing and reading its table's records take, and the table they steer (card 907, K1). */
+  takes?: string;
+  reads?: string;
+  steers?: string;
   fields: Record<string, Record<string, unknown>>;
   views?: Record<string, Record<string, unknown>>;
   actions?: Record<string, Record<string, unknown>>;
@@ -33,6 +37,33 @@ export interface TypePlan {
   version: { from: number | null; to: number };
   fields: { added: string[]; hidden: string[] };
   blueprint: { from: string | null; to: string | null };
+  /** What changing, reading and steering its records take, from and to (card 907, K1). */
+  permissions?: {
+    takes: { from: string | null; to: string | null };
+    reads: { from: string | null; to: string | null };
+    steers: { from: string | null; to: string | null; takes_admin: boolean };
+  };
+}
+
+/** What a plan says of what changing, reading and steering a table's records take, a sentence for each that changes. */
+export function permissionWords(permissions: TypePlan['permissions']): string[] {
+  if (!permissions) return [];
+  const lines: string[] = [];
+  const scoped = (doing: string, { from, to }: { from: string | null; to: string | null }, closed: string) => {
+    if (from === to) return;
+    if (from === null) lines.push(`${doing} its records takes ${to}${closed}.`);
+    else if (to === null) lines.push(`${doing} its records took ${from}, and takes nothing more of its own.`);
+    else lines.push(`${doing} its records takes ${to}, not ${from}.`);
+  };
+  scoped('Reading', permissions.reads, ': it is kept private');
+  scoped('Changing', permissions.takes, '');
+  const { from, to, takes_admin: admin } = permissions.steers;
+  const asks = admin ? ', which takes admin' : '';
+  if (from === to) return lines;
+  if (from === null) lines.push(`Its records steer those of ${to}.`);
+  else if (to === null) lines.push(`Its records steer those of ${from} no more${asks}.`);
+  else lines.push(`Its records steer those of ${to}, not ${from}${asks}.`);
+  return lines;
 }
 
 /** The type a table's owner names, where it is a type: nothing where it is an instance or none. */
@@ -67,6 +98,7 @@ export function planWords(plan: TypePlan, called = plan.group): string[] {
         ? `${called}'s table ${plan.table} is at version ${plan.version.to} of its type already, and is declared again as it says.`
         : `${called}'s table ${plan.table} goes from version ${plan.version.from ?? 'none'} of its type to ${plan.version.to}.`,
     `Fields added: ${list(plan.fields.added)}. Hidden: ${list(plan.fields.hidden)}.`,
+    ...permissionWords(plan.permissions),
   ];
   const { from, to } = plan.blueprint;
   if (to === null) lines.push(from === null ? 'Nothing keeps it.' : `What kept it (${from}) is stopped.`);

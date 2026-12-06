@@ -125,8 +125,8 @@ export function movedTo(had) {
     await more(tree('shop'), 'More for Shop');
     await rowMenu().waitFor();
     // Beside a folder made in it, it called something else (`views/outline.tsx`) and taking back that it is trusted
-    // (`views/trusted.tsx`, offered the owner), which no workspace is.
-    expect(`a project's menu to have one line that moves it and no workspace of its own, got "${await lines(rowMenu())}"`, (await lines(rowMenu())) === 'Pin to the top | New… | Rename… | Move folder… | Stop trusting… | Move to… | Move to Trash…');
+    // (`views/trusted.tsx`, offered the owner), which no workspace is; and its Secrets (card 939).
+    expect(`a project's menu to have one line that moves it and no workspace of its own, got "${await lines(rowMenu())}"`, (await lines(rowMenu())) === 'Pin to the top | New… | Rename… | Move folder… | Secrets | Stop trusting… | Move to… | Move to Trash…');
     expect('the line to say it opens a menu', (await moveLine().getAttribute('aria-haspopup')) === 'menu' && (await moveLine().getAttribute('aria-expanded')) === 'false');
     // Rested on, it opens what it holds beside it.
     await moveLine().hover();
@@ -181,7 +181,7 @@ export function movedTo(had) {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     // Opened by keys, it has the keyboard at its first line; past a folder made in it, it called something else, its
     // folder moved on the disk and taking back that it is trusted.
-    for (let n = 0; n < 5; n += 1) await page.keyboard.press('ArrowDown');
+    for (let n = 0; n < 6; n += 1) await page.keyboard.press('ArrowDown');
     expect(`the arrows to reach the line, got ${await focused()}`, (await focused()) === 'menu:Move to…');
     await page.keyboard.press('ArrowRight');
     await beside().waitFor();

@@ -32,6 +32,20 @@ impl Collection {
         }
     }
 
+    /// Refuses unless `by` may arrange its records, reordering them and moving one under another, without changing
+    /// what any says (card 905, B1b): `records:arrange`, which `records:write` stands in for here and nowhere else, as
+    /// `board:write` does where a view is saved; then what changing one takes beside that.
+    pub fn may_arrange(&self, by: &Principal) -> Result<()> {
+        if !by.can("records:write") {
+            by.require("records:arrange")?;
+        }
+        self.open_to(by)?;
+        match &self.takes {
+            Some(scope) => by.require(scope),
+            None => Ok(()),
+        }
+    }
+
     /// Refuses unless `by` holds what reading a record of this takes.
     pub fn may_read(&self, by: &Principal) -> Result<()> {
         by.require(if self.name == BOARD { "board:read" } else { "records:read" })?;
@@ -259,6 +273,12 @@ impl Spec {
         let mut looked = Vec::new();
         for (name, about) in if views.is_null() { Vec::new() } else { named(views, "views")? } {
             let kind = about.get("kind").and_then(Value::as_str).unwrap_or("table").to_string();
+            // A form lets people in to write a table, which only somebody who may change it says (`forms`).
+            if kind == crate::forms::FORM {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` is a form, which is made by somebody who may change the table and is never declared"
+                )));
+            }
             let by = about.get("by").and_then(Value::as_str).map(str::to_string);
             let hides = match about.get("hides") {
                 None | Some(Value::Null) => None,

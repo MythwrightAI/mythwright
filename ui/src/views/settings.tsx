@@ -3,7 +3,7 @@
 import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Credential, Device, HubLink } from '../api.ts';
 import { attempt, me, meta, openTab, settingsPart, signOut, signedIn, toast } from '../store.ts';
@@ -22,6 +22,7 @@ import { ViewsPanel } from './viewskept.tsx';
 import { AppearancePanel } from './appearance.tsx';
 import { KeysPanel } from './keys.tsx';
 import { CodePanel } from './codepanel.tsx';
+import { IconsPanel } from './iconspanel.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
@@ -30,6 +31,7 @@ import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
+import { Cardable } from './cardable.tsx';
 
 const TIERS: [string, string][] = [
   ['free', 'One person and their agents.'],
@@ -81,6 +83,37 @@ export function Profile() {
   );
 }
 
+/**
+ * What Settings holds, a link to each (card 939; the owner looked for where to put a key, and Secrets sat unseen at the
+ * foot). Read from the panels' own headings as they are drawn, so the list says what this reader is shown and never
+ * drifts from it; a link brings its panel into view and gives it the keyboard.
+ */
+function Sections() {
+  const list = useRef<HTMLElement>(null);
+  const [names, setNames] = useState<string[]>([]);
+  const headings = () => [...(list.current?.parentElement?.querySelectorAll<HTMLElement>(':scope > .panel > .panel-head > h2') ?? [])];
+  useLayoutEffect(() => {
+    const now = headings().map((one) => one.textContent ?? '');
+    if (now.join('\n') !== names.join('\n')) setNames(now);
+  });
+  const go = (name: string) => {
+    const panel = headings().find((one) => one.textContent === name)?.closest<HTMLElement>('.panel');
+    if (!panel) return;
+    panel.scrollIntoView({ block: 'start' });
+    panel.setAttribute('tabindex', '-1');
+    panel.focus({ preventScroll: true });
+  };
+  return (
+    <nav class="settings-sections" ref={list} aria-label="What Settings holds">
+      {names.map((name) => (
+        <button key={name} type="button" class="ghost link settings-section-link" data-section={name} onClick={() => go(name)}>
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function Settings() {
   const who = me.value!;
   const admin = who.principal.scopes.includes('*') || who.principal.scopes.includes('admin');
@@ -116,6 +149,7 @@ export function Settings() {
         <h1>Settings</h1>
       </div>
       <div class="view-body stack settings-panels" style="gap:20px">
+        <Sections />
         <WherePanel />
         <PartsPanel />
         <SpaceSettings at={space} />
@@ -123,6 +157,7 @@ export function Settings() {
         <AppearancePanel />
         <KeysPanel at={keysAt} />
         <CodePanel />
+        <IconsPanel />
         <ClockPanel />
         <FollowingPanel />
         <NoticesPanel at={noticesAt} />
@@ -163,28 +198,30 @@ export function Settings() {
               {inviting.button}
             </div>
             {inviting.under}
-            <table>
-              <tbody>
-                {accounts.map((account) => (
-                  <Fragment key={account.id}>
-                    <tr class="account-line">
-                      <td>
-                        <strong>{account.name}</strong>
-                      </td>
-                      <td class="muted">{account.email}</td>
-                      <td>{account.role}</td>
-                      <td class="muted">joined {ago(account.created)}</td>
-                    </tr>
-                    {/* What they hold, beyond their role, on a line of its own under theirs. */}
-                    <tr class="account-holds">
-                      <td colSpan={4}>
-                        <Beyond account={account} changed={(now) => setAccounts((all) => all.map((one) => (one.id === now.id ? now : one)))} />
-                      </td>
-                    </tr>
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
+            <Cardable at={640}>
+              <table>
+                <tbody>
+                  {accounts.map((account) => (
+                    <Fragment key={account.id}>
+                      <tr class="account-line">
+                        <td>
+                          <strong>{account.name}</strong>
+                        </td>
+                        <td class="muted">{account.email}</td>
+                        <td>{account.role}</td>
+                        <td class="muted">joined {ago(account.created)}</td>
+                      </tr>
+                      {/* What they hold, beyond their role, on a line of its own under theirs. */}
+                      <tr class="account-holds">
+                        <td colSpan={4}>
+                          <Beyond account={account} changed={(now) => setAccounts((all) => all.map((one) => (one.id === now.id ? now : one)))} />
+                        </td>
+                      </tr>
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           </div>
         )}
 
@@ -244,36 +281,38 @@ export function Settings() {
                 </p>
               </div>
             )}
-            <table>
-              <thead>
-                <tr>
-                  <th>Kind</th>
-                  <th>Speaks for</th>
-                  <th>Name</th>
-                  <th>Made</th>
-                  <th />
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {keys
-                  .filter((key) => !key.revoked)
-                  .map((key) => (
-                  <tr key={key.id}>
-                    <td>{key.kind}</td>
-                    <td>
-                      <code>{key.subject}</code>
-                    </td>
-                    <td>{key.name}</td>
-                    <td class="muted">{ago(key.created)}</td>
-                    <td>
-                      <Badge status="active">in use</Badge>
-                    </td>
-                    <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
+            <Cardable at={640}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kind</th>
+                    <th>Speaks for</th>
+                    <th>Name</th>
+                    <th>Made</th>
+                    <th />
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {keys
+                    .filter((key) => !key.revoked)
+                    .map((key) => (
+                    <tr key={key.id}>
+                      <td>{key.kind}</td>
+                      <td>
+                        <code>{key.subject}</code>
+                      </td>
+                      <td>{key.name}</td>
+                      <td class="muted">{ago(key.created)}</td>
+                      <td>
+                        <Badge status="active">in use</Badge>
+                      </td>
+                      <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
             {keys.some((key) => key.revoked) && (
               <p class="faint" style="padding:8px 14px">
                 {keys.filter((key) => key.revoked).length} earlier credentials have been revoked and no longer work.
@@ -362,54 +401,56 @@ function Devices({ admin }: { admin: boolean }) {
         )}
       </div>
       {devices.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Device</th>
-              <th>Link</th>
-              <th>Its key</th>
-              <th>It is</th>
-              <th>Running</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {devices.map((device) => (
-              <tr key={device.name}>
-                <td>
-                  <strong>{device.name}</strong>
-                </td>
-                <td>
-                  {device.invited ? (
-                    <>
-                      <Badge status="idle">invited</Badge>
-                      <span class="faint"> has yet to use its invitation</span>
-                    </>
-                  ) : (
-                    <>
-                      <Badge status={device.connected ? 'active' : 'failed'}>{device.connected ? 'linked' : 'not linked'}</Badge>
-                      {!device.connected && (
-                        <span class="faint"> {device.last_seen ? `last heard from ${ago(device.last_seen)}` : 'never heard from'}</span>
-                      )}
-                    </>
-                  )}
-                </td>
-                <td class="muted">
-                  <code title="The short name of the key this device proved. It shows the same one as its own.">{device.id ?? ''}</code>
-                </td>
-                <td class="muted">{device.info ? `${device.info.os} ${device.info.arch}, ${device.info.cpus} CPU` : ''}</td>
-                <td class="muted">{device.info ? `${device.info.instances} instances, ${device.info.services.length} services` : ''}</td>
-                <td style="text-align:right">
-                  {admin && (
-                    <button class="danger" onClick={() => void attempt(() => api.removeDevice(device.name)).then(reload)}>
-                      Remove
-                    </button>
-                  )}
-                </td>
+        <Cardable at={820}>
+          <table>
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>Link</th>
+                <th>Its key</th>
+                <th>It is</th>
+                <th>Running</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {devices.map((device) => (
+                <tr key={device.name}>
+                  <td>
+                    <strong>{device.name}</strong>
+                  </td>
+                  <td>
+                    {device.invited ? (
+                      <>
+                        <Badge status="idle">invited</Badge>
+                        <span class="faint"> has yet to use its invitation</span>
+                      </>
+                    ) : (
+                      <>
+                        <Badge status={device.connected ? 'active' : 'failed'}>{device.connected ? 'linked' : 'not linked'}</Badge>
+                        {!device.connected && (
+                          <span class="faint"> {device.last_seen ? `last heard from ${ago(device.last_seen)}` : 'never heard from'}</span>
+                        )}
+                      </>
+                    )}
+                  </td>
+                  <td class="muted">
+                    <code title="The short name of the key this device proved. It shows the same one as its own.">{device.id ?? ''}</code>
+                  </td>
+                  <td class="muted">{device.info ? `${device.info.os} ${device.info.arch}, ${device.info.cpus} CPU` : ''}</td>
+                  <td class="muted">{device.info ? `${device.info.instances} instances, ${device.info.services.length} services` : ''}</td>
+                  <td style="text-align:right">
+                    {admin && (
+                      <button class="danger" onClick={() => void attempt(() => api.removeDevice(device.name)).then(reload)}>
+                        Remove
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Cardable>
       )}
       <div class="stack" style="padding:14px;border-top:1px solid var(--line)">
         {hub ? (

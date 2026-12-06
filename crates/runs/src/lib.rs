@@ -6,7 +6,7 @@
 //! step, how far a loop or a list of things done around a step has come,
 //! and where each handler has got to in the journal. Those rows are this
 //! crate's: the tables and what they have become ([`Store::open`]), the
-//! shapes they are read as ([`InstanceInfo`], [`RunInfo`], [`StepInfo`]),
+//! shapes they are read as ([`ProcessInfo`], [`RunInfo`], [`StepInfo`]),
 //! and every write and question the runner has of them ([`Store`]).
 //!
 //! What is written down and what is said of it are one write
@@ -52,13 +52,13 @@ mod hands;
 pub mod held;
 mod holders;
 pub mod holes;
-mod instances;
 pub mod labelled;
 pub mod laid;
 pub mod left;
 pub mod model;
 pub mod moved;
 mod places;
+mod processes;
 pub mod ran;
 mod read;
 pub mod received;
@@ -82,7 +82,7 @@ pub use places::Place;
 pub use runs::Asked;
 pub use schema::SMALL;
 pub use store::{
-    Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, LOOKED_UP, RunInfo, RunStatus, Started,
+    Below, Definition, InstanceStatus, LOOKED_UP, ProcessFilter, ProcessInfo, RunInfo, RunStatus, Started,
     StepInfo, StepStatus, Store, Taken, Version, behaviour_kept,
 };
 pub use together::{Becomes, Done, Ending, Say, to_say};

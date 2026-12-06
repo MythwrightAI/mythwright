@@ -28,7 +28,7 @@ use tokio::sync::OwnedMutexGuard;
 
 use kernel::BoxFut;
 use runs::Shape;
-use runs::{Below, Definition, InstanceFilter, InstanceInfo, InstanceStatus, Say, Taken, to_say};
+use runs::{Below, Definition, InstanceStatus, ProcessFilter, ProcessInfo, Say, Taken, to_say};
 
 use crate::engine::{Applied, Apply, Engine, Live};
 use crate::trigger;
@@ -39,7 +39,7 @@ use crate::whole::Whole;
 #[derive(Clone, Debug, Serialize)]
 pub struct Shown {
     #[serde(flatten)]
-    pub instance: InstanceInfo,
+    pub instance: ProcessInfo,
     pub version: Option<String>,
     /// Its labels: its blueprint's, with what a person added and without
     /// what they took ([`Engine::labels_of`]).
@@ -71,24 +71,24 @@ impl Live {
 impl Engine {
     /// The instances as they are shown: each with the version of the
     /// behaviour it runs.
-    pub fn shown(&self, instances: Vec<InstanceInfo>) -> Vec<Shown> {
-        let version = |instance: &InstanceInfo| {
-            behaviour::of_source(&instance.source).map(|(_, version)| version.to_string())
+    pub fn shown(&self, processes: Vec<ProcessInfo>) -> Vec<Shown> {
+        let version = |process: &ProcessInfo| {
+            behaviour::of_source(&process.source).map(|(_, version)| version.to_string())
         };
-        instances
+        processes
             .into_iter()
-            .map(|instance| Shown {
-                version: version(&instance),
-                labels: self.labels_of(&instance),
-                process_name: self.process_name_of(&instance),
-                instance,
+            .map(|process| Shown {
+                version: version(&process),
+                labels: self.labels_of(&process),
+                process_name: self.process_name_of(&process),
+                instance: process,
             })
             .collect()
     }
 
     /// One instance as it is shown.
-    pub fn shown_one(&self, instance: InstanceInfo) -> Shown {
-        self.shown(vec![instance]).remove(0)
+    pub fn shown_one(&self, process: ProcessInfo) -> Shown {
+        self.shown(vec![process]).remove(0)
     }
 
     /// Looks at every live instance below `root` and brings each that is
@@ -97,13 +97,9 @@ impl Engine {
     pub(crate) async fn bring_below(&self, root: &str, by: &Principal) {
         let mut parents = vec![root.to_string()];
         while let Some(parent) = parents.pop() {
-            let filter = InstanceFilter {
-                parent: Some(parent),
-                live_only: true,
-                limit: 100_000,
-                ..Default::default()
-            };
-            for child in self.inner.store.instances(filter).await.unwrap_or_default() {
+            let filter =
+                ProcessFilter { parent: Some(parent), live_only: true, limit: 100_000, ..Default::default() };
+            for child in self.inner.store.processes(filter).await.unwrap_or_default() {
                 let id = child.id.clone();
                 // One whose steps run again has what is under it looked at
                 // once they settle, and not now: what they call and start
@@ -148,7 +144,7 @@ impl Engine {
     ) -> Result<Option<Below>> {
         let _turn = live.looks.1.lock().await;
         let now = self.inner.own.now_ms();
-        let written = self.inner.store.update_instance_definition(&live.id, taken, now, says).await?;
+        let written = self.inner.store.update_process_definition(&live.id, taken, now, says).await?;
         if written.is_some_and(Below::owed) {
             live.looks.0.fetch_add(1, Ordering::SeqCst);
         }
@@ -159,8 +155,8 @@ impl Engine {
     /// which is nothing, since a behaviour's instance runs the version it
     /// was started with until it is itself applied again. Whether its
     /// steps were run again.
-    fn bring<'a>(&'a self, instance: InstanceInfo, by: &'a Principal) -> BoxFut<'a, bool> {
-        let _ = (instance, by);
+    fn bring<'a>(&'a self, process: ProcessInfo, by: &'a Principal) -> BoxFut<'a, bool> {
+        let _ = (process, by);
         Box::pin(async { false })
     }
 
@@ -178,7 +174,7 @@ impl Engine {
     pub(crate) fn take_in_place(
         &self,
         live: &Arc<Live>,
-        instance: InstanceInfo,
+        process: ProcessInfo,
         shape: Arc<Shape>,
         definition: Definition,
         during: Option<u64>,
@@ -186,14 +182,14 @@ impl Engine {
     ) -> Whole<(Result<()>, OwnedMutexGuard<()>), Engine> {
         let (engine, live) = (self.clone(), live.clone());
         Whole::of(self, async move {
-            (engine.take_where_it_is(&live, instance, shape, definition, during).await, turn)
+            (engine.take_where_it_is(&live, process, shape, definition, during).await, turn)
         })
     }
 
     async fn take_where_it_is(
         &self,
         live: &Arc<Live>,
-        instance: InstanceInfo,
+        process: ProcessInfo,
         shape: Arc<Shape>,
         definition: Definition,
         during: Option<u64>,
@@ -201,9 +197,9 @@ impl Engine {
         let now = self.inner.own.now_ms();
         // The text is written as taken and said to be, as one write.
         let said = json!({
-            "blueprint": instance.behaviour,
+            "blueprint": process.behaviour,
             "revision": definition.revision,
-            "from": instance.revision,
+            "from": process.revision,
             "in_place": true,
         });
         let says = vec![to_say("instance.updated", self.source_taking(live, &definition), said)];
@@ -218,7 +214,7 @@ impl Engine {
         let from = trigger::begins(self, during).await;
         let places = trigger::places_from(self, live, &shape, &from).await;
         trigger::retire(live);
-        let taken = self.inner.store.take_text(&instance.id, definition.clone(), places, now, says).await;
+        let taken = self.inner.store.take_text(&process.id, definition.clone(), places, now, says).await;
         if let Err(refused) = taken {
             // Nothing of it was changed: it listens again as it was.
             trigger::rearm(self, live, None).await;
@@ -270,18 +266,18 @@ impl Engine {
         // Noted before it is read: what is asked is what it has, and it
         // may be given something else before this has its turn.
         let at = crate::update::mark();
-        let instance = self.instance(id).await?;
+        let process = self.process(id).await?;
         // Applied again by the conductor that keeps it.
-        let conductor = self.of(instance.project.as_deref()).await?;
+        let conductor = self.of(process.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
             return Box::pin(conductor.apply_again_changed(id, by, (force, take), changed)).await;
         }
-        let (mut name, key) = (instance.behaviour.clone(), instance.key.clone());
-        if take && let Some((bare, _)) = behaviour::of_source(&instance.source) {
+        let (mut name, key) = (process.behaviour.clone(), process.key.clone());
+        if take && let Some((bare, _)) = behaviour::of_source(&process.source) {
             name = bare.to_string();
         }
-        if !instance.status.is_live() {
-            let was = match instance.status {
+        if !process.status.is_live() {
+            let was = match process.status {
                 InstanceStatus::Done => "has finished",
                 InstanceStatus::Failed => "has failed",
                 _ => "was stopped",
@@ -292,30 +288,30 @@ impl Engine {
         }
         // Said here, where it can be said what to do about it: it was
         // started with params that only what started it knows how to give.
-        if let Some(there) = self.source_named(&name, instance.project.as_deref()).await
+        if let Some(there) = self.source_named(&name, process.project.as_deref()).await
             && let Ok(shape) = self.check_own(&there)
-            && let Err(wrong) = shape.resolve_params(&instance.params)
+            && let Err(wrong) = shape.resolve_params(&process.params)
         {
             return Err(Error::invalid(format!(
                 "`{key}` cannot be applied again with the params it was started with: {wrong}. Nothing \
                  was changed. Stop it and let what started it start it again."
             )));
         }
-        let mut params = instance.params;
+        let mut params = process.params;
         params.extend(changed);
         let request = Apply {
             supervisor: None,
             behaviour: name,
             source: None,
             params,
-            key: Some(instance.key),
-            parent: instance.parent,
-            target: instance.target,
-            project: instance.project,
+            key: Some(process.key),
+            parent: process.parent,
+            target: process.target,
+            project: process.project,
             principal: by,
             force,
-            labels: instance.labels,
-            environment: (!instance.environment.is_empty()).then_some(instance.environment),
+            labels: process.labels,
+            environment: (!process.environment.is_empty()).then_some(process.environment),
         };
         self.apply_read(request, Some(at)).await
     }
