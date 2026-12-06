@@ -712,6 +712,18 @@ impl Opener {
         self.membered.with(|kept| kept.opened(actor, &groups))
     }
 
+    /// What `actor` would open were what is kept changed as `change` says, nothing changed in fact: for a change that
+    /// is refused where it would leave somebody opening less than what they can ask (decision 0012, §3).
+    pub fn opens_after(&self, actor: &str, change: impl FnOnce(&mut Kept)) -> Opens {
+        if actor.strip_prefix("user:").is_some_and(|id| self.membered.with(|kept| kept.owners.contains(id))) {
+            return Opens::Every;
+        }
+        let groups: Vec<String> = self.groups.of(actor).into_iter().map(|group| group.id).collect();
+        let mut kept = self.membered.kept();
+        change(&mut kept);
+        kept.opened(actor, &groups)
+    }
+
     /// What the actor of an event opens now, asked where nothing can be waited for (who may be told what was said,
     /// `journal::Journal::may_tell_as`): a person by their account, the owner every project; an agent by its rows; the
     /// factory itself every project; a conductor its project, the factory's every one; anybody else, a key or a

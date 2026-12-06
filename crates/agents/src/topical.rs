@@ -91,6 +91,18 @@ impl Agents {
         if author.starts_with("agent:") {
             return;
         }
+        // A page is handed to an agent as what it is asked about only where it opens the page's place, and only by
+        // whoever opens all it opens (decision 0012, §3).
+        if let Ok((table, row)) = self.inner.studio.collections.record(&id).await {
+            let mut kept = Vec::new();
+            for slot in targets {
+                let opens = self.principal_of(slot).opens.row_opened(&table.project, &table.name, &row.data);
+                if opens && self.may_be_asked(slot, &author).await.is_ok() {
+                    kept.push(slot);
+                }
+            }
+            targets = kept;
+        }
         if targets.is_empty() {
             return;
         }

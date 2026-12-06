@@ -84,6 +84,28 @@ impl Opens {
         self.project_opened(project)
     }
 
+    /// Whether it opens all `other` opens: whoever asks an agent opens every project the agent does (decision 0012).
+    pub fn covers(&self, other: &Opens) -> bool {
+        match (self, other) {
+            (Opens::Every, _) => true,
+            (Opens::Only { .. }, Opens::Every) => false,
+            (Opens::Only { projects, workspaces }, Opens::Only { projects: theirs, workspaces: their }) => {
+                theirs.is_subset(projects) && their.is_subset(workspaces)
+            }
+        }
+    }
+
+    /// What `other` opens that this does not: its projects, for a refusal to name.
+    pub fn beyond(&self, other: &Opens) -> Vec<String> {
+        match (self, other) {
+            (Opens::Every, _) => Vec::new(),
+            (Opens::Only { .. }, Opens::Every) => vec!["every project".to_string()],
+            (Opens::Only { projects, .. }, Opens::Only { projects: theirs, .. }) => {
+                theirs.difference(projects).cloned().collect()
+            }
+        }
+    }
+
     /// Whether it opens everything.
     pub fn every(&self) -> bool {
         matches!(self, Opens::Every)

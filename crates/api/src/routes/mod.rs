@@ -42,6 +42,7 @@ mod external;
 mod files;
 mod filled;
 mod fleet;
+mod fleetheld;
 mod forms;
 pub mod git;
 mod grouped;
@@ -154,6 +155,7 @@ pub fn router(app: App) -> Router {
         .merge(fleet::routes())
         .merge(grouped::routes())
         .merge(members::routes())
+        .merge(fleetheld::routes())
         .merge(elevated::routes())
         .merge(bot::routes())
         .merge(devices::routes())

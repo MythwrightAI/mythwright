@@ -307,6 +307,9 @@ impl Agents {
                 slot.name
             )));
         }
+        if let Some(asker) = request.asked_by.as_deref() {
+            self.may_be_asked(&slot, asker).await?;
+        }
         // No turn is queued that would answer in an archived channel:
         // nothing is said there. Asked of memory, and of nothing where
         // no channel is archived.
