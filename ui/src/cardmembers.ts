@@ -1,4 +1,4 @@
-// Everyone on a card and what each does there, as its Members tab shows it
+// Everyone on a card and what each does there, as its Members in its Details show it
 // (`views/cardmembers.tsx`): what the daemon lays out (`GET
 // /api/board/items/{id}/members`), put into words people read. Who is on
 // the card and what applies to each is the daemon's to say; nothing here

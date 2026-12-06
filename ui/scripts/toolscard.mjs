@@ -24,7 +24,7 @@ const shown = (tabs) =>
 const parts = async (on) => {
   const tabs = on.locator('.card-tabs');
   const tab = (name) => tabs.getByRole('tab', { name, exact: true });
-  const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
+  const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History) \(\d+\)$/, '$1'));
   // The card's details are written in a box that is loaded as the form is drawn, its tools above it.
   await tabs.getByRole('textbox', { name: 'Details', exact: true }).waitFor();
   const details = await shown(tabs);
@@ -102,7 +102,7 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   await opened(panel);
   const here = await parts(panel);
   const { details, comments } = here;
-  expect(`one row of tabs, Details, Stages, Comments, Members and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 5).join('|') === 'Details|Stages|Comments|Members|History');
+  expect(`one row of tabs, Details, Stages, Comments and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 4).join('|') === 'Details|Stages|Comments|History');
   // A day is chosen from the client's own calendar (card 849): Due is the button that opens it, saying the day or Empty.
   for (const label of ['Title', 'Details', 'Column', 'Assigned to', 'Due', 'Waits on', 'Fixes', 'Priority', 'Part of']) expect(`the card's ${label} to be offered in the panel, got ${details.controls.join(' | ')}`, details.controls.some((one) => (!one.startsWith('button:') && one.includes(`:${label}`)) || (label === 'Due' && one.startsWith('button:Due:'))));
   expect(`its labels, Delete and Save under Details, got ${JSON.stringify(details)}`, details.said.includes('Labels') && details.controls.includes('button:Delete') && details.controls.includes('button:Save') && details.where);
