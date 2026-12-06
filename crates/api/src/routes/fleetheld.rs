@@ -26,7 +26,11 @@ fn narrowing(agent: &str) -> String {
 /// Refuses where `member` would be left, after `change`, opening less than an agent of a project they would open, or
 /// wider than a person of its own project: a person, an agent, or each of a group's people and agents, as the group's
 /// rows give them what they open.
-pub(super) async fn member_held(app: &App, member: &str, change: impl Fn(&mut Kept) + Clone) -> Result<(), Error> {
+pub(super) async fn member_held(
+    app: &App,
+    member: &str,
+    change: impl Fn(&mut Kept) + Clone,
+) -> Result<(), Error> {
     let members = match member.strip_prefix("group:") {
         Some(group) => app.studio.identity.grouped().members(group),
         None => vec![member.to_string()],

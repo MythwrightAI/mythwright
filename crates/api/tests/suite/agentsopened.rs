@@ -125,7 +125,8 @@ async fn named_on_b(rig: &Rig) -> String {
     assert_eq!(status, StatusCode::OK, "{said}");
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
-    let grace = json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
+    let grace =
+        json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
     format!("user:{}", rig.send("/api/auth/register", grace).await["account"]["id"].as_str().unwrap())
 }
 
@@ -156,7 +157,9 @@ async fn a_group_is_held_to_the_fleet_through_its_people() {
     let group = group["group"]["id"].as_str().unwrap().to_string();
     rig.send(&format!("/api/groups/{group}/members"), json!({ "who": grace })).await;
     // Her own row out of the workspace, so that the group's row decides what she opens there.
-    let (status, _) = asked(&rig, &rig.token, Method::DELETE, &format!("/api/workspaces/{home}/members/{grace}"), None).await;
+    let (status, _) =
+        asked(&rig, &rig.token, Method::DELETE, &format!("/api/workspaces/{home}/members/{grace}"), None)
+            .await;
     assert_eq!(status, StatusCode::OK);
     let (status, said) = asked(
         &rig,
@@ -168,14 +171,8 @@ async fn a_group_is_held_to_the_fleet_through_its_people() {
     .await;
     assert_eq!(status, StatusCode::OK, "{said}");
     // The group made `named` would leave her opening nothing of `home`'s, while builder-a opens `b`: refused.
-    let (status, refused) = asked(
-        &rig,
-        &rig.token,
-        Method::PUT,
-        &format!("/api/projects/a/members/group:{group}"),
-        None,
-    )
-    .await;
+    let (status, refused) =
+        asked(&rig, &rig.token, Method::PUT, &format!("/api/projects/a/members/group:{group}"), None).await;
     assert_eq!(status, StatusCode::OK, "naming the group on `a` widens nobody past builder-a: {refused}");
     let (status, refused) = asked(
         &rig,
