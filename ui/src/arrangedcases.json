@@ -5,6 +5,7 @@
   [{}, null],
   [{"groups": [], "pinned": [], "things": []}, null],
   [{"groups": [{"id": "g1", "name": "Shop work", "channels": ["ch_a", "ch_b"]}], "pinned": ["ch_c"], "things": ["/board/shop", "/file/shop/docs/readme.md"]}, null],
+  [{"things": ["/board/shop", "/newest/life/days/day"]}, null],
   [{"groups": [{"id": "g1", "name": "Work", "channels": []}, {"id": "g2", "name": "Play", "channels": ["ch_gone"]}]}, null],
   [[], "An arrangement is a mapping of `groups`, `pinned`, `things`, `hidden`, `tools`, `tabs` and `unseen`."],
   [{"groups": [], "folds": {}}, "`folds` is nothing an arrangement says: it says `groups`, `pinned`, `things`, `hidden`, `tools`, `tabs` and `unseen`."],

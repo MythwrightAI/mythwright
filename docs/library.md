@@ -392,6 +392,19 @@ document, and it says why when pointed at.
 A library kept private keeps its records out of the tree too: whoever
 may not read the days sees the tree end at the weeks.
 
+## The newest, pinned
+
+A library (or any table) with a date field can have its newest row pinned
+at the top of Resources: **Pin the newest** in the Pin part of its Details
+(the Tools panel beside its page), one line for each date it has where it
+has more than one. The pin is drawn with that row's title and opens it,
+and as a later row is added (tomorrow's daily note, written by you, a
+blueprint or an agent) the line is that row at once, with nothing pinned
+again: one pin serves every day, and the same of weeks or months by
+theirs. A row that says no date is never the newest. The pin is yours
+alone, kept with your other pins, and shows nothing of a table you may no
+longer read. **Unpin the newest**, in the same place, takes it away.
+
 ## Kept private
 
 A library may say who reads it, with `reads: private:journal` on its

@@ -11,7 +11,9 @@
 // not always listed: a project's page, its board, a table, a library,
 // mockups, its files, one file, a blueprint, something running, its
 // pipelines, a forum's topic, which is listed in the workspace
-// of its place as a channel would be (`holdsTopic`). One run is not: it is one of a great many records of
+// of its place as a channel would be (`holdsTopic`), and the newest row of
+// a table by one of its dates, pinned once and then whichever row that is
+// (`newestread.ts`). One run is not: it is one of a great many records of
 // something having happened, listed on its pipeline's page and its
 // instance's, and whose it is would have to be read for each. The
 // factory's own pages (activity, measurements, members, the Trash) are not:
@@ -49,7 +51,7 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 /** What was kept of one thing, as a tab: nothing where it is not one that is kept, or makes no sense. */
 function thingOf(read: unknown): Tab | null {
   if (typeof read !== 'object' || read === null) return null;
-  const { kind, id, project, name, path } = read as Record<string, unknown>;
+  const { kind, id, project, name, path, by } = read as Record<string, unknown>;
   switch (kind) {
     case 'project':
     case 'instance':
@@ -71,6 +73,9 @@ function thingOf(read: unknown): Tab | null {
     case 'file':
     case 'livepage':
       return text(project) && text(path) ? { kind, project, path } : null;
+    // The newest row of a table by one of its dates, whichever that is as it is read (card 1017).
+    case 'newest':
+      return text(project) && text(name) && text(by) ? { kind, project, name, by } : null;
     // A page run live kept before the word was a page's alone (card 734), kept again as what it is once it is read.
     case 'page':
       return text(project) && text(path) ? { kind: 'livepage', project, path } : null;
@@ -170,6 +175,8 @@ export interface Known {
   running: Record<string, { project: string | null } | 'gone'>;
   /** The topics there are, by id, with where each is: nothing until they are read. */
   topics?: Record<string, { workspace: string | null; project: string | null }> | null;
+  /** The pins of a table's newest row whose rows the reader was refused, by key (`newestread.ts`): shown as nothing at all. */
+  refused?: readonly string[];
 }
 
 /** The project a thing is of: none for what is the factory's own, and nothing known (`undefined`) for something running that was not read yet. */
@@ -194,6 +201,7 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
     case 'table':
     case 'file':
     case 'livepage':
+    case 'newest':
       return thing.project;
     default:
       return null;
@@ -210,13 +218,14 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
 export function isGone(thing: Tab, known: Known): boolean {
   if (thing.kind === 'instance') return known.running[thing.id] === 'gone';
   if (thing.kind === 'topic') return !!known.topics && !(thing.id in known.topics);
+  if (thing.kind === 'newest' && known.refused?.includes(tabKey(thing))) return true;
   const project = projectOf(thing, known);
   if (!project) return false;
   if (known.projects !== null && !known.projects.includes(project)) return true;
   const declared = known.declared[project];
   if (!declared) return false;
   if (thing.kind === 'board') return !declared.includes('board');
-  return (thing.kind === 'table' || thing.kind === 'library' || thing.kind === 'mockups') && !declared.includes(thing.name);
+  return (thing.kind === 'table' || thing.kind === 'library' || thing.kind === 'mockups' || thing.kind === 'newest') && !declared.includes(thing.name);
 }
 
 /** What is kept without what is gone: the same thing where nothing is. */
