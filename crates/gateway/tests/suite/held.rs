@@ -59,8 +59,9 @@ impl ByHand {
     ) -> Result<(Vec<u8>, Session, Welcome), Shut> {
         let number = self.next.fetch_add(1, Ordering::SeqCst);
         let hello = serde_json::to_vec(&Hello { invitation, number }).unwrap();
-        let offer = sealed::offer(&self.keys, &self.hub, &hello).unwrap();
-        let answer = hub.hello(&offer.message, from).await?;
+        // In version 2, as the device itself shakes hands with a hub that has it (card 969).
+        let offer = sealed::offer2(&self.keys, &self.hub, &hello).unwrap();
+        let answer = hub.hello2(&offer.message, from).await?;
         let (session, said) = offer.accept(&answer[16..]).expect("the hub's own answer");
         Ok((answer[..16].to_vec(), session, serde_json::from_slice(&said).unwrap()))
     }
@@ -202,13 +203,13 @@ async fn a_first_message_said_before_is_turned_away_and_ends_nothing_of_the_devi
     assert!(welcome.ok);
     let again: IpAddr = [203, 0, 113, 41].into();
     for _ in 0..5 {
-        let answer = rig.hub.gateway.hello(&seen, again).await.unwrap();
+        let answer = rig.hub.gateway.hello2(&seen, again).await.unwrap();
         assert_eq!(&answer[..16], &[0u8; 16], "said before: no session is made for it");
     }
     // And counted against where it comes from, as anything refused is:
     // after a few it is not answered at all.
     for _ in 0..7 {
-        assert!(matches!(rig.hub.gateway.hello(&seen, again).await, Err(Shut::Later { .. })));
+        assert!(matches!(rig.hub.gateway.hello2(&seen, again).await, Err(Shut::Later { .. })));
     }
     // The session the device was given is still its own.
     assert!(

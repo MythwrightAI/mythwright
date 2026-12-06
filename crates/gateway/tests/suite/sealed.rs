@@ -268,3 +268,190 @@ fn of_two_starts_at_once_in_one_folder_both_hold_the_one_secret() {
     assert!(keys.iter().all(|key| *key == keys[0]), "every start came to the same installation");
     assert_eq!(Own::open(&dir).unwrap().link().unwrap().public, keys[0]);
 }
+
+// ---- version 2: the hybrid handshake (card 969) ---------------------------------------------------------------------
+
+/// A device and its hub that have shaken hands in version 2: each one's end of the session.
+fn shaken_two() -> (Session, Session) {
+    let (device, hub) = (keys("device"), keys("hub"));
+    let offer = sealed::offer2(&device, &hub.public, b"may I come in").unwrap();
+    let heard = sealed::hear2(&hub, &offer.message).unwrap();
+    assert_eq!(heard.from, device.public, "the hub learns which key the device proved");
+    assert_eq!(heard.payload, b"may I come in", "what was said, after the encapsulation key");
+    let (hubs, answer) = heard.answer(b"you may").unwrap();
+    assert_eq!(answer.len(), sealed::CT + 32 + 16 + b"you may".len(), "the ciphertext before the hub's half");
+    let (devices, said) = offer.accept(&answer).unwrap();
+    assert_eq!(said, b"you may");
+    (devices, hubs)
+}
+
+#[test]
+fn a_version_2_handshake_gives_both_sides_one_session_and_frames_go_both_ways() {
+    let (device, hub) = shaken_two();
+    let (_, report) = device.seal(Kind::Report, b"all well").unwrap();
+    assert_eq!(hub.open_next(Kind::Report, &report).unwrap().1, b"all well");
+    let (_, command) = hub.seal(Kind::Command, b"build it").unwrap();
+    assert_eq!(device.open_next(Kind::Command, &command).unwrap().1, b"build it");
+}
+
+#[test]
+fn a_byte_changed_in_the_first_message_the_ciphertext_or_the_answer_fails_the_handshake() {
+    let (device, hub) = (keys("device"), keys("hub"));
+    let first = sealed::offer2(&device, &hub.public, b"").unwrap();
+    for at in [0, 40, 100, 32 + 48 + 600, first.message.len() - 1] {
+        let mut changed = first.message.clone();
+        changed[at] ^= 1;
+        assert!(sealed::hear2(&hub, &changed).is_err(), "a first message changed at {at} was read");
+    }
+    let answer_of = || {
+        let offer = sealed::offer2(&device, &hub.public, b"").unwrap();
+        let (_, answer) = sealed::hear2(&hub, &offer.message).unwrap().answer(b"you may").unwrap();
+        (offer, answer)
+    };
+    // In the ciphertext, which crosses in the clear, and in the hub's half after it.
+    for at in [0, 500, sealed::CT - 1, sealed::CT, sealed::CT + 40] {
+        let (offer, mut answer) = answer_of();
+        answer[at] ^= 1;
+        assert!(offer.accept(&answer).is_err(), "an answer changed at {at} was taken");
+    }
+}
+
+#[test]
+fn a_ciphertext_or_an_answer_of_another_handshake_fails() {
+    let (device, hub) = (keys("device"), keys("hub"));
+    let shake = || {
+        let offer = sealed::offer2(&device, &hub.public, b"").unwrap();
+        let (_, answer) = sealed::hear2(&hub, &offer.message).unwrap().answer(b"you may").unwrap();
+        (offer, answer)
+    };
+    let ((offer, mine), (_, theirs)) = (shake(), shake());
+    // Another handshake's ciphertext before this one's answer: another psk, and the answer does not open.
+    let swapped = [&theirs[..sealed::CT], &mine[sealed::CT..]].concat();
+    assert!(offer.accept(&swapped).is_err(), "a ciphertext of another handshake was taken");
+    // And another handshake's answer whole, its ciphertext with it: made for another encapsulation key.
+    let ((offer, _), (_, theirs)) = (shake(), shake());
+    assert!(offer.accept(&theirs).is_err(), "an answer of another handshake was taken");
+}
+
+#[test]
+fn an_answer_too_short_for_version_2_is_refused_before_anything_is_decapsulated() {
+    let (device, hub) = (keys("device"), keys("hub"));
+    let offer = sealed::offer2(&device, &hub.public, b"").unwrap();
+    let why = offer.accept(&vec![7u8; sealed::LEAST_ANSWER2 - 1]).err().unwrap();
+    assert!(why.0.contains("too short to be a version 2 handshake"), "{why}");
+}
+
+#[test]
+fn version_2_says_at_most_what_is_left_after_the_encapsulation_key_and_the_answer_as_much_as_version_1() {
+    assert_eq!(sealed::MAX_HELLO2, 64255);
+    assert_eq!((sealed::MAX_FIRST, sealed::MAX_ANSWER), (65439, 65487));
+    let (device, hub) = (keys("device"), keys("hub"));
+    let most = vec![1u8; sealed::MAX_HELLO2];
+    let offer = sealed::offer2(&device, &hub.public, &most).unwrap();
+    let (_, answer) =
+        sealed::hear2(&hub, &offer.message).unwrap().answer(&vec![2u8; sealed::MAX_ANSWER]).unwrap();
+    assert_eq!(offer.accept(&answer).unwrap().1.len(), sealed::MAX_ANSWER);
+    assert!(sealed::offer2(&device, &hub.public, &vec![1u8; sealed::MAX_HELLO2 + 1]).is_err());
+}
+
+/// Version 2's first message made by hand with snow, from a device whose keys are made here, saying `said`; and what
+/// takes the hub's answer, deriving the psk as `psk` does and setting it at `slot`.
+struct ByHand {
+    state: snow::HandshakeState,
+    kem: aws_lc_rs::kem::DecapsulationKey<aws_lc_rs::kem::AlgorithmId>,
+}
+
+const PATTERN_2: &str = "Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s";
+
+impl ByHand {
+    fn offer(hub: &Keys, said: Option<&[u8]>) -> (ByHand, Vec<u8>) {
+        let builder = snow::Builder::new(PATTERN_2.parse().unwrap());
+        let ours = builder.generate_keypair().unwrap();
+        let mut state = snow::Builder::new(PATTERN_2.parse().unwrap())
+            .local_private_key(&ours.private)
+            .unwrap()
+            .remote_public_key(&hub.public)
+            .unwrap()
+            .prologue(sealed::DEVICE_AND_HUB_2)
+            .unwrap()
+            .build_initiator()
+            .unwrap();
+        let kem = aws_lc_rs::kem::DecapsulationKey::generate(&aws_lc_rs::kem::ML_KEM_768).unwrap();
+        let ek = kem.encapsulation_key().unwrap().key_bytes().unwrap();
+        let payload = match said {
+            Some(said) => said.to_vec(),
+            None => [ek.as_ref(), b"by hand"].concat(),
+        };
+        let mut message = vec![0u8; 65535];
+        let length = state.write_message(&payload, &mut message).unwrap();
+        message.truncate(length);
+        (ByHand { state, kem }, message)
+    }
+
+    /// Reads the hub's answer with the psk `make` makes of the shared secret and the ciphertext, set at `slot`.
+    fn accept(
+        mut self,
+        answer: &[u8],
+        slot: usize,
+        make: impl Fn(&[u8], &[u8]) -> Vec<u8>,
+    ) -> Result<Vec<u8>, String> {
+        let (ct, rest) = answer.split_at(sealed::CT);
+        let shared = self.kem.decapsulate(aws_lc_rs::kem::Ciphertext::from(ct)).unwrap();
+        self.state.set_psk(slot, &make(shared.as_ref(), ct)).map_err(|err| format!("{err:?}"))?;
+        let mut payload = vec![0u8; 65535];
+        let length = self.state.read_message(rest, &mut payload).map_err(|err| format!("{err:?}"))?;
+        payload.truncate(length);
+        Ok(payload)
+    }
+}
+
+/// The psk as the design says it: SHA-256 of what both sides say first and `, psk`, the shared secret and `ct`.
+fn as_designed(shared: &[u8], ct: &[u8]) -> Vec<u8> {
+    use sha2::Digest;
+    let mut hash = sha2::Sha256::new();
+    hash.update(sealed::DEVICE_AND_HUB_2);
+    hash.update(b", psk");
+    hash.update(shared);
+    hash.update(ct);
+    hash.finalize().to_vec()
+}
+
+#[test]
+fn the_psk_is_the_hash_of_what_both_say_the_shared_secret_and_the_ciphertext_set_in_slot_2() {
+    let hub = keys("hub");
+    // Made by hand as the design says it, the hub's answer opens: the construction is that one.
+    let answer = |said| {
+        let (device, message) = ByHand::offer(&hub, said);
+        let heard = sealed::hear2(&hub, &message).unwrap();
+        assert_eq!(heard.payload, b"by hand");
+        let (_, answer) = heard.answer(b"you may").unwrap();
+        (device, answer)
+    };
+    let (device, sent) = answer(None);
+    assert_eq!(device.accept(&sent, sealed::PSK_SLOT, as_designed).unwrap(), b"you may");
+    assert_eq!(sealed::PSK_SLOT, 2, "psk2 reads the key snow keeps in slot 2");
+    // In any other slot, psk2 has no key and nothing opens.
+    let (device, sent) = answer(None);
+    assert!(device.accept(&sent, 0, as_designed).is_err(), "a psk in slot 0 opened the answer");
+    // Without the ciphertext in it, the key is another: a ciphertext put in place of this one would not be noticed.
+    let (device, sent) = answer(None);
+    let unbound = |shared: &[u8], _: &[u8]| as_designed(shared, &[]);
+    assert!(device.accept(&sent, sealed::PSK_SLOT, unbound).is_err(), "a psk without the ciphertext opened");
+}
+
+#[test]
+fn a_first_message_with_no_encapsulation_key_is_not_read_and_one_that_is_no_key_answers_nobody() {
+    let hub = keys("hub");
+    let (_, short) = ByHand::offer(&hub, Some(b"no key here"));
+    let why = sealed::hear2(&hub, &short).err().unwrap();
+    assert!(why.0.contains("no encapsulation key"), "{why}");
+    // One of the right length that is no key: refused where the KEM looks at it, or encapsulated to for nobody, the
+    // answer opening for no device. Never more than that, and never a panic.
+    let (_, junk) = ByHand::offer(&hub, Some(&[0xFF; sealed::EK + 4]));
+    match sealed::hear2(&hub, &junk) {
+        Err(why) => assert!(why.0.contains("encapsulation key is not one"), "{why}"),
+        Ok(heard) => {
+            let _ = heard.answer(b"for nobody");
+        }
+    }
+}

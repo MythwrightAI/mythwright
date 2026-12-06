@@ -43,6 +43,9 @@ futures-util = { workspace = true }
 runs = { workspace = true }
 # What `link::tls` offers in its key exchanges is read in the suite (`tls.rs`).
 rustls = { workspace = true }
+# Version 2's handshake made by hand in the suite, to hold `link::sealed` to the construction it says (`sealed.rs`).
+snow = { workspace = true }
+aws-lc-rs = { workspace = true }
 
 [[bin]]
 name = "gateway-standin"

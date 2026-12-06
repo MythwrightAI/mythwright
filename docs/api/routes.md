@@ -598,7 +598,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/devices/{name}` | `admin` | Takes a device out of the fleet. |
 | `POST /api/gateway/join` | `admin` | Joins this device to a hub: `invitation`, `allow`. |
 | `POST /api/gateway/leave` | `admin` | Leaves the hub. |
+| `POST /api/gateway/hub/link` | `admin` | Lets this device link to its hub in version 1 again (`link`: 1), for a hub put back on an older program; it goes to version 2 again where the hub says it has it (card 969). |
 | `POST /api/gateway/hello` | none: what is sent is sealed by a device proving its key | A device's first handshake message, and the hub's sealed answer. |
+| `POST /api/gateway/hello2` | none: sealed | The same in version 2, the hybrid handshake (Noise IKpsk2 with ML-KEM-768, card 969): the answer is the session's name, the ML-KEM ciphertext, then the hub's half of the handshake. |
 | `POST /api/gateway/link` | none: sealed | A member's link: a stream of sealed frames. |
 | `POST /api/gateway/report` | none: sealed | A member's sealed report, and the hub's sealed answer. |
 

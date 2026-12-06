@@ -4,8 +4,14 @@
 //! serves any two where one holds the other's public key beforehand.
 //!
 //! The handshake and the ciphers are Noise's, through the `snow` crate:
-//! `Noise_IK_25519_ChaChaPoly_BLAKE2s`. Nothing here is a cipher, a way of
-//! making keys or a way of proving one of its own. A device (the initiator)
+//! `Noise_IK_25519_ChaChaPoly_BLAKE2s`, and, for version 2 (card 969), the
+//! same with Noise's `psk2` modifier, `Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s`,
+//! whose pre-shared key is made of an ML-KEM-768 exchange (aws-lc-rs) inside
+//! the handshake, so that what is said under it needs X25519 and ML-KEM both
+//! broken to be read ([`offer2`], [`hear2`]). Nothing here is a cipher or a
+//! way of proving a key of its own; the one way of making a key that is ours
+//! is that psk, the SHA-256 of what both sides say before anything else, the
+//! KEM's shared secret and its ciphertext ([`psk_of`]). A device (the initiator)
 //! must hold its hub's public key before it says a word, and is refused by
 //! the mathematics if what answers does not hold the private half; the hub
 //! learns the device's public key from the first message, where only the
@@ -52,11 +58,23 @@ use std::fmt;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use aws_lc_rs::kem::{AlgorithmId, Ciphertext, DecapsulationKey, EncapsulationKey, ML_KEM_768};
+use sha2::{Digest, Sha256};
 use snow::{Builder, HandshakeState, StatelessTransportState};
+use zeroize::Zeroizing;
 
 use crate::own::{KEY, Keys};
 
 const PATTERN: &str = "Noise_IK_25519_ChaChaPoly_BLAKE2s";
+/// Version 2's handshake (card 969): IK with a pre-shared key mixed in at the end of the answer.
+const PATTERN_2: &str = "Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s";
+/// Where `psk2` reads its key: snow numbers a pre-shared key by the N of `pskN`.
+pub const PSK_SLOT: usize = 2;
+/// What a device and its hub say before anything else in version 2.
+pub const DEVICE_AND_HUB_2: &[u8] = b"a device and its hub, version 2";
+/// An ML-KEM-768 encapsulation key, at the head of version 2's first message, and the ciphertext before its answer.
+pub const EK: usize = 1184;
+pub const CT: usize = 1088;
 /// Said by both sides before anything else, and part of what the handshake
 /// proves: a message made for some other use of these keys is not one here.
 /// This is what a device and its hub say; any other pair that shakes hands
@@ -115,7 +133,11 @@ fn noise(what: &str, err: snow::Error) -> Unsealed {
 }
 
 fn builder<'a>(own: &'a Keys, purpose: &'a [u8]) -> Result<Builder<'a>, Unsealed> {
-    let params = PATTERN.parse().map_err(|err| noise("this build does not have the handshake", err))?;
+    built(PATTERN, own, purpose)
+}
+
+fn built<'a>(pattern: &str, own: &'a Keys, purpose: &'a [u8]) -> Result<Builder<'a>, Unsealed> {
+    let params = pattern.parse().map_err(|err| noise("this build does not have the handshake", err))?;
     Builder::new(params)
         .local_private_key(own.private())
         .and_then(|builder| builder.prologue(purpose))
@@ -216,6 +238,151 @@ impl Heard {
             .into_stateless_transport_mode()
             .map_err(|err| noise("the handshake did not finish", err))?;
         Ok((Session::new(transport), message))
+    }
+}
+
+// ---- version 2: the hybrid handshake (card 969) ---------------------------------------------------------------------
+
+/// The most that can be said in version 2's first message, after the encapsulation key.
+pub const MAX_HELLO2: usize = MAX_FIRST - EK;
+/// The shortest version 2 answer there is: the ciphertext, and the hub's half of the handshake with nothing said in it.
+pub const LEAST_ANSWER2: usize = CT + 32 + TAG;
+
+/// The key `psk2` takes: the SHA-256 of what both sides say before anything else and `, psk`, the KEM's shared secret,
+/// and its ciphertext, which crosses in the clear and is bound here so that one put in its place gives another key.
+/// The three have fixed lengths for one purpose, so the whole can be read one way only.
+pub fn psk_of(purpose: &[u8], shared: &[u8], ct: &[u8]) -> Zeroizing<[u8; 32]> {
+    let mut hash = Sha256::new();
+    hash.update(purpose);
+    hash.update(b", psk");
+    hash.update(shared);
+    hash.update(ct);
+    Zeroizing::new(hash.finalize().into())
+}
+
+/// A device's first message of version 2, and what it needs to take the answer: its ephemeral ML-KEM key.
+pub struct Offer2 {
+    state: HandshakeState,
+    kem: DecapsulationKey<AlgorithmId>,
+    purpose: Vec<u8>,
+    pub message: Vec<u8>,
+}
+
+/// Begins a version 2 handshake with the hub whose public key is `hub`, as [`offer`] does version 1. An ephemeral
+/// ML-KEM-768 key is made for it, and its encapsulation key goes at the head of what is sealed in the first message.
+pub fn offer2(own: &Keys, hub: &[u8; KEY], payload: &[u8]) -> Result<Offer2, Unsealed> {
+    offer2_for(DEVICE_AND_HUB_2, own, hub, payload)
+}
+
+/// The same between any two, as [`offer_for`]: `purpose` is said before anything else, and is the psk's label.
+pub fn offer2_for(purpose: &[u8], own: &Keys, hub: &[u8; KEY], payload: &[u8]) -> Result<Offer2, Unsealed> {
+    if payload.len() > MAX_HELLO2 {
+        return Err(unsealed(format!("a first message says at most {MAX_HELLO2} bytes in version 2")));
+    }
+    let kem = DecapsulationKey::generate(&ML_KEM_768)
+        .map_err(|_| unsealed("no ML-KEM key could be made for the handshake"))?;
+    let ek = kem
+        .encapsulation_key()
+        .and_then(|ek| ek.key_bytes())
+        .map_err(|_| unsealed("no ML-KEM key could be made for the handshake"))?;
+    let mut said = Vec::with_capacity(EK + payload.len());
+    said.extend_from_slice(ek.as_ref());
+    said.extend_from_slice(payload);
+    let mut state = built(PATTERN_2, own, purpose)?
+        .remote_public_key(hub)
+        .and_then(Builder::build_initiator)
+        .map_err(|err| noise("the handshake could not be begun", err))?;
+    let mut message = vec![0u8; MESSAGE];
+    let length = state.write_message(&said, &mut message).map_err(|err| noise("the first message", err))?;
+    message.truncate(length);
+    Ok(Offer2 { state, kem, purpose: purpose.to_vec(), message })
+}
+
+impl Offer2 {
+    /// Takes the hub's version 2 answer: the ciphertext, then its half of the handshake. Its length is looked at before
+    /// anything is decapsulated; the psk is made and set before the answer is read, and the answer opens only for the
+    /// hub that holds the key this device expected and the ciphertext that was made for this device's key.
+    pub fn accept(mut self, answer: &[u8]) -> Result<(Session, Vec<u8>), Unsealed> {
+        if answer.len() < LEAST_ANSWER2 {
+            return Err(unsealed("the answer was too short to be a version 2 handshake"));
+        }
+        let (ct, message) = answer.split_at(CT);
+        let shared = self
+            .kem
+            .decapsulate(Ciphertext::from(ct))
+            .map_err(|_| unsealed("the answer's ciphertext did not open"))?;
+        let psk = psk_of(&self.purpose, shared.as_ref(), ct);
+        self.state.set_psk(PSK_SLOT, psk.as_slice()).map_err(|err| noise("the answer's key", err))?;
+        let mut payload = vec![0u8; MESSAGE];
+        let length = self
+            .state
+            .read_message(message, &mut payload)
+            .map_err(|err| noise("the answer did not open", err))?;
+        payload.truncate(length);
+        let transport = self
+            .state
+            .into_stateless_transport_mode()
+            .map_err(|err| noise("the handshake did not finish", err))?;
+        Ok((Session::new(transport), payload))
+    }
+}
+
+/// A version 2 first message a hub has read: who sent it, the encapsulation key it came with, and what it said.
+pub struct Heard2 {
+    state: HandshakeState,
+    ek: EncapsulationKey<AlgorithmId>,
+    purpose: Vec<u8>,
+    pub from: [u8; KEY],
+    pub payload: Vec<u8>,
+}
+
+/// Reads a device's version 2 first message. It opens only if it was made for this installation's key and begins
+/// with an ML-KEM-768 encapsulation key that is one: anything else is unread, as a message that does not open is.
+pub fn hear2(own: &Keys, message: &[u8]) -> Result<Heard2, Unsealed> {
+    hear2_for(DEVICE_AND_HUB_2, own, message)
+}
+
+/// The same between any two, as [`hear_for`].
+pub fn hear2_for(purpose: &[u8], own: &Keys, message: &[u8]) -> Result<Heard2, Unsealed> {
+    let mut state = built(PATTERN_2, own, purpose)?
+        .build_responder()
+        .map_err(|err| noise("the handshake could not be begun", err))?;
+    let mut said = vec![0u8; MESSAGE];
+    let length = state.read_message(message, &mut said).map_err(|err| noise("the first message", err))?;
+    said.truncate(length);
+    if said.len() < EK {
+        return Err(unsealed("the first message began with no encapsulation key"));
+    }
+    let payload = said.split_off(EK);
+    let ek = EncapsulationKey::new(&ML_KEM_768, &said)
+        .map_err(|_| unsealed("the first message's encapsulation key is not one"))?;
+    let from: [u8; KEY] = state
+        .get_remote_static()
+        .and_then(|key| key.try_into().ok())
+        .ok_or_else(|| unsealed("the first message proved no key"))?;
+    Ok(Heard2 { state, ek, purpose: purpose.to_vec(), from, payload })
+}
+
+impl Heard2 {
+    /// Answers, as [`Heard::answer`] does: encapsulates to the device's key, sets the psk made of it before the answer
+    /// is written, and gives the session and what to send back, the ciphertext before the hub's half of the handshake.
+    pub fn answer(mut self, payload: &[u8]) -> Result<(Session, Vec<u8>), Unsealed> {
+        let (ct, shared) =
+            self.ek.encapsulate().map_err(|_| unsealed("the answer's key could not be made"))?;
+        let psk = psk_of(&self.purpose, shared.as_ref(), ct.as_ref());
+        self.state.set_psk(PSK_SLOT, psk.as_slice()).map_err(|err| noise("the answer's key", err))?;
+        let mut message = vec![0u8; MESSAGE];
+        let length =
+            self.state.write_message(payload, &mut message).map_err(|err| noise("the answer", err))?;
+        message.truncate(length);
+        let transport = self
+            .state
+            .into_stateless_transport_mode()
+            .map_err(|err| noise("the handshake did not finish", err))?;
+        let mut answer = Vec::with_capacity(CT + length);
+        answer.extend_from_slice(ct.as_ref());
+        answer.extend_from_slice(&message);
+        Ok((Session::new(transport), answer))
     }
 }
 
