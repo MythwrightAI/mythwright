@@ -90,8 +90,13 @@ const REST: Duration = Duration::from_millis(400);
 /// How long a play that is somewhere else than was meant may say nothing
 /// before it is taken to have come to rest there.
 const STUCK: Duration = Duration::from_secs(2);
-/// How long a play may take at all.
+/// How long a play may say nothing before it is given up on: a play is
+/// waited for while it goes on, not for so long altogether. Crowded, a
+/// chain of trains went on past forty seconds doing something all along
+/// (card 1002); one that is stuck says nothing, and is found as soon.
 const PATIENCE: Duration = Duration::from_secs(40);
+/// Far beyond what any play has taken: ends one that never stops talking.
+const LONGEST: Duration = Duration::from_secs(600);
 /// How many plays go on side by side in one process, whichever scenarios
 /// they are of: each is a daemon of its own with its threads, its files
 /// and what it follows. Each scenario's test holds one of the program's
@@ -352,6 +357,8 @@ pub struct Play {
     heard_last: Instant,
     unasked: Unasked,
     began: Instant,
+    /// When the daemon last said something of the work (`Play::nearer`).
+    nearer: Instant,
     /// What it had come to when last looked at, and since when that has
     /// not changed.
     looked: Option<(Came, Instant)>,
@@ -388,6 +395,7 @@ impl Play {
             heard_last: Instant::now(),
             unasked,
             began: Instant::now(),
+            nearer: Instant::now(),
             looked: None,
             waited: None,
             held: 0,
@@ -445,6 +453,20 @@ impl Play {
 
     fn journal(&self) -> Journal {
         self.rig.node().app.journal.clone()
+    }
+
+    /// Takes in that the daemon said something of the work: not its device
+    /// sampled, said on a timer whatever it does, or a stuck play goes on.
+    fn nearer(&mut self, event: &Event) {
+        if event.topic != "device.sample" {
+            self.nearer = Instant::now();
+        }
+    }
+
+    /// Whether the play is given up on: nothing of it said for `PATIENCE`,
+    /// or going on longer than any play is waited for.
+    fn given_up(&self) -> bool {
+        self.nearer.elapsed() >= PATIENCE || self.began.elapsed() >= LONGEST
     }
 
     /// Has the daemon that is running tell the play of everything it
@@ -537,6 +559,7 @@ impl Play {
         }
         self.stopped = true;
         self.heard_last = Instant::now();
+        self.nearer = Instant::now();
         // A daemon goes on with what it had as it comes up, before anybody
         // here is listening to it: what it kept meanwhile is taken in too,
         // or a play that came to its end in that moment never heard that
@@ -667,6 +690,7 @@ async fn listen<S: Scenario>(
             // it is let go.
             Next::Began(who) => {
                 play.heard_last = Instant::now();
+                play.nearer = Instant::now();
                 let here = play.passed.lock().unwrap().began(who.trim());
                 if here {
                     play.owed += 1;
@@ -681,6 +705,7 @@ async fn listen<S: Scenario>(
                 let event = event.unwrap();
                 play.read = follow.places();
                 play.heard_last = Instant::now();
+                play.nearer(&event);
                 if nth.is_some_and(|nth| scenario.heard(nth, play, &event)) {
                     return Ended::Heard;
                 }
@@ -733,7 +758,7 @@ async fn listen<S: Scenario>(
                                     Since::Heard(next) => waiting = Some(next),
                                     // Bounded as any play is: given up on, it
                                     // is judged by what it was read to be.
-                                    Since::Writing if play.began.elapsed() < PATIENCE => {}
+                                    Since::Writing if !play.given_up() => {}
                                     Since::Writing | Since::Nothing => {
                                         // And what a person was still waiting
                                         // for, where it came to rest first: a
@@ -756,7 +781,7 @@ async fn listen<S: Scenario>(
                                 let held = std::mem::take(&mut play.held);
                                 play.let_go(held);
                             }
-                            if since.elapsed() >= pace.patience {
+                            if since.elapsed() >= pace.patience && play.nearer.elapsed() >= pace.patience {
                                 let mut why = vec![format!("still under way: {}", under_way.join(", "))];
                                 why.extend(differs);
                                 why.push(format!(
@@ -795,7 +820,7 @@ async fn listen<S: Scenario>(
                 }
                 // A journal that has just shut is asked nothing: the daemon
                 // is started again the next time round.
-                if play.began.elapsed() >= PATIENCE && !play.journal().is_shut() {
+                if play.given_up() && !play.journal().is_shut() {
                     let waited = match nth {
                         Some(nth) => format!("what a person waits for after the {}th thing they do", nth + 1),
                         None => "the play to be over".to_string(),
@@ -804,7 +829,10 @@ async fn listen<S: Scenario>(
                     // what it differed when it was given up on: what was
                     // said last does not say that.
                     let mut why = vec![format!(
-                        "it was never said: {waited}. What was said last, the latest first:\n{}",
+                        "it was never said: {waited}, {:.1} s after the play began and {:.1} s after the daemon \
+                         last said something of it. What was said last, the latest first:\n{}",
+                        play.began.elapsed().as_secs_f64(),
+                        play.nearer.elapsed().as_secs_f64(),
                         play.rig.lately().await
                     )];
                     if !still.is_empty() {
@@ -941,12 +969,11 @@ pub async fn simulate<S: Scenario>(name: &'static str, scenario: S, grain: Grain
             let _turn = TURNS.acquire().await.unwrap();
             let given = Instant::now();
             let meant = scenario.meant(&place, &usual);
-            // Whatever it is waiting in: a play that has not ended in three
-            // times its patience is not going to. (Patience may be begun
-            // late: it runs from when the play was first waited for.)
+            // Whatever it is waiting in: a play that has not ended well past
+            // the longest it is waited for while it goes on is not going to.
             let once = async || {
                 let stopped = Box::pin(play(&scenario, Some((&place, &meant))));
-                match tokio::time::timeout(PATIENCE * 3, stopped).await {
+                match tokio::time::timeout(LONGEST + PATIENCE * 3, stopped).await {
                     Ok((went, _, _)) => went,
                     Err(_) => Went::Unrested(vec!["the play did not end".to_string()]),
                 }
