@@ -95,10 +95,15 @@ pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
             contract["fields"].as_array().map_or(0, Vec::len)
         ),
         format!(
-            "  4 Writes  +{} added  ~{} changed  -{} removed · {failed} failed",
+            "  4 Writes  +{} added  ~{} changed  -{} removed · {failed} failed{}",
             count(writes, "added"),
             count(writes, "changed"),
-            count(writes, "removed")
+            count(writes, "removed"),
+            // Rounds whose rows are of a table not theirs to read are not counted, and said so (card 1000).
+            match count(writes, "kept") {
+                0 => String::new(),
+                kept => format!(" · {} kept from you", plural(kept, "round")),
+            }
         ),
     ]
     .join("\n")
