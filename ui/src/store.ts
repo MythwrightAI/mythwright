@@ -472,6 +472,9 @@ export function onOpened(told: (tab: Tab) => void): void {
   openers.push(told);
 }
 
+/** What opens the row a pin of a table's newest is now (`newestread.ts`): nothing until that is loaded. */
+export const newestOpener: { open?: (pin: Extract<Tab, { kind: 'newest' }>) => void } = {};
+
 /** Whether what is opened now is what the browser came to by itself: see `arriving`. */
 let arrivingNow = false;
 
@@ -488,6 +491,8 @@ export function arriving(work: () => void): void {
 
 /** Opens a thing: as a tab beside the others in the desktop window, or in the place of the tab showing of key `instead`, which keeps what it showed (`views/sametab.tsx`); and in place in a browser (`inplace.ts`). */
 export function openTab(tab: Tab, hint?: Hint, instead?: string): void {
+  // A pin of a table's newest row is no page: the row it is now opens (`newestread.ts`, which says what does that).
+  if (tab.kind === 'newest') return void newestOpener.open?.(tab);
   if (inPlace) return showInPlace(tab, hint, arrivingNow);
   const key = tabKey(tab);
   // What is opened while a new tab shows takes its place, as a browser's new tab is navigated away from (`blanktab.ts`).

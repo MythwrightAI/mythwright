@@ -32,7 +32,8 @@ import { edited as editedOf, lastOf, newest, saidOf } from '../edited.ts';
 import type { Edited, Last } from '../edited.ts';
 import { isPinned } from '../lately.ts';
 import { lately, pinThing } from '../latelykept.ts';
-import { attempt, me, narrowTo, openTab, projects, toast } from '../store.ts';
+import { attempt, collections, me, narrowTo, openTab, projects, toast } from '../store.ts';
+import { datesOf, newestOf, pinNewestLabel } from '../newest.ts';
 import { held } from '../chosen.ts';
 import { covers } from '../holds.ts';
 import { addressOfTab, linkHere } from '../tree.ts';
@@ -238,6 +239,21 @@ export function PinButton({ tab }: { tab: Tab }) {
   );
 }
 
+/**
+ * The lines of a table's or a library's menu that pin its newest row by one of its dates, or take that pin away (card
+ * 1017): one for each date it has, said by its date where it has more than one; none where it has no date.
+ */
+export function pinNewestLines(tab: Tab): Offered[] {
+  if (tab.kind !== 'table' && tab.kind !== 'library') return [];
+  const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
+  const dates = table ? datesOf(table) : [];
+  return dates.map((by) => {
+    const pin = newestOf(tab.project, tab.name, by);
+    const on = isPinned(lately.value, pin);
+    return { label: pinNewestLabel(table!, by, on, dates.length > 1), mark: signs.pin(on), act: () => pinThing(pin, !on) };
+  });
+}
+
 export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, tool, own }: Props) {
   const gear = useRef<HTMLButtonElement>(null);
   const link = linkTo(tab);
@@ -248,6 +264,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   const lines = (): Lines => {
     const all: Lines = [];
     if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
+    if (!own) all.push(...pinNewestLines(tab));
     // Linked in the workspace the side panel is of, at the top of its tree, where it is not kept (card 865, G3).
     const address = addressOfTab(tab);
     const space = held.value.kind === 'space' ? held.value.id : null;
