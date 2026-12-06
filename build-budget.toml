@@ -358,7 +358,10 @@ test_run_s = 450
 # which brings `miniz_oxide` 0.9.1 (flate2 1.1.10 asks for 0.9 with its `simd`
 # feature), `simd-adler32` 0.3.10 and `adler2` 2.0.1; `crc32fast` was here.
 # All four were in the machine's cargo registry; nothing was fetched. No C.
-packages = 540
+# And to 541 the same day for `acting` (card 998), the studio's actions
+# moved out of `studio` when that was at its ceiling: one of the workspace's,
+# using only crates of its own and `serde_json`; nothing new is fetched.
+packages = 541
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

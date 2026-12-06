@@ -28,6 +28,7 @@ use crate::models::Card;
 mod adding;
 mod approved;
 mod changing;
+mod hued;
 mod legacy;
 mod membered;
 mod moving;
@@ -241,7 +242,7 @@ impl Board {
     }
 
     /// A card and the board it is on.
-    pub(crate) async fn card(&self, id: &str) -> Result<(Collection, Record)> {
+    pub async fn card(&self, id: &str) -> Result<(Collection, Record)> {
         let missing = || Error::not_found(format!("there is no card `{id}`"));
         // A board whose store could not be asked has not said the card is
         // not there, and that is passed on as it is.

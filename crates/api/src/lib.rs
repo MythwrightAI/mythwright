@@ -275,7 +275,7 @@ impl Node {
 
         let mut registry = Registry::new();
         hosting.register(&mut registry);
-        studio.register(&mut registry);
+        acting::register(&mut registry, &studio);
         agents.register(&mut registry);
         gateway.register(&mut registry);
         comparisons::register(&mut registry);

@@ -131,6 +131,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["packages", "package"],
     &["record", "records"],
     &["table", "tables"],
+    &["columns", "colours"],
     &["page", "pages"],
     &["apply"],
     &["cost", "costs", "spent"],

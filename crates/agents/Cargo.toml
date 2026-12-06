@@ -41,6 +41,7 @@ tokio = { workspace = true }
 rusqlite = { workspace = true }
 
 [dev-dependencies]
+acting = { workspace = true }
 # Whether a program a test started is still there, asked of the system
 # where it keeps no file that says (the suite alone asks).
 sysinfo = { workspace = true }
