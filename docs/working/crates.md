@@ -54,7 +54,7 @@ ceilings, one test binary per crate) are at the end.
   name it had (`kernel::cards`, …), so nothing that uses them changed. A
   new function of how work goes that needs nothing of `kernel` goes here.
 - **`received`**: what the factory makes of OpenTelemetry it receives (card 951, O1;
-  decision 0008): an OTLP request's spans, metric points and log records, in protobuf
+  decision 0009): an OTLP request's spans, metric points and log records, in protobuf
   or JSON, decoded by hand against the pinned release kept whole under its `proto/`,
   made into items (JSON objects, ready to be said in events) with what was left out
   counted by why. It holds the rules for untrusted bytes (depth, lengths, varints,
