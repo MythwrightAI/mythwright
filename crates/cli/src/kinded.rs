@@ -7,24 +7,37 @@ use crate::args::Args;
 use crate::client::{Client, encode};
 use crate::work::{list, show, text};
 
-/// `board columns <project> [<column>...]`: a board's columns, or them set
-/// in the order given, as the client's layout of a board's columns asks.
+/// `board columns <project> [<column>...] [--colour <column>=<colour>]...`:
+/// a board's columns and the colour each is drawn in, or them set in the
+/// order given, as the client's layout of a board's columns asks, and
+/// drawn in the colours given (`--colour done=green`; `done=declared` to
+/// draw it as its board declares again).
 pub async fn columns(client: &Client, args: &Args) -> Result<(), String> {
+    let colours = args.values("colour");
     let project = args.need(2, "the project")?;
     let mut columns = Vec::new();
     while let Some(column) = args.word(3 + columns.len()) {
         columns.push(column);
     }
-    let found = match columns.is_empty() {
+    let mut body = serde_json::Map::new();
+    if !columns.is_empty() {
+        body.insert("columns".into(), json!(columns));
+    }
+    if !colours.is_empty() {
+        body.insert("colours".into(), Value::Object(typed::hues::columns_said(&colours)?));
+    }
+    let found = match body.is_empty() {
         true => client.get(&format!("/api/board/{}", encode(project))).await?,
-        false => {
-            let path = format!("/api/board/{}/columns", encode(project));
-            client.post(&path, json!({ "columns": columns })).await?
-        }
+        false => client.post(&format!("/api/board/{}/columns", encode(project)), Value::Object(body)).await?,
     };
     show(client, &found, || {
         let named: Vec<&str> = list(&found["columns"]).iter().filter_map(Value::as_str).collect();
-        named.join(" ")
+        let drawn: Vec<String> = named
+            .iter()
+            .filter_map(|column| Some(format!("{column} {}", found["colours"][*column].as_str()?)))
+            .collect();
+        let drawn = if drawn.is_empty() { String::new() } else { format!("\ncolours: {}", drawn.join(", ")) };
+        format!("{}{drawn}", named.join(" "))
     });
     Ok(())
 }

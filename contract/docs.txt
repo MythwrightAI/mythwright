@@ -700,6 +700,7 @@ page help/bots.md
 page help/caller.md
 page help/channel.md
 page help/code.md
+page help/columns.md
 page help/compare.md
 page help/conductor.md
 page help/connect.md
