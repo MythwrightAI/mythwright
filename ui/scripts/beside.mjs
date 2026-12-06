@@ -5,7 +5,7 @@
 //
 // A project with a board and its fleet. The fleet's tables say they sit
 // beside the board, so none is a line of its own under the project: the
-// board's Details, in the Tools panel beside it, list them under Its tables
+// board's Details, in the Tools panel beside it, list them under Tables
 // with how many rows each has, lines that lie over nothing, and the head
 // has no gear and no button for them; each is opened in the drawer as the table it is (a cell changed
 // there, and the fleet following; a row opened and the way back; a tab of
@@ -169,16 +169,16 @@ try {
   // and how many rows it has.
   await line('shop', 'Board').click();
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
-  expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|More for this page)/.test(one)));
+  expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Tables|More for this page)/.test(one)));
   const offered = await detailTables(page);
   expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
   // as wide as the window allows, and under the one before it.
   const all = (await detailGroups(page)).map((group) => group.heading);
-  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.indexOf('Its tables') >= 0 && all.indexOf('Its tables') + 1 === all.indexOf('Board'));
+  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.indexOf('Tables') >= 0 && all.indexOf('Tables') + 1 === all.indexOf('Board'));
   const listedAt = await detailsPart(page).evaluate((box) => {
     const edge = box.getBoundingClientRect();
-    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('.tools-group[data-heading="Its tables"] .table-details-lines > *')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
+    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('.tools-group[data-heading="Tables"] .table-details-lines > *')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
   });
   // As wide as the panel and no wider; as long as they are, scrolled in it.
   expect(`the Details to be in the window's width: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width);
@@ -593,7 +593,7 @@ try {
   // A table's own page says what sits beside it the same way: nothing in its Details while nothing does, and once a
   // table says it sits beside this one, a heading and a line with how many rows it has, which opens it in the
   // drawer. Its head has no button for it, and keeps the one that lays its view out.
-  const tablesNow = async () => (await detailGroups(page)).find((group) => group.heading === 'Its tables')?.lines ?? [];
+  const tablesNow = async () => (await detailGroups(page)).find((group) => group.heading === 'Tables')?.lines ?? [];
   await openDetails(page);
   expect(`the Details of a table with nothing beside it to say nothing of tables, got ${(await detailLines(page)).join(' | ')}`, (await tablesNow()).length === 0);
   await loaded(cli, home, STEPS);
@@ -603,10 +603,10 @@ try {
   for (let tries = 0; tries < 300 && (await tablesNow()).join(' | ') !== 'Steps 1 step'; tries += 1) await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
   expect(`the Details of a table to list the table beside it with its rows, got ${(await tablesNow()).join(' | ')}`, (await tablesNow()).join(' | ') === 'Steps 1 step');
   const ofStages = (await detailGroups(page)).map((group) => group.heading);
-  expect(`a table's Details to say its tables after its own settings and its data and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Table settings') < ofStages.indexOf('Data') && ofStages.indexOf('Its tables') === ofStages.indexOf('Data') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
+  expect(`a table's Details to say its tables after its own settings and its data and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Table settings') < ofStages.indexOf('Data') && ofStages.indexOf('Tables') === ofStages.indexOf('Data') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
   const stagesHead = await headButtons(page);
   // Its layout is the Tools panel's, opened from its head, as its tables are: the head has no Layout button of its own.
-  expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Page settings'));
+  expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Page settings'));
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
   await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();
@@ -618,11 +618,11 @@ try {
   await open('Stages');
   await aside.locator('tr[data-row="shop-stages-2"]').waitFor();
   expect('no gear in the drawer', (await drawer.locator('.head-acts').count()) === 0);
-  await aside.getByRole('button', { name: /^Its tables/ }).click();
+  await aside.getByRole('button', { name: /^Tables/ }).click();
   const inDrawer = aside.getByRole('menu', { name: 'The tables beside this table' });
   await inDrawer.getByRole('menuitem', { name: /Steps\s*1 step/ }).waitFor();
   const [drawerAt, listAt] = [await drawer.boundingBox(), await inDrawer.boundingBox()];
-  expect(`what Its tables opens in the drawer to be inside the drawer, at ${JSON.stringify(listAt)} in ${JSON.stringify(drawerAt)}`, listAt.x >= drawerAt.x - 0.5 && listAt.x + listAt.width <= drawerAt.x + drawerAt.width + 0.5);
+  expect(`what Tables opens in the drawer to be inside the drawer, at ${JSON.stringify(listAt)} in ${JSON.stringify(drawerAt)}`, listAt.x >= drawerAt.x - 0.5 && listAt.x + listAt.width <= drawerAt.x + drawerAt.width + 0.5);
   await page.screenshot({ path: `${out}/beside-6-drawer-button.png` });
   await inDrawer.getByRole('menuitem', { name: /^Steps/ }).click();
   await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
@@ -854,7 +854,7 @@ try {
     const theirs = await detailLines(page);
     expect(`the Details of the board of ${project} to name no table beside it but its kinds and its releases and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds,Releases' && theirs.includes('Add a card to backlog'));
     await closeTools(page);
-    expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
+    expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Tables/.test(one)));
     // Each column has its one button all the same, and its menu says no rule: the bot does nothing there by itself.
     expect(`every head of the board of ${project} to have its one button`, (await page.locator('.board .column-menu').count()) === (await page.locator('.board .column').count()));
     expect(`no head of the board of ${project} to have the mark of a table beside it`, (await page.locator('.board .column-set').count()) === 0);
@@ -913,7 +913,7 @@ try {
   await narrow('in the board\'s head on a phone', '.view-head', 'h1, button, .muted');
   await narrow('in a column\'s head on a phone', '.board .column:nth-child(2) .column-head', HEAD);
   await small.screenshot({ path: `${out}/beside-8-phone.png` });
-  expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Its tables/.test(one)));
+  expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Tables/.test(one)));
   const listedSmall = await openDetails(small, 'tap');
   await listedSmall.getByRole('button', { name: /^Agents/ }).waitFor();
   // The panel has the screen, and the Details scroll in it where they are taller than it.

@@ -359,7 +359,7 @@ any tables linked that way are a tree: projects, their milestones and
 those milestones' tasks the same as periods. The line is called by the
 folder its tables keep their files in together (`notes/years`,
 `notes/days`: Notes), or else by its top table, and can be renamed like
-any line of the side panel. Its name opens the top table; **Its tables**,
+any line of the side panel. Its name opens the top table; **Tables**,
 at the end of the tree, opens each of the others.
 
 Each line's name opens the record: a document as its file. The `+` at a

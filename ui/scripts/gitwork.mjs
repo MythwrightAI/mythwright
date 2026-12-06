@@ -154,7 +154,7 @@ try {
   const shop = page.locator('.nav [data-project="shop"]');
   expect('the Git table not listed under the project', (await shop.getByText('Git', { exact: true }).count()) === 0);
   const beside = await detailTables(page);
-  expect(`the Git table under Its tables in the board's Details with its one row, got ${JSON.stringify(beside)}`, beside.includes('Git 1 row'));
+  expect(`the Git table under Tables in the board's Details with its one row, got ${JSON.stringify(beside)}`, beside.includes('Git 1 row'));
   await closeTools(page);
 
   // ---- the card's Details --------------------------------------------------------------------
