@@ -125,6 +125,15 @@ pub fn events() -> Vec<EventSpec> {
         .field("name", String, "the caller's name, which its address ends in")
         .field("topic", String, "the topic its calls are said as")
         .field("by_name", String, "who described it"),
+        EventSpec::new(
+            "otlp.set",
+            "A project's setting for the OpenTelemetry it receives was set (`PUT /api/otlp/{project}`): the bytes a \
+             minute each signal may write and may send, and the least severity a log is kept at.",
+        )
+        .field("project", String, "the project")
+        .field("setting", Object, "the setting now: `written_per_minute`, `received_per_minute` and `level`")
+        .field("was", Object, "the setting before, in the same form")
+        .field("by", String, "who set it, as an actor"),
         EventSpec::new("caller.removed", "A caller was taken away, and its address answers nobody.")
             .field("name", String, "the caller's name")
             .field("topic", String, "the topic its calls were said as")
@@ -166,6 +175,8 @@ pub fn events() -> Vec<EventSpec> {
             ("article", "records:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
+            // A project's setting is read by whoever may read the project (`GET /api/otlp/{project}`).
+            ("otlp.set", "projects:read"),
             ("project.git", "projects:read"),
             ("project.branch.moved", "projects:read"),
             ("card.routed", "board:read"),
