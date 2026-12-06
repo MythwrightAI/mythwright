@@ -39,24 +39,20 @@ pub fn named(event: &Event) -> Option<&str> {
 }
 
 impl Engine {
-    /// The project of the process `process`, from what is in hand alone, waiting for nothing: `Some(None)` for one of
+    /// The project of the process `process`, from what is in hand alone, with no lookup: `Some(None)` for one of
     /// no project, and nothing for one not in hand (for who is told what it said, `journal::Opened`).
     pub fn whose_now(&self, process: &str) -> Option<Option<String>> {
-        // Asked as an event is handed over, which may be while what is asked is held where it is said: nothing here
-        // waits for a lock, and what is held now is not known (`journal::Whose::Unknown`).
-        let project = |live: std::sync::Arc<Live>| live.meta.try_lock().ok().map(|meta| meta.project.clone());
-        let found =
-            |engine: &Engine| engine.inner.live.try_lock().ok().and_then(|live| live.get(process).cloned());
-        if let Some(live) = found(self) {
-            return project(live);
+        let project = |live: std::sync::Arc<Live>| live.meta.lock().expect("live lock").project.clone();
+        if let Some(live) = self.live(process) {
+            return Some(project(live));
         }
         let others = self.others();
-        if let Some(live) = others.iter().find_map(found) {
-            return project(live);
+        if let Some(live) = others.iter().find_map(|other| other.live(process)) {
+            return Some(project(live));
         }
         std::iter::once(self)
             .chain(others.iter())
-            .find_map(|one| one.inner.whose.try_lock().ok().and_then(|whose| whose.get(process).cloned()))
+            .find_map(|one| one.inner.whose.lock().expect("engine lock").get(process).cloned())
     }
 
     /// The project `event` is of; none where it is nobody's.
