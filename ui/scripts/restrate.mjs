@@ -1,12 +1,15 @@
 // A factory at rest, held to what it may spend (card 956): four projects with their fleets and stand-in agents, nothing
 // asked of it. What the daemon spends of a processor and how often its threads wake, a minute, for some minutes with
 // no page open and then with a page open on a board laid out as a table; what that page's processes spend; and the
-// frames the page draws in ten seconds at rest. Each is held to its line of `[rest]` in `build-budget.toml`, which
+// frames the page draws in ten seconds at rest. Then each other page a person leaves open (card 49): the start page, a
+// channel, a board laid out as a board, a project's table, Activity and the agents, a minute each, what its renderer
+// spends and the frames it draws, the most of any held to its line. Each is held to its line of `[rest]` in `build-budget.toml`, which
 // says why it is what it is; what wakes the daemon is said by thread, and the events said meanwhile by topic.
 //
 //   DAEMON=../target/debug/factory node scripts/restrate.mjs [out-dir]
 //
-// `PROJECTS=<n>` (four), `MINUTES=<n>` each part (three), `SETTLE=<s>` before measuring (sixty). `MEASURE=1` only
+// `PROJECTS=<n>` (four), `MINUTES=<n>` each part (three), `SETTLE=<s>` before measuring (sixty), `PAGE_MINUTES=<n>`
+// each other page (one), `PAGES=start,channel,…` which of them (all). `MEASURE=1` only
 // says what it measured; `HISTORY=1` also adds a line to `docs/rest-history.csv`; `PERIOD=1` says, a tenth of a
 // second at a time for half a minute, when the daemon wakes, and stops there. Linux only: it reads `/proc`.
 import { execFile, spawn } from 'node:child_process';
@@ -29,6 +32,7 @@ const home = join(out, 'restrate-home');
 const PROJECTS = Number(process.env.PROJECTS ?? 4);
 const MINUTES = Number(process.env.MINUTES ?? 3);
 const SETTLE = Number(process.env.SETTLE ?? 60);
+const PAGE_MINUTES = Number(process.env.PAGE_MINUTES ?? 1);
 const TICK = 100;
 
 /** The figures a factory at rest is held to: `[rest]` of `build-budget.toml`, each a name and a number. */
@@ -189,6 +193,58 @@ try {
   console.log(saidRate(`the daemon at rest, a page open, ${MINUTES} min`, withPage));
   const renderer = pages.map((_, nth) => rate(pa[nth], pb[nth], MINUTES));
   renderer.forEach((one, nth) => console.log(saidRate(`  the page's renderer process ${nth + 1}`, one)));
+  seen = await eventsSince(seen.last);
+  console.log(`  events said: ${JSON.stringify(seen.topics)}`);
+
+  // ---- each other page a person leaves open, a minute each (card 49) -----------------------------------------------
+  // The frames one draws in ten seconds, from the browser's trace, and what its renderer spends.
+  const framesOf = async (name) => {
+    const file = join(out, `restrate-trace-${name}.json`);
+    await browser.startTracing(page, { path: file, screenshots: false, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline.frame'] });
+    await wait(10_000);
+    await browser.stopTracing();
+    return JSON.parse(await readFile(file, 'utf8')).traceEvents.filter((one) => one.name === 'DrawFrame').length;
+  };
+  const asking = async (path) => (await fetch(`${url}/api${path}`, { headers: { authorization: `Bearer ${key}` } })).json();
+  const channel = (await asking('/channels')).channels.find((one) => one.name === 'shop-1');
+  // Each by its address, and what shows that it is drawn. The board of a project whose views nobody changed, so that
+  // it is laid out as a board; the table of a project's agents, a table with rows.
+  const others = [
+    ['start', '/', '.rail'],
+    ['channel', `/channels/${encodeURIComponent(channel?.id ?? '')}`, '.channel .messages'],
+    ['board', '/shop-2/board', '.board .card'],
+    ['table', '/shop-3/agents', 'table.grid tbody tr[data-row]'],
+    ['activity', '/activity', '.view'],
+    ['agents', '/agents', '.view'],
+  ].filter(([name]) => !process.env.PAGES || process.env.PAGES.split(',').includes(name));
+  const each = {};
+  for (const [name, path, drawn] of others) {
+    await page.goto(`${url}${path}`);
+    await page.locator(drawn).first().waitFor();
+    await wait(10_000);
+    // A field that has the keyboard as the page opens (a channel's composer) has the browser's caret blinking in it,
+    // which is the browser's, not the page's: it is let go of, and said, so that what the page itself draws is held.
+    const focused = await page.evaluate(() => {
+      const had = document.activeElement;
+      if (!had || had === document.body) return null;
+      const said = `${had.tagName.toLowerCase()}${had.getAttribute('aria-label') ? ` "${had.getAttribute('aria-label')}"` : ''}`;
+      had.blur();
+      return said;
+    });
+    if (focused) console.log(`  the ${name} page opened with the keyboard in ${focused}, whose caret blinks; let go of before measuring`);
+    const drew = await framesOf(name);
+    const ours = await renderers();
+    const before = await Promise.all(ours.map(sample));
+    await wait(PAGE_MINUTES * 60_000);
+    const after = await Promise.all(ours.map(sample));
+    const spent = ours.reduce((all, _, nth) => all + rate(before[nth], after[nth], PAGE_MINUTES).cpu, 0);
+    each[name] = { ms: spent, frames: drew };
+    console.log(`the ${name} page (${path}) at rest: its renderer ${spent} ms of a processor a minute, ${drew} frames in 10 s`);
+  }
+  const most = (what) => Object.entries(each).reduce((top, [name, one]) => (one[what] > top[1] ? [name, one[what]] : top), ['none', 0]);
+  const [costly, other_pages_ms] = most('ms');
+  const [drawing, other_pages_frames] = most('frames');
+  if (others.length) console.log(`  the most: ${costly} spent ${other_pages_ms} ms a minute; ${drawing} drew ${other_pages_frames} frames`);
   figures = {
     daemon_ms: alone.cpu,
     daemon_wakes: alone.wakes,
@@ -196,9 +252,8 @@ try {
     daemon_page_wakes: withPage.wakes,
     page_ms: renderer.reduce((all, one) => all + one.cpu, 0),
     page_frames: frames,
+    ...(others.length ? { other_pages_ms, other_pages_frames } : {}),
   };
-  seen = await eventsSince(seen.last);
-  console.log(`  events said: ${JSON.stringify(seen.topics)}`);
   await browser.close();
 } catch (err) {
   failed = err;
