@@ -102,6 +102,8 @@ interface Charted {
   onLog?: (on: boolean) => void;
   /** The full screen the page puts it in, where the page has one round more than the chart; else its own. */
   full?: FullScreen;
+  /** Whether the bar is drawn: not over a small chart read among a row's properties, whose marks alone say anything; its keys work there all the same. */
+  bar?: boolean;
 }
 
 /**
@@ -109,7 +111,7 @@ interface Charted {
  * axis to, where it holds one, and `onKeep` keeps a zoom as that range; `small` is how tall a panel is where it is read
  * among other things.
  */
-export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, legend = false, onLog, full: given }: Charted) {
+export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, legend = false, onLog, full: given, bar = true }: Charted) {
   const [dragging, setDragging] = useState<Dragging>('zoom');
   const [axes, setAxes] = useState<Axes>('xy');
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -230,7 +232,7 @@ export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, leg
 
   const body = (
     <div ref={root} class="chart-charted" data-folded={folded ? '' : undefined} onKeyDown={(event) => event.key === 'Escape' && menu && (event.stopPropagation(), setMenu(null))}>
-      <div class="chart-tools-row">
+      {bar && <div class="chart-tools-row">
         <div class={classes('chart-tools', menu && 'chart-tools-open')} role="toolbar" aria-label="Chart tools">
           {zooms}
           {folded ? (
@@ -270,7 +272,7 @@ export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, leg
             {told}
           </span>
         )}
-      </div>
+      </div>}
       <div ref={drawn} class="chart-drawn">
         {legend && <Legend plot={plot} kind={kind} hidden={hidden} onToggle={toggle} />}
         <div class="chart-panels" data-panels={plot.panels.length}>

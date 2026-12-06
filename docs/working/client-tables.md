@@ -856,7 +856,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in Settings › Keys); the
   chart's zooms are the graph's own commands (`+`, `-`, `0`) and the rest its own (`z`, `p`, `s`, `x`, `y`, `b`,
   Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
-  its zooms and folds the rest, series too, into More. `chartbar.mjs` checks it.
+  its zooms and folds the rest, series too, into More. A relation's small chart among a row's properties has no bar, its
+  marks alone saying anything there (`namedchart.mjs`), and its keys all the same. `chartbar.mjs` checks it.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's

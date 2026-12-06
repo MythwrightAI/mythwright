@@ -32,7 +32,7 @@ export function NamedChart({ fields, said, rows, label, onOpen }: { fields: Fiel
   return (
     <div class="named-chart" role="group" aria-label={`${label} as a chart`} data-kind={choice.kind}>
       {/* Each panel is one column, named by its title: a legend is for the values of a column it is coloured by. */}
-      <Panels plot={plot} kind={choice.kind} log={choice.log} tall={false} small={SMALL} legend={!!plot.colour} onPick={(at) => rows[at] && onOpen(rows[at])} held={heldFor(said)} />
+      <Panels plot={plot} kind={choice.kind} log={choice.log} tall={false} small={SMALL} legend={!!plot.colour} bar={false} onPick={(at) => rows[at] && onOpen(rows[at])} held={heldFor(said)} />
     </div>
   );
 }
