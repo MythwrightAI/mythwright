@@ -1315,8 +1315,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
   (`ui/src/drawer.ts`, `views/draweredge.tsx`): the width is a CSS property of the workbench,
   never wider than it. Whatever opens a drawer says what is in it and nothing about width.
-- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from under the
-  first row of tabs to the foot, square, with no shadow and one rule at its left. The page beside it
+- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from just under
+  the action row of the page beside it to the foot, square, with no shadow and one rule at its left
+  (card 995; the owner, 2026-12-05: "make the drawer's top to be aligned below where the right hand
+  action bars are located, then those actions are also in view"). That row (a table's or a board's
+  `.head-acts`, a document's or a page's top row) stays in sight and pressed where it is drawn; the
+  row of tabs runs across the whole top over both, the window's buttons at its end. Its top is
+  `--drawer-top` on `.main`, measured by `ui/src/drawertop.ts` as the page, its head or the
+  workbench is resized, a drawer is opened or another page shown; a page with no action row has it
+  at the page's top. Card 971 had it from the window's top beside a row of tabs that ended at it,
+  which the owner found did not feel right. The page beside it
   narrows and is never under it: the workbench takes `--drawer-room` off whatever group of tabs
   reaches its right edge (`besideDrawer` in `workbench.tsx`), at once as it opens, given back at
   once as it is put away while its still copy goes out over the room, as the Tools panel beside a
