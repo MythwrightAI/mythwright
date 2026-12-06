@@ -350,6 +350,14 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("add") => return crate::templated::add(client, args).await,
         Some("templates") => return crate::templated::templates(client, args).await,
         Some("template") => return crate::templated::template(client, args).await,
+        Some("narrow") => {
+            let name = crate::client::encode(args.need(2, "the agent's name")?);
+            let done = client.post(&format!("/api/agents/{name}/narrow"), json!({})).await?;
+            show(client, &done, || match done["project"].as_str() {
+                Some(project) => format!("{name} opens {project} alone now"),
+                None => format!("{name} is of no project, and opens nothing now"),
+            });
+        }
         Some("try") => {
             let name = args.need(2, "the agent's name")?;
             // In a channel kept to its members, as a turn asked there
@@ -747,7 +755,15 @@ pub async fn services(client: &Client) -> Result<(), String> {
 pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(0) {
         Some("invite") => {
-            let asked = json!({ "email": args.word(1), "expires": args.value("expires") });
+            let mut asked = json!({ "email": args.word(1), "expires": args.value("expires") });
+            // What it gives whoever it lets in (decision 0012): a workspace, its reach, the projects it names.
+            if let Some(workspace) = args.value("workspace") {
+                asked["workspace"] = json!(workspace);
+                asked["projects"] = json!(args.values("project"));
+                if let Some(reach) = args.value("reach") {
+                    asked["reach"] = json!(reach);
+                }
+            }
             let made = client.post("/api/invites", asked).await?;
             show(client, &made, || {
                 format!(

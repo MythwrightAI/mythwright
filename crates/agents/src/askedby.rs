@@ -27,9 +27,10 @@ impl Agents {
         }
         Err(Error::denied(format!(
             "`{}` opens {} too, which {asker} does not, and is asked only by whoever opens everything it does: whoever \
-             manages the factory can narrow it to its own project (`POST /api/agents/{}/narrow`)",
+             manages the factory can narrow it to its own project (`{} agent narrow {}`)",
             slot.name,
             theirs.beyond(&its).join(", "),
+            brand::CLI,
             slot.name
         )))
     }

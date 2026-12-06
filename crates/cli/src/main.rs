@@ -49,6 +49,7 @@ mod keymapped;
 mod kinded;
 mod measured;
 mod membered;
+mod members;
 mod moved;
 mod noticed;
 mod opened;
@@ -310,6 +311,7 @@ async fn act(args: &Args) -> ExitCode {
         "caller" | "callers" => callers::caller(&client, args).await,
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
+        "member" | "members" => members::member(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
         "pipeline" | "pipelines" => piped::run(&client, args).await,
         "connect" => connected::run(&client, args).await,

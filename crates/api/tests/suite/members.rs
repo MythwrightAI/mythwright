@@ -91,7 +91,7 @@ async fn who_opens_what_is_said_and_read_by_whoever_manages_the_factory_alone() 
             StatusCode::NOT_FOUND,
         ),
         (Method::PUT, "/api/projects/shop/members/agent:nobody".to_string(), None, StatusCode::NOT_FOUND),
-        (Method::PUT, "/api/projects/shop/members/grace".to_string(), None, StatusCode::BAD_REQUEST),
+        (Method::PUT, "/api/projects/shop/members/nobody-at-all".to_string(), None, StatusCode::BAD_REQUEST),
         (Method::PUT, put.clone(), Some(json!({ "reach": "most" })), StatusCode::BAD_REQUEST),
     ] {
         let (got, said) = asked(&rig, &owner, method.clone(), &path, body).await;

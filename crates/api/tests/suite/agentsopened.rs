@@ -64,7 +64,7 @@ async fn a_member_is_not_left_opening_less_than_an_agent_of_a_project_they_open_
     .await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     let said = refused["error"]["message"].as_str().unwrap();
-    assert!(said.contains("builder-a") && said.contains("/api/agents/builder-a/narrow"), "{said}");
+    assert!(said.contains("builder-a") && said.contains("agent narrow builder-a"), "{said}");
 
     // Narrowed to its own project, she may be kept to `a`.
     let narrowed = rig.send("/api/agents/builder-a/narrow", json!({})).await;
@@ -109,7 +109,7 @@ async fn an_agent_is_asked_only_by_whoever_opens_every_project_it_opens() {
         event.data["body"].as_str().is_some_and(|body| body.starts_with("roamer was not asked"))
     });
     let note = crate::soon("roamer to be refused", note).await;
-    assert!(note.data["body"].as_str().unwrap().contains("/api/agents/roamer/narrow"), "{}", note.data);
+    assert!(note.data["body"].as_str().unwrap().contains("agent narrow roamer"), "{}", note.data);
 }
 
 /// The owner's factory with `a` and `b` in `home`, an agent of `a` narrowed to it and then named on `b` too, and Grace

@@ -20,7 +20,7 @@ pub fn routes() -> Router<App> {
 
 /// How an agent is narrowed to its own project, said in every refusal.
 fn narrowing(agent: &str) -> String {
-    format!("`POST /api/agents/{agent}/narrow`")
+    format!("`{} agent narrow {agent}`", brand::CLI)
 }
 
 /// Refuses where `member` would be left, after `change`, opening less than an agent of a project they would open, or
