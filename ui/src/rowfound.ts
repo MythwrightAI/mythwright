@@ -25,3 +25,11 @@ export function openedRow(page: Paged | undefined, project: string, name: string
   if (!page?.row || !tab || tab.kind !== 'table' || tab.project !== project || tab.name !== name) return null;
   return page.row;
 }
+
+/** Each cell of a marked table row told where the row begins, from where the cell does (`--from`): the cells' layers,
+ *  each scaled from there, sweep in as one across the row (`table.css`; card 1024). */
+export function sweepFrom(row: HTMLTableRowElement | null): void {
+  if (!row) return;
+  const left = row.getBoundingClientRect().left;
+  for (const cell of row.cells) cell.style.setProperty('--from', `${left - cell.getBoundingClientRect().left}px`);
+}

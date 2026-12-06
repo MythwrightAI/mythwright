@@ -154,22 +154,30 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 /* The row gone to. */
 .grid tr.grid-gone-to td { background: var(--bg3); }
 /* The row a page was asked to show, and the row whose drawer is open (card 976): the client's grey of a thing chosen,
-   drawn as one layer over the whole row, its frozen cells too, that sweeps in once from the row's left edge to its
-   right (about 450 ms, easing out) and then holds; there at once, and still, for whoever asks for less motion. One
-   composited layer scaled across, never each cell's ground repainted a frame at a time. The same in a list's line, a
-   gallery's card and a board's card. */
-.grid tbody tr[aria-current="true"], :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"] { position: relative; }
-.grid tbody tr[aria-current="true"]::after, :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"]::after {
+   drawn over the whole row, its frozen cells too, that sweeps in once from the row's left edge to its right (about
+   450 ms, easing out) and then holds; there at once, and still, for whoever asks for less motion. Composited layers
+   scaled across, never each cell's ground repainted a frame at a time. The same in a list's line, a gallery's card and
+   a board's card.
+   In a table it is a layer in each cell, never one of the row's own: a table's row holds nothing placed in it in WebKit
+   (the desktop window on Linux, Safari), so a layer of the row's was laid over the nearest box that does, the whole
+   table under its toolbar (card 1024). Each cell's layer is scaled from the row's left edge (`--from`, where the row
+   begins from the cell, set by `views/windowed.tsx` as the row is marked), so that together they sweep as one. */
+:is(.rows-line, .rows-card, .card)[data-row][aria-current="true"] { position: relative; }
+.grid tbody tr[aria-current="true"] > td::after, :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"]::after {
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--text) 9%, transparent);
   transform-origin: left center; animation: row-found 450ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Under the cells that stay (frozen, a button's), which cells scrolled sideways pass beneath, and over each one's words. */
+.grid tbody tr[aria-current="true"] > td::after { z-index: 1; transform-origin: var(--from, 0px) center; }
+/* Every cell is placed already (relative, or sticky where it stays), but a button's on a phone, which is not held. */
+@media (max-width: 760px) { .grid tbody tr[aria-current="true"] > td.grid-button { position: relative; } }
 @keyframes row-found { from { transform: scaleX(0); } }
 /* A row whose drawer is open and the view leaves out, said at the top of its form with a way to show it (card 976). */
 .row-out { margin: 8px 14px 0; font-size: calc(12.5px * var(--size)); color: var(--dim); }
 .row-out > button { margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) {
-  .grid tbody tr[aria-current="true"]::after, :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"]::after { animation: none; }
+  .grid tbody tr[aria-current="true"] > td::after, :is(.rows-line, .rows-card, .card)[data-row][aria-current="true"]::after { animation: none; }
 }
 /* What changed, counted at the top of the rows: it lies over them and moves nothing, as tall as nothing where it is. */
 .grid-live { position: sticky; left: 0; z-index: 6; height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
