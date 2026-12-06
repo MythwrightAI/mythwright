@@ -163,6 +163,7 @@ mod ownwalled;
 pub use fileholders::holding;
 mod connected;
 mod filled;
+mod filledcounted;
 mod filledkept;
 mod filtered;
 mod finishing;
