@@ -8,7 +8,8 @@
 // and p pins it to the channel or unpins it, for whoever manages the
 // channel. Each is a command of the `message` context (`commandspecs.ts`),
 // which applies where the keyboard is on a message or one of its actions
-// (`keyed.ts`).
+// (`keyed.ts`). A line of the inbox, and one of Saved, has s too, a
+// command of the side panel's (`inbox.save`).
 
 /** Where the keyboard goes among the messages. */
 export type MessageMove = 'down' | 'up' | 'top' | 'end';
@@ -42,6 +43,17 @@ const PRESSES = { thread: '[data-act="thread"], .replies', save: '[data-act="sav
 /** Presses an action of the message the keyboard is on: whether it had that action. */
 export function messageAct(el: Element | null, act: keyof typeof PRESSES): boolean {
   const button = rowOf(el)?.querySelector<HTMLButtonElement>(PRESSES[act]);
+  if (!button) return false;
+  button.click();
+  return true;
+}
+
+/**
+ * Presses the bookmark of the inbox line the keyboard is on, or on one of whose actions it is (card 992): `s` saves it
+ * or takes it off Saved, as on a message. Whether it had one.
+ */
+export function inboxLineSaved(el: Element | null): boolean {
+  const button = el?.closest('.inbox-side .inbox-line')?.querySelector<HTMLButtonElement>('[data-act="save"]');
   if (!button) return false;
   button.click();
   return true;

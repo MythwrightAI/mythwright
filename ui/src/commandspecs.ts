@@ -110,6 +110,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'message.thread', name: 'Reply to the message in its thread', context: 'message' },
   { id: 'message.save', name: 'Save the message for later, or remove it from Saved', context: 'message' },
   { id: 'message.pin', name: 'Pin the message to the channel, or unpin it', context: 'message' },
+  // A line of the inbox, or of Saved, where it or one of its actions has the keyboard (card 992).
+  { id: 'inbox.save', name: 'Save the inbox line for later, or remove it from Saved', context: 'side' },
   { id: 'card.new', name: 'Add a card', context: 'board' },
   // A board (`views/boardkeys.tsx`): from card to card, and what is done to the cards.
   { id: 'board.down', name: 'The card below', context: 'board' },
@@ -292,6 +294,7 @@ export const CLIENT_KEYS: Binding[] = [
   bind('message', 'r', 'message.thread'),
   bind('message', 's', 'message.save'),
   bind('message', 'p', 'message.pin'),
+  bind('side', 's', 'inbox.save'),
   bind('board', 'down', 'board.down'),
   bind('board', 'j', 'board.down'),
   bind('board', 'up', 'board.up'),

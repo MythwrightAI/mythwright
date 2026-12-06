@@ -39,7 +39,7 @@ import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
-import { messageAct, messageMoved } from './messagekeys.ts';
+import { inboxLineSaved, messageAct, messageMoved } from './messagekeys.ts';
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
@@ -296,6 +296,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'message.end': { run: (on) => messageMoved(on.el, 'end') },
   'message.thread': { run: (on) => messageAct(on.el, 'thread') },
   'message.save': { run: (on) => messageAct(on.el, 'save') },
+  'inbox.save': { run: (on) => inboxLineSaved(on.el) },
   'message.pin': { run: (on) => messageAct(on.el, 'pin') },
   'board.down': { run: (on) => boardMoved(on.el, 'down') },
   'board.up': { run: (on) => boardMoved(on.el, 'up') },
