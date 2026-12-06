@@ -35,31 +35,49 @@ pub(super) async fn member_held(
         Some(group) => app.studio.identity.grouped().members(group),
         None => vec![member.to_string()],
     };
+    let opener = app.studio.identity.opener();
     for one in members {
-        person_held(app, &one, change.clone()).await?;
-        agent_held(app, &one, change.clone()).await?;
+        let after = opener.opens_after(&one, change.clone());
+        person_held(app, &one, &after).await?;
+        agent_held(app, &one, after).await?;
     }
     Ok(())
+}
+
+/// Refuses where `member` joining `group` (or leaving it) would leave them, or anybody of a fleet they are of, opening
+/// less than they can ask: a person or an agent, as the group's rows give them what they open.
+pub(super) async fn grouped_held(app: &App, member: &str, group: &str, joining: bool) -> Result<(), Error> {
+    let opener = app.studio.identity.opener();
+    let mut groups = opener.groups_of(member);
+    groups.retain(|one| one != group);
+    if joining {
+        groups.push(group.to_string());
+    }
+    let after = opener.opens_in(member, &groups);
+    person_held(app, member, &after).await?;
+    agent_held(app, member, after).await
 }
 
 /// The same of everybody: for a change that moves what many open at once (a project closed to its workspace, or
 /// opened to it).
 pub(super) async fn everyone_held(app: &App, change: impl Fn(&mut Kept) + Clone) -> Result<(), Error> {
+    let opener = app.studio.identity.opener();
     for account in app.studio.identity.accounts().await? {
-        person_held(app, &format!("user:{}", account.id), change.clone()).await?;
+        let person = format!("user:{}", account.id);
+        person_held(app, &person, &opener.opens_after(&person, change.clone())).await?;
     }
     for slot in app.agents.slots().await? {
-        agent_held(app, &format!("agent:{}", slot.name), change.clone()).await?;
+        let agent = format!("agent:{}", slot.name);
+        agent_held(app, &agent, opener.opens_after(&agent, change.clone())).await?;
     }
     Ok(())
 }
 
 /// Refuses where `member`, a person, would open less, after `change`, than an agent of a project they would open.
-async fn person_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) -> Result<(), Error> {
+async fn person_held(app: &App, member: &str, after: &Opens) -> Result<(), Error> {
     if !member.starts_with("user:") {
         return Ok(());
     }
-    let after = app.studio.identity.opener().opens_after(member, change);
     let mut wider = Vec::new();
     for slot in app.agents.slots().await? {
         let Some(project) = slot.project.as_deref().filter(|project| !project.is_empty()) else { continue };
@@ -89,12 +107,11 @@ async fn person_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) ->
 }
 
 /// Refuses where the agent `member` would open, after `change`, more than a person who opens its own project.
-async fn agent_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) -> Result<(), Error> {
+async fn agent_held(app: &App, member: &str, mut after: Opens) -> Result<(), Error> {
     let Some(name) = member.strip_prefix("agent:") else { return Ok(()) };
     let Ok(slot) = app.agents.slot(name).await else { return Ok(()) };
     let Some(project) = slot.project.clone().filter(|project| !project.is_empty()) else { return Ok(()) };
     let opener = app.studio.identity.opener();
-    let mut after = opener.opens_after(member, change);
     if let Opens::Only { projects, .. } = &mut after {
         projects.insert(project.clone());
     }

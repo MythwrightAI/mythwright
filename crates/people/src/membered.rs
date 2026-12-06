@@ -724,6 +724,20 @@ impl Opener {
         kept.opened(actor, &groups)
     }
 
+    /// What `actor` would open as a member of `groups` alone, by their ids, the rows as they are: for joining or
+    /// leaving a group, refused where it would leave somebody opening less than what they can ask (decision 0012).
+    pub fn opens_in(&self, actor: &str, groups: &[String]) -> Opens {
+        if actor.strip_prefix("user:").is_some_and(|id| self.membered.with(|kept| kept.owners.contains(id))) {
+            return Opens::Every;
+        }
+        self.membered.with(|kept| kept.opened(actor, groups))
+    }
+
+    /// The ids of the groups `actor` is in now.
+    pub fn groups_of(&self, actor: &str) -> Vec<String> {
+        self.groups.of(actor).into_iter().map(|group| group.id).collect()
+    }
+
     /// What the actor of an event opens now, asked where nothing can be waited for (who may be told what was said,
     /// `journal::Journal::may_tell_as`): a person by their account, the owner every project; an agent by its rows; the
     /// factory itself every project; a conductor its project, the factory's every one; anybody else, a key or a
