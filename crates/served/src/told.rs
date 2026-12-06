@@ -221,6 +221,8 @@ impl talk::noticing::Factory for Told {
             let looking = environments::members::Looking {
                 actor: actor.to_string(),
                 manages: kernel::principal::covers(&held, environments::members::MANAGES),
+                // Asked above: a project the actor does not open is told them nothing.
+                opened: true,
             };
             let page = self.engine.environments_page(&project).await.unwrap_or_default();
             match self.engine.environment_of(&project, &name).await {
