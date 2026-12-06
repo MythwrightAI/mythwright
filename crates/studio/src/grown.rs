@@ -149,11 +149,14 @@ impl Collections {
                 })
         };
         let pairing: Vec<Field> = fields.iter().filter(unpaired).cloned().collect();
+        // A choice that says no colour, now declared to say some (`typed::hues::uncoloured`).
+        let colouring = typed::hues::uncoloured_of(&fields, &written);
         let lacking: Vec<Field> = fields
             .into_iter()
             .filter(|field| !field.added && !written.iter().any(|kept| kept.name == field.name))
             .collect();
-        if lacking.is_empty() && retyped.is_empty() && unworded.is_empty() && pairing.is_empty() {
+        let same = lacking.is_empty() && retyped.is_empty() && unworded.is_empty();
+        if same && pairing.is_empty() && colouring.is_empty() {
             return Ok(Grown { kept, ..Grown::default() });
         }
         self.pointing(project, name, &lacking).await?;
@@ -215,7 +218,9 @@ impl Collections {
             } else {
                 newly.clear();
             }
-            if names.is_empty() && retyped_now.is_empty() && worded.is_empty() && newly.is_empty() {
+            let coloured = typed::hues::given(&mut fields, &colouring);
+            let noted = !(names.is_empty() && retyped_now.is_empty() && worded.is_empty() && newly.is_empty());
+            if !noted && coloured.is_empty() {
                 return Ok(Grown::default());
             }
             transaction.execute(
@@ -233,12 +238,15 @@ impl Collections {
             let paired: Vec<&String> = newly.iter().map(|(field, _)| field).collect();
             let said = json!({
                 "project": project_at, "name": name_at, "fields": names, "retyped": retyped_now,
-                "worded": worded, "paired": paired, "by": by,
+                "worded": worded, "paired": paired, "coloured": coloured, "by": by,
             });
             // Of a table kept private it is heard by whoever may read the table.
             let source = Source::default().taking(reads.as_deref());
             writing.say("collection.grown", source, said.clone())?;
-            writing.keep(OWED, &owed_key(&project_at, &name_at), &said)?;
+            // The colours a choice is drawn in are no news for whoever reads the project.
+            if noted {
+                writing.keep(OWED, &owed_key(&project_at, &name_at), &said)?;
+            }
             Ok(Grown { given: names, retyped: retyped_now, worded, kept: Vec::new() })
         });
         let (mut grown, _) = written.await?;

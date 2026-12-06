@@ -1306,7 +1306,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   them in place with their cards, removes only what a declaration offered, and inserts new
   declared columns after the one they follow (`kernel::added::offered`). Every way of adding a
   board column goes through that door (`mw board columns`, the route, the board's page; API
-  suite `kept_columns.rs`).
+  suite `kept_columns.rs`). A column's colour is its `status` option's (declared by
+  `std/board` for the columns that ship, chosen over that from an option's colour menu or
+  `mw board columns --colour`), drawn by `hues.ts` as any option's; `board.md`, *A column's colour*.
 - A fleet's three tables accept added columns like any table (`segments` reads only the cells it
   names; `rows.read` hands a row whole); API suite `added.rs` works a card through after the
   fleet is applied again.

@@ -7,7 +7,10 @@ use std::collections::BTreeMap;
 
 use serde_json::json;
 use typed::Field;
-use typed::hues::{HUES, choose, declared, hue, of, read, renamed};
+use typed::hues::{
+    HUES, choose, columns_chosen, columns_said, declared, given, hue, of, of_columns, read, renamed,
+    uncoloured,
+};
 
 fn stage() -> Field {
     Field::plain("stage".into(), "choice".into(), vec!["new".into(), "old".into()])
@@ -95,4 +98,64 @@ fn a_field_declared_again_keeps_the_colours_somebody_chose_and_one_kept_before_c
         serde_json::from_value(json!({ "name": "stage", "kind": "choice", "of": ["new", "old"] })).unwrap();
     assert!(before.colours.is_empty() && before.colours_chosen.is_empty());
     assert_eq!(serde_json::to_value(&before).unwrap().get("colours"), None);
+}
+
+fn status() -> Field {
+    let of = ["backlog", "ready", "blocked", "done"].map(String::from).to_vec();
+    let mut status = Field::plain("status".into(), "choice".into(), of);
+    status.colours = BTreeMap::from([("backlog".into(), "grey".into()), ("done".into(), "green".into())]);
+    status
+}
+
+#[test]
+fn a_boards_columns_are_drawn_as_chosen_else_declared_left_to_right_and_a_column_with_neither_in_none() {
+    let mut status = status();
+    status.colours_chosen.insert("done".into(), "pink".into());
+    status.colours_chosen.insert("blocked".into(), "red".into());
+    let drawn = of_columns(&status);
+    let said: Vec<(&str, &str)> = drawn.iter().map(|(column, hue)| (column.as_str(), hue.as_str())).collect();
+    assert_eq!(said, [("backlog", "grey"), ("blocked", "red"), ("done", "pink")]);
+}
+
+#[test]
+fn a_colour_said_of_a_boards_column_is_refused_naming_the_column_or_the_columns_there_are() {
+    let status = status();
+    let wanted = |said: serde_json::Value| columns_chosen(&status, said.as_object().unwrap());
+    let chosen = wanted(json!({ "done": "Gray", "ready": null, "blocked": "" })).unwrap();
+    assert_eq!(serde_json::Value::Object(chosen), json!({ "done": "grey", "ready": null, "blocked": null }));
+    let said = wanted(json!({ "done": "teal" })).unwrap_err().message;
+    assert!(
+        said.starts_with("the column `done` cannot be drawn in `teal`: the colours are default, grey"),
+        "{said}"
+    );
+    let said = wanted(json!({ "shipped": "green" })).unwrap_err().message;
+    assert_eq!(
+        said,
+        "`shipped` is not a column of this board; its columns are: backlog, ready, blocked, done"
+    );
+}
+
+#[test]
+fn what_the_command_line_says_of_a_columns_colour_is_a_column_and_a_colour_or_declared_again() {
+    let said = columns_said(&["done=green", " review = Purple ", "ready=declared", "blocked="]).unwrap();
+    let said = serde_json::Value::Object(said);
+    assert_eq!(said, json!({ "done": "green", "review": "Purple", "ready": null, "blocked": null }));
+    let wrong = columns_said(&["green"]).unwrap_err();
+    assert!(wrong.starts_with("`--colour green` says a column and its colour"), "{wrong}");
+}
+
+#[test]
+fn a_choice_kept_with_no_colours_is_given_those_now_declared_of_what_it_offers_and_one_with_some_is_not() {
+    let declared = status();
+    let mut kept = vec![Field { colours: BTreeMap::new(), ..status() }];
+    kept[0].of.retain(|column| column != "done");
+    kept[0].colours_chosen.insert("backlog".into(), "brown".into());
+    assert!(uncoloured(&declared, &kept));
+    assert_eq!(given(&mut kept, std::slice::from_ref(&declared)), ["status"]);
+    assert_eq!(kept[0].colours, BTreeMap::from([("backlog".to_string(), "grey".to_string())]));
+    assert_eq!(of(&kept[0], "backlog"), Some("brown"), "what somebody chose stands over it");
+    // Given once, it is not given again; nor is a column of its own, nor one nothing declared offers.
+    assert!(!uncoloured(&declared, &kept));
+    let theirs = vec![Field { colours: BTreeMap::new(), of: vec!["waiting".into()], ..status() }];
+    assert!(!uncoloured(&declared, &theirs));
 }
