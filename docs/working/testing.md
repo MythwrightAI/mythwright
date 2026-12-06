@@ -356,6 +356,15 @@ the test program in `crates/hosting/standin`.
   beyond what was meant, no agent turn with a program at work); one that
   never comes to rest fails as "did not come to rest". Something new that
   keeps working with no run and no turn is counted there.
+- A play is waited for while it goes on, not for so long altogether: it
+  is given up on once the daemon has said nothing of it for `PATIENCE`
+  (its device sampled does not count, which is said on a timer whatever
+  it does), or past `LONGEST`, in `simulation.rs`. Counted from the play's
+  beginning, every play of a chain of trains crowded on two processors
+  went past forty seconds doing something all along, a step of fifteen
+  seconds among it (card 1002); one that is stuck says nothing, and is
+  found as soon. One given up on says how long after it began, and after
+  the daemon last said something of it.
 - What a play came to (`Scenario::came_to`) is evaluated at every quiet
   moment, so it waits for nothing that cannot have happened yet; a rule a
   scenario waits for is waited for only once what it reads is there

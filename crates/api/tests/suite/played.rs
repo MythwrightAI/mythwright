@@ -166,7 +166,8 @@ async fn a_daemon_is_stopped_at_a_step_of_an_instance_that_keeps_nothing_and_wha
     // kept after it. The instance that kept nothing is ended, and its
     // caller asks again.
     rig.restart().await;
-    assert_eq!(kept_before_it_stopped(&rig).await["topic"], "run.started");
+    let last = kept_before_it_stopped(&rig).await;
+    assert_eq!(last["topic"], "run.started", "{last}");
     let ended = rig.event("instance.finished", |event| event.data["status"] == "stopped").await;
     let told = rig.event("hello.said", |_| true).await;
     assert!(told.seq > ended.seq && told.source.instance != ended.source.instance);
@@ -218,15 +219,44 @@ async fn played_until_it_stops(rig: &Rig, asked: Value) {
     .await;
 }
 
-/// The last thing the journal kept before the daemon said it had stopped:
-/// its topic and the step that said it. A journal that has shut answers
-/// nothing until its daemon stops, so this is read once it is back.
+/// The behaviours a play here is of: what the test applies, and what that
+/// calls.
+const PLAYED: [&str; 4] = ["greeter", "hello", "caller", "quiet"];
+
+/// The last thing the journal kept of the play before the daemon said it
+/// had stopped: its topic and the step that said it, and what was kept
+/// last of everything, to be read when it is not what was meant. A
+/// journal that has shut answers nothing until its daemon stops, so this
+/// is read once it is back.
+///
+/// Of the play's own instances only: the project's conductor is started
+/// with the project and goes on with runs of its own beside the play,
+/// and on a slow machine one of them is kept between the play's last
+/// event and the place (card 1004).
 async fn kept_before_it_stopped(rig: &Rig) -> Value {
     let stopped = rig.event("system.stopped", |_| true).await;
     let query = journal::EventQuery { limit: 10_000, ..Default::default() };
     let events = rig.said(query).await;
     // Nothing the play said after the place was kept.
     assert!(!events.iter().any(|event| event.topic == "hello.said" && event.seq < stopped.seq));
-    let last = events.iter().rfind(|event| event.seq < stopped.seq).unwrap();
-    json!({ "topic": last.topic, "step": last.source.step })
+    let played: std::collections::HashSet<&str> = events
+        .iter()
+        .filter(|event| event.topic == "instance.started")
+        .filter(|event| {
+            PLAYED.contains(&crate::bare(event.data["blueprint"].as_str().unwrap_or_default()).as_str())
+        })
+        .filter_map(|event| event.source.instance.as_deref())
+        .collect();
+    let kept: Vec<_> = events.iter().filter(|event| event.seq < stopped.seq).collect();
+    let last = kept
+        .iter()
+        .rfind(|event| event.source.instance.as_deref().is_some_and(|it| played.contains(it)))
+        .expect("the play kept something before the place");
+    let lately: Vec<String> = kept
+        .iter()
+        .rev()
+        .take(12)
+        .map(|event| format!("{} {} {:?}", event.seq, event.topic, event.source.instance))
+        .collect();
+    json!({ "topic": last.topic, "step": last.source.step, "kept last, the latest first": lately })
 }

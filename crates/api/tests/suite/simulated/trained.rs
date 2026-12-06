@@ -37,8 +37,15 @@ pub(super) async fn trained(play: &Play) -> Value {
 
 /// How much of the work each place a branch has been at holds, oldest
 /// first: what the cards wrote, counted.
+///
+/// Whether the branch is there is asked of its ref alone. This is read at
+/// any quiet moment, while the daemon may be adding a worktree, and
+/// `git branch --list` reads every worktree's files, of which the one
+/// being added may not be written yet: "failed to read
+/// .git/worktrees/train--b-1bb/commondir" failed a crowded play (card 1002).
 pub(super) fn places(dir: &Path, branch: &str) -> Value {
-    if git(dir, &["branch", "--list", branch]).trim().is_empty() {
+    let there = format!("refs/heads/{branch}");
+    if git(dir, &["for-each-ref", "--format=%(refname)", &there]).trim().is_empty() {
         return json!([]);
     }
     let listed = git(dir, &["reflog", "show", "--format=%H", branch]);
