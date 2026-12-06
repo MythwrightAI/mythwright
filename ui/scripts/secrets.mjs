@@ -141,8 +141,9 @@ try {
   expect('the one never set to say who names it', (await kept('mail-password').innerText()).includes('builder'));
   expect('nothing to take away of one never set', (await kept('mail-password').getByRole('button', { name: 'Remove' }).count()) === 0);
   await page.screenshot({ path: `${out}/secrets-3-named.png` });
-  // The secrets are a page of tables, and fill its tab (`filled.mjs`).
-  await fillsPage(page, 'the Secrets page', page.locator('.view-body', { has: page.locator('.secret-named') }), { ready: kept('stripe'), shot: `${out}/secrets-filled` });
+  // The secrets are a page of tables, drawn as Settings' Secrets section, and fill it (`filled.mjs`): its own body,
+  // not the section's that holds it (card 984).
+  await fillsPage(page, 'the Secrets page', page.locator('.settings-shown .view-body', { has: page.locator('.secret-named') }), { ready: kept('stripe'), shot: `${out}/secrets-filled` });
 
   // What the program printed of it is read back with the name in its place.
   const logs = (await cli('logs', applied.run)).stdout;

@@ -235,7 +235,9 @@ export function Settings() {
             ))}
           </select>
         </label>
-        <section class="settings-shown settings-panels view-body stack" aria-label={shown.name} data-section={shown.key}>
+        {/* Not a region of its own: the panels in it are named, and one named as its section is (the Workspace panel)
+            would be two regions of one name, one in the other. Its section is its `data-section` and the list's mark. */}
+        <section class="settings-shown settings-panels view-body stack" data-section={shown.key}>
           {shown.draw()}
         </section>
       </div>
