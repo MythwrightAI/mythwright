@@ -19,10 +19,19 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "22";
+pub const VERSION: &str = "23";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
+
+/// The colour each column that ships is drawn in (one of `typed::hues::HUES`),
+/// as a card's column is read as progress: waiting grey, ready yellow, being
+/// worked blue, in review purple and done green. Declared of the board's
+/// `status` wherever it offers the column; a column somebody adds has none,
+/// and whoever may change the board's columns may choose another for any
+/// (`colours_chosen`), which stands over this.
+pub const COLUMN_HUES: [(&str, &str); 5] =
+    [("backlog", "grey"), ("ready", "yellow"), ("doing", "blue"), ("review", "purple"), ("done", "green")];
 
 /// The table of the kinds a card of the board may be.
 pub const KINDS: &str = "kinds";
@@ -88,13 +97,15 @@ pub fn behaviour() -> Stands {
 /// own review policy (16), before where what its worker asks goes (17),
 /// before a card had a kind and a card it is part of (18), and before a
 /// kind had a description (19), before what a card waits on was named
-/// back by the cards it waits on (`blocking`, 20), and before a card could
-/// go out in one of the board's releases (21). A board applied under one
+/// back by the cards it waits on (`blocking`, 20), before a card could
+/// go out in one of the board's releases (21), and before its columns that
+/// ship were drawn in colours (22). A board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
-/// `after` with `blocking` and fills it from what the cards wait on).
-pub fn was() -> [Stands; 6] {
-    ["16", "17", "18", "19", "20", "21"].map(|version| {
+/// `after` with `blocking` and fills it from what the cards wait on, and
+/// gives a `status` that says no colours those of the columns that ship).
+pub fn was() -> [Stands; 7] {
+    ["16", "17", "18", "19", "20", "21", "22"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -209,10 +220,16 @@ pub fn release_fields() -> Value {
 /// `collection.ensure` takes its fields.
 pub fn fields(columns: Value) -> Value {
     let hidden = || json!({ "type": "list", "quiet": true, "hidden": true });
+    let offered = |column: &str| columns.as_array().is_some_and(|all| all.iter().any(|one| one == column));
+    let hues: serde_json::Map<String, Value> = COLUMN_HUES
+        .iter()
+        .filter(|(column, _)| offered(column))
+        .map(|(column, hue)| (column.to_string(), json!(hue)))
+        .collect();
     json!({
         "title": { "type": "text", "required": true },
         "body": { "type": "text" },
-        "status": { "type": "choice", "of": columns, "required": true },
+        "status": { "type": "choice", "of": columns, "required": true, "colours": hues },
         "assignee": { "type": "actor" },
         "labels": { "type": "list" },
         "due": { "type": "date" },

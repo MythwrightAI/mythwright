@@ -240,6 +240,53 @@ async fn a_blueprints_step_attaches_a_file_of_the_project_to_a_card_as_whoever_a
     assert_eq!(said.data["through"], "shown-on-the-card", "{:?}", said.data);
 }
 
+/// A text that reads what is attached to two cards.
+const RECORD_ATTACHMENTS: &str = "\
+blueprint: what-shows-it
+permissions: [board:read, records:read]
+steps:
+  shown:
+    do: record.attachments
+    with: { id: shop-1 }
+  bare:
+    do: record.attachments
+    with: { id: shop-2 }
+outputs:
+  shown: ${ steps.shown.out }
+  bare: ${ steps.bare.out }
+";
+
+#[tokio::test]
+async fn a_blueprints_step_reads_what_is_attached_to_a_card_and_a_card_with_nothing_attached_has_none() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.board("shop").await;
+    rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
+    rig.send("/api/board/shop/items", json!({ "title": "Sweep the floor" })).await;
+    for (name, media, bytes) in
+        [("till.png", "image/png", &b"\x89PNG"[..]), ("check.log", "text/plain", &b"ok 12 passed"[..])]
+    {
+        let (status, kept) = attach(&rig, &rig.token, "shop-1", name, media, bytes).await;
+        assert_eq!(status, StatusCode::OK, "{kept}");
+    }
+    let body = json!({ "source": RECORD_ATTACHMENTS, "project": "shop", "wait": true });
+    let applied = rig.send("/api/apply", body).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let (shown, bare) = (&applied["finished"]["outputs"]["shown"], &applied["finished"]["outputs"]["bare"]);
+    assert_eq!(shown["count"], 2, "{shown}");
+    let each: Vec<(&str, u64, &str)> = shown["attached"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (one["name"].as_str().unwrap(), one["size"].as_u64().unwrap(), one["who"].as_str().unwrap())
+        })
+        .collect();
+    assert_eq!(each, [("till.png", 4, "Ada"), ("check.log", 12, "Ada")], "{shown}");
+    assert!(shown["attached"][0]["id"].as_str().unwrap().starts_with("ratt_"), "{shown}");
+    assert_eq!((&bare["count"], &bare["attached"]), (&json!(0), &json!([])), "{bare}");
+}
+
 /// A library and a gallery of mockups, each kept as files of the project.
 const AS_FILES: &str = r#"
 blueprint: kept-as-files

@@ -3,13 +3,13 @@
 //! exporting (the file asked for, written from the rows) and applying
 //! (the file written into the rows).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
 use journal::Writing;
 use kernel::{Error, Principal, Result, Source};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use studio::laid::{Refused, Wanted};
 use studio::{Collection, Record, Store, Studio};
 
@@ -158,7 +158,7 @@ impl Settings {
 
     fn said(tables: &[(Collection, Vec<Record>)], columns: Option<Vec<String>>) -> Rows {
         let tables = tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect();
-        Rows { columns, tables, channel: None, blocked_start: None }
+        Rows { columns, colours: None, tables, channel: None, blocked_start: None }
     }
 
     /// What a file of `kind` says of `project`'s rows now: the tables, the
@@ -171,8 +171,43 @@ impl Settings {
         }
         if kind.columns {
             said.blocked_start = self.blocked_start(project).await;
+            if said.columns.is_some() {
+                said.colours =
+                    self.studio.board.colours(project).await.ok().filter(|colours| !colours.is_empty());
+            }
         }
         said
+    }
+
+    /// What drawing the board's columns as `wanted` changes of the colours
+    /// chosen of them, where the file says their colours: a column drawn
+    /// otherwise than it is chosen so, and one it leaves out that was
+    /// chosen a colour drawn as its board declares again. Refused, before
+    /// anything is written, for a column the board will not have.
+    async fn colours_wanted(
+        &self,
+        project: &str,
+        wanted: &[(String, String)],
+        (now, columns): (&Rows, &[String]),
+    ) -> std::result::Result<Map<String, Value>, String> {
+        let drawn: BTreeMap<&str, &str> =
+            now.colours.iter().flatten().map(|(column, hue)| (column.as_str(), hue.as_str())).collect();
+        let board = self.studio.collections.find(project, typed::BOARD).await.ok().flatten();
+        let status = board.as_ref().and_then(|board| board.field(typed::boarded::COLUMN));
+        let mut changes = Map::new();
+        for (column, hue) in wanted {
+            typed::boarded::check_status(columns, column).map_err(|why| why.message)?;
+            if drawn.get(column.as_str()) != Some(&hue.as_str()) {
+                changes.insert(column.clone(), json!(hue));
+            }
+        }
+        let chosen = status.map(|status| status.colours_chosen.keys().cloned().collect::<Vec<_>>());
+        for column in chosen.unwrap_or_default() {
+            if columns.contains(&column) && !wanted.iter().any(|(said, _)| *said == column) {
+                changes.insert(column, Value::Null);
+            }
+        }
+        Ok(changes)
     }
 
     /// The board's dependency, by its field's name, and what moving a card
@@ -402,6 +437,20 @@ impl Settings {
             }
             by.require(kernel::added::SCOPE)?;
         }
+        // And the colours its columns are drawn in, of the columns it will have.
+        let colours =
+            match (&read.rows.colours, &read.rows.columns.clone().or_else(|| said_now.columns.clone())) {
+                (Some(wanted), Some(columns)) if kind.columns => {
+                    let wanted = self.colours_wanted(project, wanted, (&said_now, columns)).await;
+                    let wanted = wanted.map_err(|why| not_applied(&path, &[why]))?;
+                    if !wanted.is_empty() {
+                        by.require("board:write")?;
+                        by.require(kernel::added::SCOPE)?;
+                    }
+                    Some(wanted).filter(|wanted| !wanted.is_empty())
+                }
+                _ => None,
+            };
         let mut changes: Vec<Change> = Vec::new();
         for (collection, records) in &tables {
             let empty = Table { name: collection.name.clone(), ..Table::default() };
@@ -440,6 +489,11 @@ impl Settings {
         let mut after = after;
         if let Some(columns) = columns {
             after.columns = Some(self.studio.board.set_columns(project, columns, by).await?);
+        }
+        // The colours of its columns, once it has them.
+        if let Some(colours) = colours {
+            let drawn = self.studio.board.set_colours(project, &colours, by).await?;
+            after.colours = Some(drawn).filter(|drawn| !drawn.is_empty());
         }
         // A blocked card's start is said of the board's dependency, after
         // the rows, as the columns are.
@@ -711,7 +765,18 @@ fn with_unnamed(read: Said, now: &Rows) -> Rows {
         .collect();
     // And a blocked card's start, the usual where it says nothing.
     let blocked_start = read.rows.blocked_start.clone();
-    Rows { columns, tables, channel, blocked_start }
+    // The colours its columns are drawn in, as they are now where it says
+    // none, and left to right as the columns are where it does.
+    let colours = match read.rows.colours {
+        None => now.colours.clone(),
+        Some(mut colours) => {
+            let at =
+                |column: &str| columns.iter().flatten().position(|one| one == column).unwrap_or(usize::MAX);
+            colours.sort_by_key(|(column, _)| at(column));
+            Some(colours).filter(|colours| !colours.is_empty())
+        }
+    };
+    Rows { columns, colours, tables, channel, blocked_start }
 }
 
 fn wanted_of(change: &Change) -> Wanted {

@@ -223,6 +223,9 @@ pub struct Table {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rows {
     pub columns: Option<Vec<String>>,
+    /// The colour each of the board's columns is drawn in, of those drawn
+    /// in one (`typed::hues::of_columns`), where the file says its columns.
+    pub colours: Option<Vec<(String, String)>>,
     /// By its name; nothing for the project's own.
     pub channel: Option<String>,
     /// What moving a card that waits on cards not done to where cards are
@@ -231,6 +234,10 @@ pub struct Rows {
     pub blocked_start: Option<String>,
     pub tables: Vec<Table>,
 }
+
+/// What `colours` is, said where it is something else.
+const COLOURS_ARE: &str = "`colours` is the colour each of the board's columns is drawn in, as \
+     `colours = { backlog = \"grey\", done = \"green\" }`";
 
 /// What a file says: the version it was written from, and the rows.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -305,6 +312,11 @@ pub fn body(rows: &Rows) -> String {
     let mut out = String::new();
     if let Some(columns) = &rows.columns {
         let _ = writeln!(out, "columns = {}", written(&Value::from(columns.clone())));
+    }
+    if let Some(colours) = rows.colours.as_ref().filter(|colours| !colours.is_empty()) {
+        let each: Vec<String> =
+            colours.iter().map(|(column, hue)| format!("{} = {}", key(column), quoted(hue))).collect();
+        let _ = writeln!(out, "colours = {{ {} }}", each.join(", "));
     }
     if let Some(channel) = &rows.channel {
         let _ = writeln!(out, "channel = {}", quoted(channel));
@@ -611,6 +623,21 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
             ("columns", _) if kind.columns => wrong.push(format!(
                 "line {line}: `columns` is the board's columns, left to right, each a word, as `columns = [\"ready\", \"done\"]`"
             )),
+            // Each column's colour, checked as it is read; the columns it names, as it is applied.
+            ("colours", Top::Value(toml::Value::Table(each))) if kind.columns => {
+                let mut colours = Vec::new();
+                for (column, hue) in each {
+                    match hue {
+                        toml::Value::String(word) => match typed::hues::column_hue(&column, &word) {
+                            Ok(hue) => colours.push((column, hue)),
+                            Err(why) => wrong.push(format!("line {line}: {}", why.message)),
+                        },
+                        _ => wrong.push(format!("line {line}: {COLOURS_ARE}")),
+                    }
+                }
+                said.rows.colours = Some(colours);
+            }
+            ("colours", _) if kind.columns => wrong.push(format!("line {line}: {COLOURS_ARE}")),
             ("channel", Top::Value(toml::Value::String(named))) if kind.channel => {
                 let named = named.trim().trim_start_matches('#').trim();
                 said.rows.channel = (!named.is_empty()).then(|| named.to_string());
@@ -637,9 +664,9 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
             (name, value) => match kind.tables.iter().position(|table| *table == table_called(name)) {
                 None => {
                     let said = kind.tables.iter().map(|table| said_as(table));
-                    let tops = ["kind", "name", "version", "columns", "channel", "blocked_start"];
+                    let tops = ["kind", "name", "version", "columns", "colours", "channel", "blocked_start"];
                     let near = nearest(name, said.clone().chain(tops.into_iter().filter(|top| match *top {
-                        "columns" | "blocked_start" => kind.columns,
+                        "columns" | "colours" | "blocked_start" => kind.columns,
                         "channel" => kind.channel,
                         _ => true,
                     })));

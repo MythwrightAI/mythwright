@@ -31,7 +31,6 @@ pub fn routes() -> Router<App> {
         .route("/collections/{project}/{name}/fields", post(column_add))
         .route("/collections/{project}/{name}/fields/{field}", patch(column_change).delete(column_remove))
         .route("/board/{project}/items", post(item_add))
-        .route("/board/{project}/columns", post(columns_set))
         .route("/board/items/{id}", get(item_get).patch(item_change).delete(item_remove))
         .route("/board/items/{id}/press", post(item_press))
         .route("/board/items/{id}/cost", get(item_cost))
@@ -474,14 +473,14 @@ async fn board(
     who.require("board:read")?;
     app.analytics.viewed(&who, &project, studio::board::BOARD, None).await;
     let columns = app.studio.board.columns(&project).await?;
+    let colours = super::kinds::coloured(app.studio.board.colours(&project).await?);
     let items = app.studio.board.list(&project).await?;
     if firsts.asked() {
         let mut answer = super::lanes::firsts(&app, &project, &columns, items, &firsts).await?;
-        answer["project"] = json!(project);
-        answer["columns"] = json!(columns);
+        (answer["project"], answer["columns"], answer["colours"]) = (json!(project), json!(columns), colours);
         return Ok(Json(answer));
     }
-    Ok(Json(json!({ "project": project, "columns": columns, "items": items })))
+    Ok(Json(json!({ "project": project, "columns": columns, "colours": colours, "items": items })))
 }
 
 /// One card as the board lists it: what a page that has the board in
@@ -510,16 +509,6 @@ async fn item_add(
     // is the key that moves one: what follows may rest on what whoever
     // did it holds.
     Ok(Json(json!(app.studio.board.add_said(&project, card, &who, &actor).await?)))
-}
-
-async fn columns_set(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path(project): Path<String>,
-    Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
-    let columns = strings(&body, "columns").ok_or_else(|| Error::invalid("`columns` is needed"))?;
-    Ok(Json(json!({ "columns": app.studio.board.set_columns(&project, columns, &who).await? })))
 }
 
 /// Changes a card: its content, its column (with a `note`, what is said as

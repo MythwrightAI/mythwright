@@ -38,6 +38,33 @@ reviews, segments and its tables) is in `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
+## A column's colour
+
+- A board's column is drawn in the colour of its `status` option, as any
+  choice's option is (`typed::hues`, `ui/src/hues.ts`; `data.md` and
+  `client-tables.md`): there is no second colour path. `std/board` (23)
+  declares the columns that ship in colours that read as progress
+  (`behaviours::board::COLUMN_HUES`: backlog grey, ready yellow, doing blue,
+  review purple, done green), of those it offers; a column somebody adds
+  has none and is drawn in the colour its word comes to until given one.
+- Whoever may change the board's cards and a table's columns (`board:write`
+  and `columns`) chooses another (`colours_chosen`), which stands over the
+  declared one and is kept when the board is declared again: by the board's
+  door (`POST /api/board/{project}/columns` with `colours`,
+  `mw board columns <project> --colour done=green`, `done=declared` to let
+  it go; `studio::board::hued`, every word checked by
+  `typed::hues::columns_chosen`, refused naming the column), by the option's
+  colour menu in the client, or by `mw table column`. `GET /api/board/{project}`
+  says each column's colour (`colours`, of those drawn in one).
+- The board's settings file says them beside its columns (`colours = { ... }`,
+  left to right): applied, a column is drawn as it says and one it leaves
+  out as its board declares; a file that says no `colours` changes none
+  (`settings::kept`, `colours_wanted`).
+- A board made before is given the declared colours of what it offers as
+  the daemon starts (`Collections::grow`, `coloured` of `collection.grown`,
+  with no note in the project's channel), where its `status` says none;
+  nothing else of it changes. `crates/api/tests/suite/hued.rs`.
+
 ## When a card was made and last edited
 
 - A card has what every row has (`data.md`, *What every row has that

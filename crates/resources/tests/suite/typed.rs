@@ -113,7 +113,7 @@ fn rust_under(folder: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
 /// for by `collection.ensure`, a table a person's file or contract names, and the door that uses a type. Each is
 /// held by the owner rule (`studio::typedrule`), and none names a table of the program's own.
 const GIVEN: &[(&str, &str)] = &[
-    ("crates/studio/src/actions.rs", "`collection.ensure`, for the behaviour that asks"),
+    ("crates/acting/src/actions.rs", "`collection.ensure`, for the behaviour that asks"),
     ("crates/sources/src/actions.rs", "smart connect's table, by the contract a person approved"),
     ("crates/sources/src/sync.rs", "a table kept in sync with a file, by the contract a person approved"),
     ("crates/studio/src/records.rs", "a row added declaring its table, where there is none of that name"),

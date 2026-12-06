@@ -1,6 +1,7 @@
 //! What the command line says of a project's table as a whole: removed
-//! into the Trash, and given back whole from there; and of one of its
-//! columns, said or changed as the client changes it.
+//! into the Trash, and given back whole from there; of one of its
+//! columns, said or changed as the client changes it; and of a board's
+//! columns and the colour each is drawn in.
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
@@ -92,6 +93,33 @@ What it is called, whether it opens a file, whether it shows on what it
 names and the order and colours of a choice are how the table is looked at,
 for whoever may save a view (`records:write`); what it holds and offers, of
 whoever may change the table's columns (`columns`)."
+        )),
+        "columns" | "colours" => Some(format!(
+            "{cli} board columns <project>
+{cli} board columns <project> [<column>...] [--colour <column>=<colour>]...
+
+A board's columns, left to right, and the colour each is drawn in wherever
+a card's column is shown as a chip: in a table's Status, a band's head, a
+filter and a chart. Given columns, it makes them the board's, in that
+order (one that still has cards in it stays). Given `--colour`, it draws
+a column in a colour:
+one of default, grey, brown, orange, yellow, green, blue, purple, pink
+and red; `done=declared` draws it as its board declares again.
+
+The columns that ship are drawn as progress: backlog grey, ready yellow,
+doing blue, review purple and done green, as the board's blueprint
+declares (`std/board`). A column somebody adds has no colour, and is
+drawn in the one its word comes to, until it is given one. A colour
+given stands over the one declared, and is kept when the board's
+blueprint is applied again; it is the colour of the board's `status`
+option the client's menu of an option chooses, and `{cli} table column
+<project> board status --colour done=green` the same.
+
+The board's settings file says them, beside its columns (`colours = {{
+backlog = \"grey\", done = \"green\" }}`, `{cli} help settings`): applied,
+each column is drawn as it says, and one it leaves out as its board
+declares. It takes what changing the board's cards (`board:write`) and a
+table's columns (`columns`) takes."
         )),
         _ => None,
     }

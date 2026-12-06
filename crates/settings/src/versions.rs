@@ -48,6 +48,21 @@ pub fn between(before: &Rows, after: &Rows) -> Vec<String> {
             after.columns.clone().unwrap_or_default().join(", ")
         ));
     }
+    if let (Some(was), Some(now)) = (&before.colours, &after.colours) {
+        let drawn: Vec<String> = now
+            .iter()
+            .filter(|one| !was.contains(one))
+            .map(|(column, hue)| format!("`{column}` {hue}"))
+            .chain(
+                was.iter()
+                    .filter(|(column, _)| !now.iter().any(|(said, _)| said == column))
+                    .map(|(column, _)| format!("`{column}` as its board declares")),
+            )
+            .collect();
+        if !drawn.is_empty() {
+            said.push(format!("drew the board's columns {}", drawn.join(", ")));
+        }
+    }
     if before.blocked_start != after.blocked_start {
         said.push(format!(
             "made a blocked card's start `{}`",
