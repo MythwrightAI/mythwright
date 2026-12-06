@@ -1,4 +1,4 @@
-//! The first doors of who opens what (decision 0008, D1 and D8): a route whose path names a project the asker does not
+//! The first doors of who opens what (decision 0012, D1 and D8): a route whose path names a project the asker does not
 //! open answers as for a project that is not there, and the lists hand out only what they open. Grace is invited to
 //! the workspace `home` and given only the project `a` of it; `b` is beside it in `home`, and `c` is in `lab`.
 

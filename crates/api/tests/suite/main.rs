@@ -369,6 +369,7 @@ mod stepslogged;
 mod stopped;
 mod stopping;
 mod stores;
+mod streamed;
 mod studiomoved;
 mod styled;
 mod synced;

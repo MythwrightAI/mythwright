@@ -41,7 +41,7 @@ pub struct Principal {
     /// for a program, which never holds it at all.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub held_back: Vec<String>,
-    /// Which projects, and which workspaces' own channels and pages, it opens (decision 0008, [`Opens`]): said
+    /// Which projects, and which workspaces' own channels and pages, it opens (decision 0012, [`Opens`]): said
     /// wherever one is made, and read as every one only of a principal kept from before.
     #[serde(default = "Opens::kept_from_before")]
     pub opens: Opens,
@@ -466,7 +466,7 @@ impl Principal {
         covers(&self.scopes, scope)
     }
 
-    /// Whether it opens `project` (decision 0008): nothing of a project it does not open is handed to it.
+    /// Whether it opens `project` (decision 0012): nothing of a project it does not open is handed to it.
     pub fn opens(&self, project: &str) -> bool {
         self.opens.project_opened(project)
     }

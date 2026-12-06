@@ -1,4 +1,4 @@
-//! Every route the daemon serves, held to what whoever asks opens (decision 0008, §2): by the layer before its handler
+//! Every route the daemon serves, held to what whoever asks opens (decision 0012, §2): by the layer before its handler
 //! where its path names a project (D1, `api::doors`), by a door its handler asks of what it hands out or changes, or
 //! as the factory's own, or whoever asks alone, with why. A route this does not classify fails here, so that one added
 //! later says how it is held before it lands; and so does a line that classifies no route. The leak suite asks every
@@ -164,7 +164,7 @@ fn every_route_the_daemon_serves_is_held_to_what_whoever_asks_opens_and_says_how
     let unheld: Vec<&String> = served.iter().filter(|route| held(route).is_none()).collect();
     assert!(
         unheld.is_empty(),
-        "these routes are not classified by how they are held to what whoever asks opens (decision 0008): add each \
+        "these routes are not classified by how they are held to what whoever asks opens (decision 0012): add each \
          to CLASSIFIED in this file, with the door its handler asks, or why it is of the factory or of whoever asks \
          alone: {unheld:#?}"
     );

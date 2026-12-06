@@ -1,4 +1,4 @@
-//! What placing and making do to who opens a project (decision 0008, `people::membered`): a project made is given
+//! What placing and making do to who opens a project (decision 0012, `people::membered`): a project made is given
 //! its maker and its workspace's default in the write that places it, a workspace made is given its members in the
 //! write that makes it, and a project moved, or a workspace removed into another, says who gains and loses each
 //! project, in the write that moves them.
@@ -34,7 +34,7 @@ pub fn forget_with(
     }
 }
 
-/// `workspace` as `by` may see it (decision 0008, D8): listed to its members and to whoever opens a project of it,
+/// `workspace` as `by` may see it (decision 0012, D8): listed to its members and to whoever opens a project of it,
 /// with only the projects they open, and its own channels only to its members. Nothing, to anybody else.
 pub fn seen(mut workspace: Workspace, by: &Principal) -> Option<Workspace> {
     workspace.projects.retain(|project| by.opens(project));

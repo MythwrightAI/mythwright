@@ -249,7 +249,7 @@ impl Channel {
     /// one, and whoever reads it for one that is kept, as `memory` says
     /// of an agent's work in hand.
     pub(crate) fn is_there_for(&self, by: &Principal, memory: &Memory) -> bool {
-        // A project's channel is there for whoever opens the project, and for nobody else (decision 0008, D4).
+        // A project's channel is there for whoever opens the project, and for nobody else (decision 0012, D4).
         if let Some(project) = self.project.as_deref().filter(|project| !project.is_empty())
             && !by.opens(project)
         {
@@ -797,7 +797,7 @@ impl Channels {
         self.journal.db().call(read).await
     }
 
-    /// Whether `channel`, where it is a workspace's own, is there for `by` (decision 0008, D4): its workspace's own
+    /// Whether `channel`, where it is a workspace's own, is there for `by` (decision 0012, D4): its workspace's own
     /// channels are opened by the workspace's members. A conversation is its people's, wherever it is listed.
     async fn own_opened(&self, channel: &Channel, by: &Principal) -> Result<bool> {
         if by.opens.every() || channel.conversation {

@@ -1,4 +1,4 @@
-//! Who opens which project and workspace (decision 0008): each change one write with its event, said as withdrawn,
+//! Who opens which project and workspace (decision 0012): each change one write with its event, said as withdrawn,
 //! changed by whoever manages the factory alone; a row naming somebody deciding their reach over their groups'; and an
 //! account invited given its rows in the write that makes it, so that one that fails leaves its invitation unused.
 
@@ -292,8 +292,8 @@ async fn the_owner_opens_every_project_and_anybody_else_what_their_rows_say_at_e
     assert!(identity.opens_of_actor(&format!("user:{}", owner.account.id)).every());
     assert_eq!(
         projects(&identity.opens_of_actor("conductor:shop")),
-        Vec::<String>::new(),
-        "no member of anything"
+        ["shop"],
+        "a conductor, its own project"
     );
 
     // An agent opens what its rows say, groups with them.

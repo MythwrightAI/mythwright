@@ -1,5 +1,5 @@
 //! Who opens which project, and which workspace's own channels and pages (card 934, `docs/design/members.md`;
-//! decision 0008): the owner's "we invite to workspace but they can only open certain spaces".
+//! decision 0012): the owner's "we invite to workspace but they can only open certain spaces".
 //!
 //! Two tables in the factory's database, each change one write with its event (M1): a project's members
 //! (`project_members`) and a workspace's (`workspace_members`), each a person (`user:<id>`), an agent
@@ -113,7 +113,7 @@ pub struct Kept {
 }
 
 impl Kept {
-    /// What `member`, in `groups`, opens (M3, decision 0008), but by holding `everywhere`: the projects they are named
+    /// What `member`, in `groups`, opens (M3, decision 0012), but by holding `everywhere`: the projects they are named
     /// on, directly or through a group, and those of each workspace they are `whole` in that are open to it; and the own
     /// channels and pages of each workspace they are a member of, whatever their reach.
     pub fn opened(&self, member: &str, groups: &[String]) -> Opens {
@@ -694,13 +694,15 @@ pub const SEED: &[&str] = &["
         SELECT s.project, 'agent:' || s.name, 'upgrade', 0 FROM slots s WHERE s.project IS NOT NULL AND s.project != '';
 "];
 
-impl crate::Identity {
-    /// What is kept of membership ([`Membered`]).
-    pub fn membered(&self) -> &Membered {
-        &self.membered
-    }
+/// Who opens what, answered from memory alone ([`crate::Identity::opener`]).
+#[derive(Clone)]
+pub struct Opener {
+    membered: Membered,
+    groups: crate::groups::Groups,
+}
 
-    /// What `actor` opens now (decision 0008): every project, for the owner, by role; else what the rows say of them
+impl Opener {
+    /// What `actor` opens now (decision 0012): every project, for the owner, by role; else what the rows say of them
     /// and of the groups they are in.
     pub fn opens_of(&self, actor: &str, owner: bool) -> Opens {
         if owner {
@@ -712,7 +714,8 @@ impl crate::Identity {
 
     /// What the actor of an event opens now, asked where nothing can be waited for (who may be told what was said,
     /// `journal::Journal::may_tell_as`): a person by their account, the owner every project; an agent by its rows; the
-    /// factory itself every project; anybody else, a key or a caller from outside included, nothing.
+    /// factory itself every project; a conductor its project, the factory's every one; anybody else, a key or a
+    /// caller from outside included, nothing.
     pub fn opens_of_actor(&self, actor: &str) -> Opens {
         match actor.split_once(':') {
             Some(("user", id)) => {
@@ -720,9 +723,36 @@ impl crate::Identity {
                 self.opens_of(actor, owner)
             }
             Some(("agent", _)) => self.opens_of(actor, false),
+            // A conductor opens its own project; the factory's, every one (`kernel::Principal::conductor`).
+            Some(("conductor", place)) if kernel::place::is_factory(place) => Opens::Every,
+            Some(("conductor", project)) => Opens::project(project),
             None if actor == "system" => Opens::Every,
             _ => Opens::nothing(),
         }
+    }
+}
+
+impl crate::Identity {
+    /// What is kept of membership ([`Membered`]).
+    pub fn membered(&self) -> &Membered {
+        &self.membered
+    }
+
+    /// What `actor` opens now (decision 0012): every project, for the owner, by role; else what the rows say of them
+    /// and of the groups they are in.
+    pub fn opens_of(&self, actor: &str, owner: bool) -> Opens {
+        self.opener().opens_of(actor, owner)
+    }
+
+    /// What the actor of an event opens now ([`Opener::opens_of_actor`]).
+    pub fn opens_of_actor(&self, actor: &str) -> Opens {
+        self.opener().opens_of_actor(actor)
+    }
+
+    /// What answers who opens what from memory alone, holding no journal: for what the journal asks as it tells
+    /// (`journal::Opened`), which the journal holds.
+    pub fn opener(&self) -> Opener {
+        Opener { membered: self.membered.clone(), groups: self.groups.clone() }
     }
 
     /// What a key made by the account `maker` opens: its maker's, at each request; nothing, where they are gone.

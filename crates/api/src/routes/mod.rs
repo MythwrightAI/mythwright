@@ -194,7 +194,7 @@ pub fn router(app: App) -> Router {
         .nest_service("/types", resourced::types(&app))
         .nest_service("/agent/templates", resourced::templates(&app))
         // A route whose path names a project is answered as for one that is not there to whoever does not open it
-        // (decision 0008, `doors`): around every route above, and not the fallback.
+        // (decision 0012, `doors`): around every route above, and not the fallback.
         .route_layer(middleware::from_fn_with_state(app.clone(), crate::doors::layer))
         .fallback(no_such_route);
     Router::new()

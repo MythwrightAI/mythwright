@@ -196,14 +196,14 @@ impl talk::noticing::Factory for Told {
         Box::pin(Told::holder(self, from))
     }
 
-    /// What is said of a project is seen by whoever opens it (decision 0008, D11), and a project's environment kept
+    /// What is said of a project is seen by whoever opens it (decision 0012, D11), and a project's environment kept
     /// to its members by them, and by whoever manages the project's environments.
     fn sees<'a>(&'a self, actor: &'a str, event: &'a Event) -> BoxFut<'a, bool> {
         Box::pin(async move {
             let text =
                 |field: &str| event.data.get(field).and_then(Value::as_str).unwrap_or_default().to_string();
             let (project, name) = (text("project"), text("environment"));
-            // Of a project the actor does not open, nothing is told them (decision 0008, D11).
+            // Of a project the actor does not open, nothing is told them (decision 0012, D11).
             if !project.is_empty() && !self.studio.identity.opens_of_actor(actor).project_opened(&project) {
                 return false;
             }

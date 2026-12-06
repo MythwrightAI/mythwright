@@ -1,4 +1,4 @@
-# 0008: Who may open a project is said by membership, of a workspace and of a project
+# 0012: Who may open a project is said by membership, of a workspace and of a project
 
 ## Status
 
@@ -74,6 +74,15 @@ on its project and `whole` in every workspace; an account invited with nothing s
 - An agent opens its own project and what it is named on, never its maker's; asking one takes opening what it opens.
 - An account made before invitations said where is `whole` everywhere, so that nothing made later opens less than it
   would have.
+
+- What is told goes by the same: an event by its project, a page's by its place (which page events say), and one a
+  process said by that process's project. Two kinds are told only to whoever opens every project, failing closed toward
+  telling less: an event of the factory's own place that says no place (any said before this decision), since nothing
+  keeps the pages' places in memory to read as an event is handed over; and an event a process said that is neither in
+  hand nor remembered, but by a conductor's handlers, which wait to read it. A member who opens less than everything
+  misses only such history; one who misses something they should see is a card of its own.
+- A device opens what whoever linked it opens, read at each request; one linked before that was kept, what the owner
+  does.
 
 ## Where it lives
 

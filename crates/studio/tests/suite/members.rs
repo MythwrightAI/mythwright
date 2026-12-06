@@ -1,4 +1,4 @@
-//! What is made after membership is given what it opens in the write that makes it (decision 0008, §4): a project its
+//! What is made after membership is given what it opens in the write that makes it (decision 0012, §4): a project its
 //! maker and its workspace's default, a workspace its maker and, while the factory says so, everybody `whole`
 //! somewhere; and a project moved says who gains and who loses it.
 

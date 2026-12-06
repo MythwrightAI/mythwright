@@ -77,7 +77,7 @@ pub const TABLES: &[(&str, Told)] = &[
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),
-    // Who opens which project and workspace (decision 0008): the factory's, as who is in a group is, though a row
+    // Who opens which project and workspace (decision 0012): the factory's, as who is in a group is, though a row
     // names the project it lets somebody into.
     ("project_members", Told::Factory),
     ("workspace_members", Told::Factory),

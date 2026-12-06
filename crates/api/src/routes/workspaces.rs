@@ -51,7 +51,7 @@ async fn rename(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let workspaces = &app.studio.workspaces;
-    // Of one whoever asks may see, and of no other, which is not there for them (decision 0008, D8).
+    // Of one whoever asks may see, and of no other, which is not there for them (decision 0012, D8).
     workspaces.shown_to(workspaces.get(&id).await?, &who).await?;
     let renamed = workspaces.rename(&id, required(&body, "name")?, &who).await?;
     Ok(Json(json!(workspaces.shown_to(renamed, &who).await?)))
@@ -71,7 +71,7 @@ async fn remove(
 ) -> ApiResult<Json<Value>> {
     let body = body.map(|Json(body)| body).unwrap_or_default();
     let to = text(&body, "to");
-    // Of one whoever asks may see, into one they may see (decision 0008, D8).
+    // Of one whoever asks may see, into one they may see (decision 0012, D8).
     let workspaces = &app.studio.workspaces;
     workspaces.shown_to(workspaces.get(&id).await?, &who).await?;
     if let Some(to) = to {
@@ -99,7 +99,7 @@ async fn place_project(
     let Some(asked) = body.get("workspace") else {
         return Err(Error::invalid("`workspace` is needed: the workspace it is to be in").into());
     };
-    // Into one whoever asks may see (decision 0008, D8).
+    // Into one whoever asks may see (decision 0012, D8).
     if let Some(into) = asked.as_str() {
         let workspaces = &app.studio.workspaces;
         workspaces.shown_to(workspaces.get(into).await?, &who).await?;

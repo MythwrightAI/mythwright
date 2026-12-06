@@ -1,4 +1,4 @@
-//! Which projects, and which workspaces' own channels and pages, a principal opens (decision 0008).
+//! Which projects, and which workspaces' own channels and pages, a principal opens (decision 0012).
 //!
 //! Beside what a principal may do (its scopes), what it may do it to: every project (`Every`, the owner by role and the
 //! factory itself), or only those it was given (`Only`), worked out from who is a member of what wherever a principal

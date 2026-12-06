@@ -1,4 +1,4 @@
-//! What a linked device opens (decision 0008): what whoever linked it opens, worked out again at each request; one
+//! What a linked device opens (decision 0012): what whoever linked it opens, worked out again at each request; one
 //! linked before that was kept opens what the owner does.
 
 use crate::Rig;

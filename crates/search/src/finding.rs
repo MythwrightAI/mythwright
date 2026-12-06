@@ -207,7 +207,7 @@ impl Search {
                 may[at] = reads;
             }
         }
-        // Whatever a hit is, one of a project whoever asks does not open is not there for them (decision 0008, D2 to D5).
+        // Whatever a hit is, one of a project whoever asks does not open is not there for them (decision 0012, D2 to D5).
         for (at, hit) in hits.iter().enumerate() {
             if hit.project.as_deref().is_some_and(|project| !who.opens(project)) {
                 may[at] = false;

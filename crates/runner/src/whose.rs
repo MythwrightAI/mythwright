@@ -39,6 +39,26 @@ pub fn named(event: &Event) -> Option<&str> {
 }
 
 impl Engine {
+    /// The project of the process `process`, from what is in hand alone, waiting for nothing: `Some(None)` for one of
+    /// no project, and nothing for one not in hand (for who is told what it said, `journal::Opened`).
+    pub fn whose_now(&self, process: &str) -> Option<Option<String>> {
+        // Asked as an event is handed over, which may be while what is asked is held where it is said: nothing here
+        // waits for a lock, and what is held now is not known (`journal::Whose::Unknown`).
+        let project = |live: std::sync::Arc<Live>| live.meta.try_lock().ok().map(|meta| meta.project.clone());
+        let found =
+            |engine: &Engine| engine.inner.live.try_lock().ok().and_then(|live| live.get(process).cloned());
+        if let Some(live) = found(self) {
+            return project(live);
+        }
+        let others = self.others();
+        if let Some(live) = others.iter().find_map(found) {
+            return project(live);
+        }
+        std::iter::once(self)
+            .chain(others.iter())
+            .find_map(|one| one.inner.whose.try_lock().ok().and_then(|whose| whose.get(process).cloned()))
+    }
+
     /// The project `event` is of; none where it is nobody's.
     pub async fn whose(&self, event: &Event) -> Option<String> {
         // The factory's own place for tables (`@`) is no project's.
@@ -69,12 +89,17 @@ impl Engine {
             found = other.inner.store.project_of(said_by).await.ok().flatten();
         }
         let project = found.flatten();
+        self.keep_whose(said_by, project.clone());
+        project
+    }
+
+    /// Keeps whose the instance `id` is, which is no longer in hand.
+    pub(crate) fn keep_whose(&self, id: &str, project: Option<String>) {
         let mut kept = self.inner.whose.lock().expect("engine lock");
         if kept.len() >= KEPT {
             kept.clear();
         }
-        kept.insert(said_by.to_string(), project.clone());
-        project
+        kept.insert(id.to_string(), project);
     }
 
     /// The project `event` is of, heard in the journal called `heard_in`:

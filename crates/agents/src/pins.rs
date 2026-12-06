@@ -45,7 +45,7 @@ impl Agents {
         by.require("projects:read")?;
         let project = tab.project_of().unwrap_or_default();
         studio.projects.get(project).await.map_err(|_| gone())?;
-        // Of a project whoever asks does not open, as of one that is not there (decision 0008, D10).
+        // Of a project whoever asks does not open, as of one that is not there (decision 0012, D10).
         if !by.opens(project) {
             return Err(gone());
         }
