@@ -6,20 +6,23 @@
 .booting > svg { width: 36px; height: 36px; fill: currentColor; }
 .booting-said { margin: 0; font: calc(12.5px * var(--size, 1)) var(--sans); letter-spacing: 0.01em; color: var(--faint); }
 @keyframes booting-in { to { opacity: 1; } }
-/* While it waits the mark is not quite still: a calm wave passes through it (card 974; the owner, 2026-12-05: "like
-   it's cycling, like a trigonometric wave passing through it"). Each stroke rises and falls a little, brightest at the
-   top, as a sine of time over 1.6 s (half of it each way, eased as a sine), each a third of a turn behind the one
-   before, by transform and opacity alone. It is still as the screen goes (`.booting-going`, `booting.ts`), and still
-   for whoever asks for less motion. */
-.booting > svg > path { transform-box: fill-box; transform-origin: center; animation: booting-wave 800ms cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
-.booting > svg > path:nth-child(2) { animation-delay: -533ms; }
-.booting > svg > path:nth-child(3) { animation-delay: -1067ms; }
-.booting-going > svg > path { animation-play-state: paused; }
+/* The mark is still (card 987; the owner, 2026-12-05: still for now, with the ability to animate kept). A wave through
+   it is kept here, ready, and drawn only on a screen that says `data-animate`, which nothing sets today (card 974; the
+   owner, 2026-12-05: "like it's cycling, like a trigonometric wave passing through it"): each stroke rises and falls a
+   little, brightest at the top, as a sine of time over 1.6 s (half of it each way, eased as a sine), each a third of a
+   turn behind the one before, by transform and opacity alone. It stops as the screen goes (`.booting-going`,
+   `booting.ts`), and is never drawn for whoever asks for less motion. `booting.ts` says how an animation goes in. */
+.booting > svg > path { transform-box: fill-box; transform-origin: center; }
+.booting[data-animate] > svg > path { animation: booting-wave 800ms cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.booting[data-animate] > svg > path:nth-child(2) { animation-delay: -533ms; }
+.booting[data-animate] > svg > path:nth-child(3) { animation-delay: -1067ms; }
+/* As weighty as the rule that draws it, and after it, so that it holds: whatever animation goes in stops as it fades. */
+.booting-going > svg > path, .booting-going[data-animate] > svg > path { animation-play-state: paused; }
 @keyframes booting-wave {
   from { transform: translateY(4%); opacity: 0.62; }
   to { transform: translateY(-4%); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .booting { animation: booting-in 1ms step-end 400ms forwards; }
-  .booting > svg > path { animation: none; }
+  .booting > svg > path, .booting[data-animate] > svg > path { animation: none; }
 }
