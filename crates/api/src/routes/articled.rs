@@ -24,7 +24,7 @@ use crate::routes::iconed::fetching;
 use crate::state::{App, Auth};
 
 /// What an article is kept as, by the hash of its address.
-const KIND: &str = "articles";
+pub(crate) const KIND: &str = "articles";
 /// The most of a page that is read for its article.
 const MOST: usize = 3 * 1024 * 1024;
 /// What is said of an article fetched, or of a page that could not be.

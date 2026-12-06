@@ -1117,6 +1117,19 @@ session. So whoever could have a command run could be the owner.
   in it, and opened by itself it is held by the policy every attachment is sent with
   (`sandbox; default-src 'none'`). A picture in somebody's words at an address elsewhere is drawn
   as a link and never fetched (`ui/src/pictures.ts`).
+- A link opened beside a page (card 1019) is framed only where the factory
+  found, as it fetched the page once, that it lets itself be framed
+  elsewhere (its `X-Frame-Options` and `frame-ancestors`,
+  `kernel::sites::framed`), and never in the client's own page, whose
+  policy frames only the daemon: it is framed by a page of the daemon's
+  (`GET /api/bookmarks/framed`), held to a policy of its own
+  (`kernel::sites::FRAMING_POLICY`: no script, frames over http or https,
+  framed by the daemon's pages alone) and sandboxed without
+  `allow-top-navigation` (`FRAMED_MAY`), so the site runs as itself and
+  cannot send the client's page anywhere; told nothing of where it was
+  framed from (`no-referrer`). Asking the site for it is the reader's
+  browser, as a tab of it would be: the factory fetches nothing as a page
+  is viewed.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it

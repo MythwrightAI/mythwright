@@ -133,3 +133,28 @@ fn a_page_may_be_framed_unless_its_frame_options_or_its_frame_ancestors_refuse()
         assert_eq!(framed(options, policies), may, "{options:?} {policies:?}");
     }
 }
+
+#[test]
+fn the_page_that_frames_a_site_frames_its_address_alone_with_nothing_said_of_it_made_into_markup() {
+    use kernel::sites::{FRAMED_MAY, FRAMING_POLICY, framing};
+    let page = framing("https://example.com/a?b=1&c=\"><script>alert(1)</script>");
+    assert!(
+        page.contains(
+            r#"src="https://example.com/a?b=1&amp;c=&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;""#
+        ),
+        "{page}"
+    );
+    assert!(!page.contains("<script"), "{page}");
+    assert!(
+        page.contains(&format!(r#"sandbox="{FRAMED_MAY}""#))
+            && page.contains(r#"referrerpolicy="no-referrer""#)
+    );
+    assert!(
+        !FRAMED_MAY.contains("allow-top-navigation"),
+        "a framed page may send the factory's page elsewhere"
+    );
+    assert!(
+        FRAMING_POLICY.contains("default-src 'none'") && FRAMING_POLICY.contains("frame-ancestors 'self'")
+    );
+    assert!(!FRAMING_POLICY.contains("script-src"), "the page that frames may run a script");
+}

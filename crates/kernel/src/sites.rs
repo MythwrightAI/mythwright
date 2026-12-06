@@ -99,3 +99,35 @@ pub fn framed(options: &[&str], policies: &[&str]) -> bool {
         option == "deny" || option == "sameorigin" || option.starts_with("allow-from")
     })
 }
+
+/// What the page that frames a site beside a page is held to (card 1019): nothing of its own but its style, no script,
+/// and a frame of any page over `http` or `https` in it, so that the site may send its frame on as it does in a tab
+/// (from `http` to `https`, to its other name); framed only by the factory's own pages.
+pub const FRAMING_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; frame-src http: https:; \
+                                  base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+
+/// What a page framed beside a page may do in its frame: run its scripts as its own site, open what it opens in a tab
+/// of its own, and send its forms; never send the page that framed it anywhere.
+pub const FRAMED_MAY: &str =
+    "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms";
+
+/// The page that frames `url`, an address over `http` or `https`, beside a page: the frame filling it, told nothing of
+/// where it was framed from.
+pub fn framing(url: &str) -> String {
+    let said: String = url
+        .chars()
+        .map(|one| match one {
+            '&' => "&amp;".to_string(),
+            '"' => "&quot;".to_string(),
+            '\'' => "&#39;".to_string(),
+            '<' => "&lt;".to_string(),
+            '>' => "&gt;".to_string(),
+            other => other.to_string(),
+        })
+        .collect();
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\">\
+         <style>html,body{{margin:0;height:100%;background:#fff}}iframe{{display:block;border:0;width:100%;height:100%}}</style>\
+         </head><body><iframe src=\"{said}\" sandbox=\"{FRAMED_MAY}\" referrerpolicy=\"no-referrer\"></iframe></body></html>"
+    )
+}
