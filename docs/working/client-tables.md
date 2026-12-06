@@ -829,6 +829,16 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   named and the round values between ruled where they do not crowd them; what is past an end is cut off there, never
   piled on it. The panel's head says Held or Zoomed and to what. An x range is drawn only where the x axis places its
   points (lines and points along numbers or a time); bars along words are zoomed by a box alone. `chartzoom.mjs` checks it.
+- **Zoomed by the wheel** (card 989; the owner found the box "a good start but hard to get exactly what i want";
+  `wheelIs`, `zoomedAround`, `pannedBy`, `placesAround`, `placesPanned` in `chartzoom.ts`, with cases). Ctrl (⌘ on a
+  Mac) and the wheel over a panel, or a trackpad's pinch, which the browser sends as the same, zoom its x axis round
+  the pointer, the value under it staying under it (`NOTCH`, a quarter a notch), never narrower than `LEAST_SHARE` of
+  all it reaches and, out as far as that, no zoom; the chart keeps that wheel from the page, whose own zoom it would be.
+  Shift and the wheel, or a swipe sideways, pan it while it is zoomed, within all it reaches, and go on to the page
+  where nothing is zoomed. A plain wheel is always the page's, so a chart never keeps it from scrolling. An axis of words
+  zooms and pans by whole places (`PLACE_PIXELS` of the wheel each), never to fewer than two, or not at all. It is the
+  box's one zoom: said Zoomed in the head, kept by Keep range and ended by the same Reset, double-click or `0`. The
+  marks settle in after a box, not at each turn of a wheel, where they would flicker.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's

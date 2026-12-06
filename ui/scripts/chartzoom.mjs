@@ -17,11 +17,18 @@
 //     the y axis is ruled from and to where the box was, fewer points are
 //     on the plot, and the marks settle in by their opacity (not where less
 //     motion is asked for); a double-click and Reset zoom each put it back;
+//   - Ctrl and the wheel zooms the x axis round the pointer, the point under
+//     it staying there, out again a notch the same; Shift and the wheel pans
+//     it while zoomed; a plain wheel changes nothing and is let go to the
+//     page (as is Shift and the wheel with nothing zoomed); Reset puts it
+//     back (card 989);
 //   - Keep range keeps a zoom with the view (its draft says `y_from`,
 //     `y_to`, `x_from`, `x_to`), said Held in its head, and the page read
 //     again opens so; Auto under the chart's settings lets it go, and Y from
 //     75 to 150 there rules the y axis from 75 to 150, ends named;
 //   - bars: a bar says its count when pointed at, and nothing between two;
+//     Ctrl and the wheel over the kinds zooms by whole kinds, never to
+//     fewer than two, and back;
 //   - lines: anywhere over the plot the crosshair finds the nearest build,
 //     over the y axis's words nothing;
 //   - at a phone's width the held chart's head inside the screen, nothing
@@ -272,6 +279,69 @@ try {
   await chart(page).getByRole('button', { name: 'Reset zoom' }).click();
   await plot(page).locator('xpath=self::*[@data-zoomed]').waitFor({ state: 'detached' });
   expect('Reset zoom to put the axis back', (await yTicks(page)).join() === before.join());
+
+  // ---- Ctrl and the wheel zooms the x axis round the pointer (a pinch is the same), Shift and the wheel pans it while it
+  // is zoomed, and a plain wheel is the page's: never kept from scrolling it (card 989)
+  const xTicks = (page) => chart(page).locator('.chart-xtick').allTextContents();
+  const markAt = (page, at) =>
+    chart(page).evaluate((root, at) => {
+      const one = root.querySelector(`.chart-mark[data-at="${at}"]`);
+      if (!one) return null;
+      const mark = one.getBoundingClientRect();
+      return { x: mark.left + mark.width / 2, y: mark.top + mark.height / 2 };
+    }, at);
+  const plotTop = (page) => plot(page).evaluate((one) => one.getBoundingClientRect().top);
+  // A wheel turned over the page, and whether the chart kept it from the page: heard on the window after the chart heard it.
+  const wheeled = async (page, dy, held = null, dx = 0) => {
+    const turns = await page.evaluate(() => {
+      window.wheelTurns = (window.wheelTurns ?? 0) + 1;
+      window.addEventListener('wheel', (event) => ((window.wheelKept = event.defaultPrevented), (window.wheelHeard = window.wheelTurns)), { once: true, passive: true });
+      return window.wheelTurns;
+    });
+    if (held) await page.keyboard.down(held);
+    await page.mouse.wheel(dx, dy);
+    if (held) await page.keyboard.up(held);
+    await until(page, (turns) => window.wheelHeard === turns, turns, 'the wheel heard on the page');
+    return page.evaluate(() => window.wheelKept);
+  };
+  const xWhole = await xTicks(page);
+  box = await area(page);
+  const middle = (await points(page)).length > 12 ? 12 : 0;
+  const pointed = await markAt(page, middle);
+  await page.mouse.move(pointed.x, box.top + box.height * 0.5);
+  const topWas = await plotTop(page);
+  expect('Ctrl and the wheel kept from the page, which would zoom it', (await wheeled(page, -300, 'Control')) === true);
+  await plot(page).locator('xpath=self::*[@data-zoomed]').waitFor();
+  expect(`the head to say Zoomed along the x axis alone, got ${await head(page).innerText()}`, /^Zoomed: Date /.test(await head(page).innerText()));
+  expect(`the y axis as it was, got ${(await yTicks(page)).join(', ')}`, (await yTicks(page)).join() === before.join());
+  expect(`the x axis ruled anew, got ${(await xTicks(page)).join(', ')} (was ${xWhole.join(', ')})`, (await xTicks(page)).join() !== xWhole.join());
+  expect(`fewer points on the plot, got ${await inner()} of ${whole}`, (await inner()) < whole && (await inner()) > 0);
+  const stayed = await markAt(page, middle);
+  expect(`the point under the pointer where it was, got ${stayed.x.toFixed(1)} (was ${pointed.x.toFixed(1)})`, Math.abs(stayed.x - pointed.x) < 2);
+  expect('the page where it was', (await plotTop(page)) === topWas);
+  expect('no settling at a turn of the wheel', (await chart(page).locator('.chart-marks.chart-zoomed').count()) === 0);
+  await page.screenshot({ path: `${out}/chartzoom-7-wheel-${scheme}.png` });
+  // Out again a little: wider, the point still under the pointer.
+  const narrow = await xTicks(page);
+  await wheeled(page, 100, 'Control');
+  await until(page, (was) => [...document.querySelectorAll('.table-main .chart-layout .chart-xtick')].map((one) => one.textContent).join() !== was, narrow.join(), 'Ctrl and the wheel down to zoom out');
+  expect(`the point under the pointer as it was zoomed out, got ${(await markAt(page, middle)).x.toFixed(1)}`, Math.abs((await markAt(page, middle)).x - pointed.x) < 2);
+  // Shift and the wheel pans: later builds come in from the right, and the point goes left.
+  const panned = await xTicks(page);
+  expect('Shift and the wheel kept from the page while zoomed', (await wheeled(page, 200, 'Shift')) === true);
+  await until(page, (was) => [...document.querySelectorAll('.table-main .chart-layout .chart-xtick')].map((one) => one.textContent).join() !== was, panned.join(), 'Shift and the wheel to pan the x axis');
+  expect(`the point moved left as the axis panned, got ${(await markAt(page, middle))?.x.toFixed(1)} (was ${pointed.x.toFixed(1)})`, ((await markAt(page, middle))?.x ?? -Infinity) < pointed.x - 10);
+  expect(`still zoomed along x alone, got ${await head(page).innerText()}`, /^Zoomed: Date /.test(await head(page).innerText()));
+  // A plain wheel is the page's, zoomed as it is: nothing of the chart changes and the page is let scroll.
+  const unmoved = await xTicks(page);
+  expect('a plain wheel let go to the page', (await wheeled(page, 120)) === false);
+  expect('a plain wheel changing nothing of the chart', (await xTicks(page)).join() === unmoved.join());
+  // Reset ends a wheel's zoom as it ends a box's.
+  await chart(page).getByRole('button', { name: 'Reset zoom' }).click();
+  await plot(page).locator('xpath=self::*[@data-zoomed]').waitFor({ state: 'detached' });
+  expect(`Reset to put the x axis back, got ${(await xTicks(page)).join(', ')}`, (await xTicks(page)).join() === xWhole.join() && (await inner()) === whole);
+  expect('Shift and the wheel let go to the page where nothing is zoomed', (await wheeled(page, 120, 'Shift')) === false);
+  expect('nothing zoomed by Shift and the wheel', (await plot(page).getAttribute('data-zoomed')) === null);
   // Where less motion is asked for, the marks are simply there.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await drag(page, corner(0.15, 0.55), corner(0.85, 0.95));
@@ -334,6 +404,18 @@ try {
   await gone(page, 'nothing said between two bars');
   await page.mouse.move((bars[1].left + bars[1].right) / 2, bars[1].top - 40);
   await gone(page, 'nothing said well above a bar');
+  // An axis of words zooms by whole places or not at all: Ctrl and the wheel up takes one kind away, down puts it back.
+  const labels = () => chart(page).locator('.chart-label').allTextContents();
+  await page.mouse.move((bars[2].left + bars[2].right) / 2, (bars[2].top + bars[2].bottom) / 2);
+  expect('Ctrl and the wheel over bars kept from the page', (await wheeled(page, -100, 'Control')) === true);
+  await until(page, () => document.querySelectorAll('.table-main .chart-layout .chart-label').length === 2, null, 'two kinds of three once zoomed in a notch');
+  expect(`the two kinds nearest the pointer, got ${(await labels()).join(', ')}`, (await labels()).join() === 'check,install');
+  expect(`the head to say the places zoomed to, got ${await head(page).innerText()}`, (await head(page).innerText()) === 'Zoomed: Kind check to install');
+  await wheeled(page, -100, 'Control');
+  expect(`never fewer than two kinds, got ${(await labels()).join(', ')}`, (await labels()).length === 2);
+  await wheeled(page, 100, 'Control');
+  await until(page, () => document.querySelectorAll('.table-main .chart-layout .chart-label').length === 3, null, 'all three kinds once zoomed out a notch');
+  await plot(page).locator('xpath=self::*[@data-zoomed]').waitFor({ state: 'detached' });
 
   // ---- lines: anywhere over the plot the crosshair finds the nearest build; over the axis's words nothing
   await view(page, 'Lines');
@@ -378,4 +460,4 @@ if (failure) {
   console.error(failure);
   process.exit(1);
 }
-console.log(`a chart's tooltip only near a mark, read by keys, zoomed by a box and back, its range kept and set in its settings, bars and lines, on a phone; pictures are in ${out}`);
+console.log(`a chart's tooltip only near a mark, read by keys, zoomed by a box and by the wheel and back, panned, its range kept and set in its settings, bars and lines, on a phone; pictures are in ${out}`);
