@@ -32,6 +32,21 @@ async fn an_agent_is_made_or_moved_into_a_project_only_by_whoever_opens_it() {
     let (status, said) =
         asked(&rig, &grace, Method::PATCH, "/api/agents/builder-b", Some(json!({ "project": "a" }))).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "not hers to move, nor to see: {said}");
+    // An agent of no project opens every workspace: Grace, who opens `a` alone, neither makes one nor moves hers out.
+    let (status, said) =
+        asked(&rig, &grace, Method::POST, "/api/agents", Some(json!({ "name": "roving" }))).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{said}");
+    assert!(said["error"]["message"].as_str().unwrap().contains("agent add <name> --project P"), "{said}");
+    let (status, said) =
+        asked(&rig, &grace, Method::POST, "/api/agents", Some(json!({ "name": "hers", "project": "a" })))
+            .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let (status, said) =
+        asked(&rig, &grace, Method::PATCH, "/api/agents/hers", Some(json!({ "project": null }))).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{said}");
+    let (status, said) =
+        asked(&rig, &rig.token, Method::POST, "/api/agents", Some(json!({ "name": "roving" }))).await;
+    assert_eq!(status, StatusCode::OK, "whoever opens everything makes one: {said}");
 }
 
 #[tokio::test]

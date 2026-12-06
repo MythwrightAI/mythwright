@@ -142,7 +142,8 @@ async fn agent_held(app: &App, member: &str, mut after: Opens) -> Result<(), Err
 }
 
 /// Refuses making or moving an agent into `project` to whoever does not open it, as for a project that is not there
-/// (decision 0012, §3).
+/// (decision 0012, §3). An agent of no project is `whole` in every workspace, so making one, or moving one out of its
+/// project, is for whoever opens everything: nobody gives an agent more than they open.
 pub(super) async fn may_place(
     _app: &App,
     project: Option<&str>,
@@ -152,7 +153,14 @@ pub(super) async fn may_place(
         Some(project) if !who.opens(project) => {
             Err(Error::not_found(format!("there is no project `{project}`")))
         }
-        _ => Ok(()),
+        Some(_) => Ok(()),
+        None if matches!(who.opens, Opens::Every) => Ok(()),
+        None => Err(Error::denied(format!(
+            "an agent of no project opens every workspace, more than you open: give it a project you open \
+             (`{} agent add <name> --project P`, or `{} agent move <name> P`)",
+            brand::CLI,
+            brand::CLI
+        ))),
     }
 }
 
