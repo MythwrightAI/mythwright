@@ -7,10 +7,11 @@
 // from a terminal. A card with a log attached from the terminal: its
 // drawer's one row of tabs says Details, Stages, Comments, History and
 // Attachments (1), its Members being in its Details. Opened, each is said with how big it is, who added it
-// and when; the log is read in place. A picture pasted into the tab and a
-// file dropped on it are added, and the tab says how many; the picture is
-// drawn in place, a video is given what plays it, and anything else is
-// saved and said to be. One attached from the terminal is listed with
+// and when; the log is read over the window (`carousel.mjs` checks the
+// viewer whole). A picture pasted into the tab and a file dropped on it
+// are added, and the tab says how many; the picture is listed by a small
+// likeness, a video is given what plays it, and anything else is said
+// not to be shown and saved. One attached from the terminal is listed with
 // the page not read again, and one taken away goes into the Trash with
 // Undo, which gives it back, and is there by its file and its card. Somebody who may only
 // read the board is offered nothing to add or take away. A row of another
@@ -140,9 +141,12 @@ try {
   const said = (await files.locator('.record-file-said').first().innerText()).trim();
   expect(`the log said with how big it is, who added it and when, got "${said}"`, /^\d+ bytes · Ada · /.test(said));
   await files.locator('.record-file-name', { hasText: 'till.log' }).click();
-  await files.locator('.record-file-words', { hasText: 'and then it said yes' }).waitFor();
-  await crowded(page, 'with the log read at 1280');
+  const viewer = page.locator('.modal.carousel');
+  await viewer.locator('.peek-lines li', { hasText: 'and then it said yes' }).waitFor();
   await page.screenshot({ path: `${out}/attached-0-log${looked}.png` });
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'detached' });
+  await crowded(page, 'with the log listed at 1280');
 
   // ── A picture pasted, and files dropped ─────────────────────────────────
   await files.locator('.record-files-add').focus();
@@ -153,9 +157,9 @@ try {
     document.querySelector('.record-files-add').dispatchEvent(new ClipboardEvent('paste', { clipboardData: carried, bubbles: true, cancelable: true }));
   }, PIXEL);
   await tab(drawer).filter({ hasText: 'Attachments (2)' }).waitFor();
-  const pasted = drawer.locator('img.record-file-shown');
+  const pasted = drawer.locator('.record-file-thumb img');
   await pasted.waitFor();
-  await page.waitForFunction(() => document.querySelector('img.record-file-shown')?.naturalWidth === 1);
+  await page.waitForFunction(() => document.querySelector('.record-file-thumb img')?.naturalWidth === 1);
   const pastedName = (await listed(drawer))[1];
   expect(`the pasted picture called by when it was pasted, got ${pastedName}`, /^pasted-\d{8}-\d{6}\.png$/.test(pastedName));
   await page.screenshot({ path: `${out}/attached-1-pasted${looked}.png` });
@@ -172,10 +176,16 @@ try {
     );
   await drop('clip.mp4', 'video/mp4', 'not really a video');
   await tab(drawer).filter({ hasText: 'Attachments (3)' }).waitFor();
-  await drawer.locator('video.record-file-shown[controls]').waitFor();
+  await files.locator('.record-file-name', { hasText: 'clip.mp4' }).click();
+  await viewer.locator('video.carousel-video[controls]').waitFor();
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'detached' });
   await drop('till.bin', '', 'bytes');
   await tab(drawer).filter({ hasText: 'Attachments (4)' }).waitFor();
-  await drawer.locator('p.record-file-shown', { hasText: 'save it to open it' }).waitFor();
+  await files.locator('.record-file-name', { hasText: 'till.bin' }).click();
+  await viewer.locator('p.peek-none', { hasText: 'cannot be shown here' }).waitFor();
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'detached' });
   const saving = await drawer.locator('.record-file', { hasText: 'till.bin' }).locator('a.record-file-save').getAttribute('download');
   expect(`what nothing here shows saved by its name, got ${saving}`, saving === 'till.bin');
   expect(`four listed in the order they were added, got ${JSON.stringify(await listed(drawer))}`, JSON.stringify(await listed(drawer)) === JSON.stringify(['till.log', pastedName, 'clip.mp4', 'till.bin']));

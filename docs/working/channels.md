@@ -792,9 +792,19 @@ value said as `null` (`usual`) is said no more.
   `GET /api/attachments/{id}/view` as a channel's is (`attachment_view` takes a `ratt_` id too).
   Tested by `topicpictures.rs`.
 - Client: an Attachments tab in a card's and a row's form (`RecordTabs`,
-  `views/recordfiles.tsx` over `ui/src/recordfiles.ts`). Tests:
+  `views/recordfiles.tsx` over `ui/src/recordfiles.ts`): each file a line, a
+  small likeness with its name, how big, who and when, Save and Remove.
+  Pressed, it opens in the viewer over the window (`views/carousel.tsx` over
+  `ui/src/carousel.ts`, card 994): as large as it fits, with its name, "n of
+  N" and Save, stepped by the buttons at its sides, the arrow keys, Home and
+  End, a swipe or a trackpad scrolled sideways, and the strip at its foot; a
+  log or a text read in place as a channel's file is peeked at (`PeekBody`,
+  its first 256 KB). A page's pictures open in the same viewer, among the
+  page's: one in a reply pressed, one in its text by Open in the bar of the
+  picture chosen in its editor (`views/pictured.tsx`, `write/pictured.ts`).
+  A card's comments draw no pictures (their words are drawn as words). Escape in it closes it and leaves the drawer under it. Tests:
   `attaching.rs` (studio), `recordfiles.rs`, `snapshots.rs`, `records.rs`,
-  `docsed.rs`, `ui/scripts/attached.mjs`.
+  `docsed.rs`, `ui/scripts/attached.mjs`, `ui/scripts/carousel.mjs`.
 
 ## A channel's documents
 

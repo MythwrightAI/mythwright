@@ -16,7 +16,7 @@ import { schema } from './markdown.ts';
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, Plugin, TextSelection } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
-import { CHOSEN, placeOf } from '../pictures.ts';
+import { attachmentOf, CHOSEN, placeOf } from '../pictures.ts';
 import type { Place } from '../pictures.ts';
 import { toast } from '../store.ts';
 import { pasted } from '../views/attaching.tsx';
@@ -59,6 +59,10 @@ class PictureView implements NodeView {
   private bar: HTMLElement;
   private caption: HTMLInputElement;
   private places: Record<Place, HTMLButtonElement>;
+  /** Opens an attached picture over the window, among the others of the record (`carousel.tsx`). */
+  private opener: HTMLButtonElement;
+  /** Whether it is open over the window. */
+  private viewing = false;
   private node: Node;
   private view: EditorView;
   private getPos: () => number | undefined;
@@ -93,6 +97,15 @@ class PictureView implements NodeView {
       side: place('side', 'Side', 'At the side, with the words beside it on a wide screen'),
       across: place('across', 'Across', 'Across the column'),
     };
+    this.opener = document.createElement('button');
+    this.opener.type = 'button';
+    this.opener.className = 'ghost writer-picture-open';
+    this.opener.textContent = 'Open';
+    this.opener.title = 'Look at it whole, among the other pictures';
+    this.opener.addEventListener('click', () => {
+      this.viewing = true;
+      this.draw();
+    });
     this.caption = document.createElement('input');
     this.caption.type = 'text';
     this.caption.className = 'writer-picture-caption';
@@ -108,7 +121,7 @@ class PictureView implements NodeView {
       this.view.dispatch(this.view.state.tr.setSelection(TextSelection.near(this.view.state.doc.resolve(at + this.node.nodeSize))));
       this.view.focus();
     });
-    this.bar.append(this.places.side, this.places.across, this.caption);
+    this.bar.append(this.opener, this.places.side, this.places.across, this.caption);
     this.dom.append(this.drawn, this.bar);
     this.draw();
   }
@@ -116,7 +129,13 @@ class PictureView implements NodeView {
   private draw() {
     const picture = { caption: this.node.attrs['alt'] ?? '', to: this.node.attrs['src'] ?? '', place: placeOf(this.node.attrs['title']) };
     this.dom.dataset['place'] = picture.place ?? 'across';
-    render(h(Pictured, { picture, record: this.record, files: this.files, figure: true, still: true }), this.drawn);
+    const closed = () => {
+      this.viewing = false;
+      this.draw();
+    };
+    render(h(Pictured, { picture, record: this.record, files: this.files, figure: true, still: true, viewing: this.viewing, onViewed: closed }), this.drawn);
+    // Only a picture attached is opened so; one of the project's files opens as its file, from the text when it is read.
+    this.opener.hidden = attachmentOf(picture.to) === null;
     for (const [place, button] of Object.entries(this.places)) button.setAttribute('aria-pressed', String((picture.place ?? 'across') === place));
     if (document.activeElement !== this.caption) this.caption.value = picture.caption;
   }
