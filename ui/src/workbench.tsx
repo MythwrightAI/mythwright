@@ -128,6 +128,7 @@ import { offer } from './views/rowmenu.tsx';
 import { opensMenu } from './viewmenu.ts';
 import { newTab } from './blanktab.ts';
 import { boundTo, keysSaid } from './views/keycaps.tsx';
+import { newestTab } from './newestread.ts';
 
 /** How tall a row of tabs is, in pixels. The stylesheet is told, as `--strip`. */
 const STRIP = 37;
@@ -975,6 +976,10 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: kindSign('page', 12), title: fileName(tab.path) };
     case 'form':
       return { glyph: kindSign('form', 12), title: 'Form' };
+    case 'newest':
+      // By the newest row's title as it was last read: the pin itself names only the table and the date. Drawn as the
+      // page it opens (card 1014: never a letter a font may lack).
+      return { glyph: kindSign('page', 12), title: newestTab(tab).title };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Page' };

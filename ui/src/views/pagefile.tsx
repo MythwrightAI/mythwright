@@ -26,6 +26,8 @@ import type { Collection } from '../api.ts';
 import { fileFrom, picturesUsed } from '../brought.ts';
 import { CodeEditor, languageOf } from '../editor/editor.tsx';
 import { documentAt } from '../library.ts';
+import { openApart } from '../address.ts';
+import { pageOfLink } from '../livepage.ts';
 import { asOpened } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { collections, openTab } from '../store.ts';
@@ -67,12 +69,29 @@ export type Shown = 'write' | 'source' | 'page';
  * page as the page it is, run. Where the page's own address would have
  * the browser resolve it from somewhere else, it is resolved here from the
  * document. Pressed with a key held it is the browser's.
+ *
+ * A link to a project's page by its address (`/lifeos/run/web/weather.html`),
+ * which is drawn run in a frame under a line that is only that link, its
+ * words the frame's caption (card 1016), opens the page run in a tab, as the
+ * frame's own Open in a tab does; with Ctrl or Cmd in a tab of the browser's
+ * own, as an outside link does (`linksopen.ts`). Never left to whatever else
+ * hears the press on its way out of the page, so it never looks pressable
+ * and does nothing.
  */
 export function followed(event: MouseEvent, project: string, path: string): void {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (event.button !== 0 || event.shiftKey || event.altKey) return;
   const link = (event.target as Element | null)?.closest?.('a[href]');
   if (!link || link.closest('.live-among')) return;
-  const file = fileFrom(path, link.getAttribute('href') ?? '');
+  const href = link.getAttribute('href') ?? '';
+  const named = /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('/') ? pageOfLink(href, { project, document: path }, location.origin) : null;
+  const apart = event.metaKey || event.ctrlKey;
+  if (named) {
+    event.preventDefault();
+    event.stopPropagation();
+    const page: Tab = { kind: 'livepage', project: named.project, path: named.path };
+    return apart ? openApart(page) : openTab(page);
+  }
+  const file = apart ? null : fileFrom(path, href);
   if (!file) return;
   event.preventDefault();
   event.stopPropagation();

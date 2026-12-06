@@ -121,7 +121,13 @@ export type Tab =
    * A form to be filled in (card 926, F7), by its project, table and id: at `/form/<project>/<table>/<id>`, under no
    * table, since whoever sends it may read no table of that name (`views/formpage.tsx`).
    */
-  | { kind: 'form'; project: string; table: string; form: string };
+  | { kind: 'form'; project: string; table: string; form: string }
+  /**
+   * A pin of the newest row of a table by one of its dates (card 1017): no page of its own, but whichever row of `name`
+   * says the latest in `by` as it is read now, drawn by that row's title and opened as that row opens (`newestread.ts`).
+   * Kept to hand as `/newest/<project>/<table>/<field>`, and moves to a later row as one is added, with nothing kept again.
+   */
+  | { kind: 'newest'; project: string; name: string; by: string };
 
 /**
  * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
@@ -219,6 +225,8 @@ function keyOf(tab: Tab): string {
       return `machine:${tab.path}`;
     case 'form':
       return `form:${tab.project}:${tab.table}:${tab.form}`;
+    case 'newest':
+      return `newest:${tab.project}:${tab.name}:${tab.by}`;
     default:
       return tab.kind;
   }
@@ -272,6 +280,8 @@ export function keptAs(tab: Tab): string | null {
       return `/topic/${encodeURIComponent(tab.id)}`;
     case 'machine':
       return `/machine/${encodeURIComponent(tab.path)}`;
+    case 'newest':
+      return `/newest/${[tab.project, tab.name, tab.by].map(encodeURIComponent).join('/')}`;
     default:
       return null;
   }
@@ -326,6 +336,8 @@ export function fromKept(hash: string): Tab | null {
       return more ? { kind: 'livepage', project: first, path: more } : null;
     case 'machine':
       return more ? null : { kind, path: first };
+    case 'newest':
+      return rest.length === 2 ? { kind, project: first, name: rest[0]!, by: rest[1]! } : null;
     default:
       return null;
   }

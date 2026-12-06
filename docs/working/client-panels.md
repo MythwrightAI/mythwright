@@ -91,6 +91,17 @@ checks in `client-checks.md`.
   are listed; more are kept, since the list is per workspace.
 - What is pinned is not also in Recents. Pin from a project's row menu or from a line of either
   list. Remove from Recents (`unlisted`) changes nothing else.
+- **A pin of the newest** (card 1017) is a thing of its own kind (`{ kind: 'newest', project, name,
+  by }`, kept as `/newest/<project>/<table>/<field>` among the account's pins, so the daemon checks
+  it as the text every pin is and arrangements of before read as they did). It is pinned from a
+  table's or library's Details, Pin part (`pinNewestLines` in `views/pagehead.tsx`, one line per
+  date field). Which row it is, is read and never kept (`ui/src/newestread.ts`): one row, sorted by
+  the date latest first (`?sort=<field>&down=1&limit=1`; rows with no date sort last), read once
+  it is pinned and again as `/api/events` says a row of that table was added, changed or removed
+  or the project's files were written (`touches` in `ui/src/newest.ts`). The line is that row's
+  title (`tabTitle`), pressing it opens the row as the row opens anywhere (`openTab` hands a
+  `newest` to `openNewest`), and one whose rows are refused (403/404) is passed over as gone
+  (`refused` of `Known`).
 - What is gone is not listed and is dropped from recents when a reading says so (a project
   forgotten, a table no longer declared, something running that names nothing). Pins are the
   account's and are skipped. One deleted from its own page is dropped at once (`forgot`,
