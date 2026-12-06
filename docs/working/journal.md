@@ -290,11 +290,11 @@ each point and restarted, then compared with a run never stopped.
   (`Told`) beside `runs::copy::TABLES`; `crates/runs/tests/suite/apart.rs`
   checks every row.
 - A row copies its project in the write that makes it, from its instance's
-  row (`apart::of_instance`), never from the caller. Runs and places use the
+  row (`apart::of_process`), never from the caller. Runs and places use the
   empty text for nobody; a run with no project (earlier version) is reached
   through its instance.
 - The database enforces it: an instance under another project's instance is
-  refused (`Store::insert_instance`), and `instances.project`,
+  refused (`Store::insert_process`), and `instances.project`,
   `runs.instance`, `runs.project`, `places.project` must match the instance
   and never change (rules in `crates/runs/src/schema.rs`). A test writing a
   run or place by hand states whose it is.

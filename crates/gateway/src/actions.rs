@@ -12,7 +12,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use runner::{ActionError, Apply, InstanceFilter, Registry, RunStatus};
+use runner::{ActionError, Apply, ProcessFilter, Registry, RunStatus};
 use serde_json::{Value, json};
 
 use crate::Gateway;
@@ -129,7 +129,7 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                     // Under the environment of the instance that asks.
                     environment: None,
                 };
-                let applied = engine.apply_within(request, cx.instance()).await?;
+                let applied = engine.apply_within(request, cx.process()).await?;
                 let mut out = json!({
                     "instance": applied.instance,
                     "created": applied.created,
@@ -173,11 +173,11 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                 let id = match (text("instance"), text("key")) {
                     (Some(id), _) => Some(id.to_string()),
                     (None, Some(key)) => engine
-                        .instances(InstanceFilter {
+                        .processes(ProcessFilter {
                             live_only: true,
                             roots_only: true,
                             limit: 10_000,
-                            ..InstanceFilter::default()
+                            ..ProcessFilter::default()
                         })
                         .await?
                         .into_iter()
@@ -216,10 +216,10 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                     return Ok(json!({ "instances": [], "count": 0 }));
                 };
                 let filter =
-                    InstanceFilter { live_only: true, project: Some(project), limit: 10_000, ..Default::default() };
+                    ProcessFilter { live_only: true, project: Some(project), limit: 10_000, ..Default::default() };
                 let mut found: Vec<Value> = cx
                     .engine()
-                    .instances(filter)
+                    .processes(filter)
                     .await?
                     .into_iter()
                     .filter(|instance| instance.key.starts_with(&key))

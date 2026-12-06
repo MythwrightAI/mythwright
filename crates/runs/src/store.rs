@@ -9,10 +9,9 @@
 //! that says `running` is picked up where it stopped, and a step that says
 //! `running` is resumed or re-run by its action's rules.
 
-use crate::apart::of_instance;
+use crate::apart::of_process;
 pub(crate) use crate::read::{
-    INSTANCE_COLUMNS, INSTANCE_WRITTEN, RUN_COLUMNS, STEP_COLUMNS, collect, read_instance, read_run,
-    read_step,
+    INSTANCE_COLUMNS, INSTANCE_WRITTEN, RUN_COLUMNS, STEP_COLUMNS, collect, read_process, read_run, read_step,
 };
 use crate::schema::SCHEMA;
 use crate::together::{Done, Say, said};
@@ -83,7 +82,7 @@ impl StepStatus {
 }
 
 #[derive(Clone, Debug, Serialize)]
-pub struct InstanceInfo {
+pub struct ProcessInfo {
     pub id: String,
     #[serde(rename = "blueprint")]
     pub behaviour: String,
@@ -177,7 +176,7 @@ pub struct Started {
     pub newest: i64,
     /// What is under it was owed a look, for an apply somebody asked for
     /// before: gone back to, it is owed still. Written with the text the
-    /// update took ([`Store::update_instance_definition`]).
+    /// update took ([`Store::update_process_definition`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub below: bool,
 }
@@ -238,7 +237,7 @@ pub(crate) fn called_after(
 
 pub(crate) fn record_version(
     connection: &Connection,
-    instance: &str,
+    process: &str,
     held: Option<(&str, Option<&str>)>,
     definition: &Definition,
     now: i64,
@@ -261,7 +260,7 @@ pub(crate) fn record_version(
                AND kept.held_by IS NULL AND kept.source = ?3 AND ?3 <> '') keeper
          RETURNING version",
         params![
-            instance,
+            process,
             definition.revision,
             definition.source,
             Value::Object(definition.params.clone()).to_string(),
@@ -317,7 +316,7 @@ pub struct StepInfo {
 
 /// Which instances to list.
 #[derive(Clone, Debug, Default)]
-pub struct InstanceFilter {
+pub struct ProcessFilter {
     pub live_only: bool,
     pub parent: Option<String>,
     /// Only instances with no parent.
@@ -390,9 +389,9 @@ impl Store {
     /// rest, or comes after the cancelling and is not written down at all.
     /// Looked at anywhere else, one could be written down between the two
     /// and go on with nothing above it.
-    pub async fn insert_instance(
+    pub async fn insert_process(
         &self,
-        info: InstanceInfo,
+        info: ProcessInfo,
         under: Option<Cancel>,
         says: Vec<Say>,
     ) -> Result<bool> {
@@ -411,7 +410,7 @@ impl Store {
                 // rows apart by project rests on it (`crate::apart`).
                 if let Some(parent) = &info.parent {
                     let of: Option<String> = optional(connection.query_row_kept(
-                        &format!("SELECT {} WHERE EXISTS (SELECT 1 FROM instances WHERE id = ?1)", of_instance(1)),
+                        &format!("SELECT {} WHERE EXISTS (SELECT 1 FROM instances WHERE id = ?1)", of_process(1)),
                         [parent],
                         |row| row.get(0),
                     ))?;
@@ -469,14 +468,14 @@ impl Store {
         wrote.0.map_err(Error::invalid)
     }
 
-    pub async fn instance(&self, id: &str) -> Result<Option<InstanceInfo>> {
+    pub async fn process(&self, id: &str) -> Result<Option<ProcessInfo>> {
         let id = id.to_string();
         self.db
             .call(move |connection| {
                 optional(connection.query_row_kept(
                     &format!("SELECT {INSTANCE_COLUMNS} FROM instances WHERE id = ?1"),
                     [&id],
-                    read_instance,
+                    read_process,
                 ))
             })
             .await
@@ -484,7 +483,7 @@ impl Store {
 
     /// The last instance started under `parent` by that name, alive or
     /// not.
-    pub async fn last_instance_by_key(&self, parent: &str, key: &str) -> Result<Option<InstanceInfo>> {
+    pub async fn last_process_by_key(&self, parent: &str, key: &str) -> Result<Option<ProcessInfo>> {
         let (parent, key) = (parent.to_string(), key.to_string());
         self.db
             .call(move |connection| {
@@ -494,7 +493,7 @@ impl Store {
                          ORDER BY rowid DESC LIMIT 1"
                     ),
                     params![key, parent],
-                    read_instance,
+                    read_process,
                 ))
             })
             .await
@@ -502,7 +501,7 @@ impl Store {
 
     /// The last instance started under `parent` by that name that is
     /// over, whatever was started by that name since.
-    pub async fn last_over_by_key(&self, parent: &str, key: &str) -> Result<Option<InstanceInfo>> {
+    pub async fn last_over_by_key(&self, parent: &str, key: &str) -> Result<Option<ProcessInfo>> {
         let (parent, key) = (parent.to_string(), key.to_string());
         self.db
             .call(move |connection| {
@@ -513,7 +512,7 @@ impl Store {
                          ORDER BY rowid DESC LIMIT 1"
                     ),
                     params![key, parent],
-                    read_instance,
+                    read_process,
                 ))
             })
             .await
@@ -524,12 +523,12 @@ impl Store {
     /// projects may each have a `fleet`; they are not the same fleet.
     /// One with no parent is looked for among what is alive of its own
     /// project, and nothing of another's is read.
-    pub async fn live_instance_by_key(
+    pub async fn live_process_by_key(
         &self,
         parent: Option<&str>,
         key: &str,
         project: Option<&str>,
-    ) -> Result<Option<InstanceInfo>> {
+    ) -> Result<Option<ProcessInfo>> {
         let (parent, key, project) =
             (parent.map(str::to_string), key.to_string(), project.map(str::to_string));
         self.db
@@ -542,7 +541,7 @@ impl Store {
                              ORDER BY rowid DESC LIMIT 1"
                         ),
                         params![key, parent],
-                        read_instance,
+                        read_process,
                     ),
                     None => connection.query_row_kept(
                         &format!(
@@ -553,7 +552,7 @@ impl Store {
                             crate::apart::of_table("instances", INSTANCE_COLUMNS)
                         ),
                         params![key, crate::apart::said(project.as_deref())],
-                        read_instance,
+                        read_process,
                     ),
                 })
             })
@@ -583,7 +582,7 @@ impl Store {
     }
 
     /// The newest instance there is, as the table counts them; 0 for none.
-    pub async fn newest_instance(&self) -> Result<i64> {
+    pub async fn newest_process(&self) -> Result<i64> {
         self.db
             .call(|connection| {
                 connection
@@ -595,7 +594,7 @@ impl Store {
     /// The child of `parent` called `key` that was made after `newest` was
     /// the newest instance there was, running or not; the latest, if there
     /// is more than one.
-    pub async fn child_since(&self, parent: &str, key: &str, newest: i64) -> Result<Option<InstanceInfo>> {
+    pub async fn child_since(&self, parent: &str, key: &str, newest: i64) -> Result<Option<ProcessInfo>> {
         let (parent, key) = (parent.to_string(), key.to_string());
         self.db
             .call(move |connection| {
@@ -606,7 +605,7 @@ impl Store {
                          ORDER BY rowid DESC LIMIT 1"
                     ),
                     params![parent, key, newest],
-                    read_instance,
+                    read_process,
                 ))
             })
             .await
@@ -629,7 +628,7 @@ impl Store {
             .await
     }
 
-    pub async fn instances(&self, filter: InstanceFilter) -> Result<Vec<InstanceInfo>> {
+    pub async fn processes(&self, filter: ProcessFilter) -> Result<Vec<ProcessInfo>> {
         self.db
             .call(move |connection| {
                 // What is alive is read from what is kept of it, by
@@ -683,7 +682,7 @@ impl Store {
                         clauses.join(" AND ")
                     ),
                     rusqlite::params_from_iter(values),
-                    read_instance,
+                    read_process,
                 )
             })
             .await
@@ -692,7 +691,7 @@ impl Store {
     /// Says `note` of a live instance beside its status, where it says
     /// nothing else; with none, takes back what it says that begins
     /// `begins`. Its status is not touched: this is not what decides it.
-    pub async fn set_instance_note(
+    pub async fn set_process_note(
         &self,
         id: &str,
         note: Option<String>,
@@ -713,14 +712,14 @@ impl Store {
             .map(|_| ())
     }
 
-    pub async fn set_instance_state(&self, id: &str, state: Fields, now: i64) -> Result<()> {
-        self.set_instance_state_with(id, state, None, now, Vec::new()).await
+    pub async fn set_process_state(&self, id: &str, state: Fields, now: i64) -> Result<()> {
+        self.set_process_state_with(id, state, None, now, Vec::new()).await
     }
 
     /// Writes what an instance keeps and, in the one transaction, the
     /// record that the step which set it has acted ([`Done`]): after any
     /// stop both are there or neither is.
-    pub async fn set_instance_state_with(
+    pub async fn set_process_state_with(
         &self,
         id: &str,
         state: Fields,
@@ -753,11 +752,11 @@ impl Store {
                             params![run, step, position as i64, gave.to_string()],
                         )?;
                     }
-                    Some(Done::Stopping { instance, done }) => {
+                    Some(Done::Stopping { process, done }) => {
                         transaction.execute_kept(
                             "UPDATE instances SET hooks = json_set(coalesce(hooks, '{}'), '$.end', ?2)
                              WHERE id = ?1",
-                            params![instance, done as i64],
+                            params![process, done as i64],
                         )?;
                     }
                     Some(Done::Entry { run, step, start, done }) => {
@@ -781,7 +780,7 @@ impl Store {
             .map(|_| ())
     }
 
-    pub async fn set_instance_holds(&self, id: &str, holds: Vec<String>, now: i64) -> Result<()> {
+    pub async fn set_process_holds(&self, id: &str, holds: Vec<String>, now: i64) -> Result<()> {
         let id = id.to_string();
         self.db
             .call(move |connection| {
@@ -801,7 +800,7 @@ impl Store {
     /// fall back to if the run that follows fails; `None` leaves it as it is.
     /// Nothing where it was not written; and otherwise whether what is
     /// under it is owed a look once its steps have settled ([`Below`]).
-    pub async fn update_instance_definition(
+    pub async fn update_process_definition(
         &self,
         id: &str,
         taken: Taken,
@@ -867,8 +866,8 @@ impl Store {
     }
 
     /// The definitions an instance has been given, the latest first.
-    pub async fn versions(&self, instance: &str, limit: usize) -> Result<Vec<Version>> {
-        let instance = instance.to_string();
+    pub async fn versions(&self, process: &str, limit: usize) -> Result<Vec<Version>> {
+        let process = process.to_string();
         self.db
             .call(move |connection| {
                 connection
@@ -877,7 +876,7 @@ impl Store {
                              FROM instance_versions kept WHERE instance = ?1 ORDER BY version DESC LIMIT ?2",
                         crate::read::KEPT_TEXT
                     ))?
-                    .query_map(params![instance, limit as i64], |row| {
+                    .query_map(params![process, limit as i64], |row| {
                         let params: String = row.get(3)?;
                         Ok(Version {
                             version: row.get(0)?,
@@ -982,7 +981,7 @@ pub(crate) fn end_update(
 
 /// Why an instance is not written under one of another project
 /// (`parents`, the empty text for one that is nobody's).
-fn spans(info: &InstanceInfo, parents: &str) -> String {
+fn spans(info: &ProcessInfo, parents: &str) -> String {
     let of = |project: Option<&str>| match project.filter(|project| !project.is_empty()) {
         Some(project) => format!("the project `{project}`"),
         None => "no project".to_string(),

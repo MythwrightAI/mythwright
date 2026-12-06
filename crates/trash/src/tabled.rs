@@ -150,7 +150,7 @@ impl Trash {
         }
         // What declares that it writes the rows itself (`by_hand: false`), and is still at it.
         if let (Some(false), Some(owner), Some(engine)) = (table.shown.by_hand, &table.owner, &self.engine)
-            && let Ok(keeper) = engine.instance(owner).await
+            && let Ok(keeper) = engine.process(owner).await
             && keeper.status.is_live()
         {
             return refused(format!(

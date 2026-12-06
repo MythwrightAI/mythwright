@@ -118,8 +118,8 @@ impl Engine {
     /// The words `instance` is to read where it links `name`, where a way
     /// of a comparison gave what started it, or anything above that,
     /// other words for that file.
-    pub async fn read_instead(&self, instance: &str, name: &str) -> Option<String> {
-        (self.inner.compared.get()?.reads)(self, instance, name).await
+    pub async fn read_instead(&self, process: &str, name: &str) -> Option<String> {
+        (self.inner.compared.get()?.reads)(self, process, name).await
     }
 
     /// A comparison that counts events goes on counting from where it was.

@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -76,12 +76,12 @@ async fn secrets(
 struct Places {
     agents: Vec<Value>,
     services: Vec<Value>,
-    instances: Vec<Value>,
+    processes: Vec<Value>,
 }
 
 impl Places {
     fn said(&self) -> Value {
-        json!({ "agents": self.agents, "services": self.services, "instances": self.instances })
+        json!({ "agents": self.agents, "services": self.services, "instances": self.processes })
     }
 }
 
@@ -97,23 +97,23 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
             }));
         }
     }
-    let live = InstanceFilter { live_only: true, limit: 100_000, ..InstanceFilter::default() };
-    let instances = app.engine.instances(live).await?;
-    for instance in &instances {
+    let live = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
+    let processes = app.engine.processes(live).await?;
+    for process in &processes {
         // What its environment lists is the environment's, and not the
         // factory's of the same name (`runner::environs`).
-        let theirs = match (instance.project.as_deref(), instance.environment.as_str()) {
+        let theirs = match (process.project.as_deref(), process.environment.as_str()) {
             (Some(project), under) if !under.is_empty() => app.engine.environment_of(project, under).await?,
             _ => None,
         };
-        let names = hosting::secrets::names_in(&said_by(app, &instance.source), &instance.params).into_iter();
+        let names = hosting::secrets::names_in(&said_by(app, &process.source), &process.params).into_iter();
         for name in
             names.filter(|name| theirs.as_ref().is_none_or(|theirs| !theirs.secrets.contains_key(name)))
         {
             // A service the instance started is said as the service: once is enough.
             let places = all.entry(name).or_default();
-            places.instances.push(json!({
-                "id": instance.id, "blueprint": instance.behaviour, "key": instance.key, "project": instance.project,
+            places.processes.push(json!({
+                "id": process.id, "blueprint": process.behaviour, "key": process.key, "project": process.project,
             }));
         }
     }

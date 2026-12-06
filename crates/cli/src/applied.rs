@@ -78,9 +78,9 @@ pub fn applied_as(client: &Client, applied: &Value) -> Result<(), String> {
 /// handlers and waits say no `scope`: one a program from before applied,
 /// which goes on hearing as it was written to until it is applied again.
 /// A daemon from before says nothing of it, and nothing is said.
-pub fn hears_every_project(instance: &Value) -> bool {
-    matches!(instance["status"].as_str(), Some("starting" | "active"))
-        && instance.get("heard").is_some_and(Value::is_null)
+pub fn hears_every_project(process: &Value) -> bool {
+    matches!(process["status"].as_str(), Some("starting" | "active"))
+        && process.get("heard").is_some_and(Value::is_null)
 }
 
 /// What is said of such an instance, after what it is called.
@@ -90,8 +90,8 @@ pub const HEARS_EVERY_PROJECT: &str = "every project's events where it says no `
 
 /// What is said under a list of instances of those among them that still
 /// hear every project's, if any do.
-pub fn hearing_every_project(instances: &[Value]) -> Option<String> {
-    let ids: Vec<&str> = instances
+pub fn hearing_every_project(processes: &[Value]) -> Option<String> {
+    let ids: Vec<&str> = processes
         .iter()
         .filter(|one| hears_every_project(one))
         .filter_map(|one| one["id"].as_str())

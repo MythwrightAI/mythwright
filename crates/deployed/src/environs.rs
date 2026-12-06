@@ -257,19 +257,14 @@ async fn secrets_named(
     who.require(SECRETS)?;
     project(&app, &id).await?;
     let environment = seen(&app, &who, &id, &name).await?;
-    let live = runner::InstanceFilter {
+    let live = runner::ProcessFilter {
         live_only: true,
         project: Some(id.clone()),
         limit: 100_000,
-        ..runner::InstanceFilter::default()
+        ..runner::ProcessFilter::default()
     };
-    let under: Vec<runner::InstanceInfo> = app
-        .engine
-        .instances(live)
-        .await?
-        .into_iter()
-        .filter(|instance| instance.environment == name)
-        .collect();
+    let under: Vec<runner::ProcessInfo> =
+        app.engine.processes(live).await?.into_iter().filter(|process| process.environment == name).collect();
     let kept = app.hosting.secrets().ok();
     // The agents that work under it: each is handed what is marked for
     // agents, and what its own slot names that the environment lists.
@@ -284,13 +279,13 @@ async fn secrets_named(
         .secrets
         .iter()
         .map(|(secret, listed)| {
-            let instances: Vec<Value> = under
+            let processes: Vec<Value> = under
                 .iter()
-                .filter(|instance| {
-                    let said = crate::secrets::said_by(&app, &instance.source);
-                    hosting::secrets::names_in(&said, &instance.params).contains(secret)
+                .filter(|process| {
+                    let said = crate::secrets::said_by(&app, &process.source);
+                    hosting::secrets::names_in(&said, &process.params).contains(secret)
                 })
-                .map(|instance| json!({ "id": instance.id, "blueprint": instance.behaviour, "key": instance.key }))
+                .map(|process| json!({ "id": process.id, "blueprint": process.behaviour, "key": process.key }))
                 .collect();
             let sought = runner::environs::sought(&id, &name, secret);
             let services: Vec<Value> = app
@@ -312,7 +307,7 @@ async fn secrets_named(
                 "by_name": listed.by_name,
                 "agents": listed.agents,
                 "kept": kept.as_ref().is_some_and(|kept| kept.has_of(&id, &name, secret)),
-                "named": { "instances": instances, "services": services, "agents": handed },
+                "named": { "instances": processes, "services": services, "agents": handed },
             })
         })
         .collect();
@@ -328,17 +323,17 @@ async fn agents_under(app: &App, project: &str, name: &str) -> kernel::Result<Ve
 
 /// The instances of `project` alive under its environment `name`, by key.
 async fn alive_under(app: &App, project: &str, name: &str) -> kernel::Result<Vec<String>> {
-    let live = runner::InstanceFilter {
+    let live = runner::ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         limit: 100_000,
-        ..runner::InstanceFilter::default()
+        ..runner::ProcessFilter::default()
     };
-    let instances = app.engine.instances(live).await?;
-    Ok(instances
+    let processes = app.engine.processes(live).await?;
+    Ok(processes
         .into_iter()
-        .filter(|instance| instance.environment == name)
-        .map(|instance| instance.key)
+        .filter(|process| process.environment == name)
+        .map(|process| process.key)
         .collect())
 }
 

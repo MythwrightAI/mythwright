@@ -29,7 +29,7 @@ use crate::store::Store;
 /// Where a handler has got to in one journal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Place {
-    pub instance: String,
+    pub process: String,
     pub handler: String,
     /// What the journal it is a place in is called.
     pub journal: String,
@@ -43,17 +43,17 @@ pub struct Place {
 /// not is made, and says whose it is.
 pub(crate) fn put(
     connection: &Connection,
-    instance: &str,
+    process: &str,
     handler: &str,
     journal: &str,
     seq: u64,
 ) -> rusqlite::Result<()> {
     let moved = connection.execute_kept(
         "UPDATE places SET seq = ?4 WHERE instance = ?1 AND handler = ?2 AND journal = ?3",
-        params![instance, handler, journal, seq as i64],
+        params![process, handler, journal, seq as i64],
     )?;
     if moved == 0 {
-        make(connection, instance, handler, journal, seq)?;
+        make(connection, process, handler, journal, seq)?;
     }
     Ok(())
 }
@@ -62,7 +62,7 @@ pub(crate) fn put(
 /// whatever is being written; one it has is left where it is.
 pub(crate) fn make(
     connection: &Connection,
-    instance: &str,
+    process: &str,
     handler: &str,
     journal: &str,
     seq: u64,
@@ -72,22 +72,22 @@ pub(crate) fn make(
             "INSERT INTO places (instance, handler, journal, seq, project)
              VALUES (?1, ?2, ?3, ?4, {})
              ON CONFLICT (instance, handler, journal) DO NOTHING",
-            crate::apart::of_instance(1)
+            crate::apart::of_process(1)
         ),
-        params![instance, handler, journal, seq as i64],
+        params![process, handler, journal, seq as i64],
     )
 }
 
 impl Store {
     /// Where a handler has got to in the journal called `journal`, if it
     /// has a place there.
-    pub async fn place(&self, instance: &str, handler: &str, journal: &str) -> Result<Option<u64>> {
-        let (instance, handler, journal) = (instance.to_string(), handler.to_string(), journal.to_string());
+    pub async fn place(&self, process: &str, handler: &str, journal: &str) -> Result<Option<u64>> {
+        let (process, handler, journal) = (process.to_string(), handler.to_string(), journal.to_string());
         self.db
             .call(move |connection| {
                 optional(connection.query_row_kept(
                     "SELECT seq FROM places WHERE instance = ?1 AND handler = ?2 AND journal = ?3",
-                    [&instance, &handler, &journal],
+                    [&process, &handler, &journal],
                     |row| row.get::<_, i64>(0),
                 ))
             })
@@ -98,13 +98,13 @@ impl Store {
     /// The least place any handler of `instance` has in the journal
     /// called `journal`: what it has dealt with of that journal at the
     /// most. Nothing where none of its handlers has a place there.
-    pub async fn least_place(&self, instance: &str, journal: &str) -> Result<Option<u64>> {
-        let (instance, journal) = (instance.to_string(), journal.to_string());
+    pub async fn least_place(&self, process: &str, journal: &str) -> Result<Option<u64>> {
+        let (process, journal) = (process.to_string(), journal.to_string());
         self.db
             .call(move |connection| {
                 connection.query_row_kept(
                     "SELECT min(seq) FROM places WHERE instance = ?1 AND journal = ?2",
-                    [&instance, &journal],
+                    [&process, &journal],
                     |row| row.get::<_, Option<i64>>(0),
                 )
             })
@@ -114,9 +114,9 @@ impl Store {
 
     /// Says where a handler has got to in the journal called `journal`:
     /// its place in any other is as it was.
-    pub async fn set_place(&self, instance: &str, handler: &str, journal: &str, seq: u64) -> Result<()> {
-        let (instance, handler, journal) = (instance.to_string(), handler.to_string(), journal.to_string());
-        self.db.call(move |connection| put(connection, &instance, &handler, &journal, seq)).await
+    pub async fn set_place(&self, process: &str, handler: &str, journal: &str, seq: u64) -> Result<()> {
+        let (process, handler, journal) = (process.to_string(), handler.to_string(), journal.to_string());
+        self.db.call(move |connection| put(connection, &process, &handler, &journal, seq)).await
     }
 
     /// Brings the places of many handlers in the journal called
@@ -141,8 +141,8 @@ impl Store {
                         "UPDATE places SET seq = ?4
                          WHERE instance = ?1 AND handler = ?2 AND journal = ?3 AND seq < ?4",
                     )?;
-                    for (instance, handler) in &handlers {
-                        moved += advance.execute(params![instance, handler, journal, seq as i64])?;
+                    for (process, handler) in &handlers {
+                        moved += advance.execute(params![process, handler, journal, seq as i64])?;
                     }
                 }
                 transaction.commit()?;
@@ -153,12 +153,12 @@ impl Store {
 
     /// Takes away the places of one handler, in every journal it had
     /// one in: it is not in the text its instance now runs.
-    pub async fn drop_places(&self, instance: &str, handler: &str) -> Result<()> {
-        let (instance, handler) = (instance.to_string(), handler.to_string());
+    pub async fn drop_places(&self, process: &str, handler: &str) -> Result<()> {
+        let (process, handler) = (process.to_string(), handler.to_string());
         self.db
             .call(move |connection| {
                 connection
-                    .execute("DELETE FROM places WHERE instance = ?1 AND handler = ?2", [&instance, &handler])
+                    .execute("DELETE FROM places WHERE instance = ?1 AND handler = ?2", [&process, &handler])
             })
             .await
             .map(|_| ())
@@ -168,18 +168,18 @@ impl Store {
     /// named: the ones the text it runs has. A place left behind by a
     /// handler that is gone would be where a later handler of that name
     /// began, and it would be handed everything since.
-    pub async fn keep_places(&self, instance: &str, handlers: Vec<String>) -> Result<()> {
-        let instance = instance.to_string();
+    pub async fn keep_places(&self, process: &str, handlers: Vec<String>) -> Result<()> {
+        let process = process.to_string();
         self.db
             .call(move |connection| {
                 let mut statement =
                     connection.prepare_cached("SELECT DISTINCT handler FROM places WHERE instance = ?1")?;
                 let have: Vec<String> =
-                    statement.query_map([&instance], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
+                    statement.query_map([&process], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
                 for gone in have.iter().filter(|name| !handlers.contains(name)) {
                     connection.execute_kept(
                         "DELETE FROM places WHERE instance = ?1 AND handler = ?2",
-                        params![instance, gone],
+                        params![process, gone],
                     )?;
                 }
                 Ok(())

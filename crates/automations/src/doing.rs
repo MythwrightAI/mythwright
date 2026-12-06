@@ -131,7 +131,7 @@ impl Automations {
         let channels = &self.studio.channels;
         let said_by = talk::SaidBy {
             behaviour: cx.behaviour().to_string(),
-            instance: cx.instance().to_string(),
+            instance: cx.process().to_string(),
             run: cx.run().to_string(),
             step: cx.step().to_string(),
             at: cx.at(),

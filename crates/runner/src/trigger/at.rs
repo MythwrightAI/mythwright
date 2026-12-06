@@ -20,14 +20,14 @@ impl Handler {
             Err(error) => {
                 let error = format!("the handler `{}` never fires: {error}", self.trigger.name);
                 let data = json!({ "handler": self.trigger.name, "error": error });
-                self.engine.emit("handler.failed", kernel::Source::instance(&self.live.id), data).await;
+                self.engine.emit("handler.failed", kernel::Source::process(&self.live.id), data).await;
                 return;
             }
         };
         let memory = format!("{}/{}", self.live.id, self.trigger.name);
         let kept = journal.kv_get(runs::beside::AT, &memory).await.ok().flatten();
         let made =
-            self.engine.inner.store.instance(&self.live.id).await.ok().flatten().map(|made| made.created);
+            self.engine.inner.store.process(&self.live.id).await.ok().flatten().map(|made| made.created);
         let (mut last, keep) = behaviour::at::begun(kept.as_ref(), &text, clock.now_ms(), made);
         if keep {
             let _ = journal.kv_set(runs::beside::AT, &memory, &behaviour::at::kept(&text, last)).await;

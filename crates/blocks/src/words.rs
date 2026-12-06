@@ -40,7 +40,7 @@ pub fn register(registry: &mut Registry) {
                 let name = runner::words::linked_as(cx.behaviour(), &from);
                 // A way of a comparison may have given what started this
                 // other words for the file (`runner::comparing`).
-                if let Some(instead) = cx.engine().read_instead(cx.instance(), &name).await {
+                if let Some(instead) = cx.engine().read_instead(cx.process(), &name).await {
                     files.insert(from, instead);
                     continue;
                 }
@@ -62,7 +62,7 @@ pub fn register(registry: &mut Registry) {
             for own in owned(parts).map_err(ActionError::new)? {
                 let name = own_as(&own);
                 // A way of a comparison may read other words in place of these too.
-                if let Some(instead) = cx.engine().read_instead(cx.instance(), &name).await {
+                if let Some(instead) = cx.engine().read_instead(cx.process(), &name).await {
                     files.insert(own_key(&own), instead);
                     continue;
                 }

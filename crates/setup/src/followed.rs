@@ -30,7 +30,7 @@
 use agents::{Agents, Slot, SlotSpec};
 use journal::Journal;
 use kernel::{Fields, Source};
-use runner::{Engine, InstanceFilter, InstanceInfo};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use serde_json::{Value, json};
 
 use crate::byhand::TEXT;
@@ -39,8 +39,8 @@ use crate::byhand::TEXT;
 /// by that. Asked as the daemon starts, once what was running has been
 /// taken up and the agents are up.
 pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
-    let live = InstanceFilter { live_only: true, limit: 100_000, ..InstanceFilter::default() };
-    let Ok(instances) = engine.instances(live).await else { return };
+    let live = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
+    let Ok(instances) = engine.processes(live).await else { return };
     for (name, instance) in bringing(&instances) {
         let Ok(Some(slot)) = agents.find(&name).await else { continue };
         if slot.external() || !slot.active || slot.leaving {
@@ -68,15 +68,15 @@ pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal) {
             Ok(status) => data["run"] = json!(status),
             Err(why) => data["error"] = json!(why.message),
         }
-        let _ = journal.emit("agent.slot.set_again", Source::instance(&instance.id), data).await;
+        let _ = journal.emit("agent.slot.set_again", Source::process(&instance.id), data).await;
     }
 }
 
 /// Each agent an instance of the text agents are set up by holds, with
 /// that instance: the one keyed by the agent's name. An agent two such
 /// instances hold is left to them, as nothing here can say which is right.
-fn bringing(instances: &[InstanceInfo]) -> Vec<(String, InstanceInfo)> {
-    let mut found: Vec<(String, InstanceInfo)> = Vec::new();
+fn bringing(instances: &[ProcessInfo]) -> Vec<(String, ProcessInfo)> {
+    let mut found: Vec<(String, ProcessInfo)> = Vec::new();
     let mut twice: Vec<String> = Vec::new();
     for one in instances {
         if one.behaviour.split('@').next() != Some(TEXT) {

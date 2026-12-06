@@ -12,7 +12,7 @@
 use deciding::setups::{FLEET, FLEET_SHIPS};
 use journal::Journal;
 use kernel::Source;
-use runner::{Engine, InstanceFilter};
+use runner::{Engine, ProcessFilter};
 use serde_json::json;
 use studio::{Place, Studio};
 
@@ -93,14 +93,14 @@ async fn say(engine: &Engine, studio: &Studio, journal: &Journal, project: &str,
         })
         .await;
     // Said where the project's fleet reports, by leave of whoever applied it.
-    let live = InstanceFilter {
+    let live = ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         behaviour: Some(FLEET_SHIPS.to_string()),
         limit: 1,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    let fleet = engine.instances(live).await.ok().and_then(|found| found.into_iter().next());
+    let fleet = engine.processes(live).await.ok().and_then(|found| found.into_iter().next());
     if let (Ok(_), Some(fleet)) = (wrote, fleet) {
         let channel = fleet.params.get("channel").and_then(|one| one.as_str()).filter(|one| !one.is_empty());
         let channel = channel.unwrap_or(project).trim_start_matches('#').to_string();

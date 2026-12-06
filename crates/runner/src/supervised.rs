@@ -13,7 +13,7 @@
 use std::sync::Arc;
 
 use kernel::Result;
-use runs::{InstanceInfo, Say};
+use runs::{ProcessInfo, Say};
 
 use crate::engine::Engine;
 
@@ -94,7 +94,7 @@ impl Engine {
             Some(live) => Some(live.setting.lock().await),
             None => None,
         };
-        let Some(row) = keeper.inner.store.instance(id).await? else { return Ok(false) };
+        let Some(row) = keeper.inner.store.process(id).await? else { return Ok(false) };
         let was = match row.supervisor {
             Some(was) if was == by => return Ok(false),
             Some(was) if self.is_there(&was).await => return Ok(false),
@@ -126,7 +126,7 @@ impl Engine {
     /// that nothing looks after, or that something not live does: what a
     /// supervisor of that project takes up, from every runner that may
     /// keep the project's rows.
-    pub async fn to_adopt(&self, project: Option<&str>) -> Result<Vec<InstanceInfo>> {
+    pub async fn to_adopt(&self, project: Option<&str>) -> Result<Vec<ProcessInfo>> {
         let mut found = Vec::new();
         for one in crate::routed::keeping(self, project).await? {
             let mut gone = Vec::new();
@@ -143,7 +143,7 @@ impl Engine {
     /// The failures `supervisor` looks after that are not decided yet and
     /// whose taking down is over, from every runner: a project's runner
     /// keeps its own rows wherever the supervisor's are kept.
-    pub async fn undecided_of(&self, supervisor: &str) -> Result<Vec<InstanceInfo>> {
+    pub async fn undecided_of(&self, supervisor: &str) -> Result<Vec<ProcessInfo>> {
         let mut found = Vec::new();
         for one in self.every_up().await {
             found.extend(one.inner.store.undecided_of(supervisor).await?);
@@ -153,7 +153,7 @@ impl Engine {
 
     /// The failures of `project` not decided yet whose supervisor is not
     /// live: what a supervisor of the project takes over.
-    pub async fn undecided_left(&self, project: Option<&str>) -> Result<Vec<InstanceInfo>> {
+    pub async fn undecided_left(&self, project: Option<&str>) -> Result<Vec<ProcessInfo>> {
         let mut found = Vec::new();
         for one in crate::routed::keeping(self, project).await? {
             for row in one.inner.store.undecided_in(project).await? {
@@ -172,7 +172,7 @@ impl Engine {
     /// The failures at the top of `project` that nothing looked after,
     /// written at `since` or after, whose taking down is over, the oldest
     /// first.
-    pub async fn unlooked(&self, project: Option<&str>, since: i64) -> Result<Vec<InstanceInfo>> {
+    pub async fn unlooked(&self, project: Option<&str>, since: i64) -> Result<Vec<ProcessInfo>> {
         let mut found = Vec::new();
         for one in crate::routed::keeping(self, project).await? {
             found.extend(one.inner.store.unlooked(project, since).await?);

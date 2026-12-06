@@ -135,7 +135,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         None | Some(Value::Null) => None,
                         Some(said) => Some(Unless::read(said).map_err(ActionError::new)?),
                     };
-                    let left = |found: &runs::InstanceInfo| {
+                    let left = |found: &runs::ProcessInfo| {
                         unless.as_ref().is_some_and(|unless| unless.holds(&found.params, &found.labels))
                     };
                     // Done again after a restart, having stopped it the
@@ -159,7 +159,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         return Ok(Done::Out(json!({ "instance": stopped.id, "stopped": true })));
                     }
                     let alive =
-                        cx.engine.inner.store.live_instance_by_key(Some(&cx.live.id), &name, None).await?;
+                        cx.engine.inner.store.live_process_by_key(Some(&cx.live.id), &name, None).await?;
                     match alive {
                         Some(child) if left(&child) => {
                             return Ok(Done::Out(
@@ -173,7 +173,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                             return Ok(Done::Out(json!({ "instance": null, "stopped": false })));
                         }
                         // Named by its id: left be as one found by name is.
-                        None => match cx.engine.inner.store.instance(&name).await? {
+                        None => match cx.engine.inner.store.process(&name).await? {
                             Some(found) if left(&found) => {
                                 return Ok(Done::Out(
                                     json!({ "instance": found.id, "stopped": false, "left": true }),
@@ -268,13 +268,13 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             let (mut came, mut gave) = (serde_json::Map::new(), Vec::new());
             let mut alive = false;
             for key in &keys {
-                if store.live_instance_by_key(Some(&cx.live.id), key, None).await?.is_some() {
+                if store.live_process_by_key(Some(&cx.live.id), key, None).await?.is_some() {
                     alive = true;
                     break;
                 }
                 // Nothing alive under the name has ended: how the last of it
                 // ended, or nothing where none was ever started.
-                let last = store.last_instance_by_key(&cx.live.id, key).await?;
+                let last = store.last_process_by_key(&cx.live.id, key).await?;
                 // And what its steps gave out, where they ran: what it
                 // came to, which nothing else hands back of a spawn.
                 let run = match &last {
@@ -627,13 +627,13 @@ async fn said_by_the_asking(cx: &RunCx, anew: &crate::anew::Anew, step: &str, to
 /// step began or before; and where it was written as over and never said
 /// to be, by when it was written, to the millisecond. Where the step is
 /// not known to have begun, nothing counts.
-async fn stopped_since(cx: &RunCx, step: &str, name: &str) -> kernel::Result<Option<runs::InstanceInfo>> {
+async fn stopped_since(cx: &RunCx, step: &str, name: &str) -> kernel::Result<Option<runs::ProcessInfo>> {
     let Some((began, at)) = first_began(cx, step).await else { return Ok(None) };
     let Some(last) = cx.engine.inner.store.last_over_by_key(&cx.live.id, name).await? else {
         return Ok(None);
     };
     let over = EventQuery {
-        instance: Some(last.id.clone()),
+        process: Some(last.id.clone()),
         topics: "instance.finished".into(),
         newest_first: true,
         limit: 1,
@@ -687,7 +687,7 @@ pub(crate) async fn said_since(cx: &RunCx, step: &str, topic: &str, after: u64) 
 async fn said_in(cx: &RunCx, journal: &journal::Journal, step: &str, topic: &str, after: u64) -> Option<u64> {
     let of_run = (!cx.run_id.is_empty()).then(|| cx.run_id.clone());
     let since = EventQuery {
-        instance: of_run.is_none().then(|| cx.live.id.clone()),
+        process: of_run.is_none().then(|| cx.live.id.clone()),
         run: of_run,
         topics: topic.into(),
         after,

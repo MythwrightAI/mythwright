@@ -17,7 +17,7 @@ use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{Error, Source};
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Value, json};
 
 use super::text;
@@ -63,16 +63,16 @@ async fn stage_of(
 }
 
 /// The train that stands for the stage of `column`, where one does.
-async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<runner::InstanceInfo>, Error> {
-    let filter = InstanceFilter {
+async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<runner::ProcessInfo>, Error> {
+    let filter = ProcessFilter {
         live_only: true,
         roots_only: true,
         project: Some(project.to_string()),
         limit: 1000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
     let train = format!("train-{column}");
-    Ok(app.engine.instances(filter).await?.into_iter().find(|one| one.key == train))
+    Ok(app.engine.processes(filter).await?.into_iter().find(|one| one.key == train))
 }
 
 /// Whether `card` rides a train whose gates are running in its column.
@@ -140,13 +140,13 @@ async fn cancel(
     // at once had each found the gates running and each said the cancel.
     let _turn = app.studio.collections.changing(&format!("{project}/{train}")).await;
     let keeper = keeper(&app, &project, &column).await?.ok_or_else(none)?;
-    let children = InstanceFilter {
+    let children = ProcessFilter {
         live_only: true,
         parent: Some(keeper.id.clone()),
         limit: 1000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    let gating = app.engine.instances(children).await?.into_iter().find(|one| one.key.starts_with("gates-"));
+    let gating = app.engine.processes(children).await?.into_iter().find(|one| one.key.starts_with("gates-"));
     let gating = gating.ok_or_else(none)?;
     // Gates that heard a cancel run on until they have ended: a person
     // asking again meanwhile (whose answer was lost to a stop, the gates

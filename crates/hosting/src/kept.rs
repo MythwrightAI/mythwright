@@ -1,6 +1,6 @@
 //! A program started so that it can go on without the daemon, for whoever
 //! else starts programs here: every agent's turn, whether or not it is to
-//! go on, which is decided as the daemon stops ([`Process::cut`] ends one
+//! go on, which is decided as the daemon stops ([`KeptProgram::cut`] ends one
 //! that is not, and says so).
 //!
 //! It is started as everything in [`crate::proc`] is: in a group of its
@@ -178,16 +178,16 @@ fn made(
 
 /// Begins what [`wrapper`] made: the wrapper is started, the moment it
 /// began is written down, and only then is it told to start its program
-/// ([`Process::started`]).
+/// ([`KeptProgram::started`]).
 pub fn begin(
     command: &mut tokio::process::Command,
     files: &Files,
     unsay: &[(String, String)],
-) -> std::io::Result<Process> {
+) -> std::io::Result<KeptProgram> {
     match files.wraps {
         Wraps::Program => {
             let child = command.spawn()?;
-            Process::started(child, files)
+            KeptProgram::started(child, files)
                 .ok_or_else(|| std::io::Error::other("its wrapper ended before it could be followed"))
         }
         Wraps::Here => {
@@ -207,7 +207,7 @@ pub fn begin(
             // By what a later factory in this process finds it.
             fs::write(files.path("pid"), started.pid.to_string())?;
             fs::write(files.path("at"), started.started.to_string())?;
-            Ok(Process { proc: Proc::here(started, out, err, exit), files: files.clone() })
+            Ok(KeptProgram { proc: Proc::here(started, out, err, exit), files: files.clone() })
         }
     }
 }
@@ -241,17 +241,17 @@ fn ours(_waits: &tokio::process::ChildStdin) -> Option<File> {
 }
 
 /// One such program: started by this daemon, or found again by it.
-pub struct Process {
+pub struct KeptProgram {
     proc: Proc,
     files: Files,
 }
 
-impl Process {
+impl KeptProgram {
     /// What was just started with [`wrapper`]: the moment it began is
     /// written down, and only then is the wrapper told to start its
     /// program. `None` where either could not be done, and then nothing
     /// was started: the wrapper ends when the pipe it waits at is let go.
-    pub fn started(mut child: tokio::process::Child, files: &Files) -> Option<Process> {
+    pub fn started(mut child: tokio::process::Child, files: &Files) -> Option<KeptProgram> {
         let pid = child.id()?;
         let at = crate::proc::identity(pid).unwrap_or(0);
         // With its number, the moment it was started is what says a
@@ -266,7 +266,7 @@ impl Process {
         let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
         // A wrapper, which this daemon may be asked to stop.
         crate::group::wrapped(pid, &exit);
-        Some(Process { proc: Proc::of(pid, at, out, err, exit, child), files: files.clone() })
+        Some(KeptProgram { proc: Proc::of(pid, at, out, err, exit, child), files: files.clone() })
     }
 
     /// One an earlier daemon started under these files. `None` where it
@@ -275,13 +275,13 @@ impl Process {
     /// written down the moment it was, and then its wrapper started
     /// nothing. A number alone is not gone by: by the time it is read it
     /// may be some other program's, and what is found here may be stopped.
-    pub fn found(files: &Files, watch: &Watch) -> Option<Process> {
+    pub fn found(files: &Files, watch: &Watch) -> Option<KeptProgram> {
         let number = |what: &str| fs::read_to_string(files.path(what)).ok()?.trim().parse::<u64>().ok();
         let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
         let saved = json!({
             "pid": number("pid")?, "started": number("at")?, "out": out, "err": err, "exit": exit,
         });
-        Some(Process { proc: Proc::adopt(&saved, watch)?, files: files.clone() })
+        Some(KeptProgram { proc: Proc::adopt(&saved, watch)?, files: files.clone() })
     }
 
     pub fn pid(&self) -> u32 {
@@ -328,7 +328,7 @@ impl Process {
     /// Ends it and everything it started, at once and with nothing asked,
     /// because the daemon is stopping and it is not to go on without the
     /// daemon; and says so beside its files, so that the next daemon does
-    /// not take what it left for an answer ([`Process::was_cut`]). Asked
+    /// not take what it left for an answer ([`KeptProgram::was_cut`]). Asked
     /// where nothing can be waited for (whatever held it is being let go
     /// of), so its wrapper is not waited for: whoever takes it up waits.
     pub fn cut(&self) {
@@ -336,7 +336,7 @@ impl Process {
         let _ = crate::group::stop(self.proc.pid, true);
     }
 
-    /// Whether a daemon that stopped ended it ([`Process::cut`]): said of
+    /// Whether a daemon that stopped ended it ([`KeptProgram::cut`]): said of
     /// this process, by its number, and not of another that a later turn
     /// under the same files has.
     pub fn was_cut(&self) -> bool {
@@ -379,7 +379,7 @@ impl Process {
 /// Takes the files of a program that is gone, by the name they had, and
 /// a word left for its wrapper by its number: only once whoever it was
 /// for has kept that it is over, since the files are the one way a later
-/// daemon has of taking it up ([`Process::found`]).
+/// daemon has of taking it up ([`KeptProgram::found`]).
 pub fn clean(files: &Files) {
     if let Some(pid) =
         fs::read_to_string(files.path("pid")).ok().and_then(|pid| pid.trim().parse::<u32>().ok())

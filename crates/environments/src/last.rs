@@ -33,7 +33,7 @@ pub const THINGS: usize = 500;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Once {
     pub id: String,
-    pub instance: String,
+    pub process: String,
     pub started: i64,
     /// `running`, `ok`, `failed`, `cancelled`.
     pub status: String,
@@ -218,11 +218,11 @@ pub fn runs(name: &str, read: &Read) -> Vec<Acted> {
     let under = |id: &str| thing(id).filter(|thing| thing.environment == name);
     let mut listed = Vec::new();
     for once in &read.runs {
-        let Some(mut top) = under(&once.instance) else { continue };
+        let Some(mut top) = under(&once.process) else { continue };
         while let Some(parent) = top.parent.as_deref().and_then(under) {
             top = parent;
         }
-        let what = kernel::parts::instance_called(&top.behaviour, &top.key);
+        let what = kernel::parts::process_called(&top.behaviour, &top.key);
         listed.push(Acted {
             run: once.id.clone(),
             status: once.status.clone(),

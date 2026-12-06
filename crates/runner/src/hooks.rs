@@ -239,7 +239,7 @@ pub(crate) fn done_entry(cx: &RunCx, step: String, entry: usize) -> runs::Done {
     // What is done as an instance stops is done in no run: how far it
     // has come is in the instance's own row.
     if cx.run_id.is_empty() {
-        return runs::Done::Stopping { instance: cx.live.id.clone(), done };
+        return runs::Done::Stopping { process: cx.live.id.clone(), done };
     }
     runs::Done::Entry { run: cx.run_id.clone(), step: (!step.is_empty()).then_some(step), start, done }
 }

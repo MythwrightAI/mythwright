@@ -74,7 +74,7 @@ const TRAY_HOLDS: usize = 1024;
 
 /// What a handler waits for.
 pub struct Wanted {
-    pub instance: String,
+    pub process: String,
     pub handler: String,
     /// What its `event:` says: a topic, or a pattern over topics.
     pub pattern: String,
@@ -142,7 +142,7 @@ struct Waiting {
 
 struct Waiter {
     id: u64,
-    instance: String,
+    process: String,
     handler: String,
     address: Address,
     tray: Mutex<Tray>,
@@ -193,7 +193,7 @@ impl Delivery {
         index.waiters += 1;
         let waiter = Arc::new(Waiter {
             id: index.waiters,
-            instance: wanted.instance,
+            process: wanted.process,
             handler: wanted.handler,
             address: wanted.address,
             // It has its place's journal to read from there.
@@ -299,7 +299,7 @@ impl Delivery {
     /// a handler's name.
     pub fn owing(&self, event: &Event) -> Vec<(String, String)> {
         let owed = self.index.lock().expect("delivery lock").owing(event);
-        owed.iter().map(|waiter| (waiter.instance.clone(), waiter.handler.clone())).collect()
+        owed.iter().map(|waiter| (waiter.process.clone(), waiter.handler.clone())).collect()
     }
 
     fn forget(&self, pattern: &str, waiter: &Waiter) {
@@ -440,7 +440,7 @@ impl Waiting {
         }
         self.since_saved = 0;
         let waiting = self.waiters().filter(|waiter| waiter.tray.lock().expect("tray lock").is_idle());
-        idle.extend(waiting.map(|waiter| (waiter.instance.clone(), waiter.handler.clone())));
+        idle.extend(waiting.map(|waiter| (waiter.process.clone(), waiter.handler.clone())));
     }
 }
 

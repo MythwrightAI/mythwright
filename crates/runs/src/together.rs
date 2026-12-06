@@ -34,7 +34,7 @@ use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
 
 use crate::store::{
-    Definition, INSTANCE_COLUMNS, InstanceInfo, InstanceStatus, RunStatus, StepInfo, Store, collect,
+    Definition, INSTANCE_COLUMNS, InstanceStatus, ProcessInfo, RunStatus, StepInfo, Store, collect,
 };
 
 /// Something to be said with what is written.
@@ -119,7 +119,7 @@ pub(crate) fn said(writing: &mut Writing<'_>, says: Vec<Say>) -> rusqlite::Resul
 
 /// Which record says that the step which set something has acted: what
 /// an instance keeps is written in one transaction with it
-/// ([`Store::set_instance_state_with`]).
+/// ([`Store::set_process_state_with`]).
 #[derive(Clone, Debug)]
 pub enum Done {
     /// The step's own, with what it gave.
@@ -131,7 +131,7 @@ pub enum Done {
     Entry { run: String, step: Option<String>, start: bool, done: usize },
     /// How many entries are done of what is done as an instance stops,
     /// which is done in no run: kept in the instance's own row.
-    Stopping { instance: String, done: usize },
+    Stopping { process: String, done: usize },
 }
 
 /// How a run ended, what is said of that, and what becomes of its
@@ -151,7 +151,7 @@ pub struct Ending {
 
 /// What an instance becomes as the run of its steps ends.
 pub struct Becomes {
-    pub instance: String,
+    pub process: String,
     /// What it is written as; nothing, where what it is was written
     /// already (an update that failed, gone back from).
     pub status: Option<InstanceStatus>,
@@ -215,7 +215,7 @@ impl Store {
             if let Some((revert, why)) = becomes.update {
                 let back = revert.is_some();
                 let written =
-                    crate::store::end_update(transaction, &becomes.instance, revert, why, ending.now)?;
+                    crate::store::end_update(transaction, &becomes.process, revert, why, ending.now)?;
                 settled = !back || written == 1;
             }
             if let (true, Some(status)) = (settled, becomes.status) {
@@ -227,7 +227,7 @@ impl Store {
                                         WHEN ?2 = 'active' AND owes = 'below' THEN owes END
                      WHERE id = ?1 AND status IN ('starting', 'active')",
                     params![
-                        becomes.instance,
+                        becomes.process,
                         status.as_str(),
                         becomes.note,
                         ending.now,
@@ -251,7 +251,7 @@ impl Store {
     /// so: true where it was written. With `owes`, what it started is
     /// still to be stopped and it has yet to say that it is over
     /// ([`Store::taken_down`]).
-    pub async fn fail_instance(
+    pub async fn fail_process(
         &self,
         id: &str,
         error: String,
@@ -322,7 +322,7 @@ impl Store {
     /// and what is under them had not yet been looked at. `said`:
     /// those a program from before wrote as active, which may never have
     /// been said to be (the migration that made the column says which).
-    pub async fn owing(&self, what: &'static str) -> Result<Vec<InstanceInfo>> {
+    pub async fn owing(&self, what: &'static str) -> Result<Vec<ProcessInfo>> {
         self.db
             .call(move |connection| {
                 collect(
@@ -332,7 +332,7 @@ impl Store {
                          WHERE owes IS NOT NULL AND owes = ?1 ORDER BY rowid"
                     ),
                     [what],
-                    crate::store::read_instance,
+                    crate::store::read_process,
                 )
             })
             .await
@@ -461,7 +461,7 @@ impl Store {
     /// nothing, has no child alive and no run under way, and `still`
     /// holds (nobody has applied or stopped it since it was looked at).
     /// Whether it was written.
-    pub async fn rest_instance(
+    pub async fn rest_process(
         &self,
         id: &str,
         now: i64,
@@ -512,7 +512,7 @@ impl Store {
     }
 
     /// Writes an instance as stopped and says so, and that it is over.
-    pub async fn stop_instance(&self, id: &str, now: i64, says: Vec<Say>) -> Result<()> {
+    pub async fn stop_process(&self, id: &str, now: i64, says: Vec<Say>) -> Result<()> {
         let id = id.to_string();
         let wrote = self.journal.write(move |writing| {
             // Only one that was still running: one that ended while it

@@ -2,25 +2,25 @@
 //!
 //! Each conductor keeps its own rows ([`crate::set`]). What names one
 //! instance or one run is answered by whichever keeps it, where it is
-//! asked (`Engine::instance`, `stop`, `run`, `wait_run`: its own rows
+//! asked (`Engine::process`, `stop`, `run`, `wait_run`: its own rows
 //! first, which costs a conductor nothing for what is its own, and then
 //! [`Engine::elsewhere`]). What is here is what names none: a list over
 //! all of them, put together as one conductor's rows would give it.
 
 use kernel::Result;
-use runs::{InstanceFilter, InstanceInfo, RunInfo};
+use runs::{ProcessFilter, ProcessInfo, RunInfo};
 
 use crate::engine::Engine;
 
 /// Instances by what `filter` asks: a parent's, from the conductor that
 /// keeps the parent; a project's, from the conductor that runs it; and
 /// otherwise from all of them, the newest first.
-pub(crate) async fn instances(engine: &Engine, filter: InstanceFilter) -> Result<Vec<InstanceInfo>> {
+pub(crate) async fn processes(engine: &Engine, filter: ProcessFilter) -> Result<Vec<ProcessInfo>> {
     if engine.inner.set.alone() {
-        return engine.inner.store.instances(filter).await;
+        return engine.inner.store.processes(filter).await;
     }
     if let Some(parent) = &filter.parent {
-        return engine.keeper(parent).await.inner.store.instances(filter).await;
+        return engine.keeper(parent).await.inner.store.processes(filter).await;
     }
     gathered(of(engine, filter.project.as_deref()).await?, filter).await
 }
@@ -30,9 +30,9 @@ pub(crate) async fn instances(engine: &Engine, filter: InstanceFilter) -> Result
 /// says how a daemon stands while it starts, which is answered before
 /// its start is over. What names a parent is asked of its keeper, as in
 /// [`instances`].
-pub(crate) async fn instances_written(engine: &Engine, filter: InstanceFilter) -> Result<Vec<InstanceInfo>> {
+pub(crate) async fn processes_written(engine: &Engine, filter: ProcessFilter) -> Result<Vec<ProcessInfo>> {
     if engine.inner.set.alone() || filter.parent.is_some() {
-        return instances(engine, filter).await;
+        return processes(engine, filter).await;
     }
     let every = engine.every().into_iter();
     let theirs = match filter.project.clone() {
@@ -48,11 +48,11 @@ pub(crate) async fn instances_written(engine: &Engine, filter: InstanceFilter) -
 
 /// What each of `conductors` has written that `filter` asks for, put
 /// together as one conductor's rows would give it.
-async fn gathered(conductors: Vec<Engine>, filter: InstanceFilter) -> Result<Vec<InstanceInfo>> {
+async fn gathered(conductors: Vec<Engine>, filter: ProcessFilter) -> Result<Vec<ProcessInfo>> {
     let limit = if filter.limit == 0 { 500 } else { filter.limit };
     let mut all = Vec::new();
     for one in conductors {
-        all.extend(one.inner.store.instances(filter.clone()).await?);
+        all.extend(one.inner.store.processes(filter.clone()).await?);
     }
     // Each conductor's are newest first already, and stay so among
     // those made in one moment.

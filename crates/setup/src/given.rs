@@ -22,7 +22,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use deciding::setups::{self, Came, FLEET, FLEET_SHIPS, Reached, Row};
 use kernel::{BoxFut, Fields, Principal};
-use runner::{ActionCx, ActionError, ActionResult, Apply, Engine, InstanceFilter, Registry, RunStatus};
+use runner::{ActionCx, ActionError, ActionResult, Apply, Engine, ProcessFilter, Registry, RunStatus};
 use serde_json::{Value, json};
 use studio::Studio;
 use studio::projects::Project;
@@ -155,14 +155,14 @@ fn given_as(row: &Row) -> &str {
 /// the behaviours it uses goes by, and so what a page goes by that says
 /// whether the project has it.
 async fn alive(engine: &Engine, behaviour: &str, project: &str) -> Option<String> {
-    let filter = InstanceFilter {
+    let filter = ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         behaviour: Some(behaviour.to_string()),
         limit: 1,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    engine.instances(filter).await.ok()?.into_iter().next().map(|instance| instance.id)
+    engine.processes(filter).await.ok()?.into_iter().next().map(|instance| instance.id)
 }
 
 /// What became of a fleet: its instance, or the file of one the project

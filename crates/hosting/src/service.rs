@@ -1,6 +1,6 @@
 //! Long-lived services.
 //!
-//! A service is a process the fleet keeps running: started from a behaviour,
+//! A service is a program the fleet keeps running: started from a behaviour,
 //! watched for health, restarted when it dies (within a budget, so a crash
 //! loop stops itself), and stopped when the instance that owns it stops.
 //! Services survive the conductor: on the way back up they are found again
@@ -130,7 +130,7 @@ impl Status {
         }
     }
 
-    /// Whether the service has a process that should be running.
+    /// Whether the service has a program that should be running.
     pub fn is_up(self) -> bool {
         matches!(self, Status::Starting | Status::Healthy | Status::Unhealthy)
     }
@@ -164,7 +164,7 @@ pub(crate) struct State {
     pub status: Status,
     pub pid: u32,
     pub restarts: u32,
-    /// Times its process has ended under this conductor. One whose process
+    /// Times its program has ended under this conductor. One whose program
     /// has ended and is yet to be started again is still what it was
     /// (`status`) and has not restarted (`restarts`): this is what moves
     /// when it ends, for whoever watches it (`router.observe`).
@@ -184,7 +184,7 @@ pub(crate) struct State {
 
 pub(crate) struct Service {
     pub name: String,
-    pub instance: String,
+    pub process: String,
     pub project: Option<String>,
     pub spec: ServiceSpec,
     pub cwd: PathBuf,
@@ -229,7 +229,7 @@ impl Service {
         let state = self.state.borrow().clone();
         ServiceInfo {
             name: self.name.clone(),
-            instance: self.instance.clone(),
+            instance: self.process.clone(),
             project: self.project.clone(),
             status: state.status,
             pid: state.pid,
@@ -416,7 +416,7 @@ impl Hosting {
         let state = service.state.borrow().clone();
         let row = (
             service.name.clone(),
-            service.instance.clone(),
+            service.process.clone(),
             serde_json::to_string(&service.spec).unwrap_or_default(),
             service.cwd.to_string_lossy().into_owned(),
             service.port,
@@ -445,7 +445,7 @@ impl Hosting {
     pub(crate) async fn start_service(
         &self,
         name: &str,
-        instance: &str,
+        process: &str,
         project: Option<&str>,
         spec: ServiceSpec,
         cwd: PathBuf,
@@ -485,7 +485,7 @@ impl Hosting {
         };
         let service = Arc::new(Service {
             name: name.to_string(),
-            instance: instance.to_string(),
+            process: process.to_string(),
             project: project.map(str::to_string),
             spec,
             cwd,
@@ -550,7 +550,7 @@ impl Hosting {
         let Some(service) = self.service(name) else { return false };
         service.stop.cancel();
         let mut state = service.state.subscribe();
-        // The supervisor is the one that stops the process; wait for it to
+        // The supervisor is the one that stops the program; wait for it to
         // say so, and for it to have said the last it says of the service:
         // its status is written first, and whoever stopped it for an
         // instance goes on to say that the instance is over, which was
@@ -583,7 +583,7 @@ impl Hosting {
     async fn announce(&self, service: &Service, topic: &str, data: Value) {
         let mut data = data;
         data["service"] = json!(service.name);
-        let _ = self.said_of(&service.project).emit(topic, Source::instance(&service.instance), data).await;
+        let _ = self.said_of(&service.project).emit(topic, Source::process(&service.process), data).await;
     }
 
     /// Its being `status` has been said: only now is it so to whoever
@@ -644,7 +644,7 @@ impl Hosting {
             // as any event that names one is: asked of the factory's own.
             let named = data.get("project").and_then(Value::as_str).is_some_and(|named| !named.is_empty());
             let journal = if named { &self.inner.journal } else { &own };
-            let _ = journal.emit(&topic, Source::instance(&service.instance), data).await;
+            let _ = journal.emit(&topic, Source::process(&service.process), data).await;
         }
     }
 
@@ -669,7 +669,7 @@ impl Hosting {
                     tail.read(flush, &mut |stream, line| {
                         self.inner.logs.append("services", &service.name, journal.now_ms(), stream, line);
                         let data = json!({ "service": service.name, "stream": stream, "text": line });
-                        said_in.emit_ephemeral("log.line", Source::instance(&service.instance), data);
+                        said_in.emit_ephemeral("log.line", Source::process(&service.process), data);
                         if let Some(event) = self.take(&service, line) {
                             events.push(event);
                         }
@@ -693,7 +693,7 @@ impl Hosting {
             self.speak(&service, relay(&mut tails, false)).await;
 
             let code = loop {
-                // Nothing here wakes up to look. The process ending, its
+                // Nothing here wakes up to look. The program ending, its
                 // output growing, its next health check coming due and being
                 // told to stop are each something that happens; a service
                 // that is doing nothing costs nothing between its checks.
@@ -768,7 +768,7 @@ impl Hosting {
                 Restart::OnFailure => code != Some(0),
                 Restart::Never => false,
             };
-            // What it was is over with its process: one to be started again
+            // What it was is over with its program: one to be started again
             // is starting from here, and was never healthy while it waited,
             // which whoever waits for it to be healthy would have taken.
             self.set(&service, |state| {
@@ -840,8 +840,8 @@ impl Hosting {
     }
 
     /// Finds the services that were running when the conductor last stopped.
-    /// One whose process is still there is adopted as it is; one whose
-    /// process is gone is treated as having exited.
+    /// One whose program is still there is adopted as it is; one whose
+    /// program is gone is treated as having exited.
     pub(crate) async fn resume_services(&self) -> kernel::Result<usize> {
         type Row = (String, String, String, String, u16, String, String, u32, Option<String>);
         let rows: Vec<Row> = self
@@ -869,7 +869,7 @@ impl Hosting {
             })
             .await?;
         let mut adopted = 0;
-        for (name, instance, spec, cwd, port, status, proc, restarts, project) in rows {
+        for (name, process, spec, cwd, port, status, proc, restarts, project) in rows {
             let status = Status::parse(&status);
             let Ok(spec) = serde_json::from_str::<ServiceSpec>(&spec) else { continue };
             let saved: Value = serde_json::from_str(&proc).unwrap_or(Value::Null);
@@ -895,7 +895,7 @@ impl Hosting {
             };
             let service = Arc::new(Service {
                 name: name.clone(),
-                instance,
+                process,
                 project,
                 spec,
                 cwd: PathBuf::from(cwd),

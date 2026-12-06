@@ -90,7 +90,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::{Journal, optional};
 use kernel::{Cancel, Error, Principal, PrincipalKind, Result, Source};
-use runner::{Engine, InstanceFilter, InstanceInfo, Registry};
+use runner::{Engine, ProcessFilter, ProcessInfo, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
 use studio::Studio;
@@ -873,15 +873,15 @@ impl Agents {
         let _ = self.inner.environs.set(engine.environments().clone());
         own::install(&self.inner.studio, engine.downgrade());
         let (agents, weak) = (self.clone(), engine.downgrade());
-        engine.on_stop(Arc::new(move |info: InstanceInfo| {
+        engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let (agents, engine) = (agents.clone(), weak.upgrade());
             Box::pin(async move {
                 if !info.holds.iter().any(|hold| hold.starts_with("agent:")) {
                     return;
                 }
-                let filter = InstanceFilter { live_only: true, limit: 100_000, ..InstanceFilter::default() };
+                let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
                 let live = match &engine {
-                    Some(engine) => engine.instances(filter).await.unwrap_or_default(),
+                    Some(engine) => engine.processes(filter).await.unwrap_or_default(),
                     None => Vec::new(),
                 };
                 for hold in &info.holds {

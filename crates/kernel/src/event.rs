@@ -58,8 +58,8 @@ impl Source {
         Source { actor: Some(actor.into()), ..Source::default() }
     }
 
-    pub fn instance(instance: impl Into<String>) -> Self {
-        Source { instance: Some(instance.into()), ..Source::default() }
+    pub fn process(process: impl Into<String>) -> Self {
+        Source { instance: Some(process.into()), ..Source::default() }
     }
 
     /// The same, of something that hearing of takes `scope`; nothing said

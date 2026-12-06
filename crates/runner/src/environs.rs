@@ -2,7 +2,7 @@
 //! it is kept, is `environments` (`project`, `kept`); what is here finds
 //! the conductor that keeps what is the project's (whose own journal is
 //! the project's, where it has one), and says what an instance runs
-//! under for its life (`InstanceInfo::environment`) and reads of it, from
+//! under for its life (`ProcessInfo::environment`) and reads of it, from
 //! what is held for every conductor (`environments::held`).
 
 pub use environments::flagged::{Expected, Flagged, Flagging};
@@ -19,7 +19,7 @@ use kernel::{Principal, PrincipalKind, Result, Source};
 use serde_json::{Value, json};
 
 use crate::engine::{Engine, Live};
-use crate::{Apply, InstanceInfo};
+use crate::{Apply, ProcessInfo};
 
 impl Engine {
     /// `project`'s environments, by name.
@@ -112,12 +112,12 @@ impl Engine {
     pub async fn environment_down(
         &self,
         (project, name): (&str, &str),
-        instance: &str,
+        process: &str,
         at: i64,
         source: Source,
     ) -> Result<kept::Said> {
         let keeper = self.keeper_of(project).await;
-        kept::down((&keeper.inner.own, &self.inner.environs), (project, name), instance, at, source).await
+        kept::down((&keeper.inner.own, &self.inner.environs), (project, name), process, at, source).await
     }
 
     /// Takes `project`'s environment called `name` away, refused while
@@ -176,7 +176,7 @@ impl Engine {
         &self,
         request: &Apply,
         within: Option<&str>,
-        existing: &InstanceInfo,
+        existing: &ProcessInfo,
         caller: Option<&Source>,
     ) -> Result<()> {
         let asking = request.parent.as_deref().or(within).and_then(|at| self.live(at));
@@ -195,7 +195,7 @@ impl Engine {
     /// held to its rules where it `enters` it by naming it.
     pub(crate) async fn hold_made(
         &self,
-        info: &InstanceInfo,
+        info: &ProcessInfo,
         enters: bool,
         caller: Option<&Source>,
     ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
@@ -265,9 +265,9 @@ impl Engine {
         let under = match parent.map(|parent| (parent, self.live(parent))) {
             None => None,
             Some((_, Some(live))) => Some(live.meta().environment),
-            Some((parent, None)) => Some(
-                self.inner.store.instance(parent).await?.map(|info| info.environment).unwrap_or_default(),
-            ),
+            Some((parent, None)) => {
+                Some(self.inner.store.process(parent).await?.map(|info| info.environment).unwrap_or_default())
+            }
         };
         let key = request.key.as_deref().unwrap_or(&request.behaviour);
         let project = request.project.as_deref();
@@ -296,19 +296,19 @@ impl Engine {
     /// last ran: its latest runs, and the instances alive and lately made,
     /// each as far as `last` bounds it.
     pub async fn environments_read(&self, project: &str) -> Option<last::Read> {
-        let of = |live_only| crate::InstanceFilter {
+        let of = |live_only| crate::ProcessFilter {
             live_only,
             project: Some(project.to_string()),
             limit: last::THINGS,
-            ..crate::InstanceFilter::default()
+            ..crate::ProcessFilter::default()
         };
-        let newest = self.instances(of(false)).await.ok()?;
+        let newest = self.processes(of(false)).await.ok()?;
         // Of each run only its id, its instance, when it began and how it went are taken: nothing of what set
         // it off or what its steps gave, which only `api::handed` hands out (the API suite's `told.rs`).
         let runs = self.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;
         let whole = newest.len() < last::THINGS && runs.len() < last::RUNS;
         let mut seen = std::collections::HashSet::new();
-        let things = self.instances(of(true)).await.ok()?.into_iter().chain(newest);
+        let things = self.processes(of(true)).await.ok()?.into_iter().chain(newest);
         let things = things.filter(|one| seen.insert(one.id.clone())).map(|one| last::Thing {
             live: one.status.is_live(),
             by_name: one.principal.name,
@@ -321,7 +321,7 @@ impl Engine {
         let runs = runs.into_iter().map(|run| last::Once {
             status: run.status.as_str().to_string(),
             id: run.id,
-            instance: run.instance,
+            process: run.instance,
             started: run.started,
         });
         Some(last::Read { runs: runs.collect(), things: things.collect(), whole })
@@ -340,40 +340,40 @@ impl Engine {
         let mut names: Vec<&str> =
             [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
         names.dedup();
-        let mut newest: Option<crate::InstanceInfo> = None;
+        let mut newest: Option<crate::ProcessInfo> = None;
         for behaviour in names {
-            let filter = crate::InstanceFilter {
+            let filter = crate::ProcessFilter {
                 project: Some(project.to_string()),
                 behaviour: Some(behaviour.to_string()),
                 roots_only: true,
                 limit: 50,
-                ..crate::InstanceFilter::default()
+                ..crate::ProcessFilter::default()
             };
-            for one in self.instances(filter).await.ok()? {
+            for one in self.processes(filter).await.ok()? {
                 if one.key == key && newest.as_ref().is_none_or(|was| one.created > was.created) {
                     newest = Some(one);
                 }
             }
         }
-        let instance = newest?;
+        let process = newest?;
         // Only its id, its flow and when it began are taken: how it went is read through `api::handed` after.
-        let runs = self.runs(&instance.id, 20).await.ok()?;
+        let runs = self.runs(&process.id, 20).await.ok()?;
         let run = runs.into_iter().find(|run| run.flow == "main")?;
-        let same = kept["instance"].as_str() == Some(instance.id.as_str())
+        let same = kept["instance"].as_str() == Some(process.id.as_str())
             && kept["run"].as_str() == Some(run.id.as_str());
         if same {
             return None;
         }
         let param =
-            |name: &str| instance.params.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
+            |name: &str| process.params.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
         Some(json!({
             "branch": param("branch"),
             "commit": param("commit"),
-            "blueprint": instance.behaviour,
+            "blueprint": process.behaviour,
             "at": run.started,
-            "by": instance.principal.actor(),
-            "by_name": instance.principal.name,
-            "instance": instance.id,
+            "by": process.principal.actor(),
+            "by_name": process.principal.name,
+            "instance": process.id,
             "run": run.id,
         }))
     }
