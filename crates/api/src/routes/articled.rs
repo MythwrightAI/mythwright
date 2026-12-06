@@ -6,7 +6,8 @@
 //! page says: a person makes the factory fetch nothing but what a page they read already links to. Fetched once, at
 //! most [`MOST`] of it read, whether it answered or not; asked again, what was kept is answered and nothing is
 //! fetched. What is kept says what the page let be read (`said`: the article, kept for subscribers, drawn by its
-//! scripts, or nothing), and the drawer says so and offers the browser where it has little.
+//! scripts, or nothing), and the drawer says so and offers the browser where it has little; and whether the page lets
+//! itself be framed elsewhere, by what it answered with (`framed`).
 
 use axum::extract::State;
 use axum::routing::post;
@@ -16,7 +17,7 @@ use kernel::{Error, Source};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::fetched::{Fetcher, Read};
+use crate::fetched::{Fetcher, Got, Read};
 use crate::http::ApiResult;
 use crate::routes::iconed::fetching;
 use crate::state::{App, Auth};
@@ -41,10 +42,10 @@ struct Asked {
 }
 
 /// What a page fetched is kept as: its article, and what it says of itself.
-fn made(url: &str) -> impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send + use<> {
+fn made(url: &str) -> impl FnOnce(Got) -> Option<Vec<u8>> + Send + use<> {
     let url = url.to_string();
-    move |bytes| {
-        let html = String::from_utf8_lossy(&bytes);
+    move |got| {
+        let html = String::from_utf8_lossy(&got.bytes);
         let article = kernel::article::read(&html, &url);
         let about = kernel::bookmarks::read(&html, &url);
         let kept = json!({
@@ -54,6 +55,8 @@ fn made(url: &str) -> impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send + use<> {
             "site": about.site,
             "letters": article.letters,
             "blocks": article.blocks,
+            "published": about.published,
+            "framed": got.framed,
         });
         serde_json::to_vec(&kept).ok()
     }

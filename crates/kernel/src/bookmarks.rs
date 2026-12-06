@@ -1,7 +1,7 @@
 //! A page's bookmarks (card 967), as plain text: which paragraph of a page is a bookmark, what a fetched page says of
-//! itself to be drawn by (its headline, its summary, its site's name, its picture), and the name what is fetched for
-//! an address is kept by. Pure: what reads a page and what fetches are the daemon's. The client reads a bookmark the
-//! same way, case for case (`ui/src/bookmarkcases.json`, `ui/src/bookmarks.ts`).
+//! itself to be drawn by (its headline, its summary, its site's name, its picture, the day it was written), and the
+//! name what is fetched for an address is kept by. Pure: what reads a page and what fetches are the daemon's. The
+//! client reads a bookmark the same way, case for case (`ui/src/bookmarkcases.json`, `ui/src/bookmarks.ts`).
 //!
 //! **A bookmark** is a paragraph at the top of a page that is nothing but one link to an address outside, over `http`
 //! or `https`, as a person writes one or a blueprint does (LifeOS's daily note, `bookmarkLine`):
@@ -30,6 +30,8 @@ pub struct Read {
     pub site: Option<String>,
     /// Its picture, as an address over `http` or `https`, made whole from where the page is.
     pub picture: Option<String>,
+    /// The day the article was written, as the page says it (`2026-12-05`), where it says one.
+    pub published: Option<String>,
 }
 
 /// The most of a page that is read for what it says of itself: its head, and then some.
@@ -126,7 +128,47 @@ pub fn read(html: &str, url: &str) -> Read {
     let site = kept(meta(&["og:site_name", "application-name"]));
     let picture =
         meta(&["og:image", "og:image:url", "twitter:image"]).and_then(|said| whole(&words(&said), url));
-    Read { title, summary, site, picture }
+    let published = meta(&PUBLISHED).and_then(|said| day_of(&said)).or_else(|| linked_data_day(html));
+    Read { title, summary, site, picture, published }
+}
+
+/// The `<meta>`s a page says the day its article was written by, the likeliest first.
+const PUBLISHED: [&str; 6] = [
+    "article:published_time",
+    "og:article:published_time",
+    "datepublished",
+    "publish-date",
+    "pubdate",
+    "date",
+];
+
+/// The day a time says, written as a page's metas and its linked data write one (`2026-12-05T09:30:00+01:00`, or
+/// the day alone): the day as it was where the article was written, since that is the day it says.
+pub fn day_of(said: &str) -> Option<String> {
+    let said = said.trim();
+    let day = said.get(..10)?;
+    let bytes = day.as_bytes();
+    let figures = |range: std::ops::Range<usize>| bytes[range].iter().all(u8::is_ascii_digit);
+    if !(figures(0..4) && bytes[4] == b'-' && figures(5..7) && bytes[7] == b'-' && figures(8..10)) {
+        return None;
+    }
+    let (month, date): (u32, u32) = (day[5..7].parse().ok()?, day[8..10].parse().ok()?);
+    let ends = said[10..].is_empty() || said[10..].starts_with(['T', 't', ' ']);
+    ((1..=12).contains(&month) && (1..=31).contains(&date) && ends).then(|| day.to_string())
+}
+
+/// The day the first `"datePublished"` of a page's linked data (JSON-LD, in the head or the body) says.
+fn linked_data_day(html: &str) -> Option<String> {
+    let mut rest = html;
+    while let Some(at) = rest.find("\"datePublished\"") {
+        rest = &rest[at + "\"datePublished\"".len()..];
+        let Some(value) = rest.trim_start().strip_prefix(':').map(str::trim_start) else { continue };
+        let Some(value) = value.strip_prefix('"') else { continue };
+        if let Some(day) = value.split('"').next().and_then(day_of) {
+            return Some(day);
+        }
+    }
+    None
 }
 
 /// Each `<meta>` of `head` that names itself (`property` or `name`) and says something (`content`): its name in
@@ -139,7 +181,9 @@ fn metas(head: &str) -> Vec<(String, String)> {
         let start = from + at;
         let Some(end) = lower[start..].find('>').map(|end| start + end) else { break };
         let tag = &head[start..end];
-        let name = attribute(tag, "property").or_else(|| attribute(tag, "name"));
+        let name = attribute(tag, "property")
+            .or_else(|| attribute(tag, "name"))
+            .or_else(|| attribute(tag, "itemprop"));
         if let (Some(name), Some(content)) = (name, attribute(tag, "content")) {
             found.push((name.to_ascii_lowercase(), content));
         }

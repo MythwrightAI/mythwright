@@ -34,6 +34,7 @@ fn a_page_says_its_headline_summary_site_and_picture_by_its_metas_and_its_title(
             summary: Some("What a queue \u{201c}says\u{201d} when it is full.".into()),
             site: Some("Example Blog".into()),
             picture: Some("https://blog.example.org/images/queue.png".into()),
+            published: None,
         }
     );
     // Where it has no metas, its title alone; a picture with no scheme is taken over the page's.
@@ -56,4 +57,79 @@ fn what_is_fetched_for_an_address_is_kept_by_a_name_of_its_own() {
     assert!(one.chars().all(|letter| letter.is_ascii_hexdigit()));
     assert_eq!(one, bookmarks::key_of("https://example.com/a"));
     assert_ne!(one, bookmarks::key_of("https://example.com/b"));
+}
+
+#[test]
+fn the_day_an_article_was_written_is_read_where_its_page_says_it_and_nothing_where_it_says_none() {
+    let cases: [(&str, Option<&str>); 9] = [
+        (
+            r#"<head><meta property="article:published_time" content="2026-12-05T09:30:00+01:00"></head>"#,
+            Some("2026-12-05"),
+        ),
+        (
+            r#"<head><meta property="og:article:published_time" content="2026-11-30"></head>"#,
+            Some("2026-11-30"),
+        ),
+        (
+            r#"<head><meta itemprop="datePublished" content="2025-01-31T23:59:59Z"></head>"#,
+            Some("2025-01-31"),
+        ),
+        (r#"<head><meta name="date" content="2024-02-29"></head>"#, Some("2024-02-29")),
+        // Linked data, in the head or the body, where no meta says it.
+        (
+            r#"<head></head><body><script type="application/ld+json">{"@type":"NewsArticle","datePublished" : "2026-12-04T18:00:00-05:00"}</script>"#,
+            Some("2026-12-04"),
+        ),
+        // A meta stands over linked data.
+        (
+            r#"<head><meta property="article:published_time" content="2026-12-01"><script>{"datePublished":"2020-01-01"}</script></head>"#,
+            Some("2026-12-01"),
+        ),
+        // What is no day is none, and the next that is one is read.
+        (
+            r#"<script>{"datePublished":"yesterday","x":{"datePublished":"2026-10-10"}}</script>"#,
+            Some("2026-10-10"),
+        ),
+        (r#"<head><meta property="article:published_time" content="2026-13-05"></head>"#, None),
+        ("<head><title>Says no day</title></head>", None),
+    ];
+    for (page, day) in cases {
+        assert_eq!(bookmarks::read(page, "https://example.com/a").published.as_deref(), day, "{page}");
+    }
+    for (said, day) in [
+        ("2026-12-05", Some("2026-12-05")),
+        (" 2026-12-05 10:00 ", Some("2026-12-05")),
+        ("2026-12-05x", None),
+        ("26-12-05", None),
+        ("2026-00-05", None),
+        ("2026-12-32", None),
+        ("", None),
+    ] {
+        assert_eq!(bookmarks::day_of(said).as_deref(), day, "{said:?}");
+    }
+}
+
+#[test]
+fn a_page_may_be_framed_unless_its_frame_options_or_its_frame_ancestors_refuse() {
+    use kernel::sites::framed;
+    let cases: [(&[&str], &[&str], bool); 12] = [
+        (&[], &[], true),
+        (&["DENY"], &[], false),
+        (&["sameorigin"], &[], false),
+        (&["ALLOW-FROM https://example.com"], &[], false),
+        (&["deny, sameorigin"], &[], false),
+        // A value browsers do not know is no refusal.
+        (&["ALLOWALL"], &[], true),
+        (&[], &["default-src 'self'; frame-ancestors 'self'"], false),
+        (&[], &["frame-ancestors 'none'"], false),
+        (&[], &["frame-ancestors https://partner.example"], false),
+        (&[], &["script-src 'self'; frame-ancestors *"], true),
+        // The policy's frame-ancestors stands over the frame options, as browsers hold it.
+        (&["DENY"], &["Frame-Ancestors *"], true),
+        // Every policy that says frame-ancestors must let it be framed.
+        (&[], &["frame-ancestors *", "frame-ancestors 'self'"], false),
+    ];
+    for (options, policies, may) in cases {
+        assert_eq!(framed(options, policies), may, "{options:?} {policies:?}");
+    }
 }
