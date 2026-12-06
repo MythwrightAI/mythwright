@@ -84,7 +84,17 @@ const MARKS = [
 
 function marksIn() {
   const ASCII = /^[\x20-\x7e]*$/;
-  return [...document.querySelectorAll(window.__marks)]
+  // What a style puts before or after anything of the side panel, the tabs and the bar (a line's dot of how it stands):
+  // a letter there is drawn by a font as much as one in the page.
+  const put = [...document.querySelectorAll('.sidebar *, .tabs *, .placebar *')]
+    .filter((one) => one.getClientRects().length > 0)
+    .flatMap((one) =>
+      ['::before', '::after']
+        .map((at) => getComputedStyle(one, at).content)
+        .filter((content) => content && content !== 'none' && content !== 'normal' && !ASCII.test(content))
+        .map((content) => ({ said: `${one.className} ${(one.closest('.nav-row, .tab')?.querySelector('.truncate') ?? one).textContent.trim()}`.slice(0, 80), words: content, drawing: false, emoji: false, ok: false })),
+    );
+  return [...put, ...[...document.querySelectorAll(window.__marks)]
     .filter((one) => one.getClientRects().length > 0)
     .map((one) => {
       // What it says in letters, leaving out what a drawing holds (an svg's own text, which there is none of).
@@ -106,7 +116,7 @@ function marksIn() {
       // What is drawn by the page's own styles (how an agent stands, a dot) is an element with no words, and is drawn.
       const held = one.children.length > 0;
       return { said: at, words, drawing, emoji, ok: emoji || (ASCII.test(words) && (drawing || held || words !== '')) };
-    });
+    })];
 }
 
 await mkdir(out, { recursive: true });

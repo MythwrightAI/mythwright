@@ -8,8 +8,9 @@
    failed, what is going on, then its words. Deep in a narrow panel the words give way before the name does, the dot last. */
 .nav-item .nav-hint[class*="tone-"] { flex: 0 1 auto; min-width: calc(14px * var(--size)); overflow: hidden; text-overflow: ellipsis; }
 .nav-item:has(> .nav-hint[class*="tone-"]) > .truncate { flex-shrink: 0; max-width: calc(100% - 44px * var(--size)); }
-.nav-item .nav-hint[class*="tone-"]::before { content: '●'; margin-right: 4px; font-size: 0.85em; }
-.nav-item .nav-hint.tone-quiet::before { content: '○'; }
+/* The dot is drawn, a ring where nothing is going on: a letter for it (● ○) is one many fonts lack (card 1014). */
+.nav-item .nav-hint[class*="tone-"]::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 4px; border-radius: 50%; background: currentColor; vertical-align: 0.05em; }
+.nav-item .nav-hint.tone-quiet::before { background: none; box-shadow: inset 0 0 0 1px currentColor; }
 .nav-item .nav-hint.tone-ok { color: var(--ok); }
 .nav-item .nav-hint.tone-bad { color: var(--bad); }
 .nav-item .nav-hint.tone-busy { color: var(--info); }
