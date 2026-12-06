@@ -147,14 +147,21 @@
 /* A card that moves to another column slides there in the same time and easing (`views/cardslide.ts`): from
    where it was to where it is, by `transform` alone, and is then where it always is with nothing on it. The cards it
    leaves and lands among close up and open the same way. One whose way begins outside the list of its column, which
-   cuts off what is outside it, is flown over the page as a still copy (`card-flying`), standing where the card is and
+   cuts off what is outside it, is flown over the board as a still copy (`card-flying`), standing where the card is and
    moved from where it was, the card waiting out of sight in its place until the copy is there. */
 @keyframes card-slid { from { transform: translate(var(--slid-x, 0), var(--slid-y, 0)); } }
 .card-sliding { position: relative; z-index: 1; animation: card-slid var(--slide); }
-.card-flying { position: fixed; z-index: 5; display: grid; box-sizing: border-box; pointer-events: none; animation: card-slid var(--slide); }
+/* The copy flies in a frame held to what is in sight of the board, which cuts off whatever of it is outside: never over
+   the page's head, the side panel or a drawer, nor past the board's edge (card 1034). From or to a place of a column
+   scrolled away it enters or leaves at that column's edge in sight, faded there to as much of the card as is in sight
+   (`--shown-from`, `--shown-to`), evenly along the way. */
+.card-flight { position: fixed; z-index: 5; overflow: hidden; contain: layout paint; pointer-events: none; }
+.card-flying { position: absolute; display: grid; box-sizing: border-box; pointer-events: none; animation: card-slid var(--slide); }
+.card-flying.card-fading { animation: card-slid var(--slide), card-fading var(--slide); }
+@keyframes card-fading { from { opacity: var(--shown-from, 1); animation-timing-function: linear; } to { opacity: var(--shown-to, 1); } }
 .card-landing { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
-  .card-sliding, .card-flying { animation: none; }
+  .card-sliding, .card-flying, .card-flying.card-fading { animation: none; }
   .card-landing { visibility: visible; }
 }
 /* A document peeked at in the drawer (`views/docpeek.tsx`, card 872): its page as it is, at the drawer's width. */
