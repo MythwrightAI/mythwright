@@ -41,6 +41,13 @@ pub fn events() -> Vec<EventSpec> {
                 .field("why", String, "why, and what to do"),
             EventSpec::new("device.unproven", "What answers where this device's hub was is not its hub.")
                 .field("why", String, "what was found, and what to do"),
+            EventSpec::new(
+                "device.link.version",
+                "This device was let back to version 1 of the link with its hub (`devices hub --link 1`), for a hub put \
+                 back on an older program; it goes to version 2 again where the hub says it has it.",
+            )
+            .field("link", Int, "the version it may link in now")
+            .field("by", String, "who said so, as an actor"),
         ];
     // Who may be told of each: whoever may see the fleet's devices.
     behaviour::events::heard(all, &[("device", "fleet:read")])

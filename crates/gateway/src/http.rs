@@ -13,6 +13,7 @@
 //! that crosses depends on what carries it: what is between the two can
 //! read nothing and change nothing, and can only keep the two apart.
 
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -25,7 +26,7 @@ use tokio::sync::mpsc;
 use crate::door::{Hello, SESSION, Welcome, decode};
 use crate::own::{KEY, Keys, Said};
 use crate::sealed::{self, Kind, MAX_SEALED, Session};
-use crate::wire::{Ack, Command, HELLO_PATH, LINK_PATH, LinkError, REPORT_PATH, Report, Uplink};
+use crate::wire::{Ack, Command, HELLO_PATH, HELLO2_PATH, LINK_PATH, LinkError, REPORT_PATH, Report, Uplink};
 
 /// A link that says nothing for this long is taken to be dead. The hub
 /// sends a keep-alive well inside it. Asking for the link is given no
@@ -292,6 +293,10 @@ struct Hand {
     said: Arc<Said>,
     /// The time, in milliseconds: no number is below it.
     now: Arc<dyn Fn() -> i64 + Send + Sync>,
+    /// The version of the link it keeps to (card 969): 2 once the hub has said it has it, by its invitation or a
+    /// sealed `Welcome`, and from then on never lowered by anything the hub or the way says; and what keeps that.
+    link: Arc<AtomicU8>,
+    told: Arc<dyn Fn() + Send + Sync>,
 }
 
 pub struct SealedUplink {
@@ -310,7 +315,21 @@ impl SealedUplink {
         said: Arc<Said>,
         now: Arc<dyn Fn() -> i64 + Send + Sync>,
     ) -> SealedUplink {
-        SealedUplink { hand: Hand { carrier, keys, hub, said, now }, up: Arc::default() }
+        let link = Arc::new(AtomicU8::new(1));
+        let told: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
+        SealedUplink { hand: Hand { carrier, keys, hub, said, now, link, told }, up: Arc::default() }
+    }
+
+    /// The same, keeping to the version of the link `link` holds, and calling `told` each time it is raised to 2.
+    pub fn keeping(mut self, link: Arc<AtomicU8>, told: Arc<dyn Fn() + Send + Sync>) -> SealedUplink {
+        self.hand.link = link;
+        self.hand.told = told;
+        self
+    }
+
+    /// The version of the link it keeps to.
+    pub fn link(&self) -> u8 {
+        self.hand.link.load(Ordering::SeqCst)
     }
 
     /// Shakes hands, handing over `invitation` when there is one to redeem,
@@ -336,7 +355,91 @@ fn not_the_hub(place: &str, how: &str) -> LinkError {
     }
 }
 
+/// What a member says where its hub was to answer in version 2 and did not: a told device never falls back (card 969).
+/// Words where a sealed answer was wanted prove nothing, whoever said them: a hub of a program from before version 2,
+/// something on the way that passes only the paths it knows, or not the hub at all.
+fn no_version_2(place: &str, said: &str) -> LinkError {
+    LinkError {
+        unproven: true,
+        ..LinkError::new(format!(
+            "what answers at {place} did not prove it is the hub this device joined: it did not answer in version 2 at \
+             {HELLO2_PATH} ({said}). Nothing it asks is done. This device keeps to version 2, which that hub said it \
+             has, and does not link in version 1 again by itself: whatever is on the way (a relay, a proxy that \
+             passes only the paths it knows) may be keeping it back, and is to pass {HELLO2_PATH}. If the hub was put \
+             back on an older program, `{} device hub --link 1` on this device lets it link in version 1 again",
+            brand::CLI
+        ))
+    }
+}
+
+/// Shakes hands in the version the hand keeps to; told by a hub of version 1 that it has version 2, it goes to
+/// version 2 at once, so that no session it keeps is classical for longer than that.
 async fn shake(hand: &Hand, invitation: Option<String>) -> Result<(Up, Welcome), LinkError> {
+    if hand.link.load(Ordering::SeqCst) < 2 {
+        match shake_one(hand, invitation.clone()).await? {
+            Shaken::Up(shaken) => return Ok(*shaken),
+            Shaken::Told => {
+                hand.link.store(2, Ordering::SeqCst);
+                (hand.told)();
+            }
+        }
+    }
+    shake_two(hand, invitation).await
+}
+
+/// What a version 1 handshake came to: a session, or a hub that says it has version 2, which is gone to at once.
+enum Shaken {
+    Up(Box<(Up, Welcome)>),
+    Told,
+}
+
+/// The version 2 handshake: the same as version 1 but for the hybrid offer and its answer, at its own path.
+async fn shake_two(hand: &Hand, invitation: Option<String>) -> Result<(Up, Welcome), LinkError> {
+    let place = hand.carrier.place();
+    let unkept = |err: std::io::Error| {
+        LinkError::new(format!("could not keep the number this device's handshakes are counted by: {err}"))
+    };
+    let mut number = hand.said.next((hand.now)()).map_err(unkept)?;
+    for again in [true, false] {
+        let hello = serde_json::to_vec(&Hello { invitation: invitation.clone(), number }).unwrap_or_default();
+        let offer =
+            sealed::offer2(&hand.keys, &hand.hub, &hello).map_err(|err| LinkError::new(err.to_string()))?;
+        let answer = match hand.carrier.exchange(HELLO2_PATH, offer.message.clone()).await {
+            Ok(answer) => answer,
+            // Words where version 2's answer was wanted, a 404 among them: never a reason to go back to version 1.
+            Err(err) if err.said => return Err(no_version_2(&place, &marked(&err.message))),
+            Err(err) => return Err(err),
+        };
+        if answer.len() < SESSION + sealed::LEAST_ANSWER2 {
+            return Err(no_version_2(&place, "what came back was no version 2 handshake"));
+        }
+        let (name, message) = answer.split_at(SESSION);
+        let (session, payload) = offer
+            .accept(message)
+            .map_err(|_| not_the_hub(&place, "its answer was not made with that hub's key"))?;
+        let welcome: Welcome = serde_json::from_slice(&payload).unwrap_or_default();
+        if welcome.ok {
+            let up = Up { name: name.try_into().expect("a session's name"), session, broken: Cancel::new() };
+            return Ok((up, welcome));
+        }
+        if let (Some(above), true) = (welcome.above, again) {
+            let now = (hand.now)();
+            if !Said::sensible(above, now) {
+                return Err(not_the_hub(
+                    &place,
+                    "it told this device to count its handshakes from a number no clock will reach",
+                ));
+            }
+            number = hand.said.above(above, now).map_err(unkept)?;
+            continue;
+        }
+        let why = welcome.error.unwrap_or_else(|| "the hub would not let this device in".to_string());
+        return Err(LinkError { refused: true, out: welcome.unknown, ..LinkError::new(why) });
+    }
+    Err(LinkError::new("the hub and this device could not agree which handshake this is"))
+}
+
+async fn shake_one(hand: &Hand, invitation: Option<String>) -> Result<Shaken, LinkError> {
     let place = hand.carrier.place();
     let unkept = |err: std::io::Error| {
         LinkError::new(format!("could not keep the number this device's handshakes are counted by: {err}"))
@@ -363,9 +466,13 @@ async fn shake(hand: &Hand, invitation: Option<String>) -> Result<(Up, Welcome),
             .accept(message)
             .map_err(|_| not_the_hub(&place, "its answer was not made with that hub's key"))?;
         let welcome: Welcome = serde_json::from_slice(&payload).unwrap_or_default();
+        // Sealed by the hub itself: it has version 2, which this device goes to now, whatever else it said.
+        if welcome.links.contains(&2) {
+            return Ok(Shaken::Told);
+        }
         if welcome.ok {
             let up = Up { name: name.try_into().expect("a session's name"), session, broken: Cancel::new() };
-            return Ok((up, welcome));
+            return Ok(Shaken::Up(Box::new((up, welcome))));
         }
         // Sealed by the hub itself from here on: this is the hub speaking.
         if let (Some(above), true) = (welcome.above, again) {

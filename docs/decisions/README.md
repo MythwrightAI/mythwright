@@ -77,3 +77,4 @@ index lists every entry with its status and date.
 | [0007](0007-the-windows-last-tabs-stay-drawn-while-away.md) | The desktop window's last few tabs stay drawn while away | accepted | 2026-12-05 |
 | [0008](0008-permissions-come-with-the-type.md) | Permissions come with the type | accepted | 2026-12-05 |
 | [0009](0009-otlp-decoded-here-from-a-pinned-release.md) | OpenTelemetry is received over HTTP and decoded here from a pinned release, with no gRPC and no protobuf library | proposed | 2026-12-05 |
+| [0010](0010-the-link-is-hybrid-its-kem-from-aws-lc-rs.md) | The link between installations is hybrid, its KEM from aws-lc-rs | accepted | 2026-12-05 |

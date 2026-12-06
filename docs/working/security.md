@@ -1150,8 +1150,19 @@ session. So whoever could have a command run could be the owner.
 - A device has no credential but the key it proves. Its link is a Noise
   handshake and sealed frames (`link::sealed`); nothing a device sends is
   taken in the clear and no route takes a device's word. The handshake and
-  ciphers are the `snow` crate's (built without its `std` feature, which
-  would bring in `ring` and C); nothing here is a cipher of its own. The
+  ciphers are the `snow` crate's; nothing here is a cipher of its own.
+  Version 2 of the link (card 969, decision 0010) is
+  `Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s` with a psk made of an ML-KEM-768
+  exchange inside the handshake (aws-lc-rs, C and assembly that TLS builds
+  already): `SHA-256("a device and its hub, version 2, psk" ‖ K ‖ ct)`, set
+  in snow's slot 2 before the answer is written and read, so that what is
+  said needs X25519 and ML-KEM both broken to be read. Hubs say they have
+  it in invitations and sealed answers; a device told keeps to it, and a
+  hub keeps a member that shook hands in it to it (`Member::link`): a 404
+  at `/api/gateway/hello2` is then a failure, never a fall-back, and only
+  `mw device hub --link 1` at the device lets it back. Whatever carries
+  links (a relay, a proxy) passes `/api/gateway/hello2` before a hub of
+  this program says it has version 2 to devices behind it. The
   curve and ciphers are built optimised in the dev profile (root
   `Cargo.toml`), which tests that make many handshakes rely on.
 - What a link is made of is the `link` crate, standing on nothing else;
