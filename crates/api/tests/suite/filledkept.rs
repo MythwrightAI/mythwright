@@ -99,7 +99,11 @@ async fn what_a_pipeline_wrote_to_a_table_kept_private_is_read_whole_only_by_who
     assert_eq!(status, StatusCode::NOT_FOUND, "{log}");
     // The Pipelines page counts what it may say, and says each round kept.
     let (_, page) = as_member("/api/fills/shop/Builds".to_string()).await;
-    assert_eq!(page["steps"]["writes"], json!({ "added": 0, "changed": 0, "removed": 0 }), "{page}");
+    assert_eq!(
+        page["steps"]["writes"],
+        json!({ "added": 0, "changed": 0, "removed": 0, "kept": 2 }),
+        "{page}"
+    );
     let rounds = page["rounds"].as_array().unwrap();
     assert!(rounds.len() == 2 && rounds.iter().all(|one| one["kept_from"] == true), "{page}");
 
