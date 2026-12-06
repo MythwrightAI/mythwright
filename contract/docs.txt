@@ -265,6 +265,7 @@ page commands/fleet.md
 page commands/folders.md
 page commands/follow.md
 page commands/following.md
+page commands/form.md
 page commands/git.md
 page commands/give.md
 page commands/group.md
@@ -717,6 +718,7 @@ page help/file.md
 page help/flag.md
 page help/folders.md
 page help/follow.md
+page help/form.md
 page help/git.md
 page help/group.md
 page help/history.md

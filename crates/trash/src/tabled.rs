@@ -321,8 +321,8 @@ fn cell(value: &Value) -> Cell {
 }
 
 /// Takes away, in `writing`, every row of `name` of `project` and all that is kept of each (its history, its
-/// earlier words, what was asked of it, what automations did to it, what was attached to it), for a table
-/// deleted for good. Gives back the ids of what was attached, whose files go after the write.
+/// earlier words, what was asked of it, what automations did to it, what was attached to it) and each time a form of
+/// it was sent, for a table deleted for good. Gives back the ids of what was attached, whose files go after the write.
 pub(crate) fn forget_rows(
     writing: &mut journal::Writing<'_>,
     project: &str,
@@ -340,6 +340,7 @@ pub(crate) fn forget_rows(
         format!("DELETE FROM record_earlier WHERE record IN ({of})"),
         format!("DELETE FROM automation_acts WHERE project = ?1 AND record IN ({of})"),
         "DELETE FROM asked WHERE project = ?1 AND collection = ?2".to_string(),
+        "DELETE FROM form_sent WHERE project = ?1 AND collection = ?2".to_string(),
         "DELETE FROM records WHERE project = ?1 AND collection = ?2".to_string(),
     ];
     for statement in gone {

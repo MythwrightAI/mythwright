@@ -1448,9 +1448,11 @@ dependencies = [
  "journal",
  "kernel",
  "runner",
+ "rusqlite",
  "serde_json",
  "studio",
  "typed",
+ "windowed",
 ]
 
 [[package]]

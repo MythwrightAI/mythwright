@@ -40,6 +40,7 @@ mod flagged;
 mod folders;
 mod followed;
 mod follows;
+mod formed;
 mod gitseen;
 mod grouped;
 mod histories;
@@ -308,6 +309,7 @@ async fn act(args: &Args) -> ExitCode {
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,
+        "form" | "forms" => formed::form(&client, args).await,
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
