@@ -130,8 +130,13 @@ pub fn line(line: &Value) -> String {
 }
 
 /// A message somebody saved as it is printed: its id, where it was said
-/// (in a thread, where it was), who said it and its first line.
+/// (in a thread, where it was), who said it and its first line; a line of
+/// their inbox saved as itself, as the inbox prints it, but for its first
+/// line alone.
 pub fn saved(one: &Value) -> String {
+    if one["line"].is_object() {
+        return line(&one["line"]).lines().next().unwrap_or_default().to_string();
+    }
     let message = &one["message"];
     let within = match (one["channel_title"].as_str(), one["conversation"] == true) {
         (Some(subject), true) => format!("conversation `{subject}`"),

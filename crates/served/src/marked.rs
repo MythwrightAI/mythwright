@@ -12,9 +12,11 @@ use kernel::{Principal, Result};
 use serde_json::{Value, json};
 use studio::Studio;
 
+use talk::saved::Listed;
+
 use crate::attachments::seen_all;
 
-/// `who`'s own saved messages, a window at a time: the latest saved
+/// `who`'s own saved messages and inbox lines, a window at a time: the latest saved
 /// first, after `before` where that names one of them; every one's id;
 /// and whether there are more.
 pub async fn saved(
@@ -25,15 +27,17 @@ pub async fn saved(
 ) -> Result<Value> {
     let limit = limit.unwrap_or(talk::saved::WINDOW);
     let (mut lines, ids, more) = studio.channels.saved(who, before, limit).await?;
-    let mut messages: Vec<_> = lines.iter().map(|one| one.message.clone()).collect();
+    // Of the messages alone: a line of the inbox saved as itself has nothing attached.
+    let mut messages: Vec<_> =
+        lines.iter_mut().filter_map(saved_message).map(|message| message.clone()).collect();
     seen_all(studio, who, &mut messages).await;
-    for (line, message) in lines.iter_mut().zip(messages) {
-        line.message = message;
+    for (kept, message) in lines.iter_mut().filter_map(saved_message).zip(messages) {
+        *kept = message;
     }
     Ok(json!({ "saved": lines, "ids": ids, "more": more }))
 }
 
-/// Saves the message `id` to `who`'s own list, or takes it off, and says
+/// Saves the message or inbox line `id` to `who`'s own list, or takes it off, and says
 /// whether it is saved now and whether that changed anything.
 pub async fn save(studio: &Studio, who: &Principal, id: &str, saving: bool) -> Result<Value> {
     let changed = match saving {
@@ -63,4 +67,12 @@ pub async fn pins(agents: &agents::Agents, studio: &Studio, channel: &str, who: 
         pins.push(said);
     }
     Ok(json!({ "pins": pins }))
+}
+
+/// The message of one of the list, where it is one.
+fn saved_message(one: &mut Listed) -> Option<&mut talk::Message> {
+    match one {
+        Listed::Message(saved) => Some(&mut saved.message),
+        Listed::Line(_) => None,
+    }
 }

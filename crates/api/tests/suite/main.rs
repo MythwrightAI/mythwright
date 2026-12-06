@@ -335,6 +335,7 @@ mod ruled;
 mod running;
 mod sat;
 mod saved;
+mod savedlines;
 mod savedpinned;
 mod scoped;
 mod scripted;
