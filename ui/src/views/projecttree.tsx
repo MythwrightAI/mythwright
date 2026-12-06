@@ -285,7 +285,7 @@ function Repo({ project }: { project: Project }) {
       <Entries project={id} entries={trees.value[id] ?? []} under="" kept={bounded?.kept ?? null} />
       {/* A search that finds a great many files draws so many of them, and says how many more there are. */}
       {bounded && bounded.more > 0 && (
-        <Line mark={{ glyph: '…' }} label={moreSaid(bounded.more)} press={() => drawMore(id, text)} named={{ class: 'nav-item nav-more' }} />
+        <Line mark={{ sign: 'more' }} label={moreSaid(bounded.more)} press={() => drawMore(id, text)} named={{ class: 'nav-item nav-more' }} />
       )}
     </Line>
   );

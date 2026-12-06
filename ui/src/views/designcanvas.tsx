@@ -65,6 +65,7 @@ import { VersionsPanel } from './designversions.tsx';
 import type { Chrome } from './designbar.tsx';
 import { canvasTools, DesignBar } from './designbar.tsx';
 import type { ComponentChildren } from 'preact';
+import { kindSign } from './signs.tsx';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
 const NUDGE = [1, 10];
@@ -862,7 +863,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
               return (
                 <div key={frame.screen} class={`canvas-frame${component !== null ? ' canvas-frame-component' : ''}`} data-frame={frame.screen} aria-selected={selected === frame.screen} style={{ left: `${frame.x}px`, top: `${frame.y}px`, width: `${size.width}px`, height: `${size.height}px` }}>
                   <div class="canvas-frame-label" data-frame-label>
-                    {component !== null ? <span aria-label="Main component">◆ </span> : null}
+                    {component !== null ? <span role="img" aria-label="Main component">{kindSign('solidDiamond', 10)} </span> : null}
                     {title} {component === null && <span class="faint">{`${size.width}×${size.height}`}</span>}
                     {component === null && at !== null && <span class="canvas-frame-breakpoint" data-breakpoint={at}>{at}</span>}
                   </div>

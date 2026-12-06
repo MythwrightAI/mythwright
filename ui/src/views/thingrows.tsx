@@ -103,7 +103,7 @@ export function ThingRows({ project, name, page }: { project: string; name: stri
           />
         );
       })}
-      {read.more && <Line mark={{ glyph: '…' }} label={MORE_ROWS} title="Open it, where all of them are" press={() => openTab(page)} />}
+      {read.more && <Line mark={{ sign: 'more' }} label={MORE_ROWS} title="Open it, where all of them are" press={() => openTab(page)} />}
     </>
   );
 }

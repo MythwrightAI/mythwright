@@ -46,8 +46,6 @@ import { headWord, ThingWas } from './thingwas.tsx';
 import { SlideMark } from './slidemark.tsx';
 import { Cardable } from './cardable.tsx';
 
-export { GIT_GLYPH } from '../gitpage.ts';
-
 /** What one part came to: being read, its rows, or why not. */
 type Shown = { reading: true } | { read: Read } | { failed: string };
 

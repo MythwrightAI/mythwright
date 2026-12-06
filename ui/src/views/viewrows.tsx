@@ -120,7 +120,7 @@ function ViewRows({ project, name, view, sorts, none }: { project: string; name:
         const { tab, press } = opened(project, table, row);
         return <Line key={row.id} mark={rowMark(table.store)} label={knownBy(row, table.fields)} press={press} current={tab !== null && active.value === tabKey(tab)} named={{ 'data-row': row.id }} />;
       })}
-      {read.after !== null && <Line mark={{ glyph: '…' }} label={MORE_ROWS} title="The next rows of this view" press={held.more} named={{ 'data-more': '' }} />}
+      {read.after !== null && <Line mark={{ sign: 'more' }} label={MORE_ROWS} title="The next rows of this view" press={held.more} named={{ 'data-more': '' }} />}
     </>
   );
 }

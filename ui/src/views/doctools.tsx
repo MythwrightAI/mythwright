@@ -25,7 +25,7 @@ import { narrowTo, openTab, projectName, trees } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { fileSize } from '../util.ts';
 import { useFileEdited } from './filehead.tsx';
-import { copy, copyLinkTo } from './pagehead.tsx';
+import { copy, copyLinkTo, glyph } from './pagehead.tsx';
 import { DrawerTabs, saidTo } from './pagetop.tsx';
 import { marksPublic } from './shared.tsx';
 import { signs } from './signs.tsx';
@@ -146,8 +146,8 @@ export function Details({ now, publicAbove = false }: { now: DocLive; publicAbov
         <Doing mark={signs.down()} label={of ? 'Export as Markdown' : 'Save a copy'} onPress={now.saveCopy} />
         <Doing mark={signs.path()} label="Copy path" onPress={() => void copy(path, `Copied ${path}`)} />
         <Doing mark={signs.link()} label="Copy link" onPress={() => copyLinkTo({ kind: 'file', project, path })} />
-        <Doing mark={<span class="glyph">↻</span>} label={`Activity of ${called}`} onPress={narrowed({ kind: 'activity' })} />
-        <Doing mark={<span class="glyph">◔</span>} label={`Measurements of ${called}`} onPress={narrowed({ kind: 'metrics' })} />
+        <Doing mark={glyph('activity')} label={`Activity of ${called}`} onPress={narrowed({ kind: 'activity' })} />
+        <Doing mark={glyph('metrics')} label={`Measurements of ${called}`} onPress={narrowed({ kind: 'metrics' })} />
         {now.remove && <Doing mark={signs.bin()} label="Delete this file…" grave onPress={now.remove} />}
       </div>
     </section>

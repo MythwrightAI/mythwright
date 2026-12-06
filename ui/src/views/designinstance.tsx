@@ -15,6 +15,7 @@ import type { Prop } from '../designtree.ts';
 import type { Json } from '../designvalues.ts';
 import { isMapping } from '../designvalues.ts';
 import type { Editor } from './designedit.tsx';
+import { kindSign } from './signs.tsx';
 
 type Raw = Record<string, Json>;
 
@@ -126,7 +127,7 @@ export function InstancePanel({ editor, screen, id, node, library, writes, owned
   return (
     <div class="inspect-part inspect-instance" data-instance-of={name}>
       <h4>
-        ◇ {component.title ?? name}
+        {kindSign('diamond', 12)} {component.title ?? name}
         {writes && owned && (
           <span class="inspect-acts">
             <button type="button" class="link" title="Go to the main component (Alt+G)" onClick={() => editor.act('design.go-to-main', false)}>
