@@ -16,7 +16,10 @@
 // double-clicked or Reset; Ctrl (⌘ on a Mac) and the wheel, or a pinch,
 // zoom its x axis round the pointer, and Shift and the wheel, or a swipe
 // sideways, pan it while it is zoomed (card 989): one zoom, which the same
-// Reset ends. A plain wheel scrolls the page, zoomed or not. A view may
+// Reset ends. What a drag does (a box that zooms, a pan, a box that
+// chooses points), which axes are zoomed and which series are hidden are
+// the chart's bar's (`chartbar.tsx`, `Tools`), and each panel does its
+// commands (`Works`). A plain wheel scrolls the page, zoomed or not. A view may
 // hold either axis to a range of its own (`held`), which the panel's head
 // says.
 //
@@ -27,14 +30,15 @@
 // opens the row (`onPick`), where the page says what opening one is.
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { extentOf, MOST_COLOURS, scaleOf, shareOf, tickSaid } from '../charts.ts';
-import type { Kind, Panel, Plotted, Scale, Series } from '../charts.ts';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { CHART_ZOOMS } from '../chartcommands.ts';
+import { extentOf, scaleOf, shareOf, tickSaid } from '../charts.ts';
+import type { Kind, Panel, Plotted, Scale } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
 import { barAt, boundsOf, DRAGGED, draggedAlong, heldRange, heldScale, keptNumber, nearestAlong, nearestPoint, overPlot, pannedBy, panPixels, PLACE_PIXELS, placesAlong, placesAround, placesPanned, rangeSaid, timeSaid, valueAt, wheelFactor, wheelIs, wheelPixels, zoomedAround } from '../chartzoom.ts';
 import type { Bar, Held, Plot, Range, Spot } from '../chartzoom.ts';
-import { hueVar, isHue } from '../hues.ts';
 import { classes } from '../util.ts';
+import { Mark, shapeOf, Tip, toneOf } from './chartmarks.tsx';
 
 /** How tall a panel is drawn where it is read among words; in full screen it takes the room there is. */
 const HEIGHT = 240;
@@ -44,42 +48,6 @@ const RIGHT = 14;
 const LETTER = 6.6;
 /** The longest a place along the x axis is written under it; whole in what is said on pointing at it. */
 const LONGEST = 18;
-
-/** The shape each series' points are drawn as, in the order of the palette. */
-const SHAPES = ['circle', 'square', 'triangle', 'diamond', 'down', 'plus', 'cross', 'bar'] as const;
-
-/**
- * The colours of the values a chart's points are coloured by, in order: the palette's but its orange, which is the
- * page's own accent and would read as something chosen. Other, the rest of them, is the page's quiet colour.
- */
-const TONES = [1, 3, 7, 5, 8, 6, 4];
-
-/** A series' colour, as a property its marks are drawn with: in the order of `TONES`, the orange only for an eighth. */
-export const colourOf = (slot: number) => ({ '--c': `var(--chart-${[...TONES, 2][slot % 8]})` });
-
-/**
- * A series' colour: where its points are coloured by a column, its value's, the colour its option is drawn in where the
- * choice says one (`hues.ts`) and the palette's in order where not; else its column's.
- */
-export const toneOf = (one: Pick<Series, 'slot' | 'tone' | 'hue'>) =>
-  one.tone === undefined ? colourOf(one.slot) : { '--c': isHue(one.hue) ? hueVar(one.hue) : one.tone >= MOST_COLOURS ? 'var(--faint)' : `var(--chart-${TONES[one.tone % TONES.length]})` };
-
-/** The shape a series' points are drawn as: its value's, where its points are coloured by a column, else its column's. */
-const shapeOf = (one: Pick<Series, 'slot' | 'tone'>) => one.tone ?? one.slot;
-
-/** A point of a series at `x`, `y`: its shape, filled with its colour, ringed with the page's. */
-export function Mark({ slot, x, y, r = 4.5 }: { slot: number; x: number; y: number; r?: number }) {
-  const shape = SHAPES[slot % SHAPES.length]!;
-  const at = (points: [number, number][]) => points.map(([dx, dy]) => `${(x + dx * r).toFixed(1)},${(y + dy * r).toFixed(1)}`).join(' ');
-  if (shape === 'circle') return <circle class="chart-point" cx={x} cy={y} r={r} />;
-  if (shape === 'square') return <rect class="chart-point" x={x - r * 0.85} y={y - r * 0.85} width={r * 1.7} height={r * 1.7} rx={1} />;
-  if (shape === 'triangle') return <polygon class="chart-point" points={at([[0, -1.15], [1.05, 0.75], [-1.05, 0.75]])} />;
-  if (shape === 'down') return <polygon class="chart-point" points={at([[0, 1.15], [1.05, -0.75], [-1.05, -0.75]])} />;
-  if (shape === 'diamond') return <polygon class="chart-point" points={at([[0, -1.2], [1.1, 0], [0, 1.2], [-1.1, 0]])} />;
-  if (shape === 'plus') return <polygon class="chart-point" points={at([[-0.35, -1], [0.35, -1], [0.35, -0.35], [1, -0.35], [1, 0.35], [0.35, 0.35], [0.35, 1], [-0.35, 1], [-0.35, 0.35], [-1, 0.35], [-1, -0.35], [-0.35, -0.35]])} />;
-  if (shape === 'cross') return <polygon class="chart-point" points={at([[-1, -0.6], [-0.6, -1], [0, -0.4], [0.6, -1], [1, -0.6], [0.4, 0], [1, 0.6], [0.6, 1], [0, 0.4], [-0.6, 1], [-1, 0.6], [-0.4, 0]])} />;
-  return <rect class="chart-point" x={x - r * 1.1} y={y - r * 0.5} width={r * 2.2} height={r} rx={1} />;
-}
 
 /** A bar from `base` to `end` (pixels down the panel), `width` wide at `left`, rounded at its value's end and square on its baseline. */
 function barPath(left: number, base: number, end: number, width: number, round = true): string {
@@ -95,7 +63,7 @@ function barPath(left: number, base: number, end: number, width: number, round =
  * The size its box is laid out at, as it changes. Measured before the page is painted, so that a chart is drawn whole
  * in its first frame and never as a legend over an empty box until a moment after (card 826).
  */
-function useBox(host: { current: HTMLElement | null }): { width: number; height: number } {
+export function useBox(host: { current: HTMLElement | null }): { width: number; height: number } {
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const box = host.current;
@@ -126,14 +94,45 @@ interface Zoom {
   y?: Range;
 }
 
+/** A number of a range kept with no float's dust. */
+const tidied = (range: Range): Range => ({ lo: keptNumber(range.lo), hi: keptNumber(range.hi) });
+
 /** What a page that keeps a chart's range does with a zoom kept: of an x axis of words, nothing of x. */
 export type Keep = (range: { x?: Range; y?: Range }) => void;
+
+/** What a drag over a chart does (card 990): zoom into the box it draws, pan the chart, or choose the points in the box. */
+export type Dragging = 'zoom' | 'pan' | 'choose';
+/** Which axes a box, a pan and the bar's zoom work on: the wheel's zoom is the x axis's, or the y axis's alone. */
+export type Axes = 'x' | 'y' | 'xy';
+
+/** What a chart's panels are worked by, from its bar (`chartbar.tsx`), the same for each. */
+export interface Tools {
+  dragging: Dragging;
+  axes: Axes;
+  /** The series not drawn, by name. */
+  hidden: ReadonlySet<string>;
+  /** Says what works a panel by its key, until it is gone (`null`). */
+  enlist: (key: string, works: Works | null) => void;
+}
+
+/** What a panel does for its chart's bar and keys. */
+export interface Works {
+  /** Does a command (`chartcommands.ts`) on the panel: whether it did anything. */
+  act: (id: string) => boolean;
+  /** The places of each series drawn within the range it is drawn over (those chosen, where some are), by name. */
+  inRange: () => Map<string, number[]>;
+}
+
+/** How much a press of the bar's zoom zooms: a third in, or half as much again out. */
+const PRESSED = 1.5;
 
 /** How many panels have been drawn, which names each one's clip uniquely on the page. */
 let clips = 0;
 
 /** One panel: the series of one unit, on one scale. */
-function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep }: { plot: Plotted; panel: Panel; kind: Kind; log: boolean; tall: boolean; small?: number; onPick?: (row: number) => void; held?: Held; onKeep?: Keep }) {
+export function PanelChart({ plot, panel: given, kind, log, tall, small, onPick, held, onKeep, tools }: { plot: Plotted; panel: Panel; kind: Kind; log: boolean; tall: boolean; small?: number; onPick?: (row: number) => void; held?: Held; onKeep?: Keep; tools: Tools }) {
+  // A series hidden from the bar or the legend is not drawn, and the y axis is drawn over the rest.
+  const panel = tools.hidden.size > 0 ? { ...given, series: given.series.filter((one) => !tools.hidden.has(one.name)) } : given;
   const host = useRef<HTMLDivElement>(null);
   const { width, height: room } = useBox(host);
   const [hover, setHover] = useState<{ at: number; x: number; y: number } | null>(null);
@@ -146,6 +145,10 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
   const begun = useRef<{ x: number; y: number } | null>(null);
   // A drag ends in a click, which is no press of a point.
   const dragged = useRef(false);
+  // The axes as they were drawn where a pan by a drag began.
+  const panFrom = useRef<{ x: Range | null; y: Range; win: Range | null; zoom: Zoom | null } | null>(null);
+  // The places of the points chosen by a box, where some are.
+  const [chosen, setChosen] = useState<ReadonlySet<number> | null>(null);
   const clip = useMemo(() => `chart-clip-${++clips}`, []);
   const stacked = kind === 'stacked';
   const logged = log && !stacked;
@@ -254,7 +257,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
         if (value === null || value === 0 || end === null || !inWindow(at)) return null;
         const x = xOf(at) - group / 2 + nth * (barW + 2);
         bars.push({ at, left: x, right: x + barW, top: Math.min(base, end), bottom: Math.max(base, end) });
-        return <path key={at} class="chart-bar" d={barPath(x, base, end, barW)} data-series={one.name} data-at={at} data-value={value} />;
+        return <path key={at} class={classes('chart-bar', chosen?.has(at) && 'chart-chosen')} d={barPath(x, base, end, barW)} data-series={one.name} data-at={at} data-value={value} />;
       });
       marks.push(
         <g key={one.name} style={toneOf(one)}>
@@ -286,7 +289,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
         if ((end - start) * inward < 0) end = start;
         const x = xOf(at) - barW / 2;
         bars.push({ at, left: x, right: x + barW, top: Math.min(start, end), bottom: Math.max(start, end) });
-        segments[nth]!.push(<path key={at} class="chart-bar" d={barPath(x, start, end, barW, last)} data-series={one.name} data-at={at} data-value={value} />);
+        segments[nth]!.push(<path key={at} class={classes('chart-bar', chosen?.has(at) && 'chart-chosen')} d={barPath(x, start, end, barW, last)} data-series={one.name} data-at={at} data-value={value} />);
       });
     }
     panel.series.forEach((one, nth) =>
@@ -317,7 +320,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
       marks.push(
         <g key={one.name} style={toneOf(one)} data-series={one.name}>
           {kind === 'lines' && path && <path class="chart-line" d={path} data-series={one.name} />}
-          {points.map((point) => point && (kind === 'scatter' || count <= 60 || hover?.at === point.at) && <g key={point.at} data-at={point.at} data-value={point.value} class="chart-mark"><Mark slot={shapeOf(one)} x={point.x} y={point.y} /></g>)}
+          {points.map((point) => point && (kind === 'scatter' || count <= 60 || hover?.at === point.at) && <g key={point.at} data-at={point.at} data-value={point.value} class={classes('chart-mark', chosen?.has(point.at) && 'chart-chosen')}><Mark slot={shapeOf(one)} x={point.x} y={point.y} /></g>)}
         </g>,
       );
     });
@@ -339,15 +342,15 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
     .sort((a, b) => a.x - b.x || a.y - b.y)
     .filter((one, nth, all) => all.findIndex((other) => other.at === one.at) === nth);
   const shown = hover && hover.at < count && inWindow(hover.at) ? hover.at : null;
-  const title = panelTitle(panel);
+  const title = panelTitle(given);
   const local = (event: { clientX: number; clientY: number; currentTarget: EventTarget | null }) => {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
   // A box dragged far enough along an axis zooms it to what the box took in; the other axis stays as it was drawn.
   const zoomed = (drawn: { x0: number; y0: number; x1: number; y1: number }): Zoom | null => {
-    const x = xScale ? draggedAlong(drawn.x0 - left, drawn.x1 - left, plotW, (share) => valueAt(xScale, share)) : placesAlong(drawn.x0 - left, drawn.x1 - left, band, first, count);
-    const y = draggedAlong(TOP + plotH - drawn.y0, TOP + plotH - drawn.y1, plotH, (share) => valueAt(scale, share));
+    const x = tools.axes === 'y' ? null : xScale ? draggedAlong(drawn.x0 - left, drawn.x1 - left, plotW, (share) => valueAt(xScale, share)) : placesAlong(drawn.x0 - left, drawn.x1 - left, band, first, count);
+    const y = tools.axes === 'x' ? null : draggedAlong(TOP + plotH - drawn.y0, TOP + plotH - drawn.y1, plotH, (share) => valueAt(scale, share));
     if (!x && !y) return null;
     const tidy = (range: Range | null, keep: boolean) => (range && keep ? { lo: keptNumber(range.lo), hi: keptNumber(range.hi) } : range);
     const next: Zoom = {};
@@ -360,6 +363,54 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
   const xSaid = (value: number) => (plot.time ? timeSaid(value) : xs ? tickSaid(value, xScale!) : (plot.labels[value] ?? ''));
   const parts = [yHeld && `Y ${rangeSaid(yHeld, (value) => tickSaid(value, scale, panel.unit))}`, (zoom?.x ?? xHeld) && `${plot.axis || 'X'} ${rangeSaid((zoom?.x ?? xHeld)!, xSaid)}`].filter(Boolean);
   const keeps = onKeep && zoom && (zoom.y || (zoom.x && xs));
+  const reset = () => {
+    const was = zoom !== null || chosen !== null;
+    setZoom(null);
+    setChosen(null);
+    return was;
+  };
+  // What the bar and the keys do on this panel, the same as a box, the wheel and a drag do (`chartcommands.ts`).
+  const act = (id: string): boolean => {
+    if (id === CHART_ZOOMS.in) return zoomAt(1 / PRESSED, 1, 0.5, 0.5, tools.axes, true);
+    if (id === CHART_ZOOMS.out) return zoomAt(PRESSED, -1, 0.5, 0.5, tools.axes, true);
+    if (id === CHART_ZOOMS.reset) return reset();
+    if (id === 'chart.pan-left' || id === 'chart.pan-right') {
+      const next = pannedFrom({ x: xNow, y: yNow, win, zoom }, (id === 'chart.pan-left' ? 1 : -1) * Math.max(band, plotW / 4), 0, 'x');
+      if (next === undefined) return false;
+      setEased(false);
+      setZoom(next);
+      return true;
+    }
+    return false;
+  };
+  const inRange = (): Map<string, number[]> => {
+    const places = new Map<string, number[]>();
+    const along = (at: number) => (xs && xNow ? xs[at]! >= xNow.lo && xs[at]! <= xNow.hi : inWindow(at));
+    for (const one of panel.series) {
+      const ats = one.values.flatMap((value, at) => (value !== null && along(at) && (!yHeld || stacked || (value >= scale.min && value <= scale.max)) && (!chosen || chosen.has(at)) ? [at] : []));
+      places.set(one.name, ats);
+    }
+    return places;
+  };
+  const works = useRef({ act, inRange });
+  works.current = { act, inRange };
+  useEffect(() => {
+    tools.enlist(clip, { act: (id) => works.current.act(id), inRange: () => works.current.inRange() });
+    return () => tools.enlist(clip, null);
+  }, [tools.enlist]);
+  /** The box as a drag draws it: across the whole plot along an axis the box does not zoom. */
+  const boxed = (from: { x: number; y: number }, x: number, y: number) => {
+    const [x1, y1] = [Math.max(left, Math.min(left + plotW, x)), Math.max(TOP, Math.min(TOP + plotH, y))];
+    if (tools.dragging === 'zoom' && tools.axes === 'x') return { x0: from.x, y0: TOP, x1, y1: TOP + plotH };
+    if (tools.dragging === 'zoom' && tools.axes === 'y') return { x0: left, y0: from.y, x1: left + plotW, y1 };
+    return { x0: from.x, y0: from.y, x1, y1 };
+  };
+  /** The places of the marks a box takes in: points within it, and bars it touches. */
+  const within = (drawn: { x0: number; y0: number; x1: number; y1: number }): ReadonlySet<number> | null => {
+    const [l, r, t, b] = [Math.min(drawn.x0, drawn.x1), Math.max(drawn.x0, drawn.x1), Math.min(drawn.y0, drawn.y1), Math.max(drawn.y0, drawn.y1)];
+    const ats = new Set([...spots.filter((one) => one.x >= l && one.x <= r && one.y >= t && one.y <= b).map((one) => one.at), ...bars.filter((one) => one.right >= l && one.left <= r && one.bottom >= t && one.top <= b).map((one) => one.at)]);
+    return ats.size > 0 ? ats : null;
+  };
 
   return (
     <div class="chart-panel">
@@ -370,14 +421,19 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
             {zoom ? 'Zoomed' : 'Held'}: {parts.join(' · ')}
           </span>
         )}
+        {chosen && (
+          <span class="chart-chosen-count faint" title="Chosen by a box: Copy as CSV copies these alone, and Escape or Reset lets them go">
+            {chosen.size} chosen
+          </span>
+        )}
         <span class="grow" />
         {keeps && (
-          <button type="button" class="ghost chart-keep" title="Hold this chart to this range in its view's settings, so that it opens so" onClick={() => (onKeep!({ ...(zoom.x && xs ? { x: zoom.x } : {}), ...(zoom.y ? { y: zoom.y } : {}) }), setZoom(null))}>
+          <button type="button" class="ghost chart-keep" title="Hold this chart to this range in its view's settings, so that it opens so" onClick={() => (onKeep!({ ...(zoom.x && xs ? { x: plot.time ? zoom.x : tidied(zoom.x) } : {}), ...(zoom.y ? { y: tidied(zoom.y) } : {}) }), setZoom(null))}>
             Keep range
           </button>
         )}
-        {zoom && (
-          <button type="button" class="ghost chart-reset" onClick={() => setZoom(null)}>
+        {(zoom || chosen) && (
+          <button type="button" class="ghost chart-reset" onClick={reset}>
             Reset zoom
           </button>
         )}
@@ -385,6 +441,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
       <div
         ref={host}
         class="chart-plot"
+        data-dragging={tools.dragging}
         style={tall ? undefined : { height: `${height}px` }}
         tabIndex={stops.length > 0 ? 0 : undefined}
         role="group"
@@ -396,13 +453,22 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
           if (!overPlot(area, at.x, at.y)) return;
           begun.current = at;
           dragged.current = false;
+          panFrom.current = tools.dragging === 'pan' ? { x: xNow, y: yNow, win, zoom } : null;
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={(event) => {
           const { x, y } = local(event);
           const from = begun.current;
+          if (from && panFrom.current) {
+            // A pan follows the pointer from where the drag began: the values under it stay under it.
+            if (Math.abs(x - from.x) >= DRAGGED || Math.abs(y - from.y) >= DRAGGED) dragged.current = true;
+            const next = pannedFrom(panFrom.current, x - from.x, y - from.y, tools.axes);
+            if (next !== undefined && JSON.stringify(next) !== JSON.stringify(zoom)) (setEased(false), setZoom(next));
+            setHover(null);
+            return;
+          }
           if (from && (box || Math.abs(x - from.x) >= DRAGGED || Math.abs(y - from.y) >= DRAGGED)) {
-            setBox({ x0: from.x, y0: from.y, x1: Math.max(left, Math.min(left + plotW, x)), y1: Math.max(TOP, Math.min(TOP + plotH, y)) });
+            setBox(boxed(from, x, y));
             setHover(null);
             return;
           }
@@ -411,14 +477,17 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
         }}
         onPointerUp={() => {
           begun.current = null;
+          panFrom.current = null;
           if (!box) return;
           dragged.current = true;
           setBox(null);
+          if (tools.dragging === 'choose') return setChosen(within(box));
           const next = zoomed(box);
           if (next) (setEased(true), setZoom(next));
         }}
         onPointerCancel={() => {
           begun.current = null;
+          panFrom.current = null;
           setBox(null);
         }}
         onPointerLeave={() => !begun.current && setHover(null)}
@@ -442,7 +511,8 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
             // Ctrl and the wheel is the browser's zoom of the page anywhere else; over a chart it is the chart's alone.
             event.preventDefault();
             const pixels = wheelPixels(event.deltaY, event.deltaMode, height);
-            if (xs) zoomAt(wheelFactor(pixels), 0, sx, sy, 'x');
+            // The wheel zooms the x axis, or the y axis where the bar says the y axis alone.
+            if (xs || tools.axes === 'y') zoomAt(wheelFactor(pixels), 0, sx, sy, tools.axes === 'y' ? 'y' : 'x');
             else {
               turned.current = Math.sign(turned.current) === -Math.sign(pixels) ? pixels : turned.current + pixels;
               const steps = Math.trunc(turned.current / PLACE_PIXELS);
@@ -477,14 +547,16 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
           } else if (event.key === 'Enter' && shown !== null && onPick && plot.rows) {
             event.preventDefault();
             onPick(plot.rows[shown]!);
-          } else if (event.key === 'Escape' && shown !== null) {
+          } else if (event.key === 'Escape' && (shown !== null || chosen !== null)) {
             event.stopPropagation();
-            setHover(null);
-          } else if (event.key === '0' && zoom) setZoom(null);
+            if (shown !== null) setHover(null);
+            else setChosen(null);
+          }
         }}
         onFocusOut={() => setHover(null)}
         data-picks={onPick && plot.rows ? '' : undefined}
         data-zoomed={zoom ? '' : undefined}
+        data-chosen={chosen ? '' : undefined}
         data-held={!zoom && clipped ? '' : undefined}
       >
         {width > 0 && (
@@ -545,75 +617,3 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
   );
 }
 
-/** What is said on pointing at a place: where it is, and each series there as its cell said it. */
-function Tip({ plot, series, at, x, y, width, scatter, opens }: { plot: Plotted; series: Series[]; at: number; x: number; y: number; width: number; scatter: boolean; opens: boolean }) {
-  // A place that is one row says that row: what it is known by, then where it is along the x axis.
-  const row = plot.rows ? at : null;
-  const head = row !== null ? plot.names[at] : scatter ? `${plot.names[at] ?? ''}${plot.names[at] !== plot.labels[at] ? ` · ${plot.axis} ${plot.labels[at]}` : ''}` : plot.labels[at];
-  // Coloured by a column, a row is in one series alone: the others say nothing of it.
-  const said = plot.colour ? series.filter((one) => one.values[at] !== null && one.values[at] !== undefined) : series;
-  const right = x > width / 2;
-  return (
-    <div class="chart-tip" role="status" style={{ top: `${Math.max(0, y - 12)}px`, ...(right ? { right: `${width - x + 12}px` } : { left: `${x + 12}px` }) }}>
-      <div class="chart-tip-head">{head || '(none)'}</div>
-      {row !== null && (
-        <div class="chart-tip-line">
-          <span class="grow">{plot.axis}</span>
-          <strong>{plot.labels[at] || '—'}</strong>
-        </div>
-      )}
-      {said.map((one) => (
-        <div key={one.name} class="chart-tip-line" style={toneOf(one)}>
-          <span class="chart-key" aria-hidden="true" />
-          <span class="grow">{one.of ?? one.name}</span>
-          <strong>{one.texts[at] || '—'}</strong>
-        </div>
-      ))}
-      {(plot.told ?? []).map((one) => (
-        <div key={one.name} class="chart-tip-line">
-          <span class="grow">{one.name}</span>
-          <strong>{one.texts[at] || '—'}</strong>
-        </div>
-      ))}
-      {opens && <div class="chart-tip-more faint">Press to open</div>}
-    </div>
-  );
-}
-
-/** The series a chart draws, named beside their colour and shape: there for two or more. */
-export function Legend({ plot, kind }: { plot: Plotted; kind: Kind }) {
-  const all = plot.panels.flatMap((panel) => panel.series);
-  // Coloured by a column, the legend says its values under its name, even one alone.
-  if (all.length < 2 && !plot.colour) return null;
-  return (
-    <ul class="chart-legend" aria-label={plot.colour ? `Coloured by ${plot.colour}` : 'Series'}>
-      {plot.colour && (
-        <li class="chart-legend-head" aria-hidden="true">
-          {plot.colour}
-        </li>
-      )}
-      {all.map((one) => (
-        <li key={one.name} style={toneOf(one)}>
-          <svg width="22" height="12" aria-hidden="true">
-            {kind === 'bars' || kind === 'stacked' ? <rect class="chart-bar" x="5" y="0.5" width="11" height="11" rx="2.5" /> : <>{kind === 'lines' && <line class="chart-line" x1="1" x2="21" y1="6" y2="6" />}<Mark slot={shapeOf(one)} x={11} y={6} r={3.6} /></>}
-          </svg>
-          {one.name}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
- * A chart's panels, a unit each, side by side as there is room. `held` is the range its view holds each axis to, where it
- * holds one, and `onKeep` keeps a zoom as that range; `small` is how tall a panel is where it is read among other things.
- */
-export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep }: { plot: Plotted; kind: Kind; log: boolean; tall: boolean; small?: number; onPick?: (row: number) => void; held?: Held; onKeep?: Keep }) {
-  return (
-    <div class="chart-panels" data-panels={plot.panels.length}>
-      {plot.panels.map((panel) => (
-        <PanelChart key={`${panel.unit}:${panel.series.map((one) => one.name).join(',')}`} plot={plot} panel={panel} kind={kind} log={log} tall={tall} small={small} onPick={onPick} held={held} onKeep={onKeep} />
-      ))}
-    </div>
-  );
-}

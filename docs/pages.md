@@ -867,7 +867,8 @@ is), Enter opens its drawer, `o` its page, Escape closes the drawer and
 then chooses nothing, `/` goes to the filter (Enter there goes back to the
 graph at the first thing found), `d` switches 2D and 3D, `0` fits it to
 its room and `+` and `-` zoom. Each is a command, in Settings › Keys
-under *On a graph*, to be bound again there.
+under *On a graph or a chart*, to be bound again there; the same `+`,
+`-` and `0` zoom a chart where the keyboard is on its plot.
 
 The graph holds only what whoever looks may read: a table kept private
 is drawn for nobody who does not hold what it is kept under, and nor is

@@ -24,7 +24,7 @@ import { rowsApi } from '../rowsapi.ts';
 import type { From } from '../rowsapi.ts';
 import type { Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
-import { Legend, Panels } from './charted.tsx';
+import { Panels } from './chartbar.tsx';
 import type { Views } from './laid.tsx';
 
 /** What a chart of a large table read: the rows, the latest first, and whether the view shows more than were read. */
@@ -113,8 +113,17 @@ export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; r
         )}
         {shown ? (
           <>
-            <Legend plot={plot} kind={choice.kind} />
-            <Panels plot={plot} kind={choice.kind} log={choice.log} tall onPick={(at) => drawn[at] && onOpen(drawn[at])} held={heldFor(said)} onKeep={onChart && ((range) => onChart((was) => changedChart(was, fields, keptRange(range, plot.time === true))))} />
+            <Panels
+              plot={plot}
+              kind={choice.kind}
+              log={choice.log}
+              tall
+              legend
+              onPick={(at) => drawn[at] && onOpen(drawn[at])}
+              held={heldFor(said)}
+              onKeep={onChart && ((range) => onChart((was) => changedChart(was, fields, keptRange(range, plot.time === true))))}
+              onLog={onChart && ((on) => onChart((was) => changedChart(was, fields, { log: on })))}
+            />
           </>
         ) : (
           <p class="faint chart-none">
