@@ -63,7 +63,7 @@ pub(crate) const SCHEMA: &[&str] = &["
 "];
 
 /// What a workspace member opens of it (M2).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Reach {
     Whole,
@@ -85,6 +85,26 @@ impl Reach {
         match self {
             Reach::Whole => "whole",
             Reach::Named => "named",
+        }
+    }
+}
+
+/// What an invitation gives whoever it lets in (M6): a workspace with a reach, and the projects they are named on. One
+/// that names projects is `named`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Grant {
+    pub workspace: String,
+    pub reach: Reach,
+    #[serde(default)]
+    pub projects: Vec<String>,
+}
+
+impl Grant {
+    /// What it comes to for whoever it lets in, as rows of `kept`: for working out what they would open.
+    pub fn given(&self, member: &str, kept: &mut Kept) {
+        kept.workspaces.entry(self.workspace.clone()).or_default().insert(member.to_string(), self.reach);
+        for project in &self.projects {
+            kept.projects.entry(project.clone()).or_default().insert(member.to_string());
         }
     }
 }
@@ -573,7 +593,21 @@ impl Membered {
 
     /// An account made with an invitation that said nothing of where: `whole` in every workspace, as every account
     /// is at the upgrade (M6).
-    pub fn made_account(&self, writing: &mut Writing<'_>, member: &str, by: &Source) -> rusqlite::Result<()> {
+    pub fn made_account(
+        &self,
+        writing: &mut Writing<'_>,
+        member: &str,
+        grant: Option<&Grant>,
+        by: &Source,
+    ) -> rusqlite::Result<()> {
+        // An invitation that said where: that workspace, with its reach, and the projects it names (M6).
+        if let Some(grant) = grant {
+            self.put_in(writing, &grant.workspace, member, grant.reach, by)?;
+            for project in &grant.projects {
+                self.name_on(writing, project, member, by)?;
+            }
+            return Ok(());
+        }
         for workspace in workspaces(writing.transaction())? {
             self.put_in(writing, &workspace, member, Reach::Whole, by)?;
         }

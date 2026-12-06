@@ -340,6 +340,7 @@ mod segments;
 mod selfsynced;
 mod sent;
 mod sentback;
+mod sentence;
 mod settled;
 mod setups;
 mod several;

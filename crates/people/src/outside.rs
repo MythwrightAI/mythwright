@@ -112,7 +112,7 @@ impl Identity {
                     "owner" => membered.owner_made(writing, &made.id),
                     _ => {
                         let source = kernel::Source::actor(format!("user:{}", made.id));
-                        membered.made_account(writing, &format!("user:{}", made.id), &source)?;
+                        membered.made_account(writing, &format!("user:{}", made.id), None, &source)?;
                     }
                 }
                 Ok(Ok(Account { role: role.to_string(), ..made }))

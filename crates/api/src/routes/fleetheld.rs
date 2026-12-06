@@ -74,8 +74,16 @@ pub(super) async fn everyone_held(app: &App, change: impl Fn(&mut Kept) + Clone)
 }
 
 /// Refuses where `member`, a person, would open less, after `change`, than an agent of a project they would open.
+/// Refuses an invitation whose grant would leave whoever it lets in opening less than an agent of a project it names
+/// or opens them (M6, §3): as naming them would be.
+pub(super) async fn invited_held(app: &App, grant: &studio::membered::Grant) -> Result<(), Error> {
+    const INVITED: &str = "user:";
+    let after = app.studio.identity.opener().opens_after(INVITED, |kept| grant.given(INVITED, kept));
+    person_held(app, "whoever this invites", &after).await
+}
+
 async fn person_held(app: &App, member: &str, after: &Opens) -> Result<(), Error> {
-    if !member.starts_with("user:") {
+    if !member.starts_with("user:") && !member.starts_with("whoever") {
         return Ok(());
     }
     let mut wider = Vec::new();

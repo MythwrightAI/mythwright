@@ -109,6 +109,9 @@ pub(crate) const SCHEMA: &[&str] = &[
           AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(accounts.given, '[]')) WHERE value IN ('shell', '*'))
       );
 ",
+    // What an invitation gives whoever it lets in (decision 0012, M6): `{ workspace, reach, projects }`; nothing for
+    // one that says nothing, whose account is `whole` in every workspace.
+    "ALTER TABLE invites ADD COLUMN grants TEXT;",
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -495,10 +498,12 @@ impl Identity {
         // The invitation is used, the account written, and what it opens given, in one write (decision 0012, M6): a
         // registration that fails leaves its invitation unused and nothing of it written.
         let written = self.journal.write(move |writing| {
-            if let Some(code) = &code
-                && !Identity::use_invite(writing.transaction(), code, &row.email, row.created)?
-            {
-                return Ok(Registered::NotGood);
+            let mut grant = None;
+            if let Some(code) = &code {
+                match Identity::use_invite(writing.transaction(), code, &row.email, row.created)? {
+                    Some(given) => grant = given,
+                    None => return Ok(Registered::NotGood),
+                }
             }
             // An owner is written only while there is no account at
             // all, in the one statement: looked for first and written
@@ -521,7 +526,9 @@ impl Identity {
             )?;
             match first {
                 true => membered.owner_made(writing, &row.id),
-                false => membered.made_account(writing, &format!("user:{}", row.id), &source)?,
+                false => {
+                    membered.made_account(writing, &format!("user:{}", row.id), grant.as_ref(), &source)?
+                }
             }
             Ok(Registered::Made)
         });

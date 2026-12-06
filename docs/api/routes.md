@@ -65,7 +65,7 @@ with the kind `elevate`.
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
 | `PUT /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant`, holding `{scope}` | Gives a person one scope beyond their role. |
 | `DELETE /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant` | Takes a given scope away, from the person and from their keys. |
-| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d). |
+| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. |
 | `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
 | `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
 | `POST /api/groups` | `admin` and `elevated:grant` | Makes a group: `name`, `holds`. |

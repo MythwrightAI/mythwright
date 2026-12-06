@@ -500,7 +500,9 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         }
         None => None,
     };
-    let (code, expires) = app.studio.identity.invite_for(&who, text(&body, "email"), lasts).await?;
+    let grant = granted(&app, &body, &who).await?;
+    let (code, expires) =
+        app.studio.identity.invite_granting(&who, text(&body, "email"), lasts, grant).await?;
     Ok(Json(json!({ "code": code, "expires": expires })))
 }
 
@@ -658,4 +660,41 @@ async fn credential_issue(
     // Its id is what an event said with it is said by (`key:<id>`).
     let (_, id) = app.studio.identity.known(&token).await?;
     Ok(Json(json!({ "token": token, "id": id, "name": name, "scopes": scopes })))
+}
+
+/// What an invitation gives whoever it lets in (decision 0012, M6): `workspace`, `reach` (`whole` unless it names
+/// `projects`, when it is `named`) and `projects`, each one there that whoever invites opens; held to the fleets of the
+/// projects it opens them (§3). Nothing where it says no workspace: they are `whole` in every one.
+async fn granted(
+    app: &App,
+    body: &Value,
+    who: &kernel::Principal,
+) -> Result<Option<studio::membered::Grant>, Error> {
+    let projects: Vec<String> = body
+        .get("projects")
+        .and_then(Value::as_array)
+        .map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default();
+    let Some(workspace) = text(body, "workspace") else {
+        if projects.is_empty() {
+            return Ok(None);
+        }
+        return Err(Error::invalid(
+            "an invitation that names projects says the workspace they are of: `workspace`",
+        ));
+    };
+    let workspace = app.studio.workspaces.shown_to(app.studio.workspaces.get(workspace).await?, who).await?;
+    for project in &projects {
+        if !who.opens(project) || !workspace.projects.contains(project) {
+            return Err(Error::not_found(format!("`{}` has no project `{project}`", workspace.id)));
+        }
+    }
+    let reach = match (text(body, "reach"), projects.is_empty()) {
+        (Some(said), _) => studio::membered::Reach::parse(said)?,
+        (None, true) => studio::membered::Reach::Whole,
+        (None, false) => studio::membered::Reach::Named,
+    };
+    let grant = studio::membered::Grant { workspace: workspace.id, reach, projects };
+    super::fleetheld::invited_held(app, &grant).await?;
+    Ok(Some(grant))
 }
