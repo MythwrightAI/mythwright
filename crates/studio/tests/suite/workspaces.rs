@@ -759,7 +759,7 @@ async fn nobody_moves_a_channel_by_taking_its_workspace_away_who_could_not_move_
     assert_eq!(rig.events("channel.placed").await.len(), 1);
     // Only where there is a channel to move. One that holds projects is
     // taken away into another by whoever manages the factory, since who
-    // opens each changes with it (decision 0008), and so is a project
+    // opens each changes with it (decision 0012), and so is a project
     // put in another; one that holds nothing is theirs to take away as
     // it always was.
     let moving = workspaces.place_project("shop", Some("attic"), &adder).await.unwrap_err();

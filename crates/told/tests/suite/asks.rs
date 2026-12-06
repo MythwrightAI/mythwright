@@ -36,7 +36,7 @@ async fn workers(rig: &Rig) -> String {
     // The helper can act, with what it holds: a change is made as it only while it can.
     let scopes = Some(helper().scopes);
     rig.studio.identity.issue(CredentialKind::Agent, "helper", "helper", scopes).await.unwrap();
-    // Both open the shop (decision 0008): what they may do there is what this holds them to.
+    // Both open the shop (decision 0012): what they may do there is what this holds them to.
     let identity = &rig.studio.identity;
     identity.name_member("shop", "agent:helper", &rig.ada).await.unwrap();
     identity.name_member("shop", &rig.grace.actor(), &rig.ada).await.unwrap();

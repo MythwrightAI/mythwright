@@ -1,4 +1,4 @@
-//! What a principal opens (decision 0008): every project, or those it was given, the factory's own place opened by
+//! What a principal opens (decision 0012): every project, or those it was given, the factory's own place opened by
 //! everybody; what two open together; and a principal kept from before membership read as opening every one.
 
 use std::collections::BTreeSet;

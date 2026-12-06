@@ -1,4 +1,4 @@
-//! Who opens which project and workspace, through the API (decision 0008, M5): said and read by whoever manages the
+//! Who opens which project and workspace, through the API (decision 0012, M5): said and read by whoever manages the
 //! factory alone, of a project, a workspace and an agent there are, and a slot made named on its project and `whole` in
 //! every workspace in the write that makes it.
 
@@ -53,7 +53,7 @@ async fn who_opens_what_is_said_and_read_by_whoever_manages_the_factory_alone() 
         let (status, said) = asked(&rig, &theirs, method.clone(), &path, body).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{method} {path}: {said}");
     }
-    // Of a project that is not there she is told so first, as of one she does not open (decision 0008, D1).
+    // Of a project that is not there she is told so first, as of one she does not open (decision 0012, D1).
     let (status, _) =
         asked(&rig, &theirs, Method::PUT, "/api/projects/nowhere/members/agent:nobody", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);

@@ -68,7 +68,7 @@ impl Identity {
         let (said, membered) = ((issuer.to_string(), subject.to_string()), self.membered.clone());
         // One piece of work, so that whose the account is, is decided
         // and written among the accounts as they are at one moment, with
-        // what a member made so opens (decision 0008, §4).
+        // what a member made so opens (decision 0012, §4).
         let account = self
             .journal
             .write(move |writing| {

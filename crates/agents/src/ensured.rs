@@ -375,7 +375,7 @@ impl Agents {
             .write(move |writing| {
                 let within = writing.transaction();
                 // A slot made, and not one written over, is given what it opens in the write that makes it
-                // (decision 0008, §4): named on its project, and `whole` in every workspace as every slot is.
+                // (decision 0012, §4): named on its project, and `whole` in every workspace as every slot is.
                 let anew: bool = within
                     .query_row("SELECT NOT EXISTS (SELECT 1 FROM slots WHERE name = ?1)", [&row.name], |found| found.get(0))?;
                 // Another program finds nothing by what this one remembered

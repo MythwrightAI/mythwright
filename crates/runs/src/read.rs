@@ -69,7 +69,7 @@ pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
             scopes: Vec::new(),
             key: None,
             held_back: Vec::new(),
-            // And opening nothing (decision 0008).
+            // And opening nothing (decision 0012).
             opens: kernel::Opens::nothing(),
         }),
         holds: serde_json::from_str(&row.get::<_, String>(12)?).unwrap_or_default(),

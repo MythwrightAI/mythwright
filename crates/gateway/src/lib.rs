@@ -512,7 +512,7 @@ impl Gateway {
         Ok(devices)
     }
 
-    /// What a device linked by `linked_by` opens now (decision 0008): what they open, as their rows say; for one linked
+    /// What a device linked by `linked_by` opens now (decision 0012): what they open, as their rows say; for one linked
     /// before who linked it was kept, what the owner opens.
     pub fn opens_of_device(&self, linked_by: Option<&str>) -> kernel::Opens {
         match linked_by {

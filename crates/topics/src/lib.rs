@@ -242,7 +242,7 @@ impl Topics {
             // A part's row is called by its kind's word, as many are: it is found by its id alone (card 905, B3).
             .filter(|record| kernel::topics::home_of(&record.data).is_none())
             .filter(|record| kernel::topics::title_key(&Topic::read(&record.data).title) == key)
-            // Found by its place, as a page is read (decision 0008, D5).
+            // Found by its place, as a page is read (decision 0012, D5).
             .filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data))
             .collect();
         match called.as_slice() {
@@ -266,7 +266,7 @@ impl Topics {
             let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
             let records = self.studio.collections.records(&table).await?;
             // A part's row is drawn nowhere until its project's tree is (card 905, B3); and a page is listed by its
-            // place (decision 0008, D5).
+            // place (decision 0012, D5).
             let records = records.iter().filter(|record| kernel::topics::home_of(&record.data).is_none());
             let records = records.filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data));
             pages.extend(records.map(|record| {
@@ -831,7 +831,7 @@ async fn make_in(
     let collections = &topics.studio.collections;
     let last = collections.last_position(table).await?;
     let said = |record: &Record| {
-        let about = json!({ "id": record.id, "project": FACTORY, "collection": TOPICS });
+        let about = studio::Records::about(record);
         vec![Say::new("record.created", (Source::actor(by.actor()).taking(table.reads.as_deref()), about))]
     };
     let record = collections.add_saying(table, data, last + 1.0, by, said).await?;

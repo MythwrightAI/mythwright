@@ -23,6 +23,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("id", String, "the record")
             .field("project", String, "the project it is kept for")
             .field("collection", String, "the collection it is a record of")
+            .maybe("place", Object, "of a page, its place (`project` or `workspace`), by which it is told (decision 0012)")
             .maybe("through", String, "the blueprint that did it, when one did")
             .maybe(
                 kernel::worded::CREDIT,

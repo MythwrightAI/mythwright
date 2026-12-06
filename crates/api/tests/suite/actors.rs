@@ -186,7 +186,7 @@ const READERS: &[(&str, usize, &str)] = &[
         3,
         "a member is a person, an agent or a group, and any other is refused; a project made by a conductor \
          names nobody on it, and an event a conductor said opens nothing by it, since a conductor is no member \
-         of anything (decision 0008)",
+         of anything (decision 0012)",
     ),
     ("crates/people/src/holders.rs", 1, HOLDS_NOTHING),
     ("crates/places/src/commit.rs", 2, NOT_AN_ACTOR),

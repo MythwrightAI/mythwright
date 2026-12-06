@@ -156,7 +156,7 @@ pub fn assignee(word: &str, agents: &[String], accounts: &[crate::Account]) -> R
 }
 
 impl crate::Identity {
-    /// [`named`], each opening what their rows say (decision 0008): what a message puts in the box of somebody it names
+    /// [`named`], each opening what their rows say (decision 0012): what a message puts in the box of somebody it names
     /// is held to what they open.
     pub fn naming(
         &self,

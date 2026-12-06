@@ -130,7 +130,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("name", String, "what it was called")
             .field("members", List, "who was in it, as actors")
             .field("keys", Int, "how many keys of its people were narrowed to what they hold now"),
-        EventSpec::new("identity.member.named", "Somebody was named on a project, and opens it (decision 0008).")
+        EventSpec::new("identity.member.named", "Somebody was named on a project, and opens it (decision 0012).")
             .field("project", String, "the project's id")
             .field("member", String, "who: `user:<id>`, `agent:<name>` or `group:<id>`"),
         EventSpec::new("identity.member.taken_off", "Somebody was taken off a project they were named on.")

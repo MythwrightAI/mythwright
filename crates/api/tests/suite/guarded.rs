@@ -401,7 +401,7 @@ async fn a_caller_is_told_only_of_what_its_scopes_let_it_read() {
     }
     let member = recent(&rig, &key(&rig, kernel::principal::MEMBER_SCOPES).await).await;
     let kept_from_a_member: Vec<&String> = owner.difference(&member).collect();
-    // Among it, that the key they are asking with was made, who opens what (decision 0008), and how many things the
+    // Among it, that the key they are asking with was made, who opens what (decision 0012), and how many things the
     // search holds, which counts what is kept from them.
     assert_eq!(
         kept_from_a_member,

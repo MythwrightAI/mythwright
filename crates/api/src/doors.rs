@@ -1,4 +1,4 @@
-//! The first doors of who opens what (decision 0008, D1 and D5): a route whose path names a project answers whoever
+//! The first doors of who opens what (decision 0012, D1 and D5): a route whose path names a project answers whoever
 //! does not open it as for a project that is not there, and one whose path names a page whoever does not open its
 //! place as for a page that is not there, one layer before its handler, so that no handler of such a route has to ask.
 //! A route names a project by a `{project}` in its path, or by the `{id}` after `/projects`; a page by the `{id}` after

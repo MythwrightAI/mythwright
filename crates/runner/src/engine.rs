@@ -545,7 +545,12 @@ impl Engine {
     }
 
     pub(crate) fn forget(&self, id: &str) {
-        self.inner.live.lock().expect("engine lock").remove(id);
+        let gone = self.inner.live.lock().expect("engine lock").remove(id);
+        // Whose it was is kept, for what it said that is still being handed over (`Engine::whose_now`).
+        if let Some(gone) = gone {
+            let project = gone.meta.lock().expect("live lock").project.clone();
+            self.keep_whose(id, project);
+        }
     }
 
     /// Runs `work` as a task that [`Engine::halt`] will abort.

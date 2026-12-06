@@ -155,7 +155,7 @@ pub struct Member {
     /// cross, and is not answered with a session.
     #[serde(default)]
     pub heard: u64,
-    /// Who linked it, as an actor: it opens what they open, worked out at each request (decision 0008). None for one
+    /// Who linked it, as an actor: it opens what they open, worked out at each request (decision 0012). None for one
     /// linked before that was kept, which only the factory's manager could have linked, and which opens what the
     /// owner does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -182,7 +182,7 @@ struct Invited {
     /// case that the hub's first answer never reached it.
     #[serde(default)]
     spent_by: Option<String>,
-    /// Who made it, as an actor: the device it lets in opens what they open (decision 0008).
+    /// Who made it, as an actor: the device it lets in opens what they open (decision 0012).
     #[serde(default)]
     by: Option<String>,
 }

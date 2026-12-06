@@ -60,7 +60,7 @@ struct Viewed {
     order: Order,
 }
 
-/// What a page's row is held to beside its view (decision 0008, D5): of the pages at the factory's own place, only those
+/// What a page's row is held to beside its view (decision 0012, D5): of the pages at the factory's own place, only those
 /// of a project, or of a workspace, whoever reads opens. A row says one or the other and nothing of the other, so each
 /// column holds one of what is opened, or nothing.
 fn placed(table: &Collection, columns: &[Column], reader: &Principal) -> Result<Vec<Held>> {

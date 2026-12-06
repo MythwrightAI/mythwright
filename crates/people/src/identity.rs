@@ -177,7 +177,7 @@ impl Account {
     /// What the account holds by its role and what it was given, and
     /// nothing by the groups it is in: [`Identity::principal_of`] adds
     /// those, and what it opens. Here the owner opens every project, by
-    /// role, and anybody else none (decision 0008): what they open is the
+    /// role, and anybody else none (decision 0012): what they open is the
     /// rows', which only `Identity` reads.
     pub fn principal(&self) -> Principal {
         let opens = if self.role == "owner" { kernel::Opens::Every } else { kernel::Opens::nothing() };
@@ -492,7 +492,7 @@ impl Identity {
         };
         let (row, membered) = (account.clone(), self.membered.clone());
         let source = Source::actor(account.principal().actor());
-        // The invitation is used, the account written, and what it opens given, in one write (decision 0008, M6): a
+        // The invitation is used, the account written, and what it opens given, in one write (decision 0012, M6): a
         // registration that fails leaves its invitation unused and nothing of it written.
         let written = self.journal.write(move |writing| {
             if let Some(code) = &code

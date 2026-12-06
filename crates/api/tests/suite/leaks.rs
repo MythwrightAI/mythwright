@@ -1,4 +1,4 @@
-//! The leak suite (decision 0008, §7): Grace is given the project `a` of the workspace `home` alone, and `b`, beside
+//! The leak suite (decision 0012, §7): Grace is given the project `a` of the workspace `home` alone, and `b`, beside
 //! it, holds a card and a page placed in it, each saying a word nothing of `a` says. Every route that hands out what a
 //! project holds, as `classified.rs` classifies it, is asked of `b`'s as Grace, by every way its path can be filled
 //! from what `b` holds: none answers with the word. And the lists and the search that hand out what is everywhere.

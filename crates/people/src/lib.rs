@@ -16,7 +16,7 @@
 //! [`appearance`], [`drafted`]), and the keys they bound to the
 //! client's commands themselves ([`keymap`]): which it keeps
 //! as text and acts on none of; and who opens which project and workspace
-//! ([`membered`], decision 0008), which it knows by their ids alone. It
+//! ([`membered`], decision 0012), which it knows by their ids alone. It
 //! stands on the journal and on nothing above it, and knows no project's
 //! row, table or channel.
 //!

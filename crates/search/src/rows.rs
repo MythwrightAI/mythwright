@@ -90,7 +90,7 @@ pub trait Rows: Send + Sync {
     fn replies<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Reply>>;
     /// Whether `who` may read the rows of the table `table` kept at `at`.
     fn may_read<'a>(&'a self, at: &'a str, table: &'a str, who: &'a Principal) -> Asked<'a, bool>;
-    /// Whether `who` opens where the row `id` is (decision 0008, D5): a page by its place, anything else by its project.
+    /// Whether `who` opens where the row `id` is (decision 0012, D5): a page by its place, anything else by its project.
     fn row_opened<'a>(&'a self, id: &'a str, who: &'a Principal) -> Asked<'a, bool>;
 }
 

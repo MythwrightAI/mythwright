@@ -261,7 +261,7 @@ async fn a_key_that_holds_less_makes_and_fills_no_workspace_and_says_what_no_cha
     // And one that may add a project, and nothing more, adds and
     // removes as it always did; a project put in another workspace, and
     // one removed into another with projects in it, take managing the
-    // factory too, since who opens each changes with it (decision 0008).
+    // factory too, since who opens each changes with it (decision 0012).
     let adder = key(&rig, &["projects"]).await;
     let (status, refused) =
         put(&rig, &adder, "/api/projects/shed/workspace", json!({ "workspace": "back" })).await;
@@ -292,7 +292,7 @@ async fn a_key_that_holds_less_makes_and_fills_no_workspace_and_says_what_no_cha
     assert_eq!((&front["projects"], front["channels"].as_array().unwrap().len()), (&json!(["shop"]), 1));
     assert_eq!(rig.count_of("workspace.removed").await, 1);
     // One that may do both, and manages the factory, since a project goes
-    // with it (decision 0008), takes it away, with its channel.
+    // with it (decision 0012), takes it away, with its channel.
     let both = key(&rig, &["projects", "channels", "admin"]).await;
     let (status, gone) = rig.call(Method::DELETE, "/api/workspaces/front", Some(&both), to).await;
     assert_eq!(status, StatusCode::OK, "{gone}");

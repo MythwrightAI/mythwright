@@ -44,7 +44,7 @@ async fn read(
     asked: Asked,
 ) -> Answer {
     // The pages' Analytics count and name every page, of whatever place: a member who opens only some has none, as of
-    // a table that is not there (decision 0008, D5); the pages they open are read as pages.
+    // a table that is not there (decision 0012, D5); the pages they open are read as pages.
     if project == kernel::place::FACTORY && name == kernel::topics::TOPICS && !who.0.opens.every() {
         return Err(kernel::Error::not_found(format!(
             "the project `{project}` has no collection called `{name}`"

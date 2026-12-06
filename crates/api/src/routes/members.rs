@@ -1,4 +1,4 @@
-//! Who opens which project and workspace (`people::membered`, decision 0008): each change a call of what keeps them,
+//! Who opens which project and workspace (`people::membered`, decision 0012): each change a call of what keeps them,
 //! by whoever manages the factory (M5), which says it as theirs. Read by them too: who is a member of what is theirs to
 //! say, and so theirs to read.
 

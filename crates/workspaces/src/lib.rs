@@ -689,7 +689,7 @@ impl Workspaces {
                 }
             }
         }
-        // Who opens each project it moves changes with it: the factory's manager's to say (decision 0008).
+        // Who opens each project it moves changes with it: the factory's manager's to say (decision 0012).
         if into.is_some() && !gone.projects.is_empty() {
             by.require("admin")?;
         }
@@ -860,7 +860,7 @@ impl Workspaces {
         by: &Principal,
     ) -> Result<Workspace> {
         by.require("projects:write")?;
-        // Who opens it changes with it: the factory's manager's to say (decision 0008).
+        // Who opens it changes with it: the factory's manager's to say (decision 0012).
         by.require("admin")?;
         let project = self.project(project).await?;
         let Some(workspace) = workspace else {

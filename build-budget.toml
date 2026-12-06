@@ -480,7 +480,7 @@ remeasure_after_growth_percent = 10
 # as a row with no program outside the factory. That is two events more a
 # plain card, the measures and the step that reads them: it came to 233,
 # so `plain_events` is 233. The others stayed under theirs.
-# 2026-12-05 (card 934, decision 0008): who opens a project is written in
+# 2026-12-05 (card 934, decision 0012): who opens a project is written in
 # the write that makes what opens it: a project's maker named on it, and
 # each slot of its fleet named on it and `whole` in every workspace, each
 # an `identity.member.*` event in the factory's journal. No write and no

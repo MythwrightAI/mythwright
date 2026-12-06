@@ -127,7 +127,7 @@ impl Ask {
             scopes: Vec::new(),
             key: self.asker["key"].as_str().map(str::to_string),
             held_back: Vec::new(),
-            // And opening nothing (decision 0008).
+            // And opening nothing (decision 0012).
             opens: kernel::Opens::nothing(),
         }
     }
@@ -549,7 +549,7 @@ impl Asks {
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
         self.may_make(&collection, &ask.record, &fields, by).await?;
-        // A change is made as whoever asked, opening what their rows say now (decision 0008): what they no longer open
+        // A change is made as whoever asked, opening what their rows say now (decision 0012): what they no longer open
         // is not made as them.
         let asker =
             Principal { opens: self.studio.identity.opens_of_actor(&ask.asker().actor()), ..ask.asker() };

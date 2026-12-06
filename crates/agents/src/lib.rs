@@ -275,7 +275,7 @@ pub struct Slot {
 
 impl Slot {
     /// The principal this slot's agent acts as, opening its own project alone: what it opens besides is what its rows
-    /// say (decision 0008), which [`Agents::principal_of`] reads.
+    /// say (decision 0012), which [`Agents::principal_of`] reads.
     pub fn principal(&self) -> Principal {
         let opens = self
             .project
@@ -286,7 +286,7 @@ impl Slot {
     }
 
     /// Whether it is listed to `who`: an agent of a project they open, or of no project, which is the factory's
-    /// (decision 0008, D8).
+    /// (decision 0012, D8).
     pub fn shown_to(&self, who: &Principal) -> bool {
         self.project.as_deref().filter(|project| !project.is_empty()).is_none_or(|project| who.opens(project))
     }
@@ -807,7 +807,7 @@ impl Agents {
             .await
     }
 
-    /// The principal `slot`'s agent acts as, opening what its rows say now (decision 0008), its own project always.
+    /// The principal `slot`'s agent acts as, opening what its rows say now (decision 0012), its own project always.
     pub fn principal_of(&self, slot: &Slot) -> Principal {
         let mut opens = self.inner.studio.identity.opens_of(&format!("agent:{}", slot.name), false);
         if let (Opens::Only { projects, .. }, Some(project)) = (&mut opens, slot.project.as_deref())

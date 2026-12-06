@@ -175,8 +175,17 @@ impl Records {
     }
 
     /// What every event about a record says of it.
-    pub(crate) fn about(record: &Record) -> Value {
-        json!({ "id": record.id, "project": record.project, "collection": record.collection })
+    pub fn about(record: &Record) -> Value {
+        let mut about =
+            json!({ "id": record.id, "project": record.project, "collection": record.collection });
+        // A page says its place, by which what is said of it is told (decision 0012, D6).
+        if record.project == kernel::place::FACTORY && record.collection == kernel::topics::TOPICS {
+            about["place"] = json!({
+                "project": record.data.get("project").cloned().unwrap_or(Value::Null),
+                "workspace": record.data.get("workspace").cloned().unwrap_or(Value::Null),
+            });
+        }
+        about
     }
 
     /// Adds a record to a project's collection, after the ones it has.
@@ -722,7 +731,7 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
         let mut records = self.collections.records(&collection).await?;
-        // A page by its place (decision 0008, D5).
+        // A page by its place (decision 0012, D5).
         records.retain(|record| by.opens.row_opened(&collection.project, &collection.name, &record.data));
         Ok(records)
     }

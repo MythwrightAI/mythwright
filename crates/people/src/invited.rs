@@ -63,7 +63,7 @@ impl Identity {
     }
 
     /// The invitation `code` used for `email`, in the write that makes their account (`Identity::register`), so that
-    /// a registration that fails leaves it unused (decision 0008, M6): refused where it is not good for them.
+    /// a registration that fails leaves it unused (decision 0012, M6): refused where it is not good for them.
     pub(crate) fn use_invite(
         transaction: &rusqlite::Connection,
         code: &str,

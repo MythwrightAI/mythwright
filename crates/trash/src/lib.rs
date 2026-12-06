@@ -212,7 +212,7 @@ impl Trash {
 
     /// Whether `by` could read what `entry` is of, as things stand.
     fn sees(&self, entry: &Trashed, by: &Principal) -> bool {
-        // What is of a project whoever asks does not open is not there for them (decision 0008, D10); a page deleted
+        // What is of a project whoever asks does not open is not there for them (decision 0012, D10); a page deleted
         // from the factory's own place says no place any more, and is listed only to whoever opens everything.
         if !entry.project.is_empty()
             && !kernel::place::is_factory(&entry.project)

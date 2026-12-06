@@ -54,7 +54,7 @@ pub use order::{Following, Order};
 pub use prepared::Prepared;
 pub use set::{Held, Listed, apart, keeps, listed};
 pub use together::Writing;
-pub use told::Members;
+pub use told::{Members, Opened, Whose};
 
 /// How many live events a slow subscriber may fall behind before it is told
 /// to catch up from the log instead.
