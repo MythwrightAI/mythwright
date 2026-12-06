@@ -2,12 +2,12 @@
 //!
 //! Fetching an icon tells the site that a link to it is kept here, so it is a setting of the factory, off for a new
 //! one, turned on by whoever manages it in Settings ([`FETCHING`]). With it on, the factory fetches a site's icon
-//! once, as a link to that site is first written into a page: what a page says is read as a revision of it is kept
-//! (`topic.revised`), never as a page is viewed, and a site asked once, whether it answered or not, is not asked
-//! again ([`crate::fetched`]). It asks the site itself for `/favicon.ico`, over https where the link says so, at
-//! most 64 KB within five seconds, and no service of anybody else's; the icon is kept in the data folder and handed
-//! to pages from here (`GET /api/icons/{site}`). With it off, nothing is fetched, and a link is drawn with a plain
-//! mark.
+//! once, as a link to that site is first written into a page: what a page of a wiki says as a revision of it is kept,
+//! and what a library's document says as its file is written by anybody or any blueprint; never as a page is viewed,
+//! and a site asked once, whether it answered or not, is not asked again ([`crate::fetched`]). It asks the site itself
+//! for `/favicon.ico`, over https where the link says so, at most 64 KB within five seconds, and no service of anybody
+//! else's; the icon is kept in the data folder and handed to pages from here (`GET /api/icons/{site}`). With it off,
+//! nothing is fetched, and a link is drawn with a plain mark.
 
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
@@ -89,24 +89,19 @@ async fn icon(State(app): State<App>, Auth(_who): Auth, Path(site): Path<String>
     })
 }
 
-/// Follows what pages say as each revision is kept, and fetches the icon of each site a page links to that was never
-/// asked, while the setting is on. Never as a page is viewed: a view keeps no revision.
+/// Follows what is written ([`crate::fetched::WRITTEN`]: a page's revision kept, a library's document written), and
+/// fetches the icon of each site it links to that was never asked, while the setting is on. Never as a page is
+/// viewed: a view writes nothing.
 pub async fn follow(app: App) {
-    let mut heard = app.journal.follow_every(app.journal.now(), "topic.revised");
+    let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);
     let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let Ok(fetcher) = crate::fetched::Fetcher::new(&app.journal, &app.place.data, KIND) else { return };
     while let Ok(event) = heard.next().await {
         if !fetching(&app).await.unwrap_or(false) {
             continue;
         }
-        let Some(id) = event.data["record"].as_str() else { continue };
-        let Ok(page) = pages.find(id, &kernel::Principal::system()).await else { continue };
-        let said = ["body", "summary"]
-            .iter()
-            .filter_map(|field| page.data.get(*field).and_then(Value::as_str))
-            .collect::<Vec<_>>()
-            .join("\n");
-        for linked in kernel::sites::linked(&said) {
+        let Some((body, summary, _)) = crate::fetched::written(&app, &pages, &event).await else { continue };
+        for linked in kernel::sites::linked(&format!("{body}\n{summary}")) {
             let Some(file) = kernel::sites::file_of(&linked.site) else { continue };
             let url =
                 format!("{}://{}/favicon.ico", if linked.secure { "https" } else { "http" }, linked.site);

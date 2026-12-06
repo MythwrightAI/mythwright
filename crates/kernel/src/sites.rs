@@ -74,3 +74,28 @@ pub fn kind_of(bytes: &[u8]) -> &'static str {
         _ => "application/octet-stream",
     }
 }
+
+/// Whether a page lets itself be shown in a frame of another site's page, by what it answered with: the values of its
+/// `X-Frame-Options` and of each of its `Content-Security-Policy`s. Where a policy says `frame-ancestors`, that is
+/// what holds (as browsers hold it), and only `*` lets any site frame it; otherwise `X-Frame-Options` saying `DENY`,
+/// `SAMEORIGIN` or `ALLOW-FROM` refuses. A page that says neither may be framed.
+pub fn framed(options: &[&str], policies: &[&str]) -> bool {
+    let ancestors: Vec<Vec<String>> = policies
+        .iter()
+        .flat_map(|policy| policy.split(';'))
+        .filter_map(|directive| {
+            let mut words = directive.split_whitespace();
+            words
+                .next()
+                .filter(|name| name.eq_ignore_ascii_case("frame-ancestors"))
+                .map(|_| words.map(str::to_ascii_lowercase).collect())
+        })
+        .collect();
+    if !ancestors.is_empty() {
+        return ancestors.iter().all(|sources| sources.iter().any(|source| source == "*"));
+    }
+    !options.iter().flat_map(|option| option.split(',')).any(|option| {
+        let option = option.trim().to_ascii_lowercase();
+        option == "deny" || option == "sameorigin" || option.starts_with("allow-from")
+    })
+}

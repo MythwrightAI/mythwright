@@ -12,6 +12,7 @@ a.bookmark:hover, .page a.bookmark:hover { background: var(--bg2); border-color:
 .bookmark-summary { color: var(--dim); font-size: calc(13px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .bookmark-site { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 2px; color: var(--faint); font-size: calc(12px * var(--size)); min-width: 0; }
 .bookmark-site-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bookmark-date { flex: none; margin-left: auto; padding-left: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bookmark-icon { flex: none; width: calc(14px * var(--size)); height: calc(14px * var(--size)); border-radius: calc(2px * var(--round)); object-fit: contain; }
 .bookmark-icon.plain { display: inline-grid; place-items: center; }
 .bookmark-icon.plain::before { content: ''; width: 60%; height: 60%; border: 1.5px solid var(--faint); border-radius: 50%; }
