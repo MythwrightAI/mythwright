@@ -1,20 +1,21 @@
 // What is attached to a record, a card included: the Attachments tab of
 // a card's drawer and of a row's form (`cardtabs.tsx`, `journey.tsx`).
-// Each with who added it and when, opened in place where the page shows
-// it (a picture drawn, a video played, words read) and otherwise saved;
-// a file dropped on the tab, or a picture pasted into it, is added, by
+// Each a small likeness with its name, how big, who added it and when,
+// Save and Remove; pressed, it opens over the window, the others a step
+// away (`carousel.tsx`, card 994); a file dropped on the tab, or a picture pasted into it, is added, by
 // whoever may change the record, and one taken away goes into the Trash,
 // with Undo. What is worked out is
 // `ui/src/recordfiles.ts`, with its cases.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call, shown, upload } from '../api.ts';
-import { isAbout, refusedBefore, shownAs, sizeSaid } from '../recordfiles.ts';
+import { isAbout, refusedBefore, sizeSaid } from '../recordfiles.ts';
 import type { Attached } from '../recordfiles.ts';
 import { attempt, toast } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { when } from '../util.ts';
 import { pasted } from './attaching.tsx';
+import { Carousel, Thumb } from './carousel.tsx';
 import { saidDeleted } from './trash.tsx';
 
 /** What is attached to `record`, in the order it was added. */
@@ -49,6 +50,7 @@ export function useAttached(record: string): [Attached[] | null, () => void] {
 
 /** The tab: what is attached, and where whoever may change the record adds a file by dropping, pasting or choosing one. */
 export function AttachedPanel({ record, list, may, read }: { record: string; list: Attached[] | null; may: boolean; read: () => void }) {
+  // Which of them is open over the window, by its id: it stays the one shown as others come and go.
   const [open, setOpen] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const chooser = useRef<HTMLInputElement>(null);
@@ -59,8 +61,7 @@ export function AttachedPanel({ record, list, may, read }: { record: string; lis
         toast(refused, true);
         continue;
       }
-      const kept = await attempt(() => attachTo(record, file));
-      if (kept) setOpen(kept.id);
+      await attempt(() => attachTo(record, file));
     }
     read();
   };
@@ -112,14 +113,18 @@ export function AttachedPanel({ record, list, may, read }: { record: string; lis
       {list?.length === 0 && <p class="faint">Nothing is attached{may ? ' yet' : ''}.</p>}
       {list?.map((one) => (
         <section key={one.id} class="record-file" data-attachment={one.id}>
-          <button type="button" class="link record-file-name truncate" aria-expanded={open === one.id} title={`Open ${one.name} here`} onClick={() => setOpen(open === one.id ? null : one.id)}>
-            {one.name}
+          <button type="button" class="record-file-thumb" title={`Open ${one.name}`} aria-label={`Open ${one.name}`} onClick={() => setOpen(one.id)}>
+            <Thumb one={one} />
           </button>
-          <div class="record-file-head">
+          <div class="record-file-text">
+            <button type="button" class="link record-file-name truncate" title={`Open ${one.name}`} onClick={() => setOpen(one.id)}>
+              {one.name}
+            </button>
             <span class="faint record-file-said">
               {sizeSaid(one.size)} · {one.who} · {when(one.at)}
             </span>
-            <span class="grow" />
+          </div>
+          <div class="record-file-acts">
             <a class="record-file-save" href={fileOf(one.id)} download={one.name} title={`Save ${one.name}`}>
               Save
             </a>
@@ -140,26 +145,18 @@ export function AttachedPanel({ record, list, may, read }: { record: string; lis
               </button>
             )}
           </div>
-          {open === one.id && <Opened one={one} />}
         </section>
       ))}
+      {list && open && list.some((one) => one.id === open) && (
+        <Carousel
+          items={list}
+          at={list.findIndex((one) => one.id === open)}
+          onAt={(at) => setOpen(list[at]?.id ?? null)}
+          // The keyboard goes back to what opened it, as from any dialog (`Modal`).
+          onClose={() => setOpen(null)}
+        />
+      )}
     </div>
   );
 }
 
-/** Something attached opened in place: drawn, played, read, or said to be saved. */
-function Opened({ one }: { one: Attached }) {
-  const shown = shownAs(one.media);
-  const [words, setWords] = useState<string | null>(null);
-  useEffect(() => {
-    if (shown !== 'text') return;
-    fetch(fileOf(one.id), { credentials: 'same-origin' }).then(
-      (answer) => (answer.ok ? answer.text() : Promise.resolve(`It could not be read (${answer.status}).`)).then(setWords),
-      () => setWords('It could not be read.'),
-    );
-  }, [one.id, shown]);
-  if (shown === 'picture') return <img class="record-file-shown" src={fileOf(one.id)} alt={one.name} />;
-  if (shown === 'video') return <video class="record-file-shown" src={fileOf(one.id)} controls preload="metadata" />;
-  if (shown === 'text') return <pre class="record-file-words">{words ?? 'Reading it'}</pre>;
-  return <p class="faint record-file-shown">Nothing here shows what {one.name} is: save it to open it.</p>;
-}

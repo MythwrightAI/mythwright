@@ -7,7 +7,9 @@
 // and Full screen beside its caption (`viewshown.tsx`). A picture that
 // cannot be read (it was removed, or is not the reader's to see) is a
 // short line saying so, and one somewhere else is a link that is never
-// fetched.
+// fetched. A picture attached, pressed, opens over the window among the
+// pictures attached to what the text is of (`carousel.tsx`, card 994): a
+// comment's on a card, a page's.
 //
 // What is attached to a record is read once for the page, whichever of its
 // texts asks first, and again as something is attached to it or taken
@@ -16,7 +18,7 @@
 
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { call, projectFileUrl, shown } from '../api.ts';
 import { openTab } from '../store.ts';
 import type { Filed } from '../write/pictured.ts';
@@ -24,7 +26,9 @@ import type { Attachment } from '../api.ts';
 import { stream } from '../events.ts';
 import { drawnAs, elsewhereSaid, missingSaid, VIEW_MEDIA } from '../pictures.ts';
 import type { Picture } from '../pictures.ts';
+import { viewedAs } from '../carousel.ts';
 import { classes } from '../util.ts';
+import { Carousel } from './carousel.tsx';
 import { ViewFrame } from './viewframe.tsx';
 import { ShownView } from './viewshown.tsx';
 
@@ -91,11 +95,36 @@ export const pictureFile = (id: string) => shown(`/api/attachments/${encodeURICo
  * words. `record` is what the text is of, whose attachments it may name;
  * `still` is for the editor, where pressing it chooses it and opens nothing.
  */
-export function Pictured({ picture, record, files, figure, still }: { picture: Picture; record: string | null; files?: Filed | null; figure: boolean; still?: boolean }) {
+export function Pictured({
+  picture,
+  record,
+  files,
+  figure,
+  still,
+  viewing: opens,
+  onViewed,
+}: {
+  picture: Picture;
+  record: string | null;
+  files?: Filed | null;
+  figure: boolean;
+  still?: boolean;
+  /** In the editor, where pressing it chooses it: that its bar's Open was pressed, and what is told when it is closed. */
+  viewing?: boolean;
+  onViewed?: () => void;
+}) {
   const attached = record ? listedOf(record).value : null;
   const drawn = drawnAs(picture, attached, files?.document);
   // Which address could not be read: a picture led elsewhere since is tried anew.
   const [failed, setFailed] = useState<string | null>(null);
+  // Which picture is open over the window, by its id, from pressing this one (or its Open, in the editor).
+  const [viewing, setViewing] = useState<string | null>(null);
+  useEffect(() => {
+    if (!opens) return;
+    if (drawn.as === 'picture') setViewing(drawn.id);
+    // Nothing to look at whole (a page, a file): told at once, so that Open can be pressed again.
+    else onViewed?.();
+  }, [opens]);
   // Only as a picture: one tried as a picture before the record's attachments were read may be a page.
   const missing = failed === picture.to && (drawn.as === 'picture' || drawn.as === 'here');
   const caption = picture.caption.trim();
@@ -150,13 +179,45 @@ export function Pictured({ picture, record, files, figure, still }: { picture: P
     );
   } else {
     const img = <img class="picture-drawn" src={pictureFile(drawn.id)} alt={caption} title={figure ? undefined : caption || undefined} loading="lazy" onError={() => setFailed(picture.to)} />;
-    // Pressed, it opens whole in a tab of its own: a diagram too wide for the column is read there.
+    // Pressed, it opens whole over the window, the other pictures of the text's record a step away: a diagram too wide
+    // for the column is read there. With a key held, or by the browser's own ways, it opens in a tab of its own.
     shownAs = still ? (
       img
     ) : (
-      <a class="picture-open" href={pictureFile(drawn.id)} target="_blank" rel="noopener noreferrer" title={caption ? `${caption}: open it whole` : 'Open it whole'}>
+      <a
+        class="picture-open"
+        href={pictureFile(drawn.id)}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={caption ? `${caption}: open it whole` : 'Open it whole'}
+        onClick={(event) => {
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          setViewing(drawn.id);
+        }}
+      >
         {img}
       </a>
+    );
+    // Drawn the same way whether it is open or not: the picture pressed stays the element it was, and the keyboard goes
+    // back to it as the viewer closes.
+    const pictures = (attached ?? []).filter((one) => viewedAs(one) === 'picture');
+    const items = pictures.some((one) => one.id === drawn.id) ? pictures : [{ id: drawn.id, name: caption || 'A picture', media: 'image/png', size: 0 }];
+    shownAs = (
+      <>
+        {shownAs}
+        {viewing && (
+          <Carousel
+            items={items}
+            at={Math.max(0, items.findIndex((one) => one.id === viewing))}
+            onAt={(at) => setViewing(items[at]?.id ?? null)}
+            onClose={() => {
+              setViewing(null);
+              onViewed?.();
+            }}
+          />
+        )}
+      </>
     );
   }
   if (!figure) return <span class={classes('prose-picture', `drawn-${drawn.as}`)}>{shownAs}</span>;

@@ -130,6 +130,7 @@ import './cardtabs.css';
 import './cardwork.css';
 import './cardmembers.css';
 import './recordfiles.css';
+import './carousel.css';
 import './writebox.css';
 import './runs.css';
 import './jsonview.css';
