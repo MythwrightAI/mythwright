@@ -671,10 +671,16 @@ part of itself; that one is not run alone.
   just under it the thumb, at its top; scrolled down the head staying and the thumb come down; scrolled sideways the
   head coming with the rows (`scrollbar-*.png`).
 - `rowfound.mjs` (card 976): a table of 2,500 runs read a page at a time, opened at the address of the 2,000th: the row
-  in sight under its head and marked within the first frames after the drawer shows; its mark one layer's `transform`
-  over the whole row, 450 ms, coming across from the left at three moments (`rowfound-sweep-*.png`), then held over
-  the frozen cells with nothing moving; another row opened taking the mark; a search that leaves it out said at the
-  top of its form, Show it clearing it and the box; with less motion, marked at once and no sweep.
+  in sight under its head and marked within the first frames after the drawer shows; its mark a layer's `transform`
+  in each cell, scaled from the row's left edge, 450 ms, coming across from the left at three moments
+  (`rowfound-sweep-*.png`), then held over the frozen cells too with nothing moving; another row opened taking the
+  mark; a search that leaves it out said at the top of its form, Show it clearing it and the box; with less motion,
+  marked at once and no sweep.
+- `rowshade.mjs` (card 1024): a table of five interests, in dark and light, at 1280 and at a phone's 390: a row opened
+  from its own table, and one pressed where the table is unfolded in the side panel (wide, a second one pressed with
+  the table showing), each marks that row alone: the mark drawn by each of its cells, never the row's own (a table's
+  row holds nothing placed in it in WebKit, where the row's layer lay over the whole table), and by the picture's
+  pixels the other rows and the room under them on the page's ground (`rowshade-*.png`).
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
   read again by itself a moment after rows change, the row at the top of the screen kept.

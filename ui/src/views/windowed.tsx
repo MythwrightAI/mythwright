@@ -63,6 +63,7 @@ import { appearance } from '../appearancekept.ts';
 import { pageSize, pagesOf } from '../paging.ts';
 import { actorNamed } from '../actornamed.ts';
 import { PLAIN, tintClass } from '../tinting.ts';
+import { sweepFrom } from '../rowfound.ts';
 import type { PagedDrawing } from './pagedrows.tsx';
 
 /** How the page reads the table a window at a time: what it has read, and what the view is sorted by, which it reads by. */
@@ -261,7 +262,7 @@ export function TableLayout(props: TableProps) {
     return (
       <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
-        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
+        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} ref={props.current === row.id ? sweepFrom : undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
           {fields.map((field, nth) => {
             // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
             const value = valueOf(row, field);
