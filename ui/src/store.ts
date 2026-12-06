@@ -176,7 +176,6 @@ export const contextFront = signal<'thread' | 'write' | null>(browser ? frontOf(
 if (browser) effect(() => keepContext('front', contextFront.value ?? ''));
 /** What was being written in channels, kept while the browser's tab is: it is gone with the tab, and when whoever wrote it leaves. */
 export const SAVED_WRITTEN = 'client.channel.written';
-/** What of Settings somebody asked to be shown (the workspace the panel is of; who is here, and inviting them), until that page has brought it into view. */
 /** Shows what there is to know about an agent: in the tools panel where the reader is in a channel, and anywhere else on the Members page's Agents tab. */
 export function showAgent(slot: string): void {
   if (!active.value.startsWith('channel:')) {

@@ -206,7 +206,7 @@ try {
   expect('the change worn with no reload', await page.evaluate(() => window.notReloaded === true));
 
   // ---- a window opened with ?nocss wears none
-  const bare = await opened(`${url}/settings?nocss`);
+  const bare = await opened(`${url}/settings/appearance?nocss`);
   await bare.locator('.own-style').waitFor();
   const without = await panel(bare);
   expect(`no sheet in a window opened with ?nocss, got ${JSON.stringify(without)}`, without.worn === null && without.perspective === 'none');
