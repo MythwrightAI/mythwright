@@ -269,7 +269,7 @@ pub fn register(registry: &mut Registry, projects: Projects) {
                 // Kept in the design's history as the work of whoever accepted it, through the designer's blueprint.
                 let source = kernel::Source {
                     actor: Some(cx.principal().actor()),
-                    instance: Some(cx.instance().to_string()),
+                    instance: Some(cx.process().to_string()),
                     ..kernel::Source::default()
                 };
                 for (path, text) in &landing {

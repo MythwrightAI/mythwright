@@ -12,7 +12,7 @@
 //! declaration never sees fewer fields and drops nothing, and a new row is made without it.
 
 use kernel::{Error, Principal, Result};
-use runner::{Apply, InstanceFilter};
+use runner::{Apply, ProcessFilter};
 use serde_json::{Value, json};
 
 use crate::Handles;
@@ -131,15 +131,15 @@ impl Handles {
     }
 
     /// What runs under `type.<name>` at the top of `group`, where something does.
-    async fn type_process(&self, group: &str, name: &str) -> Result<Option<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn type_process(&self, group: &str, name: &str) -> Result<Option<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             live_only: true,
             roots_only: true,
             project: Some(group.to_string()),
             limit: 1000,
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
         let key = key_of(name);
-        Ok(self.engine.instances(filter).await?.into_iter().find(|one| one.key == key))
+        Ok(self.engine.processes(filter).await?.into_iter().find(|one| one.key == key))
     }
 }

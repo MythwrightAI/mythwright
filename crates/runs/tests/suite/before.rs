@@ -149,7 +149,7 @@ async fn left(journal: &Journal) -> Vec<String> {
 /// opened another time.
 async fn found_by_project(journal: &Journal, store: &Store, ended: usize) {
     let here = journal.name().to_string();
-    let ids = |found: Vec<runs::InstanceInfo>| found.into_iter().map(|one| one.id).collect::<Vec<_>>();
+    let ids = |found: Vec<runs::ProcessInfo>| found.into_iter().map(|one| one.id).collect::<Vec<_>>();
     assert_eq!(ids(store.alive_of(Some("shop")).await.unwrap()), ["shop-fleet", "shop-fleet-stage"]);
     assert_eq!(ids(store.alive_of(None).await.unwrap()), ["none-watch"]);
     assert!(store.alive_of(Some("yard")).await.unwrap().is_empty());
@@ -162,7 +162,7 @@ async fn found_by_project(journal: &Journal, store: &Store, ended: usize) {
     // A place there was is a place in the one journal there was, and
     // one of something long over was nobody's to go on from.
     let at = |instance: &str, seq: u64| Place {
-        instance: instance.into(),
+        process: instance.into(),
         handler: "heard".into(),
         journal: here.clone(),
         seq,

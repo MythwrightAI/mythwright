@@ -563,7 +563,7 @@ async fn an_update_that_fails_after_one_that_failed_goes_back_to_what_is_running
         let failed = rig.apply(&source("test/stands"), json!({ "to": to, "throws": true })).await;
         let ended = rig.finished(&failed).await;
         assert_eq!(ended.status, RunStatus::Failed, "{to}");
-        let now = rig.engine.instance(&id).await.unwrap();
+        let now = rig.engine.process(&id).await.unwrap();
         assert_eq!(now.status, runner::InstanceStatus::Active, "{to}: {:?}", now.error);
         assert_eq!(
             (now.params["to"].as_str(), now.params["throws"].as_bool()),
@@ -576,5 +576,5 @@ async fn an_update_that_fails_after_one_that_failed_goes_back_to_what_is_running
     // And it still does what it did: it answers what is said to it.
     let worked = rig.run(&source("test/stands"), json!({ "to": "you" })).await;
     assert_eq!(worked.status, RunStatus::Ok, "{:?}", worked.error);
-    assert_eq!(rig.engine.instance(&id).await.unwrap().params["to"], "you");
+    assert_eq!(rig.engine.process(&id).await.unwrap().params["to"], "you");
 }

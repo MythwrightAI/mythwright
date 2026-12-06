@@ -24,7 +24,7 @@ pub fn routes() -> Router<App> {
 /// to whoever it is kept from: nothing of what a step was handed or gave.
 async fn steps(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    let info = app.engine.instance(&id).await?;
+    let info = app.engine.process(&id).await?;
     // By its source where its row keeps one, else by the blueprint it runs at its version: a row whose text is
     // kept with its versions keeps no source of its own.
     let named = match info.source.starts_with(behaviour::SOURCE) {

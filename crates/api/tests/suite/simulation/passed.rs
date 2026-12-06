@@ -140,7 +140,7 @@ fn a_run_that_ends_while_a_daemon_started_again_is_caught_up_with_is_placed_as_t
         seq,
         ts: 0,
         topic: topic.to_string(),
-        source: kernel::Source { run: Some("run_1".into()), ..kernel::Source::instance("in_1") },
+        source: kernel::Source { run: Some("run_1".into()), ..kernel::Source::process("in_1") },
         data: serde_json::json!({ "blueprint": "std/told", "flow": "on.waited" }),
     };
     let mut passed = Passed::default();

@@ -218,12 +218,12 @@ impl Held {
     /// `instance` and are ready and not yet said to be taken down, as they
     /// are held: what is asked of every instance that ends, so asked of
     /// nothing but memory.
-    pub fn up_as(&self, instance: &str) -> Option<(String, Environment)> {
+    pub fn up_as(&self, process: &str) -> Option<(String, Environment)> {
         let by = self.by.read().expect("environments held");
         by.iter().find_map(|(at, environment)| {
             let ran = environment.ran.as_ref()?;
             let ready = ran.ended.as_ref().is_some_and(|ended| ended.ready);
-            let up = ran.instance == instance && ready && ran.down.is_none();
+            let up = ran.instance == process && ready && ran.down.is_none();
             let project = at.strip_suffix(&environment.name)?.strip_suffix('\n')?;
             up.then(|| (project.to_string(), environment.clone()))
         })

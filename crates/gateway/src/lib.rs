@@ -808,8 +808,8 @@ impl Gateway {
         let kept = self.inner.journal.kv_list(copy::STARTED).await.unwrap_or_default();
         let alive = match self.engine() {
             Some(engine) => {
-                let filter = runner::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
-                engine.instances(filter).await.unwrap_or_default()
+                let filter = runner::ProcessFilter { live_only: true, limit: 100_000, ..Default::default() };
+                engine.processes(filter).await.unwrap_or_default()
             }
             None => Vec::new(),
         };

@@ -756,7 +756,7 @@ async fn take_up(app: &App) -> Result<usize> {
     // steps find their services where they left them.
     app.resuming.now(Doing::Services);
     app.hosting.resume().await?;
-    app.resuming.now(Doing::Instances);
+    app.resuming.now(Doing::Processes);
     // A visual whose blueprint is over and never said how it came out is said failed, before anything runs again.
     let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let _ = topics.left_making().await;

@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -81,7 +81,7 @@ async fn holding(
     let mut work = Vec::new();
     if who.require("blueprints:read").is_ok() {
         for (name, what, param) in WORK {
-            let filter = InstanceFilter {
+            let filter = ProcessFilter {
                 live_only: true,
                 project: Some(project.clone()),
                 parent: None,
@@ -91,12 +91,12 @@ async fn holding(
                 supervisor: None,
                 limit: 500,
             };
-            for instance in app.engine.instances(filter).await? {
-                let named = instance.params.get(*param).and_then(Value::as_str).unwrap_or_default();
+            for process in app.engine.processes(filter).await? {
+                let named = process.params.get(*param).and_then(Value::as_str).unwrap_or_default();
                 let cards: Vec<&str> = named.split_whitespace().collect();
                 if !cards.is_empty() {
                     work.push(
-                        json!({ "instance": instance.id, "key": instance.key, "what": what, "cards": cards }),
+                        json!({ "instance": process.id, "key": process.key, "what": what, "cards": cards }),
                     );
                 }
             }

@@ -5,7 +5,7 @@
 
 use behaviours::conducts::NAME;
 use kernel::{Error, Result};
-use runner::{Engine, InstanceFilter, InstanceInfo};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use serde_json::{Value, json};
 
 use crate::answer::live;
@@ -16,7 +16,7 @@ pub fn place(project: &str) -> Option<&str> {
     (!kernel::place::is_factory(project)).then_some(project)
 }
 
-fn shown(one: &InstanceInfo) -> Value {
+fn shown(one: &ProcessInfo) -> Value {
     json!({
         "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project,
         "status": one.status, "supervisor": one.supervisor, "created": one.created, "updated": one.updated,
@@ -25,15 +25,15 @@ fn shown(one: &InstanceInfo) -> Value {
 }
 
 /// What `id` looks after now.
-async fn looked_after(engine: &Engine, id: &str) -> Result<Vec<InstanceInfo>> {
-    let filter = InstanceFilter {
+async fn looked_after(engine: &Engine, id: &str) -> Result<Vec<ProcessInfo>> {
+    let filter = ProcessFilter {
         live_only: true,
         roots_only: true,
         supervisor: Some(id.to_string()),
         limit: 100_000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    engine.instances(filter).await
+    engine.processes(filter).await
 }
 
 /// Each live conductor: its project (`@` for the factory's), its process,
@@ -85,15 +85,15 @@ pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &st
     undecided.extend(engine.undecided_left(place).await?);
     undecided.retain(|one| one.project.as_deref() == place);
     undecided.dedup_by(|a, b| a.id == b.id);
-    let filter = InstanceFilter {
+    let filter = ProcessFilter {
         project: place.map(str::to_string),
         roots_only: true,
         limit: 500,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
     let mut first_run = Vec::new();
     let mut before = Vec::new();
-    for one in engine.instances(filter).await? {
+    for one in engine.processes(filter).await? {
         if one.status != runner::InstanceStatus::Failed || one.project.as_deref() != place {
             continue;
         }

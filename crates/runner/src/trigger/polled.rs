@@ -88,7 +88,7 @@ impl Handler {
                 }
                 Err(error) => {
                     if failures == 0 {
-                        let source = kernel::Source::instance(&self.live.id);
+                        let source = kernel::Source::process(&self.live.id);
                         self.engine
                             .emit(
                                 "poll.failed",
@@ -111,7 +111,7 @@ impl Handler {
             _ => Fields::new(),
         };
         let journal = self.engine.own().clone();
-        let source = kernel::Source::instance(&self.live.id);
+        let source = kernel::Source::process(&self.live.id);
         let (sink, _) = Sink::new(
             journal,
             self.engine.logs().clone(),

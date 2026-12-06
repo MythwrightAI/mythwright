@@ -31,7 +31,7 @@ async fn what_a_behaviour_decides_brings_an_agent_in_and_takes_it_away_when_it_s
         Some("shop"),
         "it works in the project what brought it was applied in"
     );
-    let instance = rig.engine.instance(&applied.instance).await.unwrap();
+    let instance = rig.engine.process(&applied.instance).await.unwrap();
     assert_eq!(
         (instance.status, instance.holds.as_slice()),
         (InstanceStatus::Active, &["agent:builder".to_string()][..])

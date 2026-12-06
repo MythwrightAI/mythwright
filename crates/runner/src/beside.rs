@@ -21,7 +21,7 @@
 //! is no longer read, and is left where it is.
 
 use journal::Journal;
-use runs::beside::{OWED, POLL, instance_of};
+use runs::beside::{OWED, POLL, process_of};
 use serde_json::Value;
 
 use crate::engine::Engine;
@@ -31,8 +31,8 @@ impl Engine {
     /// `instance`: its conductor's own. For what keeps something of an
     /// instance's from outside the runner (what a way of a comparison
     /// has it read), which is then where the instance is.
-    pub async fn kept_beside(&self, instance: &str) -> Journal {
-        match self.kept_by_another(instance).await {
+    pub async fn kept_beside(&self, process: &str) -> Journal {
+        match self.kept_by_another(process).await {
             Some(keeper) => keeper.inner.own.clone(),
             None => self.inner.own.clone(),
         }
@@ -55,7 +55,7 @@ impl Engine {
         if self.inner.project.is_some() {
             let factory = &self.inner.factory;
             for (key, kept) in factory.kv_list(POLL).await.unwrap_or_default() {
-                if !matches!(self.inner.store.project_of(instance_of(&key)).await, Ok(Some(_))) {
+                if !matches!(self.inner.store.project_of(process_of(&key)).await, Ok(Some(_))) {
                     continue;
                 }
                 self.moved_here(POLL, &key, &kept).await;

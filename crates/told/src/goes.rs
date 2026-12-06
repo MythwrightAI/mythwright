@@ -54,7 +54,7 @@ pub struct Going {
 /// What every event of a go ask carries: the ask, what runs, and whose.
 fn about(ask: &Ask, asking: &Asking) -> Value {
     let mut about = json!({
-        "ask": ask.id, "run": ask.record, "step": ask.place["step"], "instance": asking.instance,
+        "ask": ask.id, "run": ask.record, "step": ask.place["step"], "instance": asking.process,
         "blueprint": asking.behaviour, "environment": asking.environment, "asker": ask.asker().actor(),
     });
     // Kept where its project's events are; one of no project's is nobody's.
@@ -324,7 +324,7 @@ impl Asks {
         };
         Ok(json!({
             "ask": ask.id, "kind": "go", "project": ask.project, "run": ask.record, "step": ask.place["step"],
-            "instance": asking.instance, "blueprint": asking.behaviour, "says": asking.says,
+            "instance": asking.process, "blueprint": asking.behaviour, "says": asking.says,
             "environment": asking.environment, "links": asking.links, "until": asking.until,
             "asker": { "actor": ask.asker().actor(), "name": ask.asker().name },
             "status": standing.as_str(), "decided": ask.decided, "at": ask.at,

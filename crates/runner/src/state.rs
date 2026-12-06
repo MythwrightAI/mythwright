@@ -51,14 +51,14 @@ impl Engine {
         // else, and what is said of it changing is passed on and not kept.
         if !live.shape().durable {
             let said = Value::Object(changes.clone());
-            self.inner.own.emit_ephemeral("instance.state", Source::instance(&live.id), said);
+            self.inner.own.emit_ephemeral("instance.state", Source::process(&live.id), said);
             return Ok(changes);
         }
         let (store, now) = (&self.inner.store, self.inner.own.now_ms());
         // What was set, the record that its step has acted and what is
         // said of it are one write.
-        let says = vec![to_say("instance.state", Source::instance(&live.id), Value::Object(changes.clone()))];
-        store.set_instance_state_with(&live.id, state, done(&changes), now, says).await?;
+        let says = vec![to_say("instance.state", Source::process(&live.id), Value::Object(changes.clone()))];
+        store.set_process_state_with(&live.id, state, done(&changes), now, says).await?;
         Ok(changes)
     }
 }

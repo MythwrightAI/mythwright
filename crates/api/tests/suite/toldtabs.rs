@@ -172,20 +172,17 @@ async fn a_told_lines_rows_runs_and_measures_are_read_as_whoever_reads_it_may_ea
     assert_eq!(each(&read[2], "title"), [json!("Kept to some")]);
 
     // The runs of the instance, of what ran under its key, and of what ran under prod.
-    let of_instance = read[3]["runs"].as_array().unwrap_or_else(|| panic!("{}", read[3]));
-    assert_eq!(of_instance.len(), 1, "{of_instance:?}");
+    let of_process = read[3]["runs"].as_array().unwrap_or_else(|| panic!("{}", read[3]));
+    assert_eq!(of_process.len(), 1, "{of_process:?}");
     assert_eq!(
-        (
-            &json!(crate::bare(of_instance[0]["called"].as_str().unwrap_or_default())),
-            &of_instance[0]["status"]
-        ),
+        (&json!(crate::bare(of_process[0]["called"].as_str().unwrap_or_default())), &of_process[0]["status"]),
         (&json!("deploy as deploy-prod"), &json!("ok"))
     );
-    assert!(of_instance[0]["finished"].as_i64() >= of_instance[0]["started"].as_i64());
+    assert!(of_process[0]["finished"].as_i64() >= of_process[0]["started"].as_i64());
     let of_key = read[4]["runs"].as_array().unwrap();
     assert_eq!(
         (of_key.len(), &of_key[0]["id"]),
-        (2, &of_instance[0]["id"]),
+        (2, &of_process[0]["id"]),
         "each deploy's, the newest first"
     );
     let under_prod: Vec<&Value> =

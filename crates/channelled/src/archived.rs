@@ -9,7 +9,7 @@ use axum::extract::{Path, State};
 use axum::routing::post;
 use axum::{Json, Router};
 use kernel::Error;
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Value, json};
 
 use crate::ApiResult;
@@ -28,8 +28,8 @@ async fn archive(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     let reader = app.studio.channels.may_write(&id, &who).await?;
     let channel = app.studio.channels.get(&reader, &id).await?;
     if channel.archived.is_none() {
-        let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
-        let live = app.engine.instances(filter).await?;
+        let filter = ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() };
+        let live = app.engine.processes(filter).await?;
         let posting = crate::channels::posts_in(&channel, &live);
         if let Some(first) = posting.first() {
             let named: Vec<String> =

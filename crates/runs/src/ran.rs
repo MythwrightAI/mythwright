@@ -19,7 +19,7 @@ use kernel::{Error, Fields, Principal, Result};
 
 use crate::holes as template;
 use crate::model::{Flow, Hook, Retry, Shape, Step, StepKind, TriggerSource};
-use crate::{InstanceInfo, StepStatus};
+use crate::{ProcessInfo, StepStatus};
 use serde_json::{Value, json};
 
 /// How a step appears to expressions, as `steps.<id>` and `self`.
@@ -130,7 +130,7 @@ fn same_authority(one: &Principal, other: &Principal) -> bool {
 /// instance would stop what it is doing, start on text that cannot do what
 /// it lists, and have to be put back. Someone applying again what already
 /// runs as them is not asked: nothing about its authority would change.
-pub fn may_apply_over(existing: &InstanceInfo, shape: &Shape, by: &Principal) -> Result<()> {
+pub fn may_apply_over(existing: &ProcessInfo, shape: &Shape, by: &Principal) -> Result<()> {
     if same_authority(&existing.principal, by) {
         return Ok(());
     }

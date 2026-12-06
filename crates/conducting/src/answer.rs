@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use behaviours::conducts::{KEY, NAME};
 use kernel::{Principal, PrincipalKind, Result};
-use runner::{Engine, InstanceFilter, InstanceInfo};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 
 /// The place of a project, or of nobody's, as it is kept here.
 type Place = Option<String>;
@@ -103,7 +103,7 @@ impl Answer {
     /// The installed conductor of `project` (None: the factory's) as the
     /// rows say it now, kept here as they say: the one live `std/conductor`
     /// at the top there, under its key, running as its own.
-    pub async fn installed(&self, engine: &Engine, project: Option<&str>) -> Result<Option<InstanceInfo>> {
+    pub async fn installed(&self, engine: &Engine, project: Option<&str>) -> Result<Option<ProcessInfo>> {
         let found = live(engine).await?.into_iter().find(|one| {
             one.project.as_deref() == project && one.principal.id == Principal::conductor(project).id
         });
@@ -116,15 +116,15 @@ impl Answer {
 }
 
 /// Every live conductor, of every project and of nobody's, as the rows say.
-pub async fn live(engine: &Engine) -> Result<Vec<InstanceInfo>> {
-    let filter = InstanceFilter {
+pub async fn live(engine: &Engine) -> Result<Vec<ProcessInfo>> {
+    let filter = ProcessFilter {
         live_only: true,
         roots_only: true,
         behaviour: Some(NAME.to_string()),
         limit: 100_000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    let all = engine.instances(filter).await?;
+    let all = engine.processes(filter).await?;
     Ok(all.into_iter().filter(|one| one.key == KEY && one.parent.is_none()).collect())
 }
 

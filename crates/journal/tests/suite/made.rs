@@ -186,7 +186,7 @@ async fn held_as_before(journal: &Journal) {
     let found: Vec<u64> = journal.read(by_topic).await.unwrap().iter().map(|event| event.seq).collect();
     assert_eq!(found, [3], "by what they were about, and from a place");
     let newest =
-        EventQuery { instance: Some("i_1".into()), newest_first: true, limit: 1, ..Default::default() };
+        EventQuery { process: Some("i_1".into()), newest_first: true, limit: 1, ..Default::default() };
     assert_eq!(journal.read(newest).await.unwrap()[0].topic, "run.finished", "and by whose they were");
     assert_eq!(journal.kv_get("cursor", "trigger-1").await.unwrap(), Some(json!({ "seq": 3 })));
     let another: Vec<(String, i64, Option<String>)> = journal
@@ -453,15 +453,14 @@ async fn a_journal_from_before_that_holds_many_events_keeps_its_indexes_and_both
         let of_run = EventQuery { run: Some("r_7".into()), after: 19_000, limit: 5, ..Default::default() };
         let found: Vec<u64> = journal.read(of_run).await.unwrap().iter().map(|event| event.seq).collect();
         assert_eq!(found, [19_012, 19_062, 19_112, 19_162, 19_212]);
-        let of_instance = EventQuery {
-            instance: Some("i_3".into()),
+        let of_process = EventQuery {
+            process: Some("i_3".into()),
             topics: "step.started".into(),
             newest_first: true,
             limit: 2,
             ..Default::default()
         };
-        let found: Vec<u64> =
-            journal.read(of_instance).await.unwrap().iter().map(|event| event.seq).collect();
+        let found: Vec<u64> = journal.read(of_process).await.unwrap().iter().map(|event| event.seq).collect();
         assert_eq!(found, [20_000, 19_993]);
     }
 }

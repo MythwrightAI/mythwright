@@ -1205,7 +1205,7 @@ session. So whoever could have a command run could be the owner.
 ## Other rules
 
 - Nothing is started under an instance that is stopping or gone
-  (`Engine::apply_from`, `Store::insert_instance`): a stop cancels first
+  (`Engine::apply_from`, `Store::insert_process`): a stop cancels first
   and counts children after, and a child is written only where the
   cancel has not happened. A test that reads what an instance started
   waits for that to be emitted, not for the request to return.

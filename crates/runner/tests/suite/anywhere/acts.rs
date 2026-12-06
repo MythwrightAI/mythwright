@@ -5,7 +5,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 
 use super::Does;
 use crate::Rig;
@@ -36,8 +36,8 @@ pub(super) async fn does(rig: &Rig, does: &Does, may_be_refused: bool) -> Did {
             // answer would: where an instance has this very text it
             // was applied, whatever became of it since, and applied
             // again it would be a second one.
-            let filter = InstanceFilter { limit: 10_000, ..Default::default() };
-            let there = rig.engine.instances(filter).await.unwrap_or_default();
+            let filter = ProcessFilter { limit: 10_000, ..Default::default() };
+            let there = rig.engine.processes(filter).await.unwrap_or_default();
             if !there.iter().any(|one| one.source == *source && one.parent.is_none()) {
                 let mut asked = rig.request(source, params.clone());
                 if let Does::ApplyFor(project, ..) = does {
@@ -82,8 +82,8 @@ pub(super) async fn does(rig: &Rig, does: &Does, may_be_refused: bool) -> Did {
             }
         }
         Does::Stop(behaviour) | Does::Stops(behaviour) | Does::StopsAtOnce(behaviour) => {
-            let filter = InstanceFilter { live_only: true, limit: 1_000, ..Default::default() };
-            let alive = rig.engine.instances(filter).await.unwrap_or_default();
+            let filter = ProcessFilter { live_only: true, limit: 1_000, ..Default::default() };
+            let alive = rig.engine.processes(filter).await.unwrap_or_default();
             if let Some(found) = alive.iter().find(|one| one.behaviour == *behaviour && one.parent.is_none())
             {
                 let (engine, id) = (rig.engine.clone(), found.id.clone());

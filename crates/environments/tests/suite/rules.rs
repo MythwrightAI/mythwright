@@ -209,7 +209,7 @@ fn the_runs_that_acted_under_an_environment_are_the_newest_first_each_said_as_wh
     };
     let once = |id: &str, instance: &str, started: i64| Once {
         id: id.into(),
-        instance: instance.into(),
+        process: instance.into(),
         started,
         status: "ok".into(),
     };

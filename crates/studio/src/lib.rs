@@ -295,7 +295,7 @@ impl Studio {
                     continue;
                 };
                 let Some(instance) = &event.source.instance else { continue };
-                if let Ok(info) = engine.instance(instance).await
+                if let Ok(info) = engine.process(instance).await
                     && let Some(project) = info.project
                 {
                     let _ = studio.projects.scan(&project).await;

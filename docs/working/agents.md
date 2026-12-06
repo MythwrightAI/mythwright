@@ -494,11 +494,11 @@ the stand-in program (`crates/hosting/standin`).
   before that forgets the group but leaves the files (`Process::forget`).
   Checked by `restarted.rs`.
 - The wrapper waits to be told to start: the daemon records the wrapper's start
-  time and only then signals it down a private pipe (`kept::Process::started`,
+  time and only then signals it down a private pipe (`kept::KeptProgram::started`,
   `wraps`); a daemon killed between leaves a wrapper that starts nothing. New
   wrapper work goes before that wait.
 - Whether such a program can be taken up is decided in one place
-  (`kept::Process::is_there`): alive first, then how it ended.
+  (`kept::KeptProgram::is_there`): alive first, then how it ended.
 
 ## Git
 

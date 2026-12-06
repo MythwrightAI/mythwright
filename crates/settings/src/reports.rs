@@ -26,7 +26,7 @@
 //! nothing is said.
 
 use kernel::{Error, ErrorKind, Principal, Result};
-use runner::{Apply, InstanceFilter, InstanceInfo, RunStatus};
+use runner::{Apply, ProcessFilter, ProcessInfo, RunStatus};
 use serde::Serialize;
 use serde_json::json;
 
@@ -54,7 +54,7 @@ pub struct Reports {
 /// The channel a fleet is applied with, by its name or id, where it says
 /// one other than its project's own (which empty, or the project's name,
 /// is).
-fn said_of(fleet: &InstanceInfo, project: &str) -> Option<String> {
+fn said_of(fleet: &ProcessInfo, project: &str) -> Option<String> {
     let said = fleet.params.get("channel").and_then(|said| said.as_str()).unwrap_or_default();
     let said = said.trim().trim_start_matches('#');
     (!said.is_empty() && said != project).then(|| said.to_string())
@@ -62,16 +62,16 @@ fn said_of(fleet: &InstanceInfo, project: &str) -> Option<String> {
 
 impl Settings {
     /// The fleet that ships that is alive for `project`, where it has one.
-    pub(crate) async fn fleet_of(&self, project: &str) -> Result<Option<InstanceInfo>> {
+    pub(crate) async fn fleet_of(&self, project: &str) -> Result<Option<ProcessInfo>> {
         let Some(engine) = &self.engine else { return Ok(None) };
-        let filter = InstanceFilter {
+        let filter = ProcessFilter {
             live_only: true,
             project: Some(project.to_string()),
             behaviour: Some(FLEET.to_string()),
             limit: 1,
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
-        Ok(engine.instances(filter).await?.into_iter().next())
+        Ok(engine.processes(filter).await?.into_iter().next())
     }
 
     /// The channel `project`'s fleet reports in, by its name, where it is

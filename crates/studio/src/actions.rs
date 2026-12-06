@@ -207,7 +207,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let name = text(&args, "name").unwrap_or_default();
             let spec = declared(&args, cx.behaviour())?;
             let collection =
-                studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
+                studio.collections.ensure(&project, &name, spec, Some(cx.process()), cx.principal()).await?;
             // The instance whose behaviour said so is the one that has it.
             cx.hold(&format!("collection:{}", collection.name)).await?;
             let records = studio.collections.count(&collection).await?;
@@ -461,7 +461,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             if let Some(declaring) = args.get("declaring").filter(|said| !said.is_null()) {
                 let at = (project.as_str(), collection.as_str());
                 let declaring = (declaring, args.get("by_hand").unwrap_or(&Value::Null));
-                let added = studio.records.add_declaring(at, fields, declaring, cx.instance(), cx.principal(), Some(&through));
+                let added = studio.records.add_declaring(at, fields, declaring, cx.process(), cx.principal(), Some(&through));
                 return Ok(json!(added.await?));
             }
             let added = studio.records.add(&project, &collection, fields, cx.principal(), Some(&through));

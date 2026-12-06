@@ -24,7 +24,7 @@ pub struct Asking {
     pub says: String,
     /// The behaviour whose run waits, and its instance.
     pub behaviour: String,
-    pub instance: String,
+    pub process: String,
     /// The environment whose rule says who approves; nothing, where there is none.
     pub environment: String,
     /// Addresses to look at before deciding, each a page on the web.
@@ -37,7 +37,7 @@ impl Asking {
     /// As an ask keeps it (its `cells`).
     pub fn kept(&self) -> Value {
         json!({
-            "says": self.says, "blueprint": self.behaviour, "instance": self.instance,
+            "says": self.says, "blueprint": self.behaviour, "instance": self.process,
             "environment": self.environment, "links": self.links, "until": self.until,
         })
     }
@@ -48,7 +48,7 @@ impl Asking {
         Asking {
             says: text("says"),
             behaviour: text("blueprint"),
-            instance: text("instance"),
+            process: text("instance"),
             environment: text("environment"),
             links: kept["links"]
                 .as_array()
