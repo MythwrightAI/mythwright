@@ -66,7 +66,7 @@
 use std::collections::BTreeMap;
 
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
-use runner::{Engine, InstanceFilter, InstanceInfo};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
@@ -85,9 +85,9 @@ pub enum Brought {
     /// Nothing running holds it.
     Nobody,
     /// Its own text, applied for it by hand, with nothing above it.
-    Own(InstanceInfo),
+    Own(ProcessInfo),
     /// Something that counts it and would bring it up again.
-    By(InstanceInfo),
+    By(ProcessInfo),
 }
 
 /// What taking an agent away came to, or would come to.
@@ -302,8 +302,8 @@ impl Agents {
     /// that holds one brings it up, as before agents had a text of their
     /// own, and is what counts.
     pub async fn bringing(&self, engine: &Engine) -> Result<BTreeMap<String, Brought>> {
-        let filter = InstanceFilter { live_only: true, limit: 100_000, ..InstanceFilter::default() };
-        let live = engine.instances(filter).await?;
+        let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
+        let live = engine.processes(filter).await?;
         let mut brought = BTreeMap::new();
         for one in &live {
             for name in one.holds.iter().filter_map(|hold| hold.strip_prefix("agent:")) {

@@ -124,13 +124,13 @@ fn handle(name: &str) -> String {
 async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
     let mut named = Vec::new();
     let mut called: HashMap<String, String> = HashMap::new();
-    let filter = runner::InstanceFilter {
+    let filter = runner::ProcessFilter {
         roots_only: true,
         project: project.map(str::to_string),
         limit: 500,
         ..Default::default()
     };
-    for one in app.engine.instances(filter).await? {
+    for one in app.engine.processes(filter).await? {
         // A behaviour's instance is named with its version, which says
         // nothing to whoever searches: it is found by its name.
         let name = kernel::text::unversioned(&one.behaviour);

@@ -1,6 +1,6 @@
 //! Steps on another device, when the link is healthy.
 
-use runner::{InstanceFilter, RunStatus, StepStatus};
+use runner::{ProcessFilter, RunStatus, StepStatus};
 use serde_json::json;
 
 use std::sync::Arc;
@@ -212,7 +212,7 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     let there = rig
         .member
         .engine
-        .instances(InstanceFilter { live_only: true, ..InstanceFilter::default() })
+        .processes(ProcessFilter { live_only: true, ..ProcessFilter::default() })
         .await
         .unwrap();
     assert_eq!(there.len(), 1);
@@ -223,7 +223,7 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     assert!(
         rig.hub
             .engine
-            .instances(InstanceFilter { live_only: true, ..InstanceFilter::default() })
+            .processes(ProcessFilter { live_only: true, ..ProcessFilter::default() })
             .await
             .unwrap()
             .is_empty()
@@ -242,7 +242,7 @@ async fn what_must_stay_running_on_a_member_is_started_as_a_blueprint_there() {
     assert!(
         rig.member
             .engine
-            .instances(InstanceFilter { live_only: true, ..InstanceFilter::default() })
+            .processes(ProcessFilter { live_only: true, ..ProcessFilter::default() })
             .await
             .unwrap()
             .is_empty()
@@ -326,7 +326,7 @@ async fn a_device_taken_out_stops_what_it_was_doing_for_the_hub_and_the_step_tha
     let there = rig
         .member
         .engine
-        .instances(InstanceFilter { live_only: true, ..InstanceFilter::default() })
+        .processes(ProcessFilter { live_only: true, ..ProcessFilter::default() })
         .await
         .unwrap();
     assert_eq!(

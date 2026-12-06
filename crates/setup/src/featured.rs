@@ -29,7 +29,7 @@
 use behaviours::board::{KINDS, kinds};
 use journal::{EventQuery, Journal};
 use kernel::{Principal, Source};
-use runner::{Engine, InstanceFilter};
+use runner::{Engine, ProcessFilter};
 use serde_json::{Map, Value, json};
 use studio::board::{Changes, New, Through};
 use studio::defaults::BY;
@@ -55,7 +55,7 @@ pub async fn take_up(engine: &Engine, studio: &Studio) {
         let id = project.id.as_str();
         let Ok(Some(table)) = studio.collections.find(id, "features").await else { continue };
         let Some(owner) = table.owner.clone() else { continue };
-        let Ok(instance) = engine.instance(&owner).await else { continue };
+        let Ok(instance) = engine.process(&owner).await else { continue };
         if instance.behaviour.split('@').next() != Some(FEATURES) || !studio.board.exists(id).await {
             continue;
         }
@@ -123,7 +123,7 @@ async fn carry(engine: &Engine, studio: &Studio, project: &str, table: &Collecti
                         };
                         let through = Through {
                             behaviour: FEATURES.into(),
-                            source: Source::instance(owner),
+                            source: Source::process(owner),
                             doing: Some(mark(&feature.id)),
                             ..Default::default()
                         };
@@ -159,14 +159,14 @@ async fn carry(engine: &Engine, studio: &Studio, project: &str, table: &Collecti
 /// What `std/features` and `std/feature` are running for `project`: each
 /// by its id, with the feature it looks after (none for the table's own).
 async fn live(engine: &Engine, project: &str) -> Vec<(String, String)> {
-    let filter = InstanceFilter {
+    let filter = ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         limit: 100_000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
     let mut found = Vec::new();
-    for one in engine.instances(filter).await.unwrap_or_default() {
+    for one in engine.processes(filter).await.unwrap_or_default() {
         match one.behaviour.split('@').next() {
             Some(FEATURES) => found.push((one.id.clone(), String::new())),
             Some(FEATURE) => {

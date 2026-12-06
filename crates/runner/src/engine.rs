@@ -25,7 +25,7 @@ use behaviour::Labels;
 use journal::{Journal, LogLine, Logs};
 use kernel::{BoxFut, Cancel, Error, Fields, Principal, Result, Source};
 use runs::holes;
-use runs::{Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, Store, to_say};
+use runs::{Definition, InstanceStatus, ProcessFilter, ProcessInfo, RunInfo, Store, to_say};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
@@ -63,7 +63,7 @@ pub type WorkdirUses = Arc<dyn Fn(&str, String, bool) -> BoxFut<'static, Workdir
 
 /// Called when an instance stops, so whoever gave it something to hold
 /// (services, slots) can take it back.
-pub type StopHook = Arc<dyn Fn(InstanceInfo) -> BoxFut<'static, ()> + Send + Sync>;
+pub type StopHook = Arc<dyn Fn(ProcessInfo) -> BoxFut<'static, ()> + Send + Sync>;
 
 #[derive(Clone)]
 pub struct Engine {
@@ -459,7 +459,7 @@ impl Engine {
         let cx = ActionCx {
             inner: Arc::new(CxInner {
                 engine: self.clone(),
-                instance: String::new(),
+                process: String::new(),
                 behaviour: String::new(),
                 project: call.project,
                 run: format!("remote.{run}"),
@@ -503,7 +503,7 @@ impl Engine {
         self.inner.live.lock().expect("engine lock").get(id).cloned()
     }
 
-    pub(crate) fn register(&self, info: &InstanceInfo, shape: Arc<Shape>) -> Arc<Live> {
+    pub(crate) fn register(&self, info: &ProcessInfo, shape: Arc<Shape>) -> Arc<Live> {
         let cancel = Cancel::new();
         let live = Arc::new(Live {
             id: info.id.clone(),
@@ -570,14 +570,14 @@ impl Engine {
     /// What an instance says as it takes `definition`: said by whoever
     /// applied that, which the instance acts as from then.
     pub(crate) fn source_taking(&self, live: &Live, definition: &runs::Definition) -> Source {
-        let mut source = self.instance_source(live);
+        let mut source = self.process_source(live);
         if let Some(principal) = &definition.principal {
             source.actor = Some(principal.actor());
         }
         source
     }
 
-    pub(crate) fn instance_source(&self, live: &Live) -> Source {
+    pub(crate) fn process_source(&self, live: &Live) -> Source {
         Source {
             instance: Some(live.id.clone()),
             actor: Some(live.meta().principal.actor()),
@@ -664,7 +664,7 @@ impl Engine {
             // one.
             let making = self.inner.making.lock().await;
             let existing =
-                self.inner.store.live_instance_by_key(request.parent.as_deref(), &key, project).await?;
+                self.inner.store.live_process_by_key(request.parent.as_deref(), &key, project).await?;
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();
             let there = existing.as_ref().map(|existing| existing.behaviour.as_str());
@@ -700,7 +700,7 @@ impl Engine {
                 None => request.supervisor.clone().or_else(|| self.supervisor_for(project, &shape.name)),
                 Some(_) => None,
             };
-            let info = InstanceInfo {
+            let info = ProcessInfo {
                 id: self.inner.own.new_id("in"),
                 behaviour: shape.name.clone(),
                 revision,
@@ -726,7 +726,7 @@ impl Engine {
                 labelled: Default::default(),
             };
             // What it is started under may be stopping as this is asked:
-            // then it is not started (`Store::insert_instance`).
+            // then it is not started (`Store::insert_process`).
             let stopped = || {
                 Error::conflict(format!(
                     "`{}` was not started: what it was to be started under was stopped as it was asked for",
@@ -763,7 +763,7 @@ impl Engine {
                 }),
             );
             let inserted =
-                self.inner.store.insert_instance(info.clone(), under.clone(), vec![started]).await?;
+                self.inner.store.insert_process(info.clone(), under.clone(), vec![started]).await?;
             drop(environs);
             if !inserted {
                 return Err(stopped());
@@ -841,11 +841,11 @@ impl Engine {
         }
     }
 
-    pub async fn instance(&self, id: &str) -> Result<InstanceInfo> {
-        let Some(mut info) = self.inner.store.instance(id).await? else {
+    pub async fn process(&self, id: &str) -> Result<ProcessInfo> {
+        let Some(mut info) = self.inner.store.process(id).await? else {
             // Not this conductor's: whichever keeps it answers.
             return match self.elsewhere(id).await {
-                Some(other) => Box::pin(other.instance(id)).await,
+                Some(other) => Box::pin(other.process(id)).await,
                 None => Err(Error::not_found(format!("there is no instance `{id}`"))),
             };
         };
@@ -857,24 +857,24 @@ impl Engine {
         Ok(info)
     }
 
-    pub async fn instances(&self, filter: InstanceFilter) -> Result<Vec<InstanceInfo>> {
-        crate::routed::instances(self, filter).await
+    pub async fn processes(&self, filter: ProcessFilter) -> Result<Vec<ProcessInfo>> {
+        crate::routed::processes(self, filter).await
     }
 
     /// Instances as they are written, waiting for no conductor that is
-    /// taking up what it keeps (`routed::instances_written`).
-    pub async fn instances_written(&self, filter: InstanceFilter) -> Result<Vec<InstanceInfo>> {
-        crate::routed::instances_written(self, filter).await
+    /// taking up what it keeps (`routed::processes_written`).
+    pub async fn processes_written(&self, filter: ProcessFilter) -> Result<Vec<ProcessInfo>> {
+        crate::routed::processes_written(self, filter).await
     }
 
     /// A run with its steps.
-    pub async fn runs(&self, instance: &str, limit: usize) -> Result<Vec<RunInfo>> {
-        self.keeper(instance).await.inner.store.runs(instance, limit).await
+    pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
+        self.keeper(process).await.inner.store.runs(process, limit).await
     }
 
     /// The definitions an instance has been given, the latest first.
-    pub async fn versions(&self, instance: &str, limit: usize) -> Result<Vec<crate::Version>> {
-        self.keeper(instance).await.inner.store.versions(instance, limit).await
+    pub async fn versions(&self, process: &str, limit: usize) -> Result<Vec<crate::Version>> {
+        self.keeper(process).await.inner.store.versions(process, limit).await
     }
 
     pub async fn recent_runs(&self, limit: usize, project: Option<String>) -> Result<Vec<RunInfo>> {
@@ -909,7 +909,7 @@ impl Engine {
             }
             meta.holds.clone()
         };
-        self.inner.store.set_instance_holds(instance, holds, self.inner.own.now_ms()).await
+        self.inner.store.set_process_holds(instance, holds, self.inner.own.now_ms()).await
     }
 
     /// What every expression in an instance can see, before steps and events

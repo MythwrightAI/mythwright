@@ -47,7 +47,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/work.rs",
-        "(Some(instance), _) => app.engine.runs(&instance, limit).await?,",
+        "(Some(process), _) => app.engine.runs(&process, limit).await?,",
         1,
         "the runs of one instance, handed over by `handed::runs` in the line that answers",
     ),
@@ -148,7 +148,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/ran.rs",
-        "use runner::{Engine, InstanceFilter, RunInfo, RunStatus};",
+        "use runner::{Engine, ProcessFilter, RunInfo, RunStatus};",
         1,
         "the type named, for the runs `begun` finds, below",
     ),
@@ -276,13 +276,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/told/src/read.rs",
-        "fn shown(info: &runner::InstanceInfo, ran: Vec<runner::RunInfo>) -> Vec<Value> {",
+        "fn shown(info: &runner::ProcessInfo, ran: Vec<runner::RunInfo>) -> Vec<Value> {",
         1,
         "the same: each run said by its id, what it is a run of, how it went, when it began and ended",
     ),
     (
         "crates/sources/src/door.rs",
-        "async fn main_run(&self, instance: &str) -> Result<Option<runner::RunInfo>> {",
+        "async fn main_run(&self, process: &str) -> Result<Option<runner::RunInfo>> {",
         1,
         "the run that connects a file, shown by `/api/connect` only to whoever `reads_whole` lets (the person \
          who asked, or whoever may read the file and the table it made) and as not there to anybody else, and \
@@ -290,7 +290,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/sources/src/door.rs",
-        "let runs = self.engine.runs(instance, 5).await?;",
+        "let runs = self.engine.runs(process, 5).await?;",
         1,
         "the same: its runs, read to find its own steps' run",
     ),
@@ -302,7 +302,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/sources/src/sync.rs",
-        ") -> kernel::Result<Vec<(runner::InstanceInfo, runner::RunInfo)>> {",
+        ") -> kernel::Result<Vec<(runner::ProcessInfo, runner::RunInfo)>> {",
         1,
         "the rounds of a file kept in sync, read by the round that begins (`sync.contract`, as whoever began \
          it, who may read the file and the table) for the fingerprint, the columns and the time the last left: \

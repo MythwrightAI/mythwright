@@ -547,9 +547,12 @@ checks in `client-checks.md`.
 ## Activity's Processes and the conductors
 
 - Wherever a person sees one, a blueprint at work is a **process** (card 858): Activity's tab
-  Processes, `/api/processes`, `mw processes`; the code keeps `instance` (the tab kind
-  `instance`, its address `/instance/<id>`, which `kernel::paths::RESERVED` holds with the
-  client's `RESERVED`, the event topics `instance.*`, the JSON keys `instances` and `instance`).
+  Processes, `/api/processes`, `mw processes`. The code's own names say process too since card
+  902's R1a (`ProcessInfo`, `ProcessFilter`, `runs::processes`, the engine's `processes`); what is
+  stored, heard or on the wire still says `instance` until R1w and R1b: the tab kind `instance`,
+  its address `/instance/<id>` (which `kernel::paths::RESERVED` holds with the client's
+  `RESERVED`), the event topics `instance.*`, the table `instances`, the JSON keys `instances` and
+  `instance`, `InstanceStatus`, and the two column lists the SQL names (`INSTANCE_COLUMNS`).
   "Programs" is what the agents' own programs are called, so that a process is always a blueprint
   at work.
 - **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of

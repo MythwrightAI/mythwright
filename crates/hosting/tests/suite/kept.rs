@@ -14,7 +14,7 @@
 use std::path::{Path, PathBuf};
 
 use hosting::Watch;
-use hosting::kept::{Files, Process};
+use hosting::kept::{Files, KeptProgram};
 
 use crate::soon;
 
@@ -34,7 +34,7 @@ fn folder(label: &str) -> PathBuf {
 /// is a file's number there, and the look at it below waits at a pipe
 /// with a name.
 #[cfg(unix)]
-fn left_at_work(dir: &Path, files: &Files) -> (Process, std::os::fd::OwnedFd) {
+fn left_at_work(dir: &Path, files: &Files) -> (KeptProgram, std::os::fd::OwnedFd) {
     use std::os::fd::AsFd;
     // It reads what it is handed to its end, which comes when the hold
     // on its pipe is let go.
@@ -45,7 +45,7 @@ fn left_at_work(dir: &Path, files: &Files) -> (Process, std::os::fd::OwnedFd) {
         .unwrap();
     let reads = child.stdin.as_ref().unwrap().as_fd().try_clone_to_owned().unwrap();
     std::fs::write(dir.join("turn.pid"), child.id().unwrap().to_string()).unwrap();
-    (Process::started(child, files).unwrap(), reads)
+    (KeptProgram::started(child, files).unwrap(), reads)
 }
 
 /// Unix's alone: the look is held where it reads how the program ended by
@@ -65,7 +65,7 @@ async fn a_program_that_ends_as_it_is_looked_for_is_there_with_how_it_ended_and_
     let watch = Watch::new();
     let look = {
         let (files, watch) = (files.clone(), watch.clone());
-        tokio::task::spawn_blocking(move || Process::found(&files, &watch).map(|found| found.is_there()))
+        tokio::task::spawn_blocking(move || KeptProgram::found(&files, &watch).map(|found| found.is_there()))
     };
     // The look has come to how the program ended, and it has not ended.
     let pipe = said.clone();
@@ -89,7 +89,7 @@ async fn a_program_that_ends_as_it_is_looked_for_is_there_with_how_it_ended_and_
     let there = soon("the look to be over", look).await.unwrap();
     assert_eq!(there, Some(true), "a program that ended having said how was taken for one that was cut off");
     // And how it ended is there for whoever takes it up.
-    let mut found = Process::found(&files, &watch).unwrap();
+    let mut found = KeptProgram::found(&files, &watch).unwrap();
     assert!(found.has_ended());
     assert_eq!(soon("how it ended to be read", found.wait()).await, Some(0));
     watch.close();
@@ -131,7 +131,7 @@ async fn a_program_started_to_go_on_reads_what_it_was_handed_and_says_how_it_end
     assert_eq!(soon("the program to end", process.wait()).await, Some(0));
     assert!(at_work.exists());
     assert_eq!(process.said().more(true), ["Add a cart"]);
-    assert!(Process::found(&files, &Watch::new()).is_some_and(|found| found.has_ended()));
+    assert!(KeptProgram::found(&files, &Watch::new()).is_some_and(|found| found.has_ended()));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -143,7 +143,7 @@ async fn one_found_again_by_its_files_is_there_at_work_and_stopped_says_how_it_e
     let theirs = hosting::kept::begin(&mut command, &files, &[]).unwrap();
     // Another daemon's, given only the files.
     let watch = Watch::new();
-    let mut found = Process::found(&files, &watch).unwrap();
+    let mut found = KeptProgram::found(&files, &watch).unwrap();
     assert_eq!(found.pid(), theirs.pid());
     assert!(found.is_there() && !found.has_ended());
     // Asked to stop, the program ends as one asked does, and that is said.
@@ -174,7 +174,7 @@ async fn one_ended_without_being_asked_says_nothing_and_is_not_there_to_be_taken
     // again would end it.
     hosting::group::stop(theirs.pid(), true).unwrap();
     assert_eq!(soon("it to be gone", theirs.wait()).await, None);
-    let found = Process::found(&files, &Watch::new()).unwrap();
+    let found = KeptProgram::found(&files, &Watch::new()).unwrap();
     assert!(!found.has_ended(), "something said how a program ended that was ended with its wrapper");
     assert!(!found.is_there(), "a program that was cut off was taken for one to be taken up");
     let _ = std::fs::remove_dir_all(&dir);

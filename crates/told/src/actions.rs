@@ -82,13 +82,13 @@ async fn ask(asks: Asks, journal: Journal, cx: ActionCx, args: Fields) -> Action
     let environment = match args.get("environment").and_then(Value::as_str).map(str::trim) {
         Some(named) if !named.is_empty() => named.to_string(),
         // The one this runs under, whose rule then says who approves.
-        _ => cx.engine().instance(cx.instance()).await?.environment,
+        _ => cx.engine().process(cx.process()).await?.environment,
     };
     let at = journal.now_ms();
     let asking = Asking {
         says,
         behaviour: cx.behaviour().to_string(),
-        instance: cx.instance().to_string(),
+        process: cx.process().to_string(),
         environment,
         links,
         until: go::until(at, cx.limit().map(|limit| limit.as_millis() as u64)),

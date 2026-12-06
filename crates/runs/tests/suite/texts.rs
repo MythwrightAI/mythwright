@@ -4,7 +4,7 @@
 
 use journal::Journal;
 use kernel::{Fields, Principal};
-use runs::{Becomes, Definition, InstanceInfo, InstanceStatus, Store, Taken};
+use runs::{Becomes, Definition, InstanceStatus, ProcessInfo, Store, Taken};
 
 use crate::{ending, instance, kept, of_project, run, says};
 
@@ -47,20 +47,20 @@ fn definition(source: &str) -> Definition {
 }
 
 async fn text(store: &Store, id: &str) -> String {
-    store.instance(id).await.unwrap().unwrap().source
+    store.process(id).await.unwrap().unwrap().source
 }
 
 #[tokio::test]
 async fn an_instance_runs_the_text_its_version_keeps_and_its_own_row_keeps_none_of_it() {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     assert_eq!(row(&journal, "one").await, (String::new(), Some(1)));
     assert_eq!(text(&store, "one").await, "name: greet\n");
 
     // Written again as it becomes active, the row is as small as it was.
     store.insert_run(run("first", "one")).await.unwrap();
     store.end_run(ending("first", "one", true)).await.unwrap();
-    assert_eq!(store.instance("one").await.unwrap().unwrap().status, InstanceStatus::Active);
+    assert_eq!(store.process("one").await.unwrap().unwrap().status, InstanceStatus::Active);
     assert_eq!(row(&journal, "one").await, (String::new(), Some(1)));
 
     // A text taken where it is: its next version keeps it.
@@ -76,7 +76,7 @@ async fn an_instance_runs_the_text_its_version_keeps_and_its_own_row_keeps_none_
 #[tokio::test]
 async fn a_text_applied_over_an_instance_is_kept_by_its_version_and_one_gone_back_to_in_the_row() {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     let applied = Taken {
         definition: definition("name: greet\nversion: 2\n"),
         state: Fields::new(),
@@ -84,7 +84,7 @@ async fn a_text_applied_over_an_instance_is_kept_by_its_version_and_one_gone_bac
         below: false,
         places: Vec::new(),
     };
-    assert!(store.update_instance_definition("one", applied, 10, Vec::new()).await.unwrap().is_some());
+    assert!(store.update_process_definition("one", applied, 10, Vec::new()).await.unwrap().is_some());
     assert_eq!(row(&journal, "one").await, (String::new(), Some(2)));
     assert_eq!(text(&store, "one").await, "name: greet\nversion: 2\n");
 
@@ -109,7 +109,7 @@ async fn a_text_applied_over_an_instance_is_kept_by_its_version_and_one_gone_bac
 #[tokio::test]
 async fn an_instance_a_program_from_before_wrote_runs_the_text_in_its_row() {
     let (journal, store) = kept().await;
-    store.insert_instance(instance("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     // As one was written before the version said where its text is.
     journal
         .db()
@@ -119,7 +119,7 @@ async fn an_instance_a_program_from_before_wrote_runs_the_text_in_its_row() {
         .await
         .unwrap();
     assert_eq!(text(&store, "one").await, "name: from before\n");
-    let listed = store.instances(runs::InstanceFilter::default()).await.unwrap();
+    let listed = store.processes(runs::ProcessFilter::default()).await.unwrap();
     assert_eq!(listed[0].source, "name: from before\n");
 }
 
@@ -127,12 +127,12 @@ async fn an_instance_a_program_from_before_wrote_runs_the_text_in_its_row() {
 async fn an_instance_made_with_a_text_its_project_keeps_already_names_the_version_that_keeps_it() {
     let (journal, store) = kept().await;
     let text_of = |id: &str| of_project(id, Some("shop"), None);
-    store.insert_instance(text_of("one"), None, Vec::new()).await.unwrap();
-    store.insert_instance(text_of("two"), None, Vec::new()).await.unwrap();
+    store.insert_process(text_of("one"), None, Vec::new()).await.unwrap();
+    store.insert_process(text_of("two"), None, Vec::new()).await.unwrap();
     assert_eq!(first_version(&journal, "one").await, ("name: greet\n".into(), None, None));
     assert_eq!(first_version(&journal, "two").await, (String::new(), Some("one".into()), Some(1)));
     // One made after it names the one that keeps it, through the one before.
-    store.insert_instance(text_of("three"), None, Vec::new()).await.unwrap();
+    store.insert_process(text_of("three"), None, Vec::new()).await.unwrap();
     assert_eq!(first_version(&journal, "three").await, (String::new(), Some("one".into()), Some(1)));
     for id in ["one", "two", "three"] {
         assert_eq!(text(&store, id).await, "name: greet\n");
@@ -142,21 +142,21 @@ async fn an_instance_made_with_a_text_its_project_keeps_already_names_the_versio
 
     // Of another project, or of none, it keeps its own: a project's rows go
     // where it goes.
-    store.insert_instance(of_project("four", Some("mill"), None), None, Vec::new()).await.unwrap();
-    store.insert_instance(instance("five"), None, Vec::new()).await.unwrap();
+    store.insert_process(of_project("four", Some("mill"), None), None, Vec::new()).await.unwrap();
+    store.insert_process(instance("five"), None, Vec::new()).await.unwrap();
     assert_eq!(first_version(&journal, "four").await, ("name: greet\n".into(), None, None));
     assert_eq!(first_version(&journal, "five").await, ("name: greet\n".into(), None, None));
 
     // The same revision is not the same text: another text under it is
     // kept whole by its own version.
-    let other = InstanceInfo { source: "name: other\n".into(), ..text_of("six") };
-    store.insert_instance(other, None, Vec::new()).await.unwrap();
+    let other = ProcessInfo { source: "name: other\n".into(), ..text_of("six") };
+    store.insert_process(other, None, Vec::new()).await.unwrap();
     assert_eq!(first_version(&journal, "six").await, ("name: other\n".into(), None, None));
     assert_eq!(text(&store, "six").await, "name: other\n");
 
     // One that has since taken another text is not named for the first.
     store.take_text("six", definition("name: greet\nsteps: []\n"), Vec::new(), 10, Vec::new()).await.unwrap();
-    store.insert_instance(text_of("seven"), None, Vec::new()).await.unwrap();
+    store.insert_process(text_of("seven"), None, Vec::new()).await.unwrap();
     assert_eq!(first_version(&journal, "seven").await, ("name: greet\n".into(), None, None));
     assert_eq!(text(&store, "seven").await, "name: greet\n");
 }

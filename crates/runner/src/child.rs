@@ -27,7 +27,7 @@ use runs::{Shape, Step, StepKind};
 use journal::EventQuery;
 use kernel::{Error, Fields, Result};
 use runs::holes;
-use runs::{InstanceInfo, InstanceStatus, RunStatus};
+use runs::{InstanceStatus, ProcessInfo, RunStatus};
 use serde_json::{Value, json};
 
 use crate::action::{ActionError, Element};
@@ -70,14 +70,14 @@ async fn put_right(cx: &RunCx, behaviour: &str, key: &str, each: &Each<'_>, sink
     let store = &cx.engine.inner.store;
     let project = cx.live.meta().project;
     let mut taken =
-        matches!(store.live_instance_by_key(Some(&cx.live.id), key, project.as_deref()).await, Ok(Some(_)));
+        matches!(store.live_process_by_key(Some(&cx.live.id), key, project.as_deref()).await, Ok(Some(_)));
     for (id, of) in found {
         if of != behaviour {
             continue;
         }
         if !taken {
             let now = cx.engine.own().now_ms();
-            if store.rename_instance(id, key, now).await.is_ok() {
+            if store.rename_process(id, key, now).await.is_ok() {
                 if let Some(live) = cx.engine.live(id) {
                     live.meta.lock().expect("live lock").key = key.to_string();
                 }
@@ -129,11 +129,11 @@ pub(crate) struct Asked<'a> {
 }
 
 /// What a call gives of a run of its child that has ended.
-fn given(run: runs::RunInfo, instance: &str) -> std::result::Result<Done, ActionError> {
+fn given(run: runs::RunInfo, process: &str) -> std::result::Result<Done, ActionError> {
     match run.status {
         RunStatus::Ok => {
             let mut output = run.outputs.as_object().cloned().unwrap_or_default();
-            output.insert("instance".into(), instance.into());
+            output.insert("instance".into(), process.into());
             Ok(Done::Out(Value::Object(output)))
         }
         _ => Err(ActionError::new(run.error.unwrap_or_else(|| "the called blueprint did not finish".into()))),
@@ -202,8 +202,8 @@ async fn had(
 /// step fails as it did then, with what it was answered. Asked for again
 /// by name, it would no longer be found, and another would be made, fail,
 /// and say so a second time.
-async fn never_ran(cx: &RunCx, child: &InstanceInfo) -> std::result::Result<Option<String>, ActionError> {
-    let failed = |child: &InstanceInfo| {
+async fn never_ran(cx: &RunCx, child: &ProcessInfo) -> std::result::Result<Option<String>, ActionError> {
+    let failed = |child: &ProcessInfo| {
         ActionError::new(crate::unbegun::why(child.error.as_deref().unwrap_or_default()))
     };
     match child.status {
@@ -223,7 +223,7 @@ async fn never_ran(cx: &RunCx, child: &InstanceInfo) -> std::result::Result<Opti
             // they have ended by now, that run is what the step was
             // owed; asked for again by name, they were run a second time.
             let store = &cx.engine.inner.store;
-            match store.instance(&child.id).await? {
+            match store.process(&child.id).await? {
                 Some(now) if now.status == InstanceStatus::Failed => Err(failed(&now)),
                 _ => Ok(store.last_main_run(&child.id).await?.map(|run| run.id)),
             }
@@ -247,7 +247,7 @@ async fn began_with(cx: &RunCx, name: &str, key: &str, after: i64) -> Option<Str
 /// same behaviour and either is somebody's own; else what it finds now,
 /// read once here, so that a load in the moment between looking and
 /// applying is not what it is begun on either.
-async fn held_to(cx: &RunCx, name: &str, made: &InstanceInfo) -> Option<String> {
+async fn held_to(cx: &RunCx, name: &str, made: &ProcessInfo) -> Option<String> {
     if behaviour::split(name).is_some() {
         return None;
     }
@@ -272,9 +272,9 @@ async fn held_to(cx: &RunCx, name: &str, made: &InstanceInfo) -> Option<String> 
 /// said to have started after the step began; where the journal no longer
 /// says when that was, nothing is known and the step asks, as it always
 /// did. Asked for by name where the child had ended, another was made.
-async fn made_here(cx: &RunCx, step: &Step, key: &str, element: Option<&Element>) -> Option<InstanceInfo> {
+async fn made_here(cx: &RunCx, step: &Step, key: &str, element: Option<&Element>) -> Option<ProcessInfo> {
     let store = &cx.engine.inner.store;
-    let last = store.last_instance_by_key(&cx.live.id, key).await.ok()??;
+    let last = store.last_process_by_key(&cx.live.id, key).await.ok()??;
     let began = match element {
         Some(element) => store.element_began(&cx.run_id, &step.id, element.at).await.ok()??,
         None => crate::intrinsic::began(cx, &step.id).await?,
@@ -282,7 +282,7 @@ async fn made_here(cx: &RunCx, step: &Step, key: &str, element: Option<&Element>
     // Said after the step began, or it is not this step's: looked for
     // from there.
     let started = EventQuery {
-        instance: Some(last.id.clone()),
+        process: Some(last.id.clone()),
         topics: "instance.started".into(),
         after: began,
         limit: 1,
@@ -431,7 +431,7 @@ pub(crate) async fn start(
                 }
             }
             None => {
-                let after = json!({ "after": cx.engine.inner.store.newest_instance().await? });
+                let after = json!({ "after": cx.engine.inner.store.newest_process().await? });
                 let noted = match &element {
                     Some(element) => Element::around(&element.items, Some((element.at, after))),
                     None => after,
@@ -551,7 +551,7 @@ impl Engine {
         let meta = live.meta();
         for attachment in &shape.uses {
             let store = &self.inner.store;
-            if missing && store.live_instance_by_key(Some(&live.id), &attachment.key, None).await?.is_some() {
+            if missing && store.live_process_by_key(Some(&live.id), &attachment.key, None).await?.is_some() {
                 continue;
             }
             let scope = self.base_scope(live);
@@ -568,7 +568,7 @@ impl Engine {
                 key: &attachment.key,
                 whom: &meta.principal,
             };
-            let by = kernel::Source::instance(&live.id);
+            let by = kernel::Source::process(&live.id);
             let (behaviour, source, params) =
                 match self.way_for(&start, &by, &mut labels, async { false }).await {
                     Some(way) => (way.behaviour, way.source, way.args),

@@ -3,7 +3,7 @@
 //! person added and without what they took (`runs::labelled`).
 
 use kernel::{Error, Principal, Result, Source};
-use runs::InstanceInfo;
+use runs::ProcessInfo;
 use serde_json::json;
 
 use crate::engine::Engine;
@@ -18,7 +18,7 @@ fn a_label(label: &str) -> bool {
 impl Engine {
     /// The labels of `info`: what the blueprint it runs labels its
     /// processes, with what a person added and without what they took.
-    pub fn labels_of(&self, info: &InstanceInfo) -> Vec<String> {
+    pub fn labels_of(&self, info: &ProcessInfo) -> Vec<String> {
         let shipped = self.behaviour_meta(&info.source).map(|meta| meta.labels).unwrap_or_default();
         info.labelled.of(&shipped)
     }
@@ -30,7 +30,7 @@ impl Engine {
     /// so that a process begun before its blueprint said one is named with
     /// nothing run again. Where neither says one, or what is said comes to
     /// nothing or cannot be filled, it is called by its blueprint and key.
-    pub fn process_name_of(&self, info: &InstanceInfo) -> String {
+    pub fn process_name_of(&self, info: &ProcessInfo) -> String {
         let said = |meta: Option<behaviour::Meta>| {
             meta.map(|meta| meta.process_name).filter(|said| !said.is_empty())
         };
@@ -68,14 +68,14 @@ impl Engine {
             )));
         }
         let keeper = self.keeper(id).await;
-        let Some(row) = keeper.inner.store.instance(id).await? else {
+        let Some(row) = keeper.inner.store.process(id).await? else {
             return Err(Error::not_found(format!("there is no process `{id}`")));
         };
         let now = row.labelled.with(add, remove);
         if now == row.labelled {
             return Ok(self.labels_of(&row));
         }
-        let labels = self.labels_of(&InstanceInfo { labelled: now.clone(), ..row });
+        let labels = self.labels_of(&ProcessInfo { labelled: now.clone(), ..row });
         let said = json!({ "labels": labels, "added": add, "removed": remove });
         let source = Source { instance: Some(id.to_string()), ..Source::actor(by.actor()) };
         let says = vec![runs::to_say("instance.labelled", source, said)];

@@ -673,7 +673,7 @@ async fn recent_events(
     let most = query.limit.unwrap_or(100).min(MOST_RECENT);
     let asked = EventQuery {
         topics: query.topics.unwrap_or_default(),
-        instance: query.instance,
+        process: query.instance,
         run: query.run,
         limit: most,
         newest_first: true,

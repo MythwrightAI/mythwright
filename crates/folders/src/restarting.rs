@@ -172,12 +172,12 @@ async fn waited(restarting: &Restarting, agents: &agents::Agents, cx: &ActionCx)
     let engine = cx.engine();
     // The instance that asked, and each above it: theirs wait on this.
     let mut chain = BTreeSet::new();
-    let mut at = Some(cx.instance().to_string());
+    let mut at = Some(cx.process().to_string());
     while let Some(id) = at.take() {
         if !chain.insert(id.clone()) {
             break;
         }
-        at = engine.instance(&id).await.ok().and_then(|instance| instance.parent);
+        at = engine.process(&id).await.ok().and_then(|instance| instance.parent);
     }
     restarting.waiting.lock().expect("restart lock").push(chain.clone());
     let _waiting = Waiting(restarting, chain);
@@ -222,7 +222,7 @@ async fn under_way(
             if run.status != runs::RunStatus::Running || mine.contains(&run.instance) {
                 continue;
             }
-            let of = engine.instance(&run.instance).await.map(|one| one.behaviour);
+            let of = engine.process(&run.instance).await.map(|one| one.behaviour);
             busy.push(format!("a run of {}", of.unwrap_or_else(|_| run.instance.clone())));
         }
     }

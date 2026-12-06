@@ -31,7 +31,7 @@ pub fn view(
     heard: &Value,
     kept: &Fields,
     steps: &[StepInfo],
-    instance: Map<String, Value>,
+    process: Map<String, Value>,
 ) -> View {
     let done = steps.iter().filter_map(done).collect();
     View {
@@ -40,7 +40,7 @@ pub fn view(
         heard: heard.clone(),
         kept: kept.clone(),
         done,
-        instance,
+        instance: process,
         by: String::new(),
         profile: Value::Null,
         environment: Value::Null,

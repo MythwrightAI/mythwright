@@ -18,7 +18,7 @@ use behaviour::ValueType as T;
 use behaviours::conducts::policy::{NOTHING, TOLD};
 use behaviours::conducts::{KEY, NAME};
 use kernel::{BoxFut, Principal};
-use runner::{ActionCx, ActionError, ActionResult, Engine, InstanceFilter, InstanceInfo, Registry};
+use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessFilter, ProcessInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Conducting;
@@ -115,7 +115,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
 fn said_by(cx: &ActionCx, about_run: &str) -> talk::SaidBy {
     talk::SaidBy {
         behaviour: cx.behaviour().to_string(),
-        instance: cx.instance().to_string(),
+        instance: cx.process().to_string(),
         run: cx.run().to_string(),
         step: cx.step().to_string(),
         at: cx.at(),
@@ -126,7 +126,7 @@ fn said_by(cx: &ActionCx, about_run: &str) -> talk::SaidBy {
 }
 
 /// Whether `row` is a conductor (`std/conductor` at its key).
-fn a_conductor(row: &InstanceInfo) -> bool {
+fn a_conductor(row: &ProcessInfo) -> bool {
     named(&row.behaviour) == NAME && row.key == KEY
 }
 
@@ -142,7 +142,7 @@ impl Conducting {
     /// Whether `row` is of the place of the conductor of `project` (None:
     /// the factory's): a project's own, never a conductor; the factory's,
     /// what is nobody's and each project's conductor.
-    fn of_place(project: Option<&str>, row: &InstanceInfo) -> bool {
+    fn of_place(project: Option<&str>, row: &ProcessInfo) -> bool {
         match project {
             Some(_) => row.project.as_deref() == project && !a_conductor(row),
             None => row.project.is_none() || a_conductor(row),
@@ -154,7 +154,7 @@ impl Conducting {
     /// after by it, by one no longer live, or by nothing since conductors
     /// first ran here (but a conductor, which something always looked
     /// after).
-    async fn found(&self, engine: &Engine, me: &InstanceInfo, row: &InstanceInfo) -> Result<Found, String> {
+    async fn found(&self, engine: &Engine, me: &ProcessInfo, row: &ProcessInfo) -> Result<Found, String> {
         let project = me.project.as_deref();
         if row.status != runner::InstanceStatus::Failed || row.parent.is_some() {
             return Err("it is no failure at the top".into());
@@ -178,13 +178,13 @@ impl Conducting {
     async fn own(
         &self,
         cx: &ActionCx,
-        me: &InstanceInfo,
+        me: &ProcessInfo,
         id: &str,
         undecided: bool,
-    ) -> Result<InstanceInfo, ActionError> {
+    ) -> Result<ProcessInfo, ActionError> {
         let refused =
             |why: &str| ActionError::new(format!("`{id}` is not this conductor's to decide: {why}"));
-        let row = cx.engine().instance(id).await.map_err(|_| refused("there is no such process"))?;
+        let row = cx.engine().process(id).await.map_err(|_| refused("there is no such process"))?;
         if undecided && row.decided.is_some() {
             return Ok(row);
         }
@@ -202,7 +202,7 @@ impl Conducting {
         &self,
         engine: &Engine,
         project: Option<&str>,
-        me: &InstanceInfo,
+        me: &ProcessInfo,
     ) -> kernel::Result<Vec<Value>> {
         let mut rows = engine.undecided_of(&me.id).await?;
         rows.extend(engine.undecided_left(project).await?);
@@ -221,16 +221,16 @@ impl Conducting {
                 continue;
             }
             seen.push(row.id.clone());
-            let filter = InstanceFilter {
+            let filter = ProcessFilter {
                 project: row.project.clone(),
                 roots_only: true,
                 limit: 100_000,
-                ..InstanceFilter::default()
+                ..ProcessFilter::default()
             };
             // A conductor is always followed by a newer one under its key, applied in its place: that is no
             // reason to let its failure be.
             let newer = !a_conductor(&row)
-                && engine.instances(filter).await?.iter().any(|one| {
+                && engine.processes(filter).await?.iter().any(|one| {
                     one.key == row.key
                         && one.project == row.project
                         && one.id != row.id
@@ -247,7 +247,7 @@ impl Conducting {
     }
 
     /// Writes what `me` decided of the failure `id` ([`process.decided`]).
-    async fn decide(&self, cx: &ActionCx, me: &InstanceInfo, id: &str, decided: &str) -> ActionResult {
+    async fn decide(&self, cx: &ActionCx, me: &ProcessInfo, id: &str, decided: &str) -> ActionResult {
         if ![TOLD, NOTHING].contains(&decided) {
             return Err(ActionError::new(format!(
                 "`decided` is `{TOLD}` or `{NOTHING}`; it was `{decided}`"
@@ -278,7 +278,7 @@ impl Conducting {
     /// that is a member ([`conductor.say`]). A process of no project, or a
     /// project's conductor, is said in the factory's own channel once there
     /// is one (`greeted`), and until then in no channel.
-    async fn say(&self, cx: &ActionCx, row: &InstanceInfo, body: &str, about_run: &str) -> ActionResult {
+    async fn say(&self, cx: &ActionCx, row: &ProcessInfo, body: &str, about_run: &str) -> ActionResult {
         let own =
             talk::Channels::daemon("a conductor says in its project's channel, or its own, what failed");
         let project = row.project.as_deref().filter(|_| !a_conductor(row));
@@ -312,7 +312,7 @@ impl Conducting {
     /// Tells whoever applied `row` that it failed, with why, once
     /// ([`conductor.tell`]): the factory's owner where nobody holds what
     /// applied it now (the factory itself, a device, a person or key gone).
-    async fn tell(&self, row: &InstanceInfo, body: &str) -> ActionResult {
+    async fn tell(&self, row: &ProcessInfo, body: &str) -> ActionResult {
         let applier = row.principal.actor();
         let to = match self.identity.holder(&applier).await.map_err(failed)? {
             Some(_) => Some(applier),

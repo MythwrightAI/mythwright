@@ -61,7 +61,7 @@ use std::sync::Arc;
 
 use kernel::{Cancel, Error, Fields, Result, Source};
 use runs::Shape;
-use runs::{Definition, Ending, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Say, to_say};
+use runs::{Definition, Ending, InstanceStatus, ProcessInfo, RunInfo, RunStatus, Say, to_say};
 use serde_json::{Value, json};
 
 use crate::engine::{Applied, Engine, Live, initial_state};
@@ -87,14 +87,14 @@ impl Engine {
     pub(crate) async fn carry(
         &self,
         live: &Arc<Live>,
-        instance: String,
+        process: String,
         shape: Arc<Shape>,
         definition: Definition,
         (asked, during): (bool, Option<u64>),
         by: Option<String>,
     ) -> Result<Applied> {
         let applied = |run: String| Applied {
-            instance: instance.clone(),
+            instance: process.clone(),
             run: Some(run),
             created: false,
             changed: true,
@@ -113,7 +113,7 @@ impl Engine {
         let started = self.inner.own.now_ms();
         let info = RunInfo {
             id: run.clone(),
-            instance: instance.clone(),
+            instance: process.clone(),
             flow: FLOW.into(),
             revision: definition.revision.clone(),
             status: RunStatus::Running,
@@ -220,7 +220,7 @@ impl Engine {
                 // conductor stopped between the two came back to that run
                 // under way and ended it as one it was stopped before.
                 let said = json!({ "error": refused.message, "kept": kept });
-                let not_taken = to_say("instance.update_failed", self.instance_source(&live), said);
+                let not_taken = to_say("instance.update_failed", self.process_source(&live), said);
                 self.end_carry(&live, &run, RunStatus::Failed, refused.message, Some(not_taken)).await;
             }
         }
@@ -231,7 +231,7 @@ impl Engine {
     /// then begins.
     async fn replace(&self, live: &Arc<Live>, carrying: Carrying) -> Result<u64> {
         let Carrying { shape, definition, asked, during, .. } = carrying;
-        let existing = self.instance(&live.id).await?;
+        let existing = self.process(&live.id).await?;
         if existing.status != InstanceStatus::Active {
             return Err(Error::conflict(format!("`{}` is no longer running as it was", existing.key)));
         }
@@ -354,7 +354,7 @@ impl Engine {
     /// its handlers ([`Engine::reached`]).
     pub(crate) async fn carries_owed(
         &self,
-        known: &[(InstanceInfo, Arc<Live>)],
+        known: &[(ProcessInfo, Arc<Live>)],
         unfinished: &[RunInfo],
     ) -> Reaching {
         for (_, live) in known {
@@ -363,7 +363,7 @@ impl Engine {
         // Whatever way the start is left, each of them is come to.
         let reaching = Reaching(self.clone(), known.iter().map(|(_, live)| live.clone()).collect());
         for run in unfinished.iter().filter(|run| run.flow == FLOW) {
-            let of = |(info, _): &&(InstanceInfo, Arc<Live>)| {
+            let of = |(info, _): &&(ProcessInfo, Arc<Live>)| {
                 info.id == run.instance && info.status == InstanceStatus::Active
             };
             let Some((info, live)) = known.iter().find(of) else { continue };
@@ -487,7 +487,7 @@ impl Engine {
             )
         {
             live.meta.lock().expect("live lock").state = state.clone();
-            let _ = self.inner.store.set_instance_state(&live.id, state, self.inner.own.now_ms()).await;
+            let _ = self.inner.store.set_process_state(&live.id, state, self.inner.own.now_ms()).await;
         }
         // What the text adds has its place written with the text
         // (`replace`). A text that a program from before this wrote as

@@ -75,7 +75,7 @@ happens when the daemon stops in the middle of any of this is in
   over. `was` in `on_update` is read from it, so it is set before the run
   starts and survives a restart.
 - Whether an instance is behind its text is worked out from two texts when
-  it is shown (`Engine::shown`); a route that hands out an `InstanceInfo` as
+  it is shown (`Engine::shown`); a route that hands out an `ProcessInfo` as
   stored says nothing of it.
 - A child's key is exactly what its step says with `as:`
   (`crates/runner/src/child.rs`); `#<position>` is only for a `for_each`

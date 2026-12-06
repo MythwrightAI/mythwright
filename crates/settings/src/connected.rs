@@ -7,7 +7,7 @@
 //! the file changes. Found by the file it names.
 
 use kernel::Result;
-use runner::{Engine, InstanceFilter, InstanceInfo};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use serde_json::Value;
 use studio::Record;
 
@@ -25,15 +25,15 @@ pub fn refused(said: &Value) -> usize {
 }
 
 /// What connected the file `path` of `project`, the latest first.
-pub async fn connecting(engine: &Engine, project: &str, path: &str) -> Result<Vec<InstanceInfo>> {
-    let filter = InstanceFilter {
+pub async fn connecting(engine: &Engine, project: &str, path: &str) -> Result<Vec<ProcessInfo>> {
+    let filter = ProcessFilter {
         project: Some(project.to_string()),
         behaviour: Some(CONNECTS.into()),
         limit: 200,
         ..Default::default()
     };
-    let mut found: Vec<InstanceInfo> = engine
-        .instances(filter)
+    let mut found: Vec<ProcessInfo> = engine
+        .processes(filter)
         .await?
         .into_iter()
         .filter(|one| one.params.get("path").and_then(Value::as_str) == Some(path))
@@ -46,7 +46,7 @@ pub async fn connecting(engine: &Engine, project: &str, path: &str) -> Result<Ve
 /// round of it since (`sync-<id>-<n>`), the latest first: what connected
 /// it is the latest that connected the file, connecting it again being
 /// refused while its pipeline is there.
-pub async fn rounds_of(engine: &Engine, project: &str, id: &str, path: &str) -> Result<Vec<InstanceInfo>> {
+pub async fn rounds_of(engine: &Engine, project: &str, id: &str, path: &str) -> Result<Vec<ProcessInfo>> {
     let all = connecting(engine, project, path).await?;
     let mine = format!("sync-{id}-");
     let first = all.iter().find(|one| one.key.starts_with("connect-")).cloned();
@@ -69,14 +69,14 @@ pub async fn next_round(engine: &Engine, project: &str, id: &str, when: &str, on
         _ if !on => None,
         typed::when::When::At(at) => behaviour::at::read(&at).ok()?.next_after(engine.journal().now_ms()),
         typed::when::When::Every(ms) => {
-            let filter = InstanceFilter {
+            let filter = ProcessFilter {
                 project: Some(project.to_string()),
                 behaviour: Some("std/later".into()),
                 live_only: true,
                 limit: 500,
                 ..Default::default()
             };
-            let timers = engine.instances(filter).await.ok()?;
+            let timers = engine.processes(filter).await.ok()?;
             let timer =
                 timers.iter().find(|one| one.params.get("about").and_then(Value::as_str) == Some(id))?;
             Some(timer.created + ms as i64)

@@ -866,7 +866,7 @@ environment holds.
 
 - An instance runs under one environment of its project, or none, for its
   life (`instances.environment`, with a database rule refusing later changes;
-  `InstanceInfo::environment`). Applying something that would make an instance
+  `ProcessInfo::environment`). Applying something that would make an instance
   of a project with environments must name one (`Apply::environment`,
   `environment` of `POST /api/apply`, `mw apply --environment`), else it is
   refused with the list (`environments::held::must_choose`). Children, self

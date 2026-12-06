@@ -101,7 +101,7 @@ ceilings, one test binary per crate) are at the end.
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
   kept beside the rows (`beside`). `runner` re-exports it
-  (`runner::InstanceInfo`, `runner::copy`). Something new of the
+  (`runner::ProcessInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
 - **`people`**: accounts and sessions, invitations to register,

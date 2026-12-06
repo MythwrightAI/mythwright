@@ -69,7 +69,7 @@ pub fn stand_ins(registry: &mut Registry, shared: &Arc<Shared>) {
                 project: cx.project().map(str::to_string),
                 ..Apply::new(args["blueprint"].as_str().unwrap(), cx.principal().clone())
             };
-            let applied = engine.apply_within(request, cx.instance()).await?;
+            let applied = engine.apply_within(request, cx.process()).await?;
             if let Some(run) = &applied.run {
                 let finished = tokio::select! {
                     finished = engine.wait_run(run) => finished?,

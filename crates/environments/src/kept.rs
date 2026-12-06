@@ -215,14 +215,14 @@ pub async fn ended(
 pub async fn down(
     (journal, held): (&Journal, &Held),
     (project, name): (&str, &str),
-    instance: &str,
+    process: &str,
     at: i64,
     source: Source,
 ) -> Result<Said> {
     let _turn = held.changing().await;
     let mut environment = one(journal, project, name).await?.ok_or_else(|| missing(project, name))?;
     let up = |ran: &&mut Ran| {
-        ran.instance == instance && ran.down.is_none() && ran.ended.as_ref().is_some_and(|ended| ended.ready)
+        ran.instance == process && ran.down.is_none() && ran.ended.as_ref().is_some_and(|ended| ended.ready)
     };
     let Some(ran) = environment.ran.as_mut().filter(up) else { return Ok((environment, false)) };
     let mut said = life(project, name, ran);
@@ -271,7 +271,7 @@ pub async fn remove(
     project: &str,
     name: &str,
     (alive, agents): (
-        impl Future<Output = Result<Vec<runs::InstanceInfo>>>,
+        impl Future<Output = Result<Vec<runs::ProcessInfo>>>,
         impl Future<Output = Result<Vec<String>>>,
     ),
     (by, source): (&Principal, Source),

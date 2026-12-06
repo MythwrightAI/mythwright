@@ -786,12 +786,12 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
             event.data["said_by"]["detail"].as_str().is_some_and(|detail| detail.starts_with(flow))
         }
     };
-    journal.emit("run.failed", kernel::Source::instance(fleet), failed("on.first")).await.unwrap();
+    journal.emit("run.failed", kernel::Source::process(fleet), failed("on.first")).await.unwrap();
     rig.event("channel.message", of("on.first")).await;
     // What fails as a whole is said as an instance failing, once, and not
     // here as well.
-    journal.emit("run.failed", kernel::Source::instance(fleet), failed("main")).await.unwrap();
-    journal.emit("run.failed", kernel::Source::instance(fleet), failed("on.back")).await.unwrap();
+    journal.emit("run.failed", kernel::Source::process(fleet), failed("main")).await.unwrap();
+    journal.emit("run.failed", kernel::Source::process(fleet), failed("on.back")).await.unwrap();
     rig.event("channel.message", of("on.back")).await;
 
     let said = rig.read("/api/channels/shop/messages").await;

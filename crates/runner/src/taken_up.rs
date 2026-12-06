@@ -9,7 +9,7 @@ use std::sync::atomic::Ordering;
 use std::time::Instant;
 
 use kernel::{Result, Source};
-use runs::{InstanceFilter, InstanceStatus, RunInfo, to_say};
+use runs::{InstanceStatus, ProcessFilter, RunInfo, to_say};
 use serde_json::json;
 
 use crate::engine::Engine;
@@ -35,7 +35,7 @@ pub struct HowFar {
     /// How many of them have taken up what they keep.
     pub up: usize,
     /// How many instances have been taken up so far, of all of them.
-    pub instances: usize,
+    pub processes: usize,
 }
 
 impl Engine {
@@ -47,7 +47,7 @@ impl Engine {
         HowFar {
             conductors: every.len(),
             up: every.iter().filter(|one| one.stands() == standing::UP).count(),
-            instances: self.inner.set.taken.load(Ordering::SeqCst),
+            processes: self.inner.set.taken.load(Ordering::SeqCst),
         }
     }
 
@@ -58,14 +58,14 @@ impl Engine {
     /// fails is, so that what it started is stopped
     /// ([`Engine::take_down_owed`], asked once all of them are written)
     /// and is never taken up beside it.
-    async fn unreadable_at_start(&self, info: &runs::InstanceInfo, why: &str) -> Result<()> {
+    async fn unreadable_at_start(&self, info: &runs::ProcessInfo, why: &str) -> Result<()> {
         let now = self.inner.own.now_ms();
         let message = format!("cannot resume: {why}");
-        let source = Source::instance(&info.id);
+        let source = Source::process(&info.id);
         let failed = json!({ "error": message, "reason": message });
         // That it is over is said once what was under it is taken down.
         let says = vec![to_say("instance.failed", source, failed)];
-        self.inner.store.fail_instance(&info.id, message, true, now, says).await?;
+        self.inner.store.fail_process(&info.id, message, true, now, says).await?;
         Ok(())
     }
 
@@ -132,17 +132,17 @@ impl Engine {
         // Owed one look, by a journal a program from before this wrote.
         let unlooked = self.inner.store.owing("said").await.unwrap_or_default();
         let unlooked: std::collections::HashSet<String> = unlooked.into_iter().map(|one| one.id).collect();
-        let mut instances = self
+        let mut processes = self
             .inner
             .store
-            .instances(InstanceFilter { live_only: true, limit: 100_000, ..Default::default() })
+            .processes(ProcessFilter { live_only: true, limit: 100_000, ..Default::default() })
             .await?;
         // An instance that keeps nothing is not picked up: it is over, with
         // what it started and what it held, and says so. Before anything
         // else, since what it started may be among the rest.
         let mut over = false;
         let mut unread = false;
-        for info in &instances {
+        for info in &processes {
             // A text from before that nothing took the place of was folded
             // into what started it, or is run no longer: over, as one that
             // keeps nothing is.
@@ -178,20 +178,20 @@ impl Engine {
             self.take_down_owed().await;
         }
         if over || unread {
-            instances = self
+            processes = self
                 .inner
                 .store
-                .instances(InstanceFilter { live_only: true, limit: 100_000, ..Default::default() })
+                .processes(ProcessFilter { live_only: true, limit: 100_000, ..Default::default() })
                 .await?;
         }
-        instances.reverse();
+        processes.reverse();
         let mut unfinished = self.inner.store.unfinished_runs().await?;
         // Every instance is known here before any of them goes on. A `call`
         // that was under way asks for its child again as soon as its run is
         // picked up; a child not yet known would be loaded for that asking,
         // beside the one this loop was about to bring back.
-        let mut known = Vec::with_capacity(instances.len());
-        for info in instances {
+        let mut known = Vec::with_capacity(processes.len());
+        for info in processes {
             let shape = match self.compile(&info.behaviour, &info.source, info.project.as_deref()) {
                 Ok(shape) => shape,
                 // Looked at above: one that does not check was failed there.

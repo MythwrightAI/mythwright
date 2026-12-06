@@ -1705,7 +1705,7 @@ meta or an answer that says nothing reads as before:
   so applying the bare name over a text's instance after an upgrade brings
   that instance to the behaviour (played: a slot the text rolled out is
   rolled out next by the behaviour, retiring the text's version). A name
-  finds its behaviour's instances (`InstanceFilter::blueprint`), and what
+  finds its behaviour's instances (`ProcessFilter::blueprint`), and what
   a project uses lists the bare name (`in_use`), so pages and starts go on
   matching `std/pipeline`.
 - **A behaviour keeps what it set across an apply over it** (`initial_state`
@@ -3452,7 +3452,7 @@ Played so, the runner was found wrong in five places, each put right:
   its turn comes (`Handler::wants`, `plays::turns`).
 - An instance that rests once what it started has ended said its last
   run gave nothing where the run ended in the moment it was read: what it
-  gave is read in the write that rests it (`Store::rest_instance`).
+  gave is read in the write that rests it (`Store::rest_process`).
 - A run taken up a second time with an item of a decision over a list
   over read that item's steps as steps a text had left, and failed in
   the decision's place (`runner::asked::steps`).

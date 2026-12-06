@@ -210,14 +210,14 @@ async fn set(
 /// Refused where nothing looks after the project's flags, which is what
 /// asks a go-ahead and writes a change once it is let go on.
 async fn looked_after(app: &App, project: &str) -> kernel::Result<()> {
-    let filter = runner::InstanceFilter {
+    let filter = runner::ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         behaviour: Some("std/flags".to_string()),
         limit: 1,
-        ..runner::InstanceFilter::default()
+        ..runner::ProcessFilter::default()
     };
-    match app.engine.instances(filter).await?.is_empty() {
+    match app.engine.processes(filter).await?.is_empty() {
         false => Ok(()),
         true => Err(Error::conflict(format!(
             "nothing looks after `{project}`'s flags, which is what asks for a go-ahead: \
