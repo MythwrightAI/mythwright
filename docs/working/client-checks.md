@@ -734,6 +734,10 @@ part of itself; that one is not run alone.
   a press opening it in a new tab; from the keyboard
   the card chosen whole and Enter showing its line; the site asked nothing as the page is viewed; and, turned off,
   plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`).
+- `framecaption.mjs` (card 1016): a daily note's line that is only a link to a project's page (`/lifeos/run/web/…?h=150`)
+  drawn as the page in a frame with the link's words its caption over it, underlined where pointed at; pressed, the page
+  run in a tab of its own (no outside link's menu); with Ctrl, in a tab of the browser's own; at 1280 and 390
+  (`framecaption-*.png`).
 - `linkbeside.mjs` (cards 1018, 1019): a daily note that is a library's document written by a blueprint through the
   runner's file action, nobody's edit: its bookmarks fetched once all the same, each card with its picture, its site's
   icon and the day the article was written at the right of the site's line (`5 Dec 2026`; none where its page says

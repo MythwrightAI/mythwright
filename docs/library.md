@@ -308,7 +308,11 @@ A link to an `.html` file of the project, on a line of its own, has the
 page run there, as the factory serves it: `[The simulator](../web/index.html)`
 under a write-up shows the simulator itself, with a bar over it and a
 foot to make it taller by, and the same link in a sentence opens it in a
-tab. What a page may reach, and the rest, is in
+tab. The line stays the link, its words the page's caption over it:
+pressed, it opens the page run in a tab of its own, as the bar's **Open
+in a tab** does, and with Ctrl or ⌘ in a tab of the browser's own. A link
+to the page by its address (`/shop/run/web/index.html`) is the same. What
+a page may reach, and the rest, is in
 [Mockups](mockups.md#any-page-of-a-project).
 
 ## Other views of a library
