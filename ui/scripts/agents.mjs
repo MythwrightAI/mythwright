@@ -279,7 +279,9 @@ try {
   expect(`every agent to be listed, got ${await listed(page)}`, (await listed(page)).join() === all.join());
   for (const name of all) expect(`${name} to have the entry at the end of its line`, (await line(page, name).getByRole('button', { name: `More that can be done with ${name}`, exact: true }).count()) === 1);
   // A line: what it may ask as words that are pressed, and one quiet thing for the rest, its history among it. Nothing else is a button of the line.
-  const loud = await line(page, 'helper').getByRole('button').allInnerTexts();
+  // The menu is its three dots, drawn (card 1014), and read so.
+  const buttonsSay = (buttons) => buttons.evaluateAll((all) => all.map((one) => one.innerText.trim() || (one.querySelector('svg') ? '⋯' : '')));
+  const loud = await buttonsSay(line(page, 'helper').getByRole('button'));
   expect(`the line's buttons to be what it may ask and the menu, got ${JSON.stringify(loud)}`, loud.join('|') === 'the usual|⋯');
   // What it runs on: what its provider is called, never the id of a package.
   const runs = async (name) => (await line(page, name).locator('.agent-runs').innerText()).trim();
@@ -902,7 +904,7 @@ try {
   await member.waitForTimeout(200);
   await member.keyboard.press('Escape');
   await member.getByRole('menu').waitFor({ state: 'detached' });
-  const memberButtons = await line(member, 'teller').getByRole('button').allInnerTexts();
+  const memberButtons = await buttonsSay(line(member, 'teller').getByRole('button'));
   expect(`a member's line to have what it may ask and its menu, got ${memberButtons}`, memberButtons.map((one) => one.trim()).join('|') === '2 areas: channels, board|⋯');
   // And her history of one from it, as anybody's.
   await history(member, 'teller');

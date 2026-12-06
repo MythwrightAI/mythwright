@@ -74,6 +74,8 @@ const MARKS = [
   '.sidebar .lately-thing .glyph',
   '.sidebar .page-icon',
   '.sidebar .linked-line > .glyph',
+  // A row's menu, its three dots.
+  '.sidebar .row-more',
   // The tabs, one held, and the bar over what shows in a browser.
   '.tabs .tab > .faint',
   '.placebar-shown > .faint',

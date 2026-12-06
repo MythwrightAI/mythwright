@@ -121,7 +121,8 @@ export function More(props: { label: string; items: () => Offered[]; fit?: boole
         offer({ x: at.left, y: at.bottom + 2 }, props.items(), by ? { from, ...how } : how);
       }}
     >
-      ⋯
+      {/* Drawn, as the marks of the lines are: a letter for it (⋯) is one many fonts lack (card 1014). */}
+      {signs.dots()}
     </button>
   );
 }
