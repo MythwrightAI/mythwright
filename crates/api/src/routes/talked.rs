@@ -17,6 +17,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .route("/board/items/{id}/talking", get(talking))
         .route("/board/items/{id}/diff", get(diff))
+        .route("/board/items/{id}/file", get(file))
         .route("/collections/{project}/{name}/talked", get(talked))
 }
 
@@ -77,4 +78,27 @@ async fn diff(
             "said": format!("`{id}` has no branch of its own in its project's repository: nothing has been worked on it apart"),
         }),
     }))
+}
+
+#[derive(serde::Deserialize)]
+struct Asked {
+    path: String,
+}
+
+/// A file as it stands at the tip of the card's branch (card 983), to whoever may read the card: what its review draws
+/// rendered. `{ "path", "text", "cut" }`; a file the branch has not got is not there.
+async fn file(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(asked): Query<Asked>,
+) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    who.require("projects:read")?;
+    let card = app.studio.board.get(&id).await?;
+    app.studio.collections.get(&card.project, studio::board::BOARD).await?.may_read(&who)?;
+    let missing = || kernel::Error::not_found(format!("`{id}`'s branch has no file `{}`", asked.path));
+    let dir = app.studio.projects.dir_of(&card.project).ok_or_else(missing)?;
+    let (text, cut) = places::worked::file_at(&dir, &card.id, &asked.path).await?.ok_or_else(missing)?;
+    Ok(Json(json!({ "card": id, "path": asked.path, "text": text, "cut": cut })))
 }
