@@ -179,3 +179,18 @@ export function handedBack<T extends Said>(lines: readonly T[]): T | null {
   }
   return last;
 }
+
+/** Whether a file is a document the client draws as a page draws one: Markdown, there at the branch's tip. */
+export const isDocument = (file: FileChange) => !file.gone && !file.binary && /\.(md|markdown)$/i.test(file.path);
+
+/** The headings of a document's words, in order, as its outline lists them: `#` to `###`, outside fences of code. */
+export function headingsOf(text: string): { level: number; words: string }[] {
+  const found: { level: number; words: string }[] = [];
+  let fenced = false;
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading) found.push({ level: heading[1]!.length, words: heading[2]! });
+  }
+  return found;
+}
