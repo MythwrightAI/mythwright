@@ -175,6 +175,8 @@ pub struct Paged {
     pub pictures: Vec<(String, String)>,
     /// The pages of projects run among its words: each its project and path.
     pub frames: Vec<(String, String)>,
+    /// The models its model blocks draw: each its project and path (card 910, C8).
+    pub models: Vec<(String, String)>,
     /// What is not right, each a sentence.
     pub notes: Vec<String>,
     /// Its cover as its page's hero, drawn; nothing where it shows none.
@@ -294,6 +296,11 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
             for frame in drawn["frames"].as_array().into_iter().flatten() {
                 if let (Some(project), Some(path)) = (frame["project"].as_str(), frame["path"].as_str()) {
                     paged.frames.push((project.to_string(), path.to_string()));
+                }
+            }
+            for model in drawn["models"].as_array().into_iter().flatten() {
+                if let (Some(project), Some(path)) = (model["project"].as_str(), model["path"].as_str()) {
+                    paged.models.push((project.to_string(), path.to_string()));
                 }
             }
             paged.notes.extend(

@@ -17,6 +17,7 @@ mod credential;
 mod experiments;
 mod flags;
 mod following;
+mod gltf;
 mod go;
 mod graph;
 mod held;

@@ -269,6 +269,18 @@ for (const entry of await readdir('dist/_app/three', { recursive: true, withFile
   if (entry.isFile() && !threeWanted.has(path)) await rm(`dist/_app/three/${path}`, { force: true });
 }
 
+// The viewer a site draws a model block in (card 910, C8): the client's drawing part built a second time, with three
+// left to the page's import map, which names it beside it (`_app/three/`): an import of `three/examples/jsm/` is
+// written as the map names it, `three/addons/`. No decoder is handed in (`src/model/site.ts`), so it makes no worker.
+const threeBeside = {
+  name: 'three-beside',
+  setup: (b) => b.onResolve({ filter: /^three(\/.*)?$/ }, (args) => ({ path: args.path.replace(/^three\/examples\/jsm\//, 'three/addons/'), external: true })),
+};
+await mkdir('dist/_app/model', { recursive: true });
+const viewer = await build({ entryPoints: ['src/model/site.ts'], bundle: true, write: false, format: 'esm', target: 'es2022', minify: !watch, plugins: [threeBeside], logLevel: 'silent' });
+await replace('dist/_app/model/viewer.js', viewer.outputFiles[0].contents);
+await replace('dist/_app/model/index.html', await readFile('src/model/site.html'));
+
 await mkdir('dist/assets', { recursive: true });
 if (watch) {
   const ctx = await context({

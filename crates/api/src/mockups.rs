@@ -120,6 +120,12 @@ async fn site(
             served::three::serve(app.client.dir(), &app.ways, (Kind::Site, &name), now, host, rest).await?
         );
     }
+    // The viewer a model block is drawn in, beside three (card 910, C8).
+    if let Some(rest) = path.strip_prefix(served::three::VIEWER) {
+        return Ok(
+            served::three::viewer(app.client.dir(), &app.ways, (Kind::Site, &name), now, host, rest).await?
+        );
+    }
     let asked = sites::Asked { name: &name, path: &path, query: &query };
     Ok(sites::serve(&app.studio, &app.ways, now, host, asked, &modules::drawn::topics()).await?)
 }
@@ -232,6 +238,9 @@ async fn serve(
     // Three, as this program ships it, before the folder's own files: `_app/` of a way in is the program's (card 910).
     if let Some(rest) = path.strip_prefix(served::three::AT) {
         return Ok(served::three::serve(app.client.dir(), &app.ways, (kind, &name), now, host, rest).await?);
+    }
+    if let Some(rest) = path.strip_prefix(served::three::VIEWER) {
+        return Ok(served::three::viewer(app.client.dir(), &app.ways, (kind, &name), now, host, rest).await?);
     }
     Ok(served::ways::serve(&app.studio, &app.ways, kind, now, host, &name, &path).await?)
 }
