@@ -348,7 +348,10 @@ test_run_s = 450
 # written in the lockfile by a feature reqwest says weakly (`quinn?/…`) and
 # are built by nothing (`cargo tree` names none of them), as `ring` stays
 # written there and is built by nothing, which the `tls` gate holds.
-packages = 535
+# Raised to 536 on 2026-12-05 for `received` (card 951, O1), the factory's
+# own crate that reads OpenTelemetry: one of the workspace's, using only
+# `serde_json`, `sha2` and `base64`, which were here; nothing new is fetched.
+packages = 536
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
