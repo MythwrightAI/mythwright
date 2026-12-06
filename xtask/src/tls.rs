@@ -59,12 +59,31 @@ fn chosen(repo: &Repo) -> Vec<String> {
     // `ring` may be written in the lockfile and built by nothing: a feature said weakly (`quinn?/…` of reqwest) has
     // cargo lock what it would take in were it ever on (rust-lang/cargo#10801). What is refused is `ring` built.
     if packages.iter().any(|(name, _)| *name == "ring") {
-        let tree = std::process::Command::new("cargo")
-            .args(["tree", "--offline", "--target", "all", "-e", "normal,build,dev", "-i", "ring"])
-            .current_dir(&repo.root)
-            .output();
+        // Asked offline, as everything here is; a hosted machine whose cache lacks a package of some target is
+        // let fetch it (the CI variable it sets), where the network is its to use. A tree that could not be read
+        // is said as that, never as `ring` built (pull request #18, 2026-12-06).
+        let asked = |offline: bool| {
+            let mut args =
+                vec!["tree", "--locked", "--target", "all", "-e", "normal,build,dev", "-i", "ring"];
+            if offline {
+                args.insert(1, "--offline");
+            }
+            std::process::Command::new("cargo").args(&args).current_dir(&repo.root).output()
+        };
+        let unread = |out: &std::process::Output| {
+            !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("--offline was specified")
+        };
+        let mut tree = asked(true);
+        if matches!(&tree, Ok(out) if unread(out)) && std::env::var_os("CI").is_some() {
+            tree = asked(false);
+        }
         match tree {
             Ok(tree) if tree.status.success() && String::from_utf8_lossy(&tree.stdout).trim().is_empty() => {}
+            Ok(tree) if !tree.status.success() => problems.push(format!(
+                "could not read what builds `ring`: `cargo tree` failed (run `cargo fetch --locked` once where it may \
+                 fetch, then the check again):\n{}",
+                String::from_utf8_lossy(&tree.stderr)
+            )),
             Ok(tree) => problems.push(format!(
                 "`ring`, which has no post-quantum key exchange, is built: TLS is rustls on `aws-lc-rs`; take out what \
                  brings it in:\n{}{}",
