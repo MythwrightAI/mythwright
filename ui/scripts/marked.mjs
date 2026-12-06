@@ -226,10 +226,10 @@ try {
   for (const name of ['Shop', 'Insights', 'Later', 'Board', 'Ideas', 'Docs', 'Environments', 'Git', 'Repo']) {
     expect(`a toggle on ${name}`, drawn.find((one) => one.name === name)?.folds === true);
   }
-  // A project is drawn with the product's mark, a folder with a folder, a table with the table's letter.
+  // A project is drawn with the product's mark, a folder with a folder, a table with the table's drawing.
   expect('the product\'s mark on Shop', (await line(page, 'Shop').locator('.glyph svg.mark').count()) === 1);
   expect('a folder on Insights', (await line(page, 'Insights').locator('.glyph svg').count()) === 1);
-  expect('the table\'s mark on Ideas', (await line(page, 'Ideas').locator('.glyph').innerText()).trim() === '▥');
+  expect('the table\'s mark on Ideas', (await line(page, 'Ideas').locator('.glyph svg[data-sign="table"]').count()) === 1);
 
   // ── Unfolded with nothing inside, and read as unfolded ────────────────
   await unfold(page, 'Environments');

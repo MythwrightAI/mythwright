@@ -8,12 +8,17 @@
 // for it.
 
 import { letter } from '../help.ts';
+import type { Drawn } from '../linemarks.ts';
 
-/** One drawing, in the colour of the words beside it. */
-function Sign({ d, size = 15, filled = false }: { d: string; size?: number; filled?: boolean }) {
+/**
+ * One drawing, in the colour of the words beside it: its strokes, and what of it is filled (`solid`). One that is the
+ * mark of a kind of thing says which (`data-sign`), so that a check knows it by what it means.
+ */
+function Sign({ d, size = 15, filled = false, solid, name }: { d: string; size?: number; filled?: boolean; solid?: string; name?: string }) {
   return (
-    <svg class="sign" viewBox="0 0 16 16" width={size} height={size} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg class="sign" data-sign={name} viewBox="0 0 16 16" width={size} height={size} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d={d} />
+      {solid && <path d={solid} fill="currentColor" stroke="none" />}
     </svg>
   );
 }
@@ -128,6 +133,60 @@ const MOON = 'M12.8 9.8A5.4 5.4 0 0 1 6.2 3.2a5.4 5.4 0 1 0 6.6 6.6z';
 const SUN = 'M8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2zM8 1.6v1.4M8 13v1.4M1.6 8h1.4M13 8h1.4M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1';
 const COMMENT = 'M8 2.6c3.1 0 5.6 2.1 5.6 4.8S11.1 12.2 8 12.2c-.8 0-1.5-.1-2.2-.4L2.6 13.2l.9-2.6C2.8 9.7 2.4 8.6 2.4 7.4 2.4 4.7 4.9 2.6 8 2.6z';
 const DOTS = 'M3.4 8h.01M8 8h.01M12.6 8h.01';
+// The marks of the kinds of things, wherever a thing is named (the side panel's lines, the tabs, a workspace's tree, the
+// lists of a page's Tools and of a library). Each was a letter once, from the corners of Unicode that many fonts lack,
+// drawn as an empty box where a font had none (card 1014): drawn, they are the same on every system.
+// A board's columns; a table's rows under its heads; books on a shelf, one leaning; a screen laid out.
+const BOARD = 'M2.4 2.8h11.2v10.4H2.4zM6.1 2.8v10.4M9.9 2.8v10.4';
+const TABLE = 'M2.4 2.8h11.2v10.4H2.4zM2.4 6.2h11.2M2.4 9.7h11.2M6.6 6.2v7';
+const LIBRARY = 'M2.8 2.8h2.6v10.4H2.8zM5.4 2.8h2.6v10.4H5.4zM8.7 3.7l2.5-.7 2.6 9.6-2.5.7z';
+const MOCKUPS = 'M2.4 2.8h11.2v10.4H2.4zM2.4 5.6h11.2M6 5.6v7.6';
+// Sets laid one over another: a project's environments.
+const LAYERS = 'M8 2.4l5.6 2.8L8 8 2.4 5.2zM2.4 8L8 10.8 13.6 8M2.4 10.8L8 13.6l5.6-2.8';
+// A ring, and what of it is filled: half at the left for a project's design, a quarter for Measurements, half at the
+// right for a table's Analytics, as the letters they were.
+const RING = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2z';
+const LEFT_HALF = 'M8 2.4a5.6 5.6 0 0 0 0 11.2z';
+const QUARTER = 'M8 8V2.4a5.6 5.6 0 0 1 5.6 5.6z';
+const RIGHT_HALF = 'M8 2.4a5.6 5.6 0 0 1 0 11.2z';
+// A diamond in a diamond: a blueprint, and what one runs; a diamond alone: a bot, an instance of a component; filled,
+// a component and what the system says.
+const DIAMOND = 'M8 1.8L14.2 8 8 14.2 1.8 8z';
+const DIAMOND_IN = 'M8 5.2L10.8 8 8 10.8 5.2 8z';
+// A branch off a line: a project's Git; the brackets of code in a window: its repo.
+const BRANCH = 'M4.6 2.4v8.2M4.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM11.4 2.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM11.4 5.8c0 3.2-6.8 2.4-6.8 4.8';
+const REPO = 'M2.4 2.8h11.2v10.4H2.4zM6.4 6.2L4.6 8l1.8 1.8M9.6 6.2L11.4 8l-1.8 1.8';
+// A record: a card with its fields' lines; a sheet with its corner turned down and nothing on it, a file that is no text.
+const RECORD = 'M2.6 3.6h10.8a1 1 0 0 1 1 1v6.8a1 1 0 0 1-1 1H2.6a1 1 0 0 1-1-1V4.6a1 1 0 0 1 1-1zM4.4 6.6h7.2M4.4 9.4h4.4';
+const SHEET = 'M4 1.9h5.2l2.8 2.8v9.4H4zM9 1.9v3h3';
+// A ring that comes round to its arrow: what happens, Activity.
+const AROUND = 'M12.3 5.5A5 5 0 1 0 13 8M12.4 2.6v2.9H9.5';
+// Two ways, there and back: the API.
+const BOTH_WAYS = 'M2.6 5.4h10.6M10.8 3l2.4 2.4-2.4 2.4M13.4 10.6H2.8M5.2 8.2L2.8 10.6 5.2 13';
+// Six sides: a package, a model in three dimensions.
+const HEX = 'M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z';
+// A box with a dot in it: a type of table.
+const BOX = 'M2.8 2.8h10.4v10.4H2.8z';
+const BOX_DOT = 'M6.6 6.6h2.8v2.8H6.6z';
+// What is kept from sight: a secret.
+const ASTERISK = 'M8 2.6v10.8M3.3 5.3l9.4 5.4M3.3 10.7l9.4-5.4';
+// A star of four points: what is new.
+const STAR = 'M8 1.8c.5 3.4 2.8 5.7 6.2 6.2-3.4.5-5.7 2.8-6.2 6.2-.5-3.4-2.8-5.7-6.2-6.2 3.4-.5 5.7-2.8 6.2-6.2z';
+// A box ticked: a form, a checkbox.
+const TICKED = 'M2.8 2.8h10.4v10.4H2.8zM5.2 8.1l2 2 3.8-4.2';
+// A house: the start page.
+const HOME = 'M2.4 7.4L8 2.6l5.6 4.8M3.8 6.2v7.2h8.4V6.2M6.6 13.4V9.6h2.8v3.8';
+// A dot: a part of a page, somebody; three: more of them; three set as one: a council.
+const DOT = 'M8 6.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2z';
+const MORE = 'M3.6 7.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8zM8 7.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8zM12.4 7.1a.9.9 0 1 0 0 1.8a.9.9 0 1 0 0-1.8z';
+const THREE = 'M8 3.1a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6zM4.6 9.3a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6zM11.4 9.3a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6z';
+// Of a library's files and a design's layers: a picture, a sound, a key board, a place left empty, Enter, a choice.
+const PICTURE = 'M2.4 2.8h11.2v10.4H2.4zM2.4 11l3.4-3.4 2.8 2.8 1.8-1.8 3.2 3.2M10.4 4.8a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4z';
+const SOUND = 'M6.2 12a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 1 1 3.6 0zM6.2 12V3.2l6-1.2v8M12.2 10a1.8 1.8 0 1 1-3.6 0a1.8 1.8 0 1 1 3.6 0z';
+const KEYS = 'M1.8 4.2h12.4v7.6H1.8zM4.2 6.6h.01M6.8 6.6h.01M9.2 6.6h.01M11.8 6.6h.01M5 9.4h6';
+const SLOT = 'M2.8 4.8v-2h2M7 2.8h2M11.2 2.8h2v2M13.2 7v2M13.2 11.2v2h-2M9 13.2H7M4.8 13.2h-2v-2M2.8 9V7';
+const ENTER = 'M12.8 3.2v4.4a1.6 1.6 0 0 1-1.6 1.6H3.4M6 6.4L3.2 9.2 6 12';
+const CHOICE = 'M2.4 4.4h11.2v7.2H2.4zM8.4 7l1.6 1.6L11.6 7';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -206,13 +265,76 @@ export const signs = {
   calendar: (size = 13) => <Sign d={CALENDAR} size={size} />,
   /** The product's mark, filled in the colour of what is beside it. */
   mark: (size = 15) => (
-    <svg class="sign mark" viewBox={MARK_BOX} width={size} height={size} fill="currentColor" aria-hidden="true">
+    <svg class="sign mark" data-sign="mark" viewBox={MARK_BOX} width={size} height={size} fill="currentColor" aria-hidden="true">
       {MARK.map((d) => (
         <path key={d} d={d} />
       ))}
     </svg>
   ),
 };
+
+/** The drawing of each kind of thing, by its name: its strokes, what of it is filled, and what is filled whole. */
+const DRAWINGS: Record<Exclude<Drawn, 'mark'>, { d: string; solid?: string; filled?: boolean }> = {
+  folder: { d: FOLDER },
+  person: { d: PERSON },
+  bin: { d: BIN },
+  pipeline: { d: PIPELINE },
+  bars: { d: BARS },
+  page: { d: PAGE },
+  sheet: { d: SHEET },
+  board: { d: BOARD },
+  table: { d: TABLE },
+  library: { d: LIBRARY },
+  mockups: { d: MOCKUPS },
+  environments: { d: LAYERS },
+  design: { d: RING, solid: LEFT_HALF },
+  metrics: { d: RING, solid: QUARTER },
+  analytics: { d: RING, solid: RIGHT_HALF },
+  blueprint: { d: DIAMOND, solid: DIAMOND_IN },
+  diamond: { d: DIAMOND },
+  solidDiamond: { d: DIAMOND, filled: true },
+  git: { d: BRANCH },
+  repo: { d: REPO },
+  record: { d: RECORD },
+  activity: { d: AROUND },
+  api: { d: BOTH_WAYS },
+  package: { d: HEX },
+  type: { d: BOX, solid: BOX_DOT },
+  secret: { d: ASTERISK },
+  news: { d: STAR, filled: true },
+  form: { d: TICKED },
+  home: { d: HOME },
+  run: { d: PLAY },
+  gear: { d: GEAR },
+  envelope: { d: ENVELOPE },
+  graph: { d: GRAPH },
+  robot: { d: ROBOT },
+  seek: { d: SEEK },
+  frame: { d: FRAME },
+  dot: { d: DOT, filled: true },
+  more: { d: MORE, filled: true },
+  council: { d: THREE, filled: true },
+  picture: { d: PICTURE },
+  sound: { d: SOUND },
+  keys: { d: KEYS },
+  slot: { d: SLOT },
+  enter: { d: ENTER },
+  choice: { d: CHOICE },
+};
+
+/**
+ * The mark of a kind of thing, `size` pixels square, saying which it is (`data-sign`). A name the set has no drawing
+ * of (one read from somewhere that knows more kinds than this client) is drawn as a page, never as nothing.
+ */
+export function kindSign(name: Drawn, size = 14) {
+  if (name === 'mark') return signs.mark(size);
+  const drawing = Object.hasOwn(DRAWINGS, name) ? DRAWINGS[name] : DRAWINGS.page;
+  return <Sign d={drawing.d} solid={drawing.solid} filled={drawing.filled} size={size} name={Object.hasOwn(DRAWINGS, name) ? name : 'page'} />;
+}
+
+/** Who somebody offered to be named is, by kind, as a list of them draws it: an agent, a bot, a council, a person, the system. */
+const WHO: Record<string, Drawn> = { agent: 'blueprint', bot: 'gear', conductor: 'gear', council: 'council', user: 'dot', system: 'solidDiamond' };
+export const whoSign = (kind: string, size = 12) => kindSign(WHO[kind] ?? 'dot', size);
 
 /**
  * What stands for a workspace where it has no picture: the first letter

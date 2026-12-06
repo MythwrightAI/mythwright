@@ -70,7 +70,7 @@ export function blueprintLine(table: Collection): ToolLine | null {
   const declared = table.owner ? whatIs(table.owner) : 'gone';
   if (!table.owner || declared === 'gone') return null;
   const places: Tab = { kind: 'instance', id: table.owner };
-  return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, places, act: () => placeFrom(places) };
+  return { label: 'Its blueprint', mark: glyph('blueprint'), hint: declared ? nameOf(declared.blueprint) : undefined, places, act: () => placeFrom(places) };
 }
 
 /**
@@ -100,7 +100,7 @@ export function writtenLine(tab: Tab, table: Collection): ToolLine | null {
 
 /** The tables that sit beside `table`, each by the mark a table has in the side panel, opened in the drawer beside the page; without the heading. */
 export function besideOffered(project: string, sat: Sat<Collection>[]): Offered[] {
-  return besideLines(sat).flatMap((line) => ('says' in line ? [] : [{ label: line.label, hint: line.hint, mark: glyph('▥'), act: () => openAside(project, line.does) }]));
+  return besideLines(sat).flatMap((line) => ('says' in line ? [] : [{ label: line.label, hint: line.hint, mark: glyph('table'), act: () => openAside(project, line.does) }]));
 }
 
 /** Hands the browser a text to save as a file. */
@@ -212,7 +212,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   const called = projectName(table.project);
   const narrowed = (places: Tab): ToolLine => ({
     label: `${places.kind === 'activity' ? 'Activity' : 'Measurements'} of ${called}`,
-    mark: glyph(places.kind === 'activity' ? '↻' : '◔'),
+    mark: glyph(places.kind === 'activity' ? 'activity' : 'metrics'),
     places,
     narrows: table.project,
     act: () => {
@@ -224,7 +224,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   groups.push({
     heading: 'Activity',
     lines: [
-      ...(analytics ? [{ label: 'Analytics', mark: glyph('◑'), hint: 'who looked, who did what', places: analytics, act: () => placeFrom(analytics) }] : []),
+      ...(analytics ? [{ label: 'Analytics', mark: glyph('analytics'), hint: 'who looked, who did what', places: analytics, act: () => placeFrom(analytics) }] : []),
       narrowed({ kind: 'activity' }),
       narrowed({ kind: 'metrics' }),
     ],

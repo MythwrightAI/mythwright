@@ -74,7 +74,7 @@ import { AskDirect, MembersFold } from './views/direct.tsx';
 import { AgentAsked } from './views/agentacts.tsx';
 import { ColumnAsked } from './views/columnset.tsx';
 import { channelsWait } from './conversed.ts';
-import { signs } from './views/signs.tsx';
+import { kindSign, signs } from './views/signs.tsx';
 import { calledOf } from './kept.ts';
 import { SpaceFoot } from './views/chosen.tsx';
 import { readsInbox } from './inboxed.ts';
@@ -114,7 +114,6 @@ import { commandsOpen, turnTabs } from './commandlist.ts';
 import { hearKeys } from './keyed.ts';
 import { Commands } from './views/commands.tsx';
 import { Workbench } from './workbench.tsx';
-import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
 import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
 import { SlideMark } from './views/slidemark.tsx';
@@ -418,7 +417,7 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
       <Fold at={`${key}:${kind}`} label={label} unfolded>
         {members.map((member) => (
           <Who key={member.actor} member={member} class={classes('nav-who', kind)}>
-            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kind === 'bot' ? '◇' : kind === 'council' ? '⁂' : '·'}</span>}
+            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
             <span class="truncate">{member.name}</span>
             {member.actor === me.value?.actor && <span class="faint">you</span>}
           </Who>
@@ -606,7 +605,7 @@ function ResourcesSide() {
               {some(FACTORY.activity) && <ActivityLine />}
               {some(FACTORY.metrics) && <MetricsLine />}
               {/* Every route of the factory's own API, each tried from there: anybody signed in may read them. */}
-              {some(FACTORY.api) && <ApiLine glyph={API_GLYPH} />}
+              {some(FACTORY.api) && <ApiLine />}
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />

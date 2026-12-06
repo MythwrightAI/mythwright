@@ -270,6 +270,9 @@ select.narrow { width: auto; max-width: 220px; }
 .nav-item:hover .twist { color: var(--text); }
 .nav-item[aria-current="true"] { background: var(--bg3); color: var(--text); }
 .nav-item .glyph { width: 14px; text-align: center; color: var(--faint); flex: none; }
+/* The mark of a kind of thing drawn where a letter was (`kindSign`, card 1014): centred on the words' middle, so that what
+   holds it keeps the height and the baseline of a line of words, as it did when the mark was a letter. */
+svg.sign[data-sign] { vertical-align: middle; }
 .nav-item[aria-current="true"] .glyph { color: var(--text); }
 .nav-item .count { margin-left: auto; font-size: calc(11px * var(--size)); color: var(--faint); }
 /* The head of the dialog that adds a project: what it is, and under it in a faint line the workspace it is made in. */

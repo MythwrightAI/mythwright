@@ -37,7 +37,7 @@ are in `client.md`.
   (`ui/scripts/looked.ts`, read through `where.ts`). Every check is run both plainly and with
   that look before a change that moves where things stand is called done.
 - Checks run as the desktop window unless they say otherwise (`ui/scripts/windowed.ts`);
-  `inplace.mjs` checks the plain browser.
+  `inplace.mjs` checks the plain browser, and `sametab.mjs` and `glyphless.mjs` are of it too.
 - `TRACE=<file>` on `tools.mjs` keeps the browser's trace of the edge drag.
 - `ROWS=<n>` on `bigtable.mjs` sets how many rows it makes (ten thousand by default).
 - `CARDS=<n>`, `DONE=<n>` and `RATE=<n>` on `boardspeed.mjs` set how many cards, how many of
@@ -244,6 +244,15 @@ part of itself; that one is not run alone.
   project (Processes' Project column by the projects' names).
 - `folding.mjs`: folds of the Resources and Channels panels, Collapse all and Expand all; uses
   `joined.mjs`.
+- `glyphless.mjs` (cards 1014, 1015): every mark of a thing drawn, never by a letter a font may lack. A
+  project with a board, a table with rows in an outline folder, a library with a folder, a channel and a page
+  linked from its outline, a page whose icon names no drawing of the set, a project with the fleet, and a
+  workspace's tree linking each kind; in a browser at 1280 and 390, Resources unfolded whole, Channels with
+  who is in one, Pages, the tree, the bar over a library's page, and in the window with a tab of each kind:
+  each element that is a thing's mark holds an svg or only ASCII (a channel's `#`), a page's own emoji let
+  be, and nothing a style puts before or after anything there is a letter outside ASCII (a line's dot); the page whose icon is no drawing is drawn as a page; each link of the tree by its kind's drawing; the
+  side panel's lines as tall as one with no mark (27px, 40 on a phone). A library's page with the side panel folded
+  says its name once: the bar over it says its project, with the project's mark.
 - `marked.mjs`: every line of a project's tree in Resources with a toggle and a mark in columns of
   their own, aligned by their boxes at every depth; empty lines unfolded saying Nothing inside; a
   table, Docs and Environments read as unfolded and their rows opened; Left and Right; folds kept;

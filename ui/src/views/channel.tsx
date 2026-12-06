@@ -28,7 +28,7 @@ import { Context } from './context.tsx';
 import { useSlid } from './toolsslide.ts';
 import { useOneAtATime } from './oneside.ts';
 import { calledOf, hashed } from '../kept.ts';
-import { signs } from './signs.tsx';
+import { signs, whoSign } from './signs.tsx';
 import { FollowButton } from './followbutton.tsx';
 import { Subject } from './conversed.tsx';
 import { learnModels, modelOf, reads, runsOn, Standing, Who } from './who.tsx';
@@ -570,8 +570,6 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   );
 }
 
-const KIND_GLYPH = { agent: '◈', bot: '⚙', conductor: '⚙', council: '⁂', user: '●', system: '◆' };
-
 type Ask = { current: ((handle: string) => void) | null };
 
 interface ComposerProps {
@@ -768,7 +766,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
                   }}
                   onMouseEnter={() => setMarked(index)}
                 >
-                  <span class={classes('glyph', one.kind)}>{KIND_GLYPH[one.kind]}</span>
+                  <span class={classes('glyph', one.kind)}>{whoSign(one.kind)}</span>
                   {/* What is said of them is under the name and whole, as it is where the pill of the agents lists who can be asked. */}
                   <span class="asked-words">
                     <strong class="asked-name">@{one.handle}</strong>

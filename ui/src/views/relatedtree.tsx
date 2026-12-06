@@ -28,9 +28,8 @@ import { byHand } from '../byhand.ts';
 import { covers } from '../holds.ts';
 import { isBeside, nodeFold, oneCalled, treeOf, underOf } from '../related.ts';
 import { tableCalled } from '../called.ts';
-import { Line } from './navtree.tsx';
+import { Line, MarkOf } from './navtree.tsx';
 import { MARKS, rowMark } from '../linemarks.ts';
-import type { Mark } from '../linemarks.ts';
 import type { Up } from '../related.ts';
 import { holds, ofProject } from '../panelsought.ts';
 import { active, collections, listedOf, me, tabKey, turned, turnedTo } from '../store.ts';
@@ -227,7 +226,9 @@ function Writing({ project, table, up, id, onDone }: { project: string; table: C
     <div class="nav-row nav-line marked inner">
       <span class="nav-twist" aria-hidden="true" />
       <span class="nav-item wiki-writing">
-      <span class="glyph">{rowGlyph(table.store)}</span>
+      <span class="glyph">
+        <MarkOf mark={rowMark(table.store)} />
+      </span>
       <input
         ref={(input) => input?.focus()}
         class="wiki-title-field"
@@ -250,10 +251,4 @@ function Writing({ project, table, up, id, onDone }: { project: string; table: C
     </span>
     </div>
   );
-}
-
-/** A row's mark as the letter it is drawn with, for the field a new one is written in. */
-function rowGlyph(store: string | undefined): string {
-  const mark: Mark = rowMark(store);
-  return 'glyph' in mark ? mark.glyph : '·';
 }

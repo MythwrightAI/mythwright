@@ -28,6 +28,8 @@ import { ago, classes, fileSize } from '../util.ts';
 import { dropped, useDropping } from './bringing.tsx';
 import { Gallery } from './gallery.tsx';
 import { FieldIcon } from './pageicon.tsx';
+import { kindSign } from './signs.tsx';
+import type { Drawn } from '../linemarks.ts';
 import { CommentMark, useCommented } from './comments.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
@@ -46,7 +48,7 @@ import { openDocument, peekOf, usePeekKeys } from './docpeek.tsx';
 type Look = 'files' | 'gallery';
 
 /** What a file of a library is marked with, by how it is shown. */
-const KIND_MARK: Record<Shown, string> = { picture: '▣', video: '▶', sound: '♪', pdf: '▤', model: '⬡', text: '≡', file: '◫' };
+const KIND_MARK: Record<Shown, Drawn> = { picture: 'picture', video: 'run', sound: 'sound', pdf: 'page', model: 'package', text: 'page', file: 'sheet' };
 
 export function LibraryView({ project, name }: { project: string; name: string }) {
   const library = (collections.value[project] ?? []).find((one) => one.name === name && isLibrary(one));
@@ -166,7 +168,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
             <div key={file.path} class="library-line">
               <button class="rows-line library-file" title={`Open ${file.path}`} onClick={() => openTab({ kind: 'file', project, path: file.path })}>
                 <span class="library-file-kind" aria-hidden="true">
-                  {KIND_MARK[shownOf(file.path) ?? 'file']}
+                  {kindSign(KIND_MARK[shownOf(file.path) ?? 'file'], 13)}
                 </span>
                 <span class="truncate">{file.path.split('/').pop()}</span>
                 <span class="grow" />
