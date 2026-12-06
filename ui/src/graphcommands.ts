@@ -19,9 +19,9 @@ export const GRAPH_COMMANDS: CanvasCommand[] = [
   c('graph.clear', 'Close the graph’s drawer, or choose nothing', 'escape'),
   c('graph.filter', 'Filter the graph by title', '/'),
   c('graph.dims', 'Show the graph in 2D or in 3D', 'd'),
-  c('graph.fit', 'Fit the graph to its room', '0'),
-  c('graph.zoom-in', 'Zoom in on the graph', 'shift+plus', 'plus', '='),
-  c('graph.zoom-out', 'Zoom out of the graph', '-'),
+  c('graph.fit', 'Fit the graph to its room, or a chart to all it reaches', '0'),
+  c('graph.zoom-in', 'Zoom in on the graph or a chart', 'shift+plus', 'plus', '='),
+  c('graph.zoom-out', 'Zoom out of the graph or a chart', '-'),
 ];
 
 /** The graph showing, and what does a command there: one at a time, for one graph is shown at a time. */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { barAt, draggedAlong, endOf, endSaid, heldRange, heldScale, keptNumber, LEAST, NEAR, nearestAlong, nearestPoint, overPlot, placesAlong, SLACK, valueAt } from './chartzoom.ts';
+import { barAt, boundsOf, draggedAlong, endOf, endSaid, heldRange, heldScale, keptNumber, LEAST, LEAST_SHARE, NEAR, nearestAlong, nearestPoint, overPlot, pannedBy, panPixels, placesAlong, placesAround, placesPanned, SLACK, valueAt, wheelFactor, wheelIs, wheelPixels, zoomedAround } from './chartzoom.ts';
 
 test('a point says its row only where the pointer is within NEAR of its middle, the nearest where two are', () => {
   const spots = [
@@ -122,4 +122,67 @@ test('a number kept from a dragged box has no float dust', () => {
   assert.equal(keptNumber(0.012345678), 0.01235);
   assert.equal(keptNumber(123456.7), 123500);
   assert.equal(keptNumber(0), 0);
+});
+
+const near = (got: { lo: number; hi: number } | null, lo: number, hi: number, what: string) => {
+  assert.ok(got && Math.abs(got.lo - lo) < 1e-6 && Math.abs(got.hi - hi) < 1e-6, `${what}: got ${JSON.stringify(got)}, wanted ${lo} to ${hi}`);
+};
+
+test('a wheel over a chart zooms with Ctrl or ⌘ (a pinch too), pans with Shift or sideways, and is otherwise the page’s', () => {
+  const wheel = (over: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; deltaX: number; deltaY: number }>) => wheelIs({ ctrlKey: false, metaKey: false, shiftKey: false, deltaX: 0, deltaY: 0, ...over });
+  assert.equal(wheel({ deltaY: 100 }), 'scroll', 'a plain wheel scrolls the page');
+  assert.equal(wheel({ deltaY: -3, ctrlKey: true }), 'zoom', 'a pinch is Ctrl and the wheel');
+  assert.equal(wheel({ deltaY: 100, metaKey: true }), 'zoom');
+  assert.equal(wheel({ deltaY: 100, shiftKey: true }), 'pan');
+  assert.equal(wheel({ deltaX: 40, deltaY: 5 }), 'pan', 'a swipe sideways');
+  assert.equal(wheel({ deltaX: 5, deltaY: 40 }), 'scroll', 'a swipe mostly down');
+  assert.equal(panPixels({ shiftKey: true, deltaX: 0, deltaY: 100 }), 100, 'Shift turns down into across');
+  assert.equal(panPixels({ shiftKey: true, deltaX: 100, deltaY: 0 }), 100, 'where the browser turned it already');
+  assert.equal(panPixels({ shiftKey: false, deltaX: -30, deltaY: 2 }), -30);
+  assert.equal(wheelPixels(3, 1), 48, 'lines');
+  assert.equal(wheelPixels(1, 2, 700), 700, 'pages');
+  assert.equal(wheelPixels(-120, 0), -120);
+  assert.ok(wheelFactor(-100) < 1 && wheelFactor(100) > 1, 'up is in, down is out');
+  assert.ok(Math.abs(wheelFactor(-100) * wheelFactor(100) - 1) < 1e-12, 'in and out again is where it was');
+});
+
+test('zoomed round the pointer, the value under it stays where it is, and out as far as the rows reach is no zoom', () => {
+  const all = { lo: 0, hi: 1000 };
+  near(zoomedAround(all, all, 0.5, 0.5), 250, 750, 'in by half round the middle');
+  near(zoomedAround(all, all, 0.25, 0.5), 125, 625, 'round a quarter of the way along: 250 stays a quarter along');
+  near(zoomedAround(all, all, 0, 0.5), 0, 500, 'round the start');
+  near(zoomedAround({ lo: 100, hi: 200 }, all, 0.5, 2), 50, 250, 'out round the middle');
+  near(zoomedAround({ lo: 0, hi: 100 }, all, 0.5, 2), 0, 200, 'out, held within what the rows reach');
+  assert.equal(zoomedAround({ lo: 100, hi: 900 }, all, 0.5, 2), null, 'out past all of it is no zoom');
+  assert.equal(zoomedAround(all, all, 0.5, 1.2), null, 'out from no zoom is still none');
+  const least = zoomedAround({ lo: 500, hi: 500.2 }, all, 0.5, 0.01)!;
+  assert.ok(Math.abs(least.hi - least.lo - 1000 * LEAST_SHARE) < 1e-9, 'never narrower than the least share');
+  const logged = zoomedAround({ lo: 1, hi: 10000 }, { lo: 1, hi: 10000 }, 0.5, 0.5, true)!;
+  near(logged, 10, 1000, 'on a log scale by powers of ten');
+  near(zoomedAround({ lo: 0, hi: 10 }, { lo: 0, hi: 100 }, 0.5, 0.5, true), 2.5, 7.5, 'a log scale reaching nothing zooms as a straight one');
+});
+
+test('a zoomed range pans by its values within what the rows reach, and one not zoomed does not pan', () => {
+  const all = { lo: 0, hi: 1000 };
+  near(pannedBy({ lo: 100, hi: 200 }, all, 50), 150, 250, 'on');
+  near(pannedBy({ lo: 100, hi: 200 }, all, -500), 0, 100, 'held at the start');
+  near(pannedBy({ lo: 800, hi: 900 }, all, 500), 900, 1000, 'held at the end');
+  assert.equal(pannedBy(all, all, 50), null);
+  near(pannedBy({ lo: 10, hi: 100 }, { lo: 1, hi: 1000 }, 1, true), 100, 1000, 'by a power of ten on a log scale');
+  assert.deepEqual(boundsOf({ lo: 3, hi: 900 }, null, { lo: 0, hi: 100 }, undefined, { lo: 50, hi: 1000 }), { lo: 0, hi: 1000 });
+});
+
+test('an axis of words is zoomed and panned by whole places, never fewer than two, all of them no zoom', () => {
+  const all = { lo: 0, hi: 9 };
+  assert.deepEqual(placesAround(all, 10, 0.5, 2), { lo: 1, hi: 8 }, 'in by two round the middle, one from each end');
+  assert.deepEqual(placesAround(all, 10, 0, 2), { lo: 0, hi: 7 }, 'at the start, both from the far end');
+  assert.deepEqual(placesAround(all, 10, 1, 2), { lo: 2, hi: 9 }, 'at the end, both from the start');
+  assert.deepEqual(placesAround({ lo: 3, hi: 4 }, 10, 0.5, 1), { lo: 3, hi: 4 }, 'never fewer than two');
+  assert.deepEqual(placesAround({ lo: 3, hi: 5 }, 10, 0.5, -2), { lo: 2, hi: 6 }, 'out by two');
+  assert.equal(placesAround({ lo: 1, hi: 8 }, 10, 0.5, -4), null, 'out to all of them');
+  assert.equal(placesAround(all, 1, 0.5, 1), null, 'one place is never zoomed');
+  assert.deepEqual(placesPanned({ lo: 2, hi: 4 }, 10, 3), { lo: 5, hi: 7 });
+  assert.deepEqual(placesPanned({ lo: 2, hi: 4 }, 10, -9), { lo: 0, hi: 2 }, 'held at the start');
+  assert.deepEqual(placesPanned({ lo: 2, hi: 4 }, 10, 1.7), { lo: 3, hi: 5 }, 'whole places only');
+  assert.equal(placesPanned(all, 10, 2), null, 'all of them do not pan');
 });

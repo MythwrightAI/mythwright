@@ -18,7 +18,8 @@ import { useMemo, useState } from 'preact/hooks';
 import { KINDS, MOST_SERIES, chartKey, choiceOf, columnsOf, countable, drawnFrom, keepChart, keptChart, placeable, plotted, unplaced } from '../charts.ts';
 import type { Choice, Column, Kept } from '../charts.ts';
 import { classes, many } from '../util.ts';
-import { Legend, Panels, colourOf } from './charted.tsx';
+import { Panels } from './chartbar.tsx';
+import { colourOf } from './chartmarks.tsx';
 import { CountTable } from './counttable.tsx';
 import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 
@@ -137,8 +138,7 @@ export function ChartView({ columns, keyed, what = 'table', more, tableFirst = f
         )}
         {asTable ? null : drawn ? (
           <>
-            {offered.length === 0 && <Legend plot={plot} kind={choice.kind} />}
-            <Panels plot={plot} kind={choice.kind} log={choice.log} tall={full.on} />
+            <Panels plot={plot} kind={choice.kind} log={choice.log} tall={full.on} legend={offered.length === 0} full={full} onLog={choice.kind === 'stacked' ? undefined : (on) => change({ log: on })} />
           </>
         ) : (
           <p class="faint chart-none">{plot.labels.length === 0 ? `There are no ${what === 'table' ? 'rows' : many(what)} to draw.` : 'No column of this table is numbers to draw. Count its rows by a column of words, or choose another x axis.'}</p>

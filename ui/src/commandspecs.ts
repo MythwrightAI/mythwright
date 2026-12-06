@@ -13,6 +13,7 @@
 import { CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { Binding, CommandSpec, Context } from './commands.ts';
 import { SIM_COMMANDS } from './simcommands.ts';
+import { CHART_COMMANDS } from './chartcommands.ts';
 import { GRAPH_COMMANDS } from './graphcommands.ts';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 
@@ -170,6 +171,8 @@ export const COMMANDS: CommandSpec[] = [
   ...SIM_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'visual' })),
   // A workspace's graph, where the keyboard is on it (`graphcommands.ts`).
   ...GRAPH_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'graph' })),
+  // A chart's, where the keyboard is on its plot: the graph's context, whose zooms it shares (`chartcommands.ts`).
+  ...CHART_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'graph' })),
 ];
 
 const bind = (context: Context, keys: string, command: string, more: Partial<Binding> = {}): Binding => ({ keys, command, context, layer: 'client', ...more });
@@ -341,6 +344,7 @@ export const CLIENT_KEYS: Binding[] = [
   ...SIM_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('visual', keys, command.id))),
   // A graph's, heard where the keyboard is on its stage (not in its filter or on its buttons).
   ...GRAPH_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('graph', keys, command.id))),
+  ...CHART_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('graph', keys, command.id))),
 ];
 
 /** Keys a box answers as it is typed in, which are no commands: listed by the shortcuts, and not rebound. */

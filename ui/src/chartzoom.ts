@@ -212,3 +212,104 @@ export function placesAlong(from: number, to: number, band: number, first: numbe
   const [lo, hi] = [place(Math.min(from, to)), place(Math.max(from, to))];
   return hi > lo ? { lo, hi } : null;
 }
+
+// ---- Zoomed by the wheel and by the chart's bar (cards 989, 990)
+//
+// Ctrl (⌘ on a Mac) and the wheel, or a trackpad's pinch, which the browser
+// sends as the same, zoom an axis in and out round the pointer; Shift and the
+// wheel, or a swipe sideways, pan it while it is zoomed; the bar's buttons zoom
+// round the middle. Each is a range the zoom of a box is too, so that one
+// Reset ends any of them. A plain wheel is never the chart's: it scrolls the
+// page. An axis of words is zoomed and panned by whole places, or not at all.
+
+/** How far a range is zoomed by a hundred pixels of the wheel (about one notch): a fifth in, or as much out. */
+export const NOTCH = 1.25;
+/** How many pixels of the wheel are one place of an axis of words zoomed or panned by. */
+export const PLACE_PIXELS = 60;
+/** The least share of what an axis reaches that it is zoomed to: a little under a ten-thousandth. */
+export const LEAST_SHARE = 1e-4;
+
+/** A wheel's turn in pixels, however the browser says it: in pixels, in lines (of about 16) or in pages. */
+export function wheelPixels(delta: number, mode: number, page = 800): number {
+  return mode === 1 ? delta * 16 : mode === 2 ? delta * page : delta;
+}
+
+/** What a wheel over a chart is: a zoom (Ctrl or ⌘ held, or a pinch), a pan (Shift held, or a swipe sideways), or the page's scroll. */
+export function wheelIs(event: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; deltaX: number; deltaY: number }): 'zoom' | 'pan' | 'scroll' {
+  if (event.ctrlKey || event.metaKey) return 'zoom';
+  if (event.shiftKey) return 'pan';
+  return Math.abs(event.deltaX) > Math.abs(event.deltaY) ? 'pan' : 'scroll';
+}
+
+/** How far a wheel's turn pans, in pixels along the axis: Shift turns a wheel's down into across, as some browsers do already. */
+export const panPixels = (event: { shiftKey: boolean; deltaX: number; deltaY: number }) => (event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX);
+
+/** How much a range grows (more than 1) or shrinks (less) for `pixels` of the wheel: down is out, up is in, as maps do. */
+export const wheelFactor = (pixels: number) => NOTCH ** (pixels / 100);
+
+const span = (range: Range) => range.hi - range.lo;
+const logged = (range: Range): Range => ({ lo: Math.log10(range.lo), hi: Math.log10(range.hi) });
+const unlogged = (range: Range): Range => ({ lo: 10 ** range.lo, hi: 10 ** range.hi });
+
+/** `range` moved to lie within `bounds`, as wide as it was or as `bounds` where it is wider. */
+function within(range: Range, bounds: Range): Range {
+  const wide = Math.min(span(range), span(bounds));
+  const lo = Math.max(bounds.lo, Math.min(bounds.hi - wide, range.lo));
+  return { lo, hi: lo + wide };
+}
+
+/** Whether a range is as good as the whole of `bounds`: no zoom. */
+const whole = (range: Range, bounds: Range) => range.lo <= bounds.lo + span(bounds) * 1e-9 && range.hi >= bounds.hi - span(bounds) * 1e-9;
+
+/**
+ * An axis drawn over `range`, of `bounds` in all (what its rows reach, and anything it is held to beyond), zoomed by
+ * `factor` round the value `share` of the way along it: that value stays where it is. Out as far as `bounds` is no zoom
+ * (`null`); in, never narrower than `LEAST_SHARE` of it. On a log scale, by powers of ten.
+ */
+export function zoomedAround(range: Range, bounds: Range, share: number, factor: number, log = false): Range | null {
+  if (log && (range.lo <= 0 || bounds.lo <= 0)) return zoomedAround(range, bounds, share, factor);
+  const [now, all] = log ? [logged(range), logged(bounds)] : [range, bounds];
+  if (!(span(all) > 0) || !(span(now) > 0)) return null;
+  const at = now.lo + Math.max(0, Math.min(1, share)) * span(now);
+  const wide = Math.max(span(all) * LEAST_SHARE, Math.min(span(all), span(now) * factor));
+  const next = within({ lo: at - share * wide, hi: at - share * wide + wide }, all);
+  if (whole(next, all)) return null;
+  return log ? unlogged(next) : next;
+}
+
+/** An axis drawn over `range` panned by `by` (in its values; on a log scale, in powers of ten), never past `bounds`; `null` where it is not zoomed. */
+export function pannedBy(range: Range, bounds: Range, by: number, log = false): Range | null {
+  if (log && (range.lo <= 0 || bounds.lo <= 0)) return pannedBy(range, bounds, by);
+  const [now, all] = log ? [logged(range), logged(bounds)] : [range, bounds];
+  if (whole(now, all)) return null;
+  const next = within({ lo: now.lo + by, hi: now.hi + by }, all);
+  return log ? unlogged(next) : next;
+}
+
+/**
+ * The places of an axis of words, `range` of `count`, zoomed by whole places round `share` of the way along: in by
+ * `steps` places (out where `steps` is less than nothing), taken from each end as far as the pointer is from the other,
+ * never fewer than two places, and out to all of them as no zoom (`null`).
+ */
+export function placesAround(range: Range, count: number, share: number, steps: number): Range | null {
+  if (count < 2 || steps === 0) return whole(range, { lo: 0, hi: count - 1 }) ? null : range;
+  const places = range.hi - range.lo + 1;
+  const wanted = Math.max(2, Math.min(count, places - steps));
+  const change = places - wanted;
+  const fromLo = Math.round(change * Math.max(0, Math.min(1, share)));
+  const lo = Math.max(0, Math.min(count - wanted, range.lo + fromLo));
+  const next = { lo, hi: lo + wanted - 1 };
+  return next.lo === 0 && next.hi === count - 1 ? null : next;
+}
+
+/** The places of an axis of words, `range` of `count`, panned by `by` whole places, never past either end; `null` where it is all of them. */
+export function placesPanned(range: Range, count: number, by: number): Range | null {
+  if (range.lo <= 0 && range.hi >= count - 1) return null;
+  const lo = Math.max(0, Math.min(count - 1 - (range.hi - range.lo), range.lo + Math.trunc(by)));
+  return { lo, hi: lo + range.hi - range.lo };
+}
+
+/** What a range is in all: what the rows reach, and any of `more` beyond it. */
+export function boundsOf(reach: Range, ...more: (Range | null | undefined)[]): Range {
+  return more.reduce<Range>((all, one) => (one ? { lo: Math.min(all.lo, one.lo), hi: Math.max(all.hi, one.hi) } : all), reach);
+}
