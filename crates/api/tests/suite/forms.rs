@@ -138,10 +138,10 @@ steps:
         approved: { type: flag }
 "#;
 
-const SENT: &str = "is not yours to send";
+pub(crate) const SENT: &str = "is not yours to send";
 
 /// `salaries` declared, with a form `Ask` of it asking a name (needed) and a figure, shared by the owner: its id.
-async fn salaries_form(rig: &Rig) -> String {
+pub(crate) async fn salaries_form(rig: &Rig) -> String {
     let made = rig.send("/api/apply", json!({ "source": SALARIES, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     let form = json!({ "questions": [{ "field": "name", "required": true }, { "field": "figure" }] });
@@ -153,25 +153,37 @@ async fn salaries_form(rig: &Rig) -> String {
 }
 
 /// Sends the form `id` of `table` as `token`: its status and answer.
-async fn send(rig: &Rig, token: &str, table: &str, id: &str, answers: Value) -> (StatusCode, Value) {
+pub(crate) async fn send(
+    rig: &Rig,
+    token: &str,
+    table: &str,
+    id: &str,
+    answers: Value,
+) -> (StatusCode, Value) {
     let path = format!("/api/forms/shop/{table}/{id}");
     rig.call(Method::POST, &path, Some(token), Some(json!({ "answers": answers }))).await
 }
 
 /// Says who may send the form `id` of `table`, as `token`.
-async fn let_in(rig: &Rig, token: &str, table: &str, id: &str, senders: &[&str]) -> (StatusCode, Value) {
+pub(crate) async fn let_in(
+    rig: &Rig,
+    token: &str,
+    table: &str,
+    id: &str,
+    senders: &[&str],
+) -> (StatusCode, Value) {
     let path = format!("/api/forms/shop/{table}/{id}/senders");
     rig.call(Method::PUT, &path, Some(token), Some(json!({ "senders": senders }))).await
 }
 
 /// The rows of `table`, as the owner reads them.
-async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
+pub(crate) async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
     let read = rig.read(&format!("/api/collections/shop/{table}/records")).await;
     read["records"].as_array().unwrap().iter().map(|row| row["data"].clone()).collect()
 }
 
 /// That a send was refused in the one sentence a miss is told in.
-fn missed((status, said): (StatusCode, Value)) {
+pub(crate) fn missed((status, said): (StatusCode, Value)) {
     assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
     assert!(said.to_string().contains(SENT), "{said}");
 }

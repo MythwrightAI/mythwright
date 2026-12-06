@@ -75,6 +75,21 @@ pub struct Limit {
 /// The spans a limit counts over.
 pub const SPANS: &[&str] = &["hour", "day", "week", "ever"];
 
+impl Limit {
+    /// How far back the limit counts, in milliseconds: rolling, so no time zone is read (the last 24 hours, not the
+    /// calendar's day). `Some(None)` for `ever`; nothing for a span that is none of [`SPANS`].
+    pub fn span_ms(&self) -> Option<Option<i64>> {
+        const HOUR: i64 = 3_600_000;
+        match self.per.as_str() {
+            "hour" => Some(Some(HOUR)),
+            "day" => Some(Some(24 * HOUR)),
+            "week" => Some(Some(7 * 24 * HOUR)),
+            "ever" => Some(None),
+            _ => None,
+        }
+    }
+}
+
 impl Form {
     /// A form as a page sends it with its view; nothing where none is said. Which form it is and who may send it are
     /// never read from it: they are the daemon's ([`Form::carry`]).
@@ -150,20 +165,16 @@ impl Form {
                 ));
             }
         }
-        // C9: a limit is counted only once its counting is built (F4); until then, none is kept.
-        if let Some(limit) = &self.limit {
-            if limit.count == 0 || !SPANS.contains(&limit.per.as_str()) {
-                return refused(format!(
-                    "says a limit of {} a {}: a limit is how many times over one of {}",
-                    limit.count,
-                    limit.per,
-                    SPANS.join(", ")
-                ));
-            }
-            return refused(
-                "says how often it may be sent, which is not counted yet: save it with no limit for now"
-                    .into(),
-            );
+        // C9: a limit is so many times over one of the spans, counted at every send (F4).
+        if let Some(limit) = &self.limit
+            && (limit.count == 0 || limit.span_ms().is_none())
+        {
+            return refused(format!(
+                "says a limit of {} a {}: a limit is how many times over one of {}",
+                limit.count,
+                limit.per,
+                SPANS.join(", ")
+            ));
         }
         Ok(())
     }

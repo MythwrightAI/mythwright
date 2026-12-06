@@ -128,6 +128,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("page_views", Told::Says("project")),
     // What the automations of a project's tables did: its project's.
     ("automation_acts", Told::Says("project")),
+    // Each time a form of a project's table was sent: its project's.
+    ("form_sent", Told::Says("project")),
 ];
 
 /// The tables of [`TABLES`] whose rows a project's own journal keeps,
@@ -151,6 +153,7 @@ pub const KEPT_APART: &[(&str, i64)] = &[
     ("record_attachments", journal::keeps::RECORDS),
     ("page_views", journal::keeps::RECORDS),
     ("automation_acts", journal::keeps::RECORDS),
+    ("form_sent", journal::keeps::RECORDS),
 ];
 
 /// Says to the factory's own journal what a project's journal that keeps
