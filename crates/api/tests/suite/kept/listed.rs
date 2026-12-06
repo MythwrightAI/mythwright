@@ -142,19 +142,20 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
         "crates/api/src/routes/iconed.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
+        "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,
-        "what fetches a site's icon once a link to it is written into a page (card 963): it hears only that a page \
-         was revised, reads the page as the daemon, and hands nothing on but whether a site gave an icon, said to \
-         whoever manages the factory",
+        "what fetches a site's icon once a link to it is written into a page or a library's document (cards 963, \
+         1018): it hears only that a page was revised or a project's file written, reads the page or the document \
+         as the daemon, and hands nothing on but whether a site gave an icon, said to whoever manages the factory",
     ),
     (
         "crates/api/src/routes/bookmarked.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
+        "let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);",
         1,
-        "what fetches a bookmarked page once its bookmark is written into a page (card 967): it hears only that a \
-         page was revised, reads the page as the daemon, and hands nothing on but whether the page said anything of \
-         itself, said as taking what the revision took, so that only whoever may read the page is told",
+        "what fetches a bookmarked page once its bookmark is written into a page or a library's document (cards 967, \
+         1018): it hears only that a page was revised or a project's file written, reads the page or the document as \
+         the daemon, and hands nothing on but whether the page said anything of itself, said as taking what the \
+         revision or the file took, so that only whoever may read the page or the file is told",
     ),
     (
         "crates/served/src/removed.rs",
