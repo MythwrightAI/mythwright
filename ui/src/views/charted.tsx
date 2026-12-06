@@ -504,11 +504,13 @@ export function Legend({ plot, kind }: { plot: Plotted; kind: Kind }) {
         </li>
       )}
       {all.map((one) => (
-        <li key={one.name} style={toneOf(one)}>
+        <li key={one.name} style={toneOf(one)} title={one.about}>
           <svg width="22" height="12" aria-hidden="true">
             {kind === 'bars' || kind === 'stacked' ? <rect class="chart-bar" x="5" y="0.5" width="11" height="11" rx="2.5" /> : <>{kind === 'lines' && <line class="chart-line" x1="1" x2="21" y1="6" y2="6" />}<Mark slot={shapeOf(one)} x={11} y={6} r={3.6} /></>}
           </svg>
           {one.name}
+          {/* A value's longer name beside it, where its choice says one; hovered, what it means (`described.ts`). */}
+          {one.label && <span class="chart-legend-label">{one.label}</span>}
         </li>
       ))}
     </ul>

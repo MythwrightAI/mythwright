@@ -125,6 +125,7 @@ mod cut;
 mod dependencies;
 mod deploys;
 mod deputised;
+mod described;
 mod designagent;
 mod designlib;
 mod designpages;

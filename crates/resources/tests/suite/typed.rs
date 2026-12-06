@@ -26,7 +26,10 @@ fn every_table_a_shipped_behaviour_declares_written_back_comes_to_the_same_decla
 fn a_declaration_of_every_kind_of_cell_written_back_comes_to_the_same_and_its_views_too() {
     let fields = json!({
         "title": { "type": "text", "required": true, "icon": "flask", "suggests": ["salt", "sugar"] },
-        "stage": { "type": "choice", "of": ["planned", "done"], "unsaid": "planned", "takes": { "done": ["shell"] } },
+        "stage": {
+            "type": "choice", "of": ["planned", "done"], "unsaid": "planned", "takes": { "done": ["shell"] },
+            "description": "Where the trial is", "descriptions": { "done": "nothing left to do" }, "labels": { "done": "Finished" },
+        },
         "count": { "type": "number", "least": 0, "most": 10, "beyond": "ask" },
         "after": { "type": "records", "of": "trials", "reverse": "before", "depends": true },
         "before": { "type": "records", "of": "trials", "reverse": "after" },

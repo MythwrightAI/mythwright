@@ -330,6 +330,9 @@ pub fn declared(contract: &Contract, private: Option<&str>) -> Value {
         if at == 0 && field.kind == "text" {
             about["calls"] = json!(1);
         }
+        if let serde_json::Value::Object(about) = &mut about {
+            about.extend(field.said());
+        }
         fields.insert(field.to.clone(), about);
     }
     let mut declared = json!({

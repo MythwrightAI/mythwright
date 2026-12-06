@@ -5,7 +5,8 @@
 // it; and held and moved sideways it is the column being carried to
 // another place. The menu's first line is the column itself: its mark,
 // which whoever may choose the column's icon presses for the icons
-// (`iconpicker.tsx`), and its name. Under that, what is true of a column
+// (`iconpicker.tsx`), and its name, with what it is for under it
+// (`describing.tsx`; hovered, the head says it). Under that, what is true of a column
 // today. Sorting is whoever looks at the table's own, kept in their
 // browser for the view, and is there for everybody. The rest change the
 // view, which is the table's and everybody's, so they are there for
@@ -48,10 +49,12 @@ import type { Choosing } from './iconpicker.tsx';
 import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
 import { typeOf } from '../typesof.ts';
-import { AddColumn, duplicate, FileLine, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, ShownOnLine, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
+import { AddColumn, describedBy, duplicate, FileLine, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, ShownOnLine, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
 import { ButtonEdit } from './buttonform.tsx';
 import { ShownAs } from './shownchart.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
+import { ColumnDescription } from './describing.tsx';
+import { fieldDescription } from '../described.ts';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
 export interface Heads {
@@ -198,7 +201,8 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
         class="grid-head"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={may && !known ? 'What can be done with this column; held and moved, it is carried to another place' : 'What can be done with this column'}
+        // What the column is for, where anything says, as Notion shows a property's description on hovering its name.
+        title={fieldDescription(field) ?? (may && !known ? 'What can be done with this column; held and moved, it is carried to another place' : 'What can be done with this column')}
         onPointerDown={hold}
         onClick={(event) => {
           // A press that carried the column opens nothing; one from the keyboard never carried anything.
@@ -296,6 +300,8 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   const shaped = shapes({ may: may && (columns || pressing) && !field.stamp, shapes: (shaping || pressing) && may, added: field.added === true, kind: field.kind, known }).filter((one) => (columns || pressing) && theirs(one));
   // A choice's options are given colours by whoever may change the columns, of a table not written by hand too (`hues.ts`).
   if (field.kind === 'choice' && !field.stamp && may && !shaped.includes('options') && huesBy(of)) shaped.unshift('options');
+  // What it and its options are is said by them too (`describing.tsx`).
+  const describes = describedBy(of);
   const declares = typed ? `the type ${typed}` : owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
   const its = whose(field, declares, typed);
   /** Opens what declares the table: the page of what runs of it. */
@@ -523,8 +529,9 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
             )}
             {choosing && heads && columns && !field.stamp ? <NameBox key={name} of={choosing} field={field} fields={heads.fields} onDone={() => onClose(true)} /> : <strong class="grow truncate">{name}</strong>}
           </div>
+          {!field.stamp && <ColumnDescription field={field} onSay={may && describes ? (description) => describes(field.name, { description }) : undefined} />}
           {shaped.includes('type') && shape('type', 'Change type', 'What kind of thing this column holds; a kind is taken where every row fits it', () => setWithin('type'), kindCalled(field.kind), true)}
-          {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, in what order and in what colours', () => setWithin('options'), String(field.of.length), true)}
+          {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, in what order and in what colours, and what each means', () => setWithin('options'), String(field.of.length), true)}
           {choosing && heads && !known && !field.stamp && field.kind === 'text' && <FileLine of={choosing} field={field} />}
           {choosing && heads && (field.kind === 'record' || field.kind === 'records') && field.of[0] && !field.of[0].startsWith('@') && <ShownOnLine of={choosing} field={field} />}
           {choosing && heads && field.shown_on && shape('chart', 'Shown as', 'How each row it names shows the rows that name it: a list, or a small chart of them', () => setWithin('chart'), field.shown_chart ? 'Chart' : 'List', true)}

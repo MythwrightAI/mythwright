@@ -157,8 +157,20 @@ fn fields(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Filled> {
                     }
                     _ => wrong.push(format!("{named} is a colour for each option: `colours = {{ failed = \"red\" }}`")),
                 },
+                "description" => field.description = words(value, &named, wrong),
+                "descriptions" | "labels" => match value {
+                    toml::Value::Table(each) if each.values().all(toml::Value::is_str) => {
+                        let each = each
+                            .iter()
+                            .filter_map(|(option, said)| Some((option.trim().to_string(), said.as_str()?.trim().to_string())))
+                            .collect();
+                        if key == "labels" { field.labels = each } else { field.descriptions = each }
+                    }
+                    _ => wrong.push(format!("{named} is words for each option: `{key} = {{ c = \"processors 16-23\" }}`")),
+                },
                 other => wrong.push(format!(
-                    "field {}'s `{other}` is no part of a field, which says from, to, kind, of, change and colours",
+                    "field {}'s `{other}` is no part of a field, which says from, to, kind, of, change, colours, \
+                     description, descriptions and labels",
                     at + 1
                 )),
             }
