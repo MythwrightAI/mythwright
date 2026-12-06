@@ -18,11 +18,22 @@ import { channelLinkable, drawnLinks } from './outlinelinks.ts';
 import type { LinkDrawn } from './outlinelinks.ts';
 import { channels, me, projects } from './store.ts';
 import { topics, wantTopics } from './topicsread.ts';
+import { pagesUnder } from './wikis.ts';
 
 /** The links of `project` that are drawn, in its outline's order. */
 export function linksNow(project: string): LinkDrawn[] {
   const outline = outlineOf(project);
   return outline ? drawnLinks(thingsOf(outline.items), channels.value, topics.value) : [];
+}
+
+/** The pages under a linked page `id` as the page has them (those its reader may read), each with its own. */
+export const linkedPages = (id: string) => pagesUnder(topics.value, id);
+
+/** The links of `project` that unfold into nothing: a channel, and a page with no page under it that its reader may read. */
+export function linkLeaves(project: string): string[] {
+  return linksNow(project)
+    .filter((link) => link.linked.kind === 'channel' || linkedPages(link.linked.id).length === 0)
+    .map((link) => link.key);
 }
 
 /** What is being linked to a project from its New… (`views/outlinelinks.tsx` asks it): a channel or a page, put in the folder `into` (the top, where nothing). */

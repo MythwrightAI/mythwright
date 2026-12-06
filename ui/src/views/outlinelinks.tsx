@@ -24,7 +24,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Project } from '../api.ts';
 import { outlineFold, projectFold } from '../folds.ts';
-import { linkAsked, linksNow } from '../linksheld.ts';
+import { linkAsked, linkedPages, linksNow } from '../linksheld.ts';
+import { thingFold } from '../linemarks.ts';
 import { thingsOf } from '../outline.ts';
 import { changeOutline, linksGone, outlineOf, readOutline, unlinkGone } from '../outlined.ts';
 import { channelOffers, linkedBy, linkKey, offered, pageOffers } from '../outlinelinks.ts';
@@ -59,12 +60,18 @@ export const LinkMark = () => (
   </span>
 );
 
-/** A link's line under a project: drawn as what it links to is, its name opening it where it is. */
-export function LinkLine({ project, thing, more }: { project: string; thing: string; more: ComponentChildren }) {
+/**
+ * A link's line under a project: drawn as what it links to is, its name opening it where it is. A page that holds pages
+ * its reader may read folds them (`children`, drawn as the Pages panel draws them), its fold kept as any line's of the
+ * project is; a channel, and a page that holds none, is a leaf, with no toggle.
+ */
+export function LinkLine({ project, thing, more, children }: { project: string; thing: string; more: ComponentChildren; children?: ComponentChildren }) {
   const link = linksNow(project).find((one) => one.key === thing);
   if (!link) return null;
+  const folds = link.linked.kind === 'page' && linkedPages(link.linked.id).length > 0;
   return (
     <Line
+      at={folds ? thingFold(project, thing) : undefined}
       place={thing}
       own={{ 'data-link': thing }}
       mark={{ glyph: '#' }}
@@ -74,7 +81,9 @@ export function LinkLine({ project, thing, more }: { project: string; thing: str
       title={`${link.label}: linked here, and kept where it belongs`}
       after={<LinkMark />}
       more={more}
-    />
+    >
+      {folds && children}
+    </Line>
   );
 }
 

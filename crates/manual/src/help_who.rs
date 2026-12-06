@@ -874,12 +874,16 @@ placed is drawn after what was, in the usual order, so a folder made from
 here on a project nobody arranged stands first. It takes writing the
 project's files to change.
 
-`--link` shows a channel or a page of the factory's wikis under the
+`--link-to` shows a channel or a page of the factory's wikis under the
 project too, by its own name, without its being the project's: it stays
 where it belongs, and who may read it is as it was (`link:channel:<id>`,
 `link:page:<id>` among the things). Whoever may not read it is not shown
 the link, and one you may not read is refused as one that is not there.
-`--unlink` takes the link out and leaves the channel or page as it is."
+`--unlink` takes the link out and leaves the channel or page as it is.
+Linked at the top of a project nobody arranged, it stays unarranged: the
+usual order draws every line that unfolds first and a link with nothing
+under it (a channel, a page with no pages under it) last. In the client a
+linked page unfolds into the pages under it that you may read."
         ),
         "example" | "examples" => format!(
             "{cli} example list
