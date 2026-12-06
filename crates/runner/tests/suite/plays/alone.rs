@@ -443,9 +443,8 @@ async fn what_is_asked_of_a_conductor_stopped_alone_is_answered_once_it_has_been
     });
     let engine = rig.engine.clone();
     let listed = tokio::spawn(async move {
-        let its =
-            runner::InstanceFilter { project: Some(LAST.into()), live_only: true, ..Default::default() };
-        engine.instances(its).await
+        let its = runner::ProcessFilter { project: Some(LAST.into()), live_only: true, ..Default::default() };
+        engine.processes(its).await
     });
     for _ in 0..500 {
         tokio::task::yield_now().await;

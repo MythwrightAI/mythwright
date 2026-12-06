@@ -191,8 +191,8 @@ impl Comparisons {
         if places.is_empty() {
             return;
         }
-        let live = runner::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
-        let Ok(alive) = self.engine.instances_written(live).await else { return };
+        let live = runner::ProcessFilter { live_only: true, limit: 100_000, ..Default::default() };
+        let Ok(alive) = self.engine.processes_written(live).await else { return };
         let alive: std::collections::HashSet<&str> = alive.iter().map(|one| one.id.as_str()).collect();
         for place in places {
             if let Some((parent, key)) = place.split_once('\n')

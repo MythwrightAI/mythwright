@@ -197,7 +197,7 @@ impl Channels {
         by: &Principal,
         channel: &str,
         said: &Value,
-        instance: &str,
+        process: &str,
     ) -> Result<Settings> {
         let reader = self.may_write(channel, by).await?;
         let channel = self.get(&reader, channel).await?;
@@ -217,11 +217,11 @@ impl Channels {
                 )));
             }
         }
-        let (kept, by_actor, instance, now) =
-            (settings.said().to_string(), by.actor(), instance.to_string(), self.journal.now_ms());
+        let (kept, by_actor, process, now) =
+            (settings.said().to_string(), by.actor(), process.to_string(), self.journal.now_ms());
         let source = Source::actor(&by_actor).taking(channel.takes(&[]).as_deref());
         let (data, id) = (
-            json!({ "channel": channel.id, "settings": settings.said(), "instance": instance }),
+            json!({ "channel": channel.id, "settings": settings.said(), "instance": process }),
             channel.id.clone(),
         );
         let wrote = self.journal.write(move |writing| {
@@ -230,13 +230,13 @@ impl Channels {
                 [&id],
                 |row| row.get(0),
             ))?;
-            if let Some(other) = other.filter(|other| *other != instance) {
+            if let Some(other) = other.filter(|other| *other != process) {
                 return Ok(Err(other));
             }
             writing.transaction().execute(
                 "INSERT INTO discussing (channel, settings, by, instance, written) VALUES (?1, ?2, ?3, ?4, ?5)
                  ON CONFLICT (channel) DO UPDATE SET settings = ?2, by = ?3, written = ?5",
-                params![id, kept, by_actor, instance, now],
+                params![id, kept, by_actor, process, now],
             )?;
             writing.say_here("channel.discussion.offered", source, data)?;
             Ok(Ok(()))
@@ -253,16 +253,16 @@ impl Channels {
 
     /// Takes away what `instance` offered of discussions in `channel`.
     /// What is going on there ends as it comes to its end.
-    pub async fn withdraw(&self, channel: &str, instance: &str) -> Result<()> {
+    pub async fn withdraw(&self, channel: &str, process: &str) -> Result<()> {
         let own = &Channels::daemon("which channel a text that offered discussions stops offering them in");
         let Ok(channel) = self.get(own, channel).await else { return Ok(()) };
         let source = Source::actor("system").taking(channel.takes(&[]).as_deref());
-        let (id, instance) = (channel.id.clone(), instance.to_string());
+        let (id, process) = (channel.id.clone(), process.to_string());
         let data = json!({ "channel": id });
         let wrote = self.journal.write(move |writing| {
             let gone = writing.transaction().execute(
                 "DELETE FROM discussing WHERE channel = ?1 AND instance = ?2",
-                params![id, instance],
+                params![id, process],
             )?;
             if gone > 0 {
                 writing.say_here("channel.discussion.withdrawn", source, data)?;
@@ -608,7 +608,7 @@ pub(crate) fn register(registry: &mut runner::Registry, channels: &Channels) {
         |channels, cx, args| async move {
             let channel = text(&args, "channel").unwrap_or_default();
             let said = Value::Object(args.clone().into_iter().collect());
-            let settings = channels.offer(cx.principal(), &channel, &said, cx.instance()).await?;
+            let settings = channels.offer(cx.principal(), &channel, &said, cx.process()).await?;
             let reader = channels.may_find(&channel, cx.principal()).await?;
             let id = channels.get(&reader, &channel).await?.id;
             Ok(json!({ "channel": id, "taking": settings.taking(), "settings": settings.said() }))
@@ -625,7 +625,7 @@ pub(crate) fn register(registry: &mut runner::Registry, channels: &Channels) {
         .capability("channels:write")
         .idempotent(),
         |channels, cx, args| async move {
-            channels.withdraw(&text(&args, "channel").unwrap_or_default(), cx.instance()).await?;
+            channels.withdraw(&text(&args, "channel").unwrap_or_default(), cx.process()).await?;
             Ok(json!({}))
         },
     );

@@ -96,7 +96,7 @@ pub fn leave_out(connection: &Connection, at: i64, making: Option<(&str, &str)>)
          WHERE status = 'running'",
         params![NOT_FINISHED, at],
     )?;
-    let instances = connection.execute(
+    let processes = connection.execute(
         "UPDATE instances SET status = 'stopped', error = ?1, holds = '[]', previous = NULL, updated = ?2
          WHERE status IN ('starting', 'active')",
         params![NOT_STARTED, at],
@@ -117,8 +117,8 @@ pub fn leave_out(connection: &Connection, at: i64, making: Option<(&str, &str)>)
     // How far through a loop each step under way had got: of no use to a
     // run that is not carried on.
     connection.execute("DELETE FROM step_elements", [])?;
-    let mut ended = Ended { instances, runs, steps };
-    if let Some((instance, run)) = making {
+    let mut ended = Ended { instances: processes, runs, steps };
+    if let Some((process, run)) = making {
         ended.steps -= connection.execute(
             "UPDATE steps SET error = ?1 WHERE run = ?2 AND error = ?3",
             params![MAKING_THE_COPY, run, NOT_FINISHED],
@@ -129,7 +129,7 @@ pub fn leave_out(connection: &Connection, at: i64, making: Option<(&str, &str)>)
         )?;
         ended.instances -= connection.execute(
             "UPDATE instances SET error = ?1 WHERE id = ?2 AND error = ?3",
-            params![MAKING_THE_COPY, instance, NOT_STARTED],
+            params![MAKING_THE_COPY, process, NOT_STARTED],
         )?;
     }
     Ok(ended)

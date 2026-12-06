@@ -13,13 +13,13 @@ use crate::reapplied::{WORKER, began, stand_ins};
 
 /// Everything alive that is the project's: its behaviour and the key it runs as.
 async fn alive_in_shop(rig: &crate::Rig) -> Vec<(String, Option<String>)> {
-    let filter = runner::InstanceFilter {
+    let filter = runner::ProcessFilter {
         live_only: true,
         project: Some("shop".into()),
         limit: 1000,
         ..Default::default()
     };
-    let found = rig.node().app.engine.instances(filter).await.unwrap();
+    let found = rig.node().app.engine.processes(filter).await.unwrap();
     found.into_iter().map(|one| (one.behaviour, one.principal.key)).collect()
 }
 

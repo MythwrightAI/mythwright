@@ -190,7 +190,7 @@ async fn a_router_comes_back_after_a_restart_and_goes_away_with_its_instance() {
     assert_eq!(routers[0].listen as u64, port);
     assert_eq!(ask(port, 2).await, "aa", "same port, same backends");
 
-    let instance = rig.engine.instances(Default::default()).await.unwrap().remove(0);
+    let instance = rig.engine.processes(Default::default()).await.unwrap().remove(0);
     rig.engine.stop(&instance.id).await.unwrap();
     assert!(rig.hosting.routers().is_empty());
     soon("the port to close", async {

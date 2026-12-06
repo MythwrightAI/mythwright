@@ -237,7 +237,7 @@ async fn in_by_hand(
     engine: &Engine,
     agents: &Agents,
     name: &str,
-) -> Result<Option<(Slot, runner::InstanceInfo)>> {
+) -> Result<Option<(Slot, runner::ProcessInfo)>> {
     let Brought::Own(own) = agents.brought_by(name, engine).await? else { return Ok(None) };
     let slot = agents.slot(name).await?;
     Ok((slot.active && !slot.leaving).then_some((slot, own)))

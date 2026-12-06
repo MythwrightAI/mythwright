@@ -249,7 +249,7 @@ async fn nothing_is_applied_under_an_environment_between_the_look_that_nothing_r
     let applied = apply.await.unwrap().expect("applied under prod");
     let refused = removal.await.unwrap().unwrap_err();
     assert!(refused.message.contains("`first` runs under the environment `prod`"), "{}", refused.message);
-    let info = engine.instance(&applied.instance).await.unwrap();
+    let info = engine.process(&applied.instance).await.unwrap();
     assert_eq!(info.environment, "prod");
 
     // The other way round: stage taken away first, and then an apply under

@@ -79,7 +79,7 @@ use runs::Shape;
 
 use behaviour::Labels;
 use kernel::{BoxFut, Error, Principal, Result, Source};
-use runs::{Definition, InstanceInfo, InstanceStatus, RunStatus, Started};
+use runs::{Definition, InstanceStatus, ProcessInfo, RunStatus, Started};
 use serde_json::json;
 use tokio::sync::OwnedMutexGuard;
 
@@ -199,13 +199,13 @@ impl Turn {
 impl Engine {
     /// Takes the turn of `existing` at being applied over, for `by`, who
     /// asks for `shape`: waited for where somebody else has it.
-    pub(crate) async fn turn_of(&self, existing: &InstanceInfo, shape: &Arc<Shape>, by: &Principal) -> Turn {
+    pub(crate) async fn turn_of(&self, existing: &ProcessInfo, shape: &Arc<Shape>, by: &Principal) -> Turn {
         let (live, loaded) = match self.live(&existing.id) {
             Some(live) => (live, false),
             // Loaded as what is being asked for, text and authority both: a
             // text is never held with the authority of the one before it.
             None => {
-                let asked = InstanceInfo { principal: by.clone(), ..existing.clone() };
+                let asked = ProcessInfo { principal: by.clone(), ..existing.clone() };
                 (self.register(&asked, shape.clone()), true)
             }
         };
@@ -223,7 +223,7 @@ impl Engine {
     /// the apply is refused.
     pub(crate) async fn apply_over(
         &self,
-        mut existing: InstanceInfo,
+        mut existing: ProcessInfo,
         mut request: Apply,
         (at, as_it_is, mut read): (u64, bool, Read),
         (caller, asker): (Option<Source>, Asker),
@@ -240,7 +240,7 @@ impl Engine {
         }
         let mut turn = self.turn_of(&existing, &read.shape, &request.principal).await;
         if turn.given_since(at) {
-            if let Some(now) = self.inner.store.instance(&id).await? {
+            if let Some(now) = self.inner.store.process(&id).await? {
                 existing = now;
             }
             // Applied again as it is, it is asked with the params it
@@ -286,7 +286,7 @@ impl Engine {
     /// versions of what ships it follows the program, whose code it is.
     pub(crate) fn held_to(
         &self,
-        existing: &InstanceInfo,
+        existing: &ProcessInfo,
         found: &str,
         request: &Apply,
         asker: Asker,
@@ -346,7 +346,7 @@ impl Engine {
     pub(crate) async fn reapply(
         &self,
         turn: &mut Turn,
-        existing: InstanceInfo,
+        existing: ProcessInfo,
         shape: Arc<Shape>,
         mut definition: Definition,
         labels: Labels,
@@ -618,7 +618,7 @@ impl Engine {
     fn fallback(
         &self,
         live: &Live,
-        existing: &InstanceInfo,
+        existing: &ProcessInfo,
         stands: bool,
         stood: Started,
     ) -> Option<Definition> {
@@ -644,7 +644,7 @@ impl Engine {
     pub(crate) async fn stood(&self, live: &Live) -> Result<Started> {
         Ok(Started {
             holds: live.meta().holds,
-            newest: self.inner.store.newest_instance().await?,
+            newest: self.inner.store.newest_process().await?,
             below: false,
         })
     }

@@ -351,7 +351,7 @@ impl Automations {
     async fn running(&self, engine: &Engine, table: Option<&Collection>) -> bool {
         let Some(owner) = table.and_then(|table| table.owner.as_deref()) else { return false };
         use runner::InstanceStatus::{Failed, Stopped};
-        engine.instance(owner).await.is_ok_and(|instance| !matches!(instance.status, Failed | Stopped))
+        engine.process(owner).await.is_ok_and(|instance| !matches!(instance.status, Failed | Stopped))
     }
 }
 

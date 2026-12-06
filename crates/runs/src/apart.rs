@@ -15,7 +15,7 @@
 //!
 //! It rests on two things that are held where the rows are written. A
 //! tree of instances never spans two projects: an instance is of its
-//! parent's project, or is not written ([`Store::insert_instance`]). And
+//! parent's project, or is not written ([`Store::insert_process`]). And
 //! what says whose a row is never changes: an instance's project, a
 //! run's instance, and what a run or a place copied from its instance's
 //! row are written once, and the database refuses a write that would
@@ -32,7 +32,7 @@ use kernel::Result;
 
 use crate::places::Place;
 use crate::store::{
-    INSTANCE_COLUMNS, InstanceInfo, RUN_COLUMNS, RunInfo, Store, collect, read_instance, read_run,
+    INSTANCE_COLUMNS, ProcessInfo, RUN_COLUMNS, RunInfo, Store, collect, read_process, read_run,
 };
 
 /// How a row of a table kept here is told apart by project.
@@ -42,12 +42,12 @@ pub enum Told {
     Says,
     /// It is reached through the instance that the column names, which
     /// is the first of its key: one indexed step.
-    Instance(&'static str),
+    Process(&'static str),
     /// It says, in `project` (the empty text where it is nobody's),
     /// copied from its instance's row in the write that made it; and one
     /// that says nothing is reached through the instance that the column
     /// names.
-    SaysOrInstance(&'static str),
+    SaysOrProcess(&'static str),
     /// It is reached through the run that the column names, which is the
     /// first of its key, and so through what the run says or reaches.
     Run(&'static str),
@@ -66,10 +66,10 @@ pub const TABLES: &[(&str, Told)] = &[
     // The project it was applied for, which it always said.
     ("instances", Told::Says),
     // The definitions an instance was given: its instance's.
-    ("instance_versions", Told::Instance("instance")),
+    ("instance_versions", Told::Process("instance")),
     // A run under way is found by project, so it says; one that had
     // ended before it could is its instance's, as every run is.
-    ("runs", Told::SaysOrInstance("instance")),
+    ("runs", Told::SaysOrProcess("instance")),
     // A step is found by its run and never by project: it goes where
     // its run goes.
     ("steps", Told::Run("run")),
@@ -77,11 +77,11 @@ pub const TABLES: &[(&str, Told)] = &[
     // while the run is under way.
     ("step_elements", Told::Run("run")),
     // Found by project as a project's conductor starts: it says.
-    ("places", Told::SaysOrInstance("instance")),
+    ("places", Told::SaysOrProcess("instance")),
     // What is alive and what is under way, each kept by project by the
     // database itself, from the row it is of.
-    ("alive", Told::SaysOrInstance("instance")),
-    ("under_way", Told::SaysOrInstance("instance")),
+    ("alive", Told::SaysOrProcess("instance")),
+    ("under_way", Told::SaysOrProcess("instance")),
 ];
 
 /// The project of the instance bound as parameter `n`, as a run or a
@@ -90,7 +90,7 @@ pub const TABLES: &[(&str, Told)] = &[
 /// and nothing handed in: from what is alive, which is a small row
 /// found at once, and for an instance that is over from its own row.
 /// The empty text where the instance is nobody's.
-pub(crate) fn of_instance(n: usize) -> String {
+pub(crate) fn of_process(n: usize) -> String {
     format!(
         "coalesce((SELECT project FROM alive WHERE instance = ?{n}),
                   (SELECT project FROM instances WHERE id = ?{n}), '')"
@@ -110,8 +110,8 @@ impl Told {
         };
         match self {
             Told::Says => "kept.project".to_string(),
-            Told::Instance(column) => format!("(SELECT project FROM instances WHERE id = kept.{column})"),
-            Told::SaysOrInstance(column) => through("kept", column),
+            Told::Process(column) => format!("(SELECT project FROM instances WHERE id = kept.{column})"),
+            Told::SaysOrProcess(column) => through("kept", column),
             Told::Run(column) => {
                 format!(
                     "(SELECT {} FROM runs of_run WHERE of_run.id = kept.{column})",
@@ -141,15 +141,14 @@ pub(crate) fn of_table(table: &str, columns: &str) -> String {
 impl Store {
     /// The project an instance is of: nothing inside for one that is
     /// nobody's, and nothing at all where there is no such instance.
-    pub async fn project_of(&self, instance: &str) -> Result<Option<Option<String>>> {
-        let instance = instance.to_string();
+    pub async fn project_of(&self, process: &str) -> Result<Option<Option<String>>> {
+        let process = process.to_string();
         let began = std::time::Instant::now();
         let read = self.db.call(move |connection| {
-            optional(connection.query_row(
-                "SELECT project FROM instances WHERE id = ?1",
-                [&instance],
-                |row| row.get(0),
-            ))
+            optional(
+                connection
+                    .query_row("SELECT project FROM instances WHERE id = ?1", [&process], |row| row.get(0)),
+            )
         });
         let read = read.await;
         self.looked_up("project", began, read.is_ok());
@@ -160,7 +159,7 @@ impl Store {
     /// instance's where a program from before wrote it.
     pub async fn project_of_run(&self, run: &str) -> Result<Option<Option<String>>> {
         let run = run.to_string();
-        let reads = Told::SaysOrInstance("instance").reads();
+        let reads = Told::SaysOrProcess("instance").reads();
         let began = std::time::Instant::now();
         let read = self.db.call(move |connection| {
             optional(connection.query_row(
@@ -178,7 +177,7 @@ impl Store {
     /// made; with no project, those that are nobody's. Found by what is
     /// kept of what is alive, by project: no row of another project's is
     /// read, however much the others have.
-    pub async fn alive_of(&self, project: Option<&str>) -> Result<Vec<InstanceInfo>> {
+    pub async fn alive_of(&self, project: Option<&str>) -> Result<Vec<ProcessInfo>> {
         let project = said(project);
         let columns = of_table("instances", INSTANCE_COLUMNS);
         self.db
@@ -191,7 +190,7 @@ impl Store {
                          WHERE alive.project = ?1 ORDER BY instances.rowid"
                     ),
                     [&project],
-                    read_instance,
+                    read_process,
                 )
             })
             .await
@@ -231,7 +230,7 @@ impl Store {
                 )?;
                 let places = statement.query_map([&project], |row| {
                     Ok(Place {
-                        instance: row.get(0)?,
+                        process: row.get(0)?,
                         handler: row.get(1)?,
                         journal: row.get(2)?,
                         seq: row.get::<_, i64>(3)? as u64,

@@ -417,7 +417,7 @@ pub(crate) async fn ask(
             cx.principal().name
         )));
     }
-    let thread = text(args, "thread").unwrap_or_else(|| format!("instance:{}", cx.instance()));
+    let thread = text(args, "thread").unwrap_or_else(|| format!("instance:{}", cx.process()));
     let reply_to = text(args, "answers").filter(|_| channel.is_some());
     // Said now, of the step, and not when the work is done and there is nowhere to say it.
     let into = match &channel {
@@ -458,12 +458,12 @@ pub(crate) async fn ask(
     let asking = text(args, "asking").filter(|word| !word.trim().is_empty());
     let asked_by = match &asking {
         Some(_) => {
-            let own = cx.engine().instance(cx.instance()).await?;
+            let own = cx.engine().process(cx.process()).await?;
             let mut names = vec![own.key];
             let mut above = own.parent;
             let mut under = String::new();
             while let Some(id) = above.take() {
-                let one = cx.engine().instance(&id).await?;
+                let one = cx.engine().process(&id).await?;
                 if keeps_nothing(cx.engine(), &one.source) {
                     names.push(one.key);
                     above = one.parent;
@@ -682,7 +682,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .idempotent(),
         |agents, cx, args| async move {
             // Under the environment of what brings it up, as anything it starts is.
-            let under = cx.engine().instance(cx.instance()).await.ok().map(|info| info.environment);
+            let under = cx.engine().process(cx.process()).await.ok().map(|info| info.environment);
             let spec = SlotSpec {
                 environment: under,
                 name: text(&args, "name").unwrap_or_default(),
@@ -896,7 +896,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             let request = TurnRequest {
                 slot: slot.name,
                 kind: "consult".into(),
-                thread: text(&args, "thread").unwrap_or_else(|| format!("instance:{}", cx.instance())),
+                thread: text(&args, "thread").unwrap_or_else(|| format!("instance:{}", cx.process())),
                 prompt: text(&args, "prompt").unwrap_or_default(),
                 options,
                 labels: cx.labels().clone(),

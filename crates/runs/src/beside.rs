@@ -32,7 +32,7 @@ pub enum Whose {
     /// An instance's: the key is the instance's id, or begins with it
     /// and a `/` or a line break. Kept in the journal that keeps the
     /// instance's rows.
-    Instance,
+    Process,
     /// A project's: the key begins with the project and a line break
     /// (nothing before the break for what is nobody's). Kept in the
     /// journal of the conductor that runs what is applied for it.
@@ -84,7 +84,7 @@ pub const OWED: (&str, &str) = ("beside", "adopt");
 /// Every name the runner keeps something under, with whose it is and
 /// why. A name added to what the runner keeps is a line here.
 pub const KEPT: &[(&str, Whose, &str)] = &[
-    (PINNED, Whose::Instance, "what a tree reached is the tree's, and goes where its instances go"),
+    (PINNED, Whose::Process, "what a tree reached is the tree's, and goes where its instances go"),
     (
         TEXTS,
         Whose::Conductor,
@@ -92,14 +92,14 @@ pub const KEPT: &[(&str, Whose, &str)] = &[
     ),
     (
         VOUCHED,
-        Whose::Instance,
+        Whose::Process,
         "what was vouched for an instance is authority it runs with, and is kept with it",
     ),
-    (POLL, Whose::Instance, "what a handler last read is its instance's, and is gone with the instance"),
-    (AT, Whose::Instance, "when a handler last fired is its instance's, and is gone with the instance"),
+    (POLL, Whose::Process, "what a handler last read is its instance's, and is gone with the instance"),
+    (AT, Whose::Process, "when a handler last fired is its instance's, and is gone with the instance"),
     (
         ASKED,
-        Whose::Instance,
+        Whose::Process,
         "the run an asking began is found by the instance whose step asked for it, and is gone with the instance",
     ),
     (FITS, Whose::Project, "the last text that checked is what a project's running trees go on with"),
@@ -138,8 +138,8 @@ pub fn whose(name: &str) -> Option<Whose> {
 }
 
 /// The instance a key of something kept by instance is of.
-pub fn instance_of(key: &str) -> &str {
-    key.split_once(['/', '\n']).map_or(key, |(instance, _)| instance)
+pub fn process_of(key: &str) -> &str {
+    key.split_once(['/', '\n']).map_or(key, |(process, _)| process)
 }
 
 /// The project a key of something kept by project is of: nothing for

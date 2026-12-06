@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use kernel::{Error, Fields, Principal, Source};
-use runner::{ActionCx, ActionResult, InstanceFilter, Registry};
+use runner::{ActionCx, ActionResult, ProcessFilter, Registry};
 use serde_json::{Map, Value, json};
 use studio::{Collection, Record};
 
@@ -77,14 +77,14 @@ async fn carried(agents: &Agents, cx: &ActionCx, args: &Fields) -> ActionResult 
         return Ok(json!({ "carried": true, "sessions": 0, "seats": 0, "trash": [] }));
     };
     // A session under way writes where it was begun: carried once it is over.
-    let below = InstanceFilter {
-        parent: Some(cx.instance().to_string()),
+    let below = ProcessFilter {
+        parent: Some(cx.process().to_string()),
         live_only: true,
         limit: 1000,
         ..Default::default()
     };
     let under_way =
-        cx.engine().instances(below).await?.iter().filter(|one| one.behaviour.starts_with(SESSION)).count();
+        cx.engine().processes(below).await?.iter().filter(|one| one.behaviour.starts_with(SESSION)).count();
     if under_way > 0 {
         return Ok(json!({ "carried": false, "under_way": under_way }));
     }

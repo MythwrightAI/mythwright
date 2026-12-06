@@ -301,7 +301,7 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
     stopped(&factory).await;
     // Another crate's list, read as the runner's own is.
     const READS: &str = "compared.reads";
-    let theirs: &[(&str, Whose, &str)] = &[(READS, Whose::Instance, "what a thing reads is its starter's")];
+    let theirs: &[(&str, Whose, &str)] = &[(READS, Whose::Process, "what a thing reads is its starter's")];
     let mut lines = runs::moved::tables();
     lines.extend(runs::moved::beside(&[runs::beside::KEPT, theirs]));
     // In the one list with what was said, as a project is moved.

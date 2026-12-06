@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::snapshots::{
-    Shared, bodies, counted, files_under, holds, refused, sign_in, stop_instance, taken, titles,
+    Shared, bodies, counted, files_under, holds, refused, sign_in, stop_process, taken, titles,
 };
 
 /// Unix's alone: what is copied here has links in it, made as Unix makes
@@ -168,7 +168,7 @@ async fn a_board_kept_by_a_store_service_has_no_store_in_a_copy_and_never_the_ot
     for rig in [&dev, &prod] {
         for instance in rig.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap()
         {
-            stop_instance(rig, instance["id"].as_str().unwrap()).await;
+            stop_process(rig, instance["id"].as_str().unwrap()).await;
         }
     }
 }
@@ -230,7 +230,7 @@ async fn a_project_in_a_directory_outside_the_factory_arrives_empty_and_is_named
     assert_eq!(before, ["1.md"], "and nothing was written where the other keeps its");
     assert!(std::fs::read_to_string(site.join("board/1.md")).unwrap().contains("Redo the front page"));
     for instance in prod.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap() {
-        stop_instance(&prod, instance["id"].as_str().unwrap()).await;
+        stop_process(&prod, instance["id"].as_str().unwrap()).await;
     }
 }
 
@@ -500,7 +500,7 @@ async fn a_snapshot_that_was_not_made_as_a_factory_makes_one_still_arrives_signe
     let service = &prod.read("/api/fleet").await["services"][0];
     assert_eq!((&service["name"], &service["status"]), (&json!("keeper"), &json!("healthy")));
     assert!(prod.dir.join("data/projects/web/README.md").is_file());
-    stop_instance(&prod, &keeper).await;
+    stop_process(&prod, &keeper).await;
 }
 
 #[tokio::test]

@@ -152,7 +152,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         Box::pin(async move {
             let project = project_of(&cx, &args)?;
             let read: Read = given(&args, "read", "file read")?;
-            let (tables, pipelines) = taken(&studio, &project, Some(cx.instance()), cx.principal()).await?;
+            let (tables, pipelines) = taken(&studio, &project, Some(cx.process()), cx.principal()).await?;
             let mut floor = guessed::floor(&read, &tables, &pipelines);
             let when = text(&args, "when");
             if !["", "once"].contains(&when.as_str()) {
@@ -194,7 +194,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 args.get("was").cloned().and_then(|was| serde_json::from_value(was).ok());
             let Some(was) = was else {
                 let (tables, pipelines) =
-                    taken(&studio, &project, Some(cx.instance()), cx.principal()).await?;
+                    taken(&studio, &project, Some(cx.process()), cx.principal()).await?;
                 return Ok(checked(&args, &read, &floor, Against::New(&tables, &pipelines)));
             };
             let table = studio.collections.get(&project, &kernel::text::slug(&was.fills)).await?;
@@ -220,7 +220,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         Box::pin(async move {
             let project = project_of(&cx, &args)?;
             let data = json!({
-                "project": project, "instance": cx.instance(), "run": cx.run(), "path": text(&args, "path"),
+                "project": project, "instance": cx.process(), "run": cx.run(), "path": text(&args, "path"),
                 "pipeline": text(&args, "pipeline"), "table": text(&args, "table"), "by": text(&args, "by"),
                 "floor": args.get("floor").and_then(Value::as_bool).unwrap_or(false),
                 "asks": Some(text(&args, "asks")).filter(|asks| !asks.is_empty()).unwrap_or_else(|| "contract".into()),
@@ -252,7 +252,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             let spec = studio::declared(&fields, cx.behaviour())?;
             let name = kernel::text::slug(&contract.fills);
             let made =
-                studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
+                studio.collections.ensure(&project, &name, spec, Some(cx.process()), cx.principal()).await?;
             let records = studio.collections.count(&made).await?;
             Ok(json!({ "project": project, "name": made.name, "records": records }))
         })

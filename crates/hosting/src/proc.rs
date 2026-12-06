@@ -326,7 +326,7 @@ impl Launch {
 impl Proc {
     /// One this conductor has just started some other way than
     /// [`Launch::start`], to be followed as one of those is. Only a program
-    /// that goes on without the daemon is started so (`kept::Process`).
+    /// that goes on without the daemon is started so (`kept::KeptProgram`).
     pub(crate) fn of(
         pid: u32,
         started: u64,

@@ -59,10 +59,10 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
 /// keep nothing, down to `under`.
 async fn asker(cx: &ActionCx, under: &str) -> Result<String, ActionError> {
     let mut names = vec![under.to_string()];
-    let mut at = Some(cx.instance().to_string());
+    let mut at = Some(cx.process().to_string());
     let mut kept = String::new();
     while let Some(id) = at.take() {
-        let one = cx.engine().instance(&id).await?;
+        let one = cx.engine().process(&id).await?;
         if keeps_nothing(cx.engine(), &one.source) {
             names.push(one.key);
             at = one.parent;

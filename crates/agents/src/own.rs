@@ -11,7 +11,7 @@
 //! hand itself what it was never shown.
 
 use kernel::{Error, Principal, PrincipalKind, Result};
-use runner::{Downgraded, InstanceFilter};
+use runner::{Downgraded, ProcessFilter};
 use studio::Studio;
 
 /// Refuses `by` changing the slot `name` where `by` is that agent.
@@ -36,13 +36,13 @@ pub(crate) fn install(studio: &Studio, engine: Downgraded) {
         let engine = engine.upgrade();
         Box::pin(async move {
             let Some(engine) = engine else { return false };
-            let filter = InstanceFilter { live_only: true, limit: 100_000, ..InstanceFilter::default() };
+            let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
             // Not asked is not let through.
-            let Ok(live) = engine.instances(filter).await else { return true };
+            let Ok(live) = engine.processes(filter).await else { return true };
             let (hold, after) = (format!("agent:{agent}"), format!("-{record}"));
             // Held by its own text under what counts it (a role, by its
             // row: `crate::removed::Brought`), or by that itself.
-            let counting = |one: &runner::InstanceInfo| match (&one.parent, one.key == agent) {
+            let counting = |one: &runner::ProcessInfo| match (&one.parent, one.key == agent) {
                 (Some(parent), true) => live.iter().find(|above| &above.id == parent).cloned(),
                 _ => Some(one.clone()),
             };

@@ -34,7 +34,7 @@ async fn what_is_written_and_what_is_said_of_it_are_kept_together_and_numbered_i
     let (gave, said) = journal
         .write(|writing| {
             writing.transaction().execute("INSERT INTO things (name) VALUES ('door')", [])?;
-            let first = writing.say("thing.made", Source::instance("i1"), json!({ "name": "door" }))?;
+            let first = writing.say("thing.made", Source::process("i1"), json!({ "name": "door" }))?;
             let second = writing.say("thing.shown", Source::default(), json!({}))?;
             Ok((first, second, writing.said()))
         })

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::kept::{key, person};
-use crate::snapshots::stop_instance;
+use crate::snapshots::stop_process;
 
 async fn ask(rig: &Rig, token: &str, path: &str) -> (StatusCode, Value) {
     rig.call(Method::POST, path, Some(token), Some(json!({}))).await
@@ -167,7 +167,7 @@ async fn a_channel_something_running_posts_in_is_not_archived_until_that_is_stop
         "{refused}"
     );
     assert!(why(&refused).contains(&format!("stop {bot}")), "{refused}");
-    stop_instance(&rig, &bot).await;
+    stop_process(&rig, &bot).await;
     assert_eq!(ask(&rig, &rig.token, "/api/channels/general/archive").await.0, StatusCode::OK);
     // An archived channel is taken away like any.
     let (status, gone) = rig.call(Method::DELETE, "/api/channels/general", Some(&rig.token), None).await;

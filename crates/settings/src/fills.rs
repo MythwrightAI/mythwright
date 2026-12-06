@@ -17,7 +17,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use journal::EventQuery;
 use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
-use runner::{ActionError, Apply, Engine, InstanceFilter, InstanceStatus, Registry, RunStatus};
+use runner::{ActionError, Apply, Engine, InstanceStatus, ProcessFilter, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
@@ -98,20 +98,20 @@ pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
 /// that table, and its steps read the row its key names, which whoever may
 /// read runs may not read. Whoever may read the table it fills; where its
 /// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
-pub async fn reads_rounds(studio: &Studio, instance: &runner::InstanceInfo, who: &Principal) -> bool {
-    if instance.behaviour.split('@').next() != Some(ENGINE) {
+pub async fn reads_rounds(studio: &Studio, process: &runner::ProcessInfo, who: &Principal) -> bool {
+    if process.behaviour.split('@').next() != Some(ENGINE) {
         return true;
     }
-    let row = instance.key.strip_prefix("fill-").unwrap_or_default();
+    let row = process.key.strip_prefix("fill-").unwrap_or_default();
     let contract = match studio.collections.record(row).await {
         Ok((table, row)) if table.name == TABLE => contract_of(&row).ok(),
         _ => None,
     };
     match contract {
         Some(contract) => {
-            reads_table(studio, instance.project.as_deref().unwrap_or_default(), &contract, who).await
+            reads_table(studio, process.project.as_deref().unwrap_or_default(), &contract, who).await
         }
-        None => instance.principal.actor() == who.actor(),
+        None => process.principal.actor() == who.actor(),
     }
 }
 
@@ -488,25 +488,25 @@ impl Fills {
         Ok(())
     }
 
-    async fn keeper(&self, project: &str) -> Result<Option<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn keeper(&self, project: &str) -> Result<Option<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             live_only: true,
             project: Some(project.to_string()),
             behaviour: Some(KEEPER.into()),
             ..Default::default()
         };
-        Ok(self.engine.instances(filter).await?.into_iter().next())
+        Ok(self.engine.processes(filter).await?.into_iter().next())
     }
 
     /// What runs each pipeline, by its row's id: the latest instances of `behaviour` (`std/fill`) under the keeper.
-    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             project: Some(project.to_string()),
             behaviour: Some(behaviour.into()),
             limit: 1000,
             ..Default::default()
         };
-        let mut found = self.engine.instances(filter).await?;
+        let mut found = self.engine.processes(filter).await?;
         found.sort_by_key(|one| std::cmp::Reverse(one.created));
         Ok(found)
     }
@@ -517,8 +517,8 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        engines: &[runner::InstanceInfo],
-    ) -> Result<Vec<runner::InstanceInfo>> {
+        engines: &[runner::ProcessInfo],
+    ) -> Result<Vec<runner::ProcessInfo>> {
         if let Some(path) = crate::connected::file_of(row) {
             return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
         }
@@ -541,7 +541,7 @@ impl Fills {
         let mut listed = Vec::new();
         for row in &rows {
             let ran = self.ran_for(project, row, &engines).await?;
-            let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+            let ran: Vec<&runner::ProcessInfo> = ran.iter().collect();
             listed.push(self.shown(project, row, &ran, since, (by, told)).await?);
         }
         Ok(listed)
@@ -553,7 +553,7 @@ impl Fills {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project, ENGINE).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
-        let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+        let ran: Vec<&runner::ProcessInfo> = ran.iter().collect();
         let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
         shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
         shown["versions"] = json!(self.versions(&row).await?);
@@ -583,7 +583,7 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        ran: &[&runner::InstanceInfo],
+        ran: &[&runner::ProcessInfo],
         since: i64,
         (by, told): (&Principal, &Told<'_>),
     ) -> Result<Value> {

@@ -124,7 +124,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             // as: the name is a bot's, and this is what was speaking.
             let said_by = crate::SaidBy {
                 behaviour: cx.behaviour().to_string(),
-                instance: cx.instance().to_string(),
+                instance: cx.process().to_string(),
                 run: cx.run().to_string(),
                 step: cx.step().to_string(),
                 at: cx.at(),

@@ -346,8 +346,8 @@ impl Engine {
     ) -> bool {
         let Ok(behaviour) = self.behaviour(&asked.name, Some(&asked.version)) else { return false };
         let meta = live.meta();
-        let instance = self.shown_to_its_behaviour(live);
-        let mut view = runs::asked::view(&meta.params, Map::new(), event, &meta.state, &[], instance);
+        let process = self.shown_to_its_behaviour(live);
+        let mut view = runs::asked::view(&meta.params, Map::new(), event, &meta.state, &[], process);
         view.by = handler.to_string();
         let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&view.to_value())));
         let Ok(Ok(answer)) = answered else { return false };
@@ -616,8 +616,8 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
             words.insert(word.clone(), Value::String(text));
         }
     }
-    let instance = cx.engine.shown_to_its_behaviour(&cx.live);
-    let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, instance);
+    let process = cx.engine.shown_to_its_behaviour(&cx.live);
+    let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, process);
     view.by = cx.flow_id.strip_prefix("on.").unwrap_or_default().to_string();
     view.run = json!({ "id": cx.run_id, "flow": cx.flow_id }).as_object().cloned().unwrap_or_default();
     // Asked as it is carried over: what it was, as a text's `was`.

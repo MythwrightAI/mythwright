@@ -21,7 +21,7 @@ use behaviour::ValueType as T;
 use kernel::BoxFut;
 use kernel::topics::visual::{self, FAILED, ROW, TABLE, VISUALS, WRITTEN, Written};
 use kernel::{Error, Principal, Result};
-use runner::{ActionError, Apply, InstanceFilter, Registry};
+use runner::{ActionError, Apply, ProcessFilter, Registry};
 use serde_json::{Map, Value, json};
 use studio::models::Topic;
 
@@ -129,13 +129,13 @@ impl Topics {
         }
         // One asking at a time for a page: a page written again while its writer names passages adds none.
         let key = format!("pick-{}", found.id);
-        let filter = InstanceFilter {
+        let filter = ProcessFilter {
             live_only: true,
             project: Some(project.clone()),
             behaviour: Some(BEHAVIOUR.into()),
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
-        if engine.instances(filter).await?.iter().any(|running| running.key == key) {
+        if engine.processes(filter).await?.iter().any(|running| running.key == key) {
             return Err(Error::invalid("the passages of this page are being named already"));
         }
         let topic = Topic::read(&found.data);

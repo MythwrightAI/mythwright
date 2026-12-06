@@ -9,7 +9,7 @@
 //! begins nothing more; one that failed or was stopped is begun anew.
 
 use kernel::{Error, Principal, Result, Source};
-use runner::{Engine, InstanceFilter, InstanceInfo, InstanceStatus};
+use runner::{Engine, InstanceStatus, ProcessFilter, ProcessInfo};
 use serde_json::{Map, Value, json};
 
 use crate::Conducting;
@@ -101,7 +101,7 @@ impl Offer {
 
     /// What is said of it: its words, what it begins, and what it began
     /// already for whoever asks, where it did.
-    pub fn shown(&self, begun: Option<&InstanceInfo>) -> Value {
+    pub fn shown(&self, begun: Option<&ProcessInfo>) -> Value {
         json!({
             "message": self.message, "key": self.key, "title": self.title, "says": self.says,
             "blueprint": self.blueprint, "with": self.with, "begins": self.begins(),
@@ -112,14 +112,14 @@ impl Offer {
     /// What it began already for whoever asks, by its key: live, or over
     /// and done. One that failed or was stopped is no reason not to begin
     /// it again.
-    pub async fn begun(&self, engine: &Engine) -> Result<Option<InstanceInfo>> {
-        let filter = InstanceFilter {
+    pub async fn begun(&self, engine: &Engine) -> Result<Option<ProcessInfo>> {
+        let filter = ProcessFilter {
             roots_only: true,
             behaviour: Some(named(&self.blueprint).to_string()),
             limit: 100_000,
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
-        let mine = engine.instances(filter).await?.into_iter().filter(|one| one.key == self.process);
+        let mine = engine.processes(filter).await?.into_iter().filter(|one| one.key == self.process);
         let newest = mine.max_by_key(|one| one.created);
         Ok(newest.filter(|one| one.status.is_live() || one.status == InstanceStatus::Done))
     }
@@ -158,7 +158,7 @@ impl Conducting {
         let message = self.channels.message(&reader, id).await?;
         let theirs = match &message.said_by {
             Some(said) if named(&said.behaviour) == behaviours::conducts::NAME => {
-                engine.instance(&said.instance).await.is_ok_and(|one| one.key == behaviours::conducts::KEY)
+                engine.process(&said.instance).await.is_ok_and(|one| one.key == behaviours::conducts::KEY)
             }
             _ => false,
         };

@@ -39,7 +39,7 @@ async fn a_service_runs_until_the_instance_that_owns_it_is_stopped() {
     line(&mut lines, &format!("up on {port}")).await;
 
     rig.event("service.healthy", |event| event.data["service"] == "idle").await;
-    let instance = rig.engine.instance(&applied.instance).await.unwrap();
+    let instance = rig.engine.process(&applied.instance).await.unwrap();
     assert_eq!(
         (instance.status, instance.holds.as_slice()),
         (InstanceStatus::Active, &["service:idle".to_string()][..])

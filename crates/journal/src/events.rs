@@ -21,7 +21,7 @@ pub struct EventQuery {
     pub before: u64,
     /// Comma-separated topic patterns; empty means every topic.
     pub topics: String,
-    pub instance: Option<String>,
+    pub process: Option<String>,
     pub run: Option<String>,
     /// Stop after this many (default 500).
     pub limit: usize,
@@ -399,8 +399,8 @@ impl Journal {
                     params.push(place(query.before));
                     sql.push_str(&format!(" AND seq < ?{}", params.len()));
                 }
-                if let Some(instance) = &query.instance {
-                    params.push(Sql::Text(instance.clone()));
+                if let Some(process) = &query.process {
+                    params.push(Sql::Text(process.clone()));
                     sql.push_str(&format!(" AND instance = ?{}", params.len()));
                 }
                 if let Some(run) = &query.run {
