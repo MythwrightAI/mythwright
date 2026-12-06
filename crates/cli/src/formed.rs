@@ -39,7 +39,7 @@ pub async fn form(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let (project, id) = (args.need(2, "the project")?, args.need(3, "the form's id, `form_…`")?);
     let form = read(client, project, id).await?;
-    let at = format!("/api/forms/{}/{}/{}", encode(project), encode(&text(&form, "table")), encode(id));
+    let at = format!("/api/forms/{}/{}/{}", encode(project), encode(text(&form, "table")), encode(id));
     let (said, line) = match args.word(1) {
         Some("read") => {
             let asked: Vec<String> = list(&form["questions"])
