@@ -1,0 +1,140 @@
+// Settings as Notion's are (card 984; the owner, of the row of seventeen links card 939 put across its top: "when did
+// i agree to listing all the nav items like this?"): `views/settings.tsx`.
+//
+//   DAEMON=../target/debug/factory node scripts/settingsnav.mjs [out-dir]
+//
+// Ada, the owner, opens Settings: a list of its sections down the left under small headings (Account, Workspace,
+// Security, This machine), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
+// and the address says `/settings/secrets`; an address of a section opens Settings there. Up and down move along the
+// list and Enter shows. The Workspace section ends with Remove this workspace, which the list does not name. On a
+// narrow window the list is a menu at the top, which shows a section as it is chosen. Each laid out by its boxes, with
+// nothing over anything (`settingsnav-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
+import { spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import { pageCrowded } from './crowded.mjs';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const own = `settingsnav-${process.pid}`;
+const data = join(out, `${own}-data`);
+const home = join(out, `${own}-home`);
+const scheme = process.env.SCHEME ?? 'dark';
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const { execFile } = await import('node:child_process');
+const cli = (...args) => new Promise((done, failed) => execFile(binary, [...args, '--url', url], { cwd: repo, env }, (err, stdout) => (err ? failed(err) : done(stdout))));
+
+let failed = null;
+let browser = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  page.setDefaultTimeout(20_000);
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+
+  // ── The list down the left, under its headings; the first shown alone; no row of links ──
+  const nav = page.locator('.settings-nav');
+  await nav.waitFor();
+  const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
+  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine']));
+  const items = await nav.locator('.settings-nav-item').allInnerTexts();
+  for (const name of ['Theme', 'Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+    expect(`${name} listed, got ${items}`, items.includes(name));
+  }
+  expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
+  expect('no row of links across the top', (await page.locator('.settings-sections').count()) === 0);
+  const shown = page.locator('.settings-shown');
+  expect('one section shown, the first', (await shown.getAttribute('data-section')) === 'theme' && (await shown.locator('.panel-head > h2').first().innerText()) === 'Theme');
+  const left = await nav.boundingBox();
+  const right = await shown.boundingBox();
+  expect(`the list at the left of what it shows, got ${JSON.stringify([left, right])}`, left && right && left.x + left.width <= right.x + 1 && Math.abs(left.y - right.y) < 40);
+  const crowded = await pageCrowded(page, '.settings-page');
+  expect(`nothing over anything: ${crowded.join('; ')}`, crowded.length === 0);
+  await page.screenshot({ path: `${out}/settingsnav-1-theme-${scheme}.png` });
+
+  // ── Secrets pressed: shown alone, its address said ──
+  await nav.locator('[data-section="secrets"]').click();
+  await page.locator('.settings-shown[data-section="secrets"]').waitFor();
+  await page.waitForFunction(() => location.pathname === '/settings/secrets');
+  expect('the pressed one marked', (await nav.locator('[data-section="secrets"]').getAttribute('aria-current')) === 'page');
+  await page.screenshot({ path: `${out}/settingsnav-2-secrets-${scheme}.png` });
+
+  // ── An address of a section opens Settings there ──
+  await page.goto(`${url}/settings/devices`);
+  await page.locator('.settings-shown[data-section="devices"]').waitFor();
+
+  // ── Up and down move along the list; Enter shows ──
+  await nav.locator('[data-section="devices"]').focus();
+  await page.keyboard.press('ArrowDown');
+  expect('down to the next', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'secrets');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  expect('up past where it began', (await page.evaluate(() => document.activeElement?.dataset.section)) === 'elevated');
+  await page.keyboard.press('Enter');
+  await page.locator('.settings-shown[data-section="elevated"]').waitFor();
+
+  // ── The Workspace section ends with its removal ──
+  await nav.locator('[data-section="workspace"]').click();
+  const workspace = page.locator('.settings-shown[data-section="workspace"]');
+  await workspace.getByRole('heading', { name: 'Remove this workspace' }).waitFor();
+  const last = await workspace.evaluate((section) => [...section.querySelectorAll(':scope > .panel, :scope > section, :scope > div')].filter((one) => one.getBoundingClientRect().height > 0).at(-1)?.textContent ?? '');
+  expect(`its removal last in the section, got ${last.slice(0, 60)}`, last.includes('Remove this workspace'));
+  await page.screenshot({ path: `${out}/settingsnav-3-workspace-${scheme}.png` });
+
+  // ── A narrow window: a menu at the top ──
+  await page.setViewportSize({ width: 600, height: 860 });
+  const menu = page.locator('.settings-menu select');
+  await menu.waitFor();
+  expect('the list put away', !(await nav.isVisible()));
+  const menuBox = await menu.boundingBox();
+  const shownBox = await page.locator('.settings-shown').boundingBox();
+  expect(`the menu over what it shows, got ${JSON.stringify([menuBox, shownBox])}`, menuBox && shownBox && menuBox.y + menuBox.height <= shownBox.y + 1);
+  await menu.selectOption('keys');
+  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(`nothing scrolling sideways, got ${sideways}`, sideways <= 0);
+  await page.screenshot({ path: `${out}/settingsnav-4-narrow-${scheme}.png` });
+
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+} finally {
+  await browser?.close().catch(() => {});
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`Settings listed down the left, one section shown, its address said, and a menu on a narrow window; pictures are in ${out}`);

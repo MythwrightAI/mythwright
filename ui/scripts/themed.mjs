@@ -100,7 +100,7 @@ try {
   };
   const settings = async (on) => {
     await on.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-    await on.getByRole('heading', { name: 'Plan' }).waitFor();
+    await on.getByRole('heading', { name: 'Theme', exact: true }).waitFor();
   };
   const panel = (on) => on.locator('.panel', { has: on.getByRole('heading', { name: 'Theme', exact: true }) });
   const radio = (on, name) => panel(on).getByRole('radio', { name: new RegExp(name) });

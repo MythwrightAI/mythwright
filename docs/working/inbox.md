@@ -1158,7 +1158,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
   environments, a channel, the notes of the releases; any other line as the inbox's, `openLine`); Mark all read reads the
   bell (`POST /api/notices/read`); Choose what rings shows Settings at Notifications
-  (`settingsPart` `notices`); Open the inbox shows the box in the side panel. It holds still
+  (`showSettings` `notifications`: `/settings/notifications`); Open the inbox shows the box in the side panel. It holds still
   while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
   bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
 - Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`; routes by `inbox.rs` and `notices.rs` (API

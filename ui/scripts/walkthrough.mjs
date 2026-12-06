@@ -29,6 +29,7 @@ import { unfoldAll } from './folded.mjs';
 import { closeTools, detailLine, headButtons, openDetails, openLayout, openProperties } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 /** A project's Blueprints page, which has no line of the side panel: from a page of the project in front, by the palette's command. */
@@ -801,8 +802,10 @@ await page.locator('.hit').first().waitFor();
 await page.keyboard.press('Escape');
 
 await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
+await settingsAt(page, 'plan');
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');
+await settingsAt(page, 'theme');
 
 // The client is in one of its themes: the one that was chosen, which is
 // kept with the account, and is what the page is drawn in when it is opened
@@ -822,7 +825,8 @@ for (const [name, id] of [['Rosé Pine', 'rose-pine'], ['Tokyo Midnight', 'tokyo
 }
 if (new Set(grounds).size !== 3) problems.push(`three themes should be three grounds, got ${grounds.join(' | ')}`);
 await page.reload();
-await page.getByRole('heading', { name: 'Plan' }).waitFor();
+// The address keeps the section shown (`/settings/theme`), so the page comes back at it.
+await page.locator('.settings-shown[data-section="theme"]').waitFor();
 if ((await ground()) !== grounds[2]) problems.push('the theme that was chosen was not the one the page came back in');
 if ((await page.getByRole('radio', { name: /Tokyo Midnight/ }).getAttribute('aria-checked')) !== 'true') problems.push('the theme in use is not marked as the one in use');
 
@@ -842,7 +846,7 @@ if ((await colour('--accent')) !== '#2fd4c4') problems.push(`a theme made here w
 if ((await page.getByRole('radio', { name: /Harbour/ }).getAttribute('aria-checked')) !== 'true') problems.push('the theme just made is not the one in use');
 await shot('theme-of-ones-own');
 await page.reload();
-await page.getByRole('heading', { name: 'Plan' }).waitFor();
+await page.locator('.settings-shown[data-section="theme"]').waitFor();
 if ((await colour('--accent')) !== '#2fd4c4') problems.push('the theme that was made is not the one the page came back in');
 // Text that cannot be read on its ground is not a theme, and is said.
 await page.getByRole('button', { name: 'Change Harbour' }).click();

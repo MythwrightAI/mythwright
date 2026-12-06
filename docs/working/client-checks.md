@@ -1389,8 +1389,14 @@ part of itself; that one is not run alone.
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer
   with its Secrets wholly in view, a secret set there listed by name alone; the Environments page saying what of the
   project needs a key and what names it; the palette's Open secrets opening the factory's Secrets and Add a secret
-  asking for one; Settings beginning with a list of its sections whose Secrets brings that panel into view
-  (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
+  asking for one at `/settings/secrets`; Settings' list of its sections at the left whose Secrets shows that section
+  alone (card 984) (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `settingsnav.mjs` (card 984): Settings as Notion's are: its sections listed down the left under Account, Workspace,
+  Security and This machine, the first shown alone at the right of the list by their boxes, and no row of links across
+  the top; Secrets pressed shown alone and marked, the address `/settings/secrets`; `/settings/devices` opening there;
+  Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
+  the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
+  scrolling sideways (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the
   buttons' boxes, inside the head, nothing over anything else nor sideways, the row's first tools in order with Comment

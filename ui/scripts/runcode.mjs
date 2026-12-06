@@ -17,6 +17,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -121,6 +122,8 @@ try {
   await page.locator('.commands-dialog').waitFor();
   await page.keyboard.type('Open Settings');
   await page.keyboard.press('Enter');
+  // Its Code blocks section, from the list down its left (card 984).
+  await settingsAt(page, 'code');
   const panel = page.locator('.code-panel');
   await panel.waitFor();
   const turn = panel.getByRole('switch');

@@ -468,14 +468,14 @@ try {
   await overhead('Resources', pick(resources), spaceMenu, 'at the usual width', 'foot-05-the-workspace-opened.png');
   await underhead(help(), helpMenu, 'beside a workspace', 'foot-06-help-beside-a-workspace.png');
 
-  // Settings is opened from there, showing the part for the workspace the menu is of. In a short window who is here
-  // is further down that page than is showing.
+  // Settings is opened from there at its Workspace section, of the workspace the menu is of; who is here is a section
+  // of its own, not shown until it is asked for (card 984).
   await page.setViewportSize({ width: 1350, height: 460 });
   await openSpace(resources);
   await spaceMenu.getByRole('menuitem', { name: 'Settings', exact: true }).click();
   await spaceMenu.waitFor({ state: 'detached' });
+  await page.locator('.settings-shown[data-section="workspace"]').waitFor();
   const people = page.getByRole('heading', { name: 'People', exact: true });
-  await people.waitFor();
   await listed(async () => String((await tabs()).includes('Settings')), 'true', 'Settings to be opened from the menu');
   const inSight = async (what = people) => {
     const at = await what.boundingBox();
@@ -484,7 +484,7 @@ try {
   const part = page.getByRole('region', { name: 'Workspace', exact: true });
   await listed(async () => String(await inSight(part.getByRole('heading', { name: 'Workspace', exact: true }))), 'true', 'the workspace\'s part of Settings to be in view');
   await listed(() => part.getByLabel('Name', { exact: true }).inputValue(), 'Shop front', 'the part to be of the workspace the menu was of');
-  expect('who is here to be out of sight until it is asked for', !(await inSight()));
+  expect('who is here not to be shown until it is asked for', (await people.count()) === 0);
   // Inviting is offered to somebody who may invite as things stand, and to nobody else: not on a plan for one person.
   await page.locator('.tabs .tab', { hasText: 'Start' }).first().click();
   const tier = (plan) => page.evaluate((to) => fetch('/api/tier', { method: 'POST', headers: { 'content-type': 'application/json', 'x-page-key': localStorage['page-key'] }, body: JSON.stringify({ tier: to }) }).then((answer) => answer.status), plan);
@@ -496,6 +496,7 @@ try {
   expect(`inviting to be offered to somebody who may, after Settings, got "${await lines(spaceMenu)}"`, (await lines(spaceMenu)) === DOES.replace('Settings | ', 'Settings | Invite members | '));
   await spaceMenu.getByRole('menuitem', { name: 'Invite members', exact: true }).click();
   await spaceMenu.waitFor({ state: 'detached' });
+  await page.locator('.settings-shown[data-section="people"]').waitFor();
   await people.waitFor();
   await listed(async () => String(await inSight()), 'true', 'who is here to be brought into view');
   expect('inviting to be what is there to press', await page.getByRole('button', { name: 'Invite someone', exact: true }).isEnabled());

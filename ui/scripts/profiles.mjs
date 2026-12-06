@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 import { toolsAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -169,6 +170,7 @@ async function onADesk(browser, prod, dev, plain, product) {
   // The others on the device are listed in Settings, with what a profile is: this one, and the way to the other.
   const settings = async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await settingsAt(page, 'profile');
     await page.locator('.where-list').waitFor();
   };
   await settings();
@@ -303,6 +305,7 @@ async function onAPhone(browser, prod) {
   await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(page);
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
+  await settingsAt(page, 'profile');
   await page.locator('.where-list').waitFor();
   await page.locator('.where-panel').scrollIntoViewIfNeeded();
   await still('with the others listed in Settings');

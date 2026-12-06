@@ -10,7 +10,7 @@
 // away, what is shown is what the store follows (`held`, `workspaces`),
 // and nothing here changes what the panel is of or which tabs are open.
 // Opened from the workspace's menu the part is brought into view
-// (`settingsPart`). Whoever the daemon would refuse (it asks
+// (`showSettings`, `settingsshown.ts`). Whoever the daemon would refuse (it asks
 // `projects:write` for both) is shown the name and offered neither.
 
 import type { RefObject } from 'preact';
