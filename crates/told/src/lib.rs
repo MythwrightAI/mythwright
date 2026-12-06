@@ -123,7 +123,7 @@ pub async fn parts(
             Part::Runs(runs) => {
                 let mut said = json!({ "kind": "runs", "project": runs.project, "most": runs.most });
                 match &runs.of {
-                    kernel::parts::RunsOf::Instance(id) => said["instance"] = json!(id),
+                    kernel::parts::RunsOf::Process(id) => said["instance"] = json!(id),
                     kernel::parts::RunsOf::Key(key) => said["key"] = json!(key),
                     kernel::parts::RunsOf::Environment(name) => said["environment"] = json!(name),
                 }

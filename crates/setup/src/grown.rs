@@ -23,7 +23,7 @@
 
 use deciding::setups::FLEET_SHIPS;
 use journal::Journal;
-use runner::{Engine, InstanceFilter};
+use runner::{Engine, ProcessFilter};
 use serde_json::{Value, json};
 use studio::{Place, Studio};
 
@@ -48,7 +48,7 @@ pub async fn take_up(engine: &Engine, studio: &Studio, journal: &Journal) {
         for behaviours::tables::Declared { behaviour, name, fields, history } in &declared {
             let Ok(Some(table)) = studio.collections.find(id, name).await else { continue };
             let Some(owner) = table.owner.as_deref() else { continue };
-            let Ok(instance) = engine.instance(owner).await else { continue };
+            let Ok(instance) = engine.process(owner).await else { continue };
             if instance.behaviour.split('@').next() != Some(behaviour) {
                 continue;
             }
@@ -83,7 +83,7 @@ async fn kept_talked(engine: &Engine, studio: &Studio, journal: &Journal, projec
         let Some(owner) = table.owner.as_deref().filter(|_| !said) else {
             continue;
         };
-        let Ok(instance) = engine.instance(owner).await else { continue };
+        let Ok(instance) = engine.process(owner).await else { continue };
         let Some(behaviour) =
             instance.behaviour.split('@').next().filter(|one| typed::through::KEEPING.contains(one))
         else {
@@ -214,14 +214,14 @@ async fn left(
 
 /// Said where the project's fleet reports, by leave of whoever applied it.
 pub(crate) async fn post(engine: &Engine, studio: &Studio, project: &str, body: &str) {
-    let live = InstanceFilter {
+    let live = ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         behaviour: Some(FLEET_SHIPS.to_string()),
         limit: 1,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    let Some(fleet) = engine.instances(live).await.ok().and_then(|found| found.into_iter().next()) else {
+    let Some(fleet) = engine.processes(live).await.ok().and_then(|found| found.into_iter().next()) else {
         return;
     };
     let channel = fleet.params.get("channel").and_then(|one| one.as_str()).filter(|one| !one.is_empty());

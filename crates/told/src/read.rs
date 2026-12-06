@@ -15,7 +15,7 @@ use journal::{Journal, MetricQuery};
 use kernel::parts::{Chosen, Measures, Rows, Runs, RunsOf};
 use kernel::rows::{Asked, Cell};
 use kernel::{Error, Principal, Result};
-use runner::{Engine, InstanceFilter};
+use runner::{Engine, ProcessFilter};
 use serde_json::{Map, Value, json};
 use studio::Studio;
 
@@ -84,14 +84,14 @@ pub async fn rows(studio: &Studio, who: &Principal, rows: &Rows) -> Result<Value
 /// a run of, how it went, when it began and when it ended.
 pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value> {
     who.require("blueprints:read")?;
-    let of = |project: &str| InstanceFilter {
+    let of = |project: &str| ProcessFilter {
         project: Some(project.to_string()),
         limit: last::THINGS,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
     let listed = match &runs.of {
-        RunsOf::Instance(id) => {
-            let info = engine.instance(id).await?;
+        RunsOf::Process(id) => {
+            let info = engine.process(id).await?;
             if !runs.project.is_empty() && info.project.as_deref() != Some(runs.project.as_str()) {
                 return Err(Error::not_found(format!("`{id}` is nothing that runs in `{}`", runs.project)));
             }
@@ -100,8 +100,8 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
         RunsOf::Key(key) => {
             // Every instance of the project under the key, a pipeline applied
             // again being another each time its steps are over: theirs, the newest first.
-            let mut under: Vec<runner::InstanceInfo> = engine
-                .instances(of(&runs.project))
+            let mut under: Vec<runner::ProcessInfo> = engine
+                .processes(of(&runs.project))
                 .await?
                 .into_iter()
                 .filter(|one| &one.key == key)
@@ -117,7 +117,7 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
         }
         RunsOf::Environment(name) => {
             // What ran under it, as its page lists it (`environments::last`).
-            let things = engine.instances(of(&runs.project)).await?;
+            let things = engine.processes(of(&runs.project)).await?;
             let ran = engine.recent_runs(last::RUNS, Some(runs.project.clone())).await?;
             let read = last::Read {
                 runs: ran
@@ -125,7 +125,7 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
                     .map(|run| last::Once {
                         status: run.status.as_str().to_string(),
                         id: run.id,
-                        instance: run.instance,
+                        process: run.instance,
                         started: run.started,
                     })
                     .collect(),
@@ -158,7 +158,7 @@ pub async fn runs(engine: &Engine, who: &Principal, runs: &Runs) -> Result<Value
 }
 
 /// Runs of one instance, as a part of runs lists them.
-fn shown(info: &runner::InstanceInfo, ran: Vec<runner::RunInfo>) -> Vec<Value> {
+fn shown(info: &runner::ProcessInfo, ran: Vec<runner::RunInfo>) -> Vec<Value> {
     ran.into_iter()
         .map(|run| {
             json!({

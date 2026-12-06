@@ -119,6 +119,7 @@ pub const TABLES: &[&str] = &[
     "record_attachments",
     "page_views",
     "automation_acts",
+    "form_sent",
 ];
 
 /// The small durable state that does go into a copy, by its namespace: the columns of a board from before

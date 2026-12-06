@@ -25,7 +25,7 @@ use behaviour::{ActionSpec, ValueType};
 use journal::{EventQuery, Journal, Logs, Order};
 use kernel::{BoxFut, Event, Fields, ManualClock, Principal, PrincipalKind};
 use runner::{
-    ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, Registry, RunInfo, StepInfo,
+    ActionCx, ActionError, ActionResult, Applied, Apply, Engine, ProcessInfo, Registry, RunInfo, StepInfo,
 };
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
@@ -741,8 +741,8 @@ impl Rig {
         }
     }
 
-    pub async fn instance(&self, id: &str) -> InstanceInfo {
-        self.engine.instance(id).await.unwrap()
+    pub async fn instance(&self, id: &str) -> ProcessInfo {
+        self.engine.process(id).await.unwrap()
     }
 
     /// The first stored event on `topic` that satisfies `wanted`, waiting for

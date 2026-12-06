@@ -18,7 +18,7 @@ use kernel::BoxFut;
 use kernel::topics::TOPICS;
 use kernel::topics::visual::{self, MAKING, Maker, Outcome, VISUALS, Visual};
 use kernel::{Error, Principal, Result};
-use runner::{ActionError, Apply, InstanceFilter, Registry};
+use runner::{ActionError, Apply, ProcessFilter, Registry};
 use serde_json::{Map, Value, json};
 use studio::models::Topic;
 use studio::{Collection, Record};
@@ -233,13 +233,13 @@ impl Topics {
         let shown = self.came_out(&found.id, id, outcome, by).await?;
         if let Some(engine) = &self.engine {
             let key = visual::key_of(&found.id, &one);
-            let filter = InstanceFilter {
+            let filter = ProcessFilter {
                 live_only: true,
                 project: Some(one.project.clone()).filter(|project| !project.is_empty()),
                 behaviour: Some(BEHAVIOUR.into()),
-                ..InstanceFilter::default()
+                ..ProcessFilter::default()
             };
-            for running in engine.instances(filter).await?.into_iter().filter(|running| running.key == key) {
+            for running in engine.processes(filter).await?.into_iter().filter(|running| running.key == key) {
                 engine.stop(&running.id).await?;
             }
         }
@@ -268,13 +268,13 @@ impl Topics {
         let mut makers: HashMap<String, (bool, Option<String>)> = HashMap::new();
         let projects: BTreeSet<&str> = making.iter().map(|(_, one)| one.project.as_str()).collect();
         for project in projects {
-            let filter = InstanceFilter {
+            let filter = ProcessFilter {
                 project: Some(project.to_string()).filter(|project| !project.is_empty()),
                 behaviour: Some(BEHAVIOUR.into()),
                 limit: EVERY,
-                ..InstanceFilter::default()
+                ..ProcessFilter::default()
             };
-            for one in engine.instances_written(filter).await? {
+            for one in engine.processes_written(filter).await? {
                 let live = one.status.is_live();
                 let known = makers.entry(one.key).or_insert((live, one.error.clone()));
                 known.0 |= live;

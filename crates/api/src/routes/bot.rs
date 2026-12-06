@@ -21,10 +21,10 @@ pub fn routes() -> Router<App> {
 async fn bots(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     let (channels, name) = (app.studio.channels.readable(&who).await?, app.studio.channels.speaker.name());
     let read = who.can("blueprints:read");
-    let instances = if read { Some(talk::bots::instances(&app.engine).await?) } else { None };
-    let listed = talk::bots::listed(&channels, instances.as_deref(), &name).into_iter().map(|bot| {
+    let processes = if read { Some(talk::bots::processes(&app.engine).await?) } else { None };
+    let listed = talk::bots::listed(&channels, processes.as_deref(), &name).into_iter().map(|bot| {
         let mut said = bot.said(read);
-        said["instance"] = json!(bot.instance.map(|one| app.engine.shown_one(one)));
+        said["instance"] = json!(bot.process.map(|one| app.engine.shown_one(one)));
         said
     });
     let actor = talk::channels::bot_actor(&name);

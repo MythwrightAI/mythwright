@@ -112,7 +112,7 @@ impl Studio {
     /// `table` is kept outside the journal's database, a record may be
     /// there that nothing said, and the step is refused, as a step that
     /// cannot be done twice is.
-    pub(crate) async fn left(
+    pub async fn left(
         &self,
         cx: &ActionCx,
         (project, table): (&str, Option<&str>),

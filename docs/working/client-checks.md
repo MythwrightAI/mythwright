@@ -337,12 +337,13 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
-- `tabrow.mjs` (card 971): the desktop window where the client draws its own buttons, twelve pages as tabs and a page's
-  drawer open, by element boxes in each density: the drawer from the window's top to its foot with a rule at its left,
-  its head on the row of tabs' line and its » clear of the window's buttons; every row ending where its page ends, no tab
-  seen nor Help and the bell over the drawer; the chosen tab on its page's ground with nothing between; split in two
-  at 1400, where the right group would be left a strip, the drawer over the page under the row and a tab of the right
-  row clear of Help and the bell (`cramped.ts`), and at 1960 each row over its own column; put away, the row reaching the window's buttons again (`tabrow-*.png`).
+- `tabrow.mjs` (card 995, in place of card 971's): the desktop window where the client draws its own buttons, twelve
+  pages as tabs and a page's drawer open, by element boxes in each density: the row of tabs at the right edge reaching the
+  window's buttons over the drawer, Help and the bell above it; the drawer from just under the page's top row to the
+  foot with a rule at its left, every button of that row pressed where it is drawn; the chosen tab on its page's ground
+  with nothing between; split in two at 1400, where the right group would be left a strip, the drawer over the page under
+  the row and a tab of the right row clear of Help and the bell (`cramped.ts`), and at 1960 the left row over its own
+  column and the drawer under the right page's top row; put away, the row reaching the window's buttons (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
   the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
@@ -352,6 +353,7 @@ part of itself; that one is not run alone.
   item, one that wraps and an empty one begun with Enter, the caret's line for that, at every size and density of
   `looks.ts`, in the writer and where the page is read by one who may not change it (`.prose-todo`) (`todobox-*.png`).
 - `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
+- `carddocument.mjs` (card 983): a card in review whose branch makes a long note and changes a README: the note opens Rendered, drawn as a page draws it (its tables as tables), with an outline of its headings that brings one into view; Changes shows its diff; the changed README is folded, opens at its Changes, and Rendered shows it as the branch has it (`carddocument-*-<scheme>.png`).
   Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
   handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
   change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
@@ -815,9 +817,11 @@ part of itself; that one is not run alone.
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
   start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
-  faint grey, no words, nothing turning, never the accent, a calm wave through the mark's strokes (card 974: each a sine of
-  1.6 s by transform and opacity, a third of a turn apart, still as it fades and with less movement; three moments of
-  it, `booting-wave-*.png`), then fading out as it is let go; signed in, the daemon
+  faint grey, no words, nothing turning, never the accent, the mark still (card 987: nothing in the screen animated, its
+  strokes where they were half a second of frames later); then the animation kept ready for it asked for as it would go
+  in, the check setting `data-animate` on the screen since nothing does today: a calm wave through the mark's strokes
+  (card 974: each a sine of 1.6 s by transform and opacity, a third of a turn apart, stopped as it fades and never drawn
+  with less movement; three moments of it, `booting-wave-*.png`), then fading out as it is let go; signed in, the daemon
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; the start's screen going as a slight fade of about
   300 ms, easing out (its first half fainter than a straight line's), nothing under it animated meanwhile (card 938);
@@ -842,7 +846,7 @@ part of itself; that one is not run alone.
   (`lightly-*-<scheme>.png`, each held a third of its way). Run it with `SCHEME=light` too.
 - `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
   by the gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big
-  and as far in; the panel's on the page title's line, the drawer's on the row of tabs' line and as tall, card 971); a
+  and as far in, as tall; the panel's on the page title's line, the drawer's just under the page's action row, card 995); a
   channel's gear (`oneside-*-<scheme>.png`).
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
   settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
@@ -862,7 +866,7 @@ part of itself; that one is not run alone.
 - `drawertabs.mjs` (card 856): a tab's drawer there at once: the API page with Try in its drawer (which comes in as it is opened), the Members page with an agent's setup in its drawer, and Start with none, each shown by its tab in turn: in the first frame drawn after, the drawer of the tab shown is where it rests, given back, moved by nothing, and no copy of a drawer glides; the showing tab pressed again putting its drawer away as it came. Run it with `SCHEME=light` too (`drawertabs-*.png`).
 - `tabsstay.mjs`: a row's drawer keeps its row of tabs where it is: a run of a table its pipeline keeps (`by_hand: false`) opened from the table and by pressing a point of its chart, and a note of a hand-kept table, each shown on Details, Comments, History, Attachments and Details again, the row of tabs, the copy-link mark and the drawer's content at the same top, left and width on every one; the copy-link mark at the right end of the row of tabs, on its line, with no row of its own over them, and a run's fields its labels in one column and its values beside them (card 880) (in a browser whose scroll bars take room, as a desktop's do: `--hide-scrollbars` left out) (`tabsstay-*.png`). Run it with `LOOK` and `SCHEME=light` too.
 - `gitwork.mjs`: a package's table about cards shown in a card's Details.
-- `contested.mjs`: a card's Testing tab (its A/B tests) in its drawer, after Details, Stages, Comments, Members, History and Attachments, two roles, a judge, a reviewer.
+- `contested.mjs`: a card's Testing tab (its A/B tests) in its drawer, after Details, Stages, Comments, History and Attachments, two roles, a judge, a reviewer.
 
 ### Documents, library and files
 
@@ -1050,6 +1054,18 @@ part of itself; that one is not run alone.
 - `framethree.mjs`: a scene importing three and an addon runs through a way in, where it has no
   origin of its own, and in a site exported and served by a plain host with the header its notes ask
   for, from the three written beside it (card 910).
+- `modelblock.mjs` (card 910, C8): a page's model blocks drawn in the factory by the model viewer,
+  a Draco model saying under it that a site will not draw it; on the page's site, live and exported
+  to a plain host, a binary glTF with its red picture inside drawn by the program's own viewer in a
+  frame (the picture fetched as the `blob:` it made, by the colour on its canvas), and the Draco one's
+  frame saying why it is not drawn (`modelblock-*.png`).
+- `designauto.mjs` (card 910, C10): auto-layout first on the canvas, by element boxes and the
+  screen's file: Hug at a narrower breakpoint writes `auto` there and the inspector reads it as Hug;
+  a handle dragged onto the parent's inner edge is Fill; a node placed freely put back in flow at
+  phone (`static`) and placed freely again; two texts wrapped in auto layout (Shift+A) and the frame
+  taken away; a move among siblings in a narrower frame said to be at every width; a new image
+  filling its parent and a width wider than phone noted; the sign-in screen that ships drawn with
+  every box as it was (`designauto-*-<scheme>.png`).
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
   words, a press fetched its data) as it opens; with its way in kept on twice, past where it would
@@ -1238,7 +1254,7 @@ part of itself; that one is not run alone.
 - `namedchart.mjs` (card 886): a linked series as a small chart in a row's drawer: Samples naming their Build, twelve of Build 1 taken five seconds apart; from the Build column's menu Show on Builds, then Shown as (List at first), A chart, first guessed as Lines along At up Cpu and Memory and kept on the column; Build 1's form with Samples drawn under its label the form's whole width, a panel for Cpu and one for Memory, a point for every sample, the leftmost Sample 1 at 0 said pointed at; a sample added from the terminal coming in as a point; a point pressed opening its sample; Points and Memory left out from the menu, one panel of points, kept; at 390 px the chart inside the drawer and nothing over anything or sideways; A list again putting the chips back and keeping nothing of the chart. Run it with `SCHEME=light` too (`namedchart-*-<scheme>.png`).
 - `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840), a group under a quiet
   Properties heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
-  drawer attached, flush right from the window's top to the foot with the row of tabs ending at it (card 971), square, no shadow, a rule at its left, the page beside it; at a desk's width
+  drawer attached, flush right from just under the page's top row to the foot with the row of tabs across the top over it (card 995), square, no shadow, a rule at its left, the page beside it; at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
   (nothing typed) opening the drawer at Details with no heading of its own, Title, Public and Tags its first lines
   above Discussion, Public said once, Title changed there (Enter keeps, Escape does not) and the breadcrumb following,
@@ -1266,13 +1282,17 @@ part of itself; that one is not run alone.
   Ada; its menu says who sees it, and that whoever runs the machine can read it; Share with everyone
   takes the lock away and gives Ada the tab (`privateviews-*.png`).
 - `reviewed.mjs`: a told line's parts: cards with Pass, Fail and Discuss; a card opened from the
-  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; runs
-  `toldtabs.mjs`.
+  drawer's head in a tab of its own, on its board, and put away by the drawer's arrow; beside the
+  drawer at 1600, 1520, 1480, 1440, 1360 and 1280 wide (card 991), the cards a table only where it has
+  the room its cells ask for (a name in Assigned to whole, to a fraction of a pixel) and a card under
+  its title elsewhere, nothing past the frame, the page meeting the drawer on its own ground with
+  nothing of another between, and its scroll bar thin, its track the page's (`reviewed-1-drawer-at-*.png`);
+  runs `toldtabs.mjs`.
 - `toldtabs.mjs`: a told line's page in tabs: runs, rows, measurements.
 - `asked.mjs`: a change an agent asks for and may not make, approved or declined.
 - `goahead.mjs`: a run waiting for a person to let it go on, approved or declined.
 - `cardtalk.mjs`: the factory's assistant named on a card in its Comments, offered as answering when named; its typing line while it works, its answer as its comment, said to follow the card; answered without naming, it moves the card with the factory's command and says so, the card in doing and its History saying the assistant moved it; Stop says `@assistant stop` and nobody follows; replies: its answer under what asked it, Reply under a comment opens a box given the keyboard, a reply is drawn under its comment as replied, the assistant named in a reply answers in that thread, told to stop there, and five replies fold the earlier two behind `2 more replies`, which unfolds them oldest first.
-- `cardmembers.mjs`: a card's Members right after Comments: nobody on it, then an agent of the project added by part of its name; made a reviewer here and set to answer only when named, the card waiting in review for a person is reviewed at once with it seated, its line saying it has the card in its review; its name opens it in the drawer with the line back to the card's Members, which goes back; it approves, the card is done and its History says who brought it on and set what; the tabs' counts, each within its tab's box and Comments counted live; at the drawer's usual width and a phone's, every tab's name whole, in sight or reached by scrolling the row, the one showing whole in sight, the last too once chosen.
+- `cardmembers.mjs`: a card's Members in its Details, no tab of their own: under its fields and headed as they are, nobody on it, then an agent of the project added by part of its name and Enter, the card's form not saved by it; made a reviewer here and set to answer only when named, the card waiting in review for a person is reviewed at once with it seated, its line saying it has the card in its review; its name opens it in the drawer with the line back to the card's Details, which goes back with the Members in sight; it approves, the card is done and its History says who brought it on and set what; how many are on it in their head; the tabs' counts, each within its tab's box and Comments counted live; at the drawer's usual width and a phone's, every tab's name whole, in sight or reached by scrolling the row, the one showing whole in sight, the last too once chosen; on a phone the Members within the drawer.
 - `tagged.mjs`: somebody named with @ on a card, a record or in a topic's reply, told in their inbox; a name drawn as a mention, with who it is on hover and focus; a page somebody follows, changed, as one line of their inbox.
 - `conversed.mjs`: a conversation to people and agents, in the inbox, opened as a channel.
 - `topics.mjs`: the Pages panel on the rail, its list, search, folds, New discussion; a status chosen in the drawer's Details and taken away from the badge by the title; a thread, a summary added and emptied, Write an article making it an article, its reply in Comments, the drawer there again after a reload by `#comments`.
@@ -1280,6 +1300,9 @@ part of itself; that one is not run alone.
 - `wikis.mjs`: the Pages panel as a tree of wikis: pages made, renamed, moved, trashed; a status shown and cleared; a page made opening as its article, its reply counted in the drawer's Comments.
 - `wikidrag.mjs`: a wiki's pages carried to another place in its tree.
 - `pageblocks.mjs` (card 905): a page's sub-pages as blocks of its body, given by the keeper and drawn by their titles as they are now (renamed from a terminal, drawn so with nothing read again); a block chosen by pressing it and deleted, the bar saying the page is still a page, Put it back, deleted again and listed after the body with the note of who took it out, its × clearing it; a table block drawn as the table's rows, and a reader who may not read records told nothing of it (`pageblocks-*-<scheme>.png`).
+- `formmake.mjs` (card 926, F6): a view laid out as a form made from Add a view, asking what the table needs at first and keeping it asked; a question added, made required and put first, the form titled and limited, each saved as it is made; Share, then Who may send it (Members kept), Copy link and the plain words; a form that asks nothing refused in the daemon's sentence (`formmake-*-<scheme>.png`).
+- `formsend.mjs` (card 926, F7): a member who may not read a private table opens its form's address (`/form/<project>/<table>/<id>`): refused under the question it is about, sent, the thanks and Send another, the table still kept from him; past the limit, its sentence over Send with when the next is taken in his own time (`formsend-*-<scheme>.png`).
+- `formblock.mjs` (card 926, F8): a page holding a form by its id (`layout: form`, `form:`), of a private table that has no page row: drawn through the form and sent from the page by a member the form names, one row added; another member it does not name sees only "A form that is not yours to send", nothing of the table, and the door answers her 404; a key told the same; the `/` menu offering Form: <title> beside Site form (`formblock-*-<scheme>.png`).
 - `pagemoved.mjs`: placing a page never changes whose it is (card 905): a page carried over another project's page lands nowhere and asks nothing; Move to… offers its own project's pages and the top, never another's, and the other owners apart, under Another project or workspace; given to a project behind the question that says it leaves the page it was under, the open page above it no longer lists it, a second page draws it as that project's wiki at the end with its page under it, and the daemon says so. A project's parts have rows of the pages' table (B3), and the panel draws none of them.
 - `covers.mjs`: a page's cover: Add cover beside the icon shown only where the head is pointed at, nothing moving as it shows, opening the picker at Gallery with Upload and Library beside it; a gradient chosen drawn as wide as the page and 200–280px tall, the icon over its foot and the title under both, by the boxes, and the field holding it; a picture uploaded from a file attached to the page and drawn from its middle; Reposition dragged down showing more of the picture's top, Save position kept and drawn from there after a reload, Cancel leaving it; the library's picture alone offered as a tile, chosen and drawn from its middle; Remove bringing back Add cover; one given by `page cover` shown with nothing read again; Contents under the cover, and Edit holding the head in sight over it as the page scrolls; in the light a picture pasted on Upload; at a phone's width a lower cover, its buttons at its top out of the icon's way, nothing over anything, nothing sideways and the picker wholly in the window; nothing asked of anywhere else; pictures dark and light.
 - `pagekeys.mjs`: Ctrl and Shift with J or K move the page in the pane with the keyboard down or up, wherever the keyboard is (a box being typed in too, which keeps what was typed); a letter by itself moves nothing, a modal editor's keys being a package's to add.
@@ -1366,8 +1389,14 @@ part of itself; that one is not run alone.
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer
   with its Secrets wholly in view, a secret set there listed by name alone; the Environments page saying what of the
   project needs a key and what names it; the palette's Open secrets opening the factory's Secrets and Add a secret
-  asking for one; Settings beginning with a list of its sections whose Secrets brings that panel into view
-  (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
+  asking for one at `/settings/secrets`; Settings' list of its sections at the left whose Secrets shows that section
+  alone (card 984) (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `settingsnav.mjs` (card 984): Settings as Notion's are: its sections listed down the left under Account, Workspace,
+  Security and This machine, the first shown alone at the right of the list by their boxes, and no row of links across
+  the top; Secrets pressed shown alone and marked, the address `/settings/secrets`; `/settings/devices` opening there;
+  Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
+  the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
+  scrolling sideways (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the
   buttons' boxes, inside the head, nothing over anything else nor sideways, the row's first tools in order with Comment

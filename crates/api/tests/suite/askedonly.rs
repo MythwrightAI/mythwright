@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::{Rig, soon};
 
 /// The topics a stream handed on, in order, until it hands on `last`.
-async fn topics_until(response: &mut reqwest::Response, last: &str) -> Vec<String> {
+pub(crate) async fn topics_until(response: &mut reqwest::Response, last: &str) -> Vec<String> {
     let mut text = String::new();
     loop {
         let topics: Vec<String> = text

@@ -59,8 +59,8 @@ fn doing(thread: &str) -> &'static str {
 }
 
 /// What `who` may read of who is on `id`, and what each does there; with
-/// `counted`, only how many they are, which the card's tabs say, read
-/// without laying out what each does.
+/// `counted`, only how many they are, read without laying out what each
+/// does.
 async fn listing(app: &App, id: &str, who: &Principal) -> kernel::Result<Value> {
     listed_as(app, id, who, false).await
 }

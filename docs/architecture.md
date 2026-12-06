@@ -38,7 +38,7 @@ action. `runner` is the running, and stands on `runs`: where a write
 has to ask something of what is in hand (whether a run still speaks for
 its instance, `Becomes::still`) the conductor hands it the question, and
 what `runs` holds is still offered under the names the conductor always
-gave (`runner::InstanceInfo`, `runner::copy`), so nothing above
+gave (`runner::ProcessInfo`, `runner::copy`), so nothing above
 knows there are two. The tables are migrated under the conductor's name,
 as they were before they were a crate's: a journal from before knows them
 by that. It came out when the conductor reached the most lines a crate
@@ -656,7 +656,7 @@ execution of a flow: the main steps, or one firing of a handler.
   active for its children alone is done when the last of them has ended,
   in a write that asks again that it is still active, owes nothing, has
   no child alive and no run under way, and nobody has applied or stopped
-  it since (`Engine::rests`, `Store::rest_instance`). So it ends the same
+  it since (`Engine::rests`, `Store::rest_process`). So it ends the same
   whichever came first, its steps or what they started, and so does what
   it is a child of in turn; it is asked as each child ends, as the
   instance is written active, and of each active one as a conductor
@@ -1610,7 +1610,7 @@ and is done:
   the database itself (rules made with the tables), whoever writes. A
   tree of instances is of one project: an instance asked for under one
   of another project is refused in the write that would make it
-  (`Store::insert_instance`, in a sentence). And what says whose a row
+  (`Store::insert_process`, in a sentence). And what says whose a row
   is, is said rightly and once: a run or a place that does not say its
   instance's project is refused as it is written, and an instance's
   project, a run's instance and what a run or a place said are refused
@@ -3249,7 +3249,7 @@ once everything is in hand. Until it is:
   `/api/fleet` say that it is taking up, what it is doing and how many
   instances it has taken up from how many journals (`taking_up`), which
   `mw status` prints; the instances `/api/fleet` lists are read as
-  written, waiting for no conductor (`Engine::instances_written`).
+  written, waiting for no conductor (`Engine::processes_written`).
   Anything else that asks a conductor still taking up waits for it, as
   it would for one started again by itself.
 - What changes anything (every request but a read) waits until it is

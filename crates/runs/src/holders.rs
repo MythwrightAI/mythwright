@@ -27,11 +27,11 @@ impl Holders {
     }
 
     /// Says that `instance` was made with the text `revision` in `project`.
-    pub(crate) fn made(&self, project: Option<&str>, revision: &str, instance: &str) {
+    pub(crate) fn made(&self, project: Option<&str>, revision: &str, process: &str) {
         let mut holders = self.0.lock().expect("holders lock");
         if holders.len() >= KEPT {
             holders.clear();
         }
-        holders.insert((project.unwrap_or_default().to_string(), revision.to_string()), instance.to_string());
+        holders.insert((project.unwrap_or_default().to_string(), revision.to_string()), process.to_string());
     }
 }

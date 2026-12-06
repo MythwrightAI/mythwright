@@ -42,6 +42,8 @@ pub struct Builder<'a> {
     level: i64,
     pub items: Vec<Value>,
     pub left: Left,
+    /// The bytes of the items kept so far, as each is written: held to `most_bytes`.
+    bytes: usize,
     resource: Context,
     scope: ScopeContext,
     metric: Metric,
@@ -54,14 +56,18 @@ impl<'a> Builder<'a> {
             level,
             items: Vec::new(),
             left: Left::default(),
+            bytes: 0,
             resource: Context::default(),
             scope: ScopeContext::default(),
             metric: Metric::default(),
         }
     }
 
+    /// Whether the request has made all it may: `most_items` items, or `most_bytes` of them as written. Once it has,
+    /// every item that would have been kept after is counted as `over`, a later small one too, so that what is kept is
+    /// the request's first items in its order (O2).
     fn full(&self) -> bool {
-        self.items.len() >= self.limits.most_items
+        self.items.len() >= self.limits.most_items || self.bytes >= self.limits.most_bytes
     }
 
     /// A short text an item carries (a name, a service), cut to `most_text`.
@@ -85,6 +91,14 @@ impl<'a> Builder<'a> {
             return;
         }
         let (item, was_cut, deep) = item(self);
+        // An item's size is known only once it is made: the one that passes the cap ends the request, counted as over.
+        let size = serde_json::to_string(&item).map_or(0, |text| text.len());
+        if self.bytes + size > self.limits.most_bytes {
+            self.bytes = self.limits.most_bytes;
+            self.left.over += 1;
+            return;
+        }
+        self.bytes += size;
         self.left.cut += u64::from(was_cut);
         self.left.deep += u64::from(deep);
         self.items.push(Value::Object(item));

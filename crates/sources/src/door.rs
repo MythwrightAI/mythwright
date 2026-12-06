@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use journal::EventQuery;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
-use runner::{Apply, Engine, InstanceFilter, RunStatus};
+use runner::{Apply, Engine, ProcessFilter, RunStatus};
 use serde_json::{Value, json};
 use studio::Studio;
 use typed::contract;
@@ -60,7 +60,7 @@ const WAITS: [(&str, &str, &str, &str); 3] = [
 /// it made, which is kept as private as the file; nobody else, whoever may
 /// read runs: a key of whoever asked that may not read the file neither.
 /// Any other run is not a file's connecting.
-pub async fn reads_whole(studio: &Studio, one: &runner::InstanceInfo, who: &Principal) -> bool {
+pub async fn reads_whole(studio: &Studio, one: &runner::ProcessInfo, who: &Principal) -> bool {
     if one.behaviour.split('@').next() != Some(BLUEPRINT) {
         return true;
     }
@@ -113,11 +113,11 @@ pub struct Deciding {
 
 impl Deciding {
     /// Holds `instance` until what is given back is let go of.
-    pub async fn hold(&self, instance: &str) -> tokio::sync::OwnedMutexGuard<()> {
+    pub async fn hold(&self, process: &str) -> tokio::sync::OwnedMutexGuard<()> {
         let one = {
             let mut held = self.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             held.retain(|_, one| Arc::strong_count(one) > 1);
-            held.entry(instance.to_string()).or_default().clone()
+            held.entry(process.to_string()).or_default().clone()
         };
         one.lock_owned().await
     }
@@ -127,7 +127,7 @@ impl Deciding {
 #[derive(Clone, Debug)]
 pub struct Decision {
     pub project: String,
-    pub instance: String,
+    pub process: String,
     pub approved: bool,
     /// The contract approved, as TOML; nothing where it was declined.
     pub contract: String,
@@ -234,10 +234,10 @@ impl Connects {
 
     /// [`Connects::decide`] of what a request says: `{ "approve": true, "contract": "<TOML, as changed>" }`, or
     /// `{ "decline": true, "why": "..." }`.
-    pub async fn decided(&self, instance: &str, body: &Value, by: &Principal) -> Result<Decision> {
+    pub async fn decided(&self, process: &str, body: &Value, by: &Principal) -> Result<Decision> {
         let said = |key: &str| body.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let approve = body.get("approve").and_then(Value::as_bool).unwrap_or(false);
-        self.decide(instance, approve, &said("contract"), &said("why"), by).await
+        self.decide(process, approve, &said("contract"), &said("why"), by).await
     }
 
     /// The name of the pipeline of `project` that came from `path`, where one did.
@@ -260,19 +260,19 @@ impl Connects {
         Ok(None)
     }
 
-    pub(crate) async fn going(&self, project: &str) -> Result<Vec<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    pub(crate) async fn going(&self, project: &str) -> Result<Vec<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             project: Some(project.to_string()),
             behaviour: Some(BLUEPRINT.into()),
             limit: MOST_LISTED,
             ..Default::default()
         };
-        self.engine.instances(filter).await
+        self.engine.processes(filter).await
     }
 
     /// The main run of `instance`, with its steps.
-    async fn main_run(&self, instance: &str) -> Result<Option<runner::RunInfo>> {
-        let runs = self.engine.runs(instance, 5).await?;
+    async fn main_run(&self, process: &str) -> Result<Option<runner::RunInfo>> {
+        let runs = self.engine.runs(process, 5).await?;
         match runs.into_iter().find(|run| run.flow == "main") {
             Some(run) => Ok(Some(self.engine.run(&run.id).await?)),
             None => Ok(None),
@@ -299,14 +299,14 @@ impl Connects {
     /// whoever [`reads_whole`] lets, and as not there to anybody else.
     pub async fn show(&self, instance: &str, by: &Principal) -> Result<Value> {
         by.require("projects:read")?;
-        let one = self.engine.instance(instance).await?;
+        let one = self.engine.process(instance).await?;
         if one.behaviour.split('@').next() != Some(BLUEPRINT) || !reads_whole(&self.studio, &one, by).await {
             return Err(Error::not_found(format!("`{instance}` connects no file")));
         }
         self.shown(&one, true, by).await
     }
 
-    async fn shown(&self, one: &runner::InstanceInfo, whole: bool, by: &Principal) -> Result<Value> {
+    async fn shown(&self, one: &runner::ProcessInfo, whole: bool, by: &Principal) -> Result<Value> {
         let param = |name: &str| one.params.get(name).cloned().unwrap_or(Value::Null);
         let path = param("path").as_str().unwrap_or_default().to_string();
         let project = one.project.clone().unwrap_or_default();
@@ -464,7 +464,7 @@ impl Connects {
         if by.kind != PrincipalKind::User {
             return Err(Error::denied("what a file is made into is approved by a person, never by an agent"));
         }
-        let one = self.engine.instance(instance).await?;
+        let one = self.engine.process(instance).await?;
         if one.behaviour.split('@').next() != Some(BLUEPRINT) {
             return Err(Error::not_found(format!("`{instance}` connects no file")));
         }
@@ -529,7 +529,7 @@ impl Connects {
         }
         Ok(Decision {
             project,
-            instance: one.id,
+            process: one.id,
             approved: approve,
             contract,
             why: why.trim().to_string(),
@@ -541,12 +541,12 @@ impl Connects {
     /// Says a decision [`Connects::decide`] checked, which the run that waits for it hears.
     pub async fn say(&self, decision: Decision) -> Result<Value> {
         let data = json!({
-            "project": decision.project, "instance": decision.instance, "approved": decision.approved,
+            "project": decision.project, "instance": decision.process, "approved": decision.approved,
             "contract": decision.contract, "why": decision.why, "by": decision.by, "asks": decision.asks,
         });
         self.engine.journal().emit(DECIDED, Source::actor(decision.by.clone()), data).await?;
         Ok(
-            json!({ "instance": decision.instance, "approved": decision.approved, "contract": decision.contract }),
+            json!({ "instance": decision.process, "approved": decision.approved, "contract": decision.contract }),
         )
     }
 
@@ -554,7 +554,7 @@ impl Connects {
     /// round's changes or its removals), where an answer has been said: the
     /// first, which is what its run hears. An answer from before waits were
     /// told apart says nothing of what it answers, and answers a contract.
-    async fn said_of(&self, instance: &str, asks: &str) -> Result<Option<Value>> {
+    async fn said_of(&self, process: &str, asks: &str) -> Result<Option<Value>> {
         let query = EventQuery {
             topics: DECIDED.to_string(),
             newest_first: true,
@@ -566,15 +566,15 @@ impl Connects {
             .iter()
             .rev()
             .find(|event| {
-                event.data["instance"] == json!(instance)
+                event.data["instance"] == json!(process)
                     && event.data["asks"].as_str().unwrap_or("contract") == asks
             })
             .map(|event| event.data.clone()))
     }
 
     /// What the step `key` of the main run of `instance` gave, where it ended.
-    async fn step_of(&self, instance: &str, key: &str) -> Result<Option<Value>> {
-        let run = self.main_run(instance).await?;
+    async fn step_of(&self, process: &str, key: &str) -> Result<Option<Value>> {
+        let run = self.main_run(process).await?;
         Ok(run.and_then(|run| {
             run.steps
                 .into_iter()
@@ -584,10 +584,10 @@ impl Connects {
     }
 
     /// The floor a proposal was made beside: a table's, or a round's next version.
-    async fn floor_of(&self, instance: &str) -> Result<Value> {
-        let floor = match self.step_of(instance, "floor").await? {
+    async fn floor_of(&self, process: &str) -> Result<Value> {
+        let floor = match self.step_of(process, "floor").await? {
             Some(floor) => Some(floor),
-            None => self.step_of(instance, "shape").await?,
+            None => self.step_of(process, "shape").await?,
         };
         floor
             .map(|floor| floor["contract"].clone())

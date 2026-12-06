@@ -13,8 +13,8 @@ use kernel::Result;
 use rusqlite::params;
 
 use crate::apart::of_table;
-use crate::read::{INSTANCE_COLUMNS, collect, read_instance};
-use crate::store::{InstanceInfo, Store};
+use crate::read::{INSTANCE_COLUMNS, collect, read_process};
+use crate::store::{ProcessInfo, Store};
 use crate::together::{Say, said};
 
 impl Store {
@@ -85,7 +85,7 @@ impl Store {
     /// The live instances at the top of `project` that nothing looks
     /// after, or that one of `gone` does (found not to be live by whoever
     /// asks), in the order they were made: what a supervisor takes up.
-    pub async fn to_adopt(&self, project: Option<&str>, gone: Vec<String>) -> Result<Vec<InstanceInfo>> {
+    pub async fn to_adopt(&self, project: Option<&str>, gone: Vec<String>) -> Result<Vec<ProcessInfo>> {
         let project = crate::apart::said(project);
         let gone = serde_json::to_string(&gone).unwrap_or_else(|_| "[]".into());
         let columns = of_table("instances", INSTANCE_COLUMNS);
@@ -102,7 +102,7 @@ impl Store {
                          ORDER BY instances.rowid"
                     ),
                     params![project, gone],
-                    read_instance,
+                    read_process,
                 )
             })
             .await
@@ -110,7 +110,7 @@ impl Store {
 
     /// The failures `supervisor` looks after that are not decided yet,
     /// whose taking down is over, in the order they were made.
-    pub async fn undecided_of(&self, supervisor: &str) -> Result<Vec<InstanceInfo>> {
+    pub async fn undecided_of(&self, supervisor: &str) -> Result<Vec<ProcessInfo>> {
         let supervisor = supervisor.to_string();
         let columns = of_table("instances", INSTANCE_COLUMNS);
         self.db
@@ -125,7 +125,7 @@ impl Store {
                          ORDER BY instances.rowid"
                     ),
                     [supervisor],
-                    read_instance,
+                    read_process,
                 )
             })
             .await
@@ -134,7 +134,7 @@ impl Store {
     /// The failures of `project` (none: what is nobody's) that something
     /// looks after and are not decided yet, whose taking down is over:
     /// for whoever asks which of their supervisors are still live.
-    pub async fn undecided_in(&self, project: Option<&str>) -> Result<Vec<InstanceInfo>> {
+    pub async fn undecided_in(&self, project: Option<&str>) -> Result<Vec<ProcessInfo>> {
         let project = project.map(str::to_string);
         let columns = of_table("instances", INSTANCE_COLUMNS);
         self.db
@@ -149,7 +149,7 @@ impl Store {
                          ORDER BY instances.rowid"
                     ),
                     [project],
-                    read_instance,
+                    read_process,
                 )
             })
             .await
@@ -158,7 +158,7 @@ impl Store {
     /// The failures at the top of `project` (none: what is nobody's) that
     /// nothing looked after, written at `since` or after, whose taking
     /// down is over, the oldest first.
-    pub async fn unlooked(&self, project: Option<&str>, since: i64) -> Result<Vec<InstanceInfo>> {
+    pub async fn unlooked(&self, project: Option<&str>, since: i64) -> Result<Vec<ProcessInfo>> {
         let project = project.map(str::to_string);
         let columns = of_table("instances", INSTANCE_COLUMNS);
         self.db
@@ -173,7 +173,7 @@ impl Store {
                          ORDER BY instances.updated, instances.rowid"
                     ),
                     params![project, since],
-                    read_instance,
+                    read_process,
                 )
             })
             .await

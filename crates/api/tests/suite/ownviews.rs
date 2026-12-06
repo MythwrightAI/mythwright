@@ -218,10 +218,12 @@ async fn views_kept_from_before_a_view_could_be_private_are_shared() {
             "UPDATE collections SET views = (
                  SELECT json_group_array(json_remove(json_remove(value, '$.visibility'), '$.owner')) FROM json_each(collections.views)
              ) WHERE name = 'board';
-             UPDATE schema_versions SET version = version - 4 WHERE namespace = 'collections';
-             -- The steps after it, which keep earlier text, what automations did and a table's type, are to come too.
+             UPDATE schema_versions SET version = version - 5 WHERE namespace = 'collections';
+             -- The steps after it, which keep earlier text, what automations did, a table's type and each time a
+             -- form was sent, are to come too.
              DROP TABLE record_earlier;
              DROP TABLE automation_acts;
+             DROP TABLE form_sent;
              DROP INDEX collections_automated;
              ALTER TABLE collections DROP COLUMN type;
              ALTER TABLE collections DROP COLUMN type_version;",

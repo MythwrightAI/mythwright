@@ -583,7 +583,7 @@ pub fn step_rows(run: &Value) -> String {
 pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
     // An instance that is there, applied again as it is, with what it was
     // started with; with `--take`, by what its behaviour's name finds now.
-    if let Some(instance) = args.value("process") {
+    if let Some(process) = args.value("process") {
         let mut body =
             json!({ "force": args.has("force"), "wait": !args.has("no-wait"), "take": args.has("take") });
         // Settings changed, each over what it has (`--param key=value`).
@@ -593,7 +593,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
             body["params"][key] =
                 serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_string()));
         }
-        let applied = client.post(&format!("/api/processes/{}/apply", encode(instance)), body).await?;
+        let applied = client.post(&format!("/api/processes/{}/apply", encode(process)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
     let target = args.need(1, "the name of a blueprint, or `--instance <id>`")?;
@@ -637,9 +637,9 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
 
 /// What an instance runs, in a few characters: the start of its
 /// revision, and the version of its behaviour where it runs one.
-fn text_of(instance: &Value) -> String {
-    let mut said = text(instance, "revision").chars().take(8).collect::<String>();
-    if let Some(version) = instance["version"].as_str() {
+fn text_of(process: &Value) -> String {
+    let mut said = text(process, "revision").chars().take(8).collect::<String>();
+    if let Some(version) = process["version"].as_str() {
         said.push_str(&format!(" v{version}"));
     }
     said
@@ -647,12 +647,12 @@ fn text_of(instance: &Value) -> String {
 
 /// What an instance says beyond its row, each line set in under it: what
 /// it says of itself beside its status.
-fn said_under(instance: &Value) -> Vec<String> {
-    let said = instance["error"].as_str();
+fn said_under(process: &Value) -> Vec<String> {
+    let said = process["error"].as_str();
     said.into_iter().flat_map(str::lines).map(|line| format!("    {line}")).collect()
 }
 
-pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
+pub async fn processes(client: &Client, args: &Args) -> Result<(), String> {
     let live = if args.has("all") { "" } else { "live=true&" };
     let project = project_of(args).map(|p| format!("project={}&", encode(&p))).unwrap_or_default();
     let limit = args.value("limit").unwrap_or("200");
@@ -702,7 +702,7 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
+pub async fn process(client: &Client, args: &Args) -> Result<(), String> {
     // `process label <id> +ready -pipeline`: labels added and taken away.
     if args.word(1) == Some("label") {
         let id = args.need(2, "the process's id")?;

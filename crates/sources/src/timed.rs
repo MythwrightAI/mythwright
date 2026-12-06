@@ -189,7 +189,7 @@ async fn due(cx: &ActionCx, args: &Fields) -> Option<i64> {
     match text(args, "why").as_str() {
         "at" => moment(args, "due"),
         "every" => {
-            let later = cx.engine().instance(&text(args, "later")).await.ok()?;
+            let later = cx.engine().process(&text(args, "later")).await.ok()?;
             let after = later.params.get("after").and_then(Value::as_str)?;
             Some(later.created + kernel::duration::parse(after).ok()? as i64)
         }
@@ -198,16 +198,16 @@ async fn due(cx: &ActionCx, args: &Fields) -> Option<i64> {
 }
 
 /// Waits until `instance` has ended, however it ends.
-async fn ended(cx: &ActionCx, instance: &str) -> Result<(), ActionError> {
+async fn ended(cx: &ActionCx, process: &str) -> Result<(), ActionError> {
     let journal = cx.engine().journal();
     // Followed before it is looked at, so that an end between the two is heard.
     let mut follow = journal.follow_every(journal.now(), "instance.finished");
-    if !cx.engine().instance(instance).await?.status.is_live() {
+    if !cx.engine().process(process).await?.status.is_live() {
         return Ok(());
     }
     loop {
         let event = follow.next().await?;
-        if event.source.instance.as_deref() == Some(instance) {
+        if event.source.instance.as_deref() == Some(process) {
             return Ok(());
         }
     }

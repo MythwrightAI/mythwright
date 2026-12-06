@@ -62,6 +62,13 @@ export const CANVAS_COMMANDS: CanvasCommand[] = [
   c('design.insert-image', 'Put in an image', 'alt+i'),
   c('design.focus-insert', 'Go to what can be put in, the components among it', 'alt+c'),
   c('design.focus-inspector', 'Go to the inspector', 'alt+e'),
+  // Auto layout first (card 910, C10): flow is the default, placing at a point asked for by name. Shift+A wraps, as
+  // Figma's does; Remove auto layout is not Figma's Alt+Shift+A, which asks the designer here.
+  c('design.wrap', 'Wrap the selection in auto layout', 'shift+a'),
+  c('design.unwrap', "Remove auto layout: the frame's children in its place", 'mod+alt+shift+a'),
+  c('design.place-freely', 'Place the selection freely, where it is drawn', 'alt+shift+f'),
+  c('design.place-in-flow', 'Put the selection back in flow', 'alt+shift+l'),
+  c('design.stack-here', 'Stack the row here, at this breakpoint alone', 'alt+shift+s'),
   // Components and their instances (D4), with Figma's keys where it has them.
   c('design.create-component', 'Create a component from the selection', 'mod+alt+k'),
   c('design.detach', 'Detach the instance into plain nodes', 'mod+alt+b'),

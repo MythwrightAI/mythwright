@@ -22,6 +22,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -80,6 +81,7 @@ try {
 
   // With nothing said: kept for ever, in the data folder.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'logs');
   const panel = page.locator('.logs-setting');
   await panel.getByRole('heading', { name: 'Logs of runs', level: 2 }).waitFor();
   await panel.locator('.logs-how-long').getByText("What runs' steps printed is kept for ever.").waitFor();
@@ -128,7 +130,10 @@ try {
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
-    if (width < 700 && (await panel.count()) === 0) await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    if (width < 700 && (await panel.count()) === 0) {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await settingsAt(page, 'logs');
+    }
     await panel.scrollIntoViewIfNeeded();
     const found = await panel.evaluate((box) => {
       const outer = box.getBoundingClientRect();
@@ -153,9 +158,13 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   // Settings is a page of tables (who is here, the keys, the devices, the agents' sign-ins), and fills its tab (`filled.mjs`).
-  const settings = () => page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = async () => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await settingsAt(page, 'logs');
+  };
   if ((await panel.count()) === 0) await settings();
-  await fillsPage(page, 'Settings', page.locator('.settings-panels'), { ready: panel, again: settings, shot: `${out}/logs-settings-filled` });
+  // The list and the section shown fill it together (card 984).
+  await fillsPage(page, 'Settings', page.locator('.settings-split'), { ready: panel, again: settings, shot: `${out}/logs-settings-filled` });
 
   // Somebody who may not manage the factory is not offered it, and is refused by the route.
   await cli('tier', 'premium');
@@ -172,7 +181,7 @@ try {
   await signIn(other, 'grace@example.com');
   await other.getByRole('button', { name: 'Settings', exact: true }).click();
   await other.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();
-  expect('a member not to be offered the panel', (await other.locator('.logs-setting').count()) === 0);
+  expect('a member not to be offered the panel', (await other.locator('.logs-setting').count()) === 0 && (await other.locator('.settings-nav [data-section="logs"]').count()) === 0);
   const refused = await other.evaluate(async () => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
     const read = await fetch('/api/system/logs', { headers: mine });

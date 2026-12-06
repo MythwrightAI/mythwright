@@ -60,9 +60,9 @@ pub fn ways_in() -> Router<App> {
 }
 
 /// Whoever is saying something, and what the event will say said it.
-struct Sayer {
-    who: Principal,
-    actor: String,
+pub(crate) struct Sayer {
+    pub(crate) who: Principal,
+    pub(crate) actor: String,
 }
 
 impl Sayer {
@@ -134,15 +134,31 @@ async fn say(
     (topic, from): (&str, Option<&String>),
     body: &[u8],
 ) -> ApiResult<Json<Value>> {
-    outside::sayable(topic)?;
-    sayer.who.require(&format!("emit:{topic}"))?;
+    may_say(sayer, topic)?;
     let data = carried(body)?;
+    let event = app.journal.emit(topic, source_of(sayer, topic, from), data).await?;
+    Ok(Json(json!({ "topic": topic, "seq": event.seq })))
+}
+
+/// Whether `sayer` may say `topic`: a topic, not one only the system says, and one their credential holds
+/// `emit:<topic>` for. The first half of saying, which the OTLP routes ask too (`crate::routes::otlp`).
+pub(crate) fn may_say(sayer: &Sayer, topic: &str) -> Result<(), Error> {
+    outside::sayable(topic)?;
+    sayer.who.require(&format!("emit:{topic}"))
+}
+
+/// Who an event said from outside says said it: the actor, the device whose credential it was, and what it called
+/// itself. One of the family of what is received over OTLP (`otel.*`), however it came, is told only to whoever may
+/// read records as well as hear it (card 951, O2): it carries an application's log bodies and attributes.
+pub(crate) fn source_of(sayer: &Sayer, topic: &str, from: Option<&String>) -> Source {
     let from =
         from.map(|from| from.trim().chars().take(200).collect::<String>()).filter(|from| !from.is_empty());
     let device = sayer.actor.strip_prefix("device:").map(str::to_string);
     let source = Source { from, device, ..Source::actor(&sayer.actor) };
-    let event = app.journal.emit(topic, source, data).await?;
-    Ok(Json(json!({ "topic": topic, "seq": event.seq })))
+    match received::way::of_family(topic) {
+        true => source.taking(Some("records:read")),
+        false => source,
+    }
 }
 
 async fn caller_of(app: &App, name: &str) -> Result<Caller, Error> {

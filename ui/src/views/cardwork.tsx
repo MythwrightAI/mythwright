@@ -10,6 +10,12 @@
 // What is read is the daemon's (`GET /api/board/items/{id}/diff?whole=true`,
 // what `mw board diff` reads; the review route's `pass` and `person`); how
 // it is cut up is `worked.ts`.
+//
+// A document among them (card 983; the owner, 2026-12-05, of a new note of 885
+// lines: "we need a way for me to view it in the card") reads Rendered or as
+// its Changes: Rendered is the file as it stands at the tip of the card's
+// branch (`GET /api/board/items/{id}/file`), drawn through what draws a page
+// (`Prose`) with its headings in an outline; a new one opens Rendered.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -20,7 +26,7 @@ import { showGit } from '../gitshown.ts';
 import { shownAs } from '../recordfiles.ts';
 import { Prose, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
-import { PARTS, filesOf, handedBack, partsOf, sideBySide, statSaid } from '../worked.ts';
+import { PARTS, filesOf, handedBack, headingsOf, isDocument, partsOf, sideBySide, statSaid } from '../worked.ts';
 import type { FileChange, Line } from '../worked.ts';
 import { useKept } from './returned.tsx';
 import { fileOf, useAttached } from './recordfiles.tsx';
@@ -121,7 +127,7 @@ export function HandedBack({ card, lines }: { card: string; lines: HistoryLine[]
 }
 
 /** What the card's work changed on its branch: each file with what it adds and takes away, its change folded under it; the commits; the branch on the Git page. */
-export function WorkChanges({ project, worked }: { project: string; worked: Worked | null | undefined }) {
+export function WorkChanges({ project, card, worked }: { project: string; card: string; worked: Worked | null | undefined }) {
   const [paired, setPaired] = useKept<boolean>('card-changes:paired', false);
   const files = useMemo(() => (worked ? filesOf(worked.patch) : []), [worked?.patch]);
   if (!worked) return null;
@@ -144,7 +150,7 @@ export function WorkChanges({ project, worked }: { project: string; worked: Work
       <ul class="card-files">
         {files.map((file) => (
           <li key={file.path}>
-            <details class="card-file">
+            <details class="card-file" open={isDocument(file) && file.made}>
               <summary>
                 <span class="card-file-path">{file.was ? `${file.was} → ${file.path}` : file.path}</span>
                 {file.made && <span class="card-file-is">new</span>}
@@ -153,7 +159,7 @@ export function WorkChanges({ project, worked }: { project: string; worked: Work
                 <span class="card-file-added">+{file.added}</span>
                 <span class="card-file-removed">−{file.removed}</span>
               </summary>
-              <FileDiff file={file} paired={paired} />
+              {isDocument(file) ? <DocumentChange card={card} file={file} paired={paired} /> : <FileDiff file={file} paired={paired} />}
             </details>
           </li>
         ))}
@@ -179,6 +185,69 @@ export function WorkChanges({ project, worked }: { project: string; worked: Work
 }
 
 const number = (at: number | null) => (at === null ? '' : String(at));
+/** A document the card's work made or changed: Rendered, as it stands on the branch, or its Changes; a new one opens Rendered. */
+function DocumentChange({ card, file, paired }: { card: string; file: FileChange; paired: boolean }) {
+  const [rendered, setRendered] = useState(file.made);
+  return (
+    <div class="card-document">
+      <span class="card-changes-way card-document-way" role="group" aria-label={`How ${file.path} is shown`}>
+        <button type="button" class={classes('ghost', rendered && 'on')} aria-pressed={rendered} onClick={() => setRendered(true)}>
+          Rendered
+        </button>
+        <button type="button" class={classes('ghost', !rendered && 'on')} aria-pressed={!rendered} onClick={() => setRendered(false)}>
+          Changes
+        </button>
+      </span>
+      {rendered ? <Rendered card={card} path={file.path} /> : <FileDiff file={file} paired={paired} />}
+    </div>
+  );
+}
+
+/** The document at `path` as it stands at the tip of the card's branch, drawn as a page draws one, its headings in an outline. */
+function Rendered({ card, path }: { card: string; path: string }) {
+  const [read, setRead] = useState<{ text: string; cut: boolean } | null | 'missing'>(null);
+  const drawn = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let gone = false;
+    setRead(null);
+    call<{ text: string; cut: boolean }>('GET', `/board/items/${encodeURIComponent(card)}/file?path=${encodeURIComponent(path)}`).then(
+      (got) => !gone && setRead(got),
+      () => !gone && setRead('missing'),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [card, path]);
+  const headings = useMemo(() => (read && read !== 'missing' ? headingsOf(read.text) : []), [read]);
+  if (read === null) return <p class="faint card-document-said">Reading {path}…</p>;
+  if (read === 'missing') return <p class="faint card-document-said">{path} is not on the branch as it stands now.</p>;
+  // A heading of the outline brings its heading in the drawn words into view, by its words: the same words a second
+  // time are the second heading that says them, however the page draws its levels.
+  const bring = (nth: number) => {
+    const words = headings[nth]!.words;
+    const before = headings.slice(0, nth).filter((one) => one.words === words).length;
+    const said = [...(drawn.current?.querySelectorAll('[role="heading"]') ?? [])].filter((one) => one.textContent?.trim() === words);
+    said[before]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  return (
+    <div class="card-document-read">
+      {headings.length > 1 && (
+        <nav class="card-document-outline" aria-label={`Outline of ${path}`}>
+          {headings.map((one, nth) => (
+            <button key={nth} type="button" class={`link card-document-h${one.level}`} onClick={() => bring(nth)}>
+              {one.words}
+            </button>
+          ))}
+        </nav>
+      )}
+      <div class="card-document-words" ref={drawn}>
+        <Prose text={read.text} />
+        {read.cut && <p class="faint">It is longer than is shown here: the whole of it is on the branch.</p>}
+      </div>
+    </div>
+  );
+}
+
 const kindOf = (line: Line | null) => (line ? `diff-${line.kind}` : 'diff-none');
 
 /** One file's change, drawn as it is asked: unified, or side by side. */

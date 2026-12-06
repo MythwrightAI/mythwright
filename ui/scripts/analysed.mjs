@@ -228,7 +228,7 @@ try {
   await phone.screenshot({ path: `${out}/analysed-04-phone${looked}.png`, fullPage: true });
 
   // ── Settings: whether views are kept ───────────────────────────────────
-  const settings = await signedIn(`${url}/settings`);
+  const settings = await signedIn(`${url}/settings/views`);
   const panel = settings.locator('.views-setting');
   await shown(panel, 'Views in Settings');
   expect('Ada s own views kept', await panel.getByLabel('Keep my views').isChecked());

@@ -26,7 +26,7 @@
 use std::time::Duration;
 
 use kernel::{Error, Principal, PrincipalKind, Result};
-use runner::{Engine, InstanceFilter};
+use runner::{Engine, ProcessFilter};
 
 use crate::Agents;
 
@@ -52,7 +52,7 @@ impl Agents {
     /// else.
     pub async fn forget_project(&self, project: &str, engine: &Engine, by: &Principal) -> Result<Forgotten> {
         let mut forgotten = Forgotten::default();
-        for root in engine.instances(roots(project)).await? {
+        for root in engine.processes(roots(project)).await? {
             engine.stop(&root.id).await?;
             forgotten.stopped.push(root.id);
         }
@@ -79,7 +79,7 @@ impl Agents {
     /// Asked before anything is deleted, by whatever deletes a project
     /// for good for somebody.
     pub async fn may_forget_project(&self, project: &str, engine: &Engine, by: &Principal) -> Result<()> {
-        let running = engine.instances(roots(project)).await?;
+        let running = engine.processes(roots(project)).await?;
         if !running.is_empty() && !by.can("blueprints:run") {
             let what: Vec<String> =
                 running.iter().map(|one| format!("{} as `{}`", one.behaviour, one.key)).collect();
@@ -114,12 +114,12 @@ impl Agents {
 
 /// What asks for what was applied for `project` and still runs, each at
 /// the top of its tree.
-fn roots(project: &str) -> InstanceFilter {
-    InstanceFilter {
+fn roots(project: &str) -> ProcessFilter {
+    ProcessFilter {
         live_only: true,
         roots_only: true,
         project: Some(project.to_string()),
         limit: 100_000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     }
 }

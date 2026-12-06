@@ -6,14 +6,14 @@
 //! that, in every conductor there is; and what is listed of it is each
 //! instance the key applied and not what that started in turn, which is
 //! stopped with it. Nothing else keeps instances by key: the look is over
-//! what is alive (`runs::Store::instances` reads that from the table of
+//! what is alive (`runs::Store::processes` reads that from the table of
 //! what is alive, never every instance there was), once for a key
 //! withdrawn.
 
 use kernel::Result;
 
 use crate::Engine;
-use crate::{InstanceFilter, InstanceInfo};
+use crate::{ProcessFilter, ProcessInfo};
 
 impl Engine {
     /// What any of `keys` applied that is alive here: each instance one of
@@ -21,13 +21,12 @@ impl Engine {
     /// What a step of one of theirs applied on another device lives in
     /// that device's runner and is not here; what was applied before keys
     /// were kept with what they applied names none.
-    pub async fn applied_with(&self, keys: &[String]) -> Result<Vec<InstanceInfo>> {
-        let filter = InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
-        let alive = self.instances(filter).await?;
-        let theirs = |one: &InstanceInfo| {
-            one.principal.key.as_ref().is_some_and(|key| keys.iter().any(|it| it == key))
-        };
-        let parent_theirs = |one: &InstanceInfo| {
+    pub async fn applied_with(&self, keys: &[String]) -> Result<Vec<ProcessInfo>> {
+        let filter = ProcessFilter { live_only: true, limit: 100_000, ..Default::default() };
+        let alive = self.processes(filter).await?;
+        let theirs =
+            |one: &ProcessInfo| one.principal.key.as_ref().is_some_and(|key| keys.iter().any(|it| it == key));
+        let parent_theirs = |one: &ProcessInfo| {
             one.parent.as_ref().is_some_and(|parent| alive.iter().any(|up| up.id == *parent && theirs(up)))
         };
         Ok(alive.iter().filter(|one| theirs(one) && !parent_theirs(one)).cloned().collect())

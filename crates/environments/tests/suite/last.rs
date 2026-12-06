@@ -17,7 +17,7 @@ fn thing(id: &str, parent: Option<&str>, environment: &str, behaviour: &str, key
 }
 
 fn once(id: &str, instance: &str, started: i64, status: &str) -> Once {
-    Once { id: id.into(), instance: instance.into(), started, status: status.into() }
+    Once { id: id.into(), process: instance.into(), started, status: status.into() }
 }
 
 fn ran() -> Ran {

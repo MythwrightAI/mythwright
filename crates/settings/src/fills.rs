@@ -17,7 +17,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use journal::EventQuery;
 use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
-use runner::{ActionError, Apply, Engine, InstanceFilter, InstanceStatus, Registry, RunStatus};
+use runner::{ActionError, Apply, Engine, InstanceStatus, ProcessFilter, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
@@ -98,20 +98,20 @@ pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
 /// that table, and its steps read the row its key names, which whoever may
 /// read runs may not read. Whoever may read the table it fills; where its
 /// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
-pub async fn reads_rounds(studio: &Studio, instance: &runner::InstanceInfo, who: &Principal) -> bool {
-    if instance.behaviour.split('@').next() != Some(ENGINE) {
+pub async fn reads_rounds(studio: &Studio, process: &runner::ProcessInfo, who: &Principal) -> bool {
+    if process.behaviour.split('@').next() != Some(ENGINE) {
         return true;
     }
-    let row = instance.key.strip_prefix("fill-").unwrap_or_default();
+    let row = process.key.strip_prefix("fill-").unwrap_or_default();
     let contract = match studio.collections.record(row).await {
         Ok((table, row)) if table.name == TABLE => contract_of(&row).ok(),
         _ => None,
     };
     match contract {
         Some(contract) => {
-            reads_table(studio, instance.project.as_deref().unwrap_or_default(), &contract, who).await
+            reads_table(studio, process.project.as_deref().unwrap_or_default(), &contract, who).await
         }
-        None => instance.principal.actor() == who.actor(),
+        None => process.principal.actor() == who.actor(),
     }
 }
 
@@ -488,25 +488,25 @@ impl Fills {
         Ok(())
     }
 
-    async fn keeper(&self, project: &str) -> Result<Option<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn keeper(&self, project: &str) -> Result<Option<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             live_only: true,
             project: Some(project.to_string()),
             behaviour: Some(KEEPER.into()),
             ..Default::default()
         };
-        Ok(self.engine.instances(filter).await?.into_iter().next())
+        Ok(self.engine.processes(filter).await?.into_iter().next())
     }
 
     /// What runs each pipeline, by its row's id: the latest instances of `behaviour` (`std/fill`) under the keeper.
-    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             project: Some(project.to_string()),
             behaviour: Some(behaviour.into()),
             limit: 1000,
             ..Default::default()
         };
-        let mut found = self.engine.instances(filter).await?;
+        let mut found = self.engine.processes(filter).await?;
         found.sort_by_key(|one| std::cmp::Reverse(one.created));
         Ok(found)
     }
@@ -517,8 +517,8 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        engines: &[runner::InstanceInfo],
-    ) -> Result<Vec<runner::InstanceInfo>> {
+        engines: &[runner::ProcessInfo],
+    ) -> Result<Vec<runner::ProcessInfo>> {
         if let Some(path) = crate::connected::file_of(row) {
             return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
         }
@@ -541,7 +541,7 @@ impl Fills {
         let mut listed = Vec::new();
         for row in &rows {
             let ran = self.ran_for(project, row, &engines).await?;
-            let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+            let ran: Vec<&runner::ProcessInfo> = ran.iter().collect();
             listed.push(self.shown(project, row, &ran, since, (by, told)).await?);
         }
         Ok(listed)
@@ -553,7 +553,7 @@ impl Fills {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project, ENGINE).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
-        let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+        let ran: Vec<&runner::ProcessInfo> = ran.iter().collect();
         let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
         shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
         shown["versions"] = json!(self.versions(&row).await?);
@@ -583,7 +583,7 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        ran: &[&runner::InstanceInfo],
+        ran: &[&runner::ProcessInfo],
         since: i64,
         (by, told): (&Principal, &Told<'_>),
     ) -> Result<Value> {
@@ -620,16 +620,25 @@ impl Fills {
         let rounds: Vec<_> =
             runs.iter().filter(|run| run.flow == round_of).map(|run| (run, reads && told(run))).collect();
         let today: Vec<_> = rounds.iter().filter(|(run, _)| once || run.started >= since).collect();
-        let whole = || today.iter().filter(|(_, whole)| *whole).map(|(run, _)| run);
+        // How many rows each round wrote and how many of its values were left out are counted to whoever may
+        // read the table those rows are in, though what set it off is not theirs to hear: a count says nothing
+        // of an event that the rows do not (card 1000: a key that reads the table read 0 written of 10).
+        let counted = || today.iter().filter(|_| reads).map(|(run, _)| run);
         let count = |name: &str| -> u64 {
-            whole().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
+            counted().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
         };
-        let refused: usize = whole().map(|run| crate::connected::refused(&run.outputs)).sum();
-        let none = whole()
+        let refused: usize = counted().map(|run| crate::connected::refused(&run.outputs)).sum();
+        let none = counted()
             .filter(|run| {
                 run.outputs.get("none").and_then(Value::as_str).is_some_and(|none| !none.is_empty())
             })
             .count();
+        let mut writes =
+            json!({ "added": count("added"), "changed": count("changed"), "removed": count("removed") });
+        // Those of a table that is not theirs to read are said as kept from them, never as nothing written.
+        if !reads && !today.is_empty() {
+            writes["kept"] = json!(today.len());
+        }
         let mut failed = Map::new();
         for (run, whole) in today.iter().filter(|(run, _)| run.status == RunStatus::Failed).take(MOST_FAILED)
         {
@@ -674,7 +683,7 @@ impl Fills {
                 "source": { "last": last, "today": today.len(), "from": from },
                 "reads": { "today": today.len(), "refused": refused, "none": none },
                 "shapes": { "version": version },
-                "writes": { "added": count("added"), "changed": count("changed"), "removed": count("removed") },
+                "writes": writes,
             },
             "failed": failed,
             "rounds": latest,

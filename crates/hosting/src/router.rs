@@ -77,7 +77,7 @@ pub struct BackendInfo {
 
 pub(crate) struct Router {
     pub name: String,
-    pub instance: String,
+    pub process: String,
     pub project: Option<String>,
     pub host: String,
     pub listen: u16,
@@ -98,7 +98,7 @@ impl Router {
         let table = self.table.lock().expect("router lock");
         RouterInfo {
             name: self.name.clone(),
-            instance: self.instance.clone(),
+            instance: self.process.clone(),
             project: self.project.clone(),
             host: self.host.clone(),
             listen: self.listen,
@@ -179,7 +179,7 @@ impl Hosting {
     async fn save_router(&self, router: &Router) {
         let row = (
             router.name.clone(),
-            router.instance.clone(),
+            router.process.clone(),
             router.host.clone(),
             router.listen,
             serde_json::to_string(&router.backends()).unwrap_or_default(),
@@ -217,7 +217,7 @@ impl Hosting {
     async fn router_listening(
         &self,
         name: &str,
-        (instance, project): (&str, Option<&str>),
+        (process, project): (&str, Option<&str>),
         host: &str,
         listen: u16,
         backends: Vec<Backend>,
@@ -251,7 +251,7 @@ impl Hosting {
         let listen = listener.local_addr().map(|address| address.port()).unwrap_or(listen);
         let router = Arc::new(Router {
             name: name.to_string(),
-            instance: instance.to_string(),
+            process: process.to_string(),
             project: project.map(str::to_string),
             host: host.to_string(),
             listen,
@@ -277,7 +277,7 @@ impl Hosting {
         });
         self.inner.tasks.lock().expect("hosting lock").push(task.abort_handle());
         let listening = json!({ "router": name, "host": host, "port": listen });
-        let source = Source::instance(instance);
+        let source = Source::process(process);
         let _ = self.said_of(&router.project).emit("router.listening", source, listening).await;
         Ok(router)
     }
@@ -303,7 +303,7 @@ impl Hosting {
         router.set_backends(backends.clone());
         self.save_router(&router).await;
         let routed = json!({ "router": name, "backends": backends });
-        let source = Source::instance(&router.instance);
+        let source = Source::process(&router.process);
         let _ = self.said_of(&router.project).emit("router.routed", source, routed).await;
         Ok(router)
     }
@@ -395,20 +395,20 @@ impl Hosting {
             })
             .await?;
         let mut restored = 0;
-        for (name, instance, host, listen, backends, project) in rows {
+        for (name, process, host, listen, backends, project) in rows {
             let backends: Vec<Backend> = serde_json::from_str(&backends).unwrap_or_default();
             // The address was this router's a moment ago. Whatever had it (the
-            // daemon before this one, or a process that daemon was in the
+            // daemon before this one, or a program that daemon was in the
             // middle of starting, which holds a copy of everything its
             // parent had open until it is properly under way) lets go within
             // moments, so it is worth a short wait rather than a failure.
-            let owner = (instance.as_str(), project.as_deref());
+            let owner = (process.as_str(), project.as_deref());
             match self.router_listening(&name, owner, &host, listen, backends, TAKEOVER_PATIENCE).await {
                 Ok(_) => restored += 1,
                 Err(err) => {
                     let data = json!({ "router": name, "error": err.message });
                     let _ =
-                        self.said_of(&project).emit("router.failed", Source::instance(&instance), data).await;
+                        self.said_of(&project).emit("router.failed", Source::process(&process), data).await;
                 }
             }
         }

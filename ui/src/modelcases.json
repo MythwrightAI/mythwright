@@ -1,0 +1,10 @@
+[
+  { "says": "a file, what it shows and how tall", "inside": "file: models/chair.glb\nalt: A wooden chair\nheight: 420\n", "block": { "file": "models/chair.glb", "alt": "A wooden chair", "height": 420 } },
+  { "says": "a file alone", "inside": "file: scan.stl\n", "block": { "file": "scan.stl", "alt": "", "height": 360 } },
+  { "says": "no file", "inside": "alt: A chair\n", "error": "a model block names its file: `file: models/chair.glb`, from the top of the page's project" },
+  { "says": "above the project", "inside": "file: ../other/chair.glb\n", "error": "`file: ../other/chair.glb` is no file of the page's project: say where it is from the project's top, as `models/chair.glb`" },
+  { "says": "an address elsewhere", "inside": "file: https://example.com/chair.glb\n", "error": "`file: https://example.com/chair.glb` is no file of the page's project: say where it is from the project's top, as `models/chair.glb`" },
+  { "says": "no model", "inside": "file: chair.blend\n", "error": "`chair.blend` is no model: a block draws a glTF, a binary glTF, an OBJ or an STL" },
+  { "says": "a height out of reach", "inside": "file: chair.glb\nheight: 5000\n", "error": "`height: 5000` is no height to draw a model at: say a number of pixels from 120 to 1200" },
+  { "says": "a line of something else", "inside": "file: chair.glb\ncolour: red\n", "error": "a model block has no `colour`: it says `file:`, and `alt:` and `height:`" }
+]

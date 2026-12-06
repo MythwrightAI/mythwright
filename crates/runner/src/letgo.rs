@@ -32,7 +32,7 @@ use std::time::Instant;
 
 use journal::letgo::{Keeping, Went, Writing};
 use kernel::{Principal, Result, Source};
-use runs::InstanceFilter;
+use runs::ProcessFilter;
 use serde::Serialize;
 use serde_json::json;
 
@@ -180,9 +180,8 @@ impl Engine {
         }
         let mut least: BTreeMap<String, u64> = BTreeMap::new();
         for conductor in self.every() {
-            let alive =
-                InstanceFilter { live_only: true, limit: usize::MAX >> 1, ..InstanceFilter::default() };
-            let alive = conductor.inner.store.instances(alive).await?;
+            let alive = ProcessFilter { live_only: true, limit: usize::MAX >> 1, ..ProcessFilter::default() };
+            let alive = conductor.inner.store.processes(alive).await?;
             for row in alive {
                 let live = conductor.inner.live.lock().expect("engine lock").get(&row.id).cloned();
                 let Some(live) = live else {

@@ -24,6 +24,8 @@ const THINGS: [Tab, Shown, string][] = [
   [{ kind: 'board', project: 'shop' }, { card: 'shop-17' }, '/shop/board#shop-17'],
   [{ kind: 'board', project: 'shop' }, { card: 'shop-17', at: 482 }, '/shop/board#shop-17/c-482'],
   [{ kind: 'table', project: 'shop', name: 'test-runs' }, {}, '/shop/test-runs'],
+  // A form to fill in is under no table, since whoever sends it may read none (card 926, F7).
+  [{ kind: 'form', project: 'shop', table: 'leads', form: 'form_01jz8k3m9qx4t7wb' }, {}, '/form/shop/leads/form_01jz8k3m9qx4t7wb'],
   [{ kind: 'table', project: 'shop', name: 'test-runs' }, { view: 'newest' }, '/shop/test-runs#newest'],
   [{ kind: 'table', project: 'shop', name: 'test-runs' }, { row: 'shop-test-runs-4' }, '/shop/test-runs#shop-test-runs-4'],
   [{ kind: 'table', project: 'shop', name: 'git' }, {}, '/shop/tables/git'],
@@ -132,6 +134,11 @@ test('the page about the program is one tab, and its address says the tab it sho
   assert.equal(addressOf({ kind: 'about' }, known, { part: 'technical' }), '/about#technical');
   assert.equal(addressOf({ kind: 'about' }, known, { part: 'docs/blueprints' }), '/about#docs/blueprints');
   assert.equal(addressOf({ kind: 'about' }, known), '/about');
+  // Settings at a section, as a path (card 984).
+  assert.equal(addressOf({ kind: 'settings' }, known, { part: 'secrets' }), '/settings/secrets');
+  assert.equal(addressOf({ kind: 'settings' }, known), '/settings');
+  assert.deepEqual(tabAt('/settings/secrets', known), { tab: { kind: 'settings' }, shown: { part: 'secrets' } });
+  assert.equal(tabKey({ kind: 'settings', at: 'secrets' }), 'settings');
   assert.deepEqual(tabAt('/about#docs/blueprints', known), { tab: { kind: 'about' }, shown: { part: 'docs/blueprints' } });
   assert.deepEqual(tabAt('/about#technical', known), { tab: { kind: 'about' }, shown: { part: 'technical' } });
   assert.equal(tabAt('/about/more', known), null);

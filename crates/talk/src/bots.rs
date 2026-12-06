@@ -16,7 +16,7 @@
 //! read of either.
 
 use kernel::Result;
-use runner::{Engine, InstanceFilter, InstanceInfo};
+use runner::{Engine, ProcessFilter, ProcessInfo};
 use serde_json::{Value, json};
 
 use crate::channels::{Channel, bot_actor, kind_of, taking_part};
@@ -32,13 +32,13 @@ const UNNAMED: &str = "bot";
 
 /// What kind of member what `instance` runs takes part as: a council for
 /// what ships as one, else a bot.
-fn kind_run(instance: &InstanceInfo) -> &'static str {
-    if kernel::worded::bare(&instance.behaviour) == COUNCIL { "council" } else { "bot" }
+fn kind_run(process: &ProcessInfo) -> &'static str {
+    if kernel::worded::bare(&process.behaviour) == COUNCIL { "council" } else { "bot" }
 }
 
 /// The actor `instance` takes part as, called `name`.
-fn actor_of(instance: &InstanceInfo, name: &str) -> String {
-    taking_part(kind_run(instance), name).unwrap_or_else(|_| bot_actor(name))
+fn actor_of(process: &ProcessInfo, name: &str) -> String {
+    taking_part(kind_run(process), name).unwrap_or_else(|_| bot_actor(name))
 }
 
 /// A bot of a channel, with what runs it where that was asked and found.
@@ -58,38 +58,38 @@ pub struct Bot {
     pub answers: String,
     /// Whether it is in the channel yet.
     pub member: bool,
-    pub instance: Option<InstanceInfo>,
+    pub process: Option<ProcessInfo>,
 }
 
 /// The instances that say they post in `channel`: each has a param or a
 /// word of state called `channel` that names it, by id or by name. Of an
 /// instance and what it started, the one at the top: stopping that stops
 /// the rest.
-pub fn posts_in<'a>(channel: &Channel, live: &'a [InstanceInfo]) -> Vec<&'a InstanceInfo> {
-    let found: Vec<&InstanceInfo> = live.iter().filter(|one| names(channel, one)).collect();
-    let under = |one: &InstanceInfo| {
+pub fn posts_in<'a>(channel: &Channel, live: &'a [ProcessInfo]) -> Vec<&'a ProcessInfo> {
+    let found: Vec<&ProcessInfo> = live.iter().filter(|one| names(channel, one)).collect();
+    let under = |one: &ProcessInfo| {
         one.parent.as_ref().is_some_and(|parent| found.iter().any(|other| &other.id == parent))
     };
     found.iter().copied().filter(|one| !under(one)).collect()
 }
 
 /// Whether `instance` says it posts in `channel`.
-fn names(channel: &Channel, instance: &InstanceInfo) -> bool {
+fn names(channel: &Channel, process: &ProcessInfo) -> bool {
     let said = |value: Option<&Value>| {
         value.and_then(Value::as_str).is_some_and(|said| {
             let said = said.trim_start_matches('#');
             said == channel.id || said == channel.name
         })
     };
-    said(instance.params.get("channel")) || said(instance.state.get("channel"))
+    said(process.params.get("channel")) || said(process.state.get("channel"))
 }
 
 /// The bot `instance` takes part as, where it says one: its `name`, or the
 /// name a shipped bot is given unnamed.
-fn called(instance: &InstanceInfo) -> Option<String> {
-    match instance.params.get("name").and_then(Value::as_str) {
+fn called(process: &ProcessInfo) -> Option<String> {
+    match process.params.get("name").and_then(Value::as_str) {
         Some(name) if !name.trim().is_empty() => Some(name.trim().to_string()),
-        _ => match kernel::worded::bare(&instance.behaviour) {
+        _ => match kernel::worded::bare(&process.behaviour) {
             SHIPPED => Some(UNNAMED.to_string()),
             COUNCIL => Some("council".to_string()),
             _ => None,
@@ -103,19 +103,19 @@ fn called(instance: &InstanceInfo) -> Option<String> {
 /// Of several that run one bot, a live one before one that ended. In the
 /// order of the channels, and within one as it has them; one applied
 /// that is not in its channel yet after those that are.
-pub fn listed(channels: &[Channel], instances: Option<&[InstanceInfo]>, speaker: &str) -> Vec<Bot> {
+pub fn listed(channels: &[Channel], processes: Option<&[ProcessInfo]>, speaker: &str) -> Vec<Bot> {
     let own = bot_actor(speaker);
-    let all = instances.unwrap_or_default();
+    let all = processes.unwrap_or_default();
     let mut bots = Vec::new();
     for channel in channels {
-        let here: Vec<&InstanceInfo> = all.iter().filter(|one| names(channel, one)).collect();
+        let here: Vec<&ProcessInfo> = all.iter().filter(|one| names(channel, one)).collect();
         let runs = |actor: &str| {
-            let of = |one: &&&InstanceInfo| called(one).is_some_and(|name| actor_of(one, &name) == actor);
+            let of = |one: &&&ProcessInfo| called(one).is_some_and(|name| actor_of(one, &name) == actor);
             here.iter().filter(of).find(|one| one.status.is_live()).or_else(|| here.iter().find(of)).copied()
         };
         let taking = |actor: &str| matches!(kind_of(actor), "bot" | "council" | "conductor") && actor != own;
         // A conductor is run by the live one of its channel's project, at the top under its key.
-        let conducts = |one: &&InstanceInfo| {
+        let conducts = |one: &&ProcessInfo| {
             one.key == "conductor"
                 && one.parent.is_none()
                 && one.project == channel.project
@@ -132,18 +132,17 @@ pub fn listed(channels: &[Channel], instances: Option<&[InstanceInfo]>, speaker:
     // Applied, live and in no channel yet: a bot all the same, of the
     // channel it names.
     let taken: Vec<String> =
-        bots.iter().filter_map(|one| one.instance.as_ref().map(|one| one.id.clone())).collect();
-    for instance in all.iter().filter(|one| one.status.is_live() && !taken.contains(&one.id)) {
-        let shipped = matches!(kernel::worded::bare(&instance.behaviour), SHIPPED | COUNCIL);
-        let (Some(name), Some(channel)) =
-            (called(instance), channels.iter().find(|one| names(one, instance)))
+        bots.iter().filter_map(|one| one.process.as_ref().map(|one| one.id.clone())).collect();
+    for process in all.iter().filter(|one| one.status.is_live() && !taken.contains(&one.id)) {
+        let shipped = matches!(kernel::worded::bare(&process.behaviour), SHIPPED | COUNCIL);
+        let (Some(name), Some(channel)) = (called(process), channels.iter().find(|one| names(one, process)))
         else {
             continue;
         };
-        let actor = actor_of(instance, &name);
+        let actor = actor_of(process, &name);
         if shipped && actor != own && !bots.iter().any(|one| one.actor == actor && one.channel == channel.id)
         {
-            bots.push(bot(channel, &actor, &name, false, Some(instance.clone())));
+            bots.push(bot(channel, &actor, &name, false, Some(process.clone())));
         }
     }
     // Each project's conductor first, as the factory's own is before them all.
@@ -158,14 +157,14 @@ impl Bot {
     /// A council's settings, the params it runs with, are said where
     /// instances were read.
     pub fn said(&self, read: bool) -> Value {
-        let instance = self.instance.as_ref();
-        let settings = instance.filter(|_| read && self.kind == "council").map(|one| one.params.clone());
+        let process = self.process.as_ref();
+        let settings = process.filter(|_| read && self.kind == "council").map(|one| one.params.clone());
         json!({
             "actor": self.actor, "kind": self.kind, "name": self.name, "channel": self.channel,
             "called": self.called, "kept": self.kept, "project": self.project, "answers": self.answers,
-            "member": self.member, "blueprint": instance.map(|one| one.behaviour.clone()),
-            "status": instance.map(|one| one.status.as_str()),
-            "running": read.then(|| instance.is_some_and(|one| one.status.is_live())),
+            "member": self.member, "blueprint": process.map(|one| one.behaviour.clone()),
+            "status": process.map(|one| one.status.as_str()),
+            "running": read.then(|| process.is_some_and(|one| one.status.is_live())),
             "settings": settings,
         })
     }
@@ -174,13 +173,13 @@ impl Bot {
 /// The instances a bot may be run by, newest first: every live one, and
 /// every one of the shipped bot whatever became of it, so that one that
 /// failed is said not to run.
-pub async fn instances(engine: &Engine) -> Result<Vec<InstanceInfo>> {
-    let live = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
-    let mut all = engine.instances(live).await?;
+pub async fn processes(engine: &Engine) -> Result<Vec<ProcessInfo>> {
+    let live = ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() };
+    let mut all = engine.processes(live).await?;
     for shipped in [SHIPPED, COUNCIL] {
         let shipped =
-            InstanceFilter { behaviour: Some(shipped.into()), limit: 1_000, ..InstanceFilter::default() };
-        for one in engine.instances(shipped).await? {
+            ProcessFilter { behaviour: Some(shipped.into()), limit: 1_000, ..ProcessFilter::default() };
+        for one in engine.processes(shipped).await? {
             if !all.iter().any(|other| other.id == one.id) {
                 all.push(one);
             }
@@ -190,7 +189,7 @@ pub async fn instances(engine: &Engine) -> Result<Vec<InstanceInfo>> {
     Ok(all)
 }
 
-fn bot(channel: &Channel, actor: &str, name: &str, member: bool, instance: Option<InstanceInfo>) -> Bot {
+fn bot(channel: &Channel, actor: &str, name: &str, member: bool, process: Option<ProcessInfo>) -> Bot {
     let (kind, handle) = actor.split_once(':').unwrap_or(("bot", actor));
     // A conductor is named after its project and the bot, not by its actor's project id.
     let handle = match kind {
@@ -207,6 +206,6 @@ fn bot(channel: &Channel, actor: &str, name: &str, member: bool, instance: Optio
         project: channel.project.clone(),
         answers: format!("@{handle}"),
         member,
-        instance,
+        process,
     }
 }

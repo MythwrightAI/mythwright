@@ -10,7 +10,7 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use kernel::Error;
-use runner::{InstanceFilter, InstanceInfo};
+use runner::{ProcessFilter, ProcessInfo};
 use serde_json::{Value, json};
 
 use crate::ApiResult;
@@ -43,8 +43,8 @@ pub(crate) async fn rename(
         return Err(studio::renamed::unarchive_first(&channel).into());
     }
     if studio::renamed::renaming(&channel, to)?.is_some() {
-        let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
-        let live = app.engine.instances(filter).await?;
+        let filter = ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() };
+        let live = app.engine.processes(filter).await?;
         let naming = named_by_name(&channel, &live);
         if let Some(first) = naming.first() {
             let named: Vec<String> =
@@ -91,7 +91,7 @@ pub(crate) async fn managers(
 /// what it is called and not by its id: an open one by its name, and one
 /// kept to its members by what its title comes to, which is how making
 /// sure of a kept channel finds it again (`Channels::ensure_as`).
-fn named_by_name<'a>(channel: &studio::Channel, live: &'a [InstanceInfo]) -> Vec<&'a InstanceInfo> {
+fn named_by_name<'a>(channel: &studio::Channel, live: &'a [ProcessInfo]) -> Vec<&'a ProcessInfo> {
     let by_name = |said: Option<&Value>| {
         said.and_then(Value::as_str).is_some_and(|said| {
             let said = said.trim_start_matches('#');
@@ -102,10 +102,10 @@ fn named_by_name<'a>(channel: &studio::Channel, live: &'a [InstanceInfo]) -> Vec
             }
         })
     };
-    let names = |one: &InstanceInfo| by_name(one.params.get("channel")) || by_name(one.state.get("channel"));
-    let found: Vec<&InstanceInfo> = live.iter().filter(|one| names(one)).collect();
+    let names = |one: &ProcessInfo| by_name(one.params.get("channel")) || by_name(one.state.get("channel"));
+    let found: Vec<&ProcessInfo> = live.iter().filter(|one| names(one)).collect();
     // Of an instance and what it started, the one at the top: stopping that stops the rest.
-    let under = |one: &InstanceInfo| {
+    let under = |one: &ProcessInfo| {
         one.parent.as_ref().is_some_and(|parent| found.iter().any(|other| &other.id == parent))
     };
     found.iter().copied().filter(|one| !under(one)).collect()

@@ -19,7 +19,7 @@ use std::sync::atomic::Ordering;
 
 use journal::EventQuery;
 use kernel::{BoxFut, Error, Result, Source};
-use runs::{Becomes, Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunStatus, to_say};
+use runs::{Becomes, Definition, InstanceStatus, ProcessFilter, ProcessInfo, RunStatus, to_say};
 use serde_json::json;
 
 use crate::engine::{Engine, Live};
@@ -64,7 +64,7 @@ impl Engine {
             return None;
         }
         let store = &self.inner.store;
-        let source = self.instance_source(live);
+        let source = self.process_source(live);
         // Whether this run still speaks for the instance is asked again
         // in the write: what is done from here takes a while, and an
         // apply or a stop that comes meanwhile has it in hand.
@@ -74,7 +74,7 @@ impl Engine {
                 as Box<dyn Fn() -> bool + Send>
         };
         let becomes = |status, note, owes, says| Becomes {
-            instance: live.id.clone(),
+            process: live.id.clone(),
             status,
             note,
             update: None,
@@ -151,11 +151,7 @@ impl Engine {
         // then, for a conductor that stops before it.
         let taken = previous.is_some().then_some((None, None));
         let has_children = store
-            .instances(InstanceFilter {
-                parent: Some(live.id.clone()),
-                live_only: true,
-                ..Default::default()
-            })
+            .processes(ProcessFilter { parent: Some(live.id.clone()), live_only: true, ..Default::default() })
             .await
             .is_ok_and(|children| !children.is_empty());
         if live.shape().is_long_lived() || !live.meta().holds.is_empty() || has_children {
@@ -203,15 +199,15 @@ impl Engine {
         let (kept, started): (Vec<String>, Vec<String>) =
             live.meta().holds.into_iter().partition(|hold| stood.holds.contains(hold));
         if !started.is_empty()
-            && let Ok(Some(info)) = self.inner.store.instance(&live.id).await
+            && let Ok(Some(info)) = self.inner.store.process(&live.id).await
         {
-            let handed = InstanceInfo { holds: started, ..info };
+            let handed = ProcessInfo { holds: started, ..info };
             for hook in self.stop_hooks() {
                 hook(handed.clone()).await;
             }
             live.meta.lock().expect("live lock").holds = kept.clone();
             let now = self.inner.own.now_ms();
-            let _ = self.inner.store.set_instance_holds(&live.id, kept, now).await;
+            let _ = self.inner.store.set_process_holds(&live.id, kept, now).await;
         }
         for child in self.inner.store.children_since(&live.id, stood.newest).await.unwrap_or_default() {
             let _ = self.stop(&child).await;
@@ -254,14 +250,11 @@ impl Engine {
         // program passes on what a run says of itself), whether the
         // instance was said to be active since the run was written.
         let since = match journal.read(of_run).await.ok().and_then(|kept| kept.into_iter().next()) {
-            Some(last) => EventQuery {
-                instance: Some(live.id.clone()),
-                after: last.seq,
-                limit: 1,
-                ..Default::default()
-            },
+            Some(last) => {
+                EventQuery { process: Some(live.id.clone()), after: last.seq, limit: 1, ..Default::default() }
+            }
             None => EventQuery {
-                instance: Some(live.id.clone()),
+                process: Some(live.id.clone()),
                 topics: "instance.active".into(),
                 after,
                 limit: 1,
@@ -269,7 +262,7 @@ impl Engine {
             },
         };
         if journal.read(since).await.is_ok_and(|said| said.is_empty()) {
-            let source = self.instance_source(live);
+            let source = self.process_source(live);
             let says = vec![to_say("instance.active", source, json!({ "outputs": run.outputs }))];
             let _ = self.inner.store.taken_down(&live.id, says).await;
         }
@@ -296,7 +289,7 @@ impl Engine {
                     json!({ "status": "failed", "error": error, "key": meta.key }),
                     meta.supervisor,
                 );
-                let over = to_say("instance.finished", self.instance_source(live), said);
+                let over = to_say("instance.finished", self.process_source(live), said);
                 let _ = self.inner.store.taken_down(&live.id, vec![over]).await;
                 self.rests(live.meta().parent);
             }
@@ -368,7 +361,7 @@ impl Engine {
     pub(crate) async fn finish_stops(&self) {
         for info in self.inner.store.owing("stop").await.unwrap_or_default() {
             // Stopped already, under one finished before it: as it is now.
-            let alive = self.inner.store.instance(&info.id).await;
+            let alive = self.inner.store.process(&info.id).await;
             if !alive.is_ok_and(|now| now.is_some_and(|now| now.status.is_live())) {
                 continue;
             }
@@ -396,8 +389,8 @@ impl Engine {
     fn hand_below<'a>(&'a self, id: &'a str) -> BoxFut<'a, ()> {
         Box::pin(async move {
             let filter =
-                InstanceFilter { parent: Some(id.to_string()), live_only: true, ..Default::default() };
-            for child in self.inner.store.instances(filter).await.unwrap_or_default() {
+                ProcessFilter { parent: Some(id.to_string()), live_only: true, ..Default::default() };
+            for child in self.inner.store.processes(filter).await.unwrap_or_default() {
                 if self.live(&child.id).is_none()
                     && let Ok(text) = self.compile(&child.behaviour, &child.source, child.project.as_deref())
                 {
@@ -430,7 +423,7 @@ impl Engine {
     }
 
     async fn stopping(&self, id: String, why: &'static str) -> Result<()> {
-        let Some(info) = self.inner.store.instance(&id).await? else {
+        let Some(info) = self.inner.store.process(&id).await? else {
             // Another conductor's: it is that one's to stop.
             return match self.elsewhere(&id).await {
                 Some(other) => other.stop_for_another(&id, why).await,
@@ -469,10 +462,10 @@ impl Engine {
                 self.supervisor_of(&id, info.supervisor.clone()),
             );
             let says = vec![
-                to_say("instance.stopped", Source::instance(&id), stopped),
-                to_say("instance.finished", Source::instance(&id), over),
+                to_say("instance.stopped", Source::process(&id), stopped),
+                to_say("instance.finished", Source::process(&id), over),
             ];
-            self.inner.store.stop_instance(&id, now, says).await
+            self.inner.store.stop_process(&id, now, says).await
         };
         let stopped = crate::meets::within(&id, stop).await;
         // Stopped for its parent's stopping, the parent is ending anyway.
@@ -485,7 +478,7 @@ impl Engine {
     /// One with no handlers that holds nothing is active for its children
     /// alone, and done once the last has ended, whichever came first
     /// (`docs/architecture.md`, *Instances and runs*): decided in the
-    /// write (`Store::rest_instance`), as a task nothing waits for.
+    /// write (`Store::rest_process`), as a task nothing waits for.
     pub(crate) fn rests(&self, id: Option<String>) {
         let Some(id) = id else { return };
         let engine = self.clone();
@@ -507,13 +500,13 @@ impl Engine {
                 json!({ "status": "done", "outputs": null, "key": meta.key }),
                 meta.supervisor,
             );
-            let says = vec![to_say("instance.finished", self.instance_source(&live), said)];
+            let says = vec![to_say("instance.finished", self.process_source(&live), said)];
             let (engine, here, now) = (self.clone(), live.clone(), self.inner.own.now_ms());
             let still = Box::new(move || {
                 here.generation.load(Ordering::SeqCst) == generation
                     && !engine.inner.stops.under_way(&here.id)
             });
-            let rested = self.inner.store.rest_instance(&id, now, still, says).await.unwrap_or(false);
+            let rested = self.inner.store.rest_process(&id, now, still, says).await.unwrap_or(false);
             drop(turn);
             if rested {
                 self.forget(&id);
@@ -529,7 +522,7 @@ impl Engine {
     pub(crate) fn teardown<'a>(&'a self, id: &'a str) -> BoxFut<'a, ()> {
         Box::pin(async move {
             // Before its children are counted: from here nothing more is
-            // started under it (`Store::insert_instance`).
+            // started under it (`Store::insert_process`).
             if let Some(live) = self.live(id) {
                 self.call_off(&live, false);
                 // Runs of its handlers that a conductor's start kept for
@@ -541,7 +534,7 @@ impl Engine {
             let children = self
                 .inner
                 .store
-                .instances(InstanceFilter {
+                .processes(ProcessFilter {
                     parent: Some(id.to_string()),
                     live_only: true,
                     ..Default::default()
@@ -551,7 +544,7 @@ impl Engine {
             for child in children {
                 let _ = self.stop_as(&child.id, "parent").await;
             }
-            if let Ok(Some(info)) = self.inner.store.instance(id).await {
+            if let Ok(Some(info)) = self.inner.store.process(id).await {
                 let hooks = self.stop_hooks();
                 for hook in hooks {
                     hook(info.clone()).await;

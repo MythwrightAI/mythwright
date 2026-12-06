@@ -20,6 +20,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { confirmItsYou } from './confirming.mjs';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -96,6 +97,7 @@ try {
 
   // The owner's People: each line says what that person holds.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'people');
   const line = (email) => page.locator(`.beyond[data-account="${email}"]`);
   await line('grace@example.com').getByText('Holds what a member holds').waitFor();
   await line('ada@example.com').getByText('Holds everything, as the owner').waitFor();

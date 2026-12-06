@@ -904,7 +904,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
     let action_cx = ActionCx {
         inner: Arc::new(CxInner {
             engine: cx.engine.clone(),
-            instance: cx.live.id.clone(),
+            process: cx.live.id.clone(),
             behaviour: cx.shape.name.clone(),
             project: cx.live.meta().project,
             run: cx.run_id.clone(),

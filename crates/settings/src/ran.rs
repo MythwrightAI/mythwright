@@ -18,13 +18,13 @@
 //! moment each open their own run and never the other's ([`begun`]).
 
 use kernel::Result;
-use runner::{Engine, InstanceFilter, RunInfo, RunStatus};
+use runner::{Engine, ProcessFilter, RunInfo, RunStatus};
 use serde_json::{Map, Value, json};
 
 /// How many of a pipeline's runs are read for what it came to.
 const MOST_READ: usize = 500;
 /// How many of a pipeline's instances are read, the latest made first.
-const MOST_INSTANCES: usize = 200;
+const MOST_PROCESSES: usize = 200;
 /// How many of its latest runs are handed back with it.
 pub const LATEST: usize = 6;
 /// What a pipeline's own steps' run is called by.
@@ -38,16 +38,16 @@ pub async fn tallies(engine: &Engine, project: &str, names: &[String], since: i6
         if said.contains_key(name) {
             continue;
         }
-        let filter = InstanceFilter {
+        let filter = ProcessFilter {
             project: Some(project.to_string()),
             behaviour: Some(name.clone()),
-            limit: MOST_INSTANCES,
+            limit: MOST_PROCESSES,
             ..Default::default()
         };
-        let mut instances = engine.instances(filter).await?;
-        instances.sort_by_key(|one| std::cmp::Reverse(one.created));
+        let mut processes = engine.processes(filter).await?;
+        processes.sort_by_key(|one| std::cmp::Reverse(one.created));
         let mut runs = Vec::new();
-        for one in &instances {
+        for one in &processes {
             if runs.len() >= MOST_READ {
                 break;
             }
@@ -89,14 +89,14 @@ pub async fn asked(engine: &Engine, said: &[(String, String)]) -> Result<Value> 
 
 /// The runs the asking `asked` of `project` began, as far as they are there: whoever asks is handed those they may read.
 pub async fn begun(engine: &Engine, project: &str, asked: &str) -> Result<Vec<RunInfo>> {
-    let filter = InstanceFilter {
+    let filter = ProcessFilter {
         live_only: true,
         project: Some(project.to_string()),
         behaviour: Some(TRIGGERS.to_string()),
         ..Default::default()
     };
     let mut found = Vec::new();
-    for triggers in engine.instances(filter).await? {
+    for triggers in engine.processes(filter).await? {
         let Some(run) = engine.begun_for(&triggers.id, asked).await? else { continue };
         if let Ok(run) = engine.run(&run).await {
             found.push(run);

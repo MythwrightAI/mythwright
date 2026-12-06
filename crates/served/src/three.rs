@@ -21,10 +21,40 @@ use crate::ways::{self, Kind, Ways};
 /// Where three is asked for under a way in.
 pub const AT: &str = kernel::importmap::THREE;
 
+/// Where the viewer a site draws a model block in is asked for under a way in (card 910, C8): its page and its
+/// script, built by the client's build beside three.
+pub const VIEWER: &str = "_app/model/";
+
 /// The file `rest` of three (what follows `_app/three/`) for whoever holds the way in `name` of `kind`; `client` is
 /// the client's folder, where the build put it.
 pub async fn serve(
     client: Option<PathBuf>,
+    ways: &Ways,
+    (kind, name): (Kind, &str),
+    now: i64,
+    host: Option<&str>,
+    rest: &str,
+) -> Result<Response> {
+    served(client, AT, ways, (kind, name), now, host, rest).await
+}
+
+/// The file `rest` of the model viewer (what follows `_app/model/`), as three's are (card 910, C8): its page is sent
+/// as a frame's page is, framed by anything, since the site's page that frames it is in a place of its own; and it
+/// may read the `blob:` and `data:` addresses it makes of a model's pictures and buffers ([`ways::policy_viewer`]).
+pub async fn viewer(
+    client: Option<PathBuf>,
+    ways: &Ways,
+    (kind, name): (Kind, &str),
+    now: i64,
+    host: Option<&str>,
+    rest: &str,
+) -> Result<Response> {
+    served(client, VIEWER, ways, (kind, name), now, host, rest).await
+}
+
+async fn served(
+    client: Option<PathBuf>,
+    folder: &'static str,
     ways: &Ways,
     (kind, name): (Kind, &str),
     now: i64,
@@ -45,14 +75,16 @@ pub async fn serve(
         return Err(Error::invalid(format!("`{rest}` is not a file of three")));
     }
     let root = client
-        .map(|client| client.join(AT))
+        .map(|client| client.join(folder))
         .ok_or_else(|| Error::not_found("this daemon serves no client, and so no three"))?;
     let path = rest.to_string();
     let bytes = tokio::task::spawn_blocking(move || std::fs::read(root.join(&path)))
         .await
         .map_err(|err| Error::internal(format!("reading three crashed: {err}")))?
         .map_err(|_| Error::not_found(format!("there is no file `{rest}` of three here")))?;
+    let page = rest.ends_with(".html");
     let policy = match kind {
+        _ if folder == VIEWER && page => ways::policy_viewer(host, &kind.into(name)),
         Kind::Site => ways::policy_sending(host, &kind.into(name)),
         _ => ways::policy(host, &kind.into(name)),
     };

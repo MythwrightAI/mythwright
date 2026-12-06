@@ -137,7 +137,7 @@ impl Designs {
     /// The designer's card a blueprint's instance landed, and the agent that made it, where it was one.
     async fn card_of(&self, instance: &str) -> Value {
         let Some(engine) = &self.engine else { return Value::Null };
-        let Ok(info) = engine.instance(instance).await else { return Value::Null };
+        let Ok(info) = engine.process(instance).await else { return Value::Null };
         let Some(card) = info.params.get("ask").and_then(Value::as_str).filter(|card| !card.is_empty())
         else {
             return Value::Null;

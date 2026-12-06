@@ -500,7 +500,11 @@ environment holds.
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made
   into the row's fields by the closed list of changes, a value that does
-  not fit left out and said; and a value the table would refuse, asked of
+  not fit left out and said; a choice matched by its slug and kept as one,
+  as every table keeps a choice (`daemon with a page` is `daemon-with-a-page`,
+  card 996: it was left out as no option of the column the contract had
+  declared), a contract whose options come to the same slug or to none
+  refused as it is read; and a value the table would refuse, asked of
   each field as its write asks (`typed::fields::fits`, and a record it
   names readable and there: `Collections::may_name`, `pointed`), left out
   and said the same way, so a round fails only for what loses a row), and
@@ -516,7 +520,10 @@ environment holds.
   column), and is said on the device whose credential said it, else on
   this one. A pipeline's first step shows both (`Fills::list`).
 - The doors: `/api/fills` (`?project=&since=`: each with its steps and
-  what they came to since then), `/api/fills/{project}` (PUT a contract),
+  what they came to since then; the rows written and values refused are
+  counted to whoever may read the table, though the events are not theirs
+  to hear, card 1000, and where the table is not theirs the rounds are
+  `writes.kept`, said as kept from them, never as nothing written), `/api/fills/{project}` (PUT a contract),
   `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
   `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
   (printed by `settings::printed`). What each pipeline that runs came
@@ -866,7 +873,7 @@ environment holds.
 
 - An instance runs under one environment of its project, or none, for its
   life (`instances.environment`, with a database rule refusing later changes;
-  `InstanceInfo::environment`). Applying something that would make an instance
+  `ProcessInfo::environment`). Applying something that would make an instance
   of a project with environments must name one (`Apply::environment`,
   `environment` of `POST /api/apply`, `mw apply --environment`), else it is
   refused with the list (`environments::held::must_choose`). Children, self

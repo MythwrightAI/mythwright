@@ -6,7 +6,7 @@ use kernel::{Fields, Principal};
 use rusqlite::{Connection, Row};
 use serde_json::Value;
 
-use crate::store::{InstanceInfo, InstanceStatus, RunInfo, RunStatus, StepInfo, StepStatus};
+use crate::store::{InstanceStatus, ProcessInfo, RunInfo, RunStatus, StepInfo, StepStatus};
 
 pub(crate) fn json(text: String) -> Value {
     serde_json::from_str(&text).unwrap_or(Value::Null)
@@ -19,7 +19,7 @@ pub(crate) fn object(text: String) -> Fields {
     }
 }
 
-/// The columns an instance is read by, in the order [`read_instance`]
+/// The columns an instance is read by, in the order [`read_process`]
 /// reads them. Its text is in the row where nothing says which of its
 /// versions keeps it (a row a program from before wrote, and one that
 /// went back to what it ran before an update), and is read from that
@@ -46,9 +46,9 @@ pub(crate) const KEPT_TEXT: &str = "CASE WHEN kept.held_by IS NULL THEN kept.sou
 pub(crate) const INSTANCE_WRITTEN: &str = "id, behaviour, revision, source, params, state, status, parent, key, target, \
                                 project, principal, holds, error, created, updated, previous, labels, heard, text, environment, supervisor";
 
-pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
+pub(crate) fn read_process(row: &Row<'_>) -> rusqlite::Result<ProcessInfo> {
     let principal: String = row.get(11)?;
-    Ok(InstanceInfo {
+    Ok(ProcessInfo {
         id: row.get(0)?,
         behaviour: row.get(1)?,
         revision: row.get(2)?,

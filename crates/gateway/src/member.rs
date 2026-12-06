@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use hosting::Hosting;
 use kernel::{Cancel, Principal};
-use runner::{ActionError, Engine, InstanceFilter, RemoteCall};
+use runner::{ActionError, Engine, ProcessFilter, RemoteCall};
 use serde::Serialize;
 use tokio::sync::Notify;
 
@@ -697,7 +697,7 @@ impl Member {
         let instances = self
             .inner
             .engine
-            .instances(InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() })
+            .processes(ProcessFilter { live_only: true, limit: 10_000, ..ProcessFilter::default() })
             .await
             .map_or(0, |instances| instances.len());
         let services = self

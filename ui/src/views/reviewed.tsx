@@ -12,8 +12,8 @@
 // card's body. A part of a column lists the cards it was told of wherever
 // each is now: one that moved on says where it is in that cell, with
 // nothing to press, and one taken off the board says it is gone; where
-// the part is narrow (a phone) a card's cells stand under its id and
-// title, and the words wrap. A card's title opens it in
+// the table has not the room its cells ask for (beside the drawer, a
+// phone) a card's cells stand under its id and title, and the words wrap. A card's title opens it in
 // the drawer beside the page, its own form and history (`toldcard.tsx`).
 //
 // What each part comes to is the daemon's, read as the reader may read
@@ -31,9 +31,10 @@
 // is about stays under its words, over the tabs. Rows of a table, runs and
 // measurements are drawn by `toldread.tsx`.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
 import { call } from '../api.ts';
-import { doneSaid, failClosed, headOf, lastSaid, noneListed, nothingSaid, offeredFor, partsOf, threadCalled, whereNow } from '../reviewed.ts';
+import { doneSaid, failClosed, goesOf, headOf, lastSaid, noneListed, nothingSaid, offeredFor, partsOf, threadCalled, whereNow } from '../reviewed.ts';
 import type { Card, CardsPart, MessagePart, Part } from '../reviewed.ts';
 import { openTab } from '../store.ts';
 import { thingOfLink } from '../tab.ts';
@@ -185,13 +186,56 @@ function Links({ links }: { links: string[] }) {
   );
 }
 
+/**
+ * Whether the cards' table has the room its cells ask for (each within it, and the name of whom a card is assigned to
+ * whole up to 20em), measured as a table each time it is drawn and as its part
+ * changes size, and said by `data-narrow` on the part where it has not: then a card's cells stand under its id and
+ * title (`reviewed.css`). A width it gave way at (52em) was too little where a card's id, its column or whom it is
+ * assigned to was long, and Pass and Fail were drawn past the frame's edge beside the drawer (card 991). It is
+ * measured as a table and set back before anything is painted, so the table is never seen cut off.
+ */
+function useGivesWay(part: RefObject<HTMLElement | null>): void {
+  const measure = () => {
+    const at = part.current;
+    const table = at?.querySelector('.told-table');
+    if (!at || !table) return;
+    at.removeAttribute('data-narrow');
+    const edge = table.getBoundingClientRect();
+    const over = [...table.querySelectorAll('th, td')].some((cell) => {
+      const box = cell.getBoundingClientRect();
+      return box.width > 0 && (box.right > edge.right + 0.5 || box.left < edge.left - 0.5);
+    });
+    // Whom a card is assigned to is the room it asks for: its name whole up to 20em, cut only where it is longer.
+    // Its words against its box, to a fraction of a pixel: a name cut by less than one is drawn with its ellipsis all the same.
+    const cut = [...table.querySelectorAll<HTMLElement>('.told-card-whom .assigned-brief')].some((who) => {
+      const name = who.querySelector('.assignee-name');
+      if (!name) return false;
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      return words.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.05 && who.getBoundingClientRect().width < 20 * parseFloat(getComputedStyle(who).fontSize) - 0.5;
+    });
+    if (over || cut) at.setAttribute('data-narrow', '');
+  };
+  useLayoutEffect(measure);
+  useEffect(() => {
+    // Its room, a line of no height as wide as the part (`.told-room`), which giving way never resizes: measured as soon as
+    // that is resized, before anything is painted, and never asking again for what it changed.
+    const room = part.current?.querySelector(':scope > .told-room');
+    if (!room) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(room);
+    return () => observer.disconnect();
+  }, []);
+}
+
 function Cards({ line, number, part, again }: { line: string; number: number; part: CardsPart; again: () => Promise<void> }) {
   const head = headOf(part);
   const [done, setDone] = useState<string | null>(null);
+  const at = useRef<HTMLElement>(null);
+  useGivesWay(at);
   return (
-    <section class="told-part told-cards" data-part={number}>
-      <h2 class="inbox-page-label">{head.title}</h2>
-      <p class="told-goes faint">{head.goes}</p>
+    <section ref={at} class="told-part told-cards" data-part={number} aria-label={head.title}>
+      <div class="told-room" aria-hidden="true" />
       {part.refused !== undefined ? (
         <p class="told-refused faint">{part.refused}</p>
       ) : part.cards?.length ? (
@@ -243,6 +287,7 @@ function CardRow({
   const [said, setSaid] = useKept<string>(`say:${card.id}`, '');
   const [refused, setRefused] = useState<string | null>(null);
   const offered = offeredFor(card);
+  const goes = goesOf(part);
   const last = lastSaid(card);
   const now = whereNow(part, card);
   const press = async (verdict: 'pass' | 'fail') => {
@@ -321,10 +366,10 @@ function CardRow({
             )}
             {offered.press && (
               <>
-                <button type="button" onClick={() => void press('pass')}>
+                <button type="button" title={goes.pass} onClick={() => void press('pass')}>
                   Pass
                 </button>
-                <button type="button" aria-expanded={failing} onClick={() => setFailing(!failing)}>
+                <button type="button" title={goes.fail} aria-expanded={failing} onClick={() => setFailing(!failing)}>
                   Fail
                 </button>
               </>

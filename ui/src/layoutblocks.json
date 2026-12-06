@@ -43,8 +43,8 @@
       "text": "```component\nname: card\n```"
     },
     {
-      "title": "Form",
-      "says": "A form people fill in and send",
+      "title": "Site form",
+      "says": "A form of the project's site, sent on the published site",
       "also": "contact sign up input fields",
       "text": "```form\nname: contact\ntable: messages\nsent: Thank you: we will write back.\nfield: Name | text | required\nfield: Email | email | required\nfield: Message | textarea\nsubmit: Send\n```"
     }

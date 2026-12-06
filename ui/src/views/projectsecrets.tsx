@@ -5,6 +5,7 @@
 // step, then opens it there. No second store: an environment's secrets are sealed and never read back, set only by
 // whoever holds `environments:secrets` (`docs/working/security.md`, *Secrets*).
 
+import { showSettings } from '../settingsshown.ts';
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
@@ -68,7 +69,8 @@ export function openSecrets(add: boolean): boolean {
   }
   if (!managesSecrets()) return false;
   if (add) factoryAdding.value = true;
-  openTab({ kind: 'secrets' });
+  // The factory's own, in Settings at its Secrets (card 984): where a link and the palette land alike.
+  showSettings('secrets');
   return true;
 }
 

@@ -32,6 +32,7 @@ pub const RESERVED: &[&str] = &[
     "topic",
     "page",
     "resource",
+    "form",
     "settings",
     "activity",
     "measurements",

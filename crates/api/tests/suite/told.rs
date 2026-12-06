@@ -140,15 +140,15 @@ async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_
     };
     let (status, listed) = ask("/api/runs?limit=100".to_string()).await;
     assert_eq!(status, StatusCode::OK, "{listed}");
-    let (status, of_instance) = ask(format!("/api/runs?instance={instance}")).await;
-    assert_eq!(status, StatusCode::OK, "{of_instance}");
+    let (status, of_process) = ask(format!("/api/runs?instance={instance}")).await;
+    assert_eq!(status, StatusCode::OK, "{of_process}");
     let (status, alone) = ask(format!("/api/runs/{kept}")).await;
     assert_eq!(status, StatusCode::OK, "{alone}");
     let (status, with_its_instance) = ask(format!("/api/processes/{instance}")).await;
     assert_eq!(status, StatusCode::OK, "{with_its_instance}");
     for (way, answer) in [
         ("the runs there are", &listed),
-        ("the instance's runs", &of_instance),
+        ("the instance's runs", &of_process),
         ("the run alone", &alone),
         ("the instance with its runs", &with_its_instance),
     ] {
@@ -160,7 +160,7 @@ async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_
     // and by which steps, and that something of it is kept from them.
     for (way, answer) in [
         ("listed", of(&listed, &kept)),
-        ("of its instance", of(&of_instance, &kept)),
+        ("of its instance", of(&of_process, &kept)),
         ("alone", &alone),
         ("with its instance", of(&with_its_instance, &kept)),
     ] {
@@ -665,7 +665,7 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
         "crates/runner/src/engine.rs",
         "..Source::default()",
         2,
-        "an instance's own (`instance_source`, and that it started): what is said of an instance is not said \
+        "an instance's own (`process_source`, and that it started): what is said of an instance is not said \
          of one run",
     ),
     (

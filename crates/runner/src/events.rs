@@ -14,7 +14,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("blueprint", String, "the blueprint whose flow it is")
     };
     let step = |topic: &str, summary: &str| EventSpec::new(topic, summary);
-    let instance = |topic: &str, summary: &str| EventSpec::new(topic, summary);
+    let process = |topic: &str, summary: &str| EventSpec::new(topic, summary);
     let all = vec![
         run("run.started", "A run of a flow began. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it."),
         run("run.resumed", "A run that was under way when the conductor stopped was taken up again. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it."),
@@ -63,13 +63,13 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("event", String, "the topic it waits for")
             .maybe("ended", List, "the keys of the children it waits to have ended")
             .maybe("until", Int, "when it gives up, in milliseconds since 1970"),
-        instance("instance.started", "A blueprint was applied and an instance of it began.")
+        process("instance.started", "A blueprint was applied and an instance of it began.")
             .field("blueprint", String, "the blueprint")
             .field("key", String, "its name within its project or its parent")
             .maybe("parent", String, "the instance that called or spawned it")
             .maybe("project", String, "the project it is in")
             .field("revision", String, "the text it runs"),
-        instance(
+        process(
             "instance.unopened",
             "An instance's applier no longer opens its project (decision 0012): from its next step it acts there as \
              somebody who does not, until it is applied again as somebody who does. Heard by whoever manages the factory.",
@@ -77,12 +77,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("instance", String, "the instance")
         .field("project", String, "its project")
         .field("applier", String, "who applied it, as an actor"),
-        instance("instance.active", "An instance's steps ended well and it stays, listening.").field(
+        process("instance.active", "An instance's steps ended well and it stays, listening.").field(
             "outputs",
             Object,
             "what its blueprint gives out",
         ),
-        instance(
+        process(
             "instance.finished",
             "An instance has ended, however it did: its steps went well and it had nothing to stay for, or it \
              failed, or it was stopped. Said after `instance.failed` or `instance.stopped`.",
@@ -92,37 +92,37 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("outputs", Object, "what its blueprint gives out, when its steps went well")
         .maybe("error", String, "why, when it failed")
         .maybe("supervisor", String, "the instance that looks after it, where one does"),
-        instance("instance.failed", "An instance's first run failed, or it could not be taken up again.")
+        process("instance.failed", "An instance's first run failed, or it could not be taken up again.")
             .field("error", String, "why, with each step it came up through named before it")
             .maybe("reason", String, "why, alone: what the innermost step that failed said")
             .maybe("called_by", String, "the instance whose step called it and is waiting: its failure is that step's too")
             .maybe("let_be", Bool, "the step that called it lets it fail (`allow_failure`) or may (`on_fail`), so it may go no further up")
             .maybe("run", String, "the run whose steps failed, where it was one"),
-        instance("instance.stopped", "An instance was stopped.").field("blueprint", String, "the blueprint").field(
+        process("instance.stopped", "An instance was stopped.").field("blueprint", String, "the blueprint").field(
             "why",
             String,
             "`asked`, by somebody or by a step that says so; `parent`, what it was started under ended; `restarted`, it keeps nothing as it goes and the conductor was started again; `retired`, it is a project's own text that is no longer run, and what it started went on as the project's own, or a blueprint that is retired, whose work was carried to what stands in its place; `withdrawn`, the key it was applied with was withdrawn",
         ),
-        instance("instance.updated", "An instance came to run another text, or other params. Nothing said after this is handled by the text from before.")
+        process("instance.updated", "An instance came to run another text, or other params. Nothing said after this is handled by the text from before.")
             .field("blueprint", String, "the blueprint")
             .field("revision", String, "the text it runs now")
             .field("from", String, "the text it ran before")
             .maybe("in_place", Bool, "it took the text where it was; nothing ran again")
             .maybe("carried", Bool, "it was carried over by the text's `on_update`")
             .maybe("upgraded", Bool, "it was carried over, as the conductor started, to the blueprint that took its text's place"),
-        instance("instance.labelled", "A person added to the labels of an instance (a process), or took from them.")
+        process("instance.labelled", "A person added to the labels of an instance (a process), or took from them.")
             .field("labels", List, "its labels now: its blueprint's, with what was added and without what was taken")
             .field("added", List, "what was added to them")
             .field("removed", List, "what was taken from them"),
-        instance("instance.update_failed", "An instance could not take what was applied over it.")
+        process("instance.update_failed", "An instance could not take what was applied over it.")
             .field("error", String, "why")
             .field("kept", String, "the text it goes on running"),
-        instance("instance.call_kept", "A step went on with another text of a blueprint than the one now there.")
+        process("instance.call_kept", "A step went on with another text of a blueprint than the one now there.")
             .field("blueprint", String, "the blueprint that was called")
             .field("key", String, "the child's name")
             .field("error", String, "why: what is wrong with the text there now, or that nobody vouched for it")
             .field("kept", String, "the text that was used"),
-        instance("instance.state", "An instance's state changed.").open(),
+        process("instance.state", "An instance's state changed.").open(),
         EventSpec::new("handler.failed", "A handler could not start listening.")
             .field("handler", String, "its name")
             .field("error", String, "why"),
@@ -205,7 +205,7 @@ impl crate::Engine {
     /// `who` holds what reading the thing it is about takes, as a caller
     /// of the routes would have to. What the instance or anything it
     /// started said is its own to hear whatever it holds.
-    pub async fn hears(&self, who: &kernel::Principal, instance: &str, event: &kernel::Event) -> bool {
+    pub async fn hears(&self, who: &kernel::Principal, process: &str, event: &kernel::Event) -> bool {
         // What an event says hearing it takes is held to first, and for
         // everybody: it was said of something kept from those without it;
         // and, for whoever opens less than everything, whose it is by who
@@ -230,7 +230,7 @@ impl crate::Engine {
         match event.source.instance.as_deref() {
             // Asked of the conductor that keeps the instance: what is
             // under it is that one's too.
-            Some(from) => self.keeper(instance).await.is_within(from, instance).await,
+            Some(from) => self.keeper(process).await.is_within(from, process).await,
             None => false,
         }
     }

@@ -93,7 +93,7 @@ pub use runs::delivery::PLACES_KEPT;
 pub use runs::held::{BESIDE as WRITTEN_BESIDE, Quiet, holds};
 pub use runs::sink::Forward;
 pub use runs::{
-    Definition, InstanceFilter, InstanceInfo, InstanceStatus, RunInfo, RunStatus, Started, StepInfo,
+    Definition, InstanceStatus, ProcessFilter, ProcessInfo, RunInfo, RunStatus, Started, StepInfo,
     StepStatus, Version,
 };
 pub use runs::{LOOKED_UP, behaviour_kept};

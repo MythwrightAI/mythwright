@@ -23,7 +23,7 @@ pub async fn take_up(engine: &Engine, studio: &Studio) {
         let id = project.id.as_str();
         let Ok(Some(board)) = studio.collections.find(id, studio::board::BOARD).await else { continue };
         let Some(owner) = board.owner.as_deref() else { continue };
-        let Ok(instance) = engine.instance(owner).await else { continue };
+        let Ok(instance) = engine.process(owner).await else { continue };
         if instance.behaviour.split('@').next() != Some(NAME) {
             continue;
         }

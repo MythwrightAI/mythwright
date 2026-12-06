@@ -4,7 +4,7 @@ use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::Error;
-use runner::{Apply, InstanceFilter};
+use runner::{Apply, ProcessFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -26,12 +26,12 @@ pub fn routes() -> Router<App> {
         .route("/preview", post(page_preview))
         .route("/actions", get(actions))
         .route("/apply", post(apply))
-        .route("/processes", get(instances))
-        .route("/processes/{id}", get(instance))
-        .route("/processes/{id}/versions", get(instance_versions))
-        .route("/processes/{id}/apply", post(instance_apply))
-        .route("/processes/{id}/stop", post(instance_stop))
-        .route("/processes/{id}/labels", axum::routing::put(instance_labels))
+        .route("/processes", get(processes))
+        .route("/processes/{id}", get(process))
+        .route("/processes/{id}/versions", get(process_versions))
+        .route("/processes/{id}/apply", post(process_apply))
+        .route("/processes/{id}/stop", post(process_stop))
+        .route("/processes/{id}/labels", axum::routing::put(process_labels))
         .route("/runs", get(runs))
         .route("/runs/{id}", get(run))
         .route("/runs/{id}/steps/{step}/log", get(step_log))
@@ -232,16 +232,16 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
     let mut still = json!({});
     if who.can("blueprints:read") {
         // What somebody applied for it: stopping one stops what it started.
-        let filter = InstanceFilter {
+        let filter = ProcessFilter {
             live_only: true,
             roots_only: true,
             project: Some(project.to_string()),
             limit: 200,
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
-        let applied = app.engine.instances(filter).await.unwrap_or_default();
+        let applied = app.engine.processes(filter).await.unwrap_or_default();
         let one =
-            |one: &runner::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
+            |one: &runner::ProcessInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
         // But its conductor, which nobody applied and which the factory's stops as the project goes.
         let applied = applied.iter().filter(|one| one.key != behaviours::conducts::KEY);
         still["instances"] = json!(applied.map(one).collect::<Vec<_>>());
@@ -395,16 +395,16 @@ pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) ->
     };
     let applied = app.engine.apply(request).await?;
     let mut answer = json!(applied);
-    if let Ok(instance) = app.engine.instance(&applied.instance).await {
+    if let Ok(process) = app.engine.process(&applied.instance).await {
         // Which instance it is, as everything else that names one says it:
         // the behaviour it runs and its key. The id alone says nothing, and
         // whoever applied a text that was there already was told so of a
         // name they had not got (`null is already running this`).
-        (answer["blueprint"], answer["key"]) = (json!(instance.behaviour), json!(instance.key));
+        (answer["blueprint"], answer["key"]) = (json!(process.behaviour), json!(process.key));
         // What the project has not got that this cannot work without: a
         // fleet applied for a project with no board.
         let said =
-            crate::usual::lacks(&app.engine, &app.studio, &instance.behaviour, instance.project.as_deref())
+            crate::usual::lacks(&app.engine, &app.studio, &process.behaviour, process.project.as_deref())
                 .await;
         if !said.is_empty() {
             answer["said"] = json!(said);
@@ -421,7 +421,7 @@ pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) ->
 /// What a list is asked for beside `project`, which is read apart
 /// ([`named`]): it may be said several times over.
 #[derive(Deserialize)]
-struct InstancesQuery {
+struct ProcessesQuery {
     live: Option<bool>,
     parent: Option<String>,
     roots: Option<bool>,
@@ -452,10 +452,10 @@ fn named(said: Vec<(String, String)>) -> Vec<String> {
     named
 }
 
-async fn instances(
+async fn processes(
     State(app): State<App>,
     Auth(who): Auth,
-    Query(query): Query<InstancesQuery>,
+    Query(query): Query<ProcessesQuery>,
     Query(said): Query<Vec<(String, String)>>,
 ) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
@@ -464,7 +464,7 @@ async fn instances(
         0 => 500,
         limit => limit,
     };
-    let of = |project: Option<String>| InstanceFilter {
+    let of = |project: Option<String>| ProcessFilter {
         live_only: query.live.unwrap_or(false),
         project,
         parent: query.parent.clone(),
@@ -477,13 +477,13 @@ async fn instances(
     };
     let mut named = named(said);
     let found = match named.len() {
-        0 | 1 => app.engine.instances(of(named.pop())).await?,
+        0 | 1 => app.engine.processes(of(named.pop())).await?,
         // Several projects' are each one's put together as a list of
         // everything is: the newest first, and as many as were asked for.
         _ => {
             let mut all = Vec::new();
             for project in named {
-                all.extend(app.engine.instances(of(Some(project))).await?);
+                all.extend(app.engine.processes(of(Some(project))).await?);
             }
             all.sort_by_key(|one| std::cmp::Reverse(one.created));
             all
@@ -509,13 +509,11 @@ async fn instances(
 
 /// One instance with what is needed to show it: its recent runs, its
 /// children and what the behaviour it runs says of itself.
-async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+async fn process(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    let info = app.engine.instance(&id).await?;
-    let children = app
-        .engine
-        .instances(InstanceFilter { parent: Some(id.clone()), ..InstanceFilter::default() })
-        .await?;
+    let info = app.engine.process(&id).await?;
+    let children =
+        app.engine.processes(ProcessFilter { parent: Some(id.clone()), ..ProcessFilter::default() }).await?;
     // An instance is shown by what its behaviour says of itself, what it hears filled from its own params as the
     // runner fills it (`runs::holes::hears_filled`): the event it hears, not what its behaviour writes for it.
     let behaviour =
@@ -539,13 +537,13 @@ async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String
 
 /// Every definition an instance has been given, the latest first: what
 /// it was applied with each time, by whom, and whether it held.
-async fn instance_versions(
+async fn process_versions(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    app.engine.instance(&id).await?;
+    app.engine.process(&id).await?;
     Ok(Json(json!({ "versions": app.engine.versions(&id, 100).await? })))
 }
 
@@ -556,7 +554,7 @@ async fn instance_versions(
 /// like any other, and the answer says how the instance came to it
 /// (`took`): it was carried over, or its steps ran again. `params` says
 /// settings changed, each over what it has.
-async fn instance_apply(
+async fn process_apply(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
@@ -576,7 +574,7 @@ async fn instance_apply(
     Ok(Json(answer))
 }
 
-async fn instance_stop(
+async fn process_stop(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
@@ -589,7 +587,7 @@ async fn instance_stop(
 /// Adds to the labels of a process and takes from them (`{ "add": [...],
 /// "remove": [...] }`): its labels now. Its blueprint's labels are taken
 /// from it for this one alone, and given back by adding them.
-async fn instance_labels(
+async fn process_labels(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
@@ -622,7 +620,7 @@ async fn runs(
     let limit = query.limit.unwrap_or(50).min(500);
     let mut named = named(said);
     let runs = match (query.instance, named.len()) {
-        (Some(instance), _) => app.engine.runs(&instance, limit).await?,
+        (Some(process), _) => app.engine.runs(&process, limit).await?,
         (None, 0 | 1) => app.engine.recent_runs(limit, named.pop()).await?,
         // The most recent of several projects': each one's most recent
         // put together, the latest begun first, as those of everything are.

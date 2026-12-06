@@ -1,8 +1,7 @@
-// The tabs of a card's form, one row of them: Details, the card itself (its form, what a card that was left
-// says); Stages, how it is worked (its path, its review policy and asks, what it cost: `cardprocess.tsx`), which
+// The tabs of a card's form, one row of them: Details, the card itself (its form, with everyone on it and what each
+// does there under whom it is assigned to, `cardmembers.tsx`, and what a card that was left says); Stages, how it is worked (its path, its review policy and asks, what it cost: `cardprocess.tsx`), which
 // its form hands in; Comments, what was said on it, with the box
-// something is said in; Members, everyone on it and what each does there
-// (`cardmembers.tsx`); History, what happened to it; and then a tab for
+// something is said in; History, what happened to it; and then a tab for
 // each table that sits beside the card's board and whose rows are each
 // about a card (`cardtabs.ts`). A tab of rows lists the rows about this
 // card, each with what it says, a way to open it whole, and under it the
@@ -29,16 +28,12 @@ import { RENAMING, knownBy, naming, renames } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
-import { MembersPanel, useMembersCount } from './cardmembers.tsx';
 import { CommitLink } from './pathlink.tsx';
 import { openRow } from './records.tsx';
 import { RecordTabs } from './recordtabs.tsx';
 import type { MoreTab } from './recordtabs.tsx';
 import type { Replying } from './replybox.tsx';
 import { rowsOf } from './within.tsx';
-
-/** What is kept of a card's form showing its Members: a word no table is called, as no name of one begins with `@`. */
-export const MEMBERS_TAB = '@members';
 
 /**
  * A card's form (`children`) under the one row of its tabs: the tabs every
@@ -51,10 +46,8 @@ export function CardTabs({ project, card, lines, box, head, at, asking = null, m
   const tables = aboutCards('board', collections.value[project] ?? []);
   // Which shows is kept by the table's name, as Comments asks for it (`cardasked.ts`); it is called as its key says (`tabOf`).
   const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table).label, table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
-  const members = useMembersCount(card);
-  const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', count: members, panel: () => <MembersPanel card={card} /> }];
   return (
-    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} next={next} beside={beside} more={more} counted class="card-tabs">
+    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} next={next} more={more} counted class="card-tabs">
       {children}
     </RecordTabs>
   );

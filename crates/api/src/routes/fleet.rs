@@ -6,7 +6,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use journal::MetricQuery;
 use kernel::{Error, Source};
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::{CredentialKind, Tier};
@@ -119,22 +119,22 @@ async fn stop_at(app: &App, step: String, of: Option<String>) -> ApiResult<()> {
     // starts between now and the step.
     let mut runs = std::collections::HashMap::new();
     if of.is_some() {
-        let filter = InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
-        for instance in app.engine.instances(filter).await? {
-            runs.insert(instance.id, instance.behaviour);
+        let filter = ProcessFilter { live_only: true, limit: 100_000, ..Default::default() };
+        for process in app.engine.processes(filter).await? {
+            runs.insert(process.id, process.behaviour);
         }
     }
     let runs = std::sync::Mutex::new(runs);
     app.journal.shut_after(move |event| {
-        let Some(instance) = &event.source.instance else { return false };
+        let Some(process) = &event.source.instance else { return false };
         let mut runs = runs.lock().expect("stop lock");
         if event.topic == "instance.started" {
             let behaviour = event.data["blueprint"].as_str().unwrap_or_default();
-            runs.insert(instance.clone(), behaviour.to_string());
+            runs.insert(process.clone(), behaviour.to_string());
         }
         event.topic == "step.started"
             && event.source.step.as_deref() == Some(step.as_str())
-            && of.as_ref().is_none_or(|of| runs.get(instance).is_some_and(|runs| same_name(runs, of)))
+            && of.as_ref().is_none_or(|of| runs.get(process).is_some_and(|runs| same_name(runs, of)))
     });
     let app = app.clone();
     tokio::spawn(async move {
@@ -167,12 +167,12 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
         tokio::task::spawn_blocking(move || hosting::resources(&data_dir)).await.ok().and_then(Result::ok);
     // What is running here and who works here are each their own to read:
     // what its reader may see is handed, and the rest is not there.
-    let instances = match who.can("blueprints:read") {
+    let processes = match who.can("blueprints:read") {
         true => {
-            let live = InstanceFilter { live_only: true, limit: 1000, ..InstanceFilter::default() };
+            let live = ProcessFilter { live_only: true, limit: 1000, ..ProcessFilter::default() };
             // As written, waiting for no journal still being taken up:
             // this is what says how far that has come.
-            app.engine.instances_written(live).await?
+            app.engine.processes_written(live).await?
         }
         false => Vec::new(),
     };
@@ -196,7 +196,7 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "walls": held.await.unwrap_or_default(),
             "packages_behind": if who.can("agents:read") { app.agents.behind_what_came() } else { Vec::new() },
         },
-        "instances": app.engine.shown(instances),
+        "instances": app.engine.shown(processes),
         "services": app.hosting.services(),
         "routers": app.hosting.routers(),
         "agents": slots,
@@ -535,7 +535,7 @@ struct RevokeQuery {
 }
 
 /// An instance a key applied, as a withdrawing says it.
-fn applied_said(one: &runner::InstanceInfo) -> Value {
+fn applied_said(one: &runner::ProcessInfo) -> Value {
     json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project })
 }
 

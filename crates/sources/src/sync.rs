@@ -27,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use kernel::{BoxFut, Fields, Principal};
-use runner::{ActionCx, ActionError, ActionResult, Engine, InstanceFilter, Registry, RunStatus, StepStatus};
+use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessFilter, Registry, RunStatus, StepStatus};
 use serde_json::{Map, Value, json};
 use studio::laid::Wanted;
 use studio::{Record, Studio};
@@ -62,15 +62,15 @@ pub async fn rounds_of(
     project: &str,
     id: &str,
     path: &str,
-) -> kernel::Result<Vec<(runner::InstanceInfo, runner::RunInfo)>> {
-    let filter = InstanceFilter {
+) -> kernel::Result<Vec<(runner::ProcessInfo, runner::RunInfo)>> {
+    let filter = ProcessFilter {
         project: Some(project.to_string()),
         behaviour: Some(crate::BLUEPRINT.into()),
         limit: 500,
         ..Default::default()
     };
     let mut found = Vec::new();
-    for one in engine.instances(filter).await? {
+    for one in engine.processes(filter).await? {
         if one.params.get("path").and_then(Value::as_str) != Some(path) {
             continue;
         }
@@ -145,7 +145,7 @@ async fn in_force(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult
     }
     let (mut columns, mut fingerprint, mut since) = (None, None, None);
     for (one, run) in rounds_of(cx.engine(), &project, &id, &contract.source.path).await? {
-        if one.id == cx.instance() {
+        if one.id == cx.process() {
             continue;
         }
         let ok = run.status == RunStatus::Ok;
@@ -498,7 +498,7 @@ async fn write(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
         let data = loop {
             let last = studio.collections.last_number_of(&table).await?;
             let mut data = json!({
-                "project": project, "instance": cx.instance(), "table": table.name, "window": wrote.windows + 1,
+                "project": project, "instance": cx.process(), "table": table.name, "window": wrote.windows + 1,
                 "added": window.iter().filter(|one| matches!(one.0, Wanted::Add { .. })).count(),
                 "changed": window.iter().filter(|one| matches!(one.0, Wanted::Change { .. })).count(),
                 "refused": refusals.len(), "doing": cx.doing(),
@@ -573,7 +573,7 @@ async fn remove(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
             .map(|(id, key)| json!({ "id": id, "key": if private { Value::Null } else { key.clone() } }))
             .collect();
         let data = json!({
-            "project": project, "instance": cx.instance(), "table": table.name, "window": wrote.windows + 1,
+            "project": project, "instance": cx.process(), "table": table.name, "window": wrote.windows + 1,
             "removed": window.len(), "rows": rows, "doing": cx.doing(),
         });
         let (source, said) = (cx.source(), data.clone());

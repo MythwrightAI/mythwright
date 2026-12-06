@@ -129,17 +129,17 @@ impl Anew {
     /// name that is over), and each below it the last by its name. So a
     /// call of a run begun again begins its child on what the one before
     /// began it on.
-    pub(crate) async fn made_before(&self, engine: &Engine, key: &str) -> Option<runs::InstanceInfo> {
+    pub(crate) async fn made_before(&self, engine: &Engine, key: &str) -> Option<runs::ProcessInfo> {
         let store = &engine.inner.store;
         let mut parent = store.run(&self.top).await.ok()??.instance;
         for (nth, (_, level)) in self.levels.iter().enumerate() {
             let found = match nth {
                 0 => store.last_over_by_key(&parent, level).await,
-                _ => store.last_instance_by_key(&parent, level).await,
+                _ => store.last_process_by_key(&parent, level).await,
             };
             parent = found.ok()??.id;
         }
-        store.last_instance_by_key(&parent, key).await.ok()?
+        store.last_process_by_key(&parent, key).await.ok()?
     }
 }
 

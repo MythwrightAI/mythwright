@@ -26,6 +26,7 @@ import { isMapping } from '../designvalues.ts';
 import { BorderPart } from './designborderpart.tsx';
 import type { Editor } from './designedit.tsx';
 import { listOf, PropField, SizeField, StyleField } from './designfields.tsx';
+import { notesOf, widerSays } from '../designauto.ts';
 import { InstancePanel, SlotField } from './designinstance.tsx';
 import { PrototypePanel } from './designprotopanel.tsx';
 import type { Flow, Page } from '../designscreen.ts';
@@ -154,7 +155,13 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
             <div class="inspect-part">
               <h4>Size</h4>
               {['width', 'height'].map((property) => (
-                <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} overridden={property in overStyle || property in atHere} at={there} />
+                <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} overridden={property in overStyle || property in atHere} at={there} wider={!!(there && screen && widerSays(screen, id, breakpoints, there, property))} />
+              ))}
+              {/* What is noted of how it reflows, never refused (card 910, C10). */}
+              {notesOf(style as Style, breakpoints).map((note) => (
+                <p key={note} class="inspect-warn">
+                  {note}
+                </p>
               ))}
             </div>
             {PARTS.filter(([title]) => title !== 'Layout' || node.kind === 'frame' || node.kind === 'slot').map(([title, list]) =>

@@ -13,7 +13,7 @@ use kernel::Result;
 use rusqlite::params;
 
 use crate::store::{
-    Definition, INSTANCE_COLUMNS, InstanceInfo, RUN_COLUMNS, RunInfo, Store, read_instance, read_run,
+    Definition, INSTANCE_COLUMNS, ProcessInfo, RUN_COLUMNS, RunInfo, Store, read_process, read_run,
     record_version,
 };
 use crate::together::{Say, said};
@@ -26,16 +26,16 @@ impl Store {
     /// For whoever decides by the two together. Asked apart, a run that
     /// ended between the askings is read as over beside an instance read
     /// before it had become what the run made it.
-    pub async fn standing(&self, id: &str) -> Result<Option<(InstanceInfo, Option<RunInfo>)>> {
+    pub async fn standing(&self, id: &str) -> Result<Option<(ProcessInfo, Option<RunInfo>)>> {
         let id = id.to_string();
         self.db
             .call(move |connection| {
-                let instance = optional(connection.query_row_kept(
+                let process = optional(connection.query_row_kept(
                     &format!("SELECT {INSTANCE_COLUMNS} FROM instances WHERE id = ?1"),
                     [&id],
-                    read_instance,
+                    read_process,
                 ))?;
-                let Some(instance) = instance else { return Ok(None) };
+                let Some(process) = process else { return Ok(None) };
                 let last = optional(connection.query_row_kept(
                     &format!(
                         "SELECT {RUN_COLUMNS} FROM runs WHERE instance = ?1 AND flow = 'main'
@@ -44,7 +44,7 @@ impl Store {
                     [&id],
                     read_run,
                 ))?;
-                Ok(Some((instance, last)))
+                Ok(Some((process, last)))
             })
             .await
     }
@@ -124,7 +124,7 @@ impl Store {
     }
 
     /// Calls an instance something else under its parent.
-    pub async fn rename_instance(&self, id: &str, key: &str, now: i64) -> Result<()> {
+    pub async fn rename_process(&self, id: &str, key: &str, now: i64) -> Result<()> {
         let (id, key) = (id.to_string(), key.to_string());
         self.db
             .call(move |connection| {

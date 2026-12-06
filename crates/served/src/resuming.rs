@@ -49,7 +49,7 @@ pub enum Doing {
     /// Finding the services and commands that were running.
     Services,
     /// Taking up each instance and its runs.
-    Instances,
+    Processes,
     /// Starting the agents and the links to other devices.
     Agents,
 }
@@ -117,18 +117,18 @@ impl Resuming {
             Doing::Services => {
                 ("services", "finding the services and commands that were running".to_string())
             }
-            Doing::Instances => (
+            Doing::Processes => (
                 "instances",
                 format!(
                     "taking up instances: {} so far, from {} of {} journals",
-                    far.instances, far.up, far.conductors
+                    far.processes, far.up, far.conductors
                 ),
             ),
             Doing::Agents => ("agents", "starting its agents and its links to other devices".to_string()),
         };
         json!({
             "doing": what,
-            "instances": far.instances,
+            "instances": far.processes,
             "journals": far.conductors,
             "journals_done": far.up,
             "says": format!(

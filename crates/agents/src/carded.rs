@@ -24,7 +24,7 @@
 use behaviour::Labels;
 use kernel::talked::{Follows, Placed, Said, Speaker, Talk, says_stop, talk_as};
 use kernel::{Event, Principal, PrincipalKind};
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
 
@@ -320,13 +320,13 @@ impl Agents {
         let Some(engine) = self.inner.engine.get().and_then(runner::Downgraded::upgrade) else {
             return followed;
         };
-        let filter = InstanceFilter {
+        let filter = ProcessFilter {
             live_only: true,
             project: Some(project.to_string()),
             behaviour: Some(CARDS.to_string()),
-            ..InstanceFilter::default()
+            ..ProcessFilter::default()
         };
-        let Some(cards) = engine.instances(filter).await.ok().and_then(|found| found.into_iter().next())
+        let Some(cards) = engine.processes(filter).await.ok().and_then(|found| found.into_iter().next())
         else {
             return followed;
         };

@@ -84,7 +84,7 @@ const BLOCKS = [
   { typed: 'button', title: 'Button', drawn: '.laid-button .laid-button-link' },
   { typed: 'gallery', title: 'Gallery', drawn: '.laid-gallery' },
   { typed: 'component', title: 'Component', drawn: '.laid-component' },
-  { typed: 'form', title: 'Form', drawn: '.laid-form' },
+  { typed: 'site form', title: 'Site form', drawn: '.laid-form' },
 ];
 
 let failed = null;
