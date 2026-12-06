@@ -111,6 +111,7 @@ import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
 import { GraphView } from './views/graph.tsx';
 import { MachineFile } from './views/machinefile.tsx';
+import { FormPage } from './views/formfill.tsx';
 import { fileName } from './machinefile.ts';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
@@ -862,6 +863,8 @@ function View({ tab }: { tab: Tab }) {
       return <GraphView />;
     case 'machine':
       return <MachineFile path={tab.path} />;
+    case 'form':
+      return <FormPage project={tab.project} table={tab.table} form={tab.form} />;
     default:
       return <Home at={tabKey(tab)} />;
   }
@@ -965,6 +968,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'machine':
       // By its file's name, as a project's file is: where it is whole is under the tab's head.
       return { glyph: '≡', title: fileName(tab.path) };
+    case 'form':
+      return { glyph: '☑', title: 'Form' };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Page' };

@@ -8,6 +8,11 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
+/// How often a form may be sent (F4).
+mod limit;
+/// Reading a form (F5).
+mod read;
+
 /// A project `shop` with a table `leads` written by hand: a name it must have, an email and a budget asked of
 /// whoever sends, and an `approved` flag and a `status` nobody outside is to set.
 const LEADS: &str = r#"
