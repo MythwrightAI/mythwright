@@ -34,6 +34,11 @@ fn comment(name: &str, says: &str) -> EventSpec {
         .field("comment", Int, "the number it was said at, its place in the record's history")
         .maybe("author", String, "who said it, as an actor")
         .field("by", String, "who changed it, as an actor")
+        .maybe(
+            "place",
+            Object,
+            "of a page, its place (`project` or `workspace`), by which it is told (decision 0012)",
+        )
 }
 
 pub fn events() -> Vec<EventSpec> {
@@ -57,7 +62,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("record", String, "the record it was said on")
         .field("project", String, "the project of that record")
         .field("collection", String, "the table the record is of")
-        .field("comment", Int, "the number it was said at"),
+        .field("comment", Int, "the number it was said at")
+        .maybe("place", Object, "of a page, its place (`project` or `workspace`), by which it is told (decision 0012)"),
         topic(
             "topic.revised",
             "What a page says was changed (its title, its body or its summary): a revision of it, kept whole, \
