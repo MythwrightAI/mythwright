@@ -112,7 +112,16 @@ pub enum Body {
         project: String,
         path: String,
     },
+    /// A model of a project (this one or another), from its top, copied as it is, and the files a glTF names beside
+    /// it: what a model block draws on the site, in a frame of the program's own viewer (card 910, C8).
+    Modelled {
+        project: String,
+        path: String,
+    },
 }
+
+/// Where a site keeps the models its model blocks draw, each under its project (card 910, C8).
+pub const MODELS: &str = "assets/_files/";
 
 /// A file of the site, from the top of where it is written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -479,6 +488,12 @@ pub fn publish(design: &Design, tables: &Tables) -> Published {
                 let at = format!("_frames/{project}/{path}");
                 if !beside.iter().any(|one| one.path == at) {
                     beside.push(Written { path: at, body: Body::Framed { project, path } });
+                }
+            }
+            for (project, path) in paged.models {
+                let at = format!("{MODELS}{project}/{path}");
+                if !beside.iter().any(|one| one.path == at) {
+                    beside.push(Written { path: at, body: Body::Modelled { project, path } });
                 }
             }
             if let Some(image) = page

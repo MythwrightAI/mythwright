@@ -36,6 +36,7 @@ pub mod flags;
 pub mod following;
 pub mod git;
 pub mod given;
+pub mod gltf;
 pub mod go;
 pub mod graph;
 pub mod html;

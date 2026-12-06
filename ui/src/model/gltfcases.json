@@ -1,0 +1,63 @@
+{
+  "addresses": [
+    { "says": "beside it", "document": "models/chair.gltf", "address": "chair.bin", "file": "models/chair.bin" },
+    { "says": "in a folder beside it", "document": "models/chair.gltf", "address": "textures/wood.png", "file": "models/textures/wood.png" },
+    { "says": "up a folder", "document": "models/chair.gltf", "address": "../shared/oak.png", "file": "shared/oak.png" },
+    { "says": "a space written as one", "document": "models/chair.gltf", "address": "old%20wood.png", "file": "models/old wood.png" },
+    { "says": "above the project", "document": "models/chair.gltf", "address": "../../etc/passwd", "file": null },
+    { "says": "an address elsewhere", "document": "models/chair.gltf", "address": "https://example.com/wood.png", "file": null },
+    { "says": "from the top of a host", "document": "models/chair.gltf", "address": "/wood.png", "file": null },
+    { "says": "a part that does not read", "document": "models/chair.gltf", "address": "bad%zz.png", "file": null },
+    { "says": "a model at the top", "document": "chair.gltf", "address": "chair.bin", "file": "chair.bin" }
+  ],
+  "models": [
+    {
+      "says": "buffers and pictures beside it, each once, and one held in its address",
+      "path": "models/chair.gltf",
+      "json": { "asset": { "version": "2.0" }, "buffers": [{ "uri": "chair.bin" }, { "uri": "data:application/octet-stream;base64,AAAA" }], "images": [{ "uri": "textures/wood.png" }, { "uri": "chair.bin" }] },
+      "files": ["models/chair.bin", "models/textures/wood.png"],
+      "elsewhere": [],
+      "undecoded": null
+    },
+    {
+      "says": "a picture elsewhere",
+      "path": "models/chair.gltf",
+      "json": { "asset": { "version": "2.0" }, "images": [{ "uri": "https://example.com/sign.png" }] },
+      "files": [],
+      "elsewhere": ["https://example.com/sign.png"],
+      "undecoded": null
+    },
+    {
+      "says": "Draco used",
+      "path": "models/chair.glb",
+      "json": { "asset": { "version": "2.0" }, "extensionsUsed": ["KHR_draco_mesh_compression"] },
+      "files": [],
+      "elsewhere": [],
+      "undecoded": "Draco"
+    },
+    {
+      "says": "KTX2 needed",
+      "path": "models/chair.glb",
+      "json": { "asset": { "version": "2.0" }, "extensionsUsed": ["KHR_texture_basisu"], "extensionsRequired": ["KHR_texture_basisu"] },
+      "files": [],
+      "elsewhere": [],
+      "undecoded": "KTX2"
+    },
+    {
+      "says": "KTX2 used beside other pictures still draws",
+      "path": "models/chair.glb",
+      "json": { "asset": { "version": "2.0" }, "extensionsUsed": ["KHR_texture_basisu"] },
+      "files": [],
+      "elsewhere": [],
+      "undecoded": null
+    },
+    {
+      "says": "meshopt draws",
+      "path": "models/chair.glb",
+      "json": { "asset": { "version": "2.0" }, "extensionsUsed": ["EXT_meshopt_compression"], "extensionsRequired": ["EXT_meshopt_compression"] },
+      "files": [],
+      "elsewhere": [],
+      "undecoded": null
+    }
+  ]
+}

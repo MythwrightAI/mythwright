@@ -30,13 +30,15 @@ import { useAwayRef } from '../away.ts';
 
 const nameOf = (path: string) => path.split('/').pop() ?? path;
 
-/** The part that draws, loaded once, the first time a model is opened. */
-let drawing: Promise<typeof import('../model/drawing.ts')> | null = null;
+/** The part that draws, with the decoders the client hands it, loaded once, the first time a model is opened. */
+let drawing: Promise<typeof import('../model/drawing.ts') & { decoders: import('../model/drawing.ts').Decoders }> | null = null;
 function drawingPart() {
-  drawing ??= import('../model/drawing.ts').catch((err) => {
-    drawing = null;
-    throw err;
-  });
+  drawing ??= Promise.all([import('../model/drawing.ts'), import('../model/decoders.ts')])
+    .then(([part, { decoders }]) => ({ ...part, decoders }))
+    .catch((err) => {
+      drawing = null;
+      throw err;
+    });
   return drawing;
 }
 
@@ -149,7 +151,7 @@ export function ModelStage({ project, path, onStep, count, foot }: { project: st
       } else {
         const at = canvas.current;
         if (!at) return;
-        const made = await part.draw(at, model, pageLook());
+        const made = await part.draw(at, model, pageLook(), part.decoders);
         if (!alive()) return made.dispose();
         made.floor(floorShown.current);
         drawn.current = made;

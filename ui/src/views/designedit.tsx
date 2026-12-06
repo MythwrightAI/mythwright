@@ -22,10 +22,14 @@ import { useMemo, useRef } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import type { View } from '../canvasview.ts';
 import type { Written } from '../designedit.ts';
-import { BLANKS, inserted, moved, nudged, pathTo, placeOf, removed, whereToPut, withStyle, written } from '../designedit.ts';
+import { BLANKS, inserted, moved, nudged, pathTo, placeOf, removed, whereToPut, written } from '../designedit.ts';
 import type { Undoing } from '../designtogether.ts';
 import { editedBy, redoMine, undoMine } from '../designtogether.ts';
 import { componentAct, isInner, nodeAt } from '../designcomponents.ts';
+import { autoAct } from '../designautoact.ts';
+import { resized, sizedAs, styledAt, thereOf } from '../designauto.ts';
+import { breakpointsOf } from '../designbreakpoints.ts';
+import { breakpointOfKey } from '../designscreen.ts';
 import { COMPONENTS, SCREENS } from '../designlib.ts';
 import { nodeElement } from '../designrender.ts';
 import type { Frame } from '../designscreen.ts';
@@ -347,26 +351,53 @@ export function useEditor(host: EditHost): Editor {
         now.element.style.transform = '';
         now.element.style.opacity = '';
         if (!now.started || now.to === null) return mark();
+        // What is written is the breakpoint's where the frame is one's (card 910, C10), as the inspector writes it.
+        const list = breakpointsOf(h().tokens());
+        const there = thereOf(list, breakpointOfKey(now.screen));
         if (now.mode === 'among' && typeof now.to === 'number') {
           const to = now.to;
           if (to === now.at) return mark();
           apply(now.screen, (was) => moved(was, now.id, now.parent, to), [now.id]);
+          // A tree has one order: moved in a narrower frame, it is moved at every width.
+          if (there) toast('The order is the same at every width: moved here, it is moved in every frame.');
         } else if (typeof now.to === 'object') {
           const parent = now.others.at(-1) ?? { x: 0, y: 0, width: 0, height: 0 };
           const to = now.to;
-          apply(now.screen, (was) => withStyle(withStyle(was, now.id, 'left', `${Math.round(to.x - parent.x)}px`), now.id, 'top', `${Math.round(to.y - parent.y)}px`), [now.id]);
+          apply(now.screen, (was) => styledAt(styledAt(was, now.id, there, 'left', `${Math.round(to.x - parent.x)}px`), now.id, there, 'top', `${Math.round(to.y - parent.y)}px`), [now.id]);
         }
         return;
       }
       if (!now.to) return mark();
       const to = now.to;
+      const list = breakpointsOf(h().tokens());
+      const there = thereOf(list, breakpointOfKey(now.screen));
+      // In flow, a size dragged onto its parent's inner size is Fill, onto what its content needs Hug (card 910, C10).
+      const within = SNAP / h().view().zoom;
+      const sizeOf = (property: 'width' | 'height', size: number): 'fill' | 'hug' | number => {
+        if (now.free) return Math.round(size);
+        const holder = now.element.parentElement;
+        const room = holder ? getComputedStyle(holder) : null;
+        const fill = holder && room
+          ? property === 'width'
+            ? holder.clientWidth - parseFloat(room.paddingLeft) - parseFloat(room.paddingRight)
+            : holder.clientHeight - parseFloat(room.paddingTop) - parseFloat(room.paddingBottom)
+          : -1;
+        // What its content needs, measured with its size taken off for the measuring.
+        const was = now.element.style[property];
+        now.element.style[property] = property === 'width' ? 'fit-content' : 'auto';
+        const hug = now.element.getBoundingClientRect()[property];
+        now.element.style[property] = was;
+        return sizedAs(size, fill, hug, within);
+      };
+      const width = now.handle.match(/[ew]/) ? sizeOf('width', to.width) : null;
+      const height = now.handle.match(/[ns]/) ? sizeOf('height', to.height) : null;
       apply(now.screen, (was) => {
         let next = was;
-        if (now.handle.match(/[ew]/)) next = withStyle(next, now.id, 'width', `${Math.round(to.width)}px`);
-        if (now.handle.match(/[ns]/)) next = withStyle(next, now.id, 'height', `${Math.round(to.height)}px`);
+        if (width !== null) next = resized(next, now.id, list, there, 'width', width);
+        if (height !== null) next = resized(next, now.id, list, there, 'height', height);
         const parent = now.others.at(-1) ?? { x: 0, y: 0, width: 0, height: 0 };
-        if (now.free && now.handle.includes('w')) next = withStyle(next, now.id, 'left', `${Math.round(to.x - parent.x)}px`);
-        if (now.free && now.handle.includes('n')) next = withStyle(next, now.id, 'top', `${Math.round(to.y - parent.y)}px`);
+        if (now.free && now.handle.includes('w')) next = styledAt(next, now.id, there, 'left', `${Math.round(to.x - parent.x)}px`);
+        if (now.free && now.handle.includes('n')) next = styledAt(next, now.id, there, 'top', `${Math.round(to.y - parent.y)}px`);
         return next;
       }, [now.id]);
     };
@@ -488,6 +519,7 @@ export function useEditor(host: EditHost): Editor {
         return true;
       };
       if (id.startsWith('design.') && componentAct(id, { now, tree, host: h(), apply, select, refused })) return true;
+      if (id.startsWith('design.') && autoAct(id, { now, tree, host: h(), apply, select, refused })) return true;
       switch (id) {
         case 'design.undo':
           travel(true);
