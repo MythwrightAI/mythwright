@@ -62,6 +62,7 @@ mod added;
 mod addresses;
 mod aftermath;
 mod agented;
+mod agentsopened;
 mod allowed;
 mod alone;
 mod analysed;
@@ -989,12 +990,5 @@ impl Followed {
     }
 }
 
-/// An HTTP client for a test, built where every client is (`link::tls`).
-pub fn client() -> reqwest::Client {
-    link::tls::client()
-}
-
-/// The same, to be built as the test says.
-pub fn client_builder() -> reqwest::ClientBuilder {
-    link::tls::builder()
-}
+/// An HTTP client for a test, built where every client is (`link::tls`); and one built as the test says.
+pub use link::tls::{builder as client_builder, client};

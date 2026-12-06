@@ -77,6 +77,11 @@ async fn name(
     manages(&who)?;
     let project = project(&app, &id).await?;
     there(&app, &member).await?;
+    let named = |kept: &mut studio::membered::Kept| {
+        kept.projects.entry(project.clone()).or_default().insert(member.trim().to_string());
+    };
+    super::fleetheld::person_held(&app, member.trim(), named).await?;
+    super::fleetheld::agent_held(&app, member.trim(), named).await?;
     app.studio.identity.name_member(&project, &member, &who).await?;
     Ok(Json(json!({ "project": project, "member": member.trim() })))
 }
@@ -87,6 +92,12 @@ async fn unname(
     Path((id, member)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     manages(&who)?;
+    let unnamed = |kept: &mut studio::membered::Kept| {
+        if let Some(named) = kept.projects.get_mut(&id) {
+            named.remove(member.trim());
+        }
+    };
+    super::fleetheld::person_held(&app, member.trim(), unnamed).await?;
     app.studio.identity.unname_member(&id, &member, &who).await?;
     Ok(Json(json!({ "project": id, "member": member.trim() })))
 }
@@ -114,6 +125,11 @@ async fn put_in(
     let reach = Reach::parse(body.get("reach").and_then(Value::as_str).unwrap_or("whole"))?;
     let workspace = workspace(&app, &id).await?;
     there(&app, &member).await?;
+    let put = |kept: &mut studio::membered::Kept| {
+        kept.workspaces.entry(workspace.clone()).or_default().insert(member.trim().to_string(), reach);
+    };
+    super::fleetheld::person_held(&app, member.trim(), put).await?;
+    super::fleetheld::agent_held(&app, member.trim(), put).await?;
     app.studio.identity.put_member(&workspace, &member, reach, &who).await?;
     Ok(Json(json!({ "workspace": workspace, "member": member.trim(), "reach": reach })))
 }
@@ -125,6 +141,12 @@ async fn take_out(
 ) -> ApiResult<Json<Value>> {
     manages(&who)?;
     let workspace = workspace(&app, &id).await.unwrap_or(id);
+    let taken = |kept: &mut studio::membered::Kept| {
+        if let Some(members) = kept.workspaces.get_mut(&workspace) {
+            members.remove(member.trim());
+        }
+    };
+    super::fleetheld::person_held(&app, member.trim(), taken).await?;
     app.studio.identity.take_member(&workspace, &member, &who).await?;
     Ok(Json(json!({ "workspace": workspace, "member": member.trim() })))
 }

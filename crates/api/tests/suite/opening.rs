@@ -26,6 +26,11 @@ pub(crate) async fn given_a(rig: &Rig) -> String {
     assert_eq!(status, StatusCode::OK, "{grace}");
     let me = format!("user:{}", grace["account"]["id"].as_str().unwrap());
     let token = rig.token.clone();
+    // Each project's agent narrowed to its own project first: one that opened more could not work a board for a
+    // member who opens less (decision 0012, §3).
+    for project in ["a", "b", "c"] {
+        rig.send(&format!("/api/agents/builder-{project}/narrow"), json!({})).await;
+    }
     for (method, path, body) in [
         (Method::PUT, format!("/api/workspaces/{home}/members/{me}"), Some(json!({ "reach": "named" }))),
         (Method::PUT, format!("/api/projects/a/members/{me}"), None),

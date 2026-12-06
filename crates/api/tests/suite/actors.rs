@@ -81,6 +81,11 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
     ("crates/agents/src/actions.rs", 1, NO_AGENT),
+    (
+        "crates/agents/src/askedby.rs",
+        2,
+        "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
+    ),
     ("crates/agents/src/assigned.rs", 1, NO_AGENT),
     (
         "crates/agents/src/carded.rs",
@@ -113,6 +118,11 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
     ("crates/api/src/routes/membered.rs", 9, MEMBERED),
     ("crates/api/src/routes/members.rs", 1, NO_AGENT),
+    (
+        "crates/api/src/routes/fleetheld.rs",
+        2,
+        "the board's work is held for a person and for an agent; a conductor is neither, and is held to nothing here",
+    ),
     (
         "crates/api/src/routes/outside.rs",
         1,
@@ -183,7 +193,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
     (
         "crates/people/src/membered.rs",
-        3,
+        4,
         "a member is a person, an agent or a group, and any other is refused; a project made by a conductor \
          names nobody on it, and an event a conductor said opens nothing by it, since a conductor is no member \
          of anything (decision 0012)",

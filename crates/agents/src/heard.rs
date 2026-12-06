@@ -441,6 +441,16 @@ impl Agents {
             if self.has_turn_for(name, &message_id).await {
                 continue;
             }
+            // Asked by whoever wrote it, who opens every project it opens or does not ask it (decision 0012, §3).
+            let asker = event.data["author"].as_str().unwrap_or_default();
+            if let Ok(slot) = self.slot(name).await
+                && let Err(refused) = self.may_be_asked(&slot, asker).await
+            {
+                let place = studio::Place { thread: thread.as_deref(), ..studio::Place::default() };
+                let note = format!("{name} was not asked: {}", refused.message);
+                let _ = studio.channels.post_speaker(own, &channel_id, &note, place).await;
+                continue;
+            }
             let request = TurnRequest {
                 slot: name.to_string(),
                 kind: "message".into(),

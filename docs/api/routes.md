@@ -81,6 +81,7 @@ with the kind `elevate`.
 | `PUT /api/workspaces/{id}/members/{member}` | `admin` | Makes somebody a member of a workspace, or changes their reach: `reach`, `whole` (every project of it open to it; the default) or `named` (only the projects they are named on). |
 | `DELETE /api/workspaces/{id}/members/{member}` | `admin` | Takes a member out of a workspace. |
 | `PATCH /api/workspaces/{id}/reach` | `admin` | Says whether a workspace's new projects are made open to it: `new_projects_open`. |
+| `POST /api/agents/{name}/narrow` | `admin` | Narrows an agent to its own project: out of every workspace and off every other project, so that a member of its project who opens less may still have it work their board (decision 0012). |
 
 ## Events
 

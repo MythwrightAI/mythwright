@@ -1,0 +1,129 @@
+//! The board's work (decision 0012, §3): what a person sets going on a project's board is worked by its fleet's agents,
+//! and asked of them as whoever applied its processes, never as that person. So nobody is left opening less than an
+//! agent of a project they open: a change that would leave a person so is refused, naming the agents and how each is
+//! narrowed to its own project; and so is one that would leave an agent opening more than a person of its project.
+//! And an agent is narrowed to its own project by whoever manages the factory (`POST /agents/{name}/narrow`).
+
+use axum::extract::{Path, State};
+use axum::routing::post;
+use axum::{Json, Router};
+use kernel::{Error, Opens};
+use serde_json::{Value, json};
+use studio::membered::Kept;
+
+use crate::http::ApiResult;
+use crate::state::{App, Auth};
+
+pub fn routes() -> Router<App> {
+    Router::new().route("/agents/{name}/narrow", post(narrow))
+}
+
+/// How an agent is narrowed to its own project, said in every refusal.
+fn narrowing(agent: &str) -> String {
+    format!("`POST /api/agents/{agent}/narrow`")
+}
+
+/// Refuses where `member`, a person, would open less, after `change`, than an agent of a project they would open.
+pub(super) async fn person_held(
+    app: &App,
+    member: &str,
+    change: impl FnOnce(&mut Kept),
+) -> Result<(), Error> {
+    if !member.starts_with("user:") {
+        return Ok(());
+    }
+    let after = app.studio.identity.opener().opens_after(member, change);
+    let mut wider = Vec::new();
+    for slot in app.agents.slots().await? {
+        let Some(project) = slot.project.as_deref().filter(|project| !project.is_empty()) else { continue };
+        if !after.project_opened(project) {
+            continue;
+        }
+        let agent = app.agents.principal_of(&slot).opens;
+        if !after.covers(&agent) {
+            wider.push(format!(
+                "`{}` of `{project}` (it opens {} too)",
+                slot.name,
+                after.beyond(&agent).join(", ")
+            ));
+        }
+    }
+    if wider.is_empty() {
+        return Ok(());
+    }
+    let first =
+        wider.first().map(|one| one.split('`').nth(1).unwrap_or_default().to_string()).unwrap_or_default();
+    Err(Error::conflict(format!(
+        "{member} would open less than an agent of a project they open, which works what they set going on its board: {}. \
+         Narrow each to its own project first, as {}, or name them on what it opens",
+        wider.join("; "),
+        narrowing(&first)
+    )))
+}
+
+/// Refuses where the agent `member` would open, after `change`, more than a person who opens its own project.
+pub(super) async fn agent_held(app: &App, member: &str, change: impl FnOnce(&mut Kept)) -> Result<(), Error> {
+    let Some(name) = member.strip_prefix("agent:") else { return Ok(()) };
+    let Ok(slot) = app.agents.slot(name).await else { return Ok(()) };
+    let Some(project) = slot.project.clone().filter(|project| !project.is_empty()) else { return Ok(()) };
+    let opener = app.studio.identity.opener();
+    let mut after = opener.opens_after(member, change);
+    if let Opens::Only { projects, .. } = &mut after {
+        projects.insert(project.clone());
+    }
+    let mut narrower = Vec::new();
+    for account in app.studio.identity.accounts().await? {
+        let person = format!("user:{}", account.id);
+        let theirs = opener.opens_of(&person, account.role == "owner");
+        if theirs.project_opened(&project) && !theirs.covers(&after) {
+            narrower.push(account.name);
+        }
+    }
+    if narrower.is_empty() {
+        return Ok(());
+    }
+    Err(Error::conflict(format!(
+        "`{name}` works `{project}`'s board for whoever opens `{project}`, and {} would then open less than it: name them \
+         on what it would open first, or leave it as it is",
+        narrower.join(", ")
+    )))
+}
+
+/// Refuses making or moving an agent into `project` to whoever does not open it, as for a project that is not there
+/// (decision 0012, §3).
+pub(super) async fn may_place(
+    _app: &App,
+    project: Option<&str>,
+    who: &kernel::Principal,
+) -> Result<(), Error> {
+    match project.filter(|project| !project.is_empty()) {
+        Some(project) if !who.opens(project) => {
+            Err(Error::not_found(format!("there is no project `{project}`")))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Narrows an agent to its own project: out of every workspace, and off every project but its own (decision 0012).
+async fn narrow(State(app): State<App>, Auth(who): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("admin")?;
+    let slot = app.agents.slot(&kernel::text::slug(&name)).await?;
+    let member = format!("agent:{}", slot.name);
+    let kept = app.studio.identity.membered().kept();
+    let own = slot.project.clone().filter(|project| !project.is_empty());
+    let identity = &app.studio.identity;
+    for (workspace, members) in &kept.workspaces {
+        if members.contains_key(&member) {
+            identity.take_member(workspace, &member, &who).await?;
+        }
+    }
+    for (project, named) in &kept.projects {
+        if named.contains(&member) && Some(project) != own.as_ref() {
+            identity.unname_member(project, &member, &who).await?;
+        }
+    }
+    if let Some(project) = &own {
+        identity.name_member(project, &member, &who).await?;
+    }
+    Ok(Json(json!({ "agent": slot.name, "project": own, "opens": app.agents.principal_of(&slot).opens })))
+}
