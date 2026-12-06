@@ -220,7 +220,7 @@ try {
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
   const ROW = '.told-card-id, .told-card-title, .told-card-who, .told-card-column, .told-card-last, .told-card-acts button, .told-card-now';
-  const PARTS = '.inbox-page-words, .told-part > .inbox-page-label, .told-goes, .told-links a, .told-table';
+  const PARTS = '.inbox-page-words, .told-part > .inbox-page-label, .told-links a, .told-table';
   // A card's cells: side by side and each centred on the row where the table has its heads, and where it is
   // narrow, its id and title on one line and the rest under them in the order they are, the buttons last. Which of
   // the two is by the part's width.
@@ -364,9 +364,14 @@ try {
   const shown = await opened(page);
   const link = shown.locator('.told-links a.inbox-link');
   expect(`the link to lead where the part says, in a tab of its own`, (await link.getAttribute('href')) === 'http://127.0.0.1:7760/' && (await link.getAttribute('target')) === '_blank');
-  await shown.locator('.told-cards .inbox-page-label', { hasText: 'Cards that were in staging' }).waitFor();
-  const goes = await shown.locator('.told-goes').innerText();
-  expect(`the part to say where cards passed and failed go, got "${goes}"`, goes === 'Passed are approved and go to done; failed go back to ready, with why.');
+  // The part draws its table alone: what it is is said to a screen reader, and what Pass and Fail do on each button.
+  await shown.locator('.told-cards[aria-label="Cards that were in staging"]').waitFor();
+  const drawnHead = await shown.locator('.told-cards > .inbox-page-label, .told-goes').count();
+  expect(`the part to draw no heading or help over its table, got ${drawnHead}`, drawnHead === 0);
+  const passSays = await shown.locator('.told-card-buttons button', { hasText: /^Pass$/ }).first().getAttribute('title');
+  expect(`Pass to say where a card passed goes, got "${passSays}"`, passSays === 'Approve it: it goes to done');
+  const failSays = await shown.locator('.told-card-buttons button', { hasText: /^Fail$/ }).first().getAttribute('title');
+  expect(`Fail to say where a card failed goes, got "${failSays}"`, failSays === 'It goes back to ready, with why');
   await card(shown, 'storefront-1').waitFor();
   await card(shown, 'storefront-2').waitFor();
   // Its parts say no tab: one tab, and no row of tabs over them (`toldtabs.mjs` has the tabs).

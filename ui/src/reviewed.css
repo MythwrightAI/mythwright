@@ -40,7 +40,9 @@
 button.told-card-open { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; height: auto; min-height: 0; padding: 0; text-align: left; color: var(--text); font: inherit; }
 .told-card-line { display: grid; grid-template-columns: minmax(0, 1fr); }
 .told-card-title .told-card-words, .told-card-said { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.told-card-open:hover .told-card-words { text-decoration: underline; }
+/* Its underline a half pixel thicker than a link's, just enough to be seen beside the table's rules (the owner, 2026-12-05). */
+button.told-card-open { text-decoration-thickness: 1.5px; }
+.told-card-open:hover .told-card-words { text-decoration: underline 1.5px; }
 /* Whom it is assigned to, whole up to 20em with what kind of somebody it is, and cut, the kind whole and the tip
    saying both, only where the name is longer or the table has no more room: held in a grid of one track as wide as
    the name and no narrower than nothing, so that its cell asks for nothing it must have and the name's whole width

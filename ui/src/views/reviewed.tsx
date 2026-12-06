@@ -33,7 +33,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { doneSaid, failClosed, headOf, lastSaid, noneListed, nothingSaid, offeredFor, partsOf, threadCalled, whereNow } from '../reviewed.ts';
+import { doneSaid, failClosed, goesOf, headOf, lastSaid, noneListed, nothingSaid, offeredFor, partsOf, threadCalled, whereNow } from '../reviewed.ts';
 import type { Card, CardsPart, MessagePart, Part } from '../reviewed.ts';
 import { openTab } from '../store.ts';
 import { thingOfLink } from '../tab.ts';
@@ -189,9 +189,7 @@ function Cards({ line, number, part, again }: { line: string; number: number; pa
   const head = headOf(part);
   const [done, setDone] = useState<string | null>(null);
   return (
-    <section class="told-part told-cards" data-part={number}>
-      <h2 class="inbox-page-label">{head.title}</h2>
-      <p class="told-goes faint">{head.goes}</p>
+    <section class="told-part told-cards" data-part={number} aria-label={head.title}>
       {part.refused !== undefined ? (
         <p class="told-refused faint">{part.refused}</p>
       ) : part.cards?.length ? (
@@ -243,6 +241,7 @@ function CardRow({
   const [said, setSaid] = useKept<string>(`say:${card.id}`, '');
   const [refused, setRefused] = useState<string | null>(null);
   const offered = offeredFor(card);
+  const goes = goesOf(part);
   const last = lastSaid(card);
   const now = whereNow(part, card);
   const press = async (verdict: 'pass' | 'fail') => {
@@ -321,10 +320,10 @@ function CardRow({
             )}
             {offered.press && (
               <>
-                <button type="button" onClick={() => void press('pass')}>
+                <button type="button" title={goes.pass} onClick={() => void press('pass')}>
                   Pass
                 </button>
-                <button type="button" aria-expanded={failing} onClick={() => setFailing(!failing)}>
+                <button type="button" title={goes.fail} aria-expanded={failing} onClick={() => setFailing(!failing)}>
                   Fail
                 </button>
               </>
