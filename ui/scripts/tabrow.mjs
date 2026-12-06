@@ -101,6 +101,8 @@ try {
         clips: getComputedStyle(row).overflowX !== 'visible',
         tabs: [...row.querySelectorAll('.tab')].map(box).filter((one) => one.right > one.left),
         tail: box(row.querySelector('.tabs-tail')),
+        // The drawings of New tab, Help and the bell at the row's end, which are read as one line (card 1011).
+        signs: ['.tabs-new', '.tabs-help', '.bell'].map((at) => ({ at, ...box(row.querySelector(`${at} svg`)) })).filter((one) => one.right > one.left),
         chosen: (() => {
           const tab = row.querySelector('.tab[aria-selected="true"]');
           if (!tab) return null;
@@ -148,6 +150,10 @@ try {
       if (one === right) {
         expect(`${what}: the row of ${one.group} reaching the window's buttons, over the drawer, got ${JSON.stringify(one.row)} and ${JSON.stringify(at.buttons)}`, reaches(at, one.row) && one.row.bottom <= drawer.top + 0.5);
         if (one.tail) expect(`${what}: Help and the bell above the drawer, got ${JSON.stringify(one.tail)}`, one.tail.bottom <= drawer.top + 0.5);
+        if (one.signs.length > 1) {
+          const middles = one.signs.map((sign) => sign.middle);
+          expect(`${what}: New tab, Help and the bell drawn on one line, got ${JSON.stringify(one.signs)}`, Math.max(...middles) - Math.min(...middles) <= 1);
+        }
       } else expect(`${what}: the row of ${one.group} over its own column, got ${JSON.stringify(one.row)} and the page ${JSON.stringify(one.view)}`, one.view && one.row.right <= one.view.right + 0.5 && one.row.left >= one.view.left - 0.5);
       const chosen = one.chosen;
       if (chosen) {
