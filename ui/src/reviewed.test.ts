@@ -19,13 +19,13 @@ test('the parts a reading said are those of a kind the page draws', () => {
   assert.deepEqual(partsOf({}), []);
 });
 
-test('a part of cards says which cards and where those passed and failed go', () => {
-  // The part, and what it is headed with.
-  const cases: [CardsPart, { title: string; goes: string }][] = [
-    [staging, { title: 'Cards in staging', goes: 'Passed are approved and go to done; failed go back to ready, with why.' }],
-    [{ ...staging, pass_to: '', reason: false }, { title: 'Cards in staging', goes: 'Passed are approved and stay; failed go back to ready.' }],
-    [{ ...staging, pass_to: '', pass_press: 'signed' }, { title: 'Cards in staging', goes: 'Passed are approved and have signed pressed; failed go back to ready, with why.' }],
-    [{ ...staging, column: '', label: 'try', fail_to: 'needs-analysis' }, { title: 'Cards labelled try', goes: 'Passed are approved and go to done; failed go back to needs-analysis, with why.' }],
+test('a part of cards says which cards, to a screen reader, and on its buttons where those passed and failed go', () => {
+  // The part, and what it is called and its buttons say.
+  const cases: [CardsPart, { title: string; pass: string; fail: string }][] = [
+    [staging, { title: 'Cards in staging', pass: 'Approve it: it goes to done', fail: 'It goes back to ready, with why' }],
+    [{ ...staging, pass_to: '', reason: false }, { title: 'Cards in staging', pass: 'Approve it: it stays', fail: 'It goes back to ready' }],
+    [{ ...staging, pass_to: '', pass_press: 'signed' }, { title: 'Cards in staging', pass: 'Approve it: signed is pressed on it', fail: 'It goes back to ready, with why' }],
+    [{ ...staging, column: '', label: 'try', fail_to: 'needs-analysis' }, { title: 'Cards labelled try', pass: 'Approve it: it goes to done', fail: 'It goes back to needs-analysis, with why' }],
   ];
   for (const [part, head] of cases) assert.deepEqual(headOf(part), head);
   assert.equal(headOf({ ...staging, kept: true }).title, 'Cards that were in staging', 'a part that kept the cards it was told of');
@@ -33,16 +33,16 @@ test('a part of cards says which cards and where those passed and failed go', ()
 });
 
 test('what pressing does is said by what the part says', () => {
-  // What the part says, and the sentence over it.
-  const cases: [Parameters<typeof goesOf>[0], string][] = [
-    [{ pass_to: 'done', fail_to: 'ready', reason: true }, 'Passed are approved and go to done; failed go back to ready, with why.'],
-    [{ pass_to: 'shipped', pass_press: '', fail_to: 'needs-analysis', reason: false }, 'Passed are approved and go to shipped; failed go back to needs-analysis.'],
-    [{ pass_to: '', pass_press: 'signed', fail_to: 'ready', reason: true }, 'Passed are approved and have signed pressed; failed go back to ready, with why.'],
-    [{ pass_to: '', pass_press: '', fail_to: 'ready', reason: true }, 'Passed are approved and stay; failed go back to ready, with why.'],
+  // What the part says, and what Pass and Fail say of themselves.
+  const cases: [Parameters<typeof goesOf>[0], { pass: string; fail: string }][] = [
+    [{ pass_to: 'done', fail_to: 'ready', reason: true }, { pass: 'Approve it: it goes to done', fail: 'It goes back to ready, with why' }],
+    [{ pass_to: 'shipped', pass_press: '', fail_to: 'needs-analysis', reason: false }, { pass: 'Approve it: it goes to shipped', fail: 'It goes back to needs-analysis' }],
+    [{ pass_to: '', pass_press: 'signed', fail_to: 'ready', reason: true }, { pass: 'Approve it: signed is pressed on it', fail: 'It goes back to ready, with why' }],
+    [{ pass_to: '', pass_press: '', fail_to: 'ready', reason: true }, { pass: 'Approve it: it stays', fail: 'It goes back to ready, with why' }],
     // A daemon from before says nothing of what is pressed.
-    [{ pass_to: '', fail_to: 'doing', reason: false }, 'Passed are approved and stay; failed go back to doing.'],
+    [{ pass_to: '', fail_to: 'doing', reason: false }, { pass: 'Approve it: it stays', fail: 'It goes back to doing' }],
   ];
-  for (const [part, goes] of cases) assert.equal(goesOf(part), goes);
+  for (const [part, goes] of cases) assert.deepEqual(goesOf(part), goes);
 });
 
 test('a card a part kept says where it is now where that is not where the part lists, and one gone says so', () => {
