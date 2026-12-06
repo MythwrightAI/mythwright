@@ -22,6 +22,7 @@ import { confirmItsYou } from './confirming.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -98,6 +99,7 @@ try {
   const page = await opened(false);
   expect('nobody elevated as the page opens', (await elevation(page)) === null);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'elevated');
   const panel = page.locator('.elevation-panel');
   await panel.getByRole('heading', { name: 'Elevated access' }).waitFor();
   await panel.getByText('Nobody has been elevated yet.').waitFor();

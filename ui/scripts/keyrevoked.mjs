@@ -23,6 +23,7 @@ import { pageCrowded } from './crowded.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -104,6 +105,7 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'credentials');
   const panel = page.locator('.credentials-panel');
   const line = (name) => panel.locator('tr', { has: page.getByRole('cell', { name, exact: true }) });
   await line('deploys').waitFor();

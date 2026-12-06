@@ -26,6 +26,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -194,6 +195,7 @@ try {
 
   // ---- the tab shown again as it was left ---------------------------------------------------------------------------
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'plan');
   await page.getByRole('heading', { name: 'Plan' }).waitFor();
   await page.locator('.tabs .tab', { hasText: `About ${NAME}` }).click();
   await technical.waitFor();

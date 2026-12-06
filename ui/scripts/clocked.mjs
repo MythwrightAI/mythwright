@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -110,6 +111,7 @@ try {
 
   // ── Settings: New York, found by what is typed ──
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'time');
   const panel = page.locator('.clock-setting');
   await panel.getByRole('heading', { name: 'Time', level: 2 }).waitFor();
   await panel.scrollIntoViewIfNeeded();

@@ -229,6 +229,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it (the words chosen still chosen) and runs the command there. It finds commands only; Search
   everything (Ctrl and K) finds things. Choose words for a check as the browser's selection with the
   editor focused, and wait for the bar over them: the editor knows of them then (`palette.mjs`).
+- **Settings** (`views/settings.tsx`, card 984) is laid out as Notion's: its sections listed down the left under
+  small headings (Account, Workspace, Security, This machine; a section only for who may use it), the chosen one alone
+  on the right. The chosen section is the address (`/settings/secrets`; `SETTINGS_SECTIONS` in `settingsparts.ts`, held
+  to the list by a test), so a link, a reload and the palette's commands land on it (`showSettings` in
+  `settingsshown.ts`). Up and Down move along the list and Enter shows; under 760 px the list is a menu at the top.
 - **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
   (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
   Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),
