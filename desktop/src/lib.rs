@@ -333,26 +333,36 @@ pub fn link_address(link: &str) -> Option<String> {
         .then(|| address.to_string())
 }
 
-/// What is run on Windows to have WSL's own program make the link the window signs in by: its program where it is
-/// installed for the user (`~/.local/bin`), else whatever the command is on WSL's path, told the daemon's address.
-/// A login shell, so that WSL's path is the user's.
-pub fn wsl_asking(url: &str) -> Vec<String> {
-    let script = format!(
-        "p=\"$HOME/.local/bin/{cli}\"; [ -x \"$p\" ] || p={cli}; exec \"$p\" open --link --url \"$1\"",
-        cli = brand::CLI
-    );
-    ["--exec", "sh", "-lc", &script, "sh", url].iter().map(|one| one.to_string()).collect()
+/// What `wsl.exe` is asked to run to have WSL's own program make the link the window signs in by, as `open --link`
+/// makes one there: first the program where it is installed for the user (`~/.local/bin`, from the home `--cd ~`
+/// starts in), and where that is not there, whatever the command is on WSL's path. Each is a plain list of
+/// arguments, the daemon's address one of its own: no shell reads any of it.
+pub fn wsl_asking(url: &str) -> [Vec<String>; 2] {
+    let installed = format!(".local/bin/{}", brand::CLI);
+    let open = ["open", "--link", "--url", url];
+    let words = |first: &[&str]| first.iter().chain(&open).map(|one| one.to_string()).collect::<Vec<_>>();
+    [words(&["--cd", "~", "--exec", &installed]), words(&["--exec", brand::CLI])]
+}
+
+/// Whether what `wsl.exe` said on its error stream is that the program it was to run is not there: it could not
+/// start it (`execvpe(…) failed: No such file or directory`), and nothing of the program ran.
+pub fn not_there(said: &str) -> bool {
+    said.lines().any(|line| line.contains("execvpe(") && line.contains("No such file or directory"))
 }
 
 /// Signed in through WSL: the link WSL's program said, or the address where it said none (and the client then asks
-/// to be signed in, as a browser's would).
+/// to be signed in, as a browser's would). The program on WSL's path is asked only where the user's own is not there.
 pub fn signed_in_through_wsl(url: &str) -> String {
-    let asked =
-        Command::new("wsl.exe").args(wsl_asking(url)).stdin(Stdio::null()).stderr(Stdio::null()).output();
-    asked
-        .ok()
-        .and_then(|said| link_in(&String::from_utf8_lossy(&said.stdout), url))
-        .unwrap_or_else(|| url.to_string())
+    for asking in wsl_asking(url) {
+        let Ok(said) = Command::new("wsl.exe").args(&asking).stdin(Stdio::null()).output() else { break };
+        if let Some(link) = link_in(&String::from_utf8_lossy(&said.stdout), url) {
+            return link;
+        }
+        if !not_there(&String::from_utf8_lossy(&said.stderr)) {
+            break;
+        }
+    }
+    url.to_string()
 }
 
 /// The link `open --link` said, where it is one to the daemon at `url`.
