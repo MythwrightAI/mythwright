@@ -134,12 +134,21 @@ fn a_link_that_is_no_sign_in_link_or_one_given_with_another_address_is_refused_i
 }
 
 #[test]
-fn through_wsl_the_link_is_asked_of_wsls_own_program_told_the_daemons_address() {
-    let asked = desktop::wsl_asking("http://127.0.0.1:7700");
-    assert_eq!(&asked[..3], ["--exec", "sh", "-lc"]);
-    let script = &asked[3];
-    assert!(script.contains(&format!("$HOME/.local/bin/{}", brand::CLI)), "{script}");
-    assert!(script.contains("open --link --url \"$1\""), "{script}");
-    // The address is an argument of its own, never a part of the script: it is not read as the shell's words.
-    assert_eq!(&asked[4..], ["sh", "http://127.0.0.1:7700"]);
+fn through_wsl_the_link_is_asked_of_wsls_own_program_told_the_daemons_address_with_no_shell() {
+    let [installed, on_the_path] = desktop::wsl_asking("http://127.0.0.1:7700");
+    let open = ["open", "--link", "--url", "http://127.0.0.1:7700"];
+    // The user's own program first, from their home; then whatever the command is on WSL's path.
+    assert_eq!(installed[..4], ["--cd", "~", "--exec", &format!(".local/bin/{}", brand::CLI)]);
+    assert_eq!(installed[4..], open);
+    assert_eq!(on_the_path[..2], ["--exec", brand::CLI]);
+    assert_eq!(on_the_path[2..], open);
+    // Plain arguments: no shell is named, and the address is one argument of its own.
+    for asked in [&installed, &on_the_path] {
+        assert!(!asked.iter().any(|one| ["sh", "bash", "-c", "-lc"].contains(&one.as_str())), "{asked:?}");
+    }
+    // The second is asked only where WSL said the first is not there, as it says so.
+    let missing = "<3>WSL (145245 - Relay) ERROR: CreateProcessCommon:818: execvpe(.local/bin/mw) failed: No such file or directory";
+    assert!(desktop::not_there(missing));
+    assert!(!desktop::not_there("error: nothing is answering at http://127.0.0.1:7700"));
+    assert!(!desktop::not_there(""));
 }
