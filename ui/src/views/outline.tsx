@@ -29,7 +29,7 @@ import { outlineFold, projectFold } from '../folds.ts';
 import { gitListed } from '../gitpage.ts';
 import { covers } from '../holds.ts';
 import { folderNamed, foldersLaid, isLink, keysOf, laidOut, namesIn, placesFor, shownName, thingsOf, usualOf, whatIs } from '../outline.ts';
-import { linkAsked, linksNow } from '../linksheld.ts';
+import { linkAsked, linkLeaves, linksNow } from '../linksheld.ts';
 import { linkedBy, whereIs } from '../outlinelinks.ts';
 import type { Laid, Listing, Op } from '../outline.ts';
 import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
@@ -72,6 +72,8 @@ export function listingOf(project: Project): Listing {
     repo: project.folder !== 'own',
     // The channels and pages its outline links that its reader has now (`linksheld.ts`).
     links: linksNow(id).map((link) => link.key),
+    // Those that unfold into nothing, which are drawn last in the usual order (card 1035).
+    leaves: linkLeaves(id),
   };
 }
 

@@ -212,6 +212,18 @@ checks in `client-checks.md`.
   a project… on a channel's menu (`grouped.tsx`) and a page's (`wikitree.tsx`), and *Linked here* on
   the project's page, each marked as a link. The panel's box finds a link by what it links to is
   called. `outlinelinks.mjs` checks it.
+- **A linked page folds the pages under it, and a leaf comes last** (card 1035, the owner, 2026-12-06:
+  a wiki linked into a project was drawn flat, and a line with no `+` between lines with one read as
+  confusing). A linked page that holds pages its reader may read (`pagesUnder` in `ui/src/wikis.ts`,
+  `linkedPages` in `linksheld.ts`) has a toggle whose fold is the project's thing's (`thingFold`), and
+  unfolds into `LinkedPages` (`wikitree.tsx`): the Pages panel's own `PageLine`s, each opening and
+  folding as there; Expand all unfolds it. A channel, and a page with none under it, is a leaf with
+  no toggle. In the usual order (`keysOf`) every line that unfolds comes first and the leaves last
+  (Listing's `leaves`). An outline that names links alone at its top, as `mw project outline
+  --link-to` or Link a page… at the top of a project nobody arranged leaves it (`linksAlone`), places
+  nothing by hand and is drawn in that usual order; any other change to it first puts its links at
+  the end in the order drawn, writing down what is drawn so that nothing moves (`sentAs`, used by
+  `changeOutline`). An outline placed by hand is drawn exactly as placed.
 - **A blueprint places a thing in a folder** with `outline.put` (as whoever applied it,
   `projects:write`): `things` into the folder `folder` names by path (`Insights/Runs`,
   case-insensitive), creating missing folders at the end (`kernel::outline::placed_in`); idempotent;

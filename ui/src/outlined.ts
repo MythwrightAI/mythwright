@@ -22,7 +22,7 @@ import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
 import { stream } from './events.ts';
 import { outlineFoldsGone } from './folds.ts';
-import { apply, foldersOf, seenOf, shownAs } from './outline.ts';
+import { apply, foldersOf, sentAs, shownAs } from './outline.ts';
 import type { Op, Outline } from './outline.ts';
 import { projects, turned, turnedTo } from './store.ts';
 
@@ -109,17 +109,22 @@ export function unlinkGone(project: string, key: string): Promise<void> {
  */
 export function changeOutline(project: string, op: Op, listed: string[]): Promise<Changed> {
   const done = (turns[project] ?? Promise.resolve()).then(async () => {
-    const now = outlineOf(project);
-    const seen = seenOf(listed, now);
+    // Where nothing is placed by hand, what is drawn is written down first (`sentAs`).
+    const steps = sentAs(outlineOf(project), op, listed);
     // A reading on its way says how it was before this change.
     asked[project] = (asked[project] ?? 0) + 1;
-    const came = apply(now, op, seen);
-    if ('wrong' in came) throw new Error(came.wrong);
-    outlines.value = { ...outlines.value, [project]: came.outline };
+    let now = outlineOf(project);
+    for (const step of steps) {
+      const came = apply(now, step.op, step.seen);
+      if ('wrong' in came) throw new Error(came.wrong);
+      now = came.outline;
+    }
+    outlines.value = { ...outlines.value, [project]: now };
     try {
-      const answer = await call<Changed>('POST', `/projects/${encodeURIComponent(project)}/outline`, { ...op, seen });
-      outlines.value = { ...outlines.value, [project]: answer.outline };
-      return answer;
+      let answer: Changed | null = null;
+      for (const step of steps) answer = await call<Changed>('POST', `/projects/${encodeURIComponent(project)}/outline`, { ...step.op, seen: step.seen });
+      outlines.value = { ...outlines.value, [project]: answer!.outline };
+      return answer!;
     } catch (refused) {
       void readOutline(project);
       throw refused;
