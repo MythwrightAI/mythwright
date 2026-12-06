@@ -304,7 +304,7 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
       return [<code>{withPaths(text, own)}</code>];
     },
     // An address of this factory's own is opened beside what is open, as any link to one on the page is (`address.ts`); somewhere else, in a window of its own, which is told nothing of this one.
-    // On a page, a press opens it where the reader said, the drawer or the browser, the other way with Ctrl or Cmd (card 966).
+    // On a page, a press opens it where the reader said: both offered at the pointer, beside or a browser tab, which Ctrl or Cmd opens (cards 966, 1019).
     href: (to) =>
       to.startsWith('/')
         ? { href: to }
@@ -315,7 +315,7 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
             onClick: (event: MouseEvent) => {
               if (event.button !== 0 || event.shiftKey || !siteOf(to)) return;
               event.preventDefault();
-              openLink(to, pageOf(where), event.ctrlKey || event.metaKey);
+              openLink(to, pageOf(where), event);
             },
           },
     page: (span, inside) => [
