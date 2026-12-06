@@ -289,10 +289,14 @@ impl Collections {
         }
         // What was written is said with the news of it, so that whatever
         // follows a record's history has the line and need not read for it.
-        let told = json!({
+        let mut told = json!({
             "project": collection.project, "name": collection.name, "record": record,
             "seq": event.seq, "topic": event.topic, "who": who, "said": said,
         });
+        // A page's line says the page's place, as the event it notes did, by which it is told (decision 0012, D6).
+        if let Some(place) = event.data.get("place") {
+            told["place"] = place.clone();
+        }
         // The line says what the event said, in words: of a record of
         // a table that is kept private it is heard by whoever may
         // read the table, as the event was, and by nobody else.

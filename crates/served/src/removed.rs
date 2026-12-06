@@ -336,9 +336,15 @@ impl Removed {
     /// Owes a removal no longer, and says so in the write that forgets it.
     async fn settle(&self, removal: &Removal) -> Result<()> {
         let (key, seq) = (removal.key.clone(), removal.seq);
-        let data = json!({
+        let mut data = json!({
             "record": removal.record, "project": removal.project, "collection": removal.collection, "comment": seq,
         });
+        // A page's says its place, by which it is told (decision 0012, D6); of one that is gone, nobody's but admins'.
+        if let Ok((_, record)) = self.studio.collections.record(&removal.record).await
+            && let Some(place) = studio::Records::about(&record).get("place")
+        {
+            data["place"] = place.clone();
+        }
         let reads = self.studio.collections.get(&removal.project, &removal.collection).await.ok();
         let source = kernel::Source::actor("system").taking(reads.and_then(|table| table.reads).as_deref());
         removal

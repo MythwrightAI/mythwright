@@ -240,16 +240,20 @@ impl Records {
 
     /// What is said of something attached, as what is said of its record is.
     pub fn said(
-        collection: &Collection,
+        (collection, record): (&Collection, &Record),
         attached: &Attached,
         by: &Principal,
         through: Option<&Through>,
     ) -> Say {
-        let data = json!({
+        let mut data = json!({
             "id": attached.record, "project": collection.project, "collection": collection.name,
             "attachment": attached.id, "name": attached.name, "media": attached.media, "size": attached.size,
             "by": attached.by,
         });
+        // A page's says its place, by which it is told (decision 0012, D6), as what is said of its record is.
+        if let Some(place) = Records::about(record).get("place") {
+            data["place"] = place.clone();
+        }
         let (source, data) = crate::board::told(by, through, data);
         Say { topic: String::new(), source: source.taking(collection.reads.as_deref()), data }
     }
@@ -305,7 +309,8 @@ impl Records {
         };
         let file = collections.attached_in()?.join(&attached.id);
         std::fs::write(&file, bytes)?;
-        let say = Self::said(&collection, &attached, by, through).carrying(&collection, &record.data);
+        let say =
+            Self::said((&collection, &record), &attached, by, through).carrying(&collection, &record.data);
         let (row, project) = (attached.clone(), collection.project.clone());
         let written = collections.rows(&collection.project).write(move |writing| {
             put(writing, &project, &row)?;
@@ -370,7 +375,8 @@ impl Records {
             .into_iter()
             .find(|one| one.id == id)
             .ok_or_else(|| Error::not_found(format!("`{}` has nothing attached called `{id}`", found.id)))?;
-        let mut say = Self::said(&collection, &attached, by, through).carrying(&collection, &found.data);
+        let mut say =
+            Self::said((&collection, &found), &attached, by, through).carrying(&collection, &found.data);
         let file = collections.attached_in()?.join(&attached.id);
         // Into the Trash where the factory keeps what is deleted: its row
         // there with what is said in one write, and then its file moved

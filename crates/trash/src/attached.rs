@@ -39,7 +39,8 @@ pub(crate) async fn restore(
     if !file.exists() {
         return Err(Error::not_found(format!("the file of `{}` is no longer kept", attached.name)));
     }
-    let mut say = Records::said(&collection, &attached, by, None).carrying(&collection, &record.data);
+    let mut say =
+        Records::said((&collection, &record), &attached, by, None).carrying(&collection, &record.data);
     say.data["restored"] = json!(true);
     let (row, out, actor, project) =
         (attached.clone(), entry.clone(), by.actor(), collection.project.clone());
