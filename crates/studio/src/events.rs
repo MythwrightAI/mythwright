@@ -376,7 +376,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("seq", Int, "which line of its history this is")
             .field("topic", String, "the event the line is about")
             .field("who", String, "who the line says did it")
-            .field("said", String, "the line"),
+            .field("said", String, "the line")
+            .maybe("place", Object, "of a page, its place (`project` or `workspace`), by which it is told (decision 0012)"),
         EventSpec::new(
             "collection.forgotten",
             "A project's table was taken away, with its records and what was said of each, as the project was \

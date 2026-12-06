@@ -175,7 +175,7 @@ impl Comments {
             may_remove(by, own)?;
         } else {
             collection.may_change(by)?;
-            record.ok_or_else(|| Error::not_found(format!("there is no record `{id}`")))?;
+            record.as_ref().ok_or_else(|| Error::not_found(format!("there is no record `{id}`")))?;
         }
         let before = text(&line.data, "body");
         let body = match &asked.body {
@@ -204,7 +204,8 @@ impl Comments {
             EDITED => self.newly_named(&before, &body).await,
             _ => Vec::new(),
         };
-        self.write(&collection, id, &line, kind, (note, named), by).await?;
+        let place = record.as_ref().and_then(|record| studio::Records::about(record).get("place").cloned());
+        self.write(&collection, (id, place), &line, kind, (note, named), by).await?;
         Ok(shown(&line, removes.then_some(STAYS)))
     }
 
@@ -348,7 +349,7 @@ impl Comments {
     async fn write(
         &self,
         collection: &Collection,
-        id: &str,
+        (id, place): (&str, Option<Value>),
         line: &Line,
         kind: &'static str,
         (note, named): (Option<&str>, Vec<String>),
@@ -363,6 +364,10 @@ impl Comments {
         });
         if let Some(note) = note {
             data["note"] = json!(note);
+        }
+        // A page's comment says the page's place, by which it is told (decision 0012, D6), as what is said of it is.
+        if let Some(place) = place {
+            data["place"] = place;
         }
         let owed = match kind {
             EDITED => (!named.is_empty()).then(|| {
