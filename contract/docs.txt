@@ -499,6 +499,7 @@ page events/instance.labelled.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md
+page events/instance.unopened.md
 page events/instance.update_failed.md
 page events/instance.updated.md
 page events/keymap.kept.md
