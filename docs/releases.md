@@ -9,8 +9,17 @@ those headings.
 
 ## Unreleased
 
-What is on the line since 0.4.0 and in no release yet. It becomes the
+What is on the line since 0.4.1 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.4.1: the Windows package starts
+
+0.4.0 with one fix: the Windows package of 0.4.0 could not be built, and
+stopped with a stack overflow while the JavaScript engine was compiled
+ahead of time, because Windows gives a program's main thread a smaller
+stack than Linux and macOS do. It is now compiled on a thread of its own
+with room to work. Nothing else changed: a factory 0.4.0 ran is taken up
+by 0.4.1 as it is.
 
 ## 0.4.0: conductors, resources and tables that fill themselves
 
