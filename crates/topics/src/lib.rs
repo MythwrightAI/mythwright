@@ -242,6 +242,8 @@ impl Topics {
             // A part's row is called by its kind's word, as many are: it is found by its id alone (card 905, B3).
             .filter(|record| kernel::topics::home_of(&record.data).is_none())
             .filter(|record| kernel::topics::title_key(&Topic::read(&record.data).title) == key)
+            // Found by its place, as a page is read (decision 0008, D5).
+            .filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data))
             .collect();
         match called.as_slice() {
             [one] => Ok(one.clone()),

@@ -249,11 +249,29 @@ impl Channel {
     /// one, and whoever reads it for one that is kept, as `memory` says
     /// of an agent's work in hand.
     pub(crate) fn is_there_for(&self, by: &Principal, memory: &Memory) -> bool {
+        // A project's channel is there for whoever opens the project, and for nobody else (decision 0008, D4).
+        if let Some(project) = self.project.as_deref().filter(|project| !project.is_empty())
+            && !by.opens(project)
+        {
+            return false;
+        }
         if !self.kept {
             return true;
         }
         let actor = by.actor();
         reads(memory.of(&self.id, &actor, self.has(&actor)), is_agent(&actor), &by.scopes)
+    }
+}
+
+/// Whether `channel` is there for `by` by the workspace it is the own of, where `own` says which
+/// (`Channels::own_opened`).
+fn own_there(channel: &Channel, by: &Principal, own: Option<&HashMap<String, String>>) -> bool {
+    if by.opens.every() || channel.conversation {
+        return true;
+    }
+    match own.and_then(|own| own.get(&channel.id)) {
+        Some(workspace) => by.opens.workspace_opened(workspace),
+        None => true,
     }
 }
 
@@ -520,7 +538,7 @@ impl Channels {
     /// as the tables have it, and for one that is kept the one question.
     pub async fn found(&self, lookup: &str, by: &Principal) -> Result<Channel> {
         let channel = self.row(lookup).await?;
-        if channel.is_there_for(by, &self.memory) {
+        if channel.is_there_for(by, &self.memory) && self.own_opened(&channel, by).await? {
             return Ok(channel);
         }
         // One whoever asks reads once elevated is said to be so, to them
@@ -719,8 +737,11 @@ impl Channels {
     /// name, one kept to its members its title.
     pub async fn readable(&self, by: &Principal) -> Result<Vec<Channel>> {
         by.require(READ)?;
+        let own = self.owns(by).await?;
         let rows = self.rows().await?.into_iter();
-        let mut read: Vec<Channel> = rows.filter(|channel| channel.is_there_for(by, &self.memory)).collect();
+        let mut read: Vec<Channel> = rows
+            .filter(|channel| channel.is_there_for(by, &self.memory) && own_there(channel, by, own.as_ref()))
+            .collect();
         let called = |channel: &Channel| channel.title.as_deref().unwrap_or(&channel.name).to_lowercase();
         read.sort_by_cached_key(called);
         Ok(read)
@@ -731,9 +752,58 @@ impl Channels {
     /// `by` that lists channels by id (a workspace, what a search
     /// found), and never to be handed to anybody itself.
     pub async fn kept_from(&self, by: Option<&Principal>) -> Result<HashSet<String>> {
-        let kept = self.rows().await?.into_iter().filter(|channel| channel.kept);
-        let from = |channel: &Channel| by.is_none_or(|by| !channel.is_there_for(by, &self.memory));
-        Ok(kept.filter(from).map(|one| one.id).collect())
+        let own = match by {
+            Some(by) => self.owns(by).await?,
+            None => None,
+        };
+        let rows = self.rows().await?;
+        // And, to whoever opens less than everything, a channel of a project or a workspace they do not open.
+        let unopened = |channel: &Channel| {
+            by.is_some_and(|by| {
+                !own_there(channel, by, own.as_ref())
+                    || channel
+                        .project
+                        .as_deref()
+                        .is_some_and(|project| !project.is_empty() && !by.opens(project))
+            })
+        };
+        let kept =
+            |channel: &Channel| channel.kept && by.is_none_or(|by| !channel.is_there_for(by, &self.memory));
+        Ok(rows.into_iter().filter(|channel| kept(channel) || unopened(channel)).map(|one| one.id).collect())
+    }
+
+    /// Which workspace each channel that is a workspace's own is of, where `by` opens less than everything: none
+    /// where they open everything, or where the factory keeps no workspaces (this crate's own suite).
+    async fn owns(&self, by: &Principal) -> Result<Option<HashMap<String, String>>> {
+        if by.opens.every() {
+            return Ok(None);
+        }
+        let read =
+            |connection: &mut rusqlite::Connection| -> rusqlite::Result<Option<HashMap<String, String>>> {
+                let there: Option<String> = journal::optional(connection.query_row(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workspace_channels'",
+                    [],
+                    |row| row.get(0),
+                ))?;
+                if there.is_none() {
+                    return Ok(None);
+                }
+                let mut asked = connection.prepare("SELECT channel, workspace FROM workspace_channels")?;
+                let all = asked
+                    .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+                    .collect::<rusqlite::Result<_>>()?;
+                Ok(Some(all))
+            };
+        self.journal.db().call(read).await
+    }
+
+    /// Whether `channel`, where it is a workspace's own, is there for `by` (decision 0008, D4): its workspace's own
+    /// channels are opened by the workspace's members. A conversation is its people's, wherever it is listed.
+    async fn own_opened(&self, channel: &Channel, by: &Principal) -> Result<bool> {
+        if by.opens.every() || channel.conversation {
+            return Ok(true);
+        }
+        Ok(own_there(channel, by, self.owns(by).await?.as_ref()))
     }
 
     /// Something attached and where its file is, for `by`, who reads the

@@ -12,8 +12,21 @@ use crate::classified::{Held, held};
 /// What nothing of `a`, and everything of `b`, says.
 const WORD: &str = "Zanzibar";
 
-/// `b`'s card and page, each saying the word: their ids.
+/// `b`'s card and page, each saying the word, and a channel of `b` and one of `lab`, each with the word said in it, and
+/// once of Grace by her handle: the card's and the page's ids.
 async fn kept_in_b(rig: &Rig) -> (String, String) {
+    for (name, belongs) in
+        [("b-talk", json!({ "project": "b" })), ("lab-talk", json!({ "workspace": "lab" }))]
+    {
+        let mut made = json!({ "name": name });
+        made.as_object_mut().unwrap().extend(belongs.as_object().unwrap().clone());
+        rig.send("/api/channels", made).await;
+        rig.send(
+            &format!("/api/channels/{name}/messages"),
+            json!({ "body": format!("@grace the {WORD} numbers") }),
+        )
+        .await;
+    }
     let card = rig.send("/api/board/b/items", json!({ "title": format!("{WORD} shipping") })).await;
     let card = card["id"].as_str().or(card["item"]["id"].as_str()).unwrap().to_string();
     let page = rig
@@ -37,6 +50,7 @@ fn filled(path: &str, card: &str, page: &str) -> Vec<String> {
             "{id}" if before == "projects" => vec!["b"],
             "{id}" if before == "records" || before == "items" => vec![card],
             "{id}" if before == "pages" => vec![page],
+            "{id}" if before == "channels" => vec!["b-talk", "lab-talk"],
             "{name}" if before == "{project}" => vec!["board"],
             part if part.starts_with('{') => return Vec::new(),
             part => vec![part],
@@ -51,9 +65,18 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
     let rig = Rig::new().await;
     let grace = crate::opening::given_a(&rig).await;
     let (card, page) = kept_in_b(&rig).await;
+    // Something of `b` deleted, in the Trash.
+    let gone = rig.send("/api/board/b/items", json!({ "title": format!("{WORD} old crates") })).await;
+    let gone = gone["id"].as_str().or(gone["item"]["id"].as_str()).unwrap().to_string();
+    let (status, _) =
+        rig.call(Method::DELETE, &format!("/api/board/items/{gone}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK);
     rig.node().app.studio.search.catch_up().await.unwrap();
     // The owner reads the word where it is, so that a route not answering it to Grace is not answering it to anybody.
     assert!(rig.read(&format!("/api/records/{card}")).await.to_string().contains(WORD));
+    assert!(rig.read("/api/channels/b-talk/messages").await.to_string().contains(WORD));
+    assert!(rig.read("/api/channels/lab-talk/messages").await.to_string().contains(WORD));
+    assert!(rig.read("/api/trash").await.to_string().contains(WORD), "the owner finds what was deleted");
 
     let mut asked = 0;
     for route in crate::routed::served() {
@@ -63,7 +86,9 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
         }
         let hands_out = match held(&route) {
             Some(Held::Layered) => true,
-            Some(Held::Door(door)) => ["D2", "D5", "D8"].iter().any(|one| door.contains(one)),
+            Some(Held::Door(door)) => {
+                ["D2", "D4", "D5", "D8", "D9", "D10", "D11"].iter().any(|one| door.contains(one))
+            }
             _ => false,
         };
         if !hands_out {
@@ -90,6 +115,11 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
         format!("/api/search?q={WORD}"),
         format!("/api/search?q={WORD}%20kind:topic"),
         format!("/api/search?q={WORD}%20kind:card"),
+        format!("/api/search?q={WORD}%20kind:message"),
+        "/api/channels".to_string(),
+        "/api/workspaces".to_string(),
+        "/api/inbox".to_string(),
+        "/api/trash".to_string(),
     ] {
         let (status, said) = rig.call(Method::GET, &path, Some(&grace), None).await;
         assert!(
@@ -101,6 +131,11 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
     assert_eq!(status, StatusCode::NOT_FOUND, "a page of `b` is not there for her");
     let (status, _) = rig.call(Method::GET, &format!("/api/records/{card}"), Some(&grace), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "nor a card of `b`");
+    for channel in ["b-talk", "lab-talk"] {
+        let (status, _) =
+            rig.call(Method::GET, &format!("/api/channels/{channel}/messages"), Some(&grace), None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{channel} is not there for her");
+    }
     let found = rig.read(&format!("/api/search?q={WORD}")).await;
     assert!(found.to_string().contains(WORD), "the owner finds it: {found}");
 }
