@@ -18,7 +18,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - It is drawn the same in the drawer (`aside`, `openAside`). A table that sits beside another is
   opened there from that one's page, and one row of any table is opened into its form from
   wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
-  buttons for what a tab's page has in its panel (Its tables, Layout).
+  buttons for what a tab's page has in its panel (Tables, Layout).
 - What a table is for, as its blueprint says (its description), is the tip of its name, and takes
   no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
@@ -94,7 +94,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   exists and following it does not loop; what a row is about: its field, else the row's name).
   Drawing: `views/sits.tsx`.
 - Such a table is not listed in the side panel (`tablesOf` in the store). The page it sits
-  beside lists it under Its tables with its row count, as lines of the Details of its Tools panel
+  beside lists it under Tables with its row count, as lines of the Details of its Tools panel
   (`TableDetails`, `besideLines` in `ui/src/gear.ts`), of the gear of a gallery of mockups, or, in
   the drawer, a `Beside` button (`ViewsHead`), and opens it in the drawer, from where it can become
   a tab.
@@ -639,7 +639,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Chart where the page hands one, Copy link to view, Remove this view where it is not the last);
   what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
   settings: a board's Card types, a table's Rename…, Edit properties, Automations (where what
-  declares it is too, card 158), View archived rows); Data; Its tables; the board's tools; Pin; Activity;
+  declares it is too, card 158), View archived rows); Data; Tables; the board's tools; Pin; Activity;
   Last edited. Left out as lines that do nothing: Turn into, Linked
   events, Connections and Customize page layout. **Dependencies** (card 726) is a line of View
   settings after Group, On or Off for any table (`DependenciesPart` in `views/viewparts.tsx`): off,

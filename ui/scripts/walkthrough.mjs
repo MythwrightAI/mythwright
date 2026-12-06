@@ -416,7 +416,7 @@ await nav.getByText('Board', { exact: true }).click();
 // beside it, which its one Tools button, the last of its head, opens (`tabletools.mjs`); the head has no gear and no
 // button of its own for them or for its tables, and the button is pressed only while the panel is open.
 const tool = (name) => detailLine(page, name);
-if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
+if ((await headButtons(page)).some((one) => /^Tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
 const panelButton = page.locator('.view-head .head-acts .head-tool');
 if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Page settings' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Page settings gear, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
 // A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views

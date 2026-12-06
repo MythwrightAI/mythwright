@@ -53,7 +53,7 @@ export function TypePage({ name }: { name: string }) {
         )}
         {used.length > 0 && (
           <>
-            <h2>Its tables</h2>
+            <h2>Tables</h2>
             <ul class="type-tables">
               {used.map((table) => (
                 <li key={table.project}>

@@ -144,7 +144,7 @@ A fleet gives work to agents: who works the project's board, and how.
 Who is in it and what they do with a card
 are two tables of the project, **Agents** and **Stages**, which sit
 beside its board once the fleet is applied. The gear at the right of the
-board's head lists them under **Its tables**; each opens beside the
+board's head lists them under **Tables**; each opens beside the
 board (and from there in a tab of its own), and each column's head shows
 the stage for that column. Both tables are settings: `mw settings export
 shop` writes them as files of the project's folder, and either changes
@@ -442,7 +442,7 @@ A board's cards can be gathered into the releases they go out in, as
 GitHub's projects and Linear keep them. A board starts with none, and
 nothing on it changes until somebody makes one: they are rows of
 **Releases**, a table beside the board (in the Tools panel's Details,
-under *Its tables*), each with a name ("0.3.0"), a target date and where
+under *Tables*), each with a name ("0.3.0"), a target date and where
 it stands (planned, in staging, released). Once there is one, every
 card's form has a **Release**, chosen by its name, at most one a card and
 its own whatever the card it is part of goes out in, and a card's face
