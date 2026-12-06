@@ -157,7 +157,7 @@ link that leads out of its folder are refused, saying why.
 | `GET /api/board/items/{id}/parts` | `board:read` | What a card is part of (`parent`, or `names` where that is no card of its board) and its parts, each with its column, with how many are in the board's last column (`done`, `finished`). |
 | `GET /api/board/{project}/kinds` | `records:read` | The board's kinds of card (rows of its `kinds`) and what it is offered of the kinds that ship: `offered.new`, those this version adds, and `offered.back`, those it was given and took away. |
 | `POST /api/board/{project}/kinds` | `records:write` | `add` a kind by its name (one that ships is given as it ships; `colour`, `icon`), `take` offered kinds by name, or `decline` them so they are offered no more. |
-| `GET /api/board/items/{id}/review` | `board:read` | What a card's review is under (`seats`, `needed`, `picks`, `seating`, `decides`), each field with where it came from: the card's own, its column's, or the default. |
+| `GET /api/board/items/{id}/review` | `board:read` | What a card's review is under (`seats`, `needed`, `picks`, `seating`, `decides`), each field with where it came from: the card's own, its column's, or the default; where a person who passes it moves it (`pass`) and whether that merges its branch (`by_hand`: `merge` or `leave`), how many agents its stage's role has (`reviewers`), and whether it waits on a person where it is (`person`: in the column the stage reviews, with nobody of the role or no seat to look at it). |
 | `GET /api/board/items/{id}/asks` | `board:read` | Where what the card's worker asks or reports for a person goes (`asks_first`, `asks_wait`, `asks_then`, `asks_lead`), each field with where it came from (the card's own, the row of the stage that works it, or the default) and why a word it says was passed over (`wrong`); the stage (`stage`, `column`), the sentence it comes to (`says`), and who leads the card now (`lead`, `lead_is`: `follows` or `given`). |
 | `GET /api/board/items/{id}/path` | `board:read` | Where a card has been (`past`: each stay in a column, how it came and went, who held it, its round of the cost) and where it is expected to go (`expected`: steps from where it is, each with the step it follows, its edge `on` and `when`, its `kind` and what it `says`), from its history, the board's rules and its own settings; its review policy and asks given in the query are tried over it, and nothing is written. What is being done with it now (`now`: its turns not over, each `turn`, `slot`, what it `does`, whether `waiting` and how many are `ahead`, `since` and the `last` thing it reported; and the `holder` it is given to with the last thing they said on it); and how long it took (`times`: `came`, `added`, `done`, `spent` in each column, `since` it came where it is, `back`, `reached`, `rounds`, `worked`). |
 | `GET /api/board/items/{id}/turns/{turn}/log` | `board:read`, the table's own | What the program of one of the card's turns printed as it worked, a line each (`lines`: `line`, `ts`, `stream`, `text`), from the line after `after`; refused for a turn of a channel kept to members the reader does not read. |
@@ -184,6 +184,7 @@ routes.
 | `POST /api/collections/{project}/{name}/records` | `records:write`, the table's own, and what its fields take | Adds a record: `fields`. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
 | `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view` (as the asker changed it, where they did), `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
 | `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
+| `GET /api/live/{project}/{name}` | as the rows | A table through a saved view, live (`view`, `fields`, `since` or `Last-Event-ID`): its rows (`row`), then each that changes as the view shows it now (`row`, `gone`), read again whole (`again`) where the journal took events out past its place or the table or view changed, `ready` with a place, `ended`. Refuses a table whose rows are files and a view held to a day said by a word. |
 | `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
 | `GET /api/collections/{project}/{name}/talked` | as the rows | Who said something on each record, by its id: each once, by `actor` and the name they said it under (`who`), in the order they first did. |
 | `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`, and of a `button` what a press does (`button`, below). A button is added to a table kept by what keeps it too. |
@@ -202,6 +203,8 @@ routes.
 | `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said as saving one says it, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
 | `DELETE /api/collections/{project}/{name}/views/{view}/draft` | as reading its records | Reset: forgets what the asker changed of the view. |
 | `POST /api/collections/{project}/{name}/views/{view}/draft/save` | as saving one | Save for everyone: writes the view as the asker changed it, as any save of it, and forgets their draft. |
+| `POST /api/forms/{project}/{table}/{form}` | a person in a session whom the form lets in: whoever may change the table, or one its `senders` name (`members`, `user:<id>`, a `group:<id>` they are in) while whoever said so may change it still; no key, agent, device or caller | Sends the shared form `{form}` (its view's `form.id`): `answers`, each question's field with its answer, and nothing it does not ask, which is refused with nothing written. Adds one row as the sender, through every check any row takes, `record.created` marked with the form; on a private table it lets them write the row and never read it. Answers `sent`, `at` and the `answers` as sent, never the row's id; `form.sent` is told to the sender alone. Every miss (no such project, table or form, a form not shared, not theirs, broken since it was saved, or let in by somebody who may no longer change the table) is one 404 and one sentence. |
+| `PUT /api/forms/{project}/{table}/{form}/senders` | a person in a session who may change the table, its reading included | Says who may send the form: `senders`, each `members`, `user:<id>` or `group:<id>` of somebody there. The asker is kept as who let them in (`granted_by`): the leave lapses once they may not change the table. One write with `collection.views` and `form.senders` (who was let in or out, by whom), heard by whoever may read the table. Answers the form's `view`. |
 | `GET /api/records/{id}` | `records:read` (`board:read` for a card), the table's own | One record or card. |
 | `PATCH /api/records/{id}` | `records:write`, the table's own, and what its fields take | Changes the `fields` named and leaves the rest. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
 | `DELETE /api/records/{id}` | `records:write`, the table's own | Puts a record, and the pages under it, in the Trash. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
@@ -535,8 +538,11 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages/{id}/linked` | `records:read` | The pages that link to a page. |
 | `GET /api/workspaces/{id}/graph` | `records:read` or `board:read`; each thing as reading it takes | A workspace's pages, documents, cards and records (`nodes`: `id`, `kind`, `title`, `project`, `links_in`, `links_out`) and what links them (`edges`: `from`, `to`, `via`), narrowed by `project` and `kind`. |
 | `GET /api/pages/{id}/revisions` | `records:read` | What a page said before, oldest first. |
-| `POST /api/pages/{id}/move` | `records:write` | Moves a page in its wiki's tree: `under`, `before`. |
-| `POST /api/pages/{id}/place` | `records:write` | Moves a wiki and its pages to a `workspace` or `project`. |
+| `POST /api/pages/{id}/move` | `records:write` | Moves a page among its own project's (or workspace's) pages: `under`, `before`. Under another owner's page it is refused. |
+| `POST /api/pages/{id}/place` | `records:write` | Gives a page and the pages under it to another `workspace` or `project`, which is said; a page under another comes out from under it. |
+| `DELETE /api/pages/{id}/unplaced` | `records:arrange` (which `records:write` stands in for) | Clears the mark that a page's block was taken out of the body of the page it is under (the note's ×), said as `topic.unplaced` with `cleared`. `{ "page" }`, as it is now. |
+| `GET /api/pages/{id}/part` | `records:read`, and reading the part's table | Which part a part's row is the row of: `{ "page", "kind", "project", "word", "name", "table"? }`. To whoever may not read the table, a part gone and an id that is no part's row, "nothing there", as a page that is not there. |
+| `GET /api/collections/{project}/{name}/page` | `records:read`, the table's own | The row of a table, for a page's table block: `{ "page", "project", "table" }`; "nothing there" to whoever may not read the table, and for a table with no row (a private one). |
 
 ## Secrets and the Trash
 
@@ -579,6 +585,12 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |
 | `PUT /api/experiments/{name}` | `admin` | Turns one on or off: `on`. |
+| `GET /api/icons` | signed in | Whether the factory fetches the small icons of the sites pages link to: `fetching`. |
+| `PUT /api/icons/fetching` | `admin` | Turns fetching sites' icons on or off: `on`. On, a site is asked once, as a link to it is first written into a page. |
+| `GET /api/icons/{site}` | signed in | A site's icon as the factory kept it, by its host and port; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
+| `GET /api/bookmarks` | signed in | What the page a bookmark links to (`url`) said of itself, as the factory kept it once the bookmark was written: `kept`, `title`, `summary`, `site`, and whether it has a `picture`; `kept` false where nothing is, or icons and bookmarks are not fetched. Nothing is fetched here. |
+| `GET /api/bookmarks/picture` | signed in | The picture of the page a bookmark links to (`url`), as the factory kept it; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
+| `POST /api/articles` | `records:read` | The article of the page a link leads to (`url`), read as plain words for the drawer, from a link of a page the asker may read (`page`), which must say the address: fetched the first time it is asked for, kept after. `said` (`read`, `kept` for subscribers, `scripted`, `empty`, `unreachable`), `title`, `summary`, `site`, `blocks`. Nothing is fetched while icons and bookmarks are not. |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |
@@ -587,7 +599,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/devices/{name}` | `admin` | Takes a device out of the fleet. |
 | `POST /api/gateway/join` | `admin` | Joins this device to a hub: `invitation`, `allow`. |
 | `POST /api/gateway/leave` | `admin` | Leaves the hub. |
+| `POST /api/gateway/hub/link` | `admin` | Lets this device link to its hub in version 1 again (`link`: 1), for a hub put back on an older program; it goes to version 2 again where the hub says it has it (card 969). |
 | `POST /api/gateway/hello` | none: what is sent is sealed by a device proving its key | A device's first handshake message, and the hub's sealed answer. |
+| `POST /api/gateway/hello2` | none: sealed | The same in version 2, the hybrid handshake (Noise IKpsk2 with ML-KEM-768, card 969): the answer is the session's name, the ML-KEM ciphertext, then the hub's half of the handshake. |
 | `POST /api/gateway/link` | none: sealed | A member's link: a stream of sealed frames. |
 | `POST /api/gateway/report` | none: sealed | A member's sealed report, and the hub's sealed answer. |
 
@@ -605,7 +619,7 @@ Each of these is the person's own, and follows them to any browser.
 | `POST /api/themes/{id}/offer` | person, `themes:write`, `admin` | Offers one of one's themes to everybody. |
 | `DELETE /api/themes/{id}/offer` | `themes:write`, `admin` | Withdraws a theme offered, whoever offered it. |
 | `GET /api/appearance` | person, `themes:read` | How what one reads looks. |
-| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `properties`. |
+| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links`. |
 | `GET /api/keymap` | person, `themes:read` | The keys one bound to the client's commands oneself. |
 | `PUT /api/keymap` | person, `themes:write` | Sets that whole: a list of sections, each a `context` and its `bindings` of keys to a command id, or to `null`. |
 | `PUT /api/keymap/vim` | person, `themes:write` | Turns Vim mode in the client on or off: `vim`, true or false; the keymap stays as it was. |

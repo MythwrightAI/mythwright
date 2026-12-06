@@ -10,14 +10,14 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
-  `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
+  `comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
-  `resources` → `api`, `mcp` → `cli`.
+  `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -44,10 +44,27 @@ ceilings, one test binary per crate) are at the end.
   installation's secret, its keys, the Noise handshake, sealed frames).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
   re-export it.
+- **`work`**: how a factory's work is given out and taken up, as plain
+  values and functions of them, each with a table of cases in its suite:
+  what a card keeps (`cards`), what a column asks before a thing is taken
+  up (`pressed`), a plan's tickets (`tickets`, `gathered`), who is given a
+  place (`pool`), an agent's queue (`queues`) and whose turn it is in a
+  discussion (`discussed`). Stands on nothing else here; split out of
+  `kernel` when it reached its size, which offers each module under the
+  name it had (`kernel::cards`, …), so nothing that uses them changed. A
+  new function of how work goes that needs nothing of `kernel` goes here.
+- **`received`**: what the factory makes of OpenTelemetry it receives (card 951, O1;
+  decision 0009): an OTLP request's spans, metric points and log records, in protobuf
+  or JSON, decoded by hand against the pinned release kept whole under its `proto/`,
+  made into items (JSON objects, ready to be said in events) with what was left out
+  counted by why. It holds the rules for untrusted bytes (depth, lengths, varints,
+  wire types, a malformed body refused whole) and bounds what a request makes
+  (`Limits`). Stands on nothing else here; the routes that receive (O2) are `api`'s.
+  Its cases encode every request by the numbers the pinned files give (`pinned.rs`).
 - **`kernel`**: plain values and functions of plain values, standing on
-  nothing in the workspace, each with a table of cases in its suite:
-  `Clock`, `principal`, `pool`, `why`, `git`, `gathered`, `sides`, `rows`,
-  `tickets`, `first`, `pressed`, `cards`, `addressed`, `given`, `walked`,
+  nothing in the workspace but `work`, each with a table of cases in its suite:
+  `Clock`, `principal`, `why`, `git`, `sides`, `rows`,
+  `first`, `addressed`, `given`, `walked`,
   `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
   words a block answers with (`kernel::came!`, `answered`).
@@ -84,7 +101,7 @@ ceilings, one test binary per crate) are at the end.
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
   kept beside the rows (`beside`). `runner` re-exports it
-  (`runner::InstanceInfo`, `runner::copy`). Something new of the
+  (`runner::ProcessInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
 - **`people`**: accounts and sessions, invitations to register,
@@ -104,7 +121,9 @@ ceilings, one test binary per crate) are at the end.
   (`manual::commands`): a new command is a line of `COMMANDS` and a new
   topic a line of `TOPICS`. The pages are listed in `contract/docs.txt`
   (`WRITE_DOCS=1`, `BREAK_DOCS="why"`); the CLI suite's `documented.rs`
-  runs every `mw …` in a public guide's code blocks.
+  runs every `mw …` in a public guide's code blocks. Which commands the
+  MCP door offers is here too (`manual::offered`), out of `cli` when that
+  was at its ceiling.
 - **`windowed`**: a table's rows read a window at a time as plain values:
   a row as a record (`Record`, `read_record`, `record_id`), records kept
   as files (`windowed::files`), what a window asks and returns (`Asked`,
@@ -256,7 +275,14 @@ ceilings, one test binary per crate) are at the end.
   names it had (`studio::collections::Field`, `studio::models`,
   `studio::shown`). Its cases are in the studio's suite. What a table, a
   field or a view is, or whether a value fits one, goes here; what asks
-  the rows or the other tables is the studio's.
+  the rows or the other tables is the studio's. A project's parts as
+  pages (`parts`, card 905), what a card is read as and how a board's
+  records and their journey are said (`boarded`), what a column somebody
+  adds or a change of one is said in and whose a column is (`chosen`),
+  what is said of a record in the write that keeps it (`fieldsaid::Say`)
+  and who is told of a record by what it holds (`models::notified`,
+  `followers`) came here when the studio was over its ceiling, and are
+  offered there under the names they had.
 - **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `runner` and answers the
   four questions the runner asks through `runner::Compared`. The
@@ -267,13 +293,25 @@ ceilings, one test binary per crate) are at the end.
   ceiling, with their cases.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
-  file watching (`hosting::Watch`), routers and rollouts, and this device
-  measured as the daemon runs (`hosting::sampled`, `device.sample`).
+  file watching (`hosting::Watch`), routers and rollouts, this device
+  measured as the daemon runs (`hosting::sampled`, `device.sample`), and a
+  command run and measured for `measure` (`hosting::measured`, with the
+  test counts read from its output in `hosting::tested`, which came here
+  because `kernel` and `cli` were at their ceilings).
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
   The board is a file for each thing it does (`board/adding.rs`,
   `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`).
+- **`forms`**: a form's send and who may send it (card 926, decisions 0001
+  and 0002): `forms::send`, one row added through the add path past its gate
+  (`studio::Records::added`) as a person in a session the form lets in,
+  writing only what it asks, `form.sent` told to them alone; `forms::senders`,
+  who may send it, through `Collections::change_views`; every miss one
+  sentence (`forms::not_here`). What a form is and its checks are
+  `typed::forms`; its routes are `api`'s (`routes/forms.rs`). It came out
+  beside `studio` when that was at its ceiling. Something new of sending a
+  form goes here.
 - **`deciding`**: the blocks the fleet's behaviours call (`work`, `reviews`, `decided`, `column`,
   `segments`, `turn`, `tally`, `tickets`, `gathered`, `sides`, `told`,
   `triggered`, `spent` and more): functions of plain values, each with a
@@ -302,7 +340,7 @@ ceilings, one test binary per crate) are at the end.
   change requests a person may not make themselves (`told::asks`,
   `docs/approvals.md`); runs waiting for a person's go-ahead
   (`told::goes`, the action `approval.ask`). The routes
-  (`routes/reviewed.rs`, `routes/asked.rs`) and `mw ask`, `approve`,
+  (`routes/reviewed.rs`, `channelled/src/asked.rs`) and `mw ask`, `approve`,
   `decline` each call into it. Something new a told line's part results
   in, or does when pressed, goes here.
 - **`outline`**: the keeper of every project's side-panel outline
@@ -416,7 +454,8 @@ ceilings, one test binary per crate) are at the end.
   allowed origin (`guard`, `Names`), reading through what was sent past a
   route's limit before a refusal (`sent`), library pages (`library`),
   ways in (`ways`, `Ways`) and mockups and a project's pages served under
-  one (`mockups`, `pages`), where a node listens (`listening`), what may
+  one (`mockups`, `pages`), three under every way in (`three`) and a
+  frame's folder and three written out with a site (`exported`), where a node listens (`listening`), what may
   change anything held while the daemon takes up what it was doing
   (`resuming`), a board's rules in sentences as the column menu shows
   them (`rules`, out of `agents` at its ceiling), a daemon asked to stop once what it has in hand is done
@@ -513,8 +552,8 @@ ceilings, one test binary per crate) are at the end.
   (`api::routes::offered`, through `apply`'s own door).
 - **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
   §1): a resource's address, which says every part outright
-  (`page:<topic id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`,
-  `channel:<id>`, `repository:<group>`, `library:<group>/<name>`,
+  (`page:<topic id>`, `table:<project>/<name>`, `record:<project>/<table>/<id>`,
+  `channel:<id>`, `repository:<project>`, `library:<project>/<name>`,
   `agent:<name>`, `process:<instance id>`, `project:<id>`,
   `type:<name>`; `addresses`),
   and what one resolves to for whoever asks (`resolved`): the type's
@@ -536,6 +575,13 @@ ceilings, one test binary per crate) are at the end.
   each node, its links to what is gone for good told to whoever arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
   table with the client's (`ui/src/treecases.json`).
+  A project's ready-made insights (cards 949, 950; `insights`,
+  `measuring`): its Builds, Test runs and Deploys switched on and off,
+  each a pipeline set through `settings::Fills` from the contract the
+  factory has as a part (`shaped::insights`) and a table offered its
+  charts, and the project's measuring key made, kept where its agents and
+  `measure` find it, and withdrawn with the last one off;
+  `GET`/`PUT /api/projects/{id}/insights`, in the same router (`trees`).
   Resource types (G4, design §7; `types`, `typekept`, `typefile`, `used`,
   `typeroutes`): kept types in the small state, mirrored as
   `types/<name>.toml` of the application project (followed as `shaped`'s
@@ -570,6 +616,20 @@ ceilings, one test binary per crate) are at the end.
   `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
   Something new a factory reads that a person may change goes here as a
   kind of part.
+- **`channelled`** (card 954): the routes of channels (what is said and
+  attached there, who is in each, documents and pins, kept, renamed,
+  archived, limits), conversations, the inbox and bell, follows and asks
+  (`asked`), out of `api` when it was at its ceiling. `api` merges its
+  router whole (`routes::channels`), behind the layer that puts who is
+  asking on the request for `resources` (`resources::Caller`); a refusal
+  is `resources::Refused`. `trashed` is the Trash as every route that
+  deletes asks it, `api`'s own included. The API suite plays its routes.
+- **`deployed`** (card 954): the routes of a project's environments, their
+  variables, secrets, rules, members, builders and deploys, the factory's
+  own secrets and feature flags, out of `api` likewise (`routes::environs`).
+  A run is handed in by `api` as every run is (`App::hand`, `handed::run`);
+  `vouch_as` is here, which `api`'s blueprint routes ask too. The API
+  suite plays its routes.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the

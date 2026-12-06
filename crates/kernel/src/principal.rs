@@ -80,6 +80,10 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("records:read", "read the records of the collections blueprints declared"),
     ("records:write", "add, change and take away records of those collections, other than a board's cards"),
     (
+        "records:arrange",
+        "reorder pages and move a page under another of its own project or workspace, without changing what any says",
+    ),
+    (
         "columns",
         "add a column to a table for everybody who opens it, change what kind of thing it holds and what can be \
          chosen in it, and take it away; what a blueprint declares of a table is not changed by it",
@@ -345,6 +349,8 @@ pub fn covers(held: &[String], scope: &str) -> bool {
     held.iter().any(|held| held == "*" || held == scope || held == area)
 }
 
+/// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
+pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];
 /// What a conductor holds ([`Principal::conductor`]).
 pub const CONDUCTOR_SCOPES: &[&str] = &["blueprints:run", "blueprints:read", "projects:read"];
 
@@ -378,6 +384,13 @@ impl Principal {
             key: None,
             held_back: Vec::new(),
         }
+    }
+
+    /// Nobody in particular: whoever reads what is published (card 911), which only the publisher may read never reaches.
+    pub fn public() -> Self {
+        let scopes = PUBLIC_SCOPES.iter().map(|scope| scope.to_string()).collect();
+        let name = "whoever reads what is published".into();
+        Self { kind: PrincipalKind::Bot, id: "public".into(), name, scopes, key: None, held_back: Vec::new() }
     }
 
     /// This principal with nothing held only while elevated: what a

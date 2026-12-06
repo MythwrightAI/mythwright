@@ -380,11 +380,20 @@ checks in `client-checks.md`.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
   what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
-  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board, a table and mockups unfold into their first
-  rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
-  again as the table's records change while it is, `More…` opening the page that holds the rest);
-  a row opens as it does elsewhere (a card on its board, a document as its file, any other row its
-  form over its table). The Repo unfolds into its files, read as before.
+  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board and a table unfold into their views (card 929;
+  the owner, 2026-12-04, of a table that unfolded into hundreds of rows; `viewlines.ts` with its cases,
+  `views/viewrows.tsx`): the views its page offers, in its order, each a line with its layout's mark and
+  its name, which opens the table on that view (`showView`) and unfolds into its rows. A view's rows are
+  read in that view: the daemon holds the window to its filter, and the panel asks it in the view's sorts
+  as its page does (`sortsOf`), a window of `FIRST_ROWS`, `More…` at the end reading the next one, read the
+  first time it is unfolded and again, as many as are shown, as the table's records change; a view with
+  none says **No rows in this view**. A table with one view has its rows straight under it, as Notion's
+  sidebar lists a database with one view: a line saying only the one way it is laid out would be a level
+  that tells nothing; empty, it says **Nothing inside**. Mockups unfold into their first rows
+  (`views/thingrows.tsx`, `More…` opening their page). A row opens as it does elsewhere (a card on its
+  board, a document as its file, any other row its form over its table). What is unfolded is kept as any
+  line's fold is (`turned`, a view's under its table's key and its name). The Repo unfolds into its
+  files, read as before. `viewtree.mjs` checks it.
 - **Environments, Pipelines, Blueprints and Git unfold into what the project holds of each** (`views/inside.tsx`,
   what each line says in `ui/src/inside.ts` with cases), read the first time the line is unfolded and
   followed while it is, each by the module its page reads by: the environments (`envsheld.ts`,
@@ -538,9 +547,12 @@ checks in `client-checks.md`.
 ## Activity's Processes and the conductors
 
 - Wherever a person sees one, a blueprint at work is a **process** (card 858): Activity's tab
-  Processes, `/api/processes`, `mw processes`; the code keeps `instance` (the tab kind
-  `instance`, its address `/instance/<id>`, which `kernel::paths::RESERVED` holds with the
-  client's `RESERVED`, the event topics `instance.*`, the JSON keys `instances` and `instance`).
+  Processes, `/api/processes`, `mw processes`. The code's own names say process too since card
+  902's R1a (`ProcessInfo`, `ProcessFilter`, `runs::processes`, the engine's `processes`); what is
+  stored, heard or on the wire still says `instance` until R1w and R1b: the tab kind `instance`,
+  its address `/instance/<id>` (which `kernel::paths::RESERVED` holds with the client's
+  `RESERVED`), the event topics `instance.*`, the table `instances`, the JSON keys `instances` and
+  `instance`, `InstanceStatus`, and the two column lists the SQL names (`INSTANCE_COLUMNS`).
   "Programs" is what the agents' own programs are called, so that a process is always a blueprint
   at work.
 - **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of
@@ -987,7 +999,8 @@ checks in `client-checks.md`.
   their own name already; they have heads of their own and are not changed by this. A document seen as
   its source or as published keeps its path and title in the top row. `pagecrumb.mjs` checks it.
 - What a table's lines open in its place (card 799) has a path of its own over its head (`Trail` in
-  `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place
+  `views/sametab.tsx`, `.sametab-trail`): the project it is of first (card 928, pressed to open the project), the
+  table as people call it (`tableCalled`, never its name as the daemon keeps it), each thing shown in its place
   (a blueprint by its name, the Pipelines page by the project's word for it, a run under either as Run),
   and what shows last, unpressable; each part goes back to what it names, and the one before the last
   is the way back (`.sametab-back`, Alt and the left arrow). It is in the page's flow and scrolls with
@@ -1035,7 +1048,7 @@ checks in `client-checks.md`.
 ## A workspace's tree
 
 - **Above each group's outline, the workspace's own arrangement** (card 865, G3; `ui/src/tree.ts`,
-  `views/treeview.tsx`, the daemon's `resources::tree`): its resource groups, its own pages and
+  `views/treeview.tsx`, the daemon's `resources::tree`): its projects, its own pages and
   channels, folders of its own (`w1`, ...) and links to any resource by address. Each workspace's
   tree is read as the workspaces are, whichever is shown, so that choosing one asks the daemon
   nothing that says which is looked at (`tabbed.mjs`), and again as `workspace.arranged` (or a
@@ -1231,7 +1244,8 @@ checks in `client-checks.md`.
     keeps (`blueprintread.ts`), each handed what it is handed; what it is compared by and what is
     counted are as a comparison's always were. Comparisons are then read where the measurements
     are.
-  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
+  - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps: a graph beside their list, or a table
+    (card 930).
 - A process's own page (`views/behaving.tsx`) says the same of one process, with what its newest
   run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
   `description`, where it says one), what it is written in and what that means for changing it

@@ -511,12 +511,35 @@ second one. On Windows the product has been started by hand, once, on one
 machine, and its tests have been run there by hand, never by a gate
 ([docs/status.md](docs/status.md)). Its programs are not signed, so
 Windows asks before it starts one (**More info**, then **Run anyway**). A
-fleet needs Git for Windows, and the window needs the WebView2 runtime
-(part of Windows 11). No wall is held on Windows: an agent's program works there
+fleet needs Git for Windows. No wall is held on Windows: an agent's program works there
 only with `--walls off` or `--no-wall`, and then sees the machine as you
-do, and a command a blueprint runs for anybody but you only with `--walls off`. The window's program can connect to a daemon running in WSL
-(`.\mythwright.exe --url http://127.0.0.1:7700 --no-start`), though nobody
-has yet seen its window on Windows.
+do, and a command a blueprint runs for anybody but you only with `--walls off`.
+
+**The window on Windows, onto a factory in WSL.** A Windows browser draws
+the client faster than the window does from inside WSL, which reaches the
+screen through WSLg's remoting; the window built for Windows draws it as
+the browser does. Run in Windows, with the factory running in WSL:
+
+```powershell
+.\mythwright.exe --wsl
+```
+
+It starts no daemon on Windows, opens `http://127.0.0.1:7700` (WSL passes
+that port through to Windows; `--url` says another), and signs in by a link
+it asks WSL's own `mw` for, as `mw open --link` makes one there: no
+password and no session is kept on Windows. Or run `mw open --link` in WSL
+yourself and give the window what it prints, within a minute:
+`.\mythwright.exe --link <the link>`. What the window needs on Windows:
+
+- **The WebView2 runtime** (Evergreen), which draws the client. It is part
+  of Windows 11 and kept up to date by Windows; on Windows 10, Microsoft's
+  *Evergreen Bootstrapper* or *Standalone Installer* of the WebView2
+  Runtime puts it there.
+- **`WebView2Loader.dll`** beside the window's program, which is how it
+  finds that runtime. The package carries it; a window built from source
+  for Windows finds it in its build folder (`build/webview2-com-sys-*/out/x64/`).
+
+Nobody has yet seen its window on Windows.
 
 For a Mac with Apple silicon, download
 `mythwright-<version>-macos-aarch64.tar.gz`, unpack it and start it from

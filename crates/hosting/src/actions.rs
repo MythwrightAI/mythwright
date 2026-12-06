@@ -147,7 +147,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
                 Some(relative) => workdir.join(relative),
                 None => workdir,
             };
-            let service = hosting.start_service(&name, cx.instance(), cx.project(), spec, cwd).await?;
+            let service = hosting.start_service(&name, cx.process(), cx.project(), spec, cwd).await?;
             cx.hold(&format!("service:{name}")).await?;
             let info = service.info();
             Ok(
@@ -275,11 +275,11 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
         .idempotent(),
         |hosting, cx, _| async move {
             let engine = cx.engine();
-            let me = engine.instance(cx.instance()).await.map_err(|err| ActionError::new(err.message))?;
+            let me = engine.process(cx.process()).await.map_err(|err| ActionError::new(err.message))?;
             let Some(target) = me.target else {
                 return Err(ActionError::new(format!(
                     "`{}` is attached to nothing, so it has no services to list",
-                    cx.instance()
+                    cx.process()
                 )));
             };
             let mut services = Vec::new();
@@ -310,7 +310,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             let name = text(&args, "name").unwrap_or_default();
             let host = text(&args, "host").unwrap_or_else(|| "127.0.0.1".into());
             let listen = args.get("listen").and_then(Value::as_u64).unwrap_or(0) as u16;
-            let owner = (cx.instance(), cx.project());
+            let owner = (cx.process(), cx.project());
             let router = hosting.ensure_router(&name, owner, &host, listen, Vec::new()).await?;
             cx.hold(&format!("router:{name}")).await?;
             Ok(json!({ "name": name, "port": router.listen, "address": format!("{host}:{}", router.listen) }))
@@ -438,7 +438,7 @@ async fn within(engine: &runner::Engine, id: &str, root: &str) -> bool {
         if one == root {
             return true;
         }
-        current = engine.instance(&one).await.ok().and_then(|info| info.parent);
+        current = engine.process(&one).await.ok().and_then(|info| info.parent);
     }
     false
 }

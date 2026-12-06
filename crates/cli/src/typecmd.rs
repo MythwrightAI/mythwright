@@ -1,6 +1,6 @@
 //! `type list|show|save|remove|use|update`: the resource types (card 865, G4). A type is saved from its file (TOML, as
-//! the application project keeps it, read here so that a wrong line is said by its line), or from a group's table as
-//! it is declared now (`--from <group>/<table>`). Use and Update show what they come to and ask yes first, unless
+//! the application project keeps it, read here so that a wrong line is said by its line), or from a project's table as
+//! it is declared now (`--from <project>/<table>`). Use and Update show what they come to and ask yes first, unless
 //! told `--yes`.
 
 use reqwest::Method;
@@ -40,7 +40,7 @@ pub async fn types(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(doing @ ("use" | "update")) => {
             let (Some(group), Some(name)) = (args.word(2), args.word(3)) else {
-                return Err(format!("say the group and the type: `{cli} type {doing} <group> <type>`"));
+                return Err(format!("say the project and the type: `{cli} type {doing} <project> <type>`"));
             };
             let plan =
                 client.get(&format!("/api/types/{}/plan?group={}", encode(name), encode(group))).await?;
@@ -66,20 +66,20 @@ pub async fn types(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// Saves a type: from its file, or from a group's table (`--from <group>/<table>`).
+/// Saves a type: from its file, or from a project's table (`--from <project>/<table>`).
 async fn save(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let Some(said) = args.word(2) else {
         return Err(format!(
             "say the type's file, or its name and the table it is made of: `{cli} type save <file>` or `{cli} type \
-             save <type> --from <group>/<table>`"
+             save <type> --from <project>/<table>`"
         ));
     };
     let (name, body) = match args.value("from") {
         Some(from) => {
             let Some((group, table)) = from.split_once('/') else {
                 return Err(format!(
-                    "`--from {from}` says a group's table as `<group>/<table>`, as in `research/trials`"
+                    "`--from {from}` says a project's table as `<project>/<table>`, as in `research/trials`"
                 ));
             };
             let says = args.value("says").unwrap_or_default();
@@ -97,9 +97,16 @@ async fn save(client: &Client, args: &Args) -> Result<(), String> {
         }
     };
     let saved = client.call(Method::PUT, &format!("/api/types/{}", encode(&name)), Some(body)).await?;
-    show(client, &saved, || match saved["changed"].as_bool() {
-        Some(false) => format!("The type `{name}` is as it was: nothing changed."),
-        _ => format!("The type `{name}` is kept, at version {}.", saved["type"]["version"]),
+    show(client, &saved, || {
+        let mut said = match saved["changed"].as_bool() {
+            Some(false) => format!("The type `{name}` is as it was: nothing changed."),
+            _ => format!("The type `{name}` is kept, at version {}.", saved["type"]["version"]),
+        };
+        // What it does not keep of the table (card 907, K1).
+        for notice in saved["notices"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            said.push_str(&format!("\nNote: {notice}."));
+        }
+        said
     });
     Ok(())
 }
@@ -143,6 +150,38 @@ fn listed(found: &Value) -> String {
     if lines.is_empty() { "No types yet.".into() } else { lines.join("\n") }
 }
 
+/// What a plan says of what changing, reading and steering a table's records take, a sentence for each that changes
+/// (card 907, K1), as the client says it (`ui/src/typesof.ts`, `permissionWords`).
+fn permissions(said: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut scoped = |doing: &str, about: &Value, closed: &str| {
+        let (from, to) = (about["from"].as_str(), about["to"].as_str());
+        match (from, to) {
+            (from, to) if from == to => {}
+            (None, Some(to)) => lines.push(format!("{doing} its records takes `{to}`{closed}.")),
+            (Some(from), None) => {
+                lines.push(format!("{doing} its records took `{from}`, and takes nothing more of its own."))
+            }
+            (Some(from), Some(to)) => lines.push(format!("{doing} its records takes `{to}`, not `{from}`.")),
+            (None, None) => {}
+        }
+    };
+    scoped("Reading", &said["reads"], ": it is kept private");
+    scoped("Changing", &said["takes"], "");
+    let steers = &said["steers"];
+    let asks = if steers["takes_admin"].as_bool() == Some(true) { ", which takes `admin`" } else { "" };
+    match (steers["from"].as_str(), steers["to"].as_str()) {
+        (from, to) if from == to => {}
+        (None, Some(to)) => lines.push(format!("Its records steer those of `{to}`.")),
+        (Some(from), None) => lines.push(format!("Its records steer those of `{from}` no more{asks}.")),
+        (Some(from), Some(to)) => {
+            lines.push(format!("Its records steer those of `{to}`, not `{from}`{asks}."))
+        }
+        (None, None) => {}
+    }
+    lines
+}
+
 /// What Use or Update comes to, in words.
 fn planned(plan: &Value) -> String {
     let (group, name) =
@@ -166,6 +205,7 @@ fn planned(plan: &Value) -> String {
         words(&plan["fields"]["added"]),
         words(&plan["fields"]["hidden"])
     ));
+    lines.extend(permissions(&plan["permissions"]));
     let (from, to) = (plan["blueprint"]["from"].as_str(), plan["blueprint"]["to"].as_str());
     lines.push(match (from, to) {
         (_, None) if from.is_some() => format!("What kept it ({}) is stopped.", from.unwrap_or_default()),

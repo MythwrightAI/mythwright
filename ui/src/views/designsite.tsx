@@ -67,8 +67,12 @@ const boundTo = (table: string, by: string | null): Data => ({ table, filter: {}
 export function SitePanel({ project, text: told, screens, components = null, writes }: SiteProps) {
   // What was written here is shown until the daemon says it back, so that one change after another builds on the last.
   const [mine, setMine] = useState<string | null>(null);
+  // Let go of only once the daemon says back what is written here now: asked of what `mine` is as it is let go of, never
+  // of what it was as this was drawn. A change written between the drawing and this (Enter in a field, before the effect
+  // ran) was let go of with the one before it, and the next change was built over the file as it was before it: a nav
+  // link's Label saved over its Goes to, the link's address lost (train 101, `designtopic.mjs`).
   useEffect(() => {
-    if (told !== null && told === mine) setMine(null);
+    if (told !== null) setMine((now) => (now === told ? null : now));
   }, [told]);
   const text = mine ?? told;
   const read = text === null ? null : readSite(text, screens, components);
@@ -96,25 +100,32 @@ export function SitePanel({ project, text: told, screens, components = null, wri
 
   const latest = useRef<Site | null>(site);
   latest.current = site;
+  // What was last written here, until the daemon says that very text back: whatever is drawn meanwhile (a read of the
+  // file from before it, a drawing whose `mine` was let go of) is never what the next change is built over (train 101:
+  // a nav link's Label saved over the file from before its Goes to, the link's address lost).
+  const wrote = useRef<{ text: string; site: Site } | null>(null);
+  if (wrote.current && told === wrote.current.text) wrote.current = null;
   /** The site as it was last written here: what one change after another builds on. */
-  const base = (): Site => latest.current ?? site!;
+  const base = (): Site => wrote.current?.site ?? latest.current ?? site!;
   /** Writes the site changed, checked first as the daemon checks it. */
   const write = async (next: Site) => {
     const checked = checkedSite(JSON.parse(siteText(next)), screens, components);
     if ('wrong' in checked) return setRefused(checked.wrong);
     setRefused(null);
     latest.current = next;
+    wrote.current = { text: siteText(next), site: next };
     setMine(siteText(next));
     try {
       await api.writeFile(project, SITE_FILE, siteText(next));
     } catch (error) {
+      if (wrote.current?.text === siteText(next)) wrote.current = null;
       setMine(null);
       setRefused(error instanceof ApiError ? error.message : String(error));
     }
   };
   /** A page changed, over the site as it was last written here. */
   const changePage = (at: number, change: (page: SitePage) => SitePage) => {
-    const now = latest.current;
+    const now = wrote.current?.site ?? latest.current;
     if (now) void write({ ...now, pages: now.pages.map((one, n) => (n === at ? change(one) : one)) });
   };
   const said = (value: string): string | undefined => (value.trim() === '' ? undefined : value);
@@ -167,7 +178,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
   const field = (label: string, value: string, set: (value: string) => void, more: { list?: string; wide?: boolean } = {}) => (
     <label class={`site-field${more.wide ? ' site-field-wide' : ''}`}>
       <span class="inspect-label">{label}</span>
-      <input aria-label={label} value={value} list={more.list} readOnly={!writes} spellcheck={false} onChange={(event) => set(event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
+      <input aria-label={label} value={value} list={more.list} readOnly={!writes} spellcheck={false} onInput={(event) => set(event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
     </label>
   );
   return (

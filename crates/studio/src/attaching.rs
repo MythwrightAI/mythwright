@@ -272,6 +272,7 @@ impl Records {
     ) -> Result<Attached> {
         let (collection, record) = self.found(id, by).await?;
         collection.may_change(by)?;
+        ::typed::models::not_held(&collection, &record.id, &record.data)?;
         if bytes.is_empty() {
             return Err(Error::invalid("there is nothing in that file to attach"));
         }

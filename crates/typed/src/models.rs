@@ -87,6 +87,10 @@ pub struct Model {
     /// field's name, at every door that writes a record
     /// ([`values_refused`]); none where the kind says all.
     pub fits: Option<Fits>,
+    /// The field whose being set holds its record: no door writes or
+    /// removes a record that has it, only the model's own keeper (a part's
+    /// row of the topics table, card 905): [`held_by`].
+    pub holds: Option<&'static str>,
 }
 
 /// What says whether a field of a record (its name), as the record holds
@@ -137,6 +141,7 @@ pub const CARD: Model = Model {
     doors: "the board, as a card is moved and pressed and as its Members are set (`board members`)",
     aside: &ASKS,
     fits: None,
+    holds: None,
 };
 
 /// The field of a card that says how it came to be where it is.
@@ -183,6 +188,7 @@ pub const ACTION: Model = Model {
     doors: "nothing",
     aside: &[],
     fits: None,
+    holds: None,
 };
 
 /// What a topic is (`kernel::topics`): a forum's topic, a row of the
@@ -202,6 +208,11 @@ pub const TOPIC: Model = Model {
         Has { name: "answer", kind: "text", required: false, own: false },
         // The page it is under, by its id; nothing for a wiki.
         Has { name: kernel::topics::PARENT, kind: "text", required: false, own: true },
+        // The kind of part it is the row of (`crate::parts`), set by the keeper alone and holding the row:
+        // nothing but the keeper writes or removes such a row (card 905, B3).
+        Has { name: kernel::topics::HOME, kind: "text", required: false, own: true },
+        // That its block was taken out of the body of the page it is under, and by whom (card 905, B1): the keeper's.
+        Has { name: kernel::topics::UNPLACED, kind: "text", required: false, own: true },
         // What stands before its title wherever it is named (`kernel::topics::icon_said`).
         Has { name: kernel::topics::ICON, kind: "text", required: false, own: false },
         // The wide picture across the top of its page, and how far down it its band shows (`kernel::topics::cover`).
@@ -232,9 +243,11 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::BACKGROUNDS,
         kernel::topics::visual::VISUALS,
         kernel::topics::DISCUSSION,
+        kernel::topics::UNPLACED,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
-    fits: Some(kernel::topics::fits),
+    fits: Some(crate::parts::fits),
+    holds: Some(kernel::topics::HOME),
 };
 
 /// What a request saved to be sent again is: a request of the factory's
@@ -264,6 +277,7 @@ pub const REQUEST: Model = Model {
     doors: "sending it (Send on a saved request in Try, `api run`)",
     aside: &[],
     fits: None,
+    holds: None,
 };
 
 /// What one answer to a saved request is, as it was sent and kept: its
@@ -292,6 +306,7 @@ pub const RESPONSE: Model = Model {
     doors: "nothing",
     aside: &[],
     fits: None,
+    holds: None,
 };
 
 /// What a project's setting of visuals picked as its pages are written is (`kernel::topics::visual::TABLE`): the one
@@ -309,6 +324,7 @@ pub const PAGE_VISUALS: Model = Model {
     aside: &[],
     // Whether it is on, and how many at most, from 0 to `MOST_WRITTEN`.
     fits: Some(kernel::topics::visual::fits),
+    holds: None,
 };
 
 /// What a project's setting of what its commands are shown is (`kernel::fenced::TABLE`): the one row the factory reads
@@ -328,6 +344,7 @@ pub const COMMAND_WALL: Model = Model {
     aside: &[],
     // Each folder written from the top or from `~`, none that climbs.
     fits: Some(kernel::fenced::fits),
+    holds: None,
 };
 
 /// What an automation of a table is (`crate::automations`): the table, when it acts and on which rows, and what is
@@ -351,6 +368,7 @@ pub const AUTOMATION: Model = Model {
     doors: "nothing",
     aside: &[],
     fits: Some(crate::automations::fits),
+    holds: None,
 };
 
 /// What a pipeline that fills a table is (`crate::contract`): its name, its contract as TOML and whether it is on,
@@ -366,6 +384,7 @@ pub const FILL: Model = Model {
     doors: "nothing",
     aside: &[],
     fits: Some(crate::contract::fits),
+    holds: None,
 };
 
 /// Every model there is.
@@ -400,6 +419,46 @@ fn model_of(collection: &crate::Collection) -> Option<&'static Model> {
         None if collection.store == crate::Store::Documents => Some(&crate::documents::PAGE),
         None => None,
     }
+}
+
+/// The field that holds a record of `collection` (`Model::holds`), where its model has one.
+pub fn holding_field(collection: &crate::Collection) -> Option<&'static str> {
+    model_of(collection)?.holds
+}
+
+/// The value of the field that holds a record of `collection` (`Model::holds`), where its model has one and the
+/// record (`data`) has it set: such a record is written and removed by its model's keeper alone.
+pub fn held_by<'a>(collection: &crate::Collection, data: &'a Map<String, Value>) -> Option<&'a str> {
+    let holds = model_of(collection)?.holds?;
+    data.get(holds).and_then(Value::as_str).filter(|said| !said.is_empty())
+}
+
+/// Refuses a change of a record its model's keeper holds ([`held_by`]: a part's row of the topics table, card 905,
+/// B3), whatever door it comes by: such a row is written by the keeper alone until its project's tree is drawn.
+pub fn not_held(collection: &crate::Collection, id: &str, data: &Map<String, Value>) -> Result<()> {
+    match held_by(collection, data) {
+        None => Ok(()),
+        Some(_) => Err(Error::invalid(format!(
+            "`{}`'s page is written once the project's tree is drawn",
+            data.get("title").and_then(Value::as_str).unwrap_or(id)
+        ))),
+    }
+}
+
+/// Refuses taking away a record its model's keeper holds, by any door: a part's row goes only with its part, by the
+/// keeper, and never through the Trash, where giving it back would hand a private table's row to anyone.
+pub fn not_removed_held(collection: &crate::Collection, id: &str, data: &Map<String, Value>) -> Result<()> {
+    let Some(kind) = held_by(collection, data) else { return Ok(()) };
+    let title = data.get("title").and_then(Value::as_str).unwrap_or(id);
+    let project = data.get("project").and_then(Value::as_str).unwrap_or("its project");
+    Err(Error::invalid(match kind {
+        "table" | "mockups" => {
+            format!(
+                "`{title}` is the page of a table of `{project}`: it goes with the table: remove the table"
+            )
+        }
+        _ => format!("`{title}` is `{project}`'s own page: it goes only with the project"),
+    }))
 }
 
 /// Says that each field of `named` is what `collection`'s model says it may
@@ -726,6 +785,12 @@ pub struct Topic {
     /// The page it is under, by its id; nothing for a wiki.
     #[serde(default, deserialize_with = "kept")]
     pub parent: Option<String>,
+    /// The kind of part it is the row of, where it is one (card 905, B3): set by the keeper alone.
+    #[serde(default, deserialize_with = "kept")]
+    pub home: Option<String>,
+    /// That its block was taken out of the body of the page it is under, by whom (card 905, B1): the keeper's.
+    #[serde(default, deserialize_with = "kept")]
+    pub unplaced: Option<String>,
     /// What stands before its title: an emoji, or the name of an icon of
     /// the client's set; nothing for the plain page's.
     #[serde(default, deserialize_with = "kept")]
@@ -816,5 +881,41 @@ impl Request {
             .filter_map(|has| data.get(has.name).map(|value| (has.name.to_string(), value.clone())))
             .collect();
         serde_json::from_value(Value::Object(own)).unwrap_or_default()
+    }
+}
+
+/// Who a card's Members say is told of everything said on it, and who of
+/// nothing (`kernel::members::notify`): its people, each an actor.
+pub fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
+    let lines: Vec<String> = data
+        .get(MEMBERS)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    let (mut every, mut muted) = (Vec::new(), Vec::new());
+    for member in kernel::members::read(&lines).iter().filter(|one| !one.is_agent()) {
+        match kernel::members::notify(Some(member)).0 {
+            "all" => every.push(member.actor.clone()),
+            "none" => muted.push(member.actor.clone()),
+            _ => {}
+        }
+    }
+    (every, muted)
+}
+
+/// Whether the records of `collection` are pages: a wiki's, or a library's documents (card 735).
+pub fn paged(collection: &crate::Collection) -> bool {
+    collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
+}
+
+/// Who follows a record of `collection` that holds `data`: nobody, but of a
+/// page of a wiki or a library's document.
+pub fn followers(collection: &crate::Collection, data: &Map<String, Value>) -> Vec<String> {
+    match paged(collection) {
+        true => Topic::read(data).followers,
+        false => Vec::new(),
     }
 }

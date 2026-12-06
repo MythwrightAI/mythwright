@@ -1,21 +1,21 @@
 {
- "about": "Topics as wikis, pages in a tree, case by case: what the tree is read as (kernel::topics::Tree, and readTree in ui/src/wikis.ts), each page's path from its wiki down to it, a parent that names no page and each page of a ring read as a wiki; the pages a page holds, in the order they stand; where a page lands when it is moved (landing in both): under a page or at the top, before a page or at the end of that level, said as each page whose position is to be another, the page moved first, or that it stays where it is, or refused by a word (gone, itself, elsewhere, beside); and where a page lands between two (between in both), nothing where there is no room and the level is numbered again. Each line is a page: its id, the page its row says it is under, where it stands and the workspace its place is of.",
+ "about": "Topics as wikis, pages in a tree, case by case: what the tree is read as (kernel::topics::Tree, and readTree in ui/src/wikis.ts), each page's path from its wiki down to it, a parent that names no page and each page of a ring read as a wiki; the pages a page holds, in the order they stand; where a page lands when it is moved (landing in both): under a page or at the top, before a page or at the end of that level, said as each page whose position is to be another, the page moved first, or that it stays where it is, or refused by a word (gone, itself, elsewhere: under a page of another owner, beside); and where a page lands between two (between in both), nothing where there is no room and the level is numbered again. Each line is a page: its id, the page its row says it is under, where it stands and its owner, the project or workspace it is of (`project:<id>`, `workspace:<id>`), where it has one. A page goes only under a page of its own owner: placing never changes an owner (card 905).",
  "pages": [
-  {"id": "h", "parent": null, "position": 1, "space": "w"},
-  {"id": "g", "parent": "h", "position": 2, "space": "w"},
-  {"id": "d", "parent": "h", "position": 3, "space": "w"},
-  {"id": "s", "parent": "d", "position": 4, "space": "w"},
-  {"id": "r", "parent": "d", "position": 5, "space": "w"},
-  {"id": "p", "parent": null, "position": 6, "space": "w"},
-  {"id": "o", "parent": null, "position": 7, "space": "other"},
-  {"id": "x", "parent": "o", "position": 8, "space": "other"}
+  {"id": "h", "parent": null, "position": 1, "owner": "project:shop"},
+  {"id": "g", "parent": "h", "position": 2, "owner": "project:shop"},
+  {"id": "d", "parent": "h", "position": 3, "owner": "project:shop"},
+  {"id": "s", "parent": "d", "position": 4, "owner": "project:shop"},
+  {"id": "r", "parent": "d", "position": 5, "owner": "project:shop"},
+  {"id": "p", "parent": null, "position": 6, "owner": "project:shop"},
+  {"id": "o", "parent": null, "position": 7, "owner": "project:other"},
+  {"id": "x", "parent": "o", "position": 8, "owner": "project:other"}
  ],
  "read": [
   [null, {"h": ["h"], "g": ["h", "g"], "d": ["h", "d"], "s": ["h", "d", "s"], "r": ["h", "d", "r"], "p": ["p"], "o": ["o"], "x": ["o", "x"]}],
-  [[{"id": "a", "parent": "gone", "position": 1, "space": "w"}, {"id": "b", "parent": "", "position": 2, "space": "w"}], {"a": ["a"], "b": ["b"]}],
-  [[{"id": "a", "parent": "b", "position": 1, "space": "w"}, {"id": "b", "parent": "a", "position": 2, "space": "w"}, {"id": "c", "parent": "a", "position": 3, "space": "w"}], {"a": ["a"], "b": ["b"], "c": ["a", "c"]}],
-  [[{"id": "a", "parent": "a", "position": 1, "space": "w"}], {"a": ["a"]}],
-  [[{"id": "a", "parent": "b", "position": 1, "space": "w"}, {"id": "b", "parent": "c", "position": 2, "space": "w"}, {"id": "c", "parent": "b", "position": 3, "space": "w"}], {"a": ["b", "a"], "b": ["b"], "c": ["c"]}]
+  [[{"id": "a", "parent": "gone", "position": 1, "owner": "project:shop"}, {"id": "b", "parent": "", "position": 2, "owner": "project:shop"}], {"a": ["a"], "b": ["b"]}],
+  [[{"id": "a", "parent": "b", "position": 1, "owner": "project:shop"}, {"id": "b", "parent": "a", "position": 2, "owner": "project:shop"}, {"id": "c", "parent": "a", "position": 3, "owner": "project:shop"}], {"a": ["a"], "b": ["b"], "c": ["a", "c"]}],
+  [[{"id": "a", "parent": "a", "position": 1, "owner": "project:shop"}], {"a": ["a"]}],
+  [[{"id": "a", "parent": "b", "position": 1, "owner": "project:shop"}, {"id": "b", "parent": "c", "position": 2, "owner": "project:shop"}, {"id": "c", "parent": "b", "position": 3, "owner": "project:shop"}], {"a": ["b", "a"], "b": ["b"], "c": ["c"]}]
  ],
  "held": [
   ["h", ["h", "g", "d", "s", "r"]],
@@ -46,8 +46,12 @@
   [null, {"page": "g", "under": null, "before": "d"}, {"refused": "beside"}],
   [null, {"page": "g", "under": "nothing", "before": null}, {"refused": "gone"}],
   [null, {"page": "nothing", "under": null, "before": null}, {"refused": "gone"}],
-  [[{"id": "a", "parent": null, "position": 1, "space": "w"}, {"id": "b", "parent": null, "position": 1.0000000000000002, "space": "w"}, {"id": "c", "parent": null, "position": 5, "space": "w"}], {"page": "c", "under": null, "before": "b"}, {"positions": [["c", 2], ["b", 3]]}],
-  [[{"id": "a", "parent": "b", "position": 1, "space": "w"}, {"id": "b", "parent": "a", "position": 2, "space": "w"}], {"page": "a", "under": "b", "before": null}, {"positions": [["a", 1]]}]
+  [[{"id": "a", "parent": null, "position": 1, "owner": "project:shop"}, {"id": "b", "parent": null, "position": 1.0000000000000002, "owner": "project:shop"}, {"id": "c", "parent": null, "position": 5, "owner": "project:shop"}], {"page": "c", "under": null, "before": "b"}, {"positions": [["c", 2], ["b", 3]]}],
+  [[{"id": "a", "parent": "b", "position": 1, "owner": "project:shop"}, {"id": "b", "parent": "a", "position": 2, "owner": "project:shop"}], {"page": "a", "under": "b", "before": null}, {"positions": [["a", 1]]}],
+  [[{"id": "ww", "parent": null, "position": 1, "owner": "workspace:w"}, {"id": "pp", "parent": null, "position": 2, "owner": "project:shop"}, {"id": "pc", "parent": "pp", "position": 3, "owner": "project:shop"}], {"page": "pc", "under": "ww", "before": null}, {"refused": "elsewhere"}],
+  [[{"id": "ww", "parent": null, "position": 1, "owner": "workspace:w"}, {"id": "pp", "parent": null, "position": 2, "owner": "project:shop"}, {"id": "pc", "parent": "pp", "position": 3, "owner": "project:shop"}], {"page": "ww", "under": "pp", "before": null}, {"refused": "elsewhere"}],
+  [[{"id": "ww", "parent": null, "position": 1, "owner": "workspace:w"}, {"id": "pp", "parent": null, "position": 2, "owner": "project:shop"}, {"id": "pc", "parent": "pp", "position": 3, "owner": "project:shop"}], {"page": "pc", "under": null, "before": "ww"}, {"positions": [["pc", 0]]}],
+  [[{"id": "ww", "parent": null, "position": 1, "owner": "workspace:w"}, {"id": "w2", "parent": null, "position": 2, "owner": "workspace:w"}], {"page": "w2", "under": "ww", "before": null}, {"positions": [["w2", 1]]}]
  ],
  "between": [
   [null, null, 1],

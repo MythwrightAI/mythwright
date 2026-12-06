@@ -24,7 +24,12 @@ block of code marked `html`, and nothing of it anywhere else. It is kept as `${f
 its own:
 
 - It stands alone: its styles and scripts are in it, and it fetches nothing
-  and loads nothing from anywhere else, fonts and pictures included.
+  and loads nothing from anywhere else, fonts and pictures included. Three.js
+  is there to import, and only it: a `<script type="module">` may say
+  `import * as THREE from 'three'` and import its addons from
+  `three/addons/` (`three/addons/controls/OrbitControls.js`). It makes no
+  workers, so a model it loads is glTF that is not compressed, or is
+  compressed with meshopt.
 - It is a motion graphic: it plays like a short explainer of a minute or
   less, one step after another, each step saying in a line what it shows.
   Where it helps, it can be played with (a dial, a slider, a press).

@@ -40,7 +40,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use kernel::Error;
-use runs::InstanceInfo;
+use runs::ProcessInfo;
 
 use crate::engine::{Engine, Live};
 
@@ -141,7 +141,7 @@ impl Engine {
             self.inner.live.lock().expect("engine lock").values().cloned().collect();
         let mut off = HashSet::from([live.id.clone()]);
         // A parent before what is under it: from there nothing more is
-        // started under it (`Store::insert_instance`).
+        // started under it (`Store::insert_process`).
         loop {
             let before = left.len();
             left.retain(|one| {
@@ -164,7 +164,7 @@ impl Engine {
     /// over: nothing is taken or changed, and what was loaded for the
     /// asking is let go of. Being stopped itself, or called off with
     /// what it is under and not yet come to in its turn.
-    pub(crate) fn meets(&self, existing: &InstanceInfo, loaded: bool) -> Option<Error> {
+    pub(crate) fn meets(&self, existing: &ProcessInfo, loaded: bool) -> Option<Error> {
         let off = || self.live(&existing.id).is_some_and(|live| live.cancel.is_cancelled());
         if self.inner.stops.over(&existing.id).is_none() && !off() {
             return None;

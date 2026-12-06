@@ -113,14 +113,14 @@ async fn held(later: bool) -> Held {
 
 /// The fleet of `shop`, which is alive: its id.
 async fn the_fleet(rig: &Rig) -> String {
-    let filter = runner::InstanceFilter {
+    let filter = runner::ProcessFilter {
         live_only: true,
         project: Some("shop".into()),
         behaviour: Some("std/fleet".into()),
         limit: 10,
         ..Default::default()
     };
-    let found = rig.node().app.engine.instances(filter).await.unwrap();
+    let found = rig.node().app.engine.processes(filter).await.unwrap();
     assert_eq!(found.len(), 1, "one fleet is alive");
     found[0].id.clone()
 }

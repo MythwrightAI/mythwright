@@ -433,10 +433,16 @@ pub async fn serve(
     })
     .await
     .map_err(|err| Error::internal(format!("reading the files of a way in crashed: {err}")))??;
-    let sent = [
-        (CONTENT_TYPE, media(&wanted).to_string()),
+    let bytes = mapped(&wanted, bytes, &kind.into(name));
+    Ok((sent(&wanted, policy(host, &kind.into(name))), bytes).into_response())
+}
+
+/// What every file of a way in is sent with: `policy` is its own.
+pub fn sent(wanted: &str, policy: String) -> [(axum::http::HeaderName, String); 6] {
+    [
+        (CONTENT_TYPE, media(wanted).to_string()),
         (X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
-        (CONTENT_SECURITY_POLICY, policy(host, &kind.into(name))),
+        (CONTENT_SECURITY_POLICY, policy),
         // The address holds the way in: it is told to nobody the page
         // sends its reader on to.
         (REFERRER_POLICY, "no-referrer".to_string()),
@@ -445,6 +451,19 @@ pub async fn serve(
         // stranger would. They are let through to whoever holds the way
         // in, which is all that reading them ever took.
         (ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
-    ];
-    Ok((sent, bytes).into_response())
+    ]
+}
+
+/// A page sent through the way in at `own` (`/pages/in/<name>/`), with the one import map that names the three this
+/// program ships there (`kernel::importmap`, card 910): anything else, or a page that is to be sent as it is, as it
+/// was read.
+pub fn mapped(wanted: &str, bytes: Vec<u8>, own: &str) -> Vec<u8> {
+    if !media(wanted).starts_with("text/html") {
+        return bytes;
+    }
+    let Ok(html) = std::str::from_utf8(&bytes) else { return bytes };
+    match kernel::importmap::mapped(html, &format!("{own}{}", kernel::importmap::THREE)) {
+        Some(mapped) => mapped.into_bytes(),
+        None => bytes,
+    }
 }

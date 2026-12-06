@@ -50,6 +50,8 @@ pub async fn take_up(
     if conducting.greeting.get().is_some() {
         let _ = conducting.make_own().await;
     }
+    // What the factory's conductor reads of what it owes is in place: a run of it taken up before this goes on.
+    conducting.taken.cancel();
     // What is said from here is followed, and what the rows say now is read after: nothing falls between.
     let after = journal.now();
     conducting.named().await?;

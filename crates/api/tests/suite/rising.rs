@@ -17,7 +17,7 @@ const WAITS: &str = "blueprint: waits\nsteps:\n  held:\n    do: wait\n    with: 
 
 /// A request to the node answering at `at`, as the rig's owner.
 async fn asked(rig: &Rig, at: &str, method: Method, path: &str) -> (StatusCode, Value) {
-    let client = reqwest::Client::new();
+    let client = crate::client();
     let response = in_time(
         &format!("{method} {path} to be answered while the node takes up"),
         client.request(method.clone(), format!("{at}{path}")).bearer_auth(&rig.token).json(&json!({})).send(),
@@ -61,7 +61,7 @@ async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_w
     // What changes anything waits until it has taken up.
     let (token, told) = (rig.token.clone(), at.clone());
     let go = tokio::spawn(async move {
-        let client = reqwest::Client::new();
+        let client = crate::client();
         let response = client.post(format!("{told}/api/emit/shop.go")).bearer_auth(token).json(&json!({}));
         response.send().await.unwrap().status()
     });

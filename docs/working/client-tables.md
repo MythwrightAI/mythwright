@@ -708,12 +708,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (`ChartView`, `charts.ts`, *Kinds of block in somebody's words* in `client.md`), held as the view
   filters them and in its sorts, each column it shows a column of the chart
   (`rowcharts.ts`, with cases): a number a number, a date its day, a choice's values each a place
-  in the order its table declares them, even one nobody chose; a field naming records is left out.
-  A table with a choice is first drawn as a bar per choice counting its rows. It is drawn from
-  the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
-  again. What the reader chose is kept in their browser by the table and its view. Only a
-  project's table's page hands one (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
-  A view laid out as a chart has no such line: what it draws is the view's (below).
+  in the order its table declares them, even one nobody chose; a list (a card's labels) counted
+  by each of its values, a row in each it holds; a field naming records or somebody by what each
+  is called, as its cell says it (left out where the page cannot say). A table with a choice is
+  first drawn as a bar per choice counting its rows. Counted, each value's rows come with its
+  share of every row (`Share`, drawn only where chosen; a list's shares come to more than the
+  whole), and are read as a table instead where the reader says so (Shown as Chart or Table,
+  `views/counttable.tsx`), each share with a bar as long as it. Its rows may be held to those
+  added in the last 7, 30 or 90 days (Added, by `created`; the same reaches a view's filter has,
+  `stamps.ts` `REACHES`). It is drawn from the rows in hand, so only of a table of `WHOLE` rows
+  or fewer, and again as they are read again. What the reader chose is kept in their browser by
+  the table and its view. A project's table's page hands one (`RowsChart` in
+  `views/rowschart.tsx`), and a board's (`ChartOfRows`, card 946: its insights), which counts by
+  its columns' field and reads as a table at first, and is read whole while it is open; not a
+  library. A view laid out as a chart has no such line: what it draws is the view's (below).
 
 ## A view's conditional colour
 
@@ -925,6 +933,18 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A table laid out as a table, on its page and in the drawer, is read a window at a time
   (`ui/src/window.ts`, plain functions with cases; `rowsread.ts` reads; `rowsapi.ts` the two
   routes; `views/windowed.tsx` draws it and holds `TableLayout`).
+- **A row is drawn again only where it changed** (`Kept` in `windowed.tsx`): every row is drawn from
+  its own row and from what the table is drawn with (`shape`), and anything new among the latter
+  draws every row again. So whoever draws a table keeps both steady: a board keeps each card's row
+  by the card it was made of (a `WeakMap`), and its `of`, `named` (new only where what a card is
+  known by changed), `onOpen`, `onChange` and columns the same from one drawing to the next.
+  Before that, each card changed drew every row shown two or three times, about 27 ms of the main
+  thread a change here and far more in the desktop window, which left the row under the pointer
+  lit well behind it while the fleet worked (card 955, `hovering.mjs`).
+- **A row is a painting of its own** (`isolation` on a body row, `table.css`): lit by the pointer, it
+  repaints itself and the row it left, not the page with them, a quarter of what a change painted
+  before. A row whose cell is being changed is not one, so that the editor it opens is over the
+  rows under it.
 - Its keys are the WAI-ARIA grid's (`gridkeys.ts`): Tab stops once at the scroller, the cells
   are tabbed past (`tabIndex` -1) and gone through by the arrows and h, j, k, l, a move past the
   rows drawn scrolls the next in and goes to it as it is drawn. *Keys everywhere* in `client.md`.
@@ -984,6 +1004,29 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   cards.
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
+
+## The scrollbar beside the rows
+
+- A table's vertical scrollbar runs beside its rows alone, never up over its head (card 977): its track is held in
+  by the head's height, measured as it changes (`--grid-head`, `views/windowed.tsx`), through
+  `::-webkit-scrollbar-track`. That draws the table's scrollbars by those rules, so `.grid-scroll` says
+  `scrollbar-width: auto` over the client's thin one, and draws them as thin. The head stays as the rows scroll, and
+  comes sideways with them. `scrollbar.mjs` holds it.
+
+## The row whose drawer is open, found and marked
+
+- The row whose form is open in the drawer is its table's current row (card 976): marked in whatever lays the
+  rows out (a table's row, a list's line, a gallery's card, a board's card) by `aria-current`, the mark following
+  the drawer from row to row. The drawer says which row it is of (`page.row`, which `openedRow` in `rowfound.ts`
+  reads), opened from the table as from an address.
+- Where the row is not drawn (an address opened in a new tab or from a link, a row deep in a table read a window
+  or a page at a time), the table asks the daemon where it stands in the view's sort, filter and search
+  (`around`, `rowsread.ts`'s `goTo`) and is brought to it. Where the view leaves it out, the top of its form says
+  so and why (`outSaid`), with Show it: the search cleared, or the filter that keeps it out opened. It is never
+  scrolled to a wrong place.
+- The mark is one layer over the whole row, its frozen cells too (`::after`, over them), that sweeps in once from
+  the row's left edge to its right (a `scaleX`, 450 ms, easing out) and holds; there at once for whoever asks for
+  less motion. `rowfound.mjs` holds it 2,000 rows deep, with three moments of the sweep.
 
 ## A view read a page at a time
 
@@ -1091,7 +1134,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   edited?"); No thanks saves `[]`, which is never offered again.
 - In a table they are columns among the others: ordered, frozen and
   widened by name, sorted by the daemon, and held to from their menu: a
-  time to the last hour, day, week or month, somebody to Me or whoever the
+  time to the last hour, day, week, month or 90 days, somebody to Me or whoever the
   rows name (`holding`, `thingSaid`). On a board's card face they are
   quiet lines (`CardStamps`: `Updated 2h ago`, `Created by Ada`), turned on
   and off under Properties of the board's layout panel. A row's and a

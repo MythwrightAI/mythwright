@@ -9,6 +9,13 @@
 // by which line of the menu has the keyboard; Up from the first line goes round to the last, and Down from the last round
 // to the first. Played twice: by the client's key (Alt, Shift and W), and then by a key of Ada's own (Ctrl, Shift and W)
 // with Vim mode on, where j and k move the page outside a menu and are the menu's in it (the page under it not moved).
+//
+// And whichever line the keys are on is drawn chosen (card 943; the owner, in the desktop window: "i might see one
+// selected but on the next keystroke the focus outline disappears"): opened by the key, then Down three times, j and k,
+// after each exactly one line is drawn chosen, by its computed outline or ground, and it is the one with the keyboard;
+// again with the engine's `:focus-visible` drawing nothing (the page's rules rewritten to match no element, the engine's
+// own ring put away), so that only the menu's own mark (`data-current`) can show it; and again with the pointer resting
+// on another line of it, whose hover then draws nothing beside the line the keys are on.
 // Pictures are `menukeys-*.png`. The environment variables are those of walkthrough.mjs; several may run at once.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -130,8 +137,77 @@ try {
     await menu.waitFor({ state: 'detached' });
   };
 
+  /** Which lines of the menu are drawn chosen (an outline, or a ground of their own), and which one has the keyboard. */
+  const drawn = () =>
+    page.evaluate(() => {
+      const all = [...(document.querySelector('.row-menu[aria-label="Workspace"]')?.querySelectorAll(':scope > button') ?? [])];
+      const lit = all.flatMap((one, at) => {
+        const look = getComputedStyle(one);
+        return look.outlineStyle !== 'none' || look.backgroundColor !== 'rgba(0, 0, 0, 0)' ? [at] : [];
+      });
+      return { lit, at: all.indexOf(document.activeElement) };
+    });
+  /** After each key, exactly one line drawn chosen, the one the keyboard is on; its picture taken once. */
+  const lit = async (keys, said) => {
+    await page.keyboard.press(keys);
+    await menu.waitFor();
+    for (const key of ['open', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'j', 'k']) {
+      if (key !== 'open') await page.keyboard.press(key);
+      try {
+        await page.waitForFunction(
+          () => {
+            const all = [...(document.querySelector('.row-menu[aria-label="Workspace"]')?.querySelectorAll(':scope > button') ?? [])];
+            const lit = all.filter((one) => {
+              const look = getComputedStyle(one);
+              return look.outlineStyle !== 'none' || look.backgroundColor !== 'rgba(0, 0, 0, 0)';
+            });
+            return lit.length === 1 && lit[0] === document.activeElement;
+          },
+          null,
+          { timeout: 5_000, polling: 'raf' },
+        );
+      } catch {
+        throw new Error(`expected after ${key} (${said}) exactly one line drawn chosen, the one with the keyboard; got ${JSON.stringify(await drawn())}`);
+      }
+      if (key === 'j') await page.screenshot({ path: `${out}/menukeys-lit-${said}.png` });
+    }
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+  };
+
   // ---- the client's key
   await play('Alt+Shift+W', 'client');
+  await lit('Alt+Shift+W', 'client');
+  // The engine's own `:focus-visible` drawing nothing, as an engine may after a `focus()` from a script: the menu's mark alone.
+  const unseen = await page.evaluate(() => {
+    let rewritten = 0;
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule.cssRules) walk(rule.cssRules);
+        if (rule.selectorText?.includes(':focus-visible')) {
+          rule.selectorText = rule.selectorText.replaceAll(':focus-visible', ':is(.no-element-is-this)');
+          rewritten += 1;
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    // And the engine's own sheet's ring (`outline: auto`), which no page can rewrite: put away by a rule of the page's.
+    document.head.insertAdjacentHTML('beforeend', '<style data-no-focus-visible>button { outline: none; }</style>');
+    return rewritten;
+  });
+  expect(`the engine's :focus-visible rules rewritten, got ${unseen}`, unseen > 0);
+  await lit('Alt+Shift+W', 'no-focus-visible');
+  // The pointer resting on a line of the menu: the keys' line is still the one drawn chosen.
+  await page.keyboard.press('Alt+Shift+W');
+  await menu.waitFor();
+  const third = await page.locator('.row-menu[aria-label="Workspace"] > button').nth(2).boundingBox();
+  await page.mouse.move(third.x + 20, third.y + third.height / 2);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
+  await lit('Alt+Shift+W', 'pointer-resting');
+  await page.mouse.move(2, 2);
+  await page.reload();
+  await page.locator('.sidebar .space-pick[aria-label="Workspace: Ada\'s workspace"]').waitFor();
 
   // ---- a key of Ada's own, with Vim mode on: j and k are the menu's, not the page's
   await cli('keymap', 'set', 'ctrl+shift+w', 'workspace.choose');
@@ -147,6 +223,7 @@ try {
   await keys.locator('[data-command="workspace.choose"] .keys[aria-label="Ctrl Shift W"]').waitFor();
   await until('Vim mode on in Settings › Keys', () => [...document.querySelectorAll('.keys-panel input[role="switch"]')].some((one) => one.checked));
   await play('Control+Shift+W', 'own-vim');
+  await lit('Control+Shift+W', 'own-vim');
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

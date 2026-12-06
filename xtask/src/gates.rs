@@ -60,6 +60,15 @@ pub const ALL: &[Gate] = &[
         run: crate::decisions::decisions,
     },
     Gate {
+        name: "glossary",
+        slow: false,
+        why: "people read one word and the code says another for several things (a process is an instance, a \
+              blueprint a behaviour, a page a topic), and every conversation about one goes through that \
+              translation; the glossary is it, written down, and a row that no longer says what people read or \
+              what the code says would mislead whoever reads it, so a rename on either side that misses it fails",
+        run: crate::glossary::glossary,
+    },
+    Gate {
         name: crate::unsafety::NAME,
         slow: false,
         why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
@@ -107,6 +116,14 @@ pub const ALL: &[Gate] = &[
               in the old codebase)",
         run: sleeps,
     },
+    Gate {
+        name: "tls",
+        slow: false,
+        why: "an HTTP client built before TLS's provider is installed stops the process, on a path no test may take; \
+              every one is built by `link::tls`, on rustls 0.23.48 or later with `aws-lc-rs` and its post-quantum \
+              key exchange, and no `ring`",
+        run: crate::tls::tls,
+    },
     Gate { name: "fmt", slow: false, why: "formatting is not a matter of opinion here", run: fmt },
     Gate { name: "clippy", slow: true, why: "lints are errors", run: clippy },
     Gate { name: "test", slow: true, why: "the tests are the specification", run: test },
@@ -129,7 +146,7 @@ pub const ALL: &[Gate] = &[
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
-    &["brand", "link"],
+    &["brand", "link", "work", "received"],
     &["kernel"],
     &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
@@ -139,6 +156,7 @@ const LAYERS: &[&[&str]] = &[
     &["workspaces", "search", "typed"],
     &["comparisons", "hosting", "studio"],
     &[
+        "forms",
         "deciding",
         "trash",
         "places",
@@ -156,6 +174,7 @@ const LAYERS: &[&[&str]] = &[
     &["setup", "served", "modules", "requests", "automations", "conducting"],
     &["shaped"],
     &["resources"],
+    &["channelled", "deployed"],
     &["api", "mcp"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];
@@ -356,7 +375,8 @@ fn providers(repo: &Repo, _: &Scope) -> GateResult {
     for file in &files {
         // What a tool wrote down about what was fetched is not the application speaking.
         let record = file == "Cargo.lock" || file.ends_with("package-lock.json");
-        if file.starts_with(PACKAGES) || record || file.ends_with(".md") {
+        // Nor is another project's files kept whole as they came (`brought.rs`), which may name where that project lives.
+        if file.starts_with(PACKAGES) || record || file.ends_with(".md") || xtask::brought::is_brought(file) {
             continue;
         }
         let Some(text) = repo.read(file) else { continue };

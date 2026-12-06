@@ -251,3 +251,25 @@ async fn groups_read_again_from_their_rows_are_what_the_memory_said() {
     assert_eq!(again.group("deploys").unwrap().members, [format!("user:{grace}")]);
     assert_eq!(identity.group("deploys").unwrap().members, [format!("user:{grace}")]);
 }
+
+#[tokio::test]
+async fn arranging_records_is_given_only_by_whoever_holds_it_and_is_part_of_the_area_records() {
+    let rig = Rig::new().await;
+    let identity = &rig.identity;
+    let (owner, grace, _) = two(identity).await;
+    // Writing records stands in for arranging them where a move asks (card 905, B1b), and gives nobody the word.
+    let writes = owner.within(&scopes(&["admin", "elevated:grant", "records:read", "records:write"]));
+    let refused = identity.give(&grace, "records:arrange", &writes).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Denied, "{refused}");
+    let refused = identity.make_group("records", &scopes(&["records"]), &writes).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Denied, "the area is held where each of its parts is: {refused}");
+    let arranges = owner.within(&scopes(&[
+        "admin",
+        "elevated:grant",
+        "records:read",
+        "records:write",
+        "records:arrange",
+    ]));
+    identity.give(&grace, "records:arrange", &arranges).await.unwrap();
+    identity.make_group("records", &scopes(&["records"]), &arranges).await.unwrap();
+}

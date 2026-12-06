@@ -68,6 +68,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again"),
         turn("agent.turn.finished", "An agent's turn ended.")
             .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")
             .field("kind", String, "what kind of turn it was")
             .maybe("channel", String, "the channel it answered in")
             .field("ok", Bool, "whether it ended well")

@@ -161,7 +161,20 @@ clean_dev_s = 300
 # added. What is owed for 200: a scenario's factory set up once and
 # copied for every play (half of a play's processor; the doc says what
 # it takes), and a line measured on a quiet machine.
-test_run_s = 400
+#
+# Raised on 2026-12-05, from 400 to 450, at 430.2 s (the API's suite
+# 316.2 s, the runner's 46.8 s, the command line's 38.8 s), begun at a
+# load of 3.5 that rose to 12 from work of the owner's factory beside it.
+# The Rust is 10.5% longer than at the last line (261,135 to 288,570
+# lines: the crates split out of `kernel` and `api`, free nesting's
+# first part, the public site's safety fix, `mw measure` and the insights
+# tables), and nothing new is slow: `cargo xtask timings` names the same
+# longest scenario as before (the chain of merge trains, 80.4 s where it
+# was 119.3 s) and the simulation makes 1,213 plays. A bottom rebuild
+# took 10.3 s where it took 9.4 s, so the machine was not much slower
+# than at the last line. What is owed is as above, and lowering this to
+# what a line measured with nothing else on the machine says.
+test_run_s = 450
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
@@ -308,7 +321,37 @@ test_run_s = 400
 # Raised to 485 on 2026-12-03 for `resources`, a crate of our own and no
 # library besides: what an address names and who may follow it (card 865,
 # G1), on a line of its own below `api`, which is near its ceiling.
-packages = 485
+# Raised to 486 on 2026-12-05 for `work`, a crate of our own and no library
+# besides: how work is given out and taken up, as plain values, split out
+# of `kernel`, which had reached its size (the rule is to split, not trim).
+# Raised to 488 on 2026-12-05 for `channelled` and `deployed`, two crates of
+# our own and no library besides: `api`'s routes of channels and of a
+# project's environments, moved below it when it was two lines under its
+# ceiling, which gave it some 3,000 lines of room (card 954).
+# Raised to 489 on 2026-12-05 for `forms`, a crate of our own and no library besides: a form's send and
+# who may send it (card 926), beside `studio`, which is at its ceiling.
+# Raised to 519 on 2026-12-05 for TLS, on the owner's word ("Add rustls"):
+# reqwest's rustls-no-provider with rustls on ring, so that the factory
+# can fetch over https at all (a link's site icon, card 963; a bookmark's
+# headline and picture, 967; an article read into the drawer, 966; later,
+# connectors to outside services). Of the 30 names, the platform
+# verifier's for Windows, macOS and Android (windows-*, schannel,
+# security-framework, jni, ...) are compiled only there; on Linux it is
+# rustls, ring, the verifier, tokio-rustls and hyper-rustls and their few.
+# Raised to 535 on 2026-12-05 on the owner's word, aws-lc-rs in place of ring
+# (the Rust Foundation's post-quantum note of 4 December: ring has no
+# post-quantum key exchange, and rustls 0.23.48 deprecates it as a
+# provider). reqwest's `rustls` with rustls 0.23.48 on aws-lc-rs, preferring
+# X25519MLKEM768. Of the 16 names more, aws-lc-rs and aws-lc-sys are the
+# cryptography (C, built with cmake and jobserver); quinn, quinn-proto,
+# quinn-udp, lru-slab, rand, rand_core, rand_pcg, tinyvec and web-time are
+# written in the lockfile by a feature reqwest says weakly (`quinn?/…`) and
+# are built by nothing (`cargo tree` names none of them), as `ring` stays
+# written there and is built by nothing, which the `tls` gate holds.
+# Raised to 536 on 2026-12-05 for `received` (card 951, O1), the factory's
+# own crate that reads OpenTelemetry: one of the workspace's, using only
+# `serde_json`, `sha2` and `base64`, which were here; nothing new is fetched.
+packages = 536
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -434,15 +477,30 @@ remeasure_after_growth_percent = 10
 # steps' pages, which the frames count: the plain card came to 903 to
 # 913 frames in seven runs (910 before), so `plain_frames` is 930, the
 # spread and a little over as before. The others stayed under theirs.
+# 2026-12-04 (card 915): a card that is done says what it came to, once,
+# as `cards.measured` (`std/cards@9`, over the action `board.measures`),
+# so that a project's own pipeline keeps a card's cost, rounds and times
+# as a row with no program outside the factory. That is two events more a
+# plain card, the measures and the step that reads them: it came to 233,
+# so `plain_events` is 233. The others stayed under theirs.
+# Raised on 2026-12-05 to 945 (train 113 came to 931 once): twelve runs of
+# the budget test, six at release b78d61884 and six at train 113's tip
+# efa1b414b, gave the plain card the same events (233), stored events (62),
+# runs (23), writes (217 or 218) and decided bytes (28330) in both, so no
+# card of the train added an event or a write to a card. Its frames came to
+# 909 to 928 at release and 923 to 933 in the train, with no line between
+# a run's frames and its writes: what spreads is how many pages SQLite
+# writes for the same rows, not what a card does. 930 sat inside that
+# spread; 945 is the spread and a little over, as the others are set.
 [card]
-plain_events = 231
+plain_events = 233
 plain_stored = 65
 plain_instances = 9
 plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 930
+plain_frames = 945
 plain_decided = 28740
 command_events = 240
 command_stored = 67
@@ -480,3 +538,48 @@ behaved_writes = 215
 behaved_commits = 215
 behaved_frames = 945
 behaved_decided = 28810
+
+# A factory at rest (card 956): four projects with their fleets and stand-in
+# agents, nothing asked of it, measured by `ui/scripts/restrate.mjs` from
+# `/proc` for three minutes with no page open and three with a page open on
+# a board laid out as a table, and the line of each run in
+# docs/rest-history.csv. A factory nobody is using is on all day on the
+# person's machine: what it spends then is spent for nothing, and is the
+# first thing a laptop's fan and battery say. Each figure is a minute's.
+#
+# Measured on 2026-12-05 at 672e2ed46 before card 956: 392 wakes and 27 ms
+# of a processor a minute, nearly all of it the daemon looking at nothing
+# once a second (three followers of no folders yet, and the resource types'
+# follower looking for a folder of types a factory with none has not got).
+# After it: 38 wakes and 3 ms, which are the timers left at rest (the
+# journal's every 10 s, the device's load every 30 s, `Being told, not
+# looking` in docs/architecture.md). Each ceiling is about twice what was
+# measured, a minute being short enough for what the machine does beside
+# it to show: a ceiling met is a timer added or a look come back, to be
+# found by `PERIOD=1` (when, a tenth of a second at a time) and the
+# threads it names, not a figure to raise.
+[rest]
+# The daemon's processor time a minute, no page open, in ms (3 measured).
+daemon_ms = 10
+# The daemon's threads woken a minute, no page open (38 measured).
+daemon_wakes = 80
+# The same with a page open on a board's table: the stream's keep-alive is
+# the one timer the page adds (7 ms and 38 measured).
+daemon_page_ms = 20
+daemon_page_wakes = 80
+# What the page's renderer process spends a minute at rest, in ms (27
+# measured, about one wake of its main thread a second: the client's own
+# timers, which card 960 will name).
+page_ms = 60
+# Frames the page draws in ten seconds at rest: none, as nothing on it
+# moves (0 measured; a mark that breathed for ever drew 606 in five, card
+# 955). A few are let by for a cursor's blink in a field that has the focus.
+page_frames = 5
+# Each other page a person leaves open, a minute each (card 49): the start
+# page, a channel, a board laid out as a board, a project's table, Activity
+# and the agents. The most any of them spends a minute (60 to 110 ms
+# measured, a minute each), and the most frames any draws in ten seconds:
+# none, once the caret a channel's composer opens with is let go of (it
+# drew 20 with it: the browser's blink, not the page's).
+other_pages_ms = 200
+other_pages_frames = 5

@@ -150,7 +150,7 @@ impl Trash {
         }
         // What declares that it writes the rows itself (`by_hand: false`), and is still at it.
         if let (Some(false), Some(owner), Some(engine)) = (table.shown.by_hand, &table.owner, &self.engine)
-            && let Ok(keeper) = engine.instance(owner).await
+            && let Ok(keeper) = engine.process(owner).await
             && keeper.status.is_live()
         {
             return refused(format!(
@@ -285,7 +285,7 @@ impl Trash {
 
 /// Every column of the row of `name` of `project` among the tables, by its name: what puts it back as it was,
 /// whatever columns a later program gives that row.
-fn whole(
+pub(crate) fn whole(
     transaction: &rusqlite::Connection,
     project: &str,
     name: &str,

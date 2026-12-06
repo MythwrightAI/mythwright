@@ -11,6 +11,7 @@
 pub mod kept;
 pub mod own;
 pub mod sealed;
+pub mod tls;
 
 use std::fmt;
 

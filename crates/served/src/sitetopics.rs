@@ -15,7 +15,7 @@ use design::publish::Design;
 use design::topical::{self, Drawer, Placed, Topic, Topics};
 use kernel::Principal;
 use kernel::place::FACTORY;
-use kernel::topics::{Line, PARENT, TOPICS, Tree};
+use kernel::topics::{HOME, Line, PARENT, TOPICS, Tree};
 use serde_json::Value;
 use studio::Studio;
 
@@ -69,7 +69,9 @@ async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Op
     if who.require("records:read").is_err() || table.may_read(who).is_err() {
         return Vec::new();
     }
-    let Ok(cells) = studio.collections.cells(&table, &["title", PARENT]).await else { return Vec::new() };
+    let Ok(cells) = studio.collections.cells(&table, &["title", PARENT, HOME]).await else {
+        return Vec::new();
+    };
     let said = |cells: &serde_json::Map<String, Value>, field: &str| {
         cells.get(field).and_then(Value::as_str).filter(|said| !said.is_empty()).map(str::to_string)
     };
@@ -79,7 +81,8 @@ async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Op
             id: id.clone(),
             parent: said(cells, PARENT),
             position: *position,
-            space: None,
+            owner: None,
+            home: said(cells, HOME),
         })
         .collect();
     let titles: BTreeMap<&str, String> =

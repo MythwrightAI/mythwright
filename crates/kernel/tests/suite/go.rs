@@ -164,7 +164,7 @@ fn what_a_step_asked_is_kept_and_read_back_whole() {
     let asking = Asking {
         says: "Deploy 4f2a to prod".into(),
         behaviour: "pipelines/deploy".into(),
-        instance: "in_1".into(),
+        process: "in_1".into(),
         environment: "prod".into(),
         links: vec!["https://example.com/preview".into()],
         until: 42,

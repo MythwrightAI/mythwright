@@ -144,6 +144,8 @@ try {
     env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  // A run's steps in their view All steps, a table, which this check reads (the graph is `rungraph.mjs`'s).
+  await context.addInitScript(() => localStorage.setItem('client.view.@.@steps', 'All steps'));
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
   page = await context.newPage();
   const problems = [];
@@ -325,6 +327,7 @@ try {
   const address = await page.evaluate(() => navigator.clipboard.readText());
   expect(`the address to name the run by its path, got "${address}"`, address === `${url}${href}`);
   const second = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  await second.addInitScript(() => localStorage.setItem('client.view.@.@steps', 'All steps'));
   second.on('pageerror', (err) => problems.push(err.message));
   await second.goto(address);
   expect('the address to wait while nobody is signed in', second.url() === address);

@@ -312,7 +312,7 @@ try {
   await pictureOf('reviewer', '.agent').hover();
   await card.waitFor();
   const about = (await card.innerText()).replace(/\s+/g, ' ');
-  expect(`an agent's card to say what it runs on and may do, got "${about}"`, about.includes('reviewer') && about.includes('Runs on') && about.includes('careful-1') && about.includes('May do') && about.includes('edit'));
+  expect(`an agent's card to say what it runs on and may do, got "${about}"`, about.includes('reviewer') && about.includes('Runs on') && about.includes('careful-1') && about.includes('Approval mode') && about.includes('edit'));
   expect('the card to be inside the window', await inside());
   await page.screenshot({ path: `${out}/channel-7-card.png` });
   // A card lies over the messages under what it is about, so the pointer leaves before it goes to the next of them.
@@ -744,7 +744,7 @@ try {
     const holds = Object.fromEntries(
       await panel.locator('.holds-table tr').evaluateAll((rows) => rows.map((row) => [row.querySelector('th').textContent.trim(), (row.querySelector('select')?.selectedOptions[0] ?? row.querySelector('td')).textContent.trim()])),
     );
-    expect(`the panel to say what the agent runs on, may do and holds, got ${facts} and ${JSON.stringify(holds)}`, /Runs on .*careful-1/.test(facts) && /May do edit/.test(facts) && holds.board === 'read and change');
+    expect(`the panel to say what the agent runs on, may do and holds, got ${facts} and ${JSON.stringify(holds)}`, /Runs on .*careful-1/.test(facts) && /Approval mode, set by [^\n]*\s+edit/.test(facts) && holds.board === 'read and change');
     await panel.locator('.context-turn').first().waitFor();
     expect('what it was last asked to be there, with how it went', (await panel.locator('.context-turn .badge').first().innerText()).trim() === 'done');
     expect('no card left over what was pressed', (await page.locator('.who-card').count()) === 0);

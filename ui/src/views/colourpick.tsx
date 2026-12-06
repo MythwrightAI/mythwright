@@ -20,7 +20,7 @@
 // was. Escape is the picker's alone while it is open: the dialog under it
 // would close on the same key.
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { tabRound } from '../ui.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { placed } from '../icons.ts';

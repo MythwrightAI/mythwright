@@ -16,6 +16,9 @@ fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
         ("agents/my-own.toml", Some(Kind::Template)),
         ("agents/Big.toml", None),
         ("agents/deep/worker.toml", None),
+        ("insights/builds.toml", Some(Kind::Insight)),
+        ("insights/test-runs.toml", Some(Kind::Insight)),
+        ("insights/coverage.toml", None),
         ("README.md", None),
         ("prompts/../x.md", None),
         ("blueprints/", None),
@@ -115,4 +118,20 @@ fn every_word_the_daemon_tells_agents_itself_is_a_part_that_ships_as_it_is_built
         assert_eq!(part.text, prompt.ships, "{} ships as it is built in", prompt.name);
         assert_eq!(prompt.unfit(prompt.ships), None, "{} as it ships", prompt.name);
     }
+}
+
+#[test]
+fn every_insight_that_ships_is_a_part_and_its_contract_reads_for_a_project() {
+    let all = catalog::shipped(None);
+    for (word, kind, table, text) in shaped::insights::SHIPPED {
+        let path = shaped::insights::path_of(table);
+        assert!(all.iter().any(|part| part.path == path && part.kind == Kind::Insight), "{path}");
+        assert_eq!(shaped::insights::wrong(text), None, "{word}");
+        let contract = typed::contract::read(&shaped::insights::for_project(text, "shop")).unwrap();
+        assert_eq!((contract.fills.as_str(), contract.source.topic), (*table, format!("{kind}.ran.shop")));
+    }
+    assert!(
+        shaped::insights::wrong("name = \"Builds\"\n").is_some(),
+        "a contract with nothing it fills is said wrong"
+    );
 }

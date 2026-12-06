@@ -279,7 +279,7 @@ impl Stage {
 
     /// The daemon read as the case's owner: what it answers, as JSON.
     pub(crate) async fn read(&self, path: &str, query: &[(&str, &str)]) -> Value {
-        let asked = reqwest::Client::new()
+        let asked = crate::client()
             .get(format!("{}{path}?{}", self.daemon.url, asked(query)))
             .bearer_auth(self.reader().await)
             .send()
@@ -343,7 +343,7 @@ impl Stage {
         let waiting = format!("{}: the run of `{handler}`", self.case);
         // Everything said from the place on, and not only that runs
         // finished: what else is said is how the run is seen to go on.
-        let mut stream = reqwest::Client::new()
+        let mut stream = crate::client()
             .get(format!("{}/api/events?{}", self.daemon.url, asked(&[("since", place)])))
             .bearer_auth(self.reader().await)
             .send()
@@ -580,7 +580,7 @@ impl Stage {
             signing.finalize().into_bytes().iter().map(|byte| format!("{byte:02x}")).collect();
         let prefix = step["prefix"].as_str().unwrap_or_default();
         let place = self.before(step).await;
-        let asked = reqwest::Client::new()
+        let asked = crate::client()
             .post(format!("{}/in/{name}", self.daemon.url))
             .header(
                 step["header"].as_str().expect("a call says which header its signature is in"),
@@ -874,7 +874,7 @@ fn held(example: &Path) -> u64 {
 
 /// Whether what is named `named` runs what a case says by `of`: the text of
 /// that name, or the behaviour that has taken its place, which is named by
-/// its version as well (`std/cards@8`).
+/// its version as well (`std/cards@9`).
 fn runs_as(named: &Value, of: &str) -> bool {
     named
         .as_str()

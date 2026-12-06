@@ -41,7 +41,11 @@ pub mod live;
 mod made;
 pub mod named;
 mod narrowed;
+mod parted;
+mod partrows;
 mod picked;
+mod placed;
+mod placing;
 pub mod printed;
 mod revised;
 mod shelf;
@@ -235,6 +239,8 @@ impl Topics {
             .records(&table)
             .await?
             .into_iter()
+            // A part's row is called by its kind's word, as many are: it is found by its id alone (card 905, B3).
+            .filter(|record| kernel::topics::home_of(&record.data).is_none())
             .filter(|record| kernel::topics::title_key(&Topic::read(&record.data).title) == key)
             .collect();
         match called.as_slice() {
@@ -257,7 +263,9 @@ impl Topics {
             table.may_read(by)?;
             let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
             let records = self.studio.collections.records(&table).await?;
-            pages.extend(records.iter().map(|record| {
+            // A part's row is drawn nowhere until its project's tree is (card 905, B3).
+            let records = records.iter().filter(|record| kernel::topics::home_of(&record.data).is_none());
+            pages.extend(records.map(|record| {
                 let mut topic = shown(record);
                 topic["replies"] = json!(replies.get(&record.id).copied().unwrap_or(0));
                 topic
@@ -337,13 +345,17 @@ impl Topics {
     /// page's page draws, and what an agent asked there is told of it.
     pub async fn whereabouts(&self, id: &str) -> Result<(Vec<Value>, Vec<Value>)> {
         let table = self.studio.collections.get(FACTORY, TOPICS).await?;
-        let (pages, lines) = self.pages(&table, false).await?;
+        let (pages, lines) = self.pages(&table).await?;
         let tree = Tree::read(&lines);
         let page = |id: &str| pages.iter().find(|page| page.id == id);
         let said = |id: &str, more: bool| {
             let mut said = json!({ "id": id, "title": page(id).map(tree::Page::title) });
             if more {
                 said["status"] = json!(page(id).and_then(|page| kernel::topics::status_of(&page.cells)));
+                // Its block taken out of the body (card 905, B1): who took it out, nothing where that is not known.
+                if let Some(by) = page(id).and_then(|page| page.text(kernel::topics::UNPLACED)) {
+                    said["unplaced"] = json!((by != kernel::topics::UNPLACED_BY_NOBODY).then_some(by));
+                }
             }
             said
         };
@@ -375,6 +387,8 @@ impl Topics {
     ) -> Result<Value> {
         by.require("records:write")?;
         let found = self.page(named, by).await?;
+        // Before the turn is taken, so that a write refused never holds it.
+        not_a_part(&found)?;
         let _turn = self.studio.collections.changing(&found.id).await;
         let (table, mut record) = self.studio.collections.record(&found.id).await?;
         table.may_change(by)?;
@@ -402,6 +416,7 @@ impl Topics {
         by.require("records:write")?;
         let (table, mut page) = self.studio.collections.record(id).await?;
         table.may_change(by)?;
+        not_a_part(&page)?;
         held_as_page(&table, &mut page.data);
         if follows && !kernel::topics::discussion_of(&page.data) {
             let title = Topic::read(&page.data).title;
@@ -542,6 +557,13 @@ impl Topics {
             if sitting.as_deref().is_some_and(|sitting| rooms.own(&found.id, field, sitting, there)) {
                 continue;
             }
+            // A change of sub-page blocks alone, on either side, never conflicts (card 905, B1).
+            if field == "body"
+                && let Some(text) = self.blocks_merged(&table, &found.id, (began, mine, there)).await?
+            {
+                fields.insert(field.to_string(), json!(text));
+                continue;
+            }
             let merged = kernel::merged::merge_both(began, mine, there);
             if merged.conflicts > 0 {
                 conflicts.insert(
@@ -563,7 +585,7 @@ impl Topics {
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
             Checking::Same(record) => record,
             Checking::Change(checked) => {
-                let _asked = revised::asking(&found.id, sitting.clone(), &says);
+                let _asked = revised::asking(self.journal.factory(), &found.id, sitting.clone(), &says);
                 self.studio.records.write(*checked, by, None).await?
             }
         };
@@ -600,16 +622,22 @@ impl Topics {
         rooms: &live::Rooms,
         named: &str,
         (field, room, client, version): (&str, &str, &str, u64),
-        steps: Vec<Value>,
+        (steps, took_out): (Vec<Value>, &[String]),
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
         let record = self.page(named, by).await?;
+        // Steps taken into a part's row's room would be typing that is never kept (card 905, B3).
+        not_a_part(&record)?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
         table.may_change(by)?;
         let field = live_field(field)?;
         match rooms.send(&record.id, field, (room, client), version, steps) {
             Ok((now, taken)) => {
+                // Which sub-pages' blocks these steps took out, for the note that says so and the mark (card 905, B1).
+                if field == "body" && !took_out.is_empty() {
+                    placed::took_out(self.journal.factory(), &record.id, took_out, &by.actor());
+                }
                 let mut said = revised::about_of(&record);
                 said["field"] = json!(field);
                 said["from"] = json!(version);
@@ -838,3 +866,15 @@ pub const APART: &[(&str, journal::apart::Told)] = &[
 
 /// The categories' table is the topics' too: what `std/topics` declares.
 pub const TABLES: &[&str] = &[TOPICS, CATEGORIES];
+
+/// Refuses writing a part's row (card 905, B3), by any of the keeper's own doors: it is written by the keeper alone
+/// until its project's tree is drawn, in the words every other door says it in (`studio::records`).
+pub(crate) fn not_a_part(record: &Record) -> Result<()> {
+    match kernel::topics::home_of(&record.data) {
+        None => Ok(()),
+        Some(_) => Err(Error::invalid(format!(
+            "`{}`'s page is written once the project's tree is drawn",
+            Topic::read(&record.data).title
+        ))),
+    }
+}

@@ -7,6 +7,13 @@
 //! held to nothing of what whoever reads the rows does with them). It is
 //! not handed, and a cell that `fill` names is never taken from one called
 //! the same: a behaviour reads what it declares.
+//!
+//! `rows.keyed` is the other way to ask: the rows whose one cell says one
+//! thing, read a window at a time as a page reads a filtered view (the
+//! column indexed where the table is large, and the rows it names gathered
+//! by it), and handed back alone. What finds the row a key names (a
+//! pipeline's round, `std/fill` 3) asks so, and never has the table whole
+//! in hand: a table of any size is kept in sync by its key (card 843).
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
@@ -18,6 +25,19 @@ use serde_json::{Map, Value};
 use crate::Studio;
 use crate::actions::{add, project_of, text};
 use crate::fields::Field;
+use crate::window::{Asked as Windowed, Reading};
+
+/// The most rows `rows.keyed` hands back: a key names one, and a second is said so the caller can tell.
+const KEYED: usize = 2;
+
+/// The view a keyed read is: every row whose `cell` says `says`, as a filter of the reader's own says it.
+fn keyed_view(cell: &str, says: &Value) -> Value {
+    let said = match says {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    };
+    serde_json::json!({ "name": "keyed", "kind": "table", "filter": [{ "field": cell, "is": "any", "value": [said] }] })
+}
 
 /// The rows of a table as they are taken, and what is asked of them
 /// together ([`kernel::rows::read`]), but for the columns somebody added.
@@ -66,6 +86,62 @@ fn asked_as(args: &Map<String, Value>) -> Asked<'_> {
 }
 
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
+    add(
+        registry,
+        studio,
+        ActionSpec::new(
+            "rows.keyed",
+            "Find the rows of a table whose cell says a thing, read a window at a time as a filtered view is, and \
+             nothing else of it: the row a key names, in a table of any size.",
+        )
+        .deciding()
+        .required("collection", T::String, "the table's name")
+        .required("cell", T::String, "the cell, by its name")
+        .required("says", T::Any, "what it is to say")
+        .arg("project", T::String, "which project (default: this instance's)")
+        .capability("records:read")
+        .output("row", "the first row that says it, its `id` and its cells; none where none does")
+        .output("rows", "the rows that say it, two at most, each as `row` is")
+        .output("count", "how many those are, two at most")
+        .idempotent(),
+        |studio, cx, args| async move {
+            let project = project_of(&cx, &args)?;
+            let name = slug(&text(&args, "collection").unwrap_or_default());
+            let cell = text(&args, "cell").unwrap_or_default();
+            let collection = studio.collections.get(&project, &name).await?;
+            if collection.field(&cell).is_none() {
+                return Err(ActionError::new(format!("`{name}` has no cell called `{cell}`")));
+            }
+            let view = keyed_view(&cell, args.get("says").unwrap_or(&Value::Null));
+            let mut asked = Windowed {
+                view: Some("keyed".into()),
+                drafted: Some(view),
+                limit: KEYED,
+                ..Windowed::default()
+            };
+            // A walk that looked at as much as one answer may and found too few says where it got to: read on from there.
+            let mut found: Vec<Value> = Vec::new();
+            loop {
+                let window = studio.records.window(&project, &name, &asked, cx.principal()).await?;
+                found.extend(window.rows);
+                match window.after {
+                    Some(after) if found.len() < KEYED && window.short => asked.reading = Reading::After(after),
+                    _ => break,
+                }
+            }
+            found.truncate(KEYED);
+            let rows: Vec<Value> = found
+                .into_iter()
+                .map(|row| {
+                    let mut cells = row["data"].as_object().cloned().unwrap_or_default();
+                    cells.insert("id".into(), row["id"].clone());
+                    Value::Object(cells)
+                })
+                .collect();
+            Ok(serde_json::json!({ "row": rows.first().cloned(), "count": rows.len(), "rows": rows }))
+        },
+    );
+
     add(
         registry,
         studio,

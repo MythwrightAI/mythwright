@@ -17,7 +17,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use journal::EventQuery;
 use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
-use runner::{ActionError, Apply, Engine, InstanceFilter, Registry, RunStatus};
+use runner::{ActionError, Apply, Engine, InstanceStatus, ProcessFilter, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
@@ -32,6 +32,8 @@ pub const ROUND: &str = "on.heard";
 /// The longest a write of `fills` waits for the keeper to take it.
 const WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
 const WRITTEN: &str = "record.created,record.updated,record.removed";
+/// What an instance says as it begins to listen, or never will.
+const BECOMES: &str = "instance.active,instance.failed,instance.stopped,instance.finished";
 /// How many runs of a pipeline are read for what its steps came to.
 const MOST_READ: usize = 500;
 /// How many failed runs are read whole, for the step each failed at.
@@ -96,20 +98,20 @@ pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
 /// that table, and its steps read the row its key names, which whoever may
 /// read runs may not read. Whoever may read the table it fills; where its
 /// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
-pub async fn reads_rounds(studio: &Studio, instance: &runner::InstanceInfo, who: &Principal) -> bool {
-    if instance.behaviour.split('@').next() != Some(ENGINE) {
+pub async fn reads_rounds(studio: &Studio, process: &runner::ProcessInfo, who: &Principal) -> bool {
+    if process.behaviour.split('@').next() != Some(ENGINE) {
         return true;
     }
-    let row = instance.key.strip_prefix("fill-").unwrap_or_default();
+    let row = process.key.strip_prefix("fill-").unwrap_or_default();
     let contract = match studio.collections.record(row).await {
         Ok((table, row)) if table.name == TABLE => contract_of(&row).ok(),
         _ => None,
     };
     match contract {
         Some(contract) => {
-            reads_table(studio, instance.project.as_deref().unwrap_or_default(), &contract, who).await
+            reads_table(studio, process.project.as_deref().unwrap_or_default(), &contract, who).await
         }
-        None => instance.principal.actor() == who.actor(),
+        None => process.principal.actor() == who.actor(),
     }
 }
 
@@ -362,22 +364,37 @@ impl Fills {
         self.engine.journal().of(Some(project)).last_seq()
     }
 
-    /// Waits, for [`WITHIN`] at most, until the keeper has taken what was
-    /// written of `fills` since `before`: what fills for each is started or
-    /// stopped as the write is answered, so what is said next is heard.
+    /// Waits, for [`WITHIN`] at most, until what fills for each pipeline
+    /// written of `fills` since `before` listens: the keeper has taken the
+    /// write and its run for it has ended, so what fills for it is started
+    /// or stopped, and what was started is active, which is when it hears
+    /// (the runner fixes where its handlers begin before it says so). So
+    /// an event said the moment a pipeline is set is filled (card 937): a
+    /// handler of the keeper's is done with the write once its run for it
+    /// is begun, and what it starts is active only once its first run has
+    /// made the table, and the answer came between.
     async fn taken(&self, project: &str, before: u64) {
         let journal = self.engine.journal().of(Some(project));
+        // Followed from before the write, so that one active before it is looked for is not missed.
+        let mut said = journal.follow(before, BECOMES);
         let query = EventQuery { after: before, topics: WRITTEN.into(), limit: 100, ..EventQuery::default() };
         let Ok(written) = journal.read(query).await else { return };
-        let mut over = journal.clock().sleep(WITHIN);
+        let over = journal.clock().sleep(WITHIN);
+        tokio::pin!(over);
         for event in written.iter().filter(|event| event.data["collection"] == TABLE) {
             tokio::select! {
                 () = self.engine.handled(&journal, event) => {}
                 () = &mut over => return,
             }
-            // And what fills for it has begun to listen: its first run,
-            // which reads the contract and makes the table (or sets a
-            // file's timer going, or follows it), has ended.
+            if let Ok(Some(keeper)) = self.keeper(project).await {
+                let runs = self.engine.runs(&keeper.id, 5).await.unwrap_or_default();
+                for run in runs.iter().filter(|run| run.status == RunStatus::Running) {
+                    tokio::select! {
+                        _ = self.engine.wait_run(&run.id) => {}
+                        () = &mut over => return,
+                    }
+                }
+            }
             let Some(id) = event.data["id"].as_str() else { continue };
             for (behaviour, kind) in [(ENGINE, "fill"), (SYNCED, "synced")] {
                 let key = format!("{kind}-{id}");
@@ -385,14 +402,18 @@ impl Fills {
                 let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
                     continue;
                 };
-                let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();
-                let Some(first) =
-                    runs.iter().find(|run| run.flow == "main" && run.status == RunStatus::Running)
-                else {
+                if filling.status != InstanceStatus::Starting {
                     continue;
+                }
+                let listens = async {
+                    while let Ok(one) = said.next().await {
+                        if one.source.instance.as_deref() == Some(filling.id.as_str()) {
+                            return;
+                        }
+                    }
                 };
                 tokio::select! {
-                    _ = self.engine.wait_run(&first.id) => {}
+                    () = listens => {}
                     () = &mut over => return,
                 }
             }
@@ -422,6 +443,11 @@ impl Fills {
         let trash = self.studio.records.remove(&row.id, by, None).await?;
         self.taken(project, before).await;
         Ok(trash)
+    }
+
+    /// Whether the pipeline `name` of `project` is on, as `by` may read it: nothing where there is none.
+    pub async fn is_on(&self, project: &str, name: &str, by: &Principal) -> Result<Option<bool>> {
+        Ok(named(&rows(&self.studio, project, by).await?, name).map(on))
     }
 
     async fn row(&self, project: &str, name: &str, by: &Principal) -> Result<Record> {
@@ -462,25 +488,25 @@ impl Fills {
         Ok(())
     }
 
-    async fn keeper(&self, project: &str) -> Result<Option<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn keeper(&self, project: &str) -> Result<Option<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             live_only: true,
             project: Some(project.to_string()),
             behaviour: Some(KEEPER.into()),
             ..Default::default()
         };
-        Ok(self.engine.instances(filter).await?.into_iter().next())
+        Ok(self.engine.processes(filter).await?.into_iter().next())
     }
 
     /// What runs each pipeline, by its row's id: the latest instances of `behaviour` (`std/fill`) under the keeper.
-    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::InstanceInfo>> {
-        let filter = InstanceFilter {
+    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::ProcessInfo>> {
+        let filter = ProcessFilter {
             project: Some(project.to_string()),
             behaviour: Some(behaviour.into()),
             limit: 1000,
             ..Default::default()
         };
-        let mut found = self.engine.instances(filter).await?;
+        let mut found = self.engine.processes(filter).await?;
         found.sort_by_key(|one| std::cmp::Reverse(one.created));
         Ok(found)
     }
@@ -491,8 +517,8 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        engines: &[runner::InstanceInfo],
-    ) -> Result<Vec<runner::InstanceInfo>> {
+        engines: &[runner::ProcessInfo],
+    ) -> Result<Vec<runner::ProcessInfo>> {
         if let Some(path) = crate::connected::file_of(row) {
             return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
         }
@@ -515,7 +541,7 @@ impl Fills {
         let mut listed = Vec::new();
         for row in &rows {
             let ran = self.ran_for(project, row, &engines).await?;
-            let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+            let ran: Vec<&runner::ProcessInfo> = ran.iter().collect();
             listed.push(self.shown(project, row, &ran, since, (by, told)).await?);
         }
         Ok(listed)
@@ -527,7 +553,7 @@ impl Fills {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project, ENGINE).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
-        let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
+        let ran: Vec<&runner::ProcessInfo> = ran.iter().collect();
         let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
         shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
         shown["versions"] = json!(self.versions(&row).await?);
@@ -557,7 +583,7 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        ran: &[&runner::InstanceInfo],
+        ran: &[&runner::ProcessInfo],
         since: i64,
         (by, told): (&Principal, &Told<'_>),
     ) -> Result<Value> {

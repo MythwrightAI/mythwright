@@ -26,6 +26,7 @@ pub mod extension;
 pub mod handed;
 pub mod keys;
 mod listed;
+pub mod modes;
 pub mod performed;
 pub mod planned;
 pub mod program;

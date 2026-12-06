@@ -40,7 +40,10 @@ export interface LiveSaid {
   onWidth: (width: string) => void;
 }
 
-const { said: live, say } = saidTo<LiveSaid>();
+const { said: live, say, forget } = saidTo<LiveSaid>();
+
+/** Lets go of what a running page said, as the page goes. */
+export const forgetLivePage = forget;
 
 /** Says what a running page has of itself now, for its drawer to draw. */
 export const sayLivePage = say;

@@ -15,7 +15,7 @@ export interface Condition {
 }
 
 /** How far back a time is held to, widest first, as a view from before said it (`stamps.ts` `REACHES`). */
-const WIDEST = ['month', 'week', 'day', 'hour'];
+const WIDEST = ['quarter', 'month', 'week', 'day', 'hour'];
 
 /** What a view was held to before a filter could say more, as conditions: each column any of the things, a time since how far back. */
 export function fromOnly(only: Record<string, string[]> | null | undefined, kindOf: (name: string) => string | undefined): Condition[] {

@@ -13,6 +13,11 @@
 //! library reporting home: each is at least one packet. The gate fails if
 //! the tests fail there, or if the count is not zero.
 //!
+//! The one thing the product asks of the web by itself is what `api::fetched` fetches (a site's small icon,
+//! card 963), and only on a setting of the factory that is off for a new one and is turned on by whoever manages it,
+//! which is the person pointing it somewhere: the tests that turn it on ask sites on the loopback alone, so the count
+//! here holds at nothing. Any other packet sent outside fails the gate, as before.
+//!
 //! This is the one time those tests are run (the `test` gate leaves them
 //! to this one), so they are run there as they would be anywhere: by
 //! whoever ran the gate and not by the place's administrator, each from

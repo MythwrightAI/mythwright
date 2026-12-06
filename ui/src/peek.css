@@ -1,0 +1,23 @@
+/* A file attached, looked at before it goes or once posted (`views/peek.tsx`, card 932): its name and size, Close, and
+   what it is, scrolled in itself; nothing in it changes the file. */
+.modal.wide.peek { display: flex; flex-direction: column; width: min(1100px, 96vw); max-height: calc(100vh - 2 * var(--dialog-margin, 24px)); }
+.peek-head { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
+.peek-head > strong { min-width: 0; }
+.peek-size { flex: none; white-space: nowrap; font-size: calc(12.5px * var(--size)); }
+.peek-save { flex: none; font-size: calc(12.5px * var(--size)); }
+.peek-close { flex: none; }
+.peek-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.peek-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.peek-scroll:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -2px; }
+/* A table's columns as wide as their words, up to a bound; the header stays in sight as it is scrolled. */
+.peek-table { border-collapse: separate; border-spacing: 0; font-size: calc(12.5px * var(--size)); }
+.peek-table th, .peek-table td { max-width: 28em; padding: 5px 12px; overflow: hidden; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.peek-table th { position: sticky; top: 0; z-index: 1; background: var(--bg2); font-weight: 600; }
+/* A text's lines, numbered by the list, kept as they are written. */
+.peek-lines { margin: 0; padding: 10px 16px 12px 4.4em; font: calc(12.5px * var(--size))/1.55 var(--mono); white-space: pre; }
+.peek-lines li::marker { color: var(--faint); font-size: calc(11px * var(--size)); }
+.peek-note { flex: none; margin: 0; padding: 8px 18px; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--size)); }
+.peek-picture { overflow: auto; }
+.peek-picture img { display: block; max-width: 100%; max-height: calc(100vh - 2 * var(--dialog-margin, 24px) - 60px); margin: 0 auto; object-fit: contain; }
+.peek-pdf iframe { flex: 1 1 auto; width: 100%; min-height: min(70vh, 900px); border: 0; background: #fff; }
+.peek-none { margin: 0; padding: 28px 18px; color: var(--dim); }

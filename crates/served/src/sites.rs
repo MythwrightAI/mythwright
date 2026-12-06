@@ -11,11 +11,20 @@
 //! [`design::topical::Drawer`], from the topics as whoever asks may read
 //! them ([`crate::sitetopics`]).
 //!
-//! **Published** as whoever publishes, into a folder of the project
+//! **Published** by whoever publishes, into a folder of the project
 //! (`site/` unless another is said), each file written through the
 //! project's files as any write is; what was there from before and is no
 //! part of the site now goes to the Trash. Or handed over whole
-//! ([`files`]), for the command line to write where it runs.
+//! ([`files`]), for the command line to write where it runs. What a
+//! published site draws (records, topics, pictures, the pages run among a
+//! topic's words) is read as whoever will read it ([`Principal::public`]),
+//! and as its publisher too, so that nobody publishes what they may not
+//! read: a private table, a page of a private library and a file of a
+//! folder kept private are left out, and the answer says each that its
+//! publisher may read in `left_out` (card 911). The design itself is the
+//! publisher's to read, and is what they publish. A page run in a frame is
+//! written with its folder, and three with it where it imports three
+//! ([`crate::exported`], card 910).
 //!
 //! **Live** through a way in of its own (`/sites/in/<name>/`), as a
 //! project's pages are ([`crate::ways`]): the site in a place of its own,
@@ -86,6 +95,101 @@ pub async fn drawn_of(studio: &Studio, project: &str, who: &Principal, drawer: &
     Ok(design)
 }
 
+/// What a site to be published is drawn from: `who`'s design, with what its pages draw of the topics as both `who`
+/// and whoever reads a published site may read them (nobody publishes what they may not read themselves); and each
+/// topic `who` may read that whoever reads it may not, left out.
+async fn published_of(
+    studio: &Studio,
+    project: &str,
+    who: &Principal,
+    drawer: &Drawer,
+) -> Result<(Design, Vec<Value>)> {
+    let public = Principal::public();
+    let mut design = design_of(studio, project, who).await?;
+    design.topics = sitetopics::topics(studio, &design, &public, drawer).await;
+    let theirs = sitetopics::topics(studio, &design, who, drawer).await;
+    let mut left_out = Vec::new();
+    for (id, topic) in &theirs.read {
+        if !design.topics.read.contains_key(id) {
+            left_out.push(kept("page", id, &topic.title));
+        }
+    }
+    design.topics.read.retain(|id, _| theirs.read.contains_key(id));
+    Ok((design, left_out))
+}
+
+/// One thing a published site leaves out: what it is (`table`, `page`, `file`), which, and why.
+fn kept(what: &str, which: &str, called: &str) -> Value {
+    let named = if called.is_empty() || called == which {
+        format!("`{which}`")
+    } else {
+        format!("{called} (`{which}`)")
+    };
+    json!({
+        "what": what, "which": which,
+        "why": format!(
+            "the {what} {named} is kept private, or kept from whoever reads a published site: a site is written as \
+             they read it, not as you do, so nothing of it is published"
+        ),
+    })
+}
+
+/// The records of every table a site to be published draws from, as both `who` and whoever reads a published site
+/// may read them; and each table `who` may read that whoever reads it may not, left out.
+async fn published_tables(
+    studio: &Studio,
+    project: &str,
+    design: &Design,
+    who: &Principal,
+) -> (Tables, Vec<Value>) {
+    let public = Principal::public();
+    let mut tables = Tables::new();
+    let mut left_out = Vec::new();
+    for table in design.tables() {
+        let theirs = studio.records.list(project, &table, who).await.is_ok();
+        let records = match studio.records.list(project, &table, &public).await {
+            Ok(records) if theirs => records,
+            Ok(_) => Vec::new(),
+            Err(_) => {
+                if theirs {
+                    left_out.push(kept("table", &table, ""));
+                }
+                Vec::new()
+            }
+        };
+        tables.insert(table, records.into_iter().map(|record| record.data).collect());
+    }
+    (tables, left_out)
+}
+
+/// What a file a published site shows holds, as whoever reads it may read it; with `left_out` told where `who` may
+/// read it and they may not.
+async fn published_body(
+    studio: &Studio,
+    project: &str,
+    path: &str,
+    body: &Body,
+    (who, publish): (&Principal, Option<&str>),
+    left_out: &mut Vec<Value>,
+) -> Option<(Vec<u8>, Vec<(String, Vec<u8>)>)> {
+    let theirs = body_of(studio, project, path, body, (who, publish)).await.is_some();
+    let read = body_of(studio, project, path, body, (&Principal::public(), publish)).await;
+    if read.is_none() && theirs {
+        left_out.push(kept("file", &which_file(path, body), ""));
+    }
+    read.filter(|_| theirs)
+}
+
+/// Which file a file of a site shows, as what it leaves out names it.
+fn which_file(path: &str, body: &Body) -> String {
+    match body {
+        Body::Text(_) => path.to_string(),
+        Body::Copied(from) => from.clone(),
+        Body::Attached(id) => id.clone(),
+        Body::Framed { project, path } => format!("{project}/{path}"),
+    }
+}
+
 /// What a file of a site published holds: its text, or what it copies as `who` may read it (nothing where
 /// that is not there to copy); and the files a page run among a topic's words names from beside it.
 async fn body_of(
@@ -93,7 +197,7 @@ async fn body_of(
     project: &str,
     path: &str,
     body: &Body,
-    who: &Principal,
+    (who, publish): (&Principal, Option<&str>),
 ) -> Option<(Vec<u8>, Vec<(String, Vec<u8>)>)> {
     match body {
         Body::Text(text) => Some((text.clone().into_bytes(), Vec::new())),
@@ -104,13 +208,25 @@ async fn body_of(
             let mut beside = Vec::new();
             if page.ends_with(".html") || page.ends_with(".htm") {
                 let folder = path.strip_suffix(page.as_str()).unwrap_or_default().to_string();
-                for named in sitetopics::named_beside(page, &String::from_utf8_lossy(&bytes)) {
-                    if let Some(more) = sitetopics::framed(studio, project, &named, who).await {
-                        beside.push((format!("{folder}{named}"), more));
+                // Its whole folder, unless that is the top, the design's or where the site goes (`exported`).
+                let around = match kernel::importmap::folder_refused(page, publish) {
+                    None => crate::exported::folder_of(studio, project, page, who).await.0,
+                    Some(_) => {
+                        let mut named = Vec::new();
+                        for one in sitetopics::named_beside(page, &String::from_utf8_lossy(&bytes)) {
+                            if let Some(more) = sitetopics::framed(studio, project, &one, who).await {
+                                named.push((one, more));
+                            }
+                        }
+                        named
                     }
+                };
+                for (named, more) in around {
+                    let at = format!("{folder}{named}");
+                    beside.push((at.clone(), crate::exported::mapped(&at, more)));
                 }
             }
-            Some((bytes, beside))
+            Some((crate::exported::mapped(path, bytes), beside))
         }
     }
 }
@@ -149,11 +265,16 @@ pub struct Published {
     pub files: Vec<String>,
     pub removed: Vec<String>,
     pub notes: Vec<String>,
+    /// What its publisher may read that whoever reads it may not, and so is not in it: each what, which and why.
+    pub left_out: Vec<Value>,
 }
 
 impl Published {
     pub fn as_value(&self) -> Value {
-        json!({ "folder": self.folder, "files": self.files, "removed": self.removed, "notes": self.notes })
+        json!({
+            "folder": self.folder, "files": self.files, "removed": self.removed, "notes": self.notes,
+            "left_out": self.left_out,
+        })
     }
 }
 
@@ -161,31 +282,48 @@ impl Published {
 pub async fn publish(
     studio: &Studio,
     project: &str,
-    folder: &str,
+    (folder, three): (&str, Option<&std::path::Path>),
     who: &Principal,
     drawer: &Drawer,
 ) -> Result<Published> {
     who.require("projects:write")?;
     let folder = folder_checked(folder)?;
-    let design = drawn_of(studio, project, who, drawer).await?;
-    let tables = tables_of(studio, project, &design, who).await;
+    let publish = Some(folder.as_str());
+    let (design, mut left_out) = published_of(studio, project, who, drawer).await?;
+    let (tables, kept_tables) = published_tables(studio, project, &design, who).await;
+    left_out.extend(kept_tables);
     let site = publish::publish(&design, &tables);
     let projects = &studio.projects;
     let mut files = Vec::new();
+    let mut framed = Vec::new();
     for file in &site.files {
-        let Some((bytes, beside)) = body_of(studio, project, &file.path, &file.body, who).await else {
+        let Some((bytes, beside)) =
+            published_body(studio, project, &file.path, &file.body, (who, publish), &mut left_out).await
+        else {
             continue;
         };
+        let three_of = |at: &str| at.starts_with("_frames/");
         for (at, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
             let path = format!("{folder}/{at}");
             if !files.contains(&path) {
+                if three_of(&at) {
+                    framed.push(bytes.clone());
+                }
                 projects.write(project, &path, bytes, who).await?;
                 files.push(path);
             }
         }
     }
-    // What a site published before had and this one has not is taken away, into the Trash.
-    let kept: BTreeSet<&str> = files.iter().map(String::as_str).collect();
+    // Three, where a frame imports it, once at the site's top (card 910).
+    for (at, bytes) in three.map(|root| crate::exported::three_for(root, &framed)).unwrap_or_default() {
+        let path = format!("{folder}/{at}");
+        projects.write(project, &path, bytes, who).await?;
+        files.push(path);
+    }
+    // What a site published before had and this one has not is taken away, into the Trash: never a page the site
+    // runs in a frame, nor what it names, which may be in the folder it is published into (card 910).
+    let sources = framed_sources(studio, project, &site.files).await;
+    let kept: BTreeSet<&str> = files.iter().chain(&sources).map(String::as_str).collect();
     let mut removed = Vec::new();
     let within = format!("{folder}/");
     for entry in projects.tree(project).await.unwrap_or_default() {
@@ -195,8 +333,59 @@ pub async fn publish(
         }
     }
     let mut notes = site.notes;
-    notes.extend(missing(&site.files, &files, &folder));
-    Ok(Published { folder, files, removed, notes })
+    // A file left out is said so there, and not as one the project has not got.
+    let planned: Vec<publish::Written> = site
+        .files
+        .iter()
+        .filter(|file| {
+            !left_out.iter().any(|one| one["which"] == which_file(&file.path, &file.body).as_str())
+        })
+        .cloned()
+        .collect();
+    notes.extend(missing(&planned, &files, &folder));
+    notes.extend(framed_notes(&site.files, publish, &framed));
+    Ok(Published { folder, files, removed, notes, left_out })
+}
+
+/// The files of `project` its site runs in frames, and what each of those names from beside it.
+async fn framed_sources(studio: &Studio, project: &str, files: &[publish::Written]) -> Vec<String> {
+    let mut sources = Vec::new();
+    for file in files {
+        if let Body::Framed { project: of, path } = &file.body
+            && of == project
+        {
+            sources.push(path.clone());
+            if let Ok(bytes) = studio.projects.read_bytes(project, path).await {
+                sources.extend(sitetopics::named_beside(path, &String::from_utf8_lossy(&bytes)));
+            }
+        }
+    }
+    sources
+}
+
+/// What the notes say of the pages run in frames: each whose folder is not written whole, and why; and how a site
+/// whose frames are modules is to be served (card 910).
+fn framed_notes(files: &[publish::Written], publish: Option<&str>, framed: &[Vec<u8>]) -> Vec<String> {
+    let mut notes = Vec::new();
+    for file in files {
+        if let Body::Framed { project, path } = &file.body
+            && let Some(why) = kernel::importmap::folder_refused(path, publish)
+            && (path.ends_with(".html") || path.ends_with(".htm"))
+        {
+            notes.push(format!(
+                "The page `{path}` of `{project}` is run in a frame, and its folder {why}: only what its HTML names is \
+                 written beside it. Give it a folder of its own, such as `scenes/<name>/`."
+            ));
+        }
+    }
+    let modules = framed.iter().any(|bytes| {
+        let text = String::from_utf8_lossy(bytes);
+        text.contains("type=\"module\"") || text.contains("type='module'") || text.contains("type=module")
+    });
+    if modules {
+        notes.push(crate::exported::SERVED.to_string());
+    }
+    notes
 }
 
 /// A picture of the project a page shows, for whoever may read it: none
@@ -233,33 +422,54 @@ fn missed(body: &Body) -> Option<String> {
 /// The site of `project` as files, each its path and its text or its
 /// bytes in base64, not written anywhere: for the command line to write
 /// into a folder where it runs.
-pub async fn files(studio: &Studio, project: &str, who: &Principal, drawer: &Drawer) -> Result<Value> {
-    let design = drawn_of(studio, project, who, drawer).await?;
-    let tables = tables_of(studio, project, &design, who).await;
+pub async fn files(
+    studio: &Studio,
+    project: &str,
+    (who, three): (&Principal, Option<&std::path::Path>),
+    drawer: &Drawer,
+) -> Result<Value> {
+    let publish = None;
+    let (design, mut left_out) = published_of(studio, project, who, drawer).await?;
+    let (tables, kept_tables) = published_tables(studio, project, &design, who).await;
+    left_out.extend(kept_tables);
     let site = publish::publish(&design, &tables);
     let mut files: Vec<Value> = Vec::new();
+    let mut framed = Vec::new();
     let mut notes = site.notes.clone();
     for file in &site.files {
         if let Body::Text(text) = &file.body {
             files.push(json!({ "path": file.path, "text": text }));
             continue;
         }
-        let Some((bytes, beside)) = body_of(studio, project, &file.path, &file.body, who).await else {
-            notes.extend(missed(&file.body));
+        let was = left_out.len();
+        let Some((bytes, beside)) =
+            published_body(studio, project, &file.path, &file.body, (who, publish), &mut left_out).await
+        else {
+            if left_out.len() == was {
+                notes.extend(missed(&file.body));
+            }
             continue;
         };
         for (path, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
             if !files.iter().any(|one| one["path"] == path.as_str()) {
+                if path.starts_with("_frames/") {
+                    framed.push(bytes.clone());
+                }
                 let base64 = base64::engine::general_purpose::STANDARD.encode(bytes);
                 files.push(json!({ "path": path, "base64": base64 }));
             }
         }
     }
-    Ok(json!({ "files": files, "notes": notes }))
+    for (path, bytes) in three.map(|root| crate::exported::three_for(root, &framed)).unwrap_or_default() {
+        let base64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+        files.push(json!({ "path": path, "base64": base64 }));
+    }
+    notes.extend(framed_notes(&site.files, publish, &framed));
+    Ok(json!({ "files": files, "notes": notes, "left_out": left_out }))
 }
 
 /// Adds `design.publish`: a step any blueprint can take, a project's pipeline's above all.
-pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer) {
+pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer, client: Option<std::path::PathBuf>) {
     let spec = ActionSpec::new(
         PUBLISH,
         "Publish a project's site (`design/site.json`) as plain files into a folder of the project: each page's HTML, \
@@ -272,9 +482,14 @@ pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer) {
     .output("files", "each file written, from the top of the project")
     .output("removed", "what was there from before and is no part of the site now, put in the Trash")
     .output("notes", "what is not right in it, each a sentence")
+    .output(
+        "left_out",
+        "what you may read and whoever reads the site may not, so it is not in it: each its `what` (`table`, `page`, \
+         `file`), `which`, and `why`",
+    )
     .idempotent();
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
-        let (studio, drawer) = (studio.clone(), drawer.clone());
+        let (studio, drawer, client) = (studio.clone(), drawer.clone(), client.clone());
         Box::pin(async move {
             let project = match args.get("project").and_then(Value::as_str) {
                 Some(project) => project.to_string(),
@@ -283,7 +498,9 @@ pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer) {
                 })?,
             };
             let to = args.get("to").and_then(Value::as_str).filter(|to| !to.is_empty()).unwrap_or(FOLDER);
-            Ok(publish(&studio, &project, to, cx.principal(), &drawer).await?.as_value())
+            // Three as the client the daemon serves has it, found as the client is (`client::locate`).
+            let three = crate::client::locate(client.as_deref());
+            Ok(publish(&studio, &project, (to, three.as_deref()), cx.principal(), &drawer).await?.as_value())
         })
     });
 }
@@ -366,6 +583,8 @@ pub async fn serve(
         let bytes = sitetopics::framed(studio, &of, &page, &reader)
             .await
             .ok_or_else(|| Error::not_found(format!("there is no page `{page}` of `{of}` here")))?;
+        // A frame's page is given the one import map that names three under the site's way in (card 910).
+        let bytes = ways::mapped(&page, bytes, &Kind::Site.into(name));
         let headers = [
             (CONTENT_TYPE, ways::media(&page).to_string()),
             (X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),

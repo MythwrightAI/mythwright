@@ -16,12 +16,14 @@ mod depends;
 mod documents;
 mod earlier;
 mod first;
+mod forms;
 mod hues;
 mod inside;
 mod laid;
 mod looked;
 mod models;
 mod ordered;
+mod pageparts;
 mod pages;
 mod parts;
 #[path = "../../../runs/tests/suite/plan.rs"]

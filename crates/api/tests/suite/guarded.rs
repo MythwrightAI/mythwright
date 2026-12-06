@@ -66,21 +66,20 @@ async fn a_file_of_the_client_is_only_ever_one_inside_its_folder() {
     {
         std::os::unix::fs::symlink(rig.dir.join("secret.txt"), client.join("assets/out.txt")).unwrap();
         assert_eq!(api::client_file(&client, "assets/out.txt"), None);
-        let through = reqwest::get(format!("{}/assets/out.txt", rig.url)).await.unwrap();
+        let through = crate::client().get(format!("{}/assets/out.txt", rig.url)).send().await.unwrap();
         assert_eq!(through.status(), StatusCode::NOT_FOUND);
     }
-    let own = reqwest::get(format!("{}/assets/app.js", rig.url)).await.unwrap();
+    let own = crate::client().get(format!("{}/assets/app.js", rig.url)).send().await.unwrap();
     assert_eq!((own.status(), own.text().await.unwrap().as_str()), (StatusCode::OK, "// the client's own"));
     for path in ["/..%2f..%2fsecret.txt", "/assets/..%5c..%5csecret.txt", "/C:/secret.txt"] {
-        let asked = reqwest::get(format!("{}{path}", rig.url)).await.unwrap();
+        let asked = crate::client().get(format!("{}{path}", rig.url)).send().await.unwrap();
         assert!(!asked.text().await.unwrap().contains("not the client's"), "{path}");
     }
 }
 
 /// What the daemon answers when it is asked for `path` under `host`.
 async fn asked(rig: &Rig, host: &str, path: &str) -> (StatusCode, Value) {
-    let response =
-        reqwest::Client::new().get(format!("{}{path}", rig.url)).header(HOST, host).send().await.unwrap();
+    let response = crate::client().get(format!("{}{path}", rig.url)).header(HOST, host).send().await.unwrap();
     (response.status(), response.json::<Value>().await.unwrap_or_default())
 }
 
@@ -97,7 +96,7 @@ async fn a_request_asked_under_a_name_that_is_not_the_daemons_is_refused_before_
         assert!(said(&body).contains("was asked as `factory.example.net`"), "{body}");
         assert!(said(&body).contains("names add factory.example.net"), "{body}");
     }
-    let register = reqwest::Client::new()
+    let register = crate::client()
         .post(format!("{}/api/auth/register", rig.url))
         .header(HOST, format!("evil.example:{port}"))
         .json(&json!({ "email": "mallory@example.com", "name": "Mallory", "password": "correct horse" }))
@@ -179,7 +178,7 @@ async fn the_first_account_is_made_on_the_machine_the_daemon_runs_on() {
     let port = rig.node().addr.port();
     let ada = json!({ "email": "ada@example.com", "name": "Ada", "password": "correct horse" });
     let register = async |address: String| {
-        let response = reqwest::Client::new()
+        let response = crate::client()
             .post(format!("http://{address}:{port}/api/auth/register"))
             .json(&ada)
             .send()
@@ -214,7 +213,7 @@ async fn of_those_who_register_first_at_once_one_is_the_owner_and_the_others_are
         async move {
             let body =
                 json!({ "email": format!("user{n}@example.com"), "name": "Someone", "password": "correct horse" });
-            let response = reqwest::Client::new().post(url).json(&body).send().await.unwrap();
+            let response = crate::client().post(url).json(&body).send().await.unwrap();
             (response.status(), response.json::<Value>().await.unwrap())
         }
     });
@@ -342,12 +341,8 @@ async fn a_caller_is_told_only_of_what_its_scopes_let_it_read() {
     let nothing = key(&rig, &["secrets:use"]).await;
 
     // Listening, with a key that reads channels and nothing else.
-    let stream = reqwest::Client::new()
-        .get(format!("{}/api/events", rig.url))
-        .bearer_auth(&talk)
-        .send()
-        .await
-        .unwrap();
+    let stream =
+        crate::client().get(format!("{}/api/events", rig.url)).bearer_auth(&talk).send().await.unwrap();
     assert_eq!(stream.status(), StatusCode::OK);
     let mut stream = stream.bytes_stream();
 
@@ -441,7 +436,7 @@ async fn a_request_that_changes_something_and_says_it_comes_from_elsewhere_is_re
     let rig = Rig::new().await;
     let own = rig.url.clone();
     let asked = async |method: Method, path: &str, headers: &[(&str, &str)]| {
-        let mut request = reqwest::Client::new()
+        let mut request = crate::client()
             .request(method, format!("{}{path}", rig.url))
             .bearer_auth(&rig.token)
             .json(&json!({ "name": "made" }));

@@ -68,3 +68,17 @@ index lists every entry with its status and date.
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0001](0001-a-form-is-a-view-of-a-table.md) | A form is a view of a table | accepted | 2026-12-05 |
+| [0002](0002-who-may-send-a-form-is-kept-on-the-view.md) | Who may send a form is kept on the view, and on a private table it opens writing only | accepted | 2026-12-05 |
+| [0003](0003-a-guest-is-an-account-of-the-applications-own.md) | A guest is an account of the application's own, reached through the owner's own way in | accepted | 2026-12-05 |
+| [0004](0004-a-published-site-is-read-as-whoever-will-read-it.md) | A published site is read as whoever will read it | proposed | 2026-12-05 |
+| [0005](0005-three-is-the-one-library-the-app-ships-to-pages.md) | three.js is the one library the app ships to pages | proposed | 2026-12-05 |
+| [0006](0006-sub-pages-as-blocks.md) | A page's sub-pages are blocks of its body, kept in step after the write | accepted | 2026-12-05 |
+| [0007](0007-the-windows-last-tabs-stay-drawn-while-away.md) | The desktop window's last few tabs stay drawn while away | accepted | 2026-12-05 |
+| [0008](0008-permissions-come-with-the-type.md) | Permissions come with the type | accepted | 2026-12-05 |
+| [0009](0009-otlp-decoded-here-from-a-pinned-release.md) | OpenTelemetry is received over HTTP and decoded here from a pinned release, with no gRPC and no protobuf library | proposed | 2026-12-05 |
+| [0010](0010-the-link-is-hybrid-its-kem-from-aws-lc-rs.md) | The link between installations is hybrid, its KEM from aws-lc-rs | accepted | 2026-12-05 |
+| [0011](0011-a-live-query-is-one-table-through-a-view.md) | A live query is one table through a view: a snapshot, row diffs, read-again; nothing stored per subscriber | proposed | 2026-12-05 |
+| [0013](0013-the-code-keeps-its-own-words-behind-peoples.md) | The code keeps its own words behind people's | superseded by [0014](0014-one-language-the-code-says-what-people-read.md) | 2026-11-28 |
+| [0014](0014-one-language-the-code-says-what-people-read.md) | One language: the code says what people read | accepted | 2026-12-05 |
+| [0015](0015-a-stored-or-heard-name-stays-readable-under-it.md) | What a factory has stored or heard under a name stays readable under it | accepted | 2026-12-05 |

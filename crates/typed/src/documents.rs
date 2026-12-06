@@ -62,6 +62,7 @@ pub const PAGE: Model = Model {
         kernel::topics::page::BACKGROUNDS,
     ],
     fits: Some(page_fits),
+    holds: None,
 };
 
 /// What a document's page fields may be: a status one of a page's four, or none; the rest as a page's.

@@ -169,7 +169,9 @@ pub struct Extension {
     output: Vec<Rule>,
     models: Models,
     /// The permission modes its program can be held to; `None` is all of them.
-    permissions: Option<Vec<String>>,
+    pub(crate) permissions: Option<Vec<String>>,
+    /// Its program's own approval modes, where its package says them ([`crate::modes`]).
+    pub(crate) modes: Option<Vec<crate::modes::Mode>>,
     /// How its program is handed a sign-in the factory holds. A package
     /// that does not say cannot be handed one.
     pub signin: Option<Handing>,
@@ -209,6 +211,7 @@ struct Agent {
     output: Vec<Rule>,
     models: Models,
     permissions: Option<Vec<String>>,
+    modes: Option<Vec<crate::modes::Mode>>,
     signin: Option<Handing>,
     wall: crate::walled::Needs,
     retry: Option<crate::retried::Retry>,
@@ -316,6 +319,7 @@ impl Extension {
             output: Vec::new(),
             models: Models::Unknown,
             permissions: None,
+            modes: None,
             signin: None,
             wall: Default::default(),
             retry: None,
@@ -340,6 +344,7 @@ impl Extension {
             output: agent.output,
             models: agent.models,
             permissions: agent.permissions,
+            modes: agent.modes,
             signin: agent.signin,
             wall: agent.wall,
             retry: agent.retry,
@@ -348,8 +353,19 @@ impl Extension {
 
     /// Reads what a manifest says under `agent`.
     fn agent(check: &mut Check, agent: &Value) -> Option<Agent> {
-        let known =
-            ["program", "args", "env", "input", "output", "models", "permissions", "signin", "wall", "retry"];
+        let known = [
+            "program",
+            "args",
+            "env",
+            "input",
+            "output",
+            "models",
+            "permissions",
+            "modes",
+            "signin",
+            "wall",
+            "retry",
+        ];
         let agent = check.fields("agent", agent, &known)?;
         let program = check.text("agent.program", agent.get("program"), true);
 
@@ -441,7 +457,15 @@ impl Extension {
             .get("retry")
             .filter(|retry| !retry.is_null())
             .and_then(|retry| crate::retried::Retry::read(check, retry));
-        Some(Agent { program, args, env, input, output, models, permissions, signin, wall, retry })
+        // Its program's own modes, which say which of the factory's words it can be held to where they are said.
+        let modes = crate::modes::read(check, agent.get("modes"));
+        if modes.is_some() && permissions.is_some() {
+            check.problem(
+                "agent.permissions",
+                "is said by `agent.modes` where those are said: say the modes alone",
+            );
+        }
+        Some(Agent { program, args, env, input, output, models, permissions, modes, signin, wall, retry })
     }
 
     /// Reads what a manifest says under `agent.env`: a list, each entry
@@ -556,14 +580,6 @@ impl Extension {
             return hosting::named::found(&self.program, paths.as_deref(), endings.as_deref()).is_some();
         }
         paths.is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir.join(&self.program).is_file()))
-    }
-
-    /// The permission modes this package's program can be held to.
-    pub fn permissions(&self) -> Vec<String> {
-        match &self.permissions {
-            Some(held) => held.clone(),
-            None => crate::PERMISSIONS.iter().map(|(name, _)| name.to_string()).collect(),
-        }
     }
 
     /// How this package comes by its models: `none`, `listed` or `asked`.

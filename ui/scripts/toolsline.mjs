@@ -5,7 +5,9 @@
 //
 // Ada writes in a long article, with its Contents beside it. The line of
 // tools is a row of its own under the page's top row (card 848; on the title's
-// line before), beginning where the column's text begins and over the column alone, by their boxes, in every way a page may stand (nothing chosen,
+// line before), over the column alone and centred over its text where every tool fits (card 959; filling from where
+// the text begins where some fold under "…", as at 780 px in the largest text), the line under it as wide as the tools,
+// by their boxes, in every way a page may stand (nothing chosen,
 // Left, Centred, Full width), with the Contents shown and hidden, with the
 // drawer open, and held under the page's top row (which stays at the top of
 // the page as it scrolls) while she writes. At a phone's width it stays at the head's left, as it always was.
@@ -98,7 +100,13 @@ try {
               const style = getComputedStyle(main);
               const left = box.left + parseFloat(style.paddingLeft);
               const right = box.right - parseFloat(style.paddingRight);
-              done({ tools: { left: tools.left, right: tools.right, top: tools.top, bottom: tools.bottom }, row: row ? { top: row.top, bottom: row.bottom } : null, column: { left, right } });
+              // The row of tools itself, its line under it reaching `--tools-reach` past each end, and what is on it.
+              const folded = document.querySelector('.topic-editing-tools > .tools-folded');
+              const reach = parseFloat(getComputedStyle(document.querySelector('.topic-page-head')).getPropertyValue('--tools-reach')) || 0;
+              const bar = folded.getBoundingClientRect();
+              const on = [...folded.children].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0);
+              const held = { left: Math.min(...on.map((one) => one.left)), right: Math.max(...on.map((one) => one.right)) };
+              done({ tools: { left: tools.left, right: tools.right, top: tools.top, bottom: tools.bottom }, row: row ? { top: row.top, bottom: row.bottom } : null, column: { left, right }, bar: { left: bar.left + reach, right: bar.right - reach }, held, dropped: Number(folded.dataset.dropped) });
             }),
           ),
         ),
@@ -107,10 +115,19 @@ try {
   // column's text begins and over it alone, never over the Contents.
   // Held under the top row while the document has the keyboard; with the drawer open it has not, and the row is where the
   // page put it, over the column all the same (`held` false).
+  // Where every tool fits, the bar stands centred over the column's text (card 959: its middle within a pixel of the
+  // text's); where some fold under "…", it fills from where the text begins. Either way the line under it is as wide as
+  // what is on it (card 923).
+  const folds = [];
   const over = async (on, what, held = true) => {
-    const { tools, row, column } = await boxes(on);
+    const { tools, row, column, bar, held: on_, dropped } = await boxes(on);
+    folds.push(dropped);
     const under = !held || (row !== null && tools.top >= row.bottom - 0.5);
-    expect(`the tools a row of their own${held ? ' under the top row' : ''}, over the column, beginning where its text begins ${what}: tools ${JSON.stringify(tools)}, top row ${JSON.stringify(row)}, column ${JSON.stringify(column)}`, under && Math.abs(tools.left - column.left) <= 24 && tools.right <= column.right + 1.5);
+    expect(`the tools a row of their own${held ? ' under the top row' : ''}, over the column ${what}: tools ${JSON.stringify(tools)}, top row ${JSON.stringify(row)}, column ${JSON.stringify(column)}`, under && Math.abs(tools.left - column.left) <= 24 && tools.right <= column.right + 1.5);
+    const middle = (bar.left + bar.right) / 2 - (column.left + column.right) / 2;
+    if (dropped === 0) expect(`the bar's middle on the middle of the column's text ${what}, got ${middle.toFixed(2)} px off: bar ${JSON.stringify(bar)}, column ${JSON.stringify(column)}`, Math.abs(middle) <= 1);
+    else expect(`the bar, some of its tools under "…", filling from where the text begins ${what}: bar ${JSON.stringify(bar)}, the room ${JSON.stringify(tools)}`, Math.abs(bar.left - tools.left) <= 1);
+    expect(`the line under the tools as wide as what is on it ${what}: bar ${JSON.stringify(bar)}, on it ${JSON.stringify(on_)}`, Math.abs(bar.left - on_.left) <= 1 && Math.abs(bar.right - on_.right) <= 1);
   };
 
   const page = await signedIn({ viewport: { width: 1600, height: 900 } });
@@ -171,6 +188,17 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
+  // Narrower, in the largest text the client offers (put on the page as `wearing.ts` puts a look on): the column too
+  // narrow for every tool, some under "…".
+  await page.setViewportSize({ width: 780, height: 900 });
+  await reading(page, { page: 'centred', contents: 'shown' });
+  await writing(page);
+  await page.evaluate(() => document.documentElement.style.setProperty('--size', '1.2'));
+  await page.waitForFunction(() => Number(document.querySelector('.topic-editing-tools > .tools-folded')?.dataset.dropped) > 0);
+  await over(page, 'at 780 px in the largest text');
+  await page.screenshot({ path: `${out}/toolsline-04-narrow${looked}.png` });
+  expect(`a page where every tool fits and one where some fold, got ${JSON.stringify(folds)}`, folds.includes(0) && folds.some((one) => one > 0));
+
   // ── At a phone's width: at the head's left, as it always was ────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await phone.locator('.topic-post .ProseMirror p').first().tap();
@@ -179,7 +207,7 @@ try {
   expect(`on a phone, the tools at the head's left, got ${tools} for ${head}`, Math.abs(tools - head) <= 1.5);
   const sideways = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing to scroll sideways on a phone, got ${sideways}`, sideways <= 0);
-  await phone.screenshot({ path: `${out}/toolsline-04-phone${looked}.png` });
+  await phone.screenshot({ path: `${out}/toolsline-05-phone${looked}.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

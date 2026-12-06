@@ -15,6 +15,7 @@
 import { signal } from '@preact/signals';
 import { call } from './api.ts';
 import { coalesce, stream } from './events.ts';
+import { isPartRow } from './projectparts.ts';
 import type { Reply } from './replies.ts';
 import { lineOf, named, topicOfEvent } from './topicpage.ts';
 import type { Handed, TopicLine } from './topicpage.ts';
@@ -71,7 +72,8 @@ export interface Saved {
 
 /** What the daemon does with pages (the code's topics), as whoever is signed in (`/api/pages`). */
 export const topicsApi = {
-  list: () => call<{ pages: Handed[] }>('GET', '/pages').then((read) => read.pages),
+  // A part's row is drawn nowhere until its project's tree is (card 905, B3): the daemon lists none, and none is kept here.
+  list: () => call<{ pages: Handed[] }>('GET', '/pages').then((read) => read.pages.filter((one) => !isPartRow(one as { home?: unknown }))),
   /** A topic whole, by its id or its title, with its replies, oldest first. */
   read: (named: string) => call<{ page: Handed; replies: Record<string, unknown>[]; path?: unknown[]; pages?: unknown[] }>('GET', `/pages/${at(named)}`),
   /** Each revision of what it says, oldest first: its title, post and summary whole each time, who and when. */
@@ -83,8 +85,8 @@ export const topicsApi = {
   makeUnder: (title: string, under: string, discussion = false) => call<Handed>('POST', '/pages', { title, body: '', under, discussion }),
   /** Moves a page under another (or to the top, where it is a wiki of its own: `under` nothing), before a page beside it there or at the end. */
   move: (page: string, under: string | null, before: string | null) => call<Handed>('POST', `/pages/${at(page)}/move`, { under, before }),
-  /** Puts a wiki, with every page under it, in a workspace. */
-  place: (wiki: string, workspace: string) => call<Handed>('POST', `/pages/${at(wiki)}/place`, { workspace }),
+  /** Gives a page, with every page under it, to another project or workspace; one under another comes out from under it. */
+  place: (page: string, to: { workspace: string } | { project: string }) => call<Handed>('POST', `/pages/${at(page)}/place`, to),
   /** Says something in it, under the reply it answers (`parent`, the number that one was said at) or the topic itself. */
   reply: (topic: string, body: string, parent: number | null) => call<{ seq: number }>('POST', `/pages/${at(topic)}/replies`, { body, parent }),
   /**
@@ -99,7 +101,7 @@ export const topicsApi = {
   /** Joins a document of it written by several at once, as the page `client`: the room's text, version and steps since, and who is here (`topiclive.tsx`). */
   join: (topic: string, field: string, client: string) => call<Joined & { here: unknown[] }>('POST', `/pages/${at(topic)}/live`, { field, client }),
   /** Steps of a document of it, at the version the page has. */
-  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[] }) => call<Sent>('POST', `/pages/${at(topic)}/live/steps`, body),
+  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[]; took_out?: string[] }) => call<Sent>('POST', `/pages/${at(topic)}/live/steps`, body),
   /** Where the page is in it, or that it went (`keepalive`, as it goes): who is here. */
   here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/pages/${at(topic)}/live/here`, body, { keepalive }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */

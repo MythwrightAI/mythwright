@@ -31,6 +31,7 @@ page actions/board.get.md
 page actions/board.held.md
 page actions/board.hold.md
 page actions/board.list.md
+page actions/board.measures.md
 page actions/board.move.md
 page actions/board.press.md
 page actions/board.said.md
@@ -72,6 +73,7 @@ page actions/contest.talked.md
 page actions/contest.tally.md
 page actions/contest.ways.md
 page actions/council.about.md
+page actions/council.carried.md
 page actions/council.seated.md
 page actions/council.tally.md
 page actions/day.after.md
@@ -117,6 +119,7 @@ page actions/noop.md
 page actions/outline.put.md
 page actions/page.make.md
 page actions/place.changed.md
+page actions/place.checkout.md
 page actions/place.clear.md
 page actions/place.follows.md
 page actions/place.forward.md
@@ -164,6 +167,7 @@ page actions/router.observe.md
 page actions/router.remove.md
 page actions/router.route.md
 page actions/rows.defaults.md
+page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
 page actions/search.drop.md
@@ -267,6 +271,7 @@ page commands/group.md
 page commands/help.md
 page commands/history.md
 page commands/inbox.md
+page commands/insights.md
 page commands/invite.md
 page commands/key.md
 page commands/keymap.md
@@ -275,6 +280,7 @@ page commands/login.md
 page commands/logout.md
 page commands/logs.md
 page commands/mcp.md
+page commands/measure.md
 page commands/metrics.md
 page commands/names.md
 page commands/notices.md
@@ -348,6 +354,8 @@ page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
 page events/arranged.kept.md
+page events/article.kept.md
+page events/article.missing.md
 page events/automation.acted.md
 page events/automation.due.md
 page events/automation.held.md
@@ -363,12 +371,17 @@ page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
 page events/board.item.updated.md
+page events/bookmark.kept.md
+page events/bookmark.missing.md
+page events/bookmark.picture.kept.md
+page events/bookmark.picture.missing.md
 page events/caller.removed.md
 page events/caller.set.md
 page events/card.approved.md
 page events/card.asked.md
 page events/card.left.md
 page events/card.routed.md
+page events/cards.measured.md
 page events/channel.archived.md
 page events/channel.attachment.placed.md
 page events/channel.created.md
@@ -427,6 +440,7 @@ page events/device.disconnected.md
 page events/device.invited.md
 page events/device.joined.md
 page events/device.left.md
+page events/device.link.version.md
 page events/device.refused.md
 page events/device.removed.md
 page events/device.sample.md
@@ -434,6 +448,9 @@ page events/device.unjoined.md
 page events/device.unproven.md
 page events/document.moved.md
 page events/drafted.kept.md
+page events/form.senders.md
+page events/form.sent.md
+page events/frames.measured.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
@@ -576,6 +593,8 @@ page events/settings.differs.md
 page events/settings.followed.md
 page events/settings.refused.md
 page events/settings.written.md
+page events/site.icon.kept.md
+page events/site.icon.missing.md
 page events/step.cancelled.md
 page events/step.failed.md
 page events/step.finished.md
@@ -594,6 +613,7 @@ page events/system.degraded.md
 page events/system.draining.md
 page events/system.experiment.md
 page events/system.folders.md
+page events/system.icons.md
 page events/system.logs.let_go.md
 page events/system.logs.md
 page events/system.move_cleared.md
@@ -617,6 +637,7 @@ page events/theme.kept.md
 page events/theme.offered.md
 page events/theme.withdrawn.md
 page events/topic.answered.md
+page events/topic.blocks.kept.md
 page events/topic.closed.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
@@ -628,6 +649,7 @@ page events/topic.opened.md
 page events/topic.placed.md
 page events/topic.revised.md
 page events/topic.standing.md
+page events/topic.unplaced.md
 page events/topic.untracked.md
 page events/topic.visual.md
 page events/train.cancel.md
@@ -699,6 +721,7 @@ page help/git.md
 page help/group.md
 page help/history.md
 page help/inbox.md
+page help/insights.md
 page help/invite.md
 page help/key.md
 page help/keymap.md
@@ -706,6 +729,7 @@ page help/kinds.md
 page help/limits.md
 page help/logs.md
 page help/mcp.md
+page help/measure.md
 page help/metrics.md
 page help/names.md
 page help/notices.md

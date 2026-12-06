@@ -90,6 +90,8 @@ struct Inner {
     carry: Carry,
     /// What was picked for which device lately ([`place`]).
     placed: place::Placed,
+    /// The version of the link this device keeps to with its hub (card 969), shared by every way to it it makes.
+    link: Arc<std::sync::atomic::AtomicU8>,
 }
 
 /// Makes what carries a link to the hub at an address.
@@ -114,6 +116,14 @@ struct Membership {
     /// held to it.
     hub_key: String,
     allow: Vec<String>,
+    /// The version of the link it keeps to with that hub (card 969): 2 once told the hub has it. Kept from before
+    /// with none, it is version 1.
+    #[serde(default, skip_serializing_if = "below_two")]
+    link: u8,
+}
+
+fn below_two(link: &u8) -> bool {
+    *link < 2
 }
 
 /// A member, as its hub knows it.
@@ -128,6 +138,9 @@ pub struct Device {
     /// The short name of the key it proved when it was let in; none while
     /// it is only invited.
     pub id: Option<String>,
+    /// The newest version of the link it has shaken hands in (card 969): 2 for the hybrid handshake; none while it is
+    /// only invited.
+    pub link: Option<u8>,
     /// When its invitation stops working, while it has not yet used it.
     pub invited: Option<i64>,
 }
@@ -138,6 +151,8 @@ pub struct HubLink {
     pub url: String,
     /// The short name of the key the hub proves: what `id` is there.
     pub id: String,
+    /// The version of the link it is on (card 969): 2 for the hybrid handshake.
+    pub link: u8,
     #[serde(flatten)]
     pub status: LinkStatus,
 }
@@ -251,6 +266,7 @@ impl Gateway {
                 joined: Mutex::new(None),
                 carry,
                 placed: Default::default(),
+                link: Arc::new(std::sync::atomic::AtomicU8::new(1)),
             }),
         })
     }
@@ -299,6 +315,16 @@ impl Gateway {
             .entry(hub_key)
             .or_insert_with(|| Arc::new(said_to(&self.inner.data_dir, &hub_key)))
             .clone();
+        // Told the hub has version 2, the device keeps that in its record of the hub, where it has one yet.
+        let file = self.membership_file();
+        let told: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+            let Ok(saved) = std::fs::read_to_string(&file) else { return };
+            let Ok(mut membership) = serde_json::from_str::<Membership>(&saved) else { return };
+            if membership.link < 2 {
+                membership.link = 2;
+                let _ = own::write_private(&file, json!(membership).to_string().as_bytes());
+            }
+        });
         SealedUplink::new(
             (self.inner.carry)(url),
             self.inner.keys.clone(),
@@ -306,6 +332,43 @@ impl Gateway {
             said,
             Arc::new(move || journal.now_ms()),
         )
+        .keeping(self.inner.link.clone(), told)
+    }
+
+    /// Has this hub answer as one of a program from before version 2 of the link ([`door::Door::as_before_version_2`]).
+    pub fn as_before_version_2(&self, before: bool) {
+        self.inner.door.as_before_version_2(before);
+    }
+
+    /// The version of the link this device keeps to with its hub (card 969).
+    pub fn link_version(&self) -> u8 {
+        self.inner.link.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Lets this device link in version 1 again (`mw devices hub --link 1`), for a hub put back on an older program:
+    /// asked at the device by whoever manages it, never by the hub or anything on the way. Version 2 is gone to
+    /// again where the hub says it has it.
+    pub async fn link_in(&self, version: u8, by: &Principal) -> Result<u8> {
+        by.require("admin")?;
+        if version != 1 {
+            return Err(Error::invalid(
+                "a device is let back to version 1 of the link only: it goes to version 2 by itself where its hub has it",
+            ));
+        }
+        let file = self.membership_file();
+        let saved = std::fs::read_to_string(&file)
+            .map_err(|_| Error::not_found("this device has not joined a hub"))?;
+        let mut membership = serde_json::from_str::<Membership>(&saved)
+            .map_err(|_| Error::internal("this device's record of its hub is damaged"))?;
+        membership.link = 1;
+        own::write_private(&file, json!(membership).to_string().as_bytes())?;
+        self.inner.link.store(1, std::sync::atomic::Ordering::SeqCst);
+        let _ = self
+            .inner
+            .journal
+            .emit("device.link.version", Source::actor(by.actor()), json!({ "link": 1, "by": by.actor() }))
+            .await;
+        Ok(1)
     }
 
     fn membership_file(&self) -> PathBuf {
@@ -367,6 +430,7 @@ impl Gateway {
                 brand::CLI
             )));
         }
+        self.inner.link.store(membership.link.max(1), std::sync::atomic::Ordering::SeqCst);
         let uplink = Arc::new(self.uplink_to(&membership.url, hub_key));
         self.link_to(uplink, membership.allow, &membership.url, &fingerprint(&hub_key));
         Ok(())
@@ -491,6 +555,7 @@ impl Gateway {
                 last_seen: seen.as_ref().map(|seen| seen.last_seen).filter(|at| *at > 0),
                 info: seen.and_then(|seen| seen.info),
                 id: Some(member.id()),
+                link: Some(member.link.max(1)),
                 invited: None,
                 name,
             });
@@ -504,6 +569,7 @@ impl Gateway {
                     last_seen: None,
                     info: None,
                     id: None,
+                    link: None,
                     invited: Some(until),
                 });
             }
@@ -546,7 +612,24 @@ impl Gateway {
     /// A device's first message of the handshake, from `from`; gives the
     /// answer to send back ([`door::Door::hello`]).
     pub async fn hello(&self, message: &[u8], from: IpAddr) -> std::result::Result<Vec<u8>, Shut> {
-        let answered = self.inner.door.hello(message, from).await?;
+        self.hello_in(door::Version::One, message, from).await
+    }
+
+    /// The same in version 2, the hybrid handshake (card 969; [`door::Door::hello2`]).
+    pub async fn hello2(&self, message: &[u8], from: IpAddr) -> std::result::Result<Vec<u8>, Shut> {
+        self.hello_in(door::Version::Two, message, from).await
+    }
+
+    async fn hello_in(
+        &self,
+        version: door::Version,
+        message: &[u8],
+        from: IpAddr,
+    ) -> std::result::Result<Vec<u8>, Shut> {
+        let answered = match version {
+            door::Version::One => self.inner.door.hello(message, from).await?,
+            door::Version::Two => self.inner.door.hello2(message, from).await?,
+        };
         // Let in under a new name, a device's link under the old is over.
         for name in &answered.left {
             self.inner.hub.unlink(name);
@@ -601,6 +684,9 @@ impl Gateway {
             ));
         }
         let allow = allow.unwrap_or_else(|| vec!["*".to_string()]);
+        // An invitation of a hub that has version 2 says so: the join itself is in version 2 (card 969).
+        let link = if invitation.links.contains(&2) { 2 } else { 1 };
+        self.inner.link.store(link, std::sync::atomic::Ordering::SeqCst);
         let mut unreached = Vec::new();
         for place in &invitation.at {
             let url = place.trim_end_matches('/');
@@ -613,6 +699,7 @@ impl Gateway {
                         url: url.to_string(),
                         hub_key: invitation.key.clone(),
                         allow: allow.clone(),
+                        link: self.link_version(),
                     };
                     own::write_private(&self.membership_file(), json!(membership).to_string().as_bytes())?;
                     let hub_id = fingerprint(&hub_key);
@@ -721,8 +808,8 @@ impl Gateway {
         let kept = self.inner.journal.kv_list(copy::STARTED).await.unwrap_or_default();
         let alive = match self.engine() {
             Some(engine) => {
-                let filter = runner::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
-                engine.instances(filter).await.unwrap_or_default()
+                let filter = runner::ProcessFilter { live_only: true, limit: 100_000, ..Default::default() };
+                engine.processes(filter).await.unwrap_or_default()
             }
             None => Vec::new(),
         };
@@ -781,6 +868,7 @@ impl Gateway {
         joined.as_ref().map(|joined| HubLink {
             url: joined.url.clone(),
             id: joined.hub_id.clone(),
+            link: self.link_version(),
             status: joined.member.status(),
         })
     }

@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use behaviour::{Hears, Shipped, ValueType, View};
-use runner::{ActionError, Engine, InstanceFilter, Registry, Supervisors};
+use runner::{ActionError, Engine, ProcessFilter, Registry, Supervisors};
 use serde_json::{Value, json};
 
 use super::status;
@@ -51,14 +51,14 @@ pub fn stand_ins(registry: &mut Registry, shared: &Arc<Shared>) {
         |cx, args, _| async move {
             let key = args["key"].as_str().unwrap_or_default().to_string();
             let filter =
-                InstanceFilter { live_only: true, roots_only: true, limit: 1_000, ..Default::default() };
-            let all = cx.engine().instances(filter).await.map_err(|err| ActionError::new(err.message))?;
+                ProcessFilter { live_only: true, roots_only: true, limit: 1_000, ..Default::default() };
+            let all = cx.engine().processes(filter).await.map_err(|err| ActionError::new(err.message))?;
             let Some(found) = all.into_iter().find(|one| one.key == key) else {
                 return Err(ActionError::new(format!("nothing live is called `{key}`")));
             };
             let says = vec![runs::to_say("kept.adopted", cx.source(), json!({ "key": key }))];
             cx.engine()
-                .supervise(&found.id, cx.instance(), says)
+                .supervise(&found.id, cx.process(), says)
                 .await
                 .map_err(|err| ActionError::new(err.message))?;
             // The same however often it is asked: what it wrote is read from the row.

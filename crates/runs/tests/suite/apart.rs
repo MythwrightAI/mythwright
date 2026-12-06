@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use journal::Journal;
-use runs::{InstanceFilter, InstanceStatus, RunInfo, StepStatus, Store};
+use runs::{InstanceStatus, ProcessFilter, RunInfo, StepStatus, Store};
 use serde_json::{Value, json};
 
 use crate::{kept, of_project, run, said, says, step, told_apart};
@@ -26,7 +26,7 @@ async fn made(store: &Store, journal: &Journal, project: Option<&str>, name: &st
     let (root, child, over) =
         (format!("{prefix}-{name}"), format!("{prefix}-{name}-child"), format!("{prefix}-{name}-over"));
     for (id, parent) in [(&root, None), (&child, Some(root.as_str())), (&over, None)] {
-        store.insert_instance(of_project(id, project, parent), None, Vec::new()).await.unwrap();
+        store.insert_process(of_project(id, project, parent), None, Vec::new()).await.unwrap();
         let of = main_of(id);
         store.insert_run(of.clone()).await.unwrap();
         let begun = step(&of.id, 1, StepStatus::Running);
@@ -36,7 +36,7 @@ async fn made(store: &Store, journal: &Journal, project: Option<&str>, name: &st
     }
     let ended = crate::ending(&main_of(&over).id, &over, false);
     store.end_run(runs::Ending { becomes: None, ..ended }).await.unwrap();
-    store.stop_instance(&over, 9, Vec::new()).await.unwrap();
+    store.stop_process(&over, 9, Vec::new()).await.unwrap();
 }
 
 #[tokio::test]
@@ -100,29 +100,29 @@ async fn every_table_the_runner_keeps_says_how_its_rows_are_told_apart() {
 #[tokio::test]
 async fn an_instance_is_of_its_parents_project_or_is_not_written() {
     let (journal, store) = kept().await;
-    store.insert_instance(of_project("shop-root", Some("shop"), None), None, Vec::new()).await.unwrap();
-    store.insert_instance(of_project("none-root", None, None), None, Vec::new()).await.unwrap();
+    store.insert_process(of_project("shop-root", Some("shop"), None), None, Vec::new()).await.unwrap();
+    store.insert_process(of_project("none-root", None, None), None, Vec::new()).await.unwrap();
 
     // Asked for as another project's, or as nobody's, under something of
     // a project; and as a project's under something that is nobody's.
     for (project, parent) in [(Some("yard"), "shop-root"), (None, "shop-root"), (Some("shop"), "none-root")] {
         let started = says("instance.started", "astray");
-        let refused = store.insert_instance(of_project("astray", project, Some(parent)), None, started).await;
+        let refused = store.insert_process(of_project("astray", project, Some(parent)), None, started).await;
         let refused = refused.expect_err("an instance of one project under one of another");
         assert_eq!(refused.kind, kernel::ErrorKind::Invalid);
         assert!(refused.message.contains("a tree of instances is never of two"), "{}", refused.message);
         assert!(refused.message.contains(parent), "{}", refused.message);
     }
     // Nothing of it was written, and nothing said.
-    assert!(store.instance("astray").await.unwrap().is_none());
+    assert!(store.process("astray").await.unwrap().is_none());
     assert!(store.versions("astray", 10).await.unwrap().is_empty());
     assert!(said(&journal).await.is_empty());
 
     // As its parent is, it is written.
     let child = of_project("shop-child", Some("shop"), Some("shop-root"));
-    assert!(store.insert_instance(child, None, Vec::new()).await.unwrap());
+    assert!(store.insert_process(child, None, Vec::new()).await.unwrap());
     let child = of_project("none-child", None, Some("none-root"));
-    assert!(store.insert_instance(child, None, Vec::new()).await.unwrap());
+    assert!(store.insert_process(child, None, Vec::new()).await.unwrap());
     assert_eq!(store.project_of("shop-child").await.unwrap(), Some(Some("shop".to_string())));
 }
 
@@ -179,9 +179,9 @@ async fn what_says_whose_a_row_is_is_written_once_and_the_database_refuses_anoth
 
     // Everything else that is written of an instance leaves it whose it
     // was: what it keeps, what it holds, another text, its ending.
-    store.set_instance_state("shop-thing", kernel::Fields::new(), 5).await.unwrap();
-    store.set_instance_holds("shop-thing", vec!["service:web".into()], 5).await.unwrap();
-    store.rename_instance("shop-thing-child", "other", 5).await.unwrap();
+    store.set_process_state("shop-thing", kernel::Fields::new(), 5).await.unwrap();
+    store.set_process_holds("shop-thing", vec!["service:web".into()], 5).await.unwrap();
+    store.rename_process("shop-thing-child", "other", 5).await.unwrap();
     let text = runs::Definition {
         revision: "r2".into(),
         source: "name: greet\ndescription: again\n".into(),
@@ -192,8 +192,8 @@ async fn what_says_whose_a_row_is_is_written_once_and_the_database_refuses_anoth
         heard: None,
     };
     store.take_text("shop-thing", text, Vec::new(), 6, Vec::new()).await.unwrap();
-    store.fail_instance("shop-thing-child", "it could not".into(), false, 7, Vec::new()).await.unwrap();
-    assert_eq!(store.instance("shop-thing-child").await.unwrap().unwrap().status, InstanceStatus::Failed);
+    store.fail_process("shop-thing-child", "it could not".into(), false, 7, Vec::new()).await.unwrap();
+    assert_eq!(store.process("shop-thing-child").await.unwrap().unwrap().status, InstanceStatus::Failed);
     journal.db().call(|connection| told_apart(connection)).await.unwrap();
 }
 
@@ -239,18 +239,18 @@ async fn asked(store: &Store, done: &AtomicU64) -> Vec<(&'static str, u64, Value
         let before = at();
         let places = store.places_of(project).await.unwrap();
         let places: Vec<_> =
-            places.iter().map(|at| (&at.instance, &at.handler, &at.journal, at.seq)).collect();
+            places.iter().map(|at| (&at.process, &at.handler, &at.journal, at.seq)).collect();
         note("places", before, json!(places));
 
         let before = at();
         let key = format!("{}-thing", project.unwrap_or("none"));
-        let found = store.live_instance_by_key(None, &key, project).await.unwrap();
+        let found = store.live_process_by_key(None, &key, project).await.unwrap();
         note("by its name", before, json!(found.map(|one| one.id)));
     }
     // Asked as the engine asks, of a project's instances that are alive.
     let before = at();
-    let filter = InstanceFilter { live_only: true, project: Some("shop".into()), ..Default::default() };
-    let alive = store.instances(filter).await.unwrap();
+    let filter = ProcessFilter { live_only: true, project: Some("shop".into()), ..Default::default() };
+    let alive = store.processes(filter).await.unwrap();
     note("alive, listed", before, json!(alive.iter().map(|one| &one.id).collect::<Vec<_>>()));
 
     let before = at();

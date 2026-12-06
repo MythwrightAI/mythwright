@@ -4,7 +4,7 @@
 
 title = "Visual maker"
 says = "Makes the pictures and simulations a page asks for, and answers replies on pages. Of no project: asked from any."
-project = "none"  # its resource group: "ask" or "none"
+project = "none"  # its project: "ask" or "none"
 works = "asked"   # where an agent of no project works: "asked" (the project of what it is asked about) or "own"
 role = "tutor"
 holds = ["records:read", "records:write"]

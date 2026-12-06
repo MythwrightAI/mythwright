@@ -187,3 +187,63 @@ pub fn at_filled(written: &str, scope: &Map<String, Value>) -> Result<(String, b
     let text = text.as_str().ok_or("what it says is not text")?.to_string();
     behaviour::at::read(&text).map(|at| (text, at))
 }
+
+/// What a behaviour says it hears (its meta's `hears`), as an instance
+/// given `params` hears it: each `on`, `at` and `where` with its holes
+/// filled from those params alone, as the runner fills what a handler
+/// hears (`runner::trigger::heard`), so that what is shown of a process
+/// is the event it hears (`build.ran`) and not what its behaviour writes
+/// (`${params.topic}`). One that cannot be filled, or comes to nothing,
+/// keeps what is written and says why in `unfilled`.
+pub fn hears_filled(hears: &Value, params: &Value) -> Value {
+    let Value::Array(items) = hears else {
+        return hears.clone();
+    };
+    let mut scope = Map::new();
+    scope.insert("params".to_string(), params.clone());
+    let filled = items.iter().map(|item| {
+        let Value::Object(fields) = item else {
+            return item.clone();
+        };
+        let mut out = fields.clone();
+        for key in ["on", "at", "where"] {
+            let Some(written) = fields.get(key).filter(|written| holed(written)) else {
+                continue;
+            };
+            match render(written, &scope) {
+                Ok(come) if !nothing(&come) => {
+                    out.insert(key.to_string(), come);
+                }
+                Ok(_) => {
+                    let said = format!("its `{key}` names a setting this process is not given");
+                    out.insert("unfilled".to_string(), Value::String(said));
+                }
+                Err(error) => {
+                    out.insert("unfilled".to_string(), Value::String(error));
+                }
+            }
+        }
+        Value::Object(out)
+    });
+    Value::Array(filled.collect())
+}
+
+/// Whether a value has a hole in any of its texts.
+fn holed(value: &Value) -> bool {
+    match value {
+        Value::String(text) => has_holes(text),
+        Value::Array(items) => items.iter().any(holed),
+        Value::Object(fields) => fields.values().any(holed),
+        _ => false,
+    }
+}
+
+/// Whether what a hole was filled with is nothing: no value, an empty text, or a mapping holding one.
+fn nothing(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::String(text) => text.is_empty(),
+        Value::Object(fields) => fields.values().any(nothing),
+        _ => false,
+    }
+}

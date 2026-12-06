@@ -21,6 +21,7 @@ import { titled, titleField } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { Prose } from '../ui.tsx';
 import type { Rows } from './table.tsx';
+import { useAwayRef } from '../away.ts';
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -45,6 +46,7 @@ interface StudyProps extends Rows {
 }
 
 export function StudyLayout({ fields, rows, of, answer, onChange, onOpen }: StudyProps) {
+  const awayRef = useAwayRef();
   // What is applied to the table is read once, and again as what runs in the project comes and goes.
   const [studied, setStudied] = useState<Studied>(() => studiedBy([], of.name));
   const uses = used.value[of.project]?.applied.join(' ') ?? '';
@@ -76,6 +78,7 @@ export function StudyLayout({ fields, rows, of, answer, onChange, onOpen }: Stud
   now.current = { card, shown, graded };
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       const { card, shown, graded } = now.current;
       if (!card || writing(event)) return;
       if (event.key === ' ' && !shown) {

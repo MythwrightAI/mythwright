@@ -91,7 +91,13 @@
 /* Who they are kept to: a lock beside what is members-only, and the members a line each, a face and a name, with Remove. */
 .envs-row-name { display: inline-flex; align-items: center; white-space: nowrap; }
 .envs-kept { display: inline-flex; align-items: center; flex: none; margin: 0 6px; color: var(--dim); vertical-align: middle; }
-.envs-members-head { flex: none; }
+.envs-details { display: grid; gap: 10px; min-width: 0; }
+.envs-details[data-page-details] { border-top: 0; padding: 0; }
+.envs-details h4 { margin: 0; font-size: calc(12.5px * var(--size)); }
+.envs-rights { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.envs-rights dt { color: var(--muted); }
+.envs-rights dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.envs-members { display: grid; gap: 8px; min-width: 0; }
 .envs-members-part { display: grid; gap: 8px; min-width: 0; }
 .envs-members-part > p { margin: 0; }
 .envs-members-list, .envs-members-offered { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
@@ -102,3 +108,4 @@
 .envs-members-adding > input { box-sizing: border-box; width: 100%; min-width: 0; }
 .envs-members-offer { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; text-align: left; }
 .envs-members-page { display: grid; gap: 8px; min-width: 0; }
+.envs-secret-handed { overflow-wrap: anywhere; }

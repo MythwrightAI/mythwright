@@ -676,7 +676,7 @@ async fn what_is_said_the_instant_a_question_is_asked_either_answers_it_or_leave
         .await
         .seq;
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/cards@8" && event.data["flow"] == "on.said"
+        event.seq > said && event.data["blueprint"] == "std/cards@9" && event.data["flow"] == "on.said"
     })
     .await;
 

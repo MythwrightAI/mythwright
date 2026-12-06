@@ -8,7 +8,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
-use crate::snapshots::{Shared, counted, holds, stop_instance, taken};
+use crate::snapshots::{Shared, counted, holds, stop_process, taken};
 
 /// A channel with two things said in it, the first with a file: its id,
 /// and the file's.
@@ -159,7 +159,7 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
     assert_eq!(remove(&rig, &rig.token, "elsewhere").await.0, StatusCode::OK);
 
     // Stopped, it holds the channel no longer.
-    stop_instance(&rig, &bot).await;
+    stop_process(&rig, &bot).await;
     assert_eq!(remove(&rig, &rig.token, "general").await.0, StatusCode::OK);
 
     // Or it is removed all the same, and what posts there is left running.
@@ -170,7 +170,7 @@ async fn a_channel_something_running_posts_in_is_not_removed_until_that_is_stopp
         rig.call(Method::DELETE, "/api/channels/general?force=true", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{forced}");
     assert_eq!(rig.read(&format!("/api/processes/{again}")).await["instance"]["status"], "active");
-    stop_instance(&rig, &again).await;
+    stop_process(&rig, &again).await;
 }
 
 /// How many turns answer something said in a channel, in every file

@@ -144,9 +144,9 @@ function PageTyped({ at, pages, count, size, ofSaid, go }: { at: number; pages: 
       value={typed ?? shown}
       // As wide as the last page's number, so the pager does not move as one is typed.
       style={`width:calc(${String(pages).length}ch + 12px)`}
-      onFocus={(event) => event.currentTarget.select()}
+      onFocusIn={(event) => event.currentTarget.select()}
       onInput={(event) => setTyped(event.currentTarget.value)}
-      onBlur={() => setTyped(null)}
+      onFocusOut={() => setTyped(null)}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && typed !== null) {
           // The field's alone: what was typed is let go of, the drawer and the table staying.

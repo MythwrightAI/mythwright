@@ -107,6 +107,8 @@ export async function failedRun({ page, out, expect, cli, binary }) {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   await said.locator('.said-by').scrollIntoViewIfNeeded();
+  // A run's steps in their view All steps, a table, which this part reads (the graph is `rungraph.mjs`'s).
+  await page.evaluate(() => localStorage.setItem('client.view.@.@steps', 'All steps'));
   await open.click();
 
   // The run's page, a tab of its own, its steps one table: the step that failed marked, open, in view, with why and what it wrote.

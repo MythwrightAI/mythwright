@@ -113,7 +113,7 @@ pub(crate) async fn council(
     restarts: (bool, Option<u32>),
 ) -> ActionResult {
     let rules = Rules::of(&args)?;
-    let thread = text(&args, "thread").unwrap_or_else(|| format!("instance:{}", cx.instance()));
+    let thread = text(&args, "thread").unwrap_or_else(|| format!("instance:{}", cx.process()));
     let apart = text(&args, "apart").unwrap_or_else(|| format!("{thread}:"));
     let asking = text(&args, "asking");
     let options = listed(&args, "options").unwrap_or_else(|| vec![rules.yes.clone(), rules.no.clone()]);

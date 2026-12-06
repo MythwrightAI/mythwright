@@ -42,6 +42,19 @@ pub const KINDS: &[&str] =
 /// own table called `pages` is never taken for it.
 pub const PAGES: &str = "@pages";
 
+/// What a text that suggests words says any other word takes, in `takes` (`takes: { full: shell, "*": shell }`).
+pub const OTHER: &str = "*";
+
+impl Field {
+    /// What giving it `written` takes, of what only some of its values take: that value's own, or, of a text that
+    /// suggests words, what any word it does not suggest takes. Nothing written takes nothing.
+    pub fn takes_for(&self, written: &str) -> Option<&Takes> {
+        let other =
+            self.kind == "text" && !written.is_empty() && !self.suggests.iter().any(|word| word == written);
+        self.takes_of.get(written).or_else(|| other.then(|| self.takes_of.get(OTHER)).flatten())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
     pub name: String,
@@ -410,12 +423,6 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                 )));
             }
         };
-        let (takes, takes_of) = match about.get("takes") {
-            Some(Value::Object(each)) => (Takes::default(), by_value(&name, &kind, &of, each)?),
-            _ if takes_each => (Takes::default(), std::collections::BTreeMap::new()),
-            said => (Takes::read(&name, None, said)?, std::collections::BTreeMap::new()),
-        };
-        let stands = crate::stood::read(&name, flag("stands"), takes_each, &takes, &takes_of)?;
         let suggests = match about.get("suggests") {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(words)) if kind == "text" => {
@@ -442,6 +449,12 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                 )));
             }
         };
+        let (takes, takes_of) = match about.get("takes") {
+            Some(Value::Object(each)) => (Takes::default(), by_value(&name, &kind, &of, &suggests, each)?),
+            _ if takes_each => (Takes::default(), std::collections::BTreeMap::new()),
+            said => (Takes::read(&name, None, said)?, std::collections::BTreeMap::new()),
+        };
+        let stands = crate::stood::read(&name, flag("stands"), takes_each, &takes, &takes_of)?;
         let writer_of = about.get("writer_of").map(kernel::text::display).map(|of| of.trim().to_string());
         if writer_of.is_some() && kind != "text" {
             return Err(Error::invalid(format!(
@@ -644,11 +657,15 @@ fn by_value(
     name: &str,
     kind: &str,
     of: &[String],
+    suggests: &[String],
     each: &Map<String, Value>,
 ) -> Result<std::collections::BTreeMap<String, Takes>> {
     let values: Vec<String> = match kind {
         "choice" => of.to_vec(),
         "flag" => vec!["true".into(), "false".into()],
+        // Of a text that suggests words: one of them, or any other word it is given (`*`), which is what a word
+        // nobody foresaw takes (an agent's approval mode, in its own program's words: card 918).
+        "text" if !suggests.is_empty() => suggests.iter().cloned().chain([OTHER.to_string()]).collect(),
         _ => {
             return Err(Error::invalid(format!(
                 "the field `{name}` says what giving it one value takes, which a choice or a flag can say and a \
@@ -782,7 +799,7 @@ pub fn may_set<'a>(
         // is written: any other, and nothing at all, takes no more than
         // changing the record does.
         let written = kernel::text::display(value);
-        if let Some(why) = field.takes_of.get(&written).and_then(|takes| takes.refused(by)) {
+        if let Some(why) = field.takes_for(&written).and_then(|takes| takes.refused(by)) {
             return Err(Error::denied(format!(
                 "giving `{name}` of `{}` the value `{written}` {why}",
                 collection.name

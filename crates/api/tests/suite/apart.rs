@@ -269,7 +269,7 @@ async fn each_name_a_file_of_a_factory_with_a_fleet_keeps_is_whose_the_lists_say
 /// journal alone, what is an instance's is where that instance's rows
 /// are, and what is a project's is in that project's journal.
 pub(crate) async fn held_to_the_lists(journal: &journal::Journal) {
-    use runs::beside::{Whose, instance_of, project_of};
+    use runs::beside::{Whose, process_of, project_of};
     let lists = [runs::beside::KEPT, comparisons::copy::KEPT].concat();
     for one in journal.every() {
         let project = journal::project_of(one.name()).map(str::to_string);
@@ -285,9 +285,9 @@ pub(crate) async fn held_to_the_lists(journal: &journal::Journal) {
                 (None, Some(_)) if folders::studio_copy::KEPT_BESIDE.contains(&name.as_str()) => {}
                 (None, Some(_)) => panic!("{at} is on no list of what is kept beside a project's rows"),
                 (Some((_, Whose::Factory, _)), _) => assert!(project.is_none(), "{at} is the factory's"),
-                (Some((_, Whose::Instance, _)), _) => {
+                (Some((_, Whose::Process, _)), _) => {
                     assert!(
-                        runs_it(&one, instance_of(&key)).await,
+                        runs_it(&one, process_of(&key)).await,
                         "{at} is not where its instance's rows are"
                     );
                 }

@@ -18,7 +18,7 @@
 //! page asked of may be told the title of each that links to it. Where a
 //! page comes to be kept from somebody, it is left out here as well.
 
-use kernel::topics::{Linking, Tree, linking_of, title_key};
+use kernel::topics::{Linking, Tree, held, linking_of, title_key};
 use kernel::{Principal, Result};
 use serde_json::{Value, json};
 
@@ -58,14 +58,21 @@ impl Topics {
     /// The pages of wikis that link to the page `id`.
     async fn pages_linking(&self, table: &studio::Collection, id: &str) -> Result<Vec<Value>> {
         let says = self.studio.collections.cells(table, SAYS).await?;
+        let (pages, lines) = self.pages(table).await?;
+        let tree = Tree::read(&lines);
+        // A page's block in the body of the page it is under (card 905, B1) is where it stands, not a link to it.
+        let above = tree.above(id);
         let linking: Vec<(&str, Linking)> = says
             .iter()
             .filter(|(other, _, _)| other != id)
             .map(|(other, _, cells)| {
                 let how = SAYS
                     .iter()
-                    .filter_map(|field| cells.get(*field).and_then(Value::as_str))
-                    .map(|text| linking_of(text, id))
+                    .filter_map(|field| cells.get(*field).and_then(Value::as_str).map(|text| (*field, text)))
+                    .map(|(field, text)| match field == "body" && above == Some(other.as_str()) {
+                        true => linking_of(&held::without(text, id, &|page: &str| page == id), id),
+                        false => linking_of(text, id),
+                    })
                     .fold(Linking::default(), Linking::and);
                 (other.as_str(), how)
             })
@@ -74,8 +81,6 @@ impl Topics {
         if linking.is_empty() {
             return Ok(Vec::new());
         }
-        let (pages, lines) = self.pages(table, false).await?;
-        let tree = Tree::read(&lines);
         let title = |id: &str| {
             pages.iter().find(|page| page.id == id).map(crate::tree::Page::title).unwrap_or_default()
         };

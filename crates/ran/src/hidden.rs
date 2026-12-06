@@ -61,6 +61,7 @@ impl Ran {
             return Err(Error::invalid(format!("A block's hidden tests hold at most {LONGEST} bytes.")));
         }
         let page = self.page(page, by).await?;
+        page.not_a_part()?;
         self.may_change(&page, by).await?;
         let hidden = Hidden {
             name: name.to_string(),

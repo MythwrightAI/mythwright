@@ -54,8 +54,8 @@ impl Inner {
         self.told_of(who, run) && self.reads_rows_of(who, &run.instance).await
     }
 
-    async fn reads_rows_of(&self, who: &Principal, instance: &str) -> bool {
-        let Ok(one) = self.engine.instance(instance).await else { return false };
+    async fn reads_rows_of(&self, who: &Principal, process: &str) -> bool {
+        let Ok(one) = self.engine.process(process).await else { return false };
         settings::fills::reads_rounds(&self.studio, &one, who).await
             && sources::reads_whole(&self.studio, &one, who).await
     }

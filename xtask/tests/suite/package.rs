@@ -100,11 +100,19 @@ impl Tree {
     /// What a release build for another system would have left: that
     /// target's folder, with the programs as that system calls them.
     fn built_for(&self, target: &str, programs: &[&str]) {
+        let release = self.root.join("target").join(target).join("release");
         for program in programs {
-            write(
-                &self.root.join("target").join(target).join("release").join(program),
-                &format!("{program}, for {target}"),
-            );
+            write(&release.join(program), &format!("{program}, for {target}"));
+        }
+        // A window for Windows built leaves Microsoft's loader in `webview2-com-sys`'s output, a folder a processor.
+        if programs.contains(&"desktop.exe") {
+            for processor in ["x64", "arm64", "x86"] {
+                let loader = release
+                    .join("build/webview2-com-sys-0123abcd/out")
+                    .join(processor)
+                    .join("WebView2Loader.dll");
+                write(&loader, &format!("the loader, for {processor}"));
+            }
         }
     }
 }
@@ -499,6 +507,8 @@ fn a_package_for_windows_made_here_is_a_zip_of_that_systems_programs_and_says_it
     let folder = tree.out().join(name);
     assert_eq!(read(&folder.join("sm.exe")), format!("factory.exe, for {WINDOWS}"));
     assert_eq!(read(&folder.join("sample.exe")), format!("desktop.exe, for {WINDOWS}"));
+    // Beside the window, the loader it finds the WebView2 runtime by, of its processor.
+    assert_eq!(read(&folder.join("WebView2Loader.dll")), "the loader, for x64");
     assert!(read(&folder.join("ui/index.html")).contains("content=\"two\""));
     assert_eq!(read(&folder.join("extensions/first/extension.yaml")), "extension: first\n");
     assert_eq!(read(&folder.join("LICENSE-MIT")), "one licence");
@@ -534,6 +544,7 @@ fn a_package_for_windows_made_here_is_a_zip_of_that_systems_programs_and_says_it
     for wanted in [
         "sm.exe",
         "sample.exe",
+        "WebView2Loader.dll",
         "ui/index.html",
         "ui/assets/app-TWO.js",
         "extensions/first/notes/more.txt",
@@ -545,7 +556,7 @@ fn a_package_for_windows_made_here_is_a_zip_of_that_systems_programs_and_says_it
     ] {
         assert!(names.contains(&format!("{name}/{wanted}").as_str()), "{wanted} in {names:?}");
     }
-    assert_eq!(unpacked.len(), 13, "and nothing else: {names:?}");
+    assert_eq!(unpacked.len(), 14, "and nothing else: {names:?}");
     // And its sum is that file's, in the form the system's own program reads.
     let (checked, check) = said_by("sha256sum", &["--check", &format!("{archive}.sha256")], &tree.out());
     assert!(checked && check.contains(&format!("{archive}: OK")), "{check}");
@@ -632,8 +643,7 @@ fn building_for_another_system_asks_cargo_for_that_target_by_the_word_said() {
     // a build would have left is in the tree already.
     let tools = tree.root.join("tools");
     let asked = tree.root.join("asked.txt");
-    write(&tools.join("cargo"), &format!("#!/bin/sh\necho \"$@\" >> '{}'\n", asked.display()));
-    fs::set_permissions(tools.join("cargo"), fs::Permissions::from_mode(0o755)).unwrap();
+    crate::program(&tools.join("cargo"), &format!("#!/bin/sh\necho \"$@\" >> '{}'\n", asked.display()));
 
     let (ok, said) = tree.asked(&["--target", WINDOWS, "--cargo-build", "zigbuild"], Some(&tools));
     assert!(ok, "{said}");

@@ -92,3 +92,28 @@ fn the_holes_of_a_text_are_listed_as_written_in_order() {
     assert!(has_holes("a ${b}") && has_holes("$${b}") && !has_holes("a {b}"));
     assert_eq!(parse("a.b").unwrap(), parse(" a.b ").unwrap());
 }
+
+#[test]
+fn what_a_process_hears_is_filled_from_its_params_as_the_runner_fills_it() {
+    let hears = json!([
+        { "name": "heard", "on": "${params.topic}", "outside": true },
+        { "name": "daily", "at": "${params.at}", "where": { "table": "${params.table}" } },
+        { "name": "plain", "on": "card.moved", "where": { "to": "review" } },
+        { "name": "unsaid", "on": "${params.missing}" },
+        { "name": "broken", "on": "${params.topic" },
+    ]);
+    let params = json!({ "topic": "build.ran", "at": "06:30", "table": "build-times" });
+    let filled = runs::holes::hears_filled(&hears, &params);
+    assert_eq!(filled[0], json!({ "name": "heard", "on": "build.ran", "outside": true }));
+    assert_eq!(filled[1], json!({ "name": "daily", "at": "06:30", "where": { "table": "build-times" } }));
+    assert_eq!(filled[2], hears[2], "what names no setting is as it is written");
+    assert_eq!(filled[3]["on"], "${params.missing}", "what cannot be filled keeps what is written");
+    assert_eq!(filled[3]["unfilled"], "its `on` names a setting this process is not given");
+    assert_eq!(filled[4]["on"], "${params.topic");
+    assert!(filled[4]["unfilled"].as_str().is_some_and(|said| !said.is_empty()), "{}", filled[4]);
+    assert_eq!(
+        runs::holes::hears_filled(&json!(null), &params),
+        json!(null),
+        "a behaviour that hears nothing"
+    );
+}

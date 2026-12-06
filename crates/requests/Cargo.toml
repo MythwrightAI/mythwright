@@ -15,6 +15,7 @@ test = false
 doctest = false
 
 [dependencies]
+link = { workspace = true }
 axum = { workspace = true }
 behaviour = { workspace = true }
 brand = { workspace = true }

@@ -19,6 +19,7 @@
 //! given back with its project.
 
 mod attached;
+pub mod emptied;
 pub mod events;
 pub mod kept;
 mod tabled;

@@ -18,6 +18,9 @@ use tokio::sync::mpsc;
 /// Path a member shakes hands at, relative to the hub's address: its first
 /// message of the handshake goes there, and the hub's comes back.
 pub const HELLO_PATH: &str = "/api/gateway/hello";
+/// Path a member shakes hands at in version 2, the hybrid handshake (card 969): beside version 1's, so that the hub
+/// knows which it reads before it reads it.
+pub const HELLO2_PATH: &str = "/api/gateway/hello2";
 /// Path of the stream of commands. Asked for with a sealed frame, answered
 /// with sealed frames.
 pub const LINK_PATH: &str = "/api/gateway/link";

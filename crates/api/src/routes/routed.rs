@@ -17,7 +17,7 @@ use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{Error, Source};
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Value, json};
 
 use super::text;
@@ -63,16 +63,16 @@ async fn stage_of(
 }
 
 /// The train that stands for the stage of `column`, where one does.
-async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<runner::InstanceInfo>, Error> {
-    let filter = InstanceFilter {
+async fn keeper(app: &App, project: &str, column: &str) -> Result<Option<runner::ProcessInfo>, Error> {
+    let filter = ProcessFilter {
         live_only: true,
         roots_only: true,
         project: Some(project.to_string()),
         limit: 1000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
     let train = format!("train-{column}");
-    Ok(app.engine.instances(filter).await?.into_iter().find(|one| one.key == train))
+    Ok(app.engine.processes(filter).await?.into_iter().find(|one| one.key == train))
 }
 
 /// Whether `card` rides a train whose gates are running in its column.
@@ -140,13 +140,13 @@ async fn cancel(
     // at once had each found the gates running and each said the cancel.
     let _turn = app.studio.collections.changing(&format!("{project}/{train}")).await;
     let keeper = keeper(&app, &project, &column).await?.ok_or_else(none)?;
-    let children = InstanceFilter {
+    let children = ProcessFilter {
         live_only: true,
         parent: Some(keeper.id.clone()),
         limit: 1000,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
-    let gating = app.engine.instances(children).await?.into_iter().find(|one| one.key.starts_with("gates-"));
+    let gating = app.engine.processes(children).await?.into_iter().find(|one| one.key.starts_with("gates-"));
     let gating = gating.ok_or_else(none)?;
     // Gates that heard a cancel run on until they have ended: a person
     // asking again meanwhile (whose answer was lost to a stop, the gates
@@ -262,6 +262,19 @@ async fn review(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     let fields = card.card.data();
     let cells = deciding::policy::effective(&row, &fields, agents);
     let said = deciding::policy::says(&cells);
+    // Where a person who passes it moves it (the row's `pass`), and whether that merges its branch, as
+    // `std/reviewing` hears such a move (`by_hand`, filled from `merge` where the row says none); and whether it waits
+    // on a person there: in the column the row reviews, with no agent of the role or no seat to look at it.
+    let pass = row.get("pass").and_then(Value::as_str).filter(|pass| !pass.is_empty()).map(str::to_string);
+    let by_hand = match row.get("by_hand").and_then(Value::as_str).filter(|by| !by.is_empty()) {
+        Some(by) => by.to_string(),
+        None if row.get("merge") == Some(&json!(true)) => "merge".to_string(),
+        None => "leave".to_string(),
+    };
+    let seats =
+        cells.iter().find(|cell| cell.name == "seats").and_then(|cell| cell.value.as_i64()).unwrap_or(0);
+    let column = row.get("column").and_then(Value::as_str).unwrap_or_default();
+    let person = !column.is_empty() && card.card.status == column && (agents == 0 || seats == 0);
     let cells: Vec<Value> = cells
         .iter()
         .map(|cell| json!({ "name": cell.name, "value": cell.value, "from": cell.from }))
@@ -273,6 +286,10 @@ async fn review(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
         "role": role,
         "cells": cells,
         "says": said,
+        "pass": pass,
+        "by_hand": by_hand,
+        "reviewers": agents,
+        "person": person,
     })))
 }
 

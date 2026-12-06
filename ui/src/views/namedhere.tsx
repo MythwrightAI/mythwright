@@ -21,6 +21,7 @@ import { useEvents } from '../ui.tsx';
 import { openNamed, RelationLinks } from './relation.tsx';
 import { Shown } from './table.tsx';
 import { NamedChart } from './shownchart.tsx';
+import { Cardable } from './cardable.tsx';
 
 /** Which Linked entries block has Columns open, by its page, table and column: it is drawn anew as a column is chosen. */
 let choosingIn: string | null = null;
@@ -194,34 +195,36 @@ export function LinkedEntries({ text, page }: { text: string; page: string | nul
         <p class="faint linked-none">No row of {called} names this page yet.</p>
       ) : (
         <div class="linked-scroll">
-          <table class="linked-table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                {shown.map((field) => (
-                  <th key={field.name} scope="col" data-column={field.name}>
-                    {heading(field)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((one) => (
-                <tr key={one.id} data-row={one.id}>
-                  <td>
-                    <button type="button" class="ghost link linked-open" title={`Open ${knownBy(one, fields)}`} onClick={() => openNamed(row.project, linked.table, one.id, rows)}>
-                      {knownBy(one, fields)}
-                    </button>
-                  </td>
+          <Cardable at={640}>
+            <table class="linked-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
                   {shown.map((field) => (
-                    <td key={field.name} data-column={field.name}>
-                      <Shown field={field} value={one.data[field.name]} people={[]} />
-                    </td>
+                    <th key={field.name} scope="col" data-column={field.name}>
+                      {heading(field)}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((one) => (
+                  <tr key={one.id} data-row={one.id}>
+                    <td>
+                      <button type="button" class="ghost link linked-open" title={`Open ${knownBy(one, fields)}`} onClick={() => openNamed(row.project, linked.table, one.id, rows)}>
+                        {knownBy(one, fields)}
+                      </button>
+                    </td>
+                    {shown.map((field) => (
+                      <td key={field.name} data-column={field.name}>
+                        <Shown field={field} value={one.data[field.name]} people={[]} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Cardable>
         </div>
       )}
     </section>

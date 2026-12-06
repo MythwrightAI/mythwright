@@ -20,67 +20,59 @@ mod about;
 mod across;
 mod analysed;
 mod appearance;
-mod archived;
 mod arranged;
-mod asked;
+mod articled;
 mod automated;
 mod begun;
 pub(crate) mod behaved;
+pub(crate) mod bookmarked;
 mod bot;
-mod builders;
+mod broughtin;
 mod byhand;
-mod channeldocs;
 mod clocked;
 mod coded;
 mod collab;
 mod compared;
 mod conductors;
 mod connected;
-mod conversed;
-mod deploys;
 mod designed;
 mod devices;
 pub(crate) mod elevated;
-mod environments;
 mod examples;
 mod experiments;
 mod external;
 mod files;
 mod filled;
-mod flags;
 mod fleet;
-pub(crate) mod follows;
+mod forms;
 pub mod git;
 mod grouped;
 mod holding;
-mod inbox;
-mod kept;
+pub(crate) mod iconed;
 mod keymap;
 mod kinds;
 mod laidout;
 mod lanes;
-mod limits;
+mod live;
 mod machine;
 mod membered;
 mod offered;
 mod outlined;
 mod outside;
 mod parts;
+mod placed;
 mod posted;
 mod profiles;
 mod recordfiles;
 mod releases;
-mod renamed;
 pub(crate) mod resourced;
 mod reviewed;
 mod routed;
 mod rows;
 pub(crate) mod saved;
-mod secrets;
 mod settled;
 mod setups;
 mod signins;
-mod talk;
 mod talked;
 mod themes;
 pub(crate) mod topics;
@@ -137,25 +129,28 @@ pub fn router(app: App) -> Router {
         .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())
-        .merge(talk::routes())
+        .merge(live::routes())
+        // Channels and what is said to somebody, by the crate below (`channelled`), behind who is asking.
+        .merge(
+            channelled::routes()
+                .with_state(channels(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
+        .merge(broughtin::routes())
         .merge(posted::routes())
         .merge(recordfiles::routes())
-        .merge(channeldocs::routes())
-        .merge(inbox::routes())
-        .merge(follows::routes())
         .merge(reviewed::routes())
-        .merge(asked::routes())
         .merge(begun::routes())
         .merge(themes::routes())
         .merge(parts::routes())
         .merge(arranged::routes())
         .merge(views::routes())
+        .merge(forms::routes())
         .merge(across::routes())
         .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(keymap::routes())
-        .merge(conversed::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())
@@ -165,19 +160,24 @@ pub fn router(app: App) -> Router {
         .merge(bot::routes())
         .merge(devices::routes())
         .merge(profiles::routes())
-        .merge(environments::routes())
-        .merge(flags::routes())
+        // A project's environments, by the crate below (`deployed`), behind who is asking.
+        .merge(
+            deployed::routes()
+                .with_state(environs(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
         .merge(experiments::routes())
-        .merge(deploys::routes())
-        .merge(builders::routes())
+        .merge(iconed::routes())
+        .merge(bookmarked::routes())
+        .merge(articled::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(machine::routes())
-        .merge(secrets::routes())
         .merge(compared::routes())
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(placed::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
@@ -192,6 +192,9 @@ pub fn router(app: App) -> Router {
         .nest_service("/resources", resourced::routes(&app))
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
+        .route_service("/projects/{id}/insights", resourced::trees(&app))
+        .route_service("/client/frames", resourced::trees(&app))
+        .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
         .nest_service("/agent/templates", resourced::templates(&app))
         .fallback(no_such_route);
@@ -244,6 +247,35 @@ async fn no_such_route(method: axum::http::Method, uri: axum::http::Uri) -> Resp
     );
     let body = json!({ "error": { "kind": "no_such_route", "message": message } });
     (StatusCode::NOT_FOUND, Json(body)).into_response()
+}
+
+/// The node's handles, as the routes of channels ask them (`channelled`).
+pub(crate) fn channels(app: &App) -> channelled::App {
+    channelled::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        hosting: app.hosting.clone(),
+    }
+}
+
+/// The node's handles, as the routes of environments ask them (`deployed`), and a run handed as every run is.
+pub(crate) fn environs(app: &App) -> deployed::App {
+    let handing = app.clone();
+    deployed::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        hosting: app.hosting.clone(),
+        comparisons: app.comparisons.clone(),
+        behaviours: app.behaviours.clone(),
+        hand: std::sync::Arc::new(move |who, run| {
+            let app = handing.clone();
+            Box::pin(async move { crate::handed::run(&app, &who, run).await })
+        }),
+    }
 }
 
 /// A string field of a JSON body.
@@ -507,7 +539,10 @@ async fn events(
     let since = from.clone().unwrap_or_else(|| app.journal.now());
     // What every journal says: each one's events in its own order, and
     // the journals' as they come.
-    let follow = app.journal.follow_every(since.clone(), query.topics.unwrap_or_default());
+    let named = query.topics.unwrap_or_default();
+    // What is said to watchers that ask for it by name, and to no page: unasked, it is not handed on (`ASKED_ONLY`).
+    let quiet = named.is_empty();
+    let follow = app.journal.follow_every(since.clone(), named);
     // Gone on from a place handed back, what was passed on since it and
     // never kept is in nothing the stream can read back: whoever follows
     // is told first that it is to read again what it shows of those
@@ -531,7 +566,7 @@ async fn events(
     let held = (follow, app, who, bearing, withdrawn, first);
     let stream = futures_util::stream::unfold(
         held,
-        |(mut follow, app, mut who, bearing, mut withdrawn, first)| async move {
+        move |(mut follow, app, mut who, bearing, mut withdrawn, first)| async move {
             if let Some(frame) = first {
                 return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
             }
@@ -550,15 +585,22 @@ async fn events(
                         }
                         continue;
                     }
-                    event = follow.next_or_behind() => match event.ok()? {
-                        Some(event) => event,
+                    event = follow.next_or_why() => match event.ok()? {
+                        Ok(event) => event,
                         // Fell behind what is said as it is said: what was
                         // passed on meanwhile is gone, and whoever follows
                         // is told so.
-                        None => return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None))),
+                        Err(journal::Behind::Lagged) => {
+                            return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None)));
+                        }
+                        // What was at or after its place was taken out of the journal (J1): everything it shows
+                        // is to be read again, whatever it follows.
+                        Err(journal::Behind::Taken) => {
+                            return Some((Ok(behind_all()), (follow, app, who, bearing, withdrawn, None)));
+                        }
                     },
                 };
-                if !app.may_hear(&who, &event) {
+                if !app.may_hear(&who, &event) || (quiet && ASKED_ONLY.contains(&event.topic.as_str())) {
                     continue;
                 }
                 let mut frame = SseEvent::default().json_data(&*event).unwrap_or_default();
@@ -581,6 +623,22 @@ async fn events(
 /// reads again whatever it shows that it follows on one of those.
 fn behind() -> SseEvent {
     SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
+}
+
+/// What the stream hands on only to whoever names it in `topics`: said every so often whether or not anything
+/// happens, and read by no page. A page at rest was handed this device's sample every half minute, which woke the
+/// daemon's stream and the page for nothing (card 972); `mw events --follow --topics device.sample` still has it.
+const ASKED_ONLY: &[&str] = &["device.sample"];
+
+/// What the stream says where events at or after the follower's place were taken out of the journal (a prune, a
+/// forgetting, letting go, or anything before the daemon was started again; card 947, J1): `behind` with `all`, so
+/// that a page reads again everything it shows, as it does on opening, and not only what follows the runner's topics.
+/// Said once for each taking, however many pages of the log are read under it.
+fn behind_all() -> SseEvent {
+    SseEvent::default()
+        .event("behind")
+        .json_data(json!({ "all": true, "topics": runner::PASSED_ON }))
+        .unwrap_or_default()
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.
@@ -615,7 +673,7 @@ async fn recent_events(
     let most = query.limit.unwrap_or(100).min(MOST_RECENT);
     let asked = EventQuery {
         topics: query.topics.unwrap_or_default(),
-        instance: query.instance,
+        process: query.instance,
         run: query.run,
         limit: most,
         newest_first: true,

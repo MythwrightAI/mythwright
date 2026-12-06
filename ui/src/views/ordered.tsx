@@ -239,8 +239,8 @@ export function OrderLayout({ fields, rows, every, named, by, doneBy, group, at,
         onKeyDown={(event) => event.key === 'Enter' && onOpen(row)}
         onPointerEnter={() => setNear(id)}
         onPointerLeave={() => setNear((now) => (now === id ? null : now))}
-        onFocus={() => setNear(id)}
-        onBlur={() => setNear((now) => (now === id ? null : now))}
+        onFocusIn={() => setNear(id)}
+        onFocusOut={() => setNear((now) => (now === id ? null : now))}
       >
         <span class="id">{id}</span>
         <span class="card-name">{called(id)}</span>

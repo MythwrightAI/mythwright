@@ -20,7 +20,7 @@
 
 import type { Signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { memo } from 'preact/compat';
+import { memo } from '../memo.ts';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Item } from '../api.ts';
 import type { Action } from '../cardactions.ts';

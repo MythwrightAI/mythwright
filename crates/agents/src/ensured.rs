@@ -196,15 +196,22 @@ impl Agents {
                 brand::CLI
             )));
         }
-        if let Some(mode) = &spec.permission_mode
-            && !PERMISSIONS.iter().any(|(name, _)| name == mode)
-        {
-            let known: Vec<String> =
-                PERMISSIONS.iter().map(|(name, means)| format!("`{name}` ({means})")).collect();
-            return Err(Error::invalid(format!(
-                "`{mode}` is not a permission mode; there are {}",
-                known.join(", ")
-            )));
+        // A mode is said in its program's own words (`plan`, `acceptEdits`), or as the factory's word it stands for
+        // (`read`, `edit`, `full`), which every row written before says; it is kept as that word (card 918).
+        let mut said_mode = spec.permission_mode.clone();
+        if let Some(asked) = said_mode.clone() {
+            let (title, modes) = match self.inner.extensions.lock().expect("agents lock").get(&adapter) {
+                Some(package) => (
+                    if package.title.is_empty() { adapter.clone() } else { package.title.clone() },
+                    package.modes(),
+                ),
+                None => (adapter.clone(), extensions::modes::plain(&super::every_mode())),
+            };
+            match extensions::modes::word_of(&modes, &asked) {
+                Some(word) => said_mode = Some(word),
+                None if PERMISSIONS.iter().any(|(word, _)| *word == asked) => {}
+                None => return Err(Error::invalid(extensions::modes::refused(&title, &modes, &asked))),
+            }
         }
         // An agent never gets more than the one creating it has.
         let wanted = spec
@@ -227,9 +234,7 @@ impl Agents {
         // An agent is never run more freely than it was meant to be. Where
         // its program cannot be held to the mode asked for (or to the usual
         // one, when none was), that is said, and it is not run.
-        let mode = spec
-            .permission_mode
-            .clone()
+        let mode = said_mode
             .or_else(|| existing.as_ref().map(|slot| slot.permission_mode.clone()))
             .unwrap_or_else(|| "edit".to_string());
         // Held to nothing, its program runs commands as whoever runs the
@@ -243,19 +248,15 @@ impl Agents {
             (
                 if package.title.is_empty() { adapter.clone() } else { package.title.clone() },
                 package.permissions(),
+                package.modes(),
             )
         });
-        if let Some((title, held)) = held
+        if let Some((title, held, modes)) = held
             && !held.contains(&mode)
         {
-            let can: Vec<String> = PERMISSIONS
-                .iter()
-                .filter(|(name, _)| held.iter().any(|mode| mode == name))
-                .map(|(name, means)| format!("`{name}` ({means})"))
-                .collect();
             return Err(Error::invalid(format!(
-                "an agent on {title} cannot be held to `{mode}`; its program can only be given {}. Choose that for this agent if it is what you mean",
-                can.join(" or ")
+                "{}. Choose one of those for this agent if it is what you mean",
+                extensions::modes::refused(&title, &modes, &mode)
             )));
         }
         // What it draws its sign-in from is checked when it is said, and

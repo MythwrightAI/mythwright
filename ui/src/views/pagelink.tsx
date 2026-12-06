@@ -97,10 +97,10 @@ export function PageLink({ topic, reply, children }: { topic: string; reply: num
           if (card.open) card.hideSoon();
         }}
         // Reached by the keyboard; a press of the pointer or a finger that gives it the keyboard is not.
-        onFocus={(event) => {
+        onFocusIn={(event) => {
           if (event.currentTarget.matches(':focus-visible')) card.show();
         }}
-        onBlur={() => {
+        onFocusOut={() => {
           wait();
           card.hide();
         }}

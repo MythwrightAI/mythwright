@@ -586,3 +586,37 @@ async fn what_a_card_cost_is_written_by_round_with_what_review_decided_and_says_
     let help = rig.run(&["help", "cost"]).await.ok();
     assert!(help.contains("board cost <card>") && help.contains("never scored"), "{help}");
 }
+
+#[tokio::test]
+async fn a_card_waiting_on_a_person_says_so_in_its_review_and_is_approved_from_the_terminal() {
+    let rig = rig().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
+    // Nobody to look at what is worked: a person passes it, which merges it.
+    let stages = r#"stages=[{"title":"work","column":"ready","does":"work","role":"worker","pass":"review"},{"title":"review","column":"review","does":"review","role":"reviewer","pass":"done","fail":"doing","merge":true}]"#;
+    let fleet = [
+        "apply",
+        "std/fleet",
+        "--project",
+        "shop",
+        "--param",
+        "project=shop",
+        "--param",
+        "agents=[]",
+        "--param",
+        stages,
+    ];
+    rig.run(&fleet).await.ok();
+    rig.run(&["board", "add", "shop", "Add a cart"]).await.ok();
+    rig.run(&["board", "move", "shop-1", "review"]).await.ok();
+    let said = rig.run(&["board", "review", "shop-1"]).await.ok();
+    assert!(
+        said.contains("it waits on a person: `board approve shop-1` passes it to done, merging its branch"),
+        "{said}"
+    );
+    let approved = rig.run(&["board", "approve", "shop-1"]).await.ok();
+    assert!(approved.starts_with("shop-1 is now in done"), "{approved}");
+    // Passed, it waits on nobody, and there is nothing more to approve where it is.
+    let said = rig.run(&["board", "review", "shop-1"]).await.ok();
+    assert!(!said.contains("waits on a person"), "{said}");
+}

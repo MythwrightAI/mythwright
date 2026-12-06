@@ -238,6 +238,24 @@ impl Collections {
                 )));
             }
         }
+        // No record its model's keeper holds is ever in the Trash (a part's row goes for good, card 905), so a cell of
+        // that name given back is what a column people added under it held before the model had it: it goes back
+        // under the name that column was given (`roomed`), or nowhere.
+        if let Some(holds) = crate::models::holding_field(&collection) {
+            let key = crate::roomed::renamed_key(&collection, holds);
+            let moved: Option<String> = self
+                .rows(&collection.project)
+                .kv_get(crate::roomed::RENAMED, &key)
+                .await?
+                .and_then(|to| to.as_str().map(str::to_string));
+            for one in std::iter::once(&mut record).chain(&mut with) {
+                if let Some(value) = one.data.remove(holds)
+                    && let Some(to) = &moved
+                {
+                    one.data.entry(to.clone()).or_insert(value);
+                }
+            }
+        }
         for one in std::iter::once(&mut record).chain(&mut with) {
             one.data.retain(|name, _| collection.field(name).is_some());
         }
@@ -281,7 +299,7 @@ impl Collections {
             let mut all: Vec<Record> = std::iter::once(record).chain(with).collect();
             let (top, sentence) = match &keeper {
                 Some(keeper) => {
-                    let sentence = keeper.given_back(writing.transaction(), &collection, &mut all)?;
+                    let sentence = keeper.given_back(writing, &collection, &mut all)?;
                     (all[0].id.clone(), sentence)
                 }
                 None => (all[0].id.clone(), None),

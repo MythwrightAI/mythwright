@@ -16,7 +16,7 @@ use crate::{run_in, scratch};
 /// Spends a link as a browser's page would, saying how it was answered.
 async fn spend(url: &str, link: &str) -> (u16, Value) {
     let once = link.split("#once=").nth(1).expect("a link carries its secret after `#once=`");
-    let answer = reqwest::Client::new()
+    let answer = crate::client()
         .post(format!("{url}/api/auth/link"))
         .json(&json!({ "once": once, "page": true }))
         .send()

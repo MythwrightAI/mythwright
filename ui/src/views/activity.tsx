@@ -27,6 +27,7 @@ import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { usePartAsked } from '../pageparts.ts';
 import { SlideMark } from './slidemark.tsx';
+import { Cardable } from './cardable.tsx';
 
 /** The tabs of the Activity page. */
 type ActivityTab = 'processes' | 'runs' | 'log' | 'history';
@@ -129,41 +130,43 @@ export function Activity() {
           <div class="panel-head">
             <h2>Recent runs</h2>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Started</th>
-                <th>Blueprint</th>
-                <th>Flow</th>
-                <th>Status</th>
-                <th class="num">Took</th>
-                <th>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => (
-                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" {...placing({ kind: 'run', id: run.id })} onClick={() => placeFrom({ kind: 'run', id: run.id })}>
-                  <td class="muted">{when(run.started)}</td>
-                  <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : <Running id={run.instance} plain />}</td>
-                  <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
-                  <td>
-                    <Badge status={run.status} />
-                  </td>
-                  <td class="num">{run.finished ? duration(run.finished - run.started) : ''}</td>
-                  <td class="error-text truncate" style="max-width:340px">
-                    {run.error}
-                  </td>
-                </tr>
-              ))}
-              {runs.length === 0 && (
+          <Cardable at={640}>
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={6} class="faint">
-                    No runs yet.
-                  </td>
+                  <th>Started</th>
+                  <th>Blueprint</th>
+                  <th>Flow</th>
+                  <th>Status</th>
+                  <th class="num">Took</th>
+                  <th>Result</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {runs.map((run) => (
+                  <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" {...placing({ kind: 'run', id: run.id })} onClick={() => placeFrom({ kind: 'run', id: run.id })}>
+                    <td class="muted">{when(run.started)}</td>
+                    <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : <Running id={run.instance} plain />}</td>
+                    <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
+                    <td>
+                      <Badge status={run.status} />
+                    </td>
+                    <td class="num">{run.finished ? duration(run.finished - run.started) : ''}</td>
+                    <td class="error-text truncate" style="max-width:340px">
+                      {run.error}
+                    </td>
+                  </tr>
+                ))}
+                {runs.length === 0 && (
+                  <tr>
+                    <td colSpan={6} class="faint">
+                      No runs yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </Cardable>
         </div>
         )}
 

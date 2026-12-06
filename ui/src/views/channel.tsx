@@ -850,7 +850,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           onKeyUp={(event) => {
             if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) look(event.currentTarget);
           }}
-          onBlur={() => {
+          onFocusOut={() => {
             setAt(null);
             setToBot(null);
           }}

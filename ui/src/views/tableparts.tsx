@@ -40,8 +40,8 @@ import { openRow } from './records.tsx';
 import { whatIs } from './running.tsx';
 import { typeOf } from '../typesof.ts';
 import { AddColumn, duplicate, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
-import { AutomationEditor, AutomationsList } from './automations.tsx';
-import { RowSource } from './rowsource.tsx';
+import { AutomationEditor, AutomationShown, AutomationsListed } from './automations.tsx';
+import { RowSourceLines } from './rowsource.tsx';
 import { signs } from './signs.tsx';
 import { useBeside } from './sits.tsx';
 import type { Tuned } from './viewtune.tsx';
@@ -147,19 +147,16 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
   );
 }
 
-/** What acts on the table by itself: its automations; and for a board its columns' rules and the triggers of its columns. One automation opened is its editor. */
+/** What acts on the table by itself, as one list: what fills it and its automations, each opening its controls (`automations/<id>`, its editor at `automations/<id>/edit`); and for a board its columns' rules and the triggers of its columns. */
 export function AutomationsPart({ at, table, board, tune, what, open }: { at: string; table: Collection; board: boolean; tune: Tuned; what: string; open: (at: string) => void }) {
-  const [, which] = at.split('/');
-  if (which !== undefined) return <AutomationEditor which={which} table={table} tune={tune} what={what} open={open} />;
+  const [, which, step] = at.split('/');
+  if (which === 'new' || step === 'edit') return <AutomationEditor which={which!} table={table} tune={tune} what={what} open={open} />;
+  if (which !== undefined) return <AutomationShown which={which} table={table} tune={tune} what={what} open={open} />;
   return (
     <div class="tools-part-lines automations-part">
-      <RowSource table={table} what={what} />
-      <div class="tools-group" role="group" aria-label={`What acts on its ${what === 'card' ? 'cards' : 'rows'}`} data-heading="What acts on its rows">
-        <div class="tools-heading" aria-hidden="true">
-          What acts on its {what === 'card' ? 'cards' : 'rows'}
-        </div>
-        <AutomationsList table={table} tune={tune} what={what} open={open} />
-      </div>
+      <AutomationsListed table={table} what={what} open={open}>
+        <RowSourceLines table={table} what={what} />
+      </AutomationsListed>
       <RulesPart table={table} board={board} />
     </div>
   );

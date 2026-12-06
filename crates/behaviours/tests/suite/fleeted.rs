@@ -148,7 +148,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
         ("std/board", "22", false),
-        ("std/cards", "8", true),
+        ("std/cards", "9", true),
         ("std/fleet", "35", false),
         ("std/arrangement", "22", false),
         ("std/pool", "10", true),
@@ -312,6 +312,9 @@ fn a_card_finished_says_so_rests_and_has_each_that_waits_on_it_looked_at_again()
             "what board.came",
             "settled board.update",
             "finished emit",
+            // What it came to, said once as it is done (card 915).
+            "measures board.measures",
+            "measured emit",
             "rested board.update",
             "asks-0 emit",
             "asks-1 emit"

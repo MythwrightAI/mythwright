@@ -72,7 +72,7 @@ export function RulesPart({ base, rules, onChanged, asking }: { base: string; ru
             spellcheck={false}
             defaultValue={said}
             onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-            onChange={(event) => sendBranches(event.currentTarget.value)}
+            onInput={(event) => sendBranches(event.currentTarget.value)}
           />
         )}
         <p class="faint" data-said>

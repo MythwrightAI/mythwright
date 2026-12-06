@@ -224,8 +224,12 @@ impl Agents {
     /// Writes a turn down as ended, as `answer` says, and says that it
     /// finished, with `data`: one write, and nothing where the turn is
     /// no longer in hand. Whether the write was kept.
-    pub(crate) async fn end(&self, turn: &TurnInfo, answer: &Answer, data: Value) -> bool {
+    pub(crate) async fn end(&self, turn: &TurnInfo, answer: &Answer, mut data: Value) -> bool {
         let (id, slot, answer, kept) = (turn.id.clone(), turn.slot.clone(), answer.kept(), turn.kept.clone());
+        // The card it was a turn on, where it was one, so that what it cost is the card's (card 915).
+        if let Some(card) = deciding::spent::card_in(&turn.thread) {
+            data["card"] = json!(card);
+        }
         // In hand no longer, before its row says so: its agent's key
         // opens the kept channel it was of no more.
         self.inner.hand.gives_back(&turn.id);
@@ -246,7 +250,7 @@ impl Agents {
     /// showing it as waiting. Which were ended.
     pub(crate) async fn call_off_unbegun(&self, which: Unbegun, why: &str) -> Vec<String> {
         let (why, now) = (why.to_string(), self.inner.journal.now_ms());
-        type Waiting = (String, String, String, Option<String>, Option<String>);
+        type Waiting = (String, String, String, Option<String>, Option<String>, Option<String>);
         let (by, key, kept_in) = match &which {
             Unbegun::Turn(id) => ("id", id.clone(), self.may_keep(id)),
             Unbegun::Of(slot) => ("slot", slot.clone(), self.may_hold(slot)),
@@ -257,10 +261,10 @@ impl Agents {
             let wrote = journal.write(move |writing| {
                 let waiting: Vec<Waiting> = {
                     let mut statement = writing.transaction().prepare(&format!(
-                        "SELECT id, slot, kind, channel, kept FROM turns WHERE {by} = ?1 AND status = 'queued'"
+                        "SELECT id, slot, kind, channel, kept, thread FROM turns WHERE {by} = ?1 AND status = 'queued'"
                     ))?;
                     let rows = statement.query_map([&key], |row| {
-                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
                     })?;
                     rows.collect::<rusqlite::Result<_>>()?
                 };
@@ -272,11 +276,14 @@ impl Agents {
                     params![key, why, now],
                 )?;
                 let mut ended = Vec::new();
-                for (id, slot, kind, channel, kept) in waiting {
-                    let data = json!({
+                for (id, slot, kind, channel, kept, thread) in waiting {
+                    let mut data = json!({
                         "slot": slot, "turn": id, "kind": kind, "channel": channel,
                         "ok": false, "error": why, "duration_ms": 0, "called_off": true,
                     });
+                    if let Some(card) = thread.as_deref().and_then(deciding::spent::card_in) {
+                        data["card"] = json!(card);
+                    }
                     say(writing, (&id, &slot, kept.as_deref()), "agent.turn.finished", data)?;
                     ended.push(id);
                 }

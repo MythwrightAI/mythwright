@@ -23,7 +23,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use behaviour::Kind;
 use kernel::Error;
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -87,30 +87,7 @@ struct Load {
     words: BTreeMap<String, String>,
 }
 
-/// What a behaviour loaded by `who` is held to before it is kept: that
-/// they hold what it may use. A whole area a behaviour may use (`secrets`)
-/// is held by whoever holds what there is to hold of it (`secrets:use`):
-/// what it lists is what anything it calls may use at the most, not what
-/// it uses.
-pub(crate) fn vouch_as(
-    engine: &runner::Engine,
-    who: &kernel::Principal,
-) -> impl Fn(&behaviour::Meta) -> kernel::Result<()> + Sync + use<> {
-    let (engine, vouching) = (engine.clone(), who.clone());
-    move |meta: &behaviour::Meta| -> kernel::Result<()> {
-        let needs =
-            engine.needs_of(meta).map_err(|why| Error::invalid(format!("it cannot run here: {why}")))?;
-        let part = |need: &str| vouching.scopes.iter().any(|held| held.starts_with(&format!("{need}:")));
-        match needs.iter().find(|need| !vouching.can(need) && !part(need)) {
-            Some(need) => Err(Error::denied(format!(
-                "{} may not load it: it may use `{need}`, which {} does not hold, and it runs as whoever starts \
-                 what it is used in",
-                vouching.name, vouching.name
-            ))),
-            None => Ok(()),
-        }
-    }
-}
+pub(crate) use deployed::vouch_as;
 
 /// Loads a text as a behaviour and keeps it as a version, made current:
 /// for the factory, or for one project as its own. Whoever loads it holds
@@ -389,14 +366,14 @@ async fn take(
     app.studio.projects.get(&project).await?;
     let found = app.engine.behaviour_found(Some(&project), &name, None).map_err(Error::not_found)?;
     let now = behaviour::named(&name, &found.meta().version);
-    let filter = InstanceFilter {
+    let filter = ProcessFilter {
         project: Some(project.clone()),
         live_only: true,
         limit: READ,
-        ..InstanceFilter::default()
+        ..ProcessFilter::default()
     };
     let mut took = Vec::new();
-    for one in app.engine.instances(filter).await? {
+    for one in app.engine.processes(filter).await? {
         let Some((of, version)) = behaviour::of_source(&one.source) else { continue };
         if of != name || behaviour::named(of, version) == now {
             continue;
@@ -469,9 +446,9 @@ fn written(
 async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
     app.studio.projects.get(&project).await?;
-    let filter = InstanceFilter { project: Some(project.clone()), limit: READ, ..InstanceFilter::default() };
-    let instances = app.engine.instances(filter).await?;
-    let mut by_name: BTreeMap<String, Vec<runs::InstanceInfo>> = BTreeMap::new();
+    let filter = ProcessFilter { project: Some(project.clone()), limit: READ, ..ProcessFilter::default() };
+    let processes = app.engine.processes(filter).await?;
+    let mut by_name: BTreeMap<String, Vec<runs::ProcessInfo>> = BTreeMap::new();
     for own in app.behaviours.list_own(&project) {
         if let Some(name) = own["name"].as_str() {
             by_name.entry(name.to_string()).or_default();
@@ -480,7 +457,7 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
     // What runs there as a text and not as a behaviour, counted, so that a
     // page that lists none does not say nothing runs.
     let mut texts = 0;
-    for one in instances {
+    for one in processes {
         match behaviour::of_source(&one.source) {
             Some((name, _)) => by_name.entry(name.to_string()).or_default().push(one),
             None => texts += usize::from(one.status.is_live()),
@@ -489,27 +466,27 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
     let recent = app.engine.recent_runs(READ, Some(project.clone())).await?;
     let shipped = behaviours::shipped();
     let mut listed = Vec::new();
-    for (name, mut instances) in by_name {
+    for (name, mut processes) in by_name {
         // Live first, and the newest of each first.
-        instances.sort_by_key(|one| (!one.status.is_live(), std::cmp::Reverse(one.updated)));
+        processes.sort_by_key(|one| (!one.status.is_live(), std::cmp::Reverse(one.updated)));
         let finds = finds(&app, &project, &name);
-        let version = match instances.first() {
+        let version = match processes.first() {
             Some(newest) => behaviour::of_source(&newest.source).map(|(_, version)| version.to_string()),
             None => finds["version"].as_str().map(str::to_string),
         };
-        let meta = match instances.first() {
+        let meta = match processes.first() {
             Some(newest) => app.engine.behaviour_meta(&newest.source),
             None => {
                 app.engine.behaviour_found(Some(&project), &name, None).ok().map(|found| found.meta().clone())
             }
         };
-        let ids: Vec<&str> = instances.iter().map(|one| one.id.as_str()).collect();
+        let ids: Vec<&str> = processes.iter().map(|one| one.id.as_str()).collect();
         let mine =
             recent.iter().filter(|run| ids.contains(&run.instance.as_str())).take(RUNS).cloned().collect();
         let runs = crate::handed::runs(&app, &who, mine).await;
         let (written_in, from) = written(&app, &shipped, &project, &name, version.as_deref());
-        let live = instances.iter().filter(|one| one.status.is_live()).count();
-        let each: Vec<Value> = instances
+        let live = processes.iter().filter(|one| one.status.is_live()).count();
+        let each: Vec<Value> = processes
             .iter()
             .map(|one| {
                 let version = behaviour::of_source(&one.source).map(|(_, version)| version.to_string());

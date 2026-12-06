@@ -136,6 +136,10 @@ pub struct View {
     /// Who made it, as an actor, where somebody did: whose a private one is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
+    /// Laid out as a form: what it asks, and who may send it (`crate::forms`). Kept however it is laid out, as a
+    /// chart is; sent only where it is laid out as one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<crate::forms::Form>,
 }
 
 /// Who sees a view of a table.
@@ -210,6 +214,7 @@ impl View {
             pages: View::pages_read(name, body.get("pages"))?,
             chart: Chart::read(name, body.get("chart"))?,
             colours: Colouring::read(name, body.get("colours"))?,
+            form: crate::forms::Form::read(name, body.get("form"))?,
             // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
             ..View::default()
         })
@@ -631,4 +636,40 @@ fn kind_of<'a>(fields: &'a [Field], name: &str) -> Option<&'a str> {
 /// has under its own name: all of it, but what a field is called.
 pub fn stamps_of(fields: &[Field]) -> impl Iterator<Item = &'static kernel::stamped::Stamp> + '_ {
     kernel::stamped::STAMPED.iter().filter(|stamp| !fields.iter().any(|field| field.name == stamp.name))
+}
+
+/// Every name of a field a view says, in what it says of it, called `to` where it said `from`: its grouping, its
+/// board's and its done, its sorting, what it hides, its stamps, its filters' and sorts' fields, and the keys of
+/// what it keeps by field.
+pub fn renamed_in(value: &mut Value, from: &str, to: &str) {
+    const NAMING: &[&str] = &["by", "group", "done", "sort", "field", "column"];
+    const LISTING: &[&str] = &["hides", "stamps", "order", "columns"];
+    const KEYED: &[&str] = &["only", "lanes", "widths"];
+    match value {
+        Value::Object(map) => {
+            for (key, one) in map.iter_mut() {
+                match one {
+                    Value::String(said) if NAMING.contains(&key.as_str()) && said == from => {
+                        *said = to.to_string()
+                    }
+                    Value::Array(list) if LISTING.contains(&key.as_str()) => {
+                        for item in list.iter_mut() {
+                            match item {
+                                Value::String(said) if said == from => *said = to.to_string(),
+                                other => renamed_in(other, from, to),
+                            }
+                        }
+                    }
+                    Value::Object(keyed) if KEYED.contains(&key.as_str()) && keyed.contains_key(from) => {
+                        if let Some(moved) = keyed.remove(from) {
+                            keyed.insert(to.to_string(), moved);
+                        }
+                    }
+                    other => renamed_in(other, from, to),
+                }
+            }
+        }
+        Value::Array(list) => list.iter_mut().for_each(|one| renamed_in(one, from, to)),
+        _ => {}
+    }
 }

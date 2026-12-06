@@ -153,7 +153,7 @@ export function ViewTabs({
                     onRenamed?.(null);
                   }
                 }}
-                onBlur={(event) => event.currentTarget.dataset.settled !== 'yes' && onRenamed?.(event.currentTarget.value)}
+                onFocusOut={(event) => event.currentTarget.dataset.settled !== 'yes' && onRenamed?.(event.currentTarget.value)}
               />
               </span>
               {view.visibility === 'private' && (
@@ -390,7 +390,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         aria-label="What this view is called"
         defaultValue={titled(name)}
         key={name}
-        onBlur={(event) => {
+        onFocusOut={(event) => {
           const next = event.currentTarget.value.trim();
           if (next && next !== titled(name)) onRename(next);
         }}

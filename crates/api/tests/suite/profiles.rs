@@ -66,7 +66,7 @@ async fn refused(config: Config) -> String {
 /// What a factory lists as the factories on its device, asked as a page
 /// reached at `host` would ask, with whatever else a proxy would add.
 async fn listed(rig: &Rig, host: Option<&str>, more: &[(&str, &str)]) -> Value {
-    let mut request = reqwest::Client::new().get(format!("{}/api/profiles", rig.url)).bearer_auth(&rig.token);
+    let mut request = crate::client().get(format!("{}/api/profiles", rig.url)).bearer_auth(&rig.token);
     if let Some(host) = host {
         request = request.header("host", host);
     }
@@ -308,7 +308,7 @@ async fn a_browser_on_one_host_is_signed_in_to_each_factory_separately() {
         let url = format!("{}/api/auth/login", rig.url);
         async move {
             let body = json!({ "email": "ada@example.com", "password": "correct horse", "page": true });
-            let response = reqwest::Client::new().post(url).json(&body).send().await.unwrap();
+            let response = crate::client().post(url).json(&body).send().await.unwrap();
             let cookie = response.headers()["set-cookie"].to_str().unwrap().to_string();
             // And the key its page keeps, which goes with what the page asks.
             let key = response.json::<Value>().await.unwrap()["page"].as_str().unwrap().to_string();
@@ -327,7 +327,7 @@ async fn a_browser_on_one_host_is_signed_in_to_each_factory_separately() {
     // So a browser sends all three to each of them, and each takes its own.
     let all = format!("{prods}; {devs}; {plain}");
     let signed_in = |rig: &Rig, cookies: &str, key: &str| {
-        let request = reqwest::Client::new()
+        let request = crate::client()
             .get(format!("{}/api/meta", rig.url))
             .header("cookie", cookies)
             .header("x-page-key", key);
@@ -603,7 +603,7 @@ async fn another_profile_is_started_over_from_this_ones_settings_and_never_this_
     let reset = |rig: &Rig, name: &str, token: &str| {
         let (url, name, token) = (rig.url.clone(), name.to_string(), token.to_string());
         async move {
-            let response = reqwest::Client::new()
+            let response = crate::client()
                 .post(format!("{url}/api/profiles/{name}/reset"))
                 .bearer_auth(token)
                 .json(&json!({}))

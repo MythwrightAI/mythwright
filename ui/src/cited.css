@@ -52,3 +52,9 @@ sup.cite { position: relative; top: -0.15em; margin: 0 1px 0 1px; font-size: 0.7
 .page-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: calc(12px * var(--size)); }
 .page-card-open { font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .page-card-open:hover { text-decoration: underline; }
+/* A link to somewhere outside opens as it is clicked (`write/clicked.ts`), and has its site's small icon before it, as
+   the factory fetched it once the link was written, or a plain mark where it has none (card 963). */
+.ProseMirror a[href^='http://'], .ProseMirror a[href^='https://'] { cursor: pointer; }
+.ProseMirror .link-site { display: inline-grid; place-items: center; width: calc(14px * var(--size)); height: calc(14px * var(--size)); margin: 0 3px 0 1px; vertical-align: -2px; user-select: none; }
+.ProseMirror .link-site > img { width: 100%; height: 100%; border-radius: calc(2px * var(--round)); object-fit: contain; }
+.ProseMirror .link-site:not(:has(img))::before { content: ''; width: 60%; height: 60%; border: 1.5px solid var(--faint); border-radius: 50%; }

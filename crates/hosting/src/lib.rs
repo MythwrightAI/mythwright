@@ -17,6 +17,7 @@ pub mod group;
 mod here;
 pub mod kept;
 pub mod machine;
+pub mod measured;
 pub mod named;
 pub mod outlives;
 pub mod owned;
@@ -34,6 +35,7 @@ mod service;
 pub mod shares;
 mod shell;
 mod system;
+pub mod tested;
 pub mod toolchains;
 pub mod unsaid;
 mod waited;
@@ -47,7 +49,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::{Journal, Logs};
 use kernel::{Result, Source};
-use runner::{Engine, InstanceInfo, Registry};
+use runner::{Engine, ProcessInfo, Registry};
 use serde_json::json;
 use tokio::task::AbortHandle;
 
@@ -316,7 +318,7 @@ impl Hosting {
     /// instance stops, what it held is stopped with it.
     pub fn attach(&self, engine: &Engine) {
         let hosting = self.clone();
-        engine.on_stop(Arc::new(move |info: InstanceInfo| {
+        engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let hosting = hosting.clone();
             Box::pin(async move {
                 for hold in &info.holds {

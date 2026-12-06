@@ -16,7 +16,7 @@ import { logBetween, tailLog } from '../runread.ts';
 import { drawnOf, earlierAsked, earlierSaid, earlierThan, WINDOW } from '../staged.ts';
 import { useEvents } from '../ui.tsx';
 import { useKept } from './returned.tsx';
-import { WithRunning } from './running.tsx';
+import { JsonView } from './jsonview.tsx';
 
 /**
  * What a step's row opens into, under three heads (card 904): what it Received (what it was handed, and for the run's
@@ -32,13 +32,9 @@ export function StepInside({ run, step, made, logged, received, more }: { run: s
       {received && <StepReceived received={received} />}
       {(failed || gave) && (
         <section class="step-part step-part-gave" aria-label="Gave">
-          <h4 class="step-part-head">Gave</h4>
+          {/* What it gave is shown Raw or as a tree, with the switch on the head's line (`jsonview.tsx`). */}
+          {gave ? <JsonView value={step.output} raw={outputWhole(step.output)} label="What it gave" rawClass="step-gave" head={<h4 class="step-part-head">Gave</h4>} /> : <h4 class="step-part-head">Gave</h4>}
           {failed && <pre class="code-box error-text step-error">{step.error}</pre>}
-          {gave && (
-            <pre class="code-box step-gave" aria-label="What it gave">
-              <WithRunning text={outputWhole(step.output)} />
-            </pre>
-          )}
         </section>
       )}
       {logged && (
@@ -60,19 +56,15 @@ export function receivedToShow(received: Received): boolean {
 /** What a step received, under its head: what set the run off, where it is the first step, and what it was handed. */
 function StepReceived({ received }: { received: Received }) {
   if (!receivedToShow(received) && received.kept !== 'not kept') return null;
+  const head = <h4 class="step-part-head">Received</h4>;
+  const heard = received.heard;
+  const handed = received.handed && Object.keys(received.handed).length > 0 ? received.handed : null;
   return (
     <section class="step-part step-part-received" aria-label="Received" data-kept={received.kept}>
-      <h4 class="step-part-head">Received</h4>
-      {received.heard && (
-        <pre class="code-box step-heard" aria-label="What set the run off">
-          <WithRunning text={`${received.heard.topic}\n${outputWhole(received.heard.data)}`} />
-        </pre>
-      )}
-      {received.handed && Object.keys(received.handed).length > 0 && (
-        <pre class="code-box step-received" aria-label="What it was handed">
-          <WithRunning text={outputWhole(received.handed)} />
-        </pre>
-      )}
+      {/* The head on the line of the first value's switch, as Gave's is; alone where there is no value under it. */}
+      {!heard && !handed && head}
+      {heard && <JsonView value={{ topic: heard.topic, data: heard.data }} raw={`${heard.topic}\n${outputWhole(heard.data)}`} label="What set the run off" rawClass="step-heard" head={head} />}
+      {handed && <JsonView value={handed} raw={outputWhole(handed)} label="What it was handed" rawClass="step-received" head={heard ? undefined : head} />}
       {received.said && <p class="faint step-part-said">{received.said}</p>}
     </section>
   );

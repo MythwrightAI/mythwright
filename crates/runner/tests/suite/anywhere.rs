@@ -55,7 +55,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kernel::Event;
-use runner::InstanceFilter;
+use runner::ProcessFilter;
 use serde_json::{Map, Value, json};
 
 use crate::Rig;
@@ -561,9 +561,9 @@ impl Play {
     /// What the play came to, with nothing in it that is another every time.
     pub(crate) async fn came(&self) -> Value {
         let rig = &self.rig;
-        let filter = InstanceFilter { limit: 10_000, ..Default::default() };
-        let all = rig.engine.instances(filter).await.unwrap();
-        let by_id: HashMap<&str, &runner::InstanceInfo> =
+        let filter = ProcessFilter { limit: 10_000, ..Default::default() };
+        let all = rig.engine.processes(filter).await.unwrap();
+        let by_id: HashMap<&str, &runner::ProcessInfo> =
             all.iter().map(|one| (one.id.as_str(), one)).collect();
         let path = |id: &str| -> String {
             let (mut names, mut at) = (Vec::new(), by_id.get(id).copied());

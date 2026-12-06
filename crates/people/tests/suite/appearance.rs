@@ -99,6 +99,17 @@ fn a_setting_kept_before_a_tables_pages_were_a_word_of_it_shows_fifty_rows_and_o
 }
 
 #[test]
+fn a_setting_kept_before_writing_was_a_word_of_it_fades_the_tabs_and_rail_and_stays_is_kept_as_said() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons", "rows": "75" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.rows.as_str(), kept.writing.as_str()), ("75", "fades"));
+    assert_eq!(checked(&json!({})).unwrap().writing, "fades");
+    assert_eq!(checked(&json!({ "writing": "stays" })).unwrap().writing, "stays");
+    let refused = checked(&json!({ "writing": "hides" })).unwrap_err();
+    assert!(refused.contains("`writing` is one of fades, stays"), "{refused}");
+}
+
+#[test]
 fn a_setting_kept_while_a_documents_properties_had_a_panel_is_read_without_it_and_the_word_is_said_no_more() {
     let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons", "rows": "75", "properties": "hidden" });
     let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
@@ -141,11 +152,25 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
             "contents": "shown",
             "typeface": "sans",
             "folds": "boxes",
-            "rows": "50"
+            "rows": "50",
+            "writing": "fades",
+            "links": "drawer"
         })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
     assert_eq!((told(&grace), told(&ada)), (2, 0));
+}
+
+#[test]
+fn a_setting_kept_before_links_was_a_word_of_it_opens_them_in_the_drawer_and_the_browser_is_kept_as_said() {
+    let before =
+        json!({ "text": "larger", "width": "wide", "colour": "dark", "rows": "75", "writing": "stays" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.writing.as_str(), kept.links.as_str()), ("stays", "drawer"));
+    assert_eq!(checked(&json!({})).unwrap().links, "drawer");
+    assert_eq!(checked(&json!({ "links": "browser" })).unwrap().links, "browser");
+    let refused = checked(&json!({ "links": "tab" })).unwrap_err();
+    assert!(refused.contains("`links` is one of drawer, browser"), "{refused}");
 }
 
 #[test]

@@ -200,8 +200,8 @@ try {
   await panel.getByRole('button', { name: 'Handbook: more', exact: true }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: 'Move to…', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await shown(dialog.locator('.wiki-move').first(), 'the places offered');
-  const places = (await dialog.locator('.wiki-move').allInnerTexts()).join(' | ');
+  await shown(dialog.locator('.wiki-move:not(.wiki-owner)').first(), 'the places offered');
+  const places = (await dialog.locator('.wiki-move:not(.wiki-owner)').allInnerTexts()).join(' | ');
   expect(`no library among the places, got ${places}`, !/Docs|Days|Diary|Ledger|Welcome/.test(places));
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 

@@ -46,7 +46,7 @@ async fn runs_of(daemon: &Daemon, instance: &str) -> Vec<String> {
 }
 
 /// The id of the one instance of a behaviour there is.
-async fn instance_of(daemon: &Daemon, behaviour: &str) -> String {
+async fn process_of(daemon: &Daemon, behaviour: &str) -> String {
     let all = daemon.run(&["processes", "--all", "--json"]).await.ok();
     let all: serde_json::Value = serde_json::from_str(&all).unwrap();
     let found = all["instances"].as_array().unwrap().iter().find(|instance| {
@@ -112,8 +112,8 @@ async fn a_blueprint_played_in_a_factory_that_says_what_is_handed_is_read_step_b
 
     // The run, step by step: what each was handed as `${ }` came to, what
     // it gave, and that it was taken up again.
-    let greeter = instance_of(&daemon, "greeter").await;
-    let hello = instance_of(&daemon, "hello").await;
+    let greeter = process_of(&daemon, "greeter").await;
+    let hello = process_of(&daemon, "hello").await;
     let run = daemon.run(&["logs", &runs_of(&daemon, &greeter).await[0]]).await.ok();
     assert_eq!(
         run,

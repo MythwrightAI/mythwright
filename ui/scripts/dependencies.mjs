@@ -108,10 +108,19 @@ try {
   const mark = card('shop-2').locator('.card-blocked');
   await mark.waitFor();
   expect('the floor and the walls to carry no mark', (await card('shop-1').locator('.card-blocked').count()) === 0 && (await card('shop-3').locator('.card-blocked').count()) === 0);
-  const names = mark.locator('.card-blocked-by');
+  const names = card('shop-2').locator('.card-blocked-by');
   expect('the names hidden until it is pointed at', !(await names.isVisible()));
+  expect('no tooltip saying the names again', (await mark.getAttribute('title')) === null);
+  const shut = await card('shop-2').boundingBox();
   await mark.hover();
   await names.waitFor({ state: 'visible' });
+  // Eased open by its rows, not shown at once: the line's height grows over its 180 ms, and the mark keeps its box.
+  const eased = await names.evaluate((line) => getComputedStyle(line).transitionDuration.split(',').map((one) => one.trim()));
+  expect(`the line eased open over 180 ms (${eased})`, eased.every((one) => one === '0.18s'));
+  await page.waitForFunction((line) => line.getBoundingClientRect().height >= line.firstElementChild.scrollHeight - 0.5 && getComputedStyle(line).opacity === '1', await names.elementHandle());
+  const [open, markOpen] = [await card('shop-2').boundingBox(), await mark.boundingBox()];
+  expect(`the card let down by the line alone (${shut.height} to ${open.height})`, open.height > shut.height && Math.abs(open.width - shut.width) < 0.5);
+  expect(`the mark kept its own box (${JSON.stringify(markOpen)})`, markOpen.height < 30);
   expect(`the names to say the floor, got "${await names.innerText()}"`, /shop-1 Lay the floor \(backlog\)/.test(await names.innerText()));
   await page.screenshot({ path: `${out}/dependencies-0-mark.png`, animations: 'disabled' });
   await page.mouse.move(5, 5);
@@ -121,6 +130,11 @@ try {
   await page.keyboard.press('Tab');
   await names.waitFor({ state: 'visible' });
   expect('the mark to say what it is to the keyboard', /^Blocked by shop-1 Lay the floor/.test((await mark.getAttribute('aria-label')) ?? ''));
+  // Where less motion is asked for, it opens at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const still = await names.evaluate((line) => getComputedStyle(line).transitionDuration.split(',').map((one) => one.trim()));
+  expect(`the line opened at once with less motion (${still})`, still.every((one) => parseFloat(one) < 0.001));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const within = async (what, inner, outer) => {
     const [a, b] = [await inner.boundingBox(), await outer.boundingBox()];
     expect(`${what} within its box (${JSON.stringify(a)} in ${JSON.stringify(b)})`, a && b && a.x >= b.x - 0.5 && a.x + a.width <= b.x + b.width + 0.5);

@@ -128,6 +128,12 @@ pub const TABLES: &[&str] = &[
 /// folder. And how long what is deleted is kept in the Trash (`studio::trash`), whose rows and files go too.
 /// And how each project's things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
+    // A project's parts as pages, and the numbers of records taken away for good (card 905, B3).
+    kernel::topics::PARTS,
+    // What a change of a page's sub-pages left for their keeper, and that every page was given its blocks (card 905, B1).
+    kernel::topics::PLACING,
+    kernel::topics::BLOCKED,
+    studio::retired::RETIRED,
     "board.columns",
     "history",
     studio::speaker::NAMESPACE,
@@ -135,7 +141,7 @@ pub const KEPT: &[&str] = &[
     journal::letgo::KEEPS,
     studio::trash::KEEPS,
     kernel::outline::NAMESPACE,
-    // And how each workspace's resource groups, pages, channels, folders and links are arranged (card 865, G3).
+    // And how each workspace's projects, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,
     // The resource types people made (card 865, G4; `resources::types`).
     studio::typedrule::KEPT,

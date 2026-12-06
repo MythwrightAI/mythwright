@@ -23,6 +23,7 @@ import type { Asking } from '../waysasked.ts';
 import { attempt, drawer, me, toast } from '../store.ts';
 import { Modal, useEvents } from '../ui.tsx';
 import { ago, count } from '../util.ts';
+import { Cardable } from './cardable.tsx';
 
 interface Shown {
   comparison: Comparison;
@@ -77,26 +78,28 @@ function One({ shown }: { shown: Shown }) {
         {inForce(one) && <button onClick={() => setEnding(true)}>{one.ended === null ? 'End it' : 'Say again which way goes on'}</button>}
       </div>
       <div class="compare-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Way</th>
-              <th class="num">Share</th>
-              <th class="num">Went</th>
-              <th>What it does</th>
-            </tr>
-          </thead>
-          <tbody>
-            {one.ways.map((way) => (
-              <tr key={way.name} class="compared-way">
-                <td>{way.name}</td>
-                <td class="num">{way.share}</td>
-                <td class="num">{count(way.went)}</td>
-                <td class="compared-does">{does(way)}</td>
+        <Cardable at={640}>
+          <table>
+            <thead>
+              <tr>
+                <th>Way</th>
+                <th class="num">Share</th>
+                <th class="num">Went</th>
+                <th>What it does</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {one.ways.map((way) => (
+                <tr key={way.name} class="compared-way">
+                  <td>{way.name}</td>
+                  <td class="num">{way.share}</td>
+                  <td class="num">{count(way.went)}</td>
+                  <td class="compared-does">{does(way)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Cardable>
         <Shares one={one} rolled={rolledOf(beside.rolled)} />
         <table class="compared-counts">
           <thead>

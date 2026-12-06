@@ -1,6 +1,7 @@
 // Who someone in a channel is: what an agent runs on, and the card shown
 // when a person, an agent or a bot is pointed at.
 
+import { modesOf } from './addagent.tsx';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -218,8 +219,8 @@ export function Who(props: { member: Member; children: ComponentChildren; class?
       tabIndex={0}
       onMouseEnter={open}
       onMouseLeave={leave}
-      onFocus={open}
-      onBlur={hide}
+      onFocusIn={open}
+      onFocusOut={hide}
       onPointerDown={(event) => {
         pressed.current = event.pointerType === 'touch';
         wasShown.current = pressed.current ? showing : undefined;
@@ -302,6 +303,7 @@ function Card({ member }: { member: Member }) {
     const provider = providers.value.find((one) => one.name === slot.adapter);
     const model = said(slot);
     const may = permissionModes.value.find((mode) => mode.name === slot.permission_mode);
+    const held = modesOf(slot.adapter).find((mode) => mode.name === slot.permission_mode);
     const busy = working.value[slot.name];
     return (
       <>
@@ -312,10 +314,11 @@ function Card({ member }: { member: Member }) {
             {provider?.title ?? slot.adapter}
             {(model || provider?.kind !== 'builtin') && <span class="muted"> · {model ?? 'its usual model'}</span>}
           </dd>
-          <dt>May do</dt>
+          {/* Its program's own approval mode, in that program's words (card 918). */}
+          <dt title={`Its program's own, set by ${provider?.title ?? slot.adapter}, which enforces it`}>Approval mode</dt>
           <dd>
-            {slot.permission_mode}
-            {may && <span class="muted">: {may.means}</span>}
+            {held?.called ?? slot.permission_mode}
+            {(held ?? may) && <span class="muted">: {(held ?? may)!.means}</span>}
           </dd>
           <Sees slot={slot} builtin={provider?.kind === 'builtin'} />
           {slot.project && (

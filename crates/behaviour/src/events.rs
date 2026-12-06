@@ -33,6 +33,20 @@ pub struct EventSpec {
     /// may hear; nothing until whoever describes the event has said
     /// ([`heard`]), which a test holds every one to.
     pub hears: Option<String>,
+    /// What of a table it is about, where it changes what a view of the table shows (card 947, L1): a row, read again
+    /// by its id, or the table itself, whose view is read again whole. Said by whoever describes it, from the
+    /// builder it is described by; not handed out with the catalog.
+    #[serde(skip)]
+    pub of: Option<Of>,
+}
+
+/// What of a table an event is about ([`EventSpec::of`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Of {
+    /// A row: it carries the row's `id`, its `project`, and its `collection` (or it is the board's: `board.item.*`).
+    Row,
+    /// The table: it carries its `project`, and its name as `name` or `collection`.
+    Table,
 }
 
 /// For an event anybody with a credential may hear: that the daemon
@@ -90,7 +104,20 @@ impl EventSpec {
             open: false,
             kept: true,
             hears: None,
+            of: None,
         }
+    }
+
+    /// Of a row of a table: a live view of the table reads the row again by its id (L1).
+    pub fn of_row(mut self) -> Self {
+        self.of = Some(Of::Row);
+        self
+    }
+
+    /// Of a table: a live view of it is read again whole (L1).
+    pub fn of_table(mut self) -> Self {
+        self.of = Some(Of::Table);
+        self
     }
 
     /// A field that is there every time.

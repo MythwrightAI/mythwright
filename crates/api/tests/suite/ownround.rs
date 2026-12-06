@@ -86,7 +86,7 @@ async fn a_card_a_working_stage_took_before_it_looked_for_what_was_left_in_hand_
         stage["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/working@22");
     let stage = stage.unwrap()["id"].as_str().unwrap().to_string();
     let said = json!({ "card": id, "moved": found["moved"], "project": "shop", "stage": "ready" });
-    let resumed = rig.node().app.journal.emit("stage.resumed", kernel::Source::instance(&stage), said).await;
+    let resumed = rig.node().app.journal.emit("stage.resumed", kernel::Source::process(&stage), said).await;
     let resumed = resumed.unwrap().seq;
 
     // Let finish, the round hands the card on, and nothing took it up as

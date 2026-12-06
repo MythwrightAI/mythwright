@@ -1,0 +1,35 @@
+[package]
+name = "deployed"
+description = "The routes of a project's environments: each one, its variables, secrets, rules and members, what it is loaded with and run under it, the factory's own secrets, and feature flags; merged by api into its router, every path as it was."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+agents = { workspace = true }
+axum = { workspace = true }
+behaviour = { workspace = true }
+behaviours = { workspace = true }
+brand = { workspace = true }
+comparisons = { workspace = true }
+environments = { workspace = true }
+hosting = { workspace = true }
+journal = { workspace = true }
+kernel = { workspace = true }
+modules = { workspace = true }
+places = { workspace = true }
+resources = { workspace = true }
+runner = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+setup = { workspace = true }
+studio = { workspace = true }

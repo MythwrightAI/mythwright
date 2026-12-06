@@ -21,7 +21,7 @@ export function isStamped(name: string, fields: Field[]): boolean {
 }
 
 /** The names of the factory's accounts, by actor, read once for whoever may read them; nothing for whoever may not. */
-const accounts = signal<Record<string, string>>({});
+export const accounts = signal<Record<string, string>>({});
 let asked = false;
 function readAccounts(): void {
   if (asked) return;

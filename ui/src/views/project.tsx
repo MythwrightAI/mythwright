@@ -26,6 +26,7 @@ import { Badge, Empty, NotTrusted, useEvents } from '../ui.tsx';
 import { duration, parentOf, when } from '../util.ts';
 import { PagePreview } from './file.tsx';
 import { glyph, Titled } from './pagehead.tsx';
+import { secretsLine } from './projectsecrets.tsx';
 import { signs } from './signs.tsx';
 import { README } from './repo.tsx';
 import { hashed } from '../kept.ts';
@@ -36,6 +37,7 @@ import { ProjectActs } from './trusted.tsx';
 import { headWord } from './thingwas.tsx';
 import { LinkedHere } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
+import { Cardable } from './cardable.tsx';
 
 /** How many cards of a column are shown before the rest are counted. */
 const SHOWN = 4;
@@ -114,8 +116,6 @@ export function ProjectHome({ id }: { id: string }) {
       <div class="view-head">
         <Titled>
           <h1>{project.name}</h1>
-          {/* What it is, as people read it (card 865): a resource group, which the code and the commands call a project. */}
-          <span class="faint project-kind">Resource group</span>
           <NotTrusted project={id} />
           <code class="faint truncate">{project.path}</code>
         </Titled>
@@ -125,6 +125,8 @@ export function ProjectHome({ id }: { id: string }) {
           id={id}
           more={() => [
             { label: headWord(id, 'environments', 'Environments'), hint: environmentsHint(id), mark: glyph('◇'), act: () => openTab({ kind: 'environments', project: id }) },
+            // Its keys, always reached from here, where it has environments or none (card 939, `projectsecrets.tsx`).
+            ...secretsLine(id),
             // Its pipelines are a line of the side panel once one runs: here they are reached before then.
             { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: <span class="glyph">{signs.pipeline(14)}</span>, act: () => openTab({ kind: 'pipelines', project: id }) },
             // Called something else, for whoever may arrange it (`outline.tsx`): its id stays as it is.
@@ -167,31 +169,33 @@ export function ProjectHome({ id }: { id: string }) {
           <div class="panel">
             <div class="panel-head">
               <h2>Said lately</h2>
-              <span class="muted">where the resource group is talked about</span>
+              <span class="muted">where the project is talked about</span>
             </div>
-            <table class="said">
-              <tbody>
-                {said.map(({ channel, message }) => (
-                  <tr key={message.id} class="clickable" onClick={() => openTab({ kind: 'channel', id: channel.id }, { message: message.id })}>
-                    <td class="muted">{when(message.created)}</td>
-                    <td class="muted">{hashed(channel)}</td>
-                    <td>
-                      <strong>{message.author_name}</strong>
-                    </td>
-                    <td>
-                      <span class="said-body">{message.body}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Cardable at={640}>
+              <table class="said">
+                <tbody>
+                  {said.map(({ channel, message }) => (
+                    <tr key={message.id} class="clickable" onClick={() => openTab({ kind: 'channel', id: channel.id }, { message: message.id })}>
+                      <td class="muted">{when(message.created)}</td>
+                      <td class="muted">{hashed(channel)}</td>
+                      <td>
+                        <strong>{message.author_name}</strong>
+                      </td>
+                      <td>
+                        <span class="said-body">{message.body}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           </div>
         )}
 
         <div class="panel">
           <div class="panel-head">
             <h2>Recent runs</h2>
-            <span class="muted">of what was applied for this resource group</span>
+            <span class="muted">of what was applied for this project</span>
             <span class="grow" />
             <button class="ghost link" onClick={narrowed({ kind: 'activity' })}>
               All its activity
@@ -200,32 +204,34 @@ export function ProjectHome({ id }: { id: string }) {
               Its measurements
             </button>
           </div>
-          <table>
-            <tbody>
-              {runs.map((run) => (
-                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
-                  <td class="muted">{when(run.started)}</td>
-                  <td>{blueprint.get(run.instance) ?? <Running id={run.instance} plain />}</td>
-                  <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
-                  <td>
-                    <Badge status={run.status} />
-                  </td>
-                  <td class="num">{run.finished ? duration(run.finished - run.started) : ''}</td>
-                </tr>
-              ))}
-              {runs.length === 0 && (
-                <tr>
-                  <td class="faint">Nothing has run for it yet. Apply a blueprint for it, or ask an agent to set up its fleet.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          <Cardable at={640}>
+            <table>
+              <tbody>
+                {runs.map((run) => (
+                  <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
+                    <td class="muted">{when(run.started)}</td>
+                    <td>{blueprint.get(run.instance) ?? <Running id={run.instance} plain />}</td>
+                    <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
+                    <td>
+                      <Badge status={run.status} />
+                    </td>
+                    <td class="num">{run.finished ? duration(run.finished - run.started) : ''}</td>
+                  </tr>
+                ))}
+                {runs.length === 0 && (
+                  <tr>
+                    <td class="faint">Nothing has run for it yet. Apply a blueprint for it, or ask an agent to set up its fleet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </Cardable>
         </div>
 
         <div class="panel">
           <div class="panel-head">
             <h2>{about?.name ?? 'README.md'}</h2>
-            <span class="muted">what the resource group says it is</span>
+            <span class="muted">what the project says it is</span>
             <span class="grow" />
             <button class="ghost link" onClick={() => openTab({ kind: 'repo', project: id })}>
               Its repo
@@ -244,7 +250,7 @@ export function ProjectHome({ id }: { id: string }) {
           </div>
           {!about ? (
             <Empty title="This project has no README.md">
-              <span>What a resource group is for is best said in one. Ask an agent to write it, or add the file to its folder.</span>
+              <span>What a project is for is best said in one. Ask an agent to write it, or add the file to its folder.</span>
             </Empty>
           ) : readme == null ? (
             <div class="empty">Reading {about.name}</div>

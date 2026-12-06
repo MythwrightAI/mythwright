@@ -129,3 +129,29 @@ fn what_a_view_was_held_to_before_reads_as_the_same_conditions() {
         ])
     );
 }
+
+#[test]
+fn a_condition_worked_out_at_the_moment_it_is_read_is_told_apart_from_one_that_holds_still() {
+    let condition = |field: &str, is: &str, value: Value| Condition {
+        field: field.into(),
+        is: is.into(),
+        value: Some(value),
+    };
+    // A day said by a word, of a column of days or moments, and how far back from now: each moves as time does.
+    for (kind, condition) in [
+        ("date", condition("due", "is", json!("today"))),
+        ("date", condition("due", "on_or_before", json!("next_week"))),
+        ("time", condition("at", "since", json!("week"))),
+    ] {
+        assert!(filter::moves_with_time(&condition, kind), "{condition:?}");
+    }
+    // A day written out, words of a column of words, and the reader (who stays who they are) hold still.
+    for (kind, condition) in [
+        ("date", condition("due", "is", json!("2026-12-25"))),
+        ("text", condition("title", "is", json!("today"))),
+        ("actor", condition("owner", "any", json!(["me"]))),
+        ("number", condition("points", "gt", json!(3))),
+    ] {
+        assert!(!filter::moves_with_time(&condition, kind), "{condition:?}");
+    }
+}

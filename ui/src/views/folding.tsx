@@ -25,6 +25,7 @@ import { foldersOf, keysOf } from '../outline.ts';
 import { tableOfThing, thingsUnfolded } from '../linemarks.ts';
 import { listingOf } from './outline.tsx';
 import { rowsRead } from './thingrows.tsx';
+import { viewsRead } from './viewrows.tsx';
 import { libraryPageOf } from '../shelf.ts';
 import { topics, topicsRead } from '../topicsread.ts';
 import { heldRead } from './inside.tsx';
@@ -62,7 +63,9 @@ function expandAll(): void {
       const table = tableOfThing(thing);
       // A library unfolds into its pages (`LibraryPages`): how many are directly under it, where they were read.
       if (table && thing.startsWith('library:')) return libraryRead(project.id, table);
-      return table ? rowsRead(project.id, table) : heldRead(project.id, thing);
+      // Mockups by their first rows; any other table by the rows of its views (`viewrows.tsx`).
+      if (table && thing.startsWith('mockups:')) return rowsRead(project.id, table);
+      return table ? viewsRead(project.id, table) : heldRead(project.id, thing);
     }),
   }));
   turnedTo(unfoldedAll(turned.value, resourcesFolds(read, foldersIn(placed(listed, projectsFolder.value)))));

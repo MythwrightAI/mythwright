@@ -17,15 +17,16 @@ import { call } from '../api.ts';
 import { nameOf } from '../behaving.ts';
 import { goneBy } from '../drawerkept.ts';
 import { environmentsOf, readEnvironments } from '../envsheld.ts';
-import { type May, type Secret, type Variable, handedAs, mayOf, secretSaid, valueOf, written } from '../projectenvs.ts';
+import { type May, type Named, type Secret, type Variable, handedAs, handedTo, mayOf, secretSaid, valueOf, written } from '../projectenvs.ts';
 import { type Drawer, drawer, me, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { ago } from '../util.ts';
-import { EnvironmentMembers } from './envmembers.tsx';
+import { EnvironmentDetails } from './envmembers.tsx';
 import { Loaded } from './envrun.tsx';
 import { RulesPart, RunsPart } from './envrules.tsx';
 import { FlagsIn } from './projectflags.tsx';
 import { useKept } from './returned.tsx';
+import { SecretNameSaid } from './secretname.tsx';
 
 /** Where an environment is asked for of the daemon. */
 export const at = (project: string, environment: string) => `/projects/${encodeURIComponent(project)}/environments/${encodeURIComponent(environment)}`;
@@ -48,11 +49,14 @@ const opened = new WeakMap<Drawer, { project: string; name: string }>();
 /** The environment the open drawer is of, where it is one. */
 export const openedEnvironment = (): { project: string; name: string } | null => (drawer.value && opened.get(drawer.value)) ?? null;
 
-/** Opens `name` of `project` in the drawer. */
-export function openEnvironment(project: string, name: string): void {
+/** Where an environment is opened at: its top, or its Secrets (card 939), and there with "Set a secret…" asked at once. */
+export type OpenedAt = 'top' | 'secrets' | 'add';
+
+/** Opens `name` of `project` in the drawer, at its top or at its Secrets. */
+export function openEnvironment(project: string, name: string, place: OpenedAt = 'top'): void {
   const made: Drawer = {
     title: name,
-    body: () => <Opened key={`${project}/${name}`} project={project} name={name} />,
+    body: () => <Opened key={`${project}/${name}`} project={project} name={name} openedAt={place} />,
     gone: goneBy(() => call('GET', at(project, name))),
   };
   opened.set(made, { project, name });
@@ -67,7 +71,7 @@ function putAway(project: string, name: string): void {
 }
 
 /** One environment, in the drawer: its variables, its secrets, and its taking away. */
-function Opened({ project, name }: { project: string; name: string }) {
+function Opened({ project, name, openedAt = 'top' }: { project: string; name: string; openedAt?: OpenedAt }) {
   const may = mayOf(me.value?.principal.scopes ?? []);
   const listed = environmentsOf.value[project];
   const environment = listed?.find((one) => one.name === name) ?? null;
@@ -79,6 +83,19 @@ function Opened({ project, name }: { project: string; name: string }) {
   const [adding, setAdding] = useKept(`env-adding:${project}/${name}`, { name: '', value: '' });
   // A value being written, kept until it is sent (as the box is left) and the daemon has answered.
   const [drafts, setDrafts] = useKept<Record<string, string>>(`env-drafts:${project}/${name}`, {});
+  // What else hands each secret, and as what (a service, an agent's own row), for whoever manages them: read again as
+  // the environment is (card 941).
+  const [handing, setHanding] = useState<Record<string, Named>>({});
+  useEffect(() => {
+    if (!may.secrets || !environment) return;
+    let gone = false;
+    void call<{ secrets: { name: string; named: Named }[] }>('GET', `${base}/secrets`)
+      .then((read) => !gone && setHanding(Object.fromEntries(read.secrets.map((one) => [one.name, one.named]))))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [base, may.secrets, environment]);
 
   // Not among what was last read: one just made is read a moment later, and one taken away is gone. The daemon is asked which.
   const missing = listed !== undefined && environment === null;
@@ -86,6 +103,30 @@ function Opened({ project, name }: { project: string; name: string }) {
     if (!missing) return;
     void goneBy(() => call('GET', base))().then((gone) => gone && putAway(project, name));
   }, [missing, base]);
+
+  // Opened at its Secrets (the project's Secrets, the palette's Open secrets and Add a secret): brought into view once
+  // drawn, and for Add a secret, "Set a secret…" asked of whoever may.
+  // What is above it is read as it opens (the builders, the runs) and grows, so it is kept in view as that does, until
+  // whoever reads presses or scrolls anything.
+  const secretsAt = useRef<HTMLElement>(null);
+  const brought = useRef(false);
+  useEffect(() => {
+    const at = secretsAt.current;
+    if (brought.current || openedAt === 'top' || !at) return;
+    brought.current = true;
+    if (openedAt === 'add' && may.secrets) setSetting('');
+    const keep = () => at.scrollIntoView({ block: 'start' });
+    keep();
+    const body = at.parentElement;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    const grown = new ResizeObserver(keep);
+    grown.observe(body);
+    const done = () => {
+      grown.disconnect();
+      for (const one of ['wheel', 'pointerdown', 'keydown', 'touchstart']) window.removeEventListener(one, done, true);
+    };
+    for (const one of ['wheel', 'pointerdown', 'keydown', 'touchstart']) window.addEventListener(one, done, true);
+  });
 
   // Escape is first for a question asked here: the frame would put the drawer away with it.
   const asked = useRef<(() => void) | undefined>(undefined);
@@ -122,8 +163,27 @@ function Opened({ project, name }: { project: string; name: string }) {
 
   return (
     <div class="envs-opened" data-opened={environment.name}>
+      {/* Whether it is loaded from a branch, said here in a line and chosen beside it: no command in its page's cell (card 939). */}
+      {!environment.deploy && (
+        <p class="row envs-unbuilt" data-unbuilt>
+          <span class="grow muted">Not loaded from a branch: no builder is chosen.</span>
+          {may.change && (
+            <button
+              type="button"
+              onClick={(event) => {
+                const pick = event.currentTarget.closest('.envs-opened')?.querySelector<HTMLSelectElement>('.envs-builder-pick');
+                pick?.scrollIntoView({ block: 'center' });
+                pick?.focus();
+              }}
+            >
+              Load it from a branch…
+            </button>
+          )}
+        </p>
+      )}
       <Loaded project={project} environment={environment} />
-      <EnvironmentMembers project={project} name={environment.name} members={environment.members} />
+      {/* Its Details: for now who it is kept to, a section of them rather than a part of its own (the owner's word). */}
+      <EnvironmentDetails project={project} name={environment.name} members={environment.members} />
       <RulesPart base={base} rules={environment.rules} onChanged={again} asking={asking} />
       <RunsPart runs={environment.runs} />
       <section class="envs-part">
@@ -172,7 +232,7 @@ function Opened({ project, name }: { project: string; name: string }) {
 
       <FlagsIn project={project} environment={environment.name} />
 
-      <section class="envs-part">
+      <section class="envs-part envs-secrets" ref={secretsAt} data-env-part="secrets">
         <div class="row">
           <h3 class="grow">Secrets</h3>
           {may.secrets && <button onClick={() => setSetting('')}>Set a secret…</button>}
@@ -180,7 +240,7 @@ function Opened({ project, name }: { project: string; name: string }) {
         {secrets === null && <p class="faint">Their names are shown to whoever may use what the factory keeps secret.</p>}
         {secrets && secrets.length === 0 && <p class="faint">None yet.</p>}
         {secrets?.map(([secret, said]) => (
-          <SecretLine key={secret} base={base} name={secret} secret={said} may={may} onSet={() => setSetting(secret)} onLeave={() => setLeaving(secret)} onChanged={again} />
+          <SecretLine key={secret} base={base} name={secret} secret={said} named={handing[secret]} may={may} onSet={() => setSetting(secret)} onLeave={() => setLeaving(secret)} onChanged={again} />
         ))}
       </section>
 
@@ -200,8 +260,9 @@ function Opened({ project, name }: { project: string; name: string }) {
 }
 
 /** A secret's line: whether a value is kept and who set it, what an agent is handed it as, and what may be done with it. */
-function SecretLine(props: { base: string; name: string; secret: Secret; may: May; onSet: () => void; onLeave: () => void; onChanged: () => void }) {
+function SecretLine(props: { base: string; name: string; secret: Secret; named?: Named; may: May; onSet: () => void; onLeave: () => void; onChanged: () => void }) {
   const { name, secret, may } = props;
+  const handed = props.named ? handedTo(props.named, secret.agents) : [];
   const [variable, setVariable] = useKept(`env-hand:${props.base}/${name}`, secret.agents ?? '');
   // What is written follows what the daemon says only when that changes: set on the line's first drawing too, an
   // effect that runs a frame after it was drawn took away what had been typed in that frame.
@@ -227,6 +288,7 @@ function SecretLine(props: { base: string; name: string; secret: Secret; may: Ma
           </span>
         )}
       </div>
+      {handed.length > 0 && <span class="muted envs-secret-handed">Handed to {handed.join(', ')}</span>}
       <div class="envs-secret-agents">
         <span class="muted">{handedAs(secret)}</span>
         {may.secrets && (
@@ -270,6 +332,7 @@ function SetSecret(props: { base: string; name: string; replaces: boolean; onClo
         <label>
           Name
           <input required disabled={props.name !== ''} value={name} placeholder="stripe" autocomplete="off" spellcheck={false} onInput={(event) => setName(event.currentTarget.value)} />
+          {props.name === '' && <SecretNameSaid name={name} onUse={setName} />}
         </label>
         <label>
           Value
@@ -288,13 +351,6 @@ function SetSecret(props: { base: string; name: string; replaces: boolean; onClo
       </form>
     </Modal>
   );
-}
-
-/** Where a secret is named, as phrases: what would fail for want of it. */
-interface Named {
-  instances: { key: string; blueprint: string }[];
-  services: { name: string; variable: string }[];
-  agents: { name: string; variable: string }[];
 }
 
 /** Asks before an environment's secret is taken away, saying what names it, where whoever asks may be told. */

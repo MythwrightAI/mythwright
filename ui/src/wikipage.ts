@@ -28,7 +28,7 @@ export function treeOfLines(lines: readonly TopicLine[]): Tree {
       id: line.id,
       parent: line.parent,
       position: line.position,
-      space: null,
+      owner: null,
     })),
   );
 }

@@ -44,6 +44,38 @@ async fn a_card_a_person_passes_from_a_stage_that_merges_is_merged_and_its_histo
     history(&rig, &id, &format!("its branch lane/{id} was merged into the project's as Ada passed it")).await;
 }
 
+#[tokio::test]
+async fn a_card_waiting_on_a_person_says_where_approving_it_moves_it_and_its_workers_hand_back_is_on_the_card()
+ {
+    let (rig, _at) = rig().await;
+    // What its worker says for a person is said on the card first, as a stage says unless it is told otherwise.
+    shop(&rig, json!({ "reviewers": 0, "asks_first": "card" })).await;
+    let id = waiting(&rig, "Add a cart").await;
+    let laid = rig.read(&format!("/api/board/items/{id}/review")).await;
+    assert_eq!(
+        (&laid["pass"], &laid["by_hand"], &laid["reviewers"], &laid["person"]),
+        (&json!("done"), &json!("merge"), &json!(0), &json!(true)),
+        "{laid}"
+    );
+    // What its worker handed back is on the card, as the worker's own words, said by its round (card 921).
+    let card = id.clone();
+    let said = rig
+        .event("record.commented", move |event| {
+            event.data["id"] == card.as_str() && event.data["by"] == "agent:shop-worker-1"
+        })
+        .await;
+    assert!(said.data["body"].as_str().is_some_and(|body| !body.trim().is_empty()), "{}", said.data);
+    assert!(
+        said.data["through"].as_str().is_some_and(|through| through.starts_with("std/asks")),
+        "{}",
+        said.data
+    );
+    // Passed, it waits on nobody.
+    move_card(&rig, &id, "done", None).await;
+    let laid = rig.read(&format!("/api/board/items/{id}/review")).await;
+    assert_eq!(laid["person"], false, "{laid}");
+}
+
 /// Waits for the stage that reviews to have heard a move of `id` out of
 /// its column after `after`, and done with it whatever it does. It hears
 /// every move into its column and out of it in one handler, in the card's

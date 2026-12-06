@@ -45,6 +45,7 @@ import { placed } from '../foldered.ts';
 import type { Placed } from '../foldered.ts';
 import { ProjectsFolder } from './foldered.tsx';
 import { forgetLine, projectLines, shownLine } from './outline.tsx';
+import { secretsLine } from './projectsecrets.tsx';
 import { trustLines } from './trusted.tsx';
 import { holds as heldBy, ofChannels, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
@@ -113,7 +114,8 @@ function askMoveProject(project: Project, to: { id: string; name: string }): voi
 function forProject(project: Project): Offered[] {
   // A folder of its arrangement made, and it called something else, for whoever may arrange it (`outline.tsx`).
   // Trusting it, or taking that back, for whoever manages the factory (`trusted.tsx`).
-  const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
+  // Its keys, from its row too (card 939, `projectsecrets.tsx`).
+  const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...secretsLine(project.id), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
   if (!holds('projects:write')) return items;
   const sub = placesMenu(
     projectPlaces(project.id, workspaces.value),

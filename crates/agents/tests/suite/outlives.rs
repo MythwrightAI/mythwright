@@ -85,6 +85,17 @@ async fn until(rig: &Rig, file: &Path, so: impl Fn(&Path) -> bool) {
     crate::soon_or(&format!("{} to be as expected", file.display()), waited, was).await;
 }
 
+/// What a wait that gives up says of the agent: its turns, the newest first, and what its program said it was asked.
+async fn turns_said(rig: &Rig) -> String {
+    let turns = rig.agents.turns("builder", 10).await.unwrap_or_default();
+    let turns: Vec<String> = turns
+        .iter()
+        .map(|turn| format!("{} {} {:?} {:?}", turn.id, turn.status, turn.error, turn.reply))
+        .collect();
+    let said = std::fs::read_to_string(rig.dir.join("asked")).unwrap_or_default();
+    format!("the agent's turns, the newest first: {turns:?}; its program said it was asked {said:?}")
+}
+
 fn files(rig: &Rig, turn: &str, what: &str) -> PathBuf {
     rig.dir.join("run").join(format!("turn.{turn}.{what}"))
 }
@@ -552,7 +563,9 @@ async fn one_that_still_waited_its_turn_when_the_daemon_stopped_is_the_same_aski
             tokio::task::yield_now().await;
         }
     };
-    soon("the step's turn to be waiting", waiting).await;
+    // Each wait that gives up says what it found (card 48): this test timed out once in 1,680 runs of the suite, and
+    // never again in 400 runs crowded sixteen at once on four processors, so the next one is to say which wait it was.
+    crate::soon_or("the step's turn to be waiting", waiting, turns_said(&rig)).await;
 
     rig.restart().await;
     let again = rig.apply(source(), json!({})).await;
@@ -561,7 +574,8 @@ async fn one_that_still_waited_its_turn_when_the_daemon_stopped_is_the_same_aski
     let_go(&hold);
     until(&rig, &rig.dir.join("asked"), |_| asked(&rig) == 3).await;
     let_go(&hold);
-    let run = soon("the run", rig.engine.wait_run(again.run.as_ref().unwrap())).await.unwrap();
+    let ran = rig.engine.wait_run(again.run.as_ref().unwrap());
+    let run = crate::soon_or("the step's run to end", ran, turns_said(&rig)).await.unwrap();
     assert_eq!(step(&run, "work").output["reply"], "I did it.");
     assert_eq!(rig.agents.turns("builder", 10).await.unwrap().len(), 2);
 }

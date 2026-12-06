@@ -198,9 +198,14 @@ try {
   const stripe = opened.locator('[data-secret="stripe"]');
   await stripe.getByText(/^set .* by Ada$/).waitFor();
   await stripe.getByText('Not handed to agents', { exact: true }).waitFor();
+  // An agent whose own row hands it as a variable of its own: the line says so, beside what agents are handed it as (card 941).
+  await cli('agent', 'add', 'crawler', '--project', 'shop', '--environment', 'staging', '--secret', 'STRIPE_API=stripe');
   await stripe.getByLabel('What an agent is handed stripe as').fill('STRIPE_KEY');
   await stripe.getByRole('button', { name: 'Hand to agents', exact: true }).click();
   await stripe.getByText('Handed to agents as STRIPE_KEY', { exact: true }).waitFor();
+  await stripe.getByText('Handed to the agent crawler as STRIPE_API', { exact: true }).waitFor();
+  // It runs under the environment, which is counted below as what runs there: it goes once it has been said.
+  await cli('agent', 'remove', 'crawler');
   await row.getByText('2 entries', { exact: true }).waitFor();
   await stripe.getByRole('button', { name: 'Replace…', exact: true }).click();
   await dialog.getByRole('heading', { name: 'Replace stripe' }).waitFor();
@@ -208,7 +213,14 @@ try {
   await dialog.waitFor({ state: 'detached' });
   // A second, to be taken away.
   await opened.getByRole('button', { name: 'Set a secret…', exact: true }).click();
-  await dialog.getByLabel('Name').fill('hook');
+  // Named as a program reads it, which a secret's name is not: what it may be called is offered, and where the
+  // variable is chosen is said (card 941).
+  await dialog.getByLabel('Name').fill('HOOK');
+  await dialog.getByText('The variable a program reads, as HOOK, is chosen where the secret is handed: HOOK=hook.').waitFor();
+  await page.screenshot({ path: `${out}/projectenvs-1-refused-name.png` });
+  await dialog.getByRole('button', { name: 'Use hook', exact: true }).click();
+  expect(`the name its lowercase form once Use is pressed, got ${await dialog.getByLabel('Name').inputValue()}`, (await dialog.getByLabel('Name').inputValue()) === 'hook');
+  expect('nothing offered for a name that is right', (await dialog.getByRole('button', { name: /^Use / }).count()) === 0);
   await dialog.getByLabel('Value').fill('whsec_projectenvs_hook');
   await dialog.getByRole('button', { name: 'Set it', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
@@ -341,10 +353,21 @@ try {
   await head.waitFor();
   await panel.locator('tr[data-environment="staging"]').getByText('2 running', { exact: true }).waitFor();
   // What it last ran is what was applied under it, with no Run: said as what was applied, beside what runs
-  // under it, and the one with nothing under it and no blueprint it is loaded by says the command that names one.
+  // under it, and the one with nothing under it says Never, in a word (card 939): no sentence about builders, no command.
   await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, / }).waitFor();
-  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no builder is chosen to load it from a branch: `\S+ project environment shop prod builder <name>` chooses one$/ }).waitFor();
-  expect('nothing said never to have run beside something running', !(await panel.innerText()).includes('never run'));
+  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^Never$/ }).waitFor();
+  expect('nothing said never to have run beside something running', !(await panel.locator('tr[data-environment="staging"]').innerText()).includes('Never'));
+  expect('no command in the table', !/project environment|builder <name>/.test(await panel.innerText()));
+  // Whether a builder is chosen is the drawer's: a line, and a button that gives the keyboard to the Builder.
+  await panel.locator('tr[data-environment="prod"]').click();
+  const unbuilt = page.locator('.drawer [data-unbuilt]');
+  await unbuilt.waitFor();
+  expect(`the drawer saying no builder is chosen, got "${await unbuilt.innerText()}"`, (await unbuilt.innerText()).includes('no builder is chosen'));
+  await unbuilt.getByRole('button', { name: 'Load it from a branch…' }).click();
+  await page.waitForFunction(() => document.activeElement?.classList.contains('envs-builder-pick'), null, { timeout: 10000 });
+  await page.screenshot({ path: `${out}/projectenvs-7-unbuilt.png` });
+  await page.keyboard.press('Escape');
+  await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/projectenvs-7-last-run.png` });
   for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {
     await page.setViewportSize({ width, height });
@@ -432,7 +455,20 @@ try {
   await shown.locator('[data-rule="branches"] [data-said]', { hasText: 'Only main and release/* may be run under it.' }).waitFor();
   expect('nothing to change them by for whoever may not', (await shown.locator('select, input, button').count()) === 0);
   await shown.getByText('Said by whoever may change its secrets.').waitFor();
+  // The standard things are hers with nobody adding her by hand: she sees it and may run it as its rules allow;
+  // adding one, its variables and its secrets are given apart, and she holds none of them.
+  const hers = drawerAtRest(theirs).locator('[data-opened="staging"]');
+  await hers.locator('[data-run-said]').waitFor();
+  expect('Run is hers by the standard rights', !(await hers.locator('[data-run-said]').innerText()).includes('which you do not hold'));
+  expect('no Add an environment for her', (await theirs.getByRole('button', { name: 'Add an environment', exact: true }).count()) === 0);
+  expect('no Members button in the head', (await theirs.locator('.view-head').getByRole('button', { name: /^Members/ }).count()) === 0);
   await theirs.screenshot({ path: `${out}/projectenvs-12-rules-read.png` });
+  await theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = drawerAtRest(theirs).locator('[data-page-details]');
+  await settings.locator('dt', { hasText: /^Everyone in the project$/ }).waitFor();
+  await settings.locator('[data-page-members] h4', { hasText: 'Members' }).waitFor();
+  expect('the gear says its settings are open', (await theirs.locator('.view-head').getByRole('button', { name: 'Settings', exact: true }).getAttribute('aria-pressed')) === 'true');
+  await theirs.screenshot({ path: `${out}/projectenvs-12-settings.png` });
   await graces.close();
 
   await panel.locator('tr[data-environment="prod"] td').first().click();

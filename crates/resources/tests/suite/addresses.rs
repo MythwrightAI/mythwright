@@ -61,6 +61,6 @@ fn an_address_that_is_none_is_refused_in_a_sentence_that_says_what_one_is() {
             "{said}: {}",
             refused.message
         );
-        assert!(refused.message.contains("`table:<group>/<name>`"), "{said}: {}", refused.message);
+        assert!(refused.message.contains("`table:<project>/<name>`"), "{said}: {}", refused.message);
     }
 }

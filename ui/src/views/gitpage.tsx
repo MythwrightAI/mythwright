@@ -44,6 +44,7 @@ import { useKept, useKeptRef } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { SlideMark } from './slidemark.tsx';
+import { Cardable } from './cardable.tsx';
 
 export { GIT_GLYPH } from '../gitpage.ts';
 
@@ -355,37 +356,39 @@ function PartShown({ tab, part, shown }: { tab: GitTab; part: Part; shown: Shown
         <p class="muted git-pad">{noneSaid(part.title)}</p>
       ) : read ? (
         <div class="git-scroll">
-          <table class="git-table">
-            <thead>
-              <tr>
-                {part.columns.map((column) => (
-                  <th key={column.field}>{column.title}</th>
-                ))}
-                {part.link && <th aria-label="Where it is read" />}
-              </tr>
-            </thead>
-            <tbody>
-              {read.rows.map((row, at) => {
-                const link = linkOf(read, row);
-                return (
-                  <tr key={at}>
-                    {part.columns.map((column) => (
-                      <td key={column.field}>{cellSaid(row[column.field])}</td>
-                    ))}
-                    {part.link && (
-                      <td>
-                        {link && (
-                          <a href={link} target="_blank" rel="noopener noreferrer">
-                            Open
-                          </a>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <Cardable at={640}>
+            <table class="git-table">
+              <thead>
+                <tr>
+                  {part.columns.map((column) => (
+                    <th key={column.field}>{column.title}</th>
+                  ))}
+                  {part.link && <th aria-label="Where it is read" />}
+                </tr>
+              </thead>
+              <tbody>
+                {read.rows.map((row, at) => {
+                  const link = linkOf(read, row);
+                  return (
+                    <tr key={at}>
+                      {part.columns.map((column) => (
+                        <td key={column.field}>{cellSaid(row[column.field])}</td>
+                      ))}
+                      {part.link && (
+                        <td>
+                          {link && (
+                            <a href={link} target="_blank" rel="noopener noreferrer">
+                              Open
+                            </a>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Cardable>
           {read.more > 0 && <p class="muted git-pad">and {read.more} more</p>}
         </div>
       ) : null}

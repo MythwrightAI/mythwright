@@ -42,8 +42,8 @@ export function PlanBar({ plan, doing, reach }: { plan?: PlanTask[] | undefined;
   const showing = (n: number) => ({
     onMouseEnter: (event: MouseEvent) => setPointed({ at: event.currentTarget as HTMLElement, n }),
     onMouseLeave: () => setPointed(null),
-    onFocus: (event: FocusEvent) => setPointed({ at: event.currentTarget as HTMLElement, n }),
-    onBlur: () => setPointed(null),
+    onFocusIn: (event: FocusEvent) => setPointed({ at: event.currentTarget as HTMLElement, n }),
+    onFocusOut: () => setPointed(null),
   });
   if (!segments) {
     const said = nowDoing(doing);

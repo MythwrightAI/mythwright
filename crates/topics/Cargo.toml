@@ -22,6 +22,7 @@ runner = { workspace = true }
 design = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
+projects = { workspace = true }
 rusqlite = { workspace = true }
 serde_json = { workspace = true }
 studio = { workspace = true }

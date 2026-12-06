@@ -1,0 +1,92 @@
+# Test runs: a row for each test run the command line's `measure --kind test` says (test.ran.<project>), filled by
+# this pipeline as it is said. Switched on for a project by `insights on <project>` or its Pipelines page, which
+# puts the project's id where `{project}` is. Change it as any part of the factory: what is said
+# from then is kept the new way.
+name = "Test runs"
+fills = "test-runs"
+
+[source]
+kind = "event"
+topic = "test.ran.{project}"
+
+[sync]
+when = "each"
+
+[[fields]]
+from = "name"
+to = "name"
+kind = "text"
+
+[[fields]]
+from = "date"
+to = "date"
+kind = "date"
+
+[[fields]]
+from = "seconds"
+to = "seconds"
+kind = "number"
+
+[[fields]]
+from = "seconds"
+to = "took"
+kind = "text"
+change = "duration"
+
+[[fields]]
+from = "result"
+to = "result"
+kind = "choice"
+of = ["passed", "failed"]
+colours = { passed = "green", failed = "red" }
+
+[[fields]]
+from = "code"
+to = "code"
+kind = "number"
+
+[[fields]]
+from = "passed"
+to = "passed"
+kind = "number"
+
+[[fields]]
+from = "failed"
+to = "failed"
+kind = "number"
+
+[[fields]]
+from = "commit"
+to = "commit"
+kind = "text"
+
+[[fields]]
+from = "branch"
+to = "branch"
+kind = "text"
+
+[[fields]]
+from = "worktree"
+to = "worktree"
+kind = "text"
+
+[[fields]]
+from = "whose"
+to = "whose"
+kind = "text"
+
+[[fields]]
+from = "load"
+to = "load"
+kind = "number"
+
+[[fields]]
+from = "peak_mb"
+to = "peak_mb"
+kind = "number"
+
+[[fields]]
+from = "command"
+to = "command"
+kind = "text"
+change = "first:200"

@@ -58,6 +58,8 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
 
 /* A process's steps laid out over a run, each box lit by how the run's step stands (card 904, `processpage.tsx`). */
 .run-boxes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; list-style: none; margin: 0; padding: 0; }
+/* Held while its steps are read: the room of a row of boxes, with nothing in it seen. */
+.run-boxes-held { visibility: hidden; }
 .run-box { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .run-box-arrow { color: var(--faint); padding: 0 2px; }
 .run-box-press { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 220px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); padding: 3px 8px; font-size: calc(12.5px * var(--size)); }
@@ -81,3 +83,55 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
 .process-triggers { margin: 0; padding-left: 18px; }
 .process-versions { width: 100%; }
 .process-blueprint { white-space: nowrap; }
+
+/* A run's steps as a graph beside their list (`views/rungraph.tsx`, card 930): the list at the left, as a CI service's run
+   summary lists a workflow's jobs, the canvas the main room, its tools in its corner. Each mark says how its step stands
+   as the row of boxes does: what ended green, what failed in the colour of what is wrong, what runs in the accent, what
+   was skipped or never ran faint and dashed. */
+.run-graph { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 14px; min-height: 0; height: var(--graph-tall, 420px); max-height: 70vh; }
+.run-list { margin: 0; padding: 4px 0; list-style: none; overflow: auto; border-right: 1px solid var(--line); }
+.run-list ol { margin: 0; padding: 0 0 0 18px; list-style: none; }
+.run-list-line { display: flex; align-items: center; gap: 8px; width: 100%; height: calc(30px * var(--tall)); padding: 0 10px; border-radius: calc(6px * var(--round)); color: var(--text); text-align: left; }
+.run-list-line.chosen, .run-list-line[aria-current="true"] { background: var(--bg3); }
+.run-list-line:disabled { color: var(--faint); opacity: 1; }
+.run-list-name { flex: 1 1 auto; min-width: 0; }
+.run-list-took { flex: none; font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+.run-lit { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--dim); box-sizing: border-box; }
+.run-lit.lit-ok { background: var(--ok); border-color: var(--ok); }
+.run-lit.lit-failed { background: var(--bad); border-color: var(--bad); }
+.run-lit.lit-running { background: var(--accent); border-color: var(--accent); }
+.run-lit.lit-not-run, .run-lit.lit-skipped, .run-lit.lit-cancelled { border-style: dashed; border-color: var(--faint); }
+.run-list-item.lit-not-run .run-list-name, .run-list-item.lit-skipped .run-list-name { color: var(--faint); }
+.run-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg1); background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; cursor: grab; touch-action: none; }
+.run-canvas:active { cursor: grabbing; }
+.run-canvas-drawn { display: block; width: 100%; height: 100%; }
+.run-edge { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.run-edge.never { stroke-dasharray: 4 4; opacity: 0.6; }
+.run-node { cursor: pointer; }
+.run-node-box { fill: var(--bg0); stroke: var(--line-strong); stroke-width: 1; }
+.run-node:hover .run-node-box { stroke: var(--dim); }
+.run-node.chosen .run-node-box { stroke: var(--text); stroke-width: 2; }
+.run-node.lit-failed .run-node-box { stroke: var(--bad); stroke-width: 1.5; }
+.run-node.lit-not-run, .run-node.lit-skipped, .run-node.lit-cancelled { opacity: 0.55; }
+.run-node.lit-not-run .run-node-box, .run-node.lit-skipped .run-node-box { stroke-dasharray: 5 4; fill: transparent; }
+.run-node-mark { fill: transparent; stroke: var(--dim); stroke-width: 1.5; }
+.run-node.lit-ok .run-node-mark { fill: var(--ok); stroke: var(--ok); }
+.run-node.lit-failed .run-node-mark { fill: var(--bad); stroke: var(--bad); }
+.run-node.lit-running .run-node-mark { fill: var(--accent); stroke: var(--accent); }
+.run-node.lit-not-run .run-node-mark, .run-node.lit-skipped .run-node-mark { stroke-dasharray: 3 2; stroke: var(--faint); }
+.run-node-name { fill: var(--text); font: 600 13px var(--sans); }
+.run-node-action { fill: var(--dim); font: 12px var(--mono); }
+.run-node-took { fill: var(--faint); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
+.run-canvas-tools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg2); cursor: default; }
+.run-canvas-fit { height: calc(28px * var(--tall)); padding: 0 10px; }
+.run-graph-none { margin: 8px 0; }
+/* What a step is, over what it received in the drawer. */
+.step-about { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 12px; font-size: calc(13px * var(--size)); }
+.step-about dt { color: var(--faint); }
+.step-about dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .run-graph { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(280px, 1fr); height: auto; }
+  .run-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
+  .run-list-line { height: calc(40px * var(--tall)); }
+  .run-canvas { min-height: 320px; }
+}

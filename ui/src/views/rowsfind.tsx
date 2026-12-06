@@ -8,7 +8,7 @@
 //
 // Ctrl and F where nothing is being typed into opens it, as it does a chart's.
 
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { coalesce } from '../events.ts';
 import { lookedSaid } from '../rowslive.ts';
 import type { Reading } from '../rowsread.ts';
@@ -25,6 +25,10 @@ export function RowsFind(props: { find: string; onFind: (find: string) => void; 
   const latest = useRef({ typed, onFind: props.onFind });
   latest.current = { typed, onFind: props.onFind };
   const asked = useMemo(() => coalesce(() => latest.current.onFind(latest.current.typed.trim()), TYPED), []);
+  // Cleared from outside (a row's drawer showing a row the search left out, card 976), the box is cleared with it.
+  useEffect(() => {
+    if (props.find === '' && latest.current.typed.trim() !== '') setTyped('');
+  }, [props.find]);
   const looked = lookedSaid(reading.counted, props.find);
   return (
     <div class="rows-find">

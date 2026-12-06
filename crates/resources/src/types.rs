@@ -1,9 +1,12 @@
 //! Resource types people make (card 865, G4; design §7): a table with a shape, kept by name in the factory's small
-//! durable state (`studio::typedrule::KEPT`), used in a resource group through one door ([`crate::used`]), and mirrored
+//! durable state (`studio::typedrule::KEPT`), used in a project through one door ([`crate::used`]), and mirrored
 //! as `types/<name>.toml` in the application project where the factory has one ([`crate::typefile`]).
 //!
-//! A type holds what `collection.ensure` takes of a table (its fields, views and buttons), what it is called and
-//! says, a version, and optionally a blueprint pinned as `name@version`. A change of meaning is a new version: a
+//! A type holds what `collection.ensure` takes of a table (its fields, views and buttons, and what changing and
+//! reading its records take), what it is called and says, a version, and optionally a blueprint pinned as
+//! `name@version`. Its permissions come with it (card 907, K1): a private table saved as a type is used private, and
+//! the door's one check, `Collections::ensure`, makes whoever uses or updates it hold every scope it names or drops.
+//! What its records steer it keeps only with a blueprint, the one thing that reads both tables. A change of meaning is a new version: a
 //! changed type that keeps its version is refused. It may not take a name the factory itself uses for a table or a
 //! thing ([`RESERVED`]).
 
@@ -28,6 +31,17 @@ pub struct Type {
     /// used in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blueprint: Option<String>,
+    /// The scope changing its table's records takes, beside what changing any record does, as a collection's
+    /// `takes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takes: Option<String>,
+    /// The scope reading them takes: what its table is kept private under, as a collection's `reads`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reads: Option<String>,
+    /// The table of the same group its records steer, as a collection's `steers`: only with a blueprint, the one
+    /// thing that reads both ([`Type::checked`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steers: Option<String>,
     /// Its fields, each by its name, as `collection.ensure` takes them.
     pub fields: Map<String, Value>,
     #[serde(default, skip_serializing_if = "Map::is_empty")]
@@ -135,13 +149,14 @@ impl Type {
         Ok(fields)
     }
 
-    /// The table it declares, as `collection.ensure` would be asked: of its fields and views, keeping the history
-    /// every table people write keeps, written by hand, and only made anew. It names no type: the door alone does
-    /// ([`studio::collections::Spec::typed`]).
+    /// The table it declares, as `collection.ensure` would be asked: of its fields and views, with what changing,
+    /// reading and steering its records take, keeping the history every table people write keeps, written by hand,
+    /// and only made anew. It names no type: the door alone does ([`studio::collections::Spec::typed`]).
     pub fn spec(&self, fields: Map<String, Value>) -> Result<studio::collections::Spec> {
         let args = json!({
             "fields": fields, "views": self.views, "history": typed::through::history(),
             "by_hand": true, "anew": true,
+            "takes": self.takes, "reads": self.reads, "steers": self.steers,
         });
         let args: kernel::Fields = args.as_object().cloned().unwrap_or_default();
         studio::declared(&args, "")
@@ -179,6 +194,15 @@ impl Type {
                 )));
             }
         }
+        // What a table steers means something only to the blueprint that reads both tables: a type with none says
+        // none, and a file that says one is refused as written rather than trimmed.
+        if let (Some(steers), None) = (&self.steers, &self.blueprint) {
+            return Err(Error::invalid(format!(
+                "`steers` says `{steers}` in the type `{name}`, which has no blueprint: what a table's records steer \
+                 means something only to a blueprint that reads both tables, so a type with no blueprint says no \
+                 `steers`"
+            )));
+        }
         if let Some(icon) = &self.icon {
             typed::icons::name(icon).map_err(|err| {
                 Error::invalid(format!("the type `{name}` says `icon`, and {}", err.message))
@@ -195,8 +219,9 @@ impl Type {
         Ok(())
     }
 
-    /// A type of `table` as it is declared now, called `name`, at `version`: its fields (buttons as actions) and the
-    /// views everybody sees, as Save as type writes it.
+    /// A type of `table` as it is declared now, called `name`, at `version`: its fields (buttons as actions), the
+    /// views everybody sees, and what changing, reading and steering its records take, as Save as type writes it.
+    /// What it steers is kept here, and dropped by Save as type where the type is to have no blueprint.
     pub fn of_table(name: &str, version: i64, says: &str, table: &typed::Collection) -> Type {
         let (buttons, fields): (Vec<_>, Vec<_>) =
             table.fields.iter().cloned().partition(|field| field.kind == typed::button::KIND);
@@ -212,6 +237,9 @@ impl Type {
             says: says.to_string(),
             icon: None,
             blueprint: None,
+            takes: table.takes.clone(),
+            reads: table.reads.clone(),
+            steers: table.steers.clone(),
             fields: typed::written::fields(&fields),
             views: typed::written::views(&table.views),
             actions,

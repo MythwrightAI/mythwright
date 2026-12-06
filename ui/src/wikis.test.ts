@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { besideOf, between, everyPage, holding, landing, listedWikis, movesFor, pathOf, readTree, subtreeOf, UNTITLED, wikiQuestion, withPages } from './wikis.ts';
+import { besideOf, between, everyPage, holding, landing, listedWikis, movesFor, ownerOf, ownersFor, pathOf, readTree, subtreeOf, UNTITLED, wikiQuestion, withPages } from './wikis.ts';
 import type { Drawn } from './wikis.ts';
 import type { Line } from './wikis.ts';
 
@@ -49,29 +49,29 @@ type Page = Line & { status: string };
 const statused = (closed: string[] = []): Page[] => table.pages.map((line) => ({ ...line, status: closed.includes(line.id) ? 'closed' : 'open' }));
 const shape = (wikis: Drawn<Page>[]): unknown => wikis.map((one) => (one.pages.length ? { [one.line.id]: shape(one.pages) } : one.line.id));
 
-test("the panel draws each wiki of its workspace in the order it stands, with every page under it to any depth", () => {
-  const { listed, closed } = listedWikis(statused(), (line) => line.space, (line) => line.space === 'w');
+test("the panel draws each wiki of its owner in the order it stands, with every page under it to any depth", () => {
+  const { listed, closed } = listedWikis(statused(), (line) => line.owner, (line) => line.owner === 'project:shop');
   assert.deepEqual(shape(listed), [{ h: ['g', { d: ['s', 'r'] }] }, 'p']);
   assert.deepEqual(closed, []);
-  // Another workspace's wikis, and the pages under them, are not drawn there.
-  assert.deepEqual(shape(listedWikis(statused(), (line) => line.space, (line) => line.space === 'other').listed), [{ o: ['x'] }]);
+  // Another project's wikis, and the pages under them, are not drawn there.
+  assert.deepEqual(shape(listedWikis(statused(), (line) => line.owner, (line) => line.owner === 'project:other').listed), [{ o: ['x'] }]);
 });
 
 test('a closed wiki stands apart with its pages under it, and a closed page stays where it is', () => {
-  const { listed, closed } = listedWikis(statused(['h', 'r']), (line) => line.space, (line) => line.space === 'w');
+  const { listed, closed } = listedWikis(statused(['h', 'r']), (line) => line.owner, (line) => line.owner === 'project:shop');
   assert.deepEqual(shape(listed), ['p']);
   assert.deepEqual(shape(closed), [{ h: ['g', { d: ['s', 'r'] }] }]);
-  const keptIn = listedWikis(statused(['r']), (line) => line.space, (line) => line.space === 'w');
+  const keptIn = listedWikis(statused(['r']), (line) => line.owner, (line) => line.owner === 'project:shop');
   assert.deepEqual(shape(keptIn.listed), [{ h: ['g', { d: ['s', 'r'] }] }, 'p'], 'a closed page under an open one is not taken out of its wiki');
 });
 
 test('Expand all unfolds every page that holds pages, and nothing that holds none', () => {
-  const { listed } = listedWikis(statused(), (line) => line.space, () => true);
+  const { listed } = listedWikis(statused(), (line) => line.owner, () => true);
   assert.deepEqual(holding(listed), ['h', 'd', 'o']);
   assert.deepEqual(everyPage(listed), ['h', 'g', 'd', 's', 'r', 'p', 'o', 'x']);
 });
 
-test('Move to… offers the top and every page of its workspace at its depth, never the page itself or what is under it, where it is marked', () => {
+test('Move to… offers the top and every page of its own project at its depth, never the page itself or what is under it, nor another project\'s, where it is marked', () => {
   const tree = readTree(table.pages);
   assert.deepEqual(movesFor(tree, 'd'), [
     { kind: 'top', here: false },
@@ -87,7 +87,15 @@ test('Move to… offers the top and every page of its workspace at its depth, ne
     { kind: 'page', id: 's', depth: 2, here: false },
     { kind: 'page', id: 'r', depth: 2, here: false },
   ]);
-  assert.deepEqual(movesFor(tree, 'x'), [{ kind: 'top', here: false }, { kind: 'page', id: 'o', depth: 0, here: true }], 'another workspace offers its own wikis alone');
+  assert.deepEqual(movesFor(tree, 'x'), [{ kind: 'top', here: false }, { kind: 'page', id: 'o', depth: 0, here: true }], 'another project offers its own wikis alone');
+  // A workspace's own page is offered no project's page, and a project's page no workspace's.
+  const owned = readTree([
+    { id: 'ww', parent: null, position: 1, owner: 'workspace:w' },
+    { id: 'pp', parent: null, position: 2, owner: 'project:shop' },
+    { id: 'pc', parent: 'pp', position: 3, owner: 'project:shop' },
+  ]);
+  assert.deepEqual(movesFor(owned, 'pc'), [{ kind: 'top', here: false }, { kind: 'page', id: 'pp', depth: 0, here: true }]);
+  assert.deepEqual(movesFor(owned, 'ww'), [{ kind: 'top', here: true }]);
   assert.deepEqual(movesFor(tree, 'gone'), []);
   // Every place offered is one the daemon would take, at the end of it.
   for (const page of ['h', 'g', 'd', 's', 'r', 'p', 'o', 'x']) {
@@ -99,7 +107,7 @@ test('Move to… offers the top and every page of its workspace at its depth, ne
   }
 });
 
-test('a page made is Untitled, and a wiki moved to another workspace is said with how many pages go with it', () => {
+test('a page made is Untitled, and a page given to another project or workspace is said with how many pages go with it', () => {
   assert.equal(UNTITLED, 'Untitled');
   assert.equal(withPages('Handbook', 0), 'Handbook');
   assert.equal(withPages('Handbook', 1), 'Handbook and its page');
@@ -108,4 +116,30 @@ test('a page made is Untitled, and a wiki moved to another workspace is said wit
   assert.match(wikiQuestion('Handbook', 14, 'Back office').says, /^Handbook and its 14 pages are listed in Back office from now on/);
   assert.match(wikiQuestion('Notes', 0, 'Back office').says, /^Notes is listed in Back office from now on, for everybody\. Nothing else of it changes/);
   assert.match(wikiQuestion('Handbook', 2, 'Back office', 'Shop').says, /for everybody\. They are Shop's no longer\. Nothing else of them changes/);
+  // A page under another comes out from under it, and the question says so.
+  assert.match(wikiQuestion('Roadmap', 0, 'Back office', 'Shop', 'Plans').says, /It is Shop's no longer\. Roadmap leaves Plans and is a wiki of Back office, at the end of it\. Nothing else/);
+});
+
+test('a page is given only to another owner than its own: its workspace, another project of it, or another workspace', () => {
+  const garden = { id: 'garden', name: 'Garden', projects: ['shop', 'notes'] };
+  const ledger = { id: 'ledger', name: 'Ledger', projects: [] };
+  const projects = [
+    { id: 'shop', name: 'Shop' },
+    { id: 'notes', name: 'Notes' },
+    { id: 'elsewhere', name: 'Elsewhere' },
+  ];
+  assert.deepEqual(ownersFor({ project: 'shop' }, garden, [garden, ledger], projects), [
+    { kind: 'workspace', id: 'garden', name: 'Garden' },
+    { kind: 'project', id: 'notes', name: 'Notes' },
+    { kind: 'workspace', id: 'ledger', name: 'Ledger' },
+  ]);
+  // A workspace's own page is offered its projects and the other workspaces, never its own workspace.
+  assert.deepEqual(ownersFor({ project: null }, garden, [garden, ledger], projects), [
+    { kind: 'project', id: 'shop', name: 'Shop' },
+    { kind: 'project', id: 'notes', name: 'Notes' },
+    { kind: 'workspace', id: 'ledger', name: 'Ledger' },
+  ]);
+  assert.equal(ownerOf({ project: 'shop', workspace: null }), 'project:shop');
+  assert.equal(ownerOf({ project: null, workspace: 'garden' }), 'workspace:garden');
+  assert.equal(ownerOf({ project: null, workspace: null }), null);
 });

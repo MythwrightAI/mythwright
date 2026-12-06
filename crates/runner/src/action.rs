@@ -115,7 +115,7 @@ pub struct ActionCx {
 
 pub(crate) struct CxInner {
     pub engine: Engine,
-    pub instance: String,
+    pub process: String,
     pub behaviour: String,
     pub project: Option<String>,
     pub run: String,
@@ -211,8 +211,8 @@ impl ActionCx {
         &self.inner.engine
     }
 
-    pub fn instance(&self) -> &str {
-        &self.inner.instance
+    pub fn process(&self) -> &str {
+        &self.inner.process
     }
 
     pub fn behaviour(&self) -> &str {
@@ -382,7 +382,7 @@ impl ActionCx {
         Source {
             device: None,
             from: None,
-            instance: Some(self.inner.instance.clone()).filter(|instance| !instance.is_empty()),
+            instance: Some(self.inner.process.clone()).filter(|process| !process.is_empty()),
             run: Some(self.inner.run.clone()).filter(|run| !run.is_empty()),
             step: Some(self.inner.step.clone()).filter(|step| !step.is_empty()),
             actor: Some(self.inner.principal.actor()),
@@ -430,11 +430,11 @@ impl ActionCx {
     /// Marks the instance as owning something that outlives this run, so it
     /// stays alive after its steps finish. Release it with [`ActionCx::release`].
     pub async fn hold(&self, what: &str) -> kernel::Result<()> {
-        self.inner.engine.set_hold(&self.inner.instance, what, true).await
+        self.inner.engine.set_hold(&self.inner.process, what, true).await
     }
 
     pub async fn release(&self, what: &str) -> kernel::Result<()> {
-        self.inner.engine.set_hold(&self.inner.instance, what, false).await
+        self.inner.engine.set_hold(&self.inner.process, what, false).await
     }
 
     /// Completes after `duration`, or fails early if the step is cancelled.
