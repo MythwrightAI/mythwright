@@ -839,6 +839,24 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   zooms and pans by whole places (`PLACE_PIXELS` of the wheel each), never to fewer than two, or not at all. It is the
   box's one zoom: said Zoomed in the head, kept by Keep range and ended by the same Reset, double-click or `0`. The
   marks settle in after a box, not at each turn of a wheel, where they would flicker.
+- **The chart's bar** (card 990; `views/chartbar.tsx`, which holds `Panels` now, `chartcommands.ts`, `chartsaved.ts`
+  with cases). A row of its own over the panels, its bar at the top centre, so that it covers no point; shown while the
+  pointer is over the chart or the keyboard is in it (always where nothing hovers), fading in only where motion is
+  welcome. Each is a small drawn button with a tooltip that says its keys, read from the keymap: Zoom in, Zoom out and
+  Reset (the panels' one zoom, `Works.act`: each panel's own, all at once, round its middle, an axis of words by a
+  place); what a drag does (zoom into a box, pan, the values under the pointer following it, or choose the points in a
+  box, said `N chosen` in the head, the rest faint, Escape or Reset letting them go); which axes a box, a pan and a press
+  zoom (x, y or both; the wheel's is the x axis's, or the y axis's alone); the log scale, kept with the view where the
+  page keeps one (`onLog`: a view's draft, or a written table's reader's choice; not offered for stacked bars or a
+  relation's small chart); Series, a menu of each series shown or hidden, as the legend's own buttons do (one is always
+  drawn; the y axis is drawn over those shown); Copy, the points in range (or those chosen) as CSV with a line a place
+  in order along the x axis (`pointsCsv`); Save as PNG and SVG, the panels, titles and legend drawn as on the page with
+  the theme's colours written on each element (`chartSvg`), named by the chart; and Full screen, the page's own where it
+  has one round more than the chart (a written table's), else the chart's. Each is a command in the `graph` context,
+  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in Settings › Keys); the
+  chart's zooms are the graph's own commands (`+`, `-`, `0`) and the rest its own (`z`, `p`, `s`, `x`, `y`, `b`,
+  Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
+  its zooms and folds the rest, series too, into More. `chartbar.mjs` checks it.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's
