@@ -143,25 +143,45 @@ async fn agent_held(app: &App, member: &str, mut after: Opens) -> Result<(), Err
 
 /// Refuses making or moving an agent into `project` to whoever does not open it, as for a project that is not there
 /// (decision 0012, §3). An agent of no project is `whole` in every workspace, so making one, or moving one out of its
-/// project, is for whoever opens everything: nobody gives an agent more than they open.
+/// project, is for whoever opens all that: nobody gives an agent more than they open. There, what else making `spec`
+/// asks is refused in its own words first, and moving takes what moving does.
 pub(super) async fn may_place(
-    _app: &App,
+    app: &App,
+    spec: Option<&agents::SlotSpec>,
+    agent: &str,
     project: Option<&str>,
     who: &kernel::Principal,
 ) -> Result<(), Error> {
-    match project.filter(|project| !project.is_empty()) {
-        Some(project) if !who.opens(project) => {
-            Err(Error::not_found(format!("there is no project `{project}`")))
+    if let Some(project) = project.filter(|project| !project.is_empty()) {
+        if !who.opens(project) {
+            return Err(Error::not_found(format!("there is no project `{project}`")));
         }
-        Some(_) => Ok(()),
-        None if matches!(who.opens, Opens::Every) => Ok(()),
-        None => Err(Error::denied(format!(
-            "an agent of no project opens every workspace, more than you open: give it a project you open \
-             (`{} agent add <name> --project P`, or `{} agent move <name> P`)",
-            brand::CLI,
-            brand::CLI
-        ))),
+        return Ok(());
     }
+    match spec {
+        Some(spec) => app.agents.may_ensure(spec.clone(), who, false).await?,
+        None => who.require("agents:write")?,
+    }
+    let workspaces: Vec<String> = app.studio.workspaces.list().await?.into_iter().map(|one| one.id).collect();
+    let member = format!("agent:{}", kernel::text::slug(agent));
+    let roving = app.studio.identity.opener().opens_after(&member, |kept| {
+        for workspace in &workspaces {
+            kept.workspaces
+                .entry(workspace.clone())
+                .or_default()
+                .insert(member.clone(), studio::membered::Reach::Whole);
+        }
+    });
+    if who.opens.covers(&roving) {
+        return Ok(());
+    }
+    Err(Error::denied(format!(
+        "an agent of no project opens every workspace, and so {}, more than you open: give it a project you open \
+         (`{} agent add <name> --project P`, or `{} agent move <name> P`)",
+        who.opens.beyond(&roving).join(", "),
+        brand::CLI,
+        brand::CLI
+    )))
 }
 
 /// Narrows an agent to its own project: out of every workspace, and off every project but its own (decision 0012).
