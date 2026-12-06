@@ -146,7 +146,8 @@ try {
       };
     });
     const told = JSON.stringify(got);
-    expect(`${what}: Help and then the bell at the row's end, one such end, no Split and nothing of them at the foot: ${told}`, got.tails === 1 && got.parts.length === 2 && got.parts[0].includes('tabs-help') && got.parts[1].includes('bell') && got.split === 0 && got.foot === 0);
+    // The program's mark before them where the rail does not hold it (card 1020; on a phone the rail does).
+    expect(`${what}: the mark, Help and then the bell at the row's end, one such end, no Split and nothing of them at the foot: ${told}`, got.tails === 1 && got.parts.filter((one) => !one.includes('tabs-about')).join() === 'ghost icon tabs-help,ghost icon bell' && (got.parts.length === 2 || got.parts[0].includes('tabs-about')) && got.split === 0 && got.foot === 0);
     expect(`${what}: the row to reach the window's right, the bell last in it and Help just before it: ${told}`, Math.abs(got.row.right - got.width) <= 1 && Math.abs(got.bell.right - got.row.right) <= 1.5 && Math.abs(got.help.right - got.bell.left) <= 1 && got.row.top <= 1);
     for (const one of ['help', 'bell']) expect(`${what}: ${one} to be large enough to press (${least} across): ${told}`, got[one].right - got[one].left >= least && got[one].bottom - got[one].top >= 30);
   };

@@ -374,11 +374,13 @@ function Rail() {
       {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
       {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
-      {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. At the
-          foot with what opens a page, and not among the places over it, which each show the side panel something. */}
-      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
-        {signs.mark(20)}
-      </button>
+      {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. On a phone, whose rail is
+          its menu, at the foot with what opens a page; elsewhere at the end of the row of tabs, beside Help (card 1020). */}
+      {phone.value && (
+        <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
+          {signs.mark(20)}
+        </button>
+      )}
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (
         <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={`${me.value.principal.name} · ${me.value.tier} plan`} onClick={() => openTab({ kind: 'profile' })}>
