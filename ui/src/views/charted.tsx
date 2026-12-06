@@ -13,8 +13,12 @@
 // the x axis over the plot, every series there with the value as it was
 // written; nothing over empty plot. The arrows go from mark to mark too.
 // A box dragged over a panel zooms it to that range, x and y, until it is
-// double-clicked or Reset; a view may hold either axis to a range of its
-// own (`held`), which the panel's head says.
+// double-clicked or Reset; Ctrl (⌘ on a Mac) and the wheel, or a pinch,
+// zoom its x axis round the pointer, and Shift and the wheel, or a swipe
+// sideways, pan it while it is zoomed (card 989): one zoom, which the same
+// Reset ends. A plain wheel scrolls the page, zoomed or not. A view may
+// hold either axis to a range of its own (`held`), which the panel's head
+// says.
 //
 // Along a time (`charttime.ts`) the x axis is ruled in hours, days, weeks
 // or months as its span asks. Coloured by a column, each of its values is
@@ -27,7 +31,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { extentOf, MOST_COLOURS, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale, Series } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
-import { barAt, DRAGGED, draggedAlong, heldRange, heldScale, keptNumber, nearestAlong, nearestPoint, overPlot, placesAlong, rangeSaid, timeSaid, valueAt } from '../chartzoom.ts';
+import { barAt, boundsOf, DRAGGED, draggedAlong, heldRange, heldScale, keptNumber, nearestAlong, nearestPoint, overPlot, pannedBy, panPixels, PLACE_PIXELS, placesAlong, placesAround, placesPanned, rangeSaid, timeSaid, valueAt, wheelFactor, wheelIs, wheelPixels, zoomedAround } from '../chartzoom.ts';
 import type { Bar, Held, Plot, Range, Spot } from '../chartzoom.ts';
 import { hueVar, isHue } from '../hues.ts';
 import { classes } from '../util.ts';
@@ -134,6 +138,9 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
   const { width, height: room } = useBox(host);
   const [hover, setHover] = useState<{ at: number; x: number; y: number } | null>(null);
   const [zoom, setZoom] = useState<Zoom | null>(null);
+  // Whether the marks settle in as they are drawn zoomed anew: after a box or a press, not at every turn of a wheel or
+  // pixel of a pan, where they would flicker.
+  const [eased, setEased] = useState(true);
   // The box being dragged, in the plot's pixels, from where it was begun to where the pointer is.
   const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const begun = useRef<{ x: number; y: number } | null>(null);
@@ -185,6 +192,53 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
   const xOf = (at: number) => (xScale && xs ? left + (shareOf(xScale, xs[at]!) ?? 0) * plotW : left + band * (at - first + 0.5));
   const base = logged ? TOP + plotH : Math.max(TOP, Math.min(TOP + plotH, yOf(0)!));
   const clipped = xHeld !== null || yHeld !== null;
+  // What each axis reaches in all, whatever it is zoomed to: its rows, the range the view holds it to, and the scale drawn
+  // over them unzoomed. Zoomed out as far as that, it is not zoomed; zoomed in, it is panned within it.
+  const xBase = xs ? (plot.time ? timeScale(lowest, highest, xCount) : scaleOf(lowest, highest, { count: xCount })) : null;
+  const xAll = xs && xBase ? boundsOf({ lo: lowest, hi: highest }, heldRange(held?.x, { lo: lowest, hi: highest }), { lo: xBase.min, hi: xBase.max }) : null;
+  const yBase = scaleOf(reach.lo, reach.hi, { log: logged, zero: kind === 'bars' || stacked, count: yCount });
+  const yAll = boundsOf(reach, heldRange(held?.y, extent), { lo: yBase.min, hi: yBase.max });
+  const xNow = xScale ? { lo: xScale.min, hi: xScale.max } : null;
+  const yNow = { lo: scale.min, hi: scale.max };
+  /** A zoom with one axis changed: to all it reaches where `range` is nothing, which is no zoom where the view holds it to nothing narrower. */
+  const withAxis = (was: Zoom | null, axis: 'x' | 'y', range: Range | null): Zoom | null => {
+    const next: Zoom = { ...was };
+    const all = axis === 'x' ? (xs && held?.x && heldRange(held.x, { lo: lowest, hi: highest }) ? xAll : null) : heldRange(held?.y, extent) ? yAll : null;
+    if (range) next[axis] = range;
+    else if (all) next[axis] = all;
+    else delete next[axis];
+    return next.x || next.y ? next : null;
+  };
+  /** Zoomed by `factor` (an axis of words by `steps` whole places) round `sx` and `sy` of the way along each axis: whether it changed. */
+  const zoomAt = (factor: number, steps: number, sx: number, sy: number, axes: 'x' | 'y' | 'xy', ease = false): boolean => {
+    let next = zoom;
+    if (axes !== 'y') next = withAxis(next, 'x', xs ? zoomedAround(xNow!, xAll!, sx, factor) : steps === 0 ? (win ?? null) : placesAround(win!, count, sx, steps));
+    if (axes !== 'x') next = withAxis(next, 'y', zoomedAround(yNow, yAll, sy, factor, logged));
+    if (JSON.stringify(next) === JSON.stringify(zoom)) return false;
+    setEased(ease);
+    setZoom(next);
+    return true;
+  };
+  /**
+   * What `from` (the axes as they were drawn) comes to panned by `dx` and `dy` pixels the way a drag goes: the values
+   * under the pointer follow it. Nothing where neither axis is zoomed past what it reaches.
+   */
+  const pannedFrom = (from: { x: Range | null; y: Range; win: Range | null; zoom: Zoom | null }, dx: number, dy: number, axes: 'x' | 'y' | 'xy'): Zoom | null | undefined => {
+    let next = from.zoom;
+    let moved = false;
+    if (axes !== 'y' && dx !== 0) {
+      const x = xs ? pannedBy(from.x!, xAll!, (-dx / plotW) * (from.x!.hi - from.x!.lo)) : placesPanned(from.win!, count, -dx / band);
+      if (x) [next, moved] = [withAxis(next, 'x', x), true];
+    }
+    if (axes !== 'x' && dy !== 0) {
+      const lengths = logged && from.y.lo > 0 ? Math.log10(from.y.hi) - Math.log10(from.y.lo) : from.y.hi - from.y.lo;
+      const y = pannedBy(from.y, yAll, (dy / plotH) * lengths, logged);
+      if (y) [next, moved] = [withAxis(next, 'y', y), true];
+    }
+    return moved ? next : undefined;
+  };
+  // A wheel's turn over an axis of words, kept until it comes to a whole place.
+  const turned = useRef(0);
 
   // What the pointer is near: each point's middle and each bar's box, as drawn.
   const spots: Spot[] = [];
@@ -312,7 +366,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
       <div class="chart-panel-head">
         <div class="chart-panel-title">{title}</div>
         {parts.length > 0 && (
-          <span class="chart-held faint" title={zoom ? 'Zoomed in by a box dragged over it: double-click the chart or Reset zoom to go back' : "Held to this range in the view's chart settings"}>
+          <span class="chart-held faint" title={zoom ? 'Zoomed in by a box dragged over it or by Ctrl and the wheel: double-click the chart or Reset zoom to go back' : "Held to this range in the view's chart settings"}>
             {zoom ? 'Zoomed' : 'Held'}: {parts.join(' · ')}
           </span>
         )}
@@ -335,7 +389,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
         tabIndex={stops.length > 0 ? 0 : undefined}
         role="group"
         aria-roledescription="chart"
-        aria-label={`${title}: the arrows go from mark to mark${onPick && plot.rows ? ', Enter opens its row' : ''}; drag a box over it to zoom in`}
+        aria-label={`${title}: the arrows go from mark to mark${onPick && plot.rows ? ', Enter opens its row' : ''}; drag a box over it to zoom in, or Ctrl and the wheel`}
         onPointerDown={(event) => {
           if (event.button !== 0 || event.pointerType === 'touch') return;
           const at = local(event);
@@ -361,7 +415,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
           dragged.current = true;
           setBox(null);
           const next = zoomed(box);
-          if (next) setZoom(next);
+          if (next) (setEased(true), setZoom(next));
         }}
         onPointerCancel={() => {
           begun.current = null;
@@ -376,6 +430,41 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
           const { x, y } = local(event);
           const at = picked(x, y);
           if (at !== null && plot.rows) onPick?.(plot.rows[at]!);
+        }}
+        onWheel={(event) => {
+          // A plain wheel is the page's, zoomed or not: a chart never keeps the page from scrolling.
+          const is = wheelIs(event);
+          if (is === 'scroll') return;
+          const at = local(event);
+          const sx = Math.max(0, Math.min(1, (at.x - left) / plotW));
+          const sy = Math.max(0, Math.min(1, (TOP + plotH - at.y) / plotH));
+          if (is === 'zoom') {
+            // Ctrl and the wheel is the browser's zoom of the page anywhere else; over a chart it is the chart's alone.
+            event.preventDefault();
+            const pixels = wheelPixels(event.deltaY, event.deltaMode, height);
+            if (xs) zoomAt(wheelFactor(pixels), 0, sx, sy, 'x');
+            else {
+              turned.current = Math.sign(turned.current) === -Math.sign(pixels) ? pixels : turned.current + pixels;
+              const steps = Math.trunc(turned.current / PLACE_PIXELS);
+              turned.current -= steps * PLACE_PIXELS;
+              if (steps !== 0) zoomAt(1, -steps, sx, sy, 'x');
+            }
+            return;
+          }
+          // Panned only while zoomed: else the wheel goes on to the page, which scrolls sideways where it can.
+          const pixels = wheelPixels(panPixels(event), event.deltaMode, plotW);
+          const from = { x: xNow, y: yNow, win, zoom };
+          let next: Zoom | null | undefined;
+          if (xs) next = pannedFrom(from, -pixels, 0, 'x');
+          else {
+            turned.current += pixels;
+            const steps = Math.trunc(turned.current / PLACE_PIXELS);
+            turned.current -= steps * PLACE_PIXELS;
+            next = steps === 0 ? (win && (win.lo > 0 || win.hi < count - 1) ? zoom : undefined) : pannedFrom(from, -steps * band, 0, 'x');
+          }
+          if (next === undefined) return;
+          event.preventDefault();
+          if (next !== zoom) (setEased(false), setZoom(next));
         }}
         onDblClick={() => setZoom(null)}
         onKeyDown={(event) => {
@@ -440,8 +529,8 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
                   ),
                 )}
             {shown !== null && (xScale || kind === 'lines') && kind !== 'scatter' && kind !== 'bars' && !stacked && <line class="chart-cross" x1={xOf(shown)} x2={xOf(shown)} y1={TOP} y2={TOP + plotH} />}
-            {/* Drawn anew as it is zoomed, which settles in where motion is welcome (`charts.css`). */}
-            <g key={JSON.stringify(zoom)} class={classes('chart-marks', zoom && 'chart-zoomed')} clip-path={clipped ? `url(#${clip})` : undefined}>
+            {/* Drawn anew as a box or a press zooms it, which settles in where motion is welcome (`charts.css`); moved by a wheel or a pan, as it is. */}
+            <g key={eased ? JSON.stringify(zoom) : 'moved'} class={classes('chart-marks', zoom && eased && 'chart-zoomed')} clip-path={clipped ? `url(#${clip})` : undefined}>
               {marks}
             </g>
             {box && <rect class="chart-zoom-box" x={Math.min(box.x0, box.x1)} y={Math.min(box.y0, box.y1)} width={Math.abs(box.x1 - box.x0)} height={Math.abs(box.y1 - box.y0)} />}
