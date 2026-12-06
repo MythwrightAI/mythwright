@@ -2,7 +2,7 @@
 // attachments in a modal with carousel features to swipe through the images"): what is attached to a card or a row,
 // opened from its Attachments tab, and the pictures of a comment or a page. The one shown is as large as the window
 // lets it be, with its name, where it is among them ("2 of 5") and Save over it; the one before and the next are a
-// button at either side, the arrow keys, or a strip of small ones at the foot. Escape, Close or a press beside it
+// button at either side, the arrow keys, a swipe on a touch screen or a trackpad, or a strip of small ones at the foot. Escape, Close or a press beside it
 // closes it, and the keyboard goes back to what opened it (`Modal`). A file that is no picture is shown as a file
 // attached to a message is peeked at (`PeekBody`): a log or a text read in place, only as far as `TEXT_MOST`.
 // What is worked out (kinds, steps, keys) is `ui/src/carousel.ts`, with its cases.
@@ -10,8 +10,8 @@
 import { createPortal } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { api } from '../api.ts';
-import { keyed, placeSaid, stepped, viewedAs } from '../carousel.ts';
-import type { Viewed } from '../carousel.ts';
+import { keyed, placeSaid, STILL, stepped, swiped, viewedAs, wheeled } from '../carousel.ts';
+import type { Scrolled, Viewed } from '../carousel.ts';
 import { kindOf } from '../filekind.ts';
 import { sizeSaid } from '../recordfiles.ts';
 import { typingIn } from '../keyed.ts';
@@ -40,6 +40,9 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
   const one = items[now];
   const many = items.length > 1;
   const strip = useRef<HTMLDivElement>(null);
+  // Where a finger (or a pen) came down, until it is lifted; and what a trackpad has scrolled sideways of late.
+  const down = useRef<{ id: number; x: number; y: number } | null>(null);
+  const scrolled = useRef<Scrolled>(STILL);
   // Heard from as soon as it is drawn: a key pressed the moment it shows is its own. What lies over the page answers
   // its own keys (`keyed.ts`), so the page under it hears none of these.
   useLayoutEffect(() => {
@@ -60,6 +63,8 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
   if (!one) return null;
   const as = viewedAs(one);
   const step = (by: 1 | -1) => onAt(stepped(now, by, items.length));
+  // A text scrolls both ways under a finger and a trackpad: there they are its, and the buttons and keys step.
+  const swipes = many && as !== 'text' && as !== 'table' && as !== 'pdf';
   return createPortal(
     <Modal wide class="carousel" onClose={onClose}>
       <div class="carousel-head">
@@ -82,6 +87,25 @@ export function Carousel({ items, at, onAt, onClose }: { items: Viewed[]; at: nu
         class={classes('carousel-stage', `carousel-shows-${as}`)}
         // A press beside what is shown is a press outside it.
         onClick={(event) => event.target === event.currentTarget && onClose()}
+        onPointerDown={(event) => {
+          if (swipes && event.pointerType !== 'mouse' && event.isPrimary) down.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }}
+        onPointerUp={(event) => {
+          const from = down.current;
+          down.current = null;
+          if (!from || from.id !== event.pointerId) return;
+          const by = swiped(event.clientX - from.x, event.clientY - from.y);
+          if (by) step(by);
+        }}
+        onPointerCancel={() => (down.current = null)}
+        onWheel={(event) => {
+          // Pinched (a wheel with Ctrl held) is the browser's zoom.
+          if (!swipes || event.ctrlKey) return;
+          const heard = wheeled(scrolled.current, event.deltaX, event.deltaY, event.timeStamp);
+          scrolled.current = heard.now;
+          if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) event.preventDefault();
+          if (heard.step) step(heard.step);
+        }}
       >
         {as === 'picture' ? (
           <img key={one.id} class="carousel-picture" src={api.attachmentUrl(one.id)} alt={one.name} draggable={false} />

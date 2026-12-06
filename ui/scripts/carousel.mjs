@@ -7,7 +7,8 @@
 // nothing shows attached from a terminal. Its Attachments tab lists each as a small likeness with its name, how big,
 // who and when, Save and Remove, and nothing drawn large. Pressed, a picture opens over the window, as large as it
 // fits, with its name, "1 of 6" and Save; the next and the one before by the buttons at its sides, the arrow keys,
-// Home and End, and the strip at its foot; the log read in place, the long one only in part, said so. Escape closes it
+// Home and End, a trackpad scrolled sideways (not down), a swipe on a phone (not a finger moved down), and the strip
+// at its foot; nothing coming in softly where less movement is asked for; the log read in place, the long one only in part, said so. Escape closes it
 // with the drawer still open and the keyboard back on the likeness pressed; so does a press beside it. At a phone's
 // width it has the whole screen and every button in it is at least 40px tall. The environment variables are those of
 // walkthrough.mjs.
@@ -205,6 +206,18 @@ try {
   await page.keyboard.press('Home');
   await showing(page, '1 of 6', 'shot-board.png');
   expect('the drawer to have heard none of the keys', (await drawerAtRest(page).count()) === 1);
+  // A trackpad scrolled down steps nothing (the key after it goes one on, not two), and scrolled sideways steps.
+  const stage = await box(viewer(page).locator('.carousel-stage'));
+  await page.mouse.move(stage.left + stage.width / 2, stage.top + stage.height / 2);
+  await page.mouse.wheel(0, 400);
+  await page.keyboard.press('ArrowRight');
+  await showing(page, '2 of 6', 'shot-phone.png');
+  await page.mouse.wheel(240, 0);
+  await showing(page, '3 of 6', 'shot-chart.png');
+  await page.keyboard.press('Home');
+  await showing(page, '1 of 6', 'shot-board.png');
+  const motion = await viewer(page).locator('.carousel-picture').evaluate((one) => getComputedStyle(one).animationName);
+  expect(`what is shown to come in softly where movement is not asked to be less, got ${motion}`, motion === 'carousel-in');
 
   // ── A log read in place from the strip, and one too long read in part ──────────────────────────────────────
   await viewer(page).getByRole('button', { name: 'till.log, 4 of 6', exact: true }).click();
@@ -251,9 +264,37 @@ try {
   await viewer(phone).getByRole('button', { name: 'Next', exact: true }).tap();
   await showing(phone, '2 of 6', 'shot-phone.png');
   await fitted(phone, 'a tall picture on a phone');
+  // Swiped left the next, right the one before; a finger moved down steps nothing (the swipe after it goes one on).
+  const touch = await phone.context().newCDPSession(phone);
+  // Each touch given its time, a few hundredths of a second apart, and held still at its end for a moment before it is
+  // lifted: lifted while moving, it flings, and the browser takes the next tap as what stops the fling and presses
+  // nothing with it.
+  const swipe = async (from, to) => {
+    let at = Date.now() / 1000;
+    const send = (type, points, after = 0.03) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points, timestamp: (at += after) });
+    await send('touchStart', [from]);
+    for (const part of [0.25, 0.5, 0.75, 1]) await send('touchMove', [{ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part }]);
+    for (const still of [0.15, 0.15]) await send('touchMove', [to], still);
+    await send('touchEnd', []);
+  };
+  await swipe({ x: 320, y: 400 }, { x: 80, y: 410 });
+  await showing(phone, '3 of 6', 'shot-chart.png');
+  await swipe({ x: 80, y: 400 }, { x: 320, y: 395 });
+  await showing(phone, '2 of 6', 'shot-phone.png');
+  await swipe({ x: 200, y: 300 }, { x: 210, y: 600 });
+  await swipe({ x: 320, y: 400 }, { x: 80, y: 400 });
+  await showing(phone, '3 of 6', 'shot-chart.png');
   await viewer(phone).getByRole('button', { name: 'Close', exact: true }).tap();
   await viewer(phone).waitFor({ state: 'detached' });
   await small.locator('.record-file').first().waitFor();
+
+  // ── Less movement asked for: what is shown comes in at once ────────────────────────────────────────────────
+  const still = await signedIn({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce' });
+  const quiet = await attachments(still);
+  await row(quiet, 'shot-board.png').locator('.record-file-thumb').click();
+  await showing(still, '1 of 6', 'shot-board.png');
+  const none = await viewer(still).locator('.carousel-picture').evaluate((one) => getComputedStyle(one).animationName);
+  expect(`nothing moving where less movement is asked for, got ${none}`, none === 'none');
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
