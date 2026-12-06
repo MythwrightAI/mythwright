@@ -18,7 +18,12 @@
 // as links, and Remove link takes #design out with the channel where it
 // was. Pricing deleted for good is drawn nowhere, and Shop's page lists its
 // link as A channel deleted for good, never by its name, with Remove link,
-// which takes it out of the outline (card 818). Nothing of the panel, the
+// which takes it out of the outline (card 818). Lore links from the command
+// line Errata, a page with nothing under it, and Handbook, a wiki of three
+// pages, placing nothing by hand: Handbook comes after Lore's board with a
+// + that unfolds it into its pages, each opening, its fold kept across a
+// reading of the page; Errata, and Glossary under Notes, come last (card
+// 1035), at 1280 and at 390. Nothing of the panel, the
 // page's links or the picker lies over anything else or
 // scrolls sideways. The environment variables are those of walkthrough.mjs;
 // SCHEME=light for the light pictures.
@@ -30,7 +35,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
-import { resourcesOf, unfoldAll } from './folded.mjs';
+import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -105,9 +110,9 @@ try {
     await shop(page).locator(':scope > .tree').waitFor();
     return page;
   };
-  /** What is drawn under Shop, line by line, each said with the folders it is in and `~` after a link's name; read in the page. */
-  const LINES = () => {
-    const project = document.querySelector('nav[aria-label="Resources"] [data-project="shop"] > .tree');
+  /** What is drawn under a project (Shop where none is said), line by line, each said with the folders it is in and `~` after a link's name; read in the page. */
+  const LINES = (id = 'shop') => {
+    const project = document.querySelector(`nav[aria-label="Resources"] [data-project="${id}"] > .tree`);
     if (!project) return [];
     const said = [];
     const walk = (box, within) => {
@@ -126,12 +131,12 @@ try {
     walk(project, []);
     return said;
   };
-  const drawn = async (page, meant, what) => {
+  const drawn = async (page, meant, what, id = 'shop') => {
     const wanted = JSON.stringify(meant);
     const reached = await page
-      .waitForFunction(`JSON.stringify((${LINES.toString()})()) === ${JSON.stringify(wanted)}`, undefined, { timeout: 15_000 })
+      .waitForFunction(`JSON.stringify((${LINES.toString()})(${JSON.stringify(id)})) === ${JSON.stringify(wanted)}`, undefined, { timeout: 15_000 })
       .then(() => true, () => false);
-    if (!reached) expect(`${what}: ${wanted}, got ${JSON.stringify(await page.evaluate(LINES))}`, false);
+    if (!reached) expect(`${what}: ${wanted}, got ${JSON.stringify(await page.evaluate(LINES, id))}`, false);
   };
   const crowded = async (page, what, within = ['nav[aria-label="Resources"]']) => {
     const wrong = (await Promise.all(within.map((one) => pageCrowded(page, one)))).flat();
@@ -293,6 +298,76 @@ try {
   await goneLine.waitFor({ state: 'detached' });
   const after = (await cli('project', 'outline', 'shop', '--json')).stdout;
   expect(`the link gone from the outline, got ${after}`, !after.includes('link:channel:'));
+
+  // ── A wiki linked from the command line unfolds into its pages, and a leaf comes after every line that unfolds (card 1035) ─
+  // Lore links Errata, a page with nothing under it, and then Handbook, a wiki of three pages; Notes links Glossary
+  // alone. Neither places anything by hand.
+  const pageMade = async (...words) => JSON.parse((await cli('page', 'make', ...words, '--json')).stdout);
+  const handbook = await pageMade('Handbook');
+  const handbookId = handbook.id ?? handbook.page?.id;
+  expect(`Handbook made with an id, got ${JSON.stringify(handbook)}`, typeof handbookId === 'string');
+  for (const one of ['Rules', 'Lanes', 'Roles']) await pageMade(one, '--under', handbookId);
+  await pageMade('Errata');
+  for (const [id, name, links] of [
+    ['lore', 'Lore', ['page:Errata', 'page:Handbook']],
+    ['notes', 'Notes', ['page:Glossary']],
+  ]) {
+    await cli('project', 'create', '--bare', name);
+    await cli('apply', 'std/board', '--project', id);
+    for (const link of links) await cli('project', 'outline', id, '--link-to', link);
+  }
+  await railTo(page, 'Resources');
+  const lore = resourcesOf(page).locator('[data-project="lore"]');
+  await unfold(page, lore.locator(':scope > .nav-row > .nav-twist'));
+  await unfold(page, resourcesOf(page).locator('[data-project="notes"] > .nav-row > .nav-twist'));
+  await lore.locator('[data-link]').nth(1).waitFor();
+  await page.mouse.move(700, 500);
+  await page.screenshot({ path: `${out}/outlinelinks-6-wiki-folded-${scheme}.png` });
+  await drawn(page, ['Board', 'Handbook~', 'Errata~'], 'Lore: the wiki after its board, and the page with nothing under it last', 'lore');
+  await drawn(page, ['Board', 'Glossary~'], 'Notes: the page with nothing under it after its board', 'notes');
+  const wikiLine = lore.locator(`[data-link="link:page:${handbookId}"]`);
+  const toggle = wikiLine.locator(':scope > .nav-row > button.nav-twist');
+  expect('Handbook to have a + that unfolds it', (await toggle.count()) === 1 && (await toggle.getAttribute('aria-label')) === 'Unfold Handbook');
+  expect('Errata, which holds no page, to have none', (await lore.locator('[data-link] .nav-row', { hasText: 'Errata' }).locator('button.nav-twist').count()) === 0);
+  await unfold(page, toggle);
+  const under = wikiLine.locator('.linked-pages .wiki-page');
+  await under.nth(2).waitFor();
+  const titles = (await under.locator('.nav-item .truncate').allTextContents()).map((one) => one.trim());
+  expect(`Handbook to unfold into its three pages, got ${titles.join(', ')}`, JSON.stringify(titles) === JSON.stringify(['Rules', 'Lanes', 'Roles']));
+  for (const one of titles) {
+    await under.locator('.nav-item', { hasText: one }).first().click();
+    await page.waitForFunction((meant) => [...document.querySelectorAll('.topic-page-title')].some((title) => (title.value ?? title.innerText).trim() === meant), one);
+  }
+  await crowded(page, 'the side panel with a wiki unfolded under Lore');
+  await page.mouse.move(700, 500);
+  await page.screenshot({ path: `${out}/outlinelinks-7-wiki-1280-${scheme}.png` });
+  // Its fold is remembered as any line's is: the page read again keeps it open.
+  await page.reload();
+  await railTo(page, 'Resources');
+  await resourcesOf(page).locator(`[data-link="link:page:${handbookId}"] .linked-pages .wiki-page`).nth(2).waitFor();
+
+  // ── At a phone's width ─
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
+  const small = await phone.newPage();
+  small.setDefaultTimeout(20_000);
+  small.on('pageerror', (err) => problems.push(`390: ${err.message}`));
+  await small.goto(url);
+  await small.getByLabel('Email').fill('ada@example.com');
+  await small.getByLabel('Password').fill('correct horse');
+  await small.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
+  await small.locator('.panes').waitFor();
+  if (!(await small.locator('.rail').isVisible())) await small.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
+  await railTo(small, 'Resources');
+  await unfold(small, resourcesOf(small).locator('[data-project="lore"] > .nav-row > .nav-twist'));
+  await resourcesOf(small).locator('[data-project="lore"] [data-link]').nth(1).waitFor();
+  await small.screenshot({ path: `${out}/outlinelinks-8-wiki-390-folded-${scheme}.png` });
+  await drawn(small, ['Board', 'Handbook~', 'Errata~'], 'Lore at 390', 'lore');
+  await unfold(small, resourcesOf(small).locator(`[data-link="link:page:${handbookId}"] > .nav-row > button.nav-twist`));
+  await resourcesOf(small).locator(`[data-link="link:page:${handbookId}"] .linked-pages .wiki-page`).nth(2).waitFor();
+  await small.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().iterations === Infinity));
+  await crowded(small, 'the side panel at 390', ['.sidebar']);
+  await small.screenshot({ path: `${out}/outlinelinks-8-wiki-390-${scheme}.png` });
+  await phone.close();
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

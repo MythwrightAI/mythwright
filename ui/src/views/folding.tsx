@@ -22,7 +22,8 @@
 import { held } from '../chosen.ts';
 import { channelsUnfolded, foldedAll, ofChannels, ofTopicsPanel, resourcesFolds, topicsUnfolded, unfoldedAll } from '../folds.ts';
 import { foldersOf, keysOf } from '../outline.ts';
-import { tableOfThing, thingsUnfolded } from '../linemarks.ts';
+import { tableOfThing, thingFold, thingsUnfolded } from '../linemarks.ts';
+import { linkLeaves, linksNow } from '../linksheld.ts';
 import { listingOf } from './outline.tsx';
 import { rowsRead } from './thingrows.tsx';
 import { viewsRead } from './viewrows.tsx';
@@ -66,9 +67,17 @@ function expandAll(): void {
       // Mockups by their first rows; any other table by the rows of its views (`viewrows.tsx`).
       if (table && thing.startsWith('mockups:')) return rowsRead(project.id, table);
       return table ? viewsRead(project.id, table) : heldRead(project.id, thing);
-    }),
+    }).concat(linksUnfolded(project.id)),
   }));
   turnedTo(unfoldedAll(turned.value, resourcesFolds(read, foldersIn(placed(listed, projectsFolder.value)))));
+}
+
+/** The folds Expand all unfolds of a project's links: each to a page that holds pages its reader may read (card 1035). */
+function linksUnfolded(project: string): string[] {
+  const leaves = new Set(linkLeaves(project));
+  return linksNow(project)
+    .filter((link) => !leaves.has(link.key) && !hiddenNow(project).has(link.key))
+    .map((link) => thingFold(project, link.key));
 }
 
 /** How many pages are directly under a project's library, as the pages were read: none where they were not. */

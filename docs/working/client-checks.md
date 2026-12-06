@@ -438,7 +438,10 @@ part of itself; that one is not run alone.
   nor named on a member's page who is not in it; moved into a folder, listed on the project's page,
   and removed with the channel where it was; the private one deleted for good drawn nowhere, listed
   on the project's page as A channel deleted for good, never by its name, and taken out of the outline
-  by its Remove link. `SCHEME=light` for the light pictures.
+  by its Remove link; a wiki of three pages linked from a terminal with nothing placed, after the
+  project's board with a + that unfolds it into its pages, each opening, its fold kept across a
+  reading of the page, and a page with nothing under it last (card 1035), at 1280 and 390.
+  `SCHEME=light` for the light pictures.
 - `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
 - `types.mjs` (card 865, G4): Save as type… from a table's Details, its page opened at `/resource/type:<name>`; Table of a type… from another group's New…, saying what it comes to first; that table's Details saying "Of the type", opening it; behind a version saved from a terminal, Update beside its name showing what changes; no request for an instance of an owner that is a type (`types-*.png`).
 - `tableremoved.mjs`: a table and a library removed into the Trash from the side panel, a table's settings and the Pages panel, behind a question; Undo, a refusal in the daemon's words, and nothing offered without `columns`.
