@@ -330,7 +330,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`ARRANGING` in `crates/topics/src/tree.rs`) and each written page's turn,
   and write every changed page in one write (`Collections::put_many_saying`),
   emitting `topic.moved` and `topic.placed`. New changes of where a page is go
-  through them.
+  through them. Each, its write done and the tree's turn let go, takes up
+  itself what the write left for the keeper of places of the pages whose
+  sub-pages changed (`placed_now`, `crates/topics/src/placing.rs`), so a page
+  read as the change is answered has its blocks and its order written; the
+  keeper that follows the journal takes up whatever is left (card 1022).
 - **Placing is not owning** (card 905): a page and the page above it are of
   one owner, a project or a workspace. `make_under` gives a page the owner of
   the page it is under; `move_to` refuses `under` a page of another owner
