@@ -45,6 +45,7 @@ rename like any other.
 | inbox | `told` (crate), `inbox` | `crates/told`, `crates/talk/src/inbox.rs`, `ui/src/views/inbox.tsx` | What was addressed to somebody: a line each, done or put away. | |
 | project | same | `crates/projects`, `ui/src/views/project.tsx` | A folder of work with its board, tables, library, pipelines and environments. | |
 | workspace | same | `crates/workspaces`, `ui/src/workspaces.ts` | What groups projects and channels. | |
+| team | `agents` (table), `team` (a settings kind, `teams/<project>.toml`), `std/role` (what a row brings up) | `crates/behaviours/src/tables.rs`, `crates/settings/src/file.rs`, `ui/src/views/teamrows.tsx` | Of a project: its team's rows, each so many agents of one role, listed as Team in the side panel and at the head of its agents on the Members page. | |
 | member | `Membered`, `project_members`, `workspace_members` (tables), `/api/members` (route) | `crates/people/src/membered.rs`, `crates/api/src/routes/members.rs`, `ui/src/views/membersaccess.tsx` | Of a project, somebody named on it; of a workspace, somebody in it with a reach. Who opens a project is decision 0012. | |
 | reach | `Reach` | `crates/people/src/membered.rs`, `ui/src/membered.ts` | How far a workspace's member opens it: `whole`, every project of it open to it, or `named`, only those they are named on. | |
 | opens | `Opens` | `crates/kernel/src/opens.rs` | What somebody may find of the factory at all: the projects and workspaces open to them, or everything. | |

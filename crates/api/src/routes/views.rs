@@ -60,8 +60,18 @@ pub(crate) async fn seen(
                     json!(draft)
                 })
                 .collect();
+            // Which kind of the project's settings it is a table of (`settings::file::KINDS`): the
+            // team's (`agents`) is listed under its project as Team, though it sits beside the board.
+            let kind = settings::file::KINDS.iter().find(|kind| kind.tables.contains(&table.name.as_str()));
             let mut said = json!(table.seen_by(&actor));
             said["drafts"] = Value::Array(mine);
+            if let Some(kind) = kind {
+                said["setting"] = json!(kind.name);
+                // Called for people what its settings file is, where nobody called it anything.
+                if kind.name == "team" && said["title"].is_null() {
+                    said["title"] = json!("Team");
+                }
+            }
             said
         })
         .collect())
