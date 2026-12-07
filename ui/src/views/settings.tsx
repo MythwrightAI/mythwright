@@ -128,8 +128,21 @@ export function Settings() {
   useEffect(reload, [admin]);
 
   const sections: Section[] = [
-    { key: 'theme', name: 'Theme', group: 'Account', draw: () => <ThemePanel /> },
-    { key: 'appearance', name: 'Appearance', group: 'Account', draw: () => <AppearancePanel /> },
+    // Theme is a part of Appearance (the owner, 2026-12-07, card 1053); `theme`, asked for by an address from before,
+    // shows Appearance at its Theme.
+    {
+      key: 'appearance',
+      name: 'Appearance',
+      group: 'Account',
+      draw: () => (
+        <div class="stack settings-appearance">
+          <AppearancePanel />
+          <div id="settings-theme">
+            <ThemePanel />
+          </div>
+        </div>
+      ),
+    },
     { key: 'keys', name: 'Keys', group: 'Account', draw: () => <KeysPanel /> },
     { key: 'code', name: 'Code blocks', group: 'Account', draw: () => <CodePanel /> },
     { key: 'links', name: 'Links', group: 'Account', draw: () => <IconsPanel /> },
@@ -183,7 +196,11 @@ export function Settings() {
   useEffect(() => {
     if (asked) choose(asked.at);
   }, [asked?.asked]);
-  const shown = sections.find((one) => one.key === chosen) ?? sections[0]!;
+  const shown = sections.find((one) => one.key === (chosen === 'theme' ? 'appearance' : chosen)) ?? sections[0]!;
+  // Asked for at Theme, Appearance is shown at its Theme part.
+  useEffect(() => {
+    if (chosen === 'theme') document.getElementById('settings-theme')?.scrollIntoView({ block: 'start' });
+  }, [chosen]);
   useEffect(() => sayShowing(shown.key), [shown.key]);
   const list = useRef<HTMLElement>(null);
   const moved = (event: KeyboardEvent) => {

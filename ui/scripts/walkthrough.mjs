@@ -805,7 +805,7 @@ await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
 await settingsAt(page, 'plan');
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');
-await settingsAt(page, 'theme');
+await settingsAt(page, 'appearance');
 
 // The client is in one of its themes: the one that was chosen, which is
 // kept with the account, and is what the page is drawn in when it is opened
