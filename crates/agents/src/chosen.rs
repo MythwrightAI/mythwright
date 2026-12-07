@@ -155,21 +155,17 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
     // a way round what they hold.
     if let Some(slot) = &found {
         let by = cx.principal();
-        if let Some(beyond) = by.lacks_for(&slot.scopes, slot.permission_mode == "full") {
-            return Err(ActionError::new(format!(
-                "{} cannot give work to `{}`: that agent holds `{beyond}`, and whoever applied this does not",
-                by.name, slot.name
-            )));
+        if let Some(holds) = by.lacks_for(&slot.scopes, slot.permission_mode == "full") {
+            return Err(ActionError::new(beyond(by, &json!({ "agent": slot.name, "holds": holds }))));
         }
     }
     match found {
         Some(slot) => Ok(Picked { slot: Some(slot), passed }),
         None if optional => Ok(Picked { slot: None, passed }),
-        None if !passed.is_empty() => Err(ActionError::new(format!(
-            "nobody {} may ask could take this: {}",
-            cx.principal().name,
-            passed.iter().filter_map(|one| one["why"].as_str()).collect::<Vec<_>>().join("; ")
-        ))),
+        // Each passed over, as a step on it alone always said it.
+        None if !passed.is_empty() => Err(ActionError::new(
+            passed.iter().map(|one| beyond(cx.principal(), one)).collect::<Vec<_>>().join("; "),
+        )),
         None => Err(ActionError::new(match (named_in(args), role) {
             (None, Some(role)) => format!(
                 "no agent in the role `{role}` is active; bring some up with `agent.ensure` and `role: {role}`, \
@@ -230,4 +226,14 @@ fn passed_over(cx: &ActionCx, could: &mut Vec<Candidate>) -> Vec<Value> {
         }
     });
     passed
+}
+
+/// Why `by` may not give work to the agent `passed` says, and what it holds that they do not.
+fn beyond(by: &kernel::Principal, passed: &Value) -> String {
+    format!(
+        "{} cannot give work to `{}`: that agent holds `{}`, and whoever applied this does not",
+        by.name,
+        passed["agent"].as_str().unwrap_or_default(),
+        passed["holds"].as_str().unwrap_or_default()
+    )
 }
