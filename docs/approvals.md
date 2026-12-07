@@ -95,6 +95,26 @@ mw decline <ask> --why "count it per role instead"
 `mw asked` prints each cell from what it held to what it is to hold, with
 what it takes and whether you hold it.
 
+### In a channel
+
+The conductor takes the same two, said to it where the ask was told:
+
+```
+@shop-conductor approve <ask>
+@shop-conductor decline <ask> --why "count it per role instead"
+```
+
+Each is done as whoever says it, with what their key holds, by the same
+route `mw approve` asks: so who may decide, and what a key that holds
+less is refused, are as above. A change that takes elevated access asks
+whoever says it to confirm it's them first, as anywhere, and is approved
+when they say it again once confirmed. The conductor answers what was
+given and to whom (`shop-worker-1 is given web to on on shop-agents-3`);
+where the record's table is kept private it says a change was given and
+not what it was. Words near the command and not it (`approve ask_1 gives
+it the web`, `Approve ask_1.`, `aprove ask_1`) are answered with the
+command it would take, and nothing is done.
+
 ### Who may approve
 
 - A person. Never an agent, a device or the system, and never the asker.

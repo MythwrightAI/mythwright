@@ -46,6 +46,7 @@ pub mod inked;
 pub mod inside;
 pub mod members;
 pub mod merged;
+pub mod near;
 pub mod opens;
 pub mod outline;
 pub mod parts;

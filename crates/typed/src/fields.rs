@@ -798,18 +798,17 @@ pub fn may_set<'a>(
     let mut held = std::collections::BTreeMap::new();
     for (name, value, kept) in fields {
         let Some(field) = collection.field(name) else { continue };
-        if let Some(why) = field.takes.refused(by) {
-            return Err(Error::denied(format!("changing `{name}` of `{}` {why}", collection.name)));
+        if let Some(refused) = field.takes.refusal(by, &format!("changing `{name}` of `{}`", collection.name))
+        {
+            return Err(refused);
         }
         // What only one of its values takes is asked of that value, as it
         // is written: any other, and nothing at all, takes no more than
         // changing the record does.
         let written = kernel::text::display(value);
-        if let Some(why) = field.takes_for(&written).and_then(|takes| takes.refused(by)) {
-            return Err(Error::denied(format!(
-                "giving `{name}` of `{}` the value `{written}` {why}",
-                collection.name
-            )));
+        let giving = format!("giving `{name}` of `{}` the value `{written}`", collection.name);
+        if let Some(refused) = field.takes_for(&written).and_then(|takes| takes.refusal(by, &giving)) {
+            return Err(refused);
         }
         if field.takes_each {
             held.insert(name, kept.map(scopes).unwrap_or_default());

@@ -460,6 +460,10 @@ said here.
   with every check asked of the approver: where the change takes an
   `elevated:*` scope the approver is asked it as they approve (their
   principal, elevated or not), and nothing of it outlives that write.
+  A cell whose `takes` names an `elevated:*` scope refuses a person who
+  holds it at rest in the elevate kind, asking them to confirm
+  (`typed::Takes::refusal`), so `mw approve` and the conductor's
+  `approve` are asked again elevated as any route is.
 
 ### The record
 
