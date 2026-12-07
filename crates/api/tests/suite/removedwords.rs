@@ -45,11 +45,11 @@ on:
       noted: { do: emit, with: { topic: test.done, words: "${event.data.body}" } }
 "#;
 
-struct Said {
-    rig: Rig,
+pub(crate) struct Said {
+    pub(crate) rig: Rig,
     nell: Person,
     page: String,
-    card: String,
+    pub(crate) card: String,
     /// The comments, by the number each was said at: a person's on the page, the agent's answer to it, and one on a card.
     asked: u64,
     answered: u64,
@@ -57,7 +57,7 @@ struct Said {
 }
 
 /// What was said on `record`, oldest first, once there are `count` comments.
-async fn said(rig: &Rig, record: &str, count: usize) -> Vec<Value> {
+pub(crate) async fn said(rig: &Rig, record: &str, count: usize) -> Vec<Value> {
     loop {
         let mark = rig.mark();
         let history = rig.read(&format!("/api/records/{record}/history")).await;
@@ -70,14 +70,14 @@ async fn said(rig: &Rig, record: &str, count: usize) -> Vec<Value> {
     }
 }
 
-fn seq(line: &Value) -> u64 {
+pub(crate) fn seq(line: &Value) -> u64 {
     line["seq"].as_u64().unwrap()
 }
 
 /// A factory where a page's comment names an agent and Nell, the agent
 /// answers it, and a comment on a card is heard by blueprints. `removes` is
 /// whether what is owed is done as it comes.
-async fn rig(label: &str, removes: bool) -> Said {
+pub(crate) async fn rig(label: &str, removes: bool) -> Said {
     let rig = Rig::with(label, |config, dir| {
         config.removes = removes;
         let hold = dir.join("hold").to_string_lossy().into_owned();
@@ -119,11 +119,23 @@ async fn rig(label: &str, removes: bool) -> Said {
     Said { rig, nell, page, card, asked, answered, on_card }
 }
 
-async fn change(rig: &Rig, token: &str, record: &str, seq: u64, body: Value) -> (StatusCode, Value) {
+pub(crate) async fn change(
+    rig: &Rig,
+    token: &str,
+    record: &str,
+    seq: u64,
+    body: Value,
+) -> (StatusCode, Value) {
     rig.call(Method::PATCH, &format!("/api/records/{record}/comments/{seq}"), Some(token), Some(body)).await
 }
 
-async fn delete(rig: &Rig, token: &str, record: &str, seq: u64, note: &str) -> (StatusCode, Value) {
+pub(crate) async fn delete(
+    rig: &Rig,
+    token: &str,
+    record: &str,
+    seq: u64,
+    note: &str,
+) -> (StatusCode, Value) {
     let body = json!({ "note": note });
     rig.call(Method::DELETE, &format!("/api/records/{record}/comments/{seq}"), Some(token), Some(body)).await
 }
@@ -134,7 +146,7 @@ fn agents(rig: &Rig, agent: &str) -> String {
 
 /// Every file of the factory's data that has `words`, but the program
 /// itself, which is this test.
-fn files(dir: &Path, words: &str) -> Vec<PathBuf> {
+pub(crate) fn files(dir: &Path, words: &str) -> Vec<PathBuf> {
     let mut found = Vec::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
@@ -153,7 +165,7 @@ fn files(dir: &Path, words: &str) -> Vec<PathBuf> {
 
 /// Where the factory answers `token` with `words`, of everywhere it
 /// answers what was said on the page and the card.
-async fn answers(it: &Said, token: &str, words: &str) -> Vec<String> {
+pub(crate) async fn answers(it: &Said, token: &str, words: &str) -> Vec<String> {
     let rig = &it.rig;
     let mut asked: Vec<String> = vec![
         format!("/api/records/{}/history", it.page),
@@ -207,7 +219,7 @@ async fn answers(it: &Said, token: &str, words: &str) -> Vec<String> {
 /// Waits for what is owed to be done, by looking at it as the daemon does,
 /// and again as each run and turn it waits for ends: then `words` is nowhere
 /// the owner is answered, once the search has heard of it.
-async fn gone(it: &Said, words: &str) {
+pub(crate) async fn gone(it: &Said, words: &str) {
     let app = &it.rig.node().app;
     let removed = Removed::of(&app.journal, &app.studio, &app.agents, &app.engine);
     loop {

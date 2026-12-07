@@ -149,6 +149,7 @@ mod emitted;
 mod environs;
 mod envmembers;
 mod envrules;
+mod erased;
 mod examples;
 mod experiments;
 mod extensions;
