@@ -63,6 +63,7 @@ import type { Colouring } from '../tinting.ts';
 import { useTint } from './colourpart.tsx';
 import type { ViewsDoor } from '../listviews.ts';
 import { RowGraph } from './rowgraph.tsx';
+import { FormLayout, formOf } from './formedit.tsx';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -83,6 +84,9 @@ function keep(key: string, value: string): void {
 /** The views of one table, and which is being looked at. */
 export interface Views {
   ways: Layout[];
+  /** The table as it was last read or saved here, and whether the reader may change it: what a form view is drawn from (card 926, F6). */
+  table: Collection;
+  writes: boolean;
   all: View[];
   view: View;
   layout: Layout['kind'];
@@ -157,7 +161,9 @@ export function useViews(project: string, given: Collection | undefined, name: s
   const [wrap, setWrap] = useState(() => kept('client.table.wrap') === 'yes');
   const viewsKept = useViewsKept();
   const now = saved ?? table;
-  const ways = layoutsOf(now.fields, now.views);
+  const writes = !door && mayChoose(me.value?.principal.scopes ?? [], now);
+  // A form is offered on a table of this factory the reader may change (card 926, F6).
+  const ways = layoutsOf(now.fields, now.views, undefined, writes && now.store === 'local');
   // The table's own look stands first where it keeps no view everybody sees: the reader's own are beside it, not in its place.
   const viewsOf = (of: Collection): View[] => (of.views.some((one) => !isPrivate(one)) ? of.views : [{ name: of.name, kind: first, by: null }, ...of.views]);
   // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
@@ -201,7 +207,6 @@ export function useViews(project: string, given: Collection | undefined, name: s
       }
       return done;
     });
-  const writes = !door && mayChoose(me.value?.principal.scopes ?? [], now);
   const remove = () =>
     void turns.change(async (of) => {
       const gone = viewsOf(of).find((one) => one.name === looking.current) ?? viewsOf(of)[0]!;
@@ -216,6 +221,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
   const [mine, keepMine] = viewsKept(`${project}.${now.name}.${view.name}`);
   return {
     ways,
+    table: now,
+    writes,
     all,
     view,
     layout,
@@ -240,7 +247,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
     look,
     // A new view leaves out what its table says is left out to begin with, whatever the one being looked at shows.
     // And shows when its rows were made and last edited, which a view made before it could say is only offered (`stamps.ts`).
-    add: (kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST })),
+    // A form asks what the table needs at first (card 926, F6), and is the reader's own until it is shared.
+    add: (kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST, ...(kind === 'form' ? { form: formOf(fields) } : {}) })),
     // What it goes by, leaves out and is held to are carried to the copy as to any change of it (`changed`).
     // The copy is the reader's own (`drafts.ts`), beside the view it is a copy of, which a table that keeps none still draws.
     duplicate: () => void save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }), true),
@@ -252,7 +260,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
       layouts: ways,
       layout,
       name: view.name,
-      onLayout: (kind) => save((view) => ({ name: view.name, kind })),
+      onLayout: (kind) => save((view, fields) => ({ name: view.name, kind, ...(kind === 'form' ? { form: view.form ?? formOf(fields) } : {}) })),
       onRename: (name) => save((view) => ({ name, kind: view.kind, was: view.name })),
       onRemove: here.length > 1 ? remove : undefined,
       options: [
@@ -463,6 +471,8 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
       </>
     );
   }
+  // A form is what others answer to add a row (card 926, F6): edited where it is drawn by whoever may change the table.
+  if (layout === 'form') return <FormLayout project={views.of.project} table={views.table} view={views.view} writes={views.writes} share={views.share} />;
   // A study asks what the view holds, one row at a time: what it is held to is what it asks.
   if (layout === 'study') {
     return (

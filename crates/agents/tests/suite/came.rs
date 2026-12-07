@@ -82,6 +82,7 @@ fn member() -> Principal {
         scopes: vec!["agents".into(), "channels".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

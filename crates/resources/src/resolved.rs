@@ -113,8 +113,15 @@ pub async fn resolve(handles: &Handles, address: &Address, by: &Principal) -> Re
     }
 }
 
-/// The thing an address names, and its own check asked; nothing where it is not there.
+/// The thing an address names, and its own check asked; nothing where it is not there, or where it is of a project
+/// whoever asks does not open (decision 0012, D9).
 async fn found(handles: &Handles, address: &Address, by: &Principal) -> Result<Option<Resolved>> {
+    let resolved = named(handles, address, by).await?;
+    Ok(resolved.filter(|resolved| resolved.group.as_deref().is_none_or(|group| by.opens(group))))
+}
+
+/// The thing an address names, and its own check asked.
+async fn named(handles: &Handles, address: &Address, by: &Principal) -> Result<Option<Resolved>> {
     let studio = &handles.studio;
     let made = |group: Option<&str>, name: String, open: String| Resolved {
         address: address.clone(),
@@ -127,6 +134,10 @@ async fn found(handles: &Handles, address: &Address, by: &Principal) -> Result<O
             let table = studio.collections.get(FACTORY, TOPICS).await?;
             table.may_read(by)?;
             let Some(record) = studio.collections.record_in(&table, id).await? else { return Ok(None) };
+            // A page by its place (decision 0012, D5).
+            if !by.opens.row_opened(FACTORY, TOPICS, &record.data) {
+                return Ok(None);
+            }
             let title = record.data.get("title").and_then(Value::as_str).unwrap_or(&record.id).to_string();
             let group = record.data.get("project").and_then(Value::as_str).filter(|one| !one.is_empty());
             made(group, title, format!("/page/{}", part(&record.id)))

@@ -36,7 +36,7 @@ import type { Tab } from '../tab.ts';
 import { columns as columnsOf } from '../table.ts';
 import type { Row } from '../table.ts';
 import { CsvImport } from './csvdialog.tsx';
-import { glyph, useEdited } from './pagehead.tsx';
+import { glyph, pinNewestLines, useEdited } from './pagehead.tsx';
 import type { Lines } from './pagehead.tsx';
 import { pinLines } from './pinto.tsx';
 import { openAside } from './records.tsx';
@@ -70,7 +70,7 @@ export function blueprintLine(table: Collection): ToolLine | null {
   const declared = table.owner ? whatIs(table.owner) : 'gone';
   if (!table.owner || declared === 'gone') return null;
   const places: Tab = { kind: 'instance', id: table.owner };
-  return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, places, act: () => placeFrom(places) };
+  return { label: 'Its blueprint', mark: glyph('blueprint'), hint: declared ? nameOf(declared.blueprint) : undefined, places, act: () => placeFrom(places) };
 }
 
 /**
@@ -100,7 +100,7 @@ export function writtenLine(tab: Tab, table: Collection): ToolLine | null {
 
 /** The tables that sit beside `table`, each by the mark a table has in the side panel, opened in the drawer beside the page; without the heading. */
 export function besideOffered(project: string, sat: Sat<Collection>[]): Offered[] {
-  return besideLines(sat).flatMap((line) => ('says' in line ? [] : [{ label: line.label, hint: line.hint, mark: glyph('▥'), act: () => openAside(project, line.does) }]));
+  return besideLines(sat).flatMap((line) => ('says' in line ? [] : [{ label: line.label, hint: line.hint, mark: glyph('table'), act: () => openAside(project, line.does) }]));
 }
 
 /** Hands the browser a text to save as a file. */
@@ -201,9 +201,10 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     groups.push({ heading: 'Data', lines: data });
   }
   const beside = besideOffered(table.project, sat);
-  if (beside.length > 0) groups.push({ heading: 'Its tables', lines: beside });
+  if (beside.length > 0) groups.push({ heading: 'Tables', lines: beside });
   groups.push(...(doings?.() ?? []));
-  const pins = pinLines(tab);
+  // Its newest row pinned at the top of Resources by one of its dates (card 1017), then the page to a channel's Tools panel.
+  const pins = [...pinNewestLines(tab), ...pinLines(tab)];
   if (pins.length > 0) groups.push({ heading: 'Pin', lines: pins });
   // What is known of it elsewhere: its Analytics where its head has no button for them (a board's has), and what runs
   // and what was measured in its project, held to that project as the project's own page holds them.
@@ -212,7 +213,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   const called = projectName(table.project);
   const narrowed = (places: Tab): ToolLine => ({
     label: `${places.kind === 'activity' ? 'Activity' : 'Measurements'} of ${called}`,
-    mark: glyph(places.kind === 'activity' ? '↻' : '◔'),
+    mark: glyph(places.kind === 'activity' ? 'activity' : 'metrics'),
     places,
     narrows: table.project,
     act: () => {
@@ -224,7 +225,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   groups.push({
     heading: 'Activity',
     lines: [
-      ...(analytics ? [{ label: 'Analytics', mark: glyph('◑'), hint: 'who looked, who did what', places: analytics, act: () => placeFrom(analytics) }] : []),
+      ...(analytics ? [{ label: 'Analytics', mark: glyph('analytics'), hint: 'who looked, who did what', places: analytics, act: () => placeFrom(analytics) }] : []),
       narrowed({ kind: 'activity' }),
       narrowed({ kind: 'metrics' }),
     ],

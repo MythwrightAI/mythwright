@@ -65,6 +65,7 @@ import { More } from './grouped.tsx';
 import { RowActs } from './rowacts.tsx';
 import { TreeIcon } from './treeicon.tsx';
 import { showInProject } from './outlinelinks.tsx';
+import { linkedPages } from '../linksheld.ts';
 import { appearance } from '../appearancekept.ts';
 import { Fold, MarkOf } from './navtree.tsx';
 import type { Offered } from './grouped.tsx';
@@ -530,6 +531,22 @@ export function LibraryPages({ project, library }: { project: string; library: s
   return (
     <div class="wikis library-pages" data-library={id}>
       {(listed[0]?.pages ?? []).map((one) => (
+        <PageLine key={one.line.id} page={one} found={null} may={may} inProject />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The pages under a page linked into a project, where its line there is unfolded (`outlinelinks.tsx`): drawn as the
+ * Pages panel draws them, each opening as it does there, only those its reader may read.
+ */
+export function LinkedPages({ page }: { page: string }) {
+  useEffect(wantTopics, []);
+  const may = mayMakeTopic();
+  return (
+    <div class="wikis linked-pages" data-linked-pages={page}>
+      {linkedPages(page).map((one) => (
         <PageLine key={one.line.id} page={one} found={null} may={may} inProject />
       ))}
     </div>

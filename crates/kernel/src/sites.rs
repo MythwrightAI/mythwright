@@ -74,3 +74,60 @@ pub fn kind_of(bytes: &[u8]) -> &'static str {
         _ => "application/octet-stream",
     }
 }
+
+/// Whether a page lets itself be shown in a frame of another site's page, by what it answered with: the values of its
+/// `X-Frame-Options` and of each of its `Content-Security-Policy`s. Where a policy says `frame-ancestors`, that is
+/// what holds (as browsers hold it), and only `*` lets any site frame it; otherwise `X-Frame-Options` saying `DENY`,
+/// `SAMEORIGIN` or `ALLOW-FROM` refuses. A page that says neither may be framed.
+pub fn framed(options: &[&str], policies: &[&str]) -> bool {
+    let ancestors: Vec<Vec<String>> = policies
+        .iter()
+        .flat_map(|policy| policy.split(';'))
+        .filter_map(|directive| {
+            let mut words = directive.split_whitespace();
+            words
+                .next()
+                .filter(|name| name.eq_ignore_ascii_case("frame-ancestors"))
+                .map(|_| words.map(str::to_ascii_lowercase).collect())
+        })
+        .collect();
+    if !ancestors.is_empty() {
+        return ancestors.iter().all(|sources| sources.iter().any(|source| source == "*"));
+    }
+    !options.iter().flat_map(|option| option.split(',')).any(|option| {
+        let option = option.trim().to_ascii_lowercase();
+        option == "deny" || option == "sameorigin" || option.starts_with("allow-from")
+    })
+}
+
+/// What the page that frames a site beside a page is held to (card 1019): nothing of its own but its style, no script,
+/// and a frame of any page over `http` or `https` in it, so that the site may send its frame on as it does in a tab
+/// (from `http` to `https`, to its other name); framed only by the factory's own pages.
+pub const FRAMING_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; frame-src http: https:; \
+                                  base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+
+/// What a page framed beside a page may do in its frame: run its scripts as its own site, open what it opens in a tab
+/// of its own, and send its forms; never send the page that framed it anywhere.
+pub const FRAMED_MAY: &str =
+    "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms";
+
+/// The page that frames `url`, an address over `http` or `https`, beside a page: the frame filling it, told nothing of
+/// where it was framed from.
+pub fn framing(url: &str) -> String {
+    let said: String = url
+        .chars()
+        .map(|one| match one {
+            '&' => "&amp;".to_string(),
+            '"' => "&quot;".to_string(),
+            '\'' => "&#39;".to_string(),
+            '<' => "&lt;".to_string(),
+            '>' => "&gt;".to_string(),
+            other => other.to_string(),
+        })
+        .collect();
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\">\
+         <style>html,body{{margin:0;height:100%;background:#fff}}iframe{{display:block;border:0;width:100%;height:100%}}</style>\
+         </head><body><iframe src=\"{said}\" sandbox=\"{FRAMED_MAY}\" referrerpolicy=\"no-referrer\"></iframe></body></html>"
+    )
+}

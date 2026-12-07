@@ -18,7 +18,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - It is drawn the same in the drawer (`aside`, `openAside`). A table that sits beside another is
   opened there from that one's page, and one row of any table is opened into its form from
   wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
-  buttons for what a tab's page has in its panel (Its tables, Layout).
+  buttons for what a tab's page has in its panel (Tables, Layout).
 - What a table is for, as its blueprint says (its description), is the tip of its name, and takes
   no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
@@ -94,7 +94,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   exists and following it does not loop; what a row is about: its field, else the row's name).
   Drawing: `views/sits.tsx`.
 - Such a table is not listed in the side panel (`tablesOf` in the store). The page it sits
-  beside lists it under Its tables with its row count, as lines of the Details of its Tools panel
+  beside lists it under Tables with its row count, as lines of the Details of its Tools panel
   (`TableDetails`, `besideLines` in `ui/src/gear.ts`), of the gear of a gallery of mockups, or, in
   the drawer, a `Beside` button (`ViewsHead`), and opens it in the drawer, from where it can become
   a tab.
@@ -639,7 +639,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Chart where the page hands one, Copy link to view, Remove this view where it is not the last);
   what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
   settings: a board's Card types, a table's Rename…, Edit properties, Automations (where what
-  declares it is too, card 158), View archived rows); Data; Its tables; the board's tools; Pin; Activity;
+  declares it is too, card 158), View archived rows); Data; Tables; the board's tools; Pin; Activity;
   Last edited. Left out as lines that do nothing: Turn into, Linked
   events, Connections and Customize page layout. **Dependencies** (card 726) is a line of View
   settings after Group, On or Off for any table (`DependenciesPart` in `views/viewparts.tsx`): off,
@@ -829,6 +829,35 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   named and the round values between ruled where they do not crowd them; what is past an end is cut off there, never
   piled on it. The panel's head says Held or Zoomed and to what. An x range is drawn only where the x axis places its
   points (lines and points along numbers or a time); bars along words are zoomed by a box alone. `chartzoom.mjs` checks it.
+- **Zoomed by the wheel** (card 989; the owner found the box "a good start but hard to get exactly what i want";
+  `wheelIs`, `zoomedAround`, `pannedBy`, `placesAround`, `placesPanned` in `chartzoom.ts`, with cases). Ctrl (⌘ on a
+  Mac) and the wheel over a panel, or a trackpad's pinch, which the browser sends as the same, zoom its x axis round
+  the pointer, the value under it staying under it (`NOTCH`, a quarter a notch), never narrower than `LEAST_SHARE` of
+  all it reaches and, out as far as that, no zoom; the chart keeps that wheel from the page, whose own zoom it would be.
+  Shift and the wheel, or a swipe sideways, pan it while it is zoomed, within all it reaches, and go on to the page
+  where nothing is zoomed. A plain wheel is always the page's, so a chart never keeps it from scrolling. An axis of words
+  zooms and pans by whole places (`PLACE_PIXELS` of the wheel each), never to fewer than two, or not at all. It is the
+  box's one zoom: said Zoomed in the head, kept by Keep range and ended by the same Reset, double-click or `0`. The
+  marks settle in after a box, not at each turn of a wheel, where they would flicker.
+- **The chart's bar** (card 990; `views/chartbar.tsx`, which holds `Panels` now, `chartcommands.ts`, `chartsaved.ts`
+  with cases). A row of its own over the panels, its bar at the top centre, so that it covers no point; shown while the
+  pointer is over the chart or the keyboard is in it (always where nothing hovers), fading in only where motion is
+  welcome. Each is a small drawn button with a tooltip that says its keys, read from the keymap: Zoom in, Zoom out and
+  Reset (the panels' one zoom, `Works.act`: each panel's own, all at once, round its middle, an axis of words by a
+  place); what a drag does (zoom into a box, pan, the values under the pointer following it, or choose the points in a
+  box, said `N chosen` in the head, the rest faint, Escape or Reset letting them go); which axes a box, a pan and a press
+  zoom (x, y or both; the wheel's is the x axis's, or the y axis's alone); the log scale, kept with the view where the
+  page keeps one (`onLog`: a view's draft, or a written table's reader's choice; not offered for stacked bars or a
+  relation's small chart); Series, a menu of each series shown or hidden, as the legend's own buttons do (one is always
+  drawn; the y axis is drawn over those shown); Copy, the points in range (or those chosen) as CSV with a line a place
+  in order along the x axis (`pointsCsv`); Save as PNG and SVG, the panels, titles and legend drawn as on the page with
+  the theme's colours written on each element (`chartSvg`), named by the chart; and Full screen, the page's own where it
+  has one round more than the chart (a written table's), else the chart's. Each is a command in the `graph` context,
+  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in Settings › Keys); the
+  chart's zooms are the graph's own commands (`+`, `-`, `0`) and the rest its own (`z`, `p`, `s`, `x`, `y`, `b`,
+  Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
+  its zooms and folds the rest, series too, into More. A relation's small chart among a row's properties has no bar, its
+  marks alone saying anything there (`namedchart.mjs`), and its keys all the same. `chartbar.mjs` checks it.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's
@@ -1024,9 +1053,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (`around`, `rowsread.ts`'s `goTo`) and is brought to it. Where the view leaves it out, the top of its form says
   so and why (`outSaid`), with Show it: the search cleared, or the filter that keeps it out opened. It is never
   scrolled to a wrong place.
-- The mark is one layer over the whole row, its frozen cells too (`::after`, over them), that sweeps in once from
-  the row's left edge to its right (a `scaleX`, 450 ms, easing out) and holds; there at once for whoever asks for
-  less motion. `rowfound.mjs` holds it 2,000 rows deep, with three moments of the sweep.
+- The mark lies over the whole row, its frozen cells too, and sweeps in once from the row's left edge to its right (a
+  `scaleX`, 450 ms, easing out) and holds; there at once for whoever asks for less motion. `rowfound.mjs` holds it
+  2,000 rows deep, with three moments of the sweep.
+- It is a layer in each cell (`td::after`), never one of the row's own (card 1024): WebKit (the desktop window on
+  Linux, Safari) makes nothing placed in a table's row hold to the row, so a row's layer lay over the nearest box that
+  is placed, the whole table under its toolbar, and the row was not marked. Each cell's layer is scaled from the row's
+  left edge (`--from`, set on the cells by `sweepFrom` in `rowfound.ts` as the row is marked), so that together they
+  come across as one; under the cells that stay (z-index 1), over each one's words. `rowshade.mjs` holds it from the
+  table and from the side panel, by the screen's pixels.
 
 ## A view read a page at a time
 
@@ -1306,7 +1341,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   them in place with their cards, removes only what a declaration offered, and inserts new
   declared columns after the one they follow (`kernel::added::offered`). Every way of adding a
   board column goes through that door (`mw board columns`, the route, the board's page; API
-  suite `kept_columns.rs`).
+  suite `kept_columns.rs`). A column's colour is its `status` option's (declared by
+  `std/board` for the columns that ship, chosen over that from an option's colour menu or
+  `mw board columns --colour`), drawn by `hues.ts` as any option's; `board.md`, *A column's colour*.
 - A fleet's three tables accept added columns like any table (`segments` reads only the cells it
   names; `rows.read` hands a row whole); API suite `added.rs` works a card through after the
   fleet is applied again.
@@ -1361,6 +1398,40 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   nothing is declared or the chosen colour is the declared one. A chart coloured by a choice draws each option's points and legend in its colour
   (`hues` of a choice's `Column`, a `Series`' `hue`, `toneOf`), the palette's in order where none
   is said. `hued.mjs` checks it.
+
+## What a column and a choice's options mean
+
+- A column may say what it is for, and of a choice each option what it means and a longer name
+  than its word (card 999: a lane's `c` that is processors 16–23). Kept on the field as its colours
+  are, flat among its keys (`typed::described::Described`, flattened into `Field`): `description`,
+  `descriptions` and `labels` as declared (`collection.ensure`'s `description: "…"`,
+  `descriptions: { c: "…" }`, `labels: { c: "Lane C" }`, of options a choice offers only, words at
+  most 500 and 80 letters), and `description_chosen`, `descriptions_chosen`, `labels_chosen` as
+  somebody chose, which stand over them and are carried when the table is declared again
+  (`described::given_back`, beside `chosen::given_back`). A chosen one that is empty says none
+  where the declaration says one; `null` lets it go. All are left out where empty, so a field kept
+  before reads unchanged and needed no table step. The row keeps the option's word: filters,
+  pipelines and rows are unchanged.
+- Chosen through the column route (`PATCH …/fields/<field>` with any of `description`,
+  `descriptions`, `labels`; `Change::Described`, `collection.fields` with `did: described`) by
+  whoever holds `columns`, of a declared and a kept table too, as a colour is: it gives nothing.
+  `mw table column … --description <words> --describe c=<words> --option-label c=<words>`.
+  A renamed option keeps what is said of it (`described::renamed`); Save as type writes what is
+  chosen over what is declared (`described::written`).
+- A pipeline's contract says them of a field (`description = "…"`, `descriptions = { c = "…" }`,
+  `labels = { … }`), checked as it is set and declared with its table (`Filled::said`, in
+  `settings::fills::declared` and a file's `sources::actions::declared`).
+- Client (`ui/src/described.ts`): the head's tooltip is the column's description, as Notion shows a
+  property's on hovering its name, and its menu has it under the name (`views/describing.tsx`,
+  `ColumnDescription`: a box for whoever may change its columns, `describedBy`; words for anybody
+  else). An option opened from beside it in the column's Options (`HueOpen`) shows its longer name
+  and meaning over its colours (`OptionAbout`). A chip (`Tag` with `field`) says the option's longer
+  name and meaning hovered (`optionTitle`) wherever it is drawn: a cell, a card, a band's head, a
+  filter's chips; a cell's dropdown and a filter's list of values put the longer name beside the
+  word, and a band's head too; a chart coloured by the choice says it after the value in the legend
+  and hovered (`about` and `labels` of a choice's `Column`, a `Series`' `about` and `label`); a
+  form's question says the column's description where the form says no help of its own, each option
+  with its longer name and the chosen one's meaning under it (`forms::read`). `described.mjs` checks it.
 
 ## Comments on records and documents
 

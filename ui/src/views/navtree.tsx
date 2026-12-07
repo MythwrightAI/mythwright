@@ -13,14 +13,14 @@ import { useEffect } from 'preact/hooks';
 import { startsUnfolded } from '../folds.ts';
 import { names } from '../inplace.ts';
 import { NOTHING_INSIDE } from '../linemarks.ts';
-import type { Mark } from '../linemarks.ts';
+import type { Drawn, Mark } from '../linemarks.ts';
 import { isCurrent } from '../panelcurrent.ts';
 import { openTab, tabKey, turn, turned } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { useDropping } from './bringing.tsx';
-import { signs } from './signs.tsx';
+import { kindSign } from './signs.tsx';
 import { RowActs } from './rowacts.tsx';
 
 /**
@@ -111,15 +111,13 @@ export function Fold(props: {
   );
 }
 
-/** A line's mark as it is drawn: one of the client's signs, or a letter. */
+/** The size a line's drawing is drawn at where it is not the line's own (14px): each as it was drawn before it was one of many. */
+const SIZED: Partial<Record<Drawn, number>> = { mark: 13, person: 15, bin: 15, bars: 15 };
+
+/** A line's mark as it is drawn: one of the client's drawings, or a letter every font has. */
 export function MarkOf({ mark }: { mark: Mark }) {
   if ('glyph' in mark) return <>{mark.glyph}</>;
-  if (mark.sign === 'mark') return signs.mark(13);
-  if (mark.sign === 'person') return signs.person();
-  if (mark.sign === 'bin') return signs.bin();
-  if (mark.sign === 'pipeline') return signs.pipeline(14);
-  if (mark.sign === 'bars') return signs.bars();
-  return signs.folder(14);
+  return kindSign(mark.sign, SIZED[mark.sign] ?? 14);
 }
 
 /**

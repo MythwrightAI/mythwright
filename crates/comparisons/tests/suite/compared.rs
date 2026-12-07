@@ -306,6 +306,7 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
         scopes: vec!["blueprints".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     };
     rig.compared.compare(tones(vec![handing("loud", "loud")]), &less).await.unwrap();
     ask(&rig, &[1], 0).await;
@@ -571,6 +572,7 @@ async fn a_count_is_refused_where_it_is_not_one_or_whoever_asks_may_not_be_told_
         scopes: vec!["blueprints:run".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     };
     let kept_from =
         rig.compared.compare(with(count("ended", "run.finished", &[])), &narrow).await.unwrap_err();

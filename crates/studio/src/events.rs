@@ -25,6 +25,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("id", String, "the record")
             .field("project", String, "the project it is kept for")
             .field("collection", String, "the collection it is a record of")
+            .maybe("place", Object, "of a page, its place (`project` or `workspace`), by which it is told (decision 0012)")
             .maybe("through", String, "the blueprint that did it, when one did")
             .maybe(
                 kernel::worded::CREDIT,
@@ -314,6 +315,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("retyped", List, "the lists it had that now name records, by name: every word its rows held of each is the id of one")
         .field("worded", List, "the rules of its history it was given, by the event (or the field of one) each says: `board.item.updated.after.added`")
         .maybe("paired", List, "the relations it had that are now named back by another of its fields (a card's `after`, by `blocking`), by name: each row was named back as it named")
+        .maybe("coloured", List, "the choices it had that said no colour of their options and are now declared to say some (a board's columns), by name: each was given those of what it offers, under whatever somebody chose")
         .field("by", String, "what declares it: the blueprint, by name")
         .of_table(),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
@@ -352,7 +354,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
         .maybe("was", String, "for `renamed`: the name it was kept under before")
         .of_table(),
         EventSpec::new(
@@ -374,7 +376,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("seq", Int, "which line of its history this is")
             .field("topic", String, "the event the line is about")
             .field("who", String, "who the line says did it")
-            .field("said", String, "the line"),
+            .field("said", String, "the line")
+            .maybe("place", Object, "of a page, its place (`project` or `workspace`), by which it is told (decision 0012)"),
         EventSpec::new(
             "collection.forgotten",
             "A project's table was taken away, with its records and what was said of each, as the project was \

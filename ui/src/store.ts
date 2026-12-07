@@ -176,8 +176,6 @@ export const contextFront = signal<'thread' | 'write' | null>(browser ? frontOf(
 if (browser) effect(() => keepContext('front', contextFront.value ?? ''));
 /** What was being written in channels, kept while the browser's tab is: it is gone with the tab, and when whoever wrote it leaves. */
 export const SAVED_WRITTEN = 'client.channel.written';
-/** What of Settings somebody asked to be shown (the workspace the panel is of; who is here, and inviting them), until that page has brought it into view. */
-export const settingsPart = signal<'workspace' | 'people' | 'keys' | 'notices' | null>(null);
 /** Shows what there is to know about an agent: in the tools panel where the reader is in a channel, and anywhere else on the Members page's Agents tab. */
 export function showAgent(slot: string): void {
   if (!active.value.startsWith('channel:')) {
@@ -474,6 +472,9 @@ export function onOpened(told: (tab: Tab) => void): void {
   openers.push(told);
 }
 
+/** What opens the row a pin of a table's newest is now (`newestread.ts`): nothing until that is loaded. */
+export const newestOpener: { open?: (pin: Extract<Tab, { kind: 'newest' }>) => void } = {};
+
 /** Whether what is opened now is what the browser came to by itself: see `arriving`. */
 let arrivingNow = false;
 
@@ -490,6 +491,8 @@ export function arriving(work: () => void): void {
 
 /** Opens a thing: as a tab beside the others in the desktop window, or in the place of the tab showing of key `instead`, which keeps what it showed (`views/sametab.tsx`); and in place in a browser (`inplace.ts`). */
 export function openTab(tab: Tab, hint?: Hint, instead?: string): void {
+  // A pin of a table's newest row is no page: the row it is now opens (`newestread.ts`, which says what does that).
+  if (tab.kind === 'newest') return void newestOpener.open?.(tab);
   if (inPlace) return showInPlace(tab, hint, arrivingNow);
   const key = tabKey(tab);
   // What is opened while a new tab shows takes its place, as a browser's new tab is navigated away from (`blanktab.ts`).

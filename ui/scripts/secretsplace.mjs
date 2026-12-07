@@ -9,9 +9,9 @@
 // in the side panel has Secrets: with no environment it says the project keeps its secrets per environment and makes
 // one, dev, in one step, opening it in the drawer at its Secrets, where a secret set is listed by its name alone. The
 // Environments page says what of Shop needs a key (mail-key, named by shop-mailer) with Set. The palette's Open
-// secrets opens the factory's Secrets, and Add a secret asks for one there. Settings begins with a list of its
-// sections, and its Secrets brings that panel into view (`secretsplace-*-<scheme>.png`). The environment variables are
-// those of walkthrough.mjs.
+// secrets opens Settings at its Secrets (`/settings/secrets`), and Add a secret asks for one there. Settings lists
+// its sections down the left, and Secrets among them shows its section alone (card 984)
+// (`secretsplace-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -136,33 +136,24 @@ try {
     await page.locator('.palette-input').fill(name);
     await page.locator(`.command-line[data-command="${name === 'Open secrets' ? 'secrets.open' : 'secrets.add'}"]`).click();
   };
-  await page.locator('.settings-sections').waitFor();
+  await page.locator('.settings-nav').waitFor();
   await command('Open secrets');
-  await page.getByRole('heading', { name: 'Secrets', exact: true }).first().waitFor();
+  await page.locator('.settings-shown[data-section="secrets"]').waitFor();
   await page.locator('.secret-kept[data-secret="stripe-key"]').waitFor();
+  expect(`the address to say the section, got ${page.url()}`, new URL(page.url()).pathname === '/settings/secrets');
   await command('Add a secret');
   await page.locator('.modal', { hasText: 'Add a secret' }).waitFor();
   await page.screenshot({ path: `${out}/secretsplace-4-palette-${scheme}.png` });
   await page.keyboard.press('Escape');
 
-  // ── Settings: a list of its sections, Secrets among them ──────────────
-  await page.goto(`${url}/settings`);
-  const listed = page.locator('.settings-sections');
-  await listed.locator('[data-section="Secrets"]').waitFor();
-  const sections = await listed.locator('.settings-section-link').allInnerTexts();
-  expect(`the list to begin Settings and name its parts, got ${sections}`, sections.length > 5 && sections.includes('Secrets') && sections.includes('Appearance'));
-  await listed.locator('[data-section="Secrets"]').click();
-  await page.waitForFunction(
-    () => {
-      // Wholly in view, the page scrolled to it: near the foot it stands as high as the page lets it.
-      const panel = [...document.querySelectorAll('.settings-panels .panel-head > h2')].find((one) => one.textContent === 'Secrets')?.closest('.panel');
-      const box = panel?.getBoundingClientRect();
-      const scroller = panel?.closest('.view');
-      return !!box && box.top >= 0 && box.bottom <= window.innerHeight && (scroller?.scrollTop ?? 0) > 0 && document.activeElement === panel;
-    },
-    null,
-    { timeout: 10000 },
-  );
+  // ── Settings: its sections down the left, Secrets among them ──────────
+  await page.goto(`${url}/settings/appearance`);
+  const listed = page.locator('.settings-nav');
+  await page.locator('.settings-shown[data-section="appearance"]').waitFor();
+  const sections = await listed.locator('.settings-nav-item').allInnerTexts();
+  expect(`the list to name the sections, got ${sections}`, sections.length > 10 && sections.includes('Secrets') && sections.includes('Appearance'));
+  await listed.locator('[data-section="secrets"]').click();
+  await page.locator('.settings-shown[data-section="secrets"] .secret-kept[data-secret="stripe-key"]').waitFor();
   await page.screenshot({ path: `${out}/secretsplace-5-settings-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

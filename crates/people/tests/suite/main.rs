@@ -8,6 +8,7 @@ mod groups;
 mod handle;
 mod identity;
 mod keymap;
+mod members;
 mod outside;
 mod themes;
 

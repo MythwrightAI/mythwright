@@ -15,8 +15,6 @@
 //
 // Holds nothing of the page, so that its test can read it.
 
-import { GIT_GLYPH } from './gitpage.ts';
-
 /** What is under a line when it is unfolded. */
 export type Under =
   /** What a project or a folder of its outline holds, listed already. */
@@ -32,8 +30,61 @@ export type Under =
   /** Nothing: a page of its own, which is all it is, and says so unfolded. */
   | 'nothing';
 
-/** What a line is drawn with: one of the client's drawn signs, or a letter the tabs draw the same thing with. */
-export type Mark = { sign: 'mark' | 'folder' | 'person' | 'bin' | 'pipeline' | 'bars' } | { glyph: string };
+/**
+ * The marks of the kinds of things the client draws (`kindSign` in `views/signs.tsx`), wherever a thing is named: the
+ * side panel, the tabs, a workspace's tree, the lists of a page's Tools. Each is a drawing, never a letter from the
+ * corners of Unicode a font may lack, which was drawn as an empty box where it did (card 1014).
+ */
+export type Drawn =
+  | 'mark'
+  | 'folder'
+  | 'person'
+  | 'bin'
+  | 'pipeline'
+  | 'bars'
+  | 'page'
+  | 'sheet'
+  | 'board'
+  | 'table'
+  | 'library'
+  | 'mockups'
+  | 'environments'
+  | 'design'
+  | 'metrics'
+  | 'analytics'
+  | 'blueprint'
+  | 'diamond'
+  | 'solidDiamond'
+  | 'git'
+  | 'repo'
+  | 'record'
+  | 'activity'
+  | 'api'
+  | 'package'
+  | 'type'
+  | 'secret'
+  | 'news'
+  | 'form'
+  | 'home'
+  | 'run'
+  | 'gear'
+  | 'envelope'
+  | 'graph'
+  | 'robot'
+  | 'seek'
+  | 'frame'
+  | 'dot'
+  | 'more'
+  | 'council'
+  | 'picture'
+  | 'sound'
+  | 'keys'
+  | 'slot'
+  | 'enter'
+  | 'choice';
+
+/** What a line is drawn with: one of the client's drawings, or a letter every font has (a channel's `#`), or none. */
+export type Mark = { sign: Drawn } | { glyph: string };
 
 /** A line of the panel's projects as it is drawn. */
 export interface Lined {
@@ -45,27 +96,29 @@ export interface Lined {
   mark: Mark;
 }
 
-/** The marks of what has no mark of its own, by what it is: each the same letter its tab is drawn with. */
+/** The marks of what has no mark of its own, by what it is: each the same drawing its tab is drawn with. */
 export const MARKS = {
   /** A project: the product's own mark, as the project's page is drawn with, since a project has no picture of its own. */
   project: { sign: 'mark' },
   /** A folder of a project's outline, of its files, or of the disk the projects are in. */
   folder: { sign: 'folder' },
-  board: { glyph: '▦' },
-  table: { glyph: '▥' },
-  library: { glyph: '❏' },
-  mockups: { glyph: '◰' },
-  environments: { glyph: '◇' },
+  board: { sign: 'board' },
+  table: { sign: 'table' },
+  library: { sign: 'library' },
+  mockups: { sign: 'mockups' },
+  environments: { sign: 'environments' },
   insights: { sign: 'bars' },
   pipelines: { sign: 'pipeline' },
-  design: { glyph: '◐' },
-  blueprints: { glyph: '◈' },
-  git: { glyph: GIT_GLYPH },
-  repo: { glyph: '▤' },
+  design: { sign: 'design' },
+  blueprints: { sign: 'blueprint' },
+  git: { sign: 'git' },
+  repo: { sign: 'repo' },
   /** A file of a project's folder, and a document of a library. */
-  file: { glyph: '≡' },
+  file: { sign: 'page' },
   /** A row of a table, a card of a board. */
-  row: { glyph: '▭' },
+  row: { sign: 'record' },
+  /** The line after a thing's first rows, which opens the rest. */
+  more: { sign: 'more' },
 } as const satisfies Record<string, Mark>;
 
 const folding = (under: Under, mark: Mark, read = false): Lined => ({ folds: true, under, read, mark });

@@ -65,7 +65,7 @@ with the kind `elevate`.
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
 | `PUT /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant`, holding `{scope}` | Gives a person one scope beyond their role. |
 | `DELETE /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant` | Takes a given scope away, from the person and from their keys. |
-| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d). |
+| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. |
 | `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
 | `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
 | `POST /api/groups` | `admin` and `elevated:grant` | Makes a group: `name`, `holds`. |
@@ -73,6 +73,15 @@ with the kind `elevate`.
 | `DELETE /api/groups/{group}` | `admin` and `elevated:grant` | Removes a group. |
 | `POST /api/groups/{group}/members` | `admin` and `elevated:grant`, holding all the group holds | Puts a person or an agent in a group: `who`. |
 | `DELETE /api/groups/{group}/members/{member}` | `admin` and `elevated:grant` | Takes a member out of a group. |
+| `GET /api/members` | `admin` | Who opens what (decision 0012): each project's named members (`projects`), each workspace's members and their reach (`workspaces`), the projects closed to their workspace (`closed`), the workspaces whose new projects are made closed (`shut`), and `new_workspaces_open`. |
+| `PATCH /api/members` | `admin` | Says whether a workspace made from now takes in everybody whose reach is `whole` somewhere: `new_workspaces_open`. |
+| `PUT /api/projects/{id}/members/{member}` | `admin` | Names a person (`user:<id>`, or their handle or email), an agent (`agent:<name>`) or a group (`group:<id>`) on a project, who opens it; `member` names each of these routes' members so. |
+| `DELETE /api/projects/{id}/members/{member}` | `admin` | Takes a member off a project. |
+| `PATCH /api/projects/{id}/reach` | `admin` | Says whether a project is open to its workspace's members whose reach is `whole`: `open_to_workspace`. |
+| `PUT /api/workspaces/{id}/members/{member}` | `admin` | Makes somebody a member of a workspace, or changes their reach: `reach`, `whole` (every project of it open to it; the default) or `named` (only the projects they are named on). |
+| `DELETE /api/workspaces/{id}/members/{member}` | `admin` | Takes a member out of a workspace. |
+| `PATCH /api/workspaces/{id}/reach` | `admin` | Says whether a workspace's new projects are made open to it: `new_projects_open`. |
+| `POST /api/agents/{name}/narrow` | `admin` | Narrows an agent to its own project: out of every workspace and off every other project, so that a member of its project who opens less may still have it work their board (decision 0012). |
 
 ## Events
 
@@ -86,12 +95,15 @@ with the kind `elevate`.
 | `GET /api/callers` | `admin` | Lists the callers described. |
 | `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`. |
 | `DELETE /api/callers/{name}` | `admin` | Removes a caller's description. |
+| `POST /api/otlp/{project}/v1/{signal}` | `emit:otel.<spans, metrics or logs>.<project>` | `{signal}` is `traces`, `metrics` or `logs`. An application's OpenTelemetry, in protobuf or JSON, as it is or with gzip: said as events of the project on `otel.<signal>.<project>` in one write, at most 1,000 items and 64 KiB an event; answered as OTLP answers, every refusal a `Status` (`mw help otlp`). |
+| `GET /api/otlp/{project}` | `projects:read` | What the project's signals are held to: `written_per_minute`, `received_per_minute`, `level`. |
+| `PUT /api/otlp/{project}` | `projects:write` | Sets any of them, said as `otlp.set`. |
 
 ## Projects and their files
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects` | `projects:read` | Lists the projects. |
+| `GET /api/projects` | `projects:read` | Lists the projects whoever asks opens (decision 0012). A route whose path names a project answers whoever does not open it as for a project that is not there. |
 | `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with, and `channel`: a channel there is for its fleet to report in, in the place of one of its own, which is then not made (`blueprints:run`, and read of the channel). |
 | `GET /api/projects/{id}` | `projects:read` | One project. |
 | `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
@@ -109,7 +121,7 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/folders` | `projects:write` | Makes a folder at `path`, with what it is in. |
 | `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel; `gone`, for whoever may arrange it, the keys of its links to what is deleted for good. |
 | `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
-| `PUT /api/projects/{id}/workspace` | `projects:write` | Moves a project to another workspace: `workspace`. |
+| `PUT /api/projects/{id}/workspace` | `projects:write` and `admin` | Moves a project to another workspace: `workspace`. Who gains and loses it by that is said (`identity.member.moved`). |
 | `GET /api/projects/{id}/git` | `projects:read` | The project's repository: branches, commits of `branch`, remotes. |
 | `POST /api/projects/{id}/git/commits/known` | `projects:read` | Which of `words` are commits of the project's repository, each with the commit whole. |
 | `GET /api/projects/{id}/git/commits/{commit}` | `projects:read` | One commit: its message, author and committer, parents, the branches that hold it, where a remote shows it, and its files with their patch. |
@@ -118,11 +130,11 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
 | `POST /api/examples/{name}` | `blueprints:run` | Loads an example's blueprints into the factory, each kept as a version and made current. |
 | `GET /api/examples` | signed in | The examples that come with the program. |
-| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
+| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`: those whoever asks is a member of, or opens a project in, with the projects they open (decision 0012). |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
 | `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
-| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes. |
+| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `admin` and `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes, and who gains and loses each project by it is said (`identity.member.moved`). |
 
 ### Files of this machine outside every project
 
@@ -168,6 +180,7 @@ link that leads out of its folder are refused, saying why.
 | `GET /api/board/{project}/holding` | `board:read` | Who has each card of the board just now: each agent's turn on one that is not over (`turns`: `turn`, `slot`, `card`, `thread`, and `waiting` while it is in the agent's queue), followed by `agent.turn.queued`, `.started` and `.finished`; and, for whoever also holds `blueprints:read`, the work under way for cards that is no agent's turn (`work`: the `instance`, its `key`, `what` it is, `command`, `merge`, `train` or `gates`, and the `cards`), with the `behaviours` whose instances that is. |
 | `GET /api/board/{project}/rules` | `board:read` | What the factory's bot does with the cards of each column, as the rows of the project's `stages` say: the bot's name (`bot`) and every column (`columns`), each with its rules (`rules`: the `row`, its `title`, the rule in a sentence `says`, its `state` where something holds it up, what `waits` in the column because of it, who it is `driven` by, whether it is `paused`, whom it `gives` a card to, and what is `wrong` with that), what a rule that brings cards to it says there (`brings`), the few words its head says of them (`head`), and whether a rule of it is paused (`marked`). The same sentences as `mw board rules`. |
 | `GET /api/board/items/{id}/diff` | `board:read`, `projects:read` | What the card's work changed on its own branch (`lane/<card>`): its commits the project's branch has not, git's summary (`stat`), and with `?whole=true` the change itself (`patch`, at most a megabyte, `cut` where longer); `worked` is null with `said` where it has no branch. |
+| `GET /api/board/items/{id}/file` | `board:read`, `projects:read` | A file as it stands at the tip of the card's own branch, as its review draws a document rendered (card 983): `{ "path", "text", "cut" }`, at most a megabyte, cut at a line. Asked with `?path=<path>`, the repository's path as the change names it; one that leaves it is refused. A file the branch has not got, or a card with no branch, is not there. |
 | `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
 | `GET /api/board/{project}/activity` | `board:read` | Everything that happened to the board's cards: its table's activity, as below. |
 
@@ -203,7 +216,9 @@ routes.
 | `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said as saving one says it, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
 | `DELETE /api/collections/{project}/{name}/views/{view}/draft` | as reading its records | Reset: forgets what the asker changed of the view. |
 | `POST /api/collections/{project}/{name}/views/{view}/draft/save` | as saving one | Save for everyone: writes the view as the asker changed it, as any save of it, and forgets their draft. |
-| `POST /api/forms/{project}/{table}/{form}` | a person in a session whom the form lets in: whoever may change the table, or one its `senders` name (`members`, `user:<id>`, a `group:<id>` they are in) while whoever said so may change it still; no key, agent, device or caller | Sends the shared form `{form}` (its view's `form.id`): `answers`, each question's field with its answer, and nothing it does not ask, which is refused with nothing written. Adds one row as the sender, through every check any row takes, `record.created` marked with the form; on a private table it lets them write the row and never read it. Answers `sent`, `at` and the `answers` as sent, never the row's id; `form.sent` is told to the sender alone. Every miss (no such project, table or form, a form not shared, not theirs, broken since it was saved, or let in by somebody who may no longer change the table) is one 404 and one sentence. |
+| `GET /api/forms/{project}/{table}/{form}` | a person in a session whom the form lets in, as at a send | Reads the shared form `{form}`: `project`, `table`, `form`, `title`, `lead`, `thanks`, `questions` (each its `field`, `ask`, `help`, `required` and its field's `kind`, and for a choice what can be chosen, `of`), `limit`, and `left` where the limit is each person's; nothing else of the table. To whoever may change the table, besides: `broken`, why it cannot be sent, and `lapsed`, where whoever let its senders in may no longer change the table. Every miss is the send's one 404 and one sentence, a broken form to anybody else among them. |
+| `GET /api/forms/{project}/{form}` | a person in a session whom the form lets in | The form `{form}` found by its id among the tables of `{project}` (a form's id is its project's alone), read as by its address: what a page's form block reads, which names the form and never its table. Which table it is, is said only to somebody the form lets in; to anybody else, and for a project or form not there, the form's one 404 and one sentence. |
+| `POST /api/forms/{project}/{table}/{form}` | a person in a session whom the form lets in: whoever may change the table, or one its `senders` name (`members`, `user:<id>`, a `group:<id>` they are in) while whoever said so may change it still; no key, agent, device or caller | Sends the shared form `{form}` (its view's `form.id`): `answers`, each question's field with its answer, and nothing it does not ask, which is refused with nothing written. Adds one row as the sender, through every check any row takes, `record.created` marked with the form; on a private table it lets them write the row and never read it. Answers `sent`, `at` and the `answers` as sent, never the row's id, and `left`, the sends left, where the form's limit is each person's; `form.sent` is told to the sender alone. Past the form's limit (`limit`: `count` times a `per`, `hour`, `day`, `week` or `ever`, by `each` person or by everybody), counted in the row's own write, 429 with the limit's sentence (`error.kind` `limited`) and `next_at`, the moment the next is taken, with `Retry-After`: said only to somebody the form lets in whose answers were taken, and nothing written. Every miss (no such project, table or form, a form not shared, not theirs, broken since it was saved, or let in by somebody who may no longer change the table) is one 404 and one sentence. |
 | `PUT /api/forms/{project}/{table}/{form}/senders` | a person in a session who may change the table, its reading included | Says who may send the form: `senders`, each `members`, `user:<id>` or `group:<id>` of somebody there. The asker is kept as who let them in (`granted_by`): the leave lapses once they may not change the table. One write with `collection.views` and `form.senders` (who was let in or out, by whom), heard by whoever may read the table. Answers the form's `view`. |
 | `GET /api/records/{id}` | `records:read` (`board:read` for a card), the table's own | One record or card. |
 | `PATCH /api/records/{id}` | `records:write`, the table's own, and what its fields take | Changes the `fields` named and leaves the rest. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
@@ -410,7 +425,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
-| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`, and a `template` to start from, which what else is said goes over. A new agent told no `scopes` and no template holds nothing. |
+| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`, and a `template` to start from, which what else is said goes over. A new agent told no `scopes` and no template holds nothing. Its `project` is one whoever asks opens; one of no project is `whole` in every workspace, and is made only by whoever opens all that does (decision 0012). |
 | `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. |
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
@@ -588,9 +603,10 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/icons` | signed in | Whether the factory fetches the small icons of the sites pages link to: `fetching`. |
 | `PUT /api/icons/fetching` | `admin` | Turns fetching sites' icons on or off: `on`. On, a site is asked once, as a link to it is first written into a page. |
 | `GET /api/icons/{site}` | signed in | A site's icon as the factory kept it, by its host and port; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
-| `GET /api/bookmarks` | signed in | What the page a bookmark links to (`url`) said of itself, as the factory kept it once the bookmark was written: `kept`, `title`, `summary`, `site`, and whether it has a `picture`; `kept` false where nothing is, or icons and bookmarks are not fetched. Nothing is fetched here. |
+| `GET /api/bookmarks` | signed in | What the page a bookmark links to (`url`) said of itself, as the factory kept it once the bookmark was written (in a page of a wiki or a library's document, by whoever wrote it): `kept`, `title`, `summary`, `site`, the day it was `published` (`2026-12-05`, or null), whether it has a `picture`, and whether it let itself be `framed` elsewhere; `kept` false where nothing is, or icons and bookmarks are not fetched. Nothing is fetched here. |
 | `GET /api/bookmarks/picture` | signed in | The picture of the page a bookmark links to (`url`), as the factory kept it; nothing where it has none or does not fetch them. A page may say itself in the address (`by`). |
-| `POST /api/articles` | `records:read` | The article of the page a link leads to (`url`), read as plain words for the drawer, from a link of a page the asker may read (`page`), which must say the address: fetched the first time it is asked for, kept after. `said` (`read`, `kept` for subscribers, `scripted`, `empty`, `unreachable`), `title`, `summary`, `site`, `blocks`. Nothing is fetched while icons and bookmarks are not. |
+| `GET /api/bookmarks/framed` | signed in | The factory's page that frames the page at `url` beside a page, sandboxed and held to a policy of its own (no script, frames over http or https, framed only by the factory's pages), where the factory found as it fetched it once, as a bookmark or a link read beside, that it lets itself be framed; not found otherwise, or while the factory does not fetch them. Nothing is fetched here. A page may say itself in the address (`by`). |
+| `POST /api/articles` | `records:read` | The article of the page a link leads to (`url`), read as plain words for the drawer, from a link of a page the asker may read (`page`, a page of a wiki or a library's document), which must say the address: fetched the first time it is asked for, kept after. `said` (`read`, `kept` for subscribers, `scripted`, `empty`, `unreachable`), `title`, `summary`, `site`, `published`, `framed`, `blocks`. Nothing is fetched while icons and bookmarks are not. |
 | `GET /api/about` | signed in (packages with `agents:read`, the data folder with `admin`) | What the program is for, its guides, its packages. |
 | `GET /api/about/guides/{name}` | signed in | One of its guides, as a page. |
 | `GET /api/releases` | signed in | What each release brought, newest first. |

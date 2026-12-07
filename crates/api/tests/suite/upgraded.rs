@@ -151,7 +151,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
         ("std/arrangement@22", 1),
-        ("std/board@22", 1),
+        ("std/board@23", 1),
         ("std/cards@9", 1),
         ("std/chain@3", 1),
         ("std/docs@3", 1),
@@ -425,4 +425,108 @@ async fn a_projects_fleet_and_board_made_by_an_earlier_version_are_given_the_fie
     fleets::change(&rig, "stages", "review", json!({ "notes": "Still the team's." })).await;
     assert_eq!(rig.count_of("collection.grown").await, 2);
     assert_eq!(noted(&rig).await.len(), 2);
+}
+
+/// Who opens what, as whoever manages the factory reads it.
+async fn members(rig: &Rig) -> Value {
+    rig.read("/api/members").await
+}
+
+/// A workspace's members with their reach, by who.
+fn reach(members: &Value, workspace: &str) -> BTreeMap<String, String> {
+    let Some(all) = members["workspaces"][workspace].as_object() else { return BTreeMap::new() };
+    all.iter().map(|(member, reach)| (member.clone(), reach.as_str().unwrap().to_string())).collect()
+}
+
+#[tokio::test]
+async fn a_factory_from_before_membership_opens_to_everybody_what_it_did_and_so_does_whatever_is_made_after()
+{
+    let mut rig = upgraded().await;
+    // Every slot there was is `whole` in every workspace there is, once the start has made the one this factory
+    // never had; the owner holds every project by role, and so has no row; nothing is closed.
+    let slots: Vec<String> = rig.read("/api/agents").await["agents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|slot| format!("agent:{}", slot["name"].as_str().unwrap()))
+        .collect();
+    assert!(slots.len() >= 4, "{slots:?}");
+    let workspaces: Vec<String> = rig.read("/api/workspaces").await["workspaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|workspace| workspace["id"].as_str().unwrap().to_string())
+        .collect();
+    let before = members(&rig).await;
+    for workspace in &workspaces {
+        let whole = reach(&before, workspace);
+        for slot in &slots {
+            assert_eq!(whole.get(slot).map(String::as_str), Some("whole"), "{slot} in {workspace}: {before}");
+        }
+        assert!(whole.keys().all(|member| member.starts_with("agent:")), "{before}");
+    }
+    assert!(before["closed"].as_array().unwrap().is_empty() && before["shut"].as_array().unwrap().is_empty());
+    assert_eq!(before["new_workspaces_open"], true);
+    assert_eq!(
+        rig.count_of("identity.member.put").await,
+        0,
+        "the step says nothing: it is how it always was"
+    );
+
+    // Started again, the step is not taken again and what it wrote is read back.
+    rig.restart().await;
+    assert_eq!(members(&rig).await, before);
+
+    // And after the step: an account invited, a workspace, a project and a slot each open what they would have.
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
+    let grace =
+        json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
+    let grace = rig.send("/api/auth/register", grace).await["account"]["id"].as_str().unwrap().to_string();
+    let grace = format!("user:{grace}");
+    rig.send("/api/workspaces", json!({ "name": "Lab" })).await;
+    rig.send("/api/projects", json!({ "name": "Bench", "workspace": "lab" })).await;
+    rig.send("/api/agents", json!({ "name": "builder", "project": "bench" })).await;
+    let after = members(&rig).await;
+    for workspace in workspaces.iter().chain([&"lab".to_string()]) {
+        let whole = reach(&after, workspace);
+        for member in slots.iter().chain([&grace, &"agent:builder".to_string()]) {
+            assert_eq!(
+                whole.get(member).map(String::as_str),
+                Some("whole"),
+                "{member} in {workspace}: {after}"
+            );
+        }
+    }
+    let owner = rig.read("/api/me").await["actor"].as_str().unwrap().to_string();
+    assert_eq!(
+        reach(&after, "lab").get(&owner).map(String::as_str),
+        Some("whole"),
+        "the maker of a workspace"
+    );
+    let named: Vec<&str> =
+        after["projects"]["bench"].as_array().unwrap().iter().map(|one| one.as_str().unwrap()).collect();
+    assert!(named.contains(&owner.as_str()) && named.contains(&"agent:builder"), "{after}");
+    let projects = |token: String| {
+        let rig = &rig;
+        async move {
+            let (_, listed) = rig.call(reqwest::Method::GET, "/api/projects", Some(&token), None).await;
+            let mut ids: Vec<String> = listed["projects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|project| project["id"].as_str().unwrap().to_string())
+                .collect();
+            ids.sort();
+            ids
+        }
+    };
+    let signed = json!({ "email": "grace@example.com", "password": "correct horse" });
+    let (_, signed) = rig.post("/api/auth/login", signed).await;
+    let theirs = projects(signed["token"].as_str().unwrap().to_string()).await;
+    assert_eq!(
+        theirs,
+        projects(rig.token.clone()).await,
+        "the member invited opens every project, as before"
+    );
 }

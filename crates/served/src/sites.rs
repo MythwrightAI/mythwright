@@ -186,7 +186,7 @@ fn which_file(path: &str, body: &Body) -> String {
         Body::Text(_) => path.to_string(),
         Body::Copied(from) => from.clone(),
         Body::Attached(id) => id.clone(),
-        Body::Framed { project, path } => format!("{project}/{path}"),
+        Body::Framed { project, path } | Body::Modelled { project, path } => format!("{project}/{path}"),
     }
 }
 
@@ -203,6 +203,9 @@ async fn body_of(
         Body::Text(text) => Some((text.clone().into_bytes(), Vec::new())),
         Body::Copied(from) => Some((copied(studio, project, from, who).await?, Vec::new())),
         Body::Attached(id) => Some((sitetopics::attached(studio, id, who).await?, Vec::new())),
+        Body::Modelled { project, path: model } => {
+            crate::modelled::of(studio, (project, model), path, who).await
+        }
         Body::Framed { project, path: page } => {
             let bytes = sitetopics::framed(studio, project, page, who).await?;
             let mut beside = Vec::new();
@@ -296,6 +299,7 @@ pub async fn publish(
     let projects = &studio.projects;
     let mut files = Vec::new();
     let mut framed = Vec::new();
+    let mut modelled = false;
     for file in &site.files {
         let Some((bytes, beside)) =
             published_body(studio, project, &file.path, &file.body, (who, publish), &mut left_out).await
@@ -303,6 +307,7 @@ pub async fn publish(
             continue;
         };
         let three_of = |at: &str| at.starts_with("_frames/");
+        modelled |= matches!(file.body, Body::Modelled { .. });
         for (at, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
             let path = format!("{folder}/{at}");
             if !files.contains(&path) {
@@ -319,6 +324,15 @@ pub async fn publish(
         let path = format!("{folder}/{at}");
         projects.write(project, &path, bytes, who).await?;
         files.push(path);
+    }
+    // The viewer a model is drawn in, with the parts of three it imports, where a page has a model (card 910, C8).
+    let viewer = three.filter(|_| modelled).map(crate::modelled::viewer_files).unwrap_or_default();
+    for (at, bytes) in viewer {
+        let path = format!("{folder}/{at}");
+        if !files.contains(&path) {
+            projects.write(project, &path, bytes, who).await?;
+            files.push(path);
+        }
     }
     // What a site published before had and this one has not is taken away, into the Trash: never a page the site
     // runs in a frame, nor what it names, which may be in the folder it is published into (card 910).
@@ -344,6 +358,7 @@ pub async fn publish(
         .collect();
     notes.extend(missing(&planned, &files, &folder));
     notes.extend(framed_notes(&site.files, publish, &framed));
+    notes.extend(model_notes(studio, &site.files, modelled).await);
     Ok(Published { folder, files, removed, notes, left_out })
 }
 
@@ -358,6 +373,12 @@ async fn framed_sources(studio: &Studio, project: &str, files: &[publish::Writte
             if let Ok(bytes) = studio.projects.read_bytes(project, path).await {
                 sources.extend(sitetopics::named_beside(path, &String::from_utf8_lossy(&bytes)));
             }
+        }
+        // A model a page draws, kept where the site is published, is never taken away with what it had.
+        if let Body::Modelled { project: of, path } = &file.body
+            && of == project
+        {
+            sources.push(path.clone());
         }
     }
     sources
@@ -384,6 +405,21 @@ fn framed_notes(files: &[publish::Written], publish: Option<&str>, framed: &[Vec
     });
     if modules {
         notes.push(crate::exported::SERVED.to_string());
+    }
+    notes
+}
+
+/// What the notes say of the models a site's pages draw (card 910, C8): each it cannot draw, read as whoever reads the
+/// site reads it, and how a site with models is to be served.
+async fn model_notes(studio: &Studio, files: &[publish::Written], modelled: bool) -> Vec<String> {
+    let mut notes = Vec::new();
+    for file in files {
+        if let Body::Modelled { project, path } = &file.body {
+            notes.extend(crate::modelled::notes_of(studio, (project, path), &Principal::public()).await);
+        }
+    }
+    if modelled {
+        notes.push(crate::modelled::SERVED.to_string());
     }
     notes
 }
@@ -415,6 +451,10 @@ fn missed(body: &Body) -> Option<String> {
         Body::Attached(id) => Some(format!("The picture `{id}` a page shows could not be read to publish.")),
         Body::Framed { project, path } => Some(format!(
             "The page `{path}` of `{project}` is run in a page, and is not there, or not yours to read: its frame is empty."
+        )),
+        Body::Modelled { project, path } => Some(format!(
+            "The model `{path}` of `{project}` is drawn on a page, and is not there, or not yours to read: its frame says \
+             it is not on the site."
         )),
     }
 }
@@ -460,11 +500,17 @@ pub async fn files(
             }
         }
     }
-    for (path, bytes) in three.map(|root| crate::exported::three_for(root, &framed)).unwrap_or_default() {
-        let base64 = base64::engine::general_purpose::STANDARD.encode(bytes);
-        files.push(json!({ "path": path, "base64": base64 }));
+    let modelled = site.files.iter().any(|file| matches!(file.body, Body::Modelled { .. }));
+    let viewer = three.filter(|_| modelled).map(crate::modelled::viewer_files).unwrap_or_default();
+    let three = three.map(|root| crate::exported::three_for(root, &framed)).unwrap_or_default();
+    for (path, bytes) in three.into_iter().chain(viewer) {
+        if !files.iter().any(|one| one["path"] == path.as_str()) {
+            let base64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+            files.push(json!({ "path": path, "base64": base64 }));
+        }
     }
     notes.extend(framed_notes(&site.files, publish, &framed));
+    notes.extend(model_notes(studio, &site.files, modelled).await);
     Ok(json!({ "files": files, "notes": notes, "left_out": left_out }))
 }
 
@@ -599,6 +645,15 @@ pub async fn serve(
     if path == "site.css" {
         let css = publish::css(&design).into_bytes();
         return Ok(sent_with(host, name, "text/css; charset=utf-8", StatusCode::OK, css));
+    }
+    // A model a page draws, and what a glTF names beside it, by its project (card 910, C8): as a frame's file is read.
+    if let Some((of, file)) = path.strip_prefix(design::publish::MODELS).and_then(|rest| rest.split_once('/'))
+    {
+        let (of, file) = (unwritten(of), unwritten(file));
+        let bytes = sitetopics::framed(studio, &of, &file, &reader)
+            .await
+            .ok_or_else(|| Error::not_found(format!("there is no file `{file}` of `{of}` here")))?;
+        return Ok(sent_with(host, name, ways::media(&file), StatusCode::OK, bytes));
     }
     if let Some(asset) = path.strip_prefix("assets/") {
         let asset = unwritten(asset);

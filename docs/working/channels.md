@@ -514,7 +514,7 @@ value said as `null` (`usual`) is said no more.
 
 ### What blueprints post
 
-- Blueprints post through `channel.post` (`crates/studio/src/actions.rs`): as
+- Blueprints post through `channel.post` (`crates/talk/src/actions.rs`): as
   the bot named by `as:`, else as the factory's one bot (`studio::speaker`,
   `Channels::post_speaker`), with the step kept on the message (`said_by`). No
   blueprint names the speaker; one that needs the bot's name gets it from
@@ -763,7 +763,9 @@ value said as `null` (`usual`) is said no more.
   `POST`/`GET /api/records/{id}/attachments`, `DELETE …/{attachment}`,
   `GET /api/attachments/{id}` (a `ratt_` id is a record's,
   `attaching::is_of_a_record`), `mw record attach|attachments|detach`,
-  `mw attachment`, and the action `record.attach`.
+  `mw attachment`, and the actions `record.attach` and `record.attachments`
+  (what is attached to a record, for a blueprint that asks whether a card
+  carries its evidence, card 1003).
 - Stored like a channel's: a file in the same data folder
   (`snapshot::ATTACHMENTS`; a copy takes it by the ids its databases list,
   `attaching::attached_ids`, `copy::attached`) and a row of
@@ -790,9 +792,19 @@ value said as `null` (`usual`) is said no more.
   `GET /api/attachments/{id}/view` as a channel's is (`attachment_view` takes a `ratt_` id too).
   Tested by `topicpictures.rs`.
 - Client: an Attachments tab in a card's and a row's form (`RecordTabs`,
-  `views/recordfiles.tsx` over `ui/src/recordfiles.ts`). Tests:
+  `views/recordfiles.tsx` over `ui/src/recordfiles.ts`): each file a line, a
+  small likeness with its name, how big, who and when, Save and Remove.
+  Pressed, it opens in the viewer over the window (`views/carousel.tsx` over
+  `ui/src/carousel.ts`, card 994): as large as it fits, with its name, "n of
+  N" and Save, stepped by the buttons at its sides, the arrow keys, Home and
+  End, a swipe or a trackpad scrolled sideways, and the strip at its foot; a
+  log or a text read in place as a channel's file is peeked at (`PeekBody`,
+  its first 256 KB). A page's pictures open in the same viewer, among the
+  page's: one in a reply pressed, one in its text by Open in the bar of the
+  picture chosen in its editor (`views/pictured.tsx`, `write/pictured.ts`).
+  A card's comments draw no pictures (their words are drawn as words). Escape in it closes it and leaves the drawer under it. Tests:
   `attaching.rs` (studio), `recordfiles.rs`, `snapshots.rs`, `records.rs`,
-  `docsed.rs`, `ui/scripts/attached.mjs`.
+  `docsed.rs`, `ui/scripts/attached.mjs`, `ui/scripts/carousel.mjs`.
 
 ## A channel's documents
 

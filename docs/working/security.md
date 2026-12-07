@@ -251,6 +251,71 @@ with more authority than whoever asked for it.
   slot, or writes such a row, checks the same; tests in the API suite's
   `slotted.rs`.
 
+## Who opens which project
+
+Decision 0008 (card 934). Beside what a principal may do (its scopes) is
+what it may do it to: `Principal.opens`, `Every` or `Only { projects,
+workspaces }` (`kernel::Opens`). Membership gives nobody a scope; a scope
+gives nothing in a project not opened.
+
+- Who is a member of what is kept in two tables of the factory's
+  (`people::membered`): a project's named members, and a workspace's
+  members with their reach, `whole` (every project of it open to it) or
+  `named` (only those named on). A project may be closed to its workspace.
+  A row naming somebody directly decides their reach over a group's. Every
+  change is one write with its `identity.member.*` event, heard by `admin`,
+  and says `withdrawn`, so that an open stream asks again.
+- `admin` changes it (`/api/members`, `/api/projects/{id}/members`,
+  `/api/workspaces/{id}/members`, the `reach` routes). Admins are no
+  boundary: they may name themselves anywhere, and each change says who.
+- What each principal opens is worked out where it is made, and `Every`
+  is never a default in Rust: the owner by role; an account, an agent and
+  a group from their rows; a key from its maker's, and a device from
+  whoever linked it, at each request; a project's conductor its own
+  project. Kept in memory with the rows, as groups are.
+- What is made after the upgrade is given its rows in the write that
+  makes it (a project's maker named, a workspace's maker `whole`, a slot
+  named on its project and `whole` everywhere, an account invited `whole`
+  everywhere, in its own write); moving a project or removing a workspace
+  into another takes `admin` and says who gains and loses it
+  (`identity.member.moved`).
+- **Doors.** A route whose path names a project (`{project}`, or the `{id}`
+  after `/projects`) answers whoever does not open it as for a project that
+  is not there, one layer before its handler (`api::doors`, D1); a form's
+  route (`/forms/{project}/…`) in the form's one sentence for a miss, so
+  that a project not opened, a project not there and a form not there are
+  never told apart (card 926, S6). The lists
+  hand out what is opened (D8): projects, processes, agents and their turns,
+  workspaces (listed to their members and to whoever opens a project in
+  them, with those projects). Every route is classified by how it is held
+  (`classified.rs` in the API suite), and a route added later fails there
+  until it says so.
+- **Rows** (D2, D5). A table of a project not opened is answered as one
+  that is not there (`Collection::open_to`). The pages are rows of the
+  factory's own table at `@`, each held to its place: a window of them is
+  read with the place held beside the view (`studio::window`), a list,
+  a count of what was said and who said it leave out what is not opened,
+  and a card, a record or a page named by a route's path is answered as
+  not there by the same layer as a project (`api::doors`). The pages'
+  Analytics name every page, and are answered as not there to anybody who
+  opens less than everything. The search holds every hit to its project,
+  and a workspace's own page to its place (`Rows::row_opened`). The leak
+  suite (`leaks.rs`) asks every route classified as handing out rows, as a
+  member given one project, of another's card and page.
+- **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
+  D11). A project's channel is there for whoever opens the project, and a
+  workspace's own channel for the workspace's members; a conversation is
+  its people's wherever it is listed (`talk::kept`: one channel, the lists,
+  and what is kept from somebody, which the workspaces and the search's
+  message hits leave out). An address of something of a project not
+  opened resolves to nothing, a page's by its place (`resources`). The
+  Trash lists nothing of a project not opened, and a page deleted from the
+  factory's own place, which says no place any more, only to whoever opens
+  everything; a pin of a project not opened is not there. A told line, or
+  a notice, of a project is told only to whoever opens it
+  (`served::told`). The leak suite asks a project's channel, a workspace's
+  own channel, the inbox and the Trash too.
+
 ## Elevated access: what the owner holds for minutes
 
 The factory's owner holds every scope (`Account::principal_with`), and
@@ -1052,6 +1117,19 @@ session. So whoever could have a command run could be the owner.
   in it, and opened by itself it is held by the policy every attachment is sent with
   (`sandbox; default-src 'none'`). A picture in somebody's words at an address elsewhere is drawn
   as a link and never fetched (`ui/src/pictures.ts`).
+- A link opened beside a page (card 1019) is framed only where the factory
+  found, as it fetched the page once, that it lets itself be framed
+  elsewhere (its `X-Frame-Options` and `frame-ancestors`,
+  `kernel::sites::framed`), and never in the client's own page, whose
+  policy frames only the daemon: it is framed by a page of the daemon's
+  (`GET /api/bookmarks/framed`), held to a policy of its own
+  (`kernel::sites::FRAMING_POLICY`: no script, frames over http or https,
+  framed by the daemon's pages alone) and sandboxed without
+  `allow-top-navigation` (`FRAMED_MAY`), so the site runs as itself and
+  cannot send the client's page anywhere; told nothing of where it was
+  framed from (`no-referrer`). Asking the site for it is the reader's
+  browser, as a tab of it would be: the factory fetches nothing as a page
+  is viewed.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it
@@ -1106,6 +1184,16 @@ session. So whoever could have a command run could be the owner.
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).
+- The program's own model viewer (`_app/model/index.html`, card 910, C8)
+  is the one page under a way in whose policy differs from a frame's
+  (`ways::policy_viewer`): framed by anything, as a frame's page is, and
+  reading the `blob:` and `data:` addresses three makes of a model's
+  pictures and buffers beside its own way in. Neither reaches another
+  address, and it still makes no worker (`worker-src 'none'`). What it
+  draws is a file of a project, under `assets/_files/<project>/`, read as
+  a frame's file is (`sitetopics::framed`: `may_read_path`, nothing
+  hidden or unlisted); the address after its `#` is held to an ordinary
+  path there.
 ## Files of this machine outside every project
 
 - A text column may say its words name a file (`file` of its declaration,

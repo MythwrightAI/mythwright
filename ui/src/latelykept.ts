@@ -13,6 +13,7 @@ import { thingsFrom, withThings } from './arranged.ts';
 import { arrange, arrangement, goneThing, OLD_LATELY } from './arrangedkept.ts';
 import { cleaned, forgot, isGone, isPinned, isThing, keptOf, NOTHING, opened, pin, unlisted } from './lately.ts';
 import type { Kept, Known } from './lately.ts';
+import { refusedPins } from './newestread.ts';
 import { known as running } from './running.ts';
 import { collections, entered, me, onOpened, projects } from './store.ts';
 import { topics, topicsRead, wantTopics } from './topicsread.ts';
@@ -107,6 +108,7 @@ export const knownNow = computed<Known>(() => ({
   declared: Object.fromEntries(Object.entries(collections.value).map(([project, all]) => [project, all.map((one) => one.name)])),
   running: ran(),
   topics: topicsRead.value ? Object.fromEntries(topics.value.map((topic) => [topic.id, { workspace: topic.workspace, project: topic.project }])) : null,
+  refused: refusedPins.value,
 }));
 
 // A topic kept to hand is listed once the topics are read, which is otherwise done as the Topics panel is shown.

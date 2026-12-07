@@ -26,7 +26,10 @@ fn every_table_a_shipped_behaviour_declares_written_back_comes_to_the_same_decla
 fn a_declaration_of_every_kind_of_cell_written_back_comes_to_the_same_and_its_views_too() {
     let fields = json!({
         "title": { "type": "text", "required": true, "icon": "flask", "suggests": ["salt", "sugar"] },
-        "stage": { "type": "choice", "of": ["planned", "done"], "unsaid": "planned", "takes": { "done": ["shell"] } },
+        "stage": {
+            "type": "choice", "of": ["planned", "done"], "unsaid": "planned", "takes": { "done": ["shell"] },
+            "description": "Where the trial is", "descriptions": { "done": "nothing left to do" }, "labels": { "done": "Finished" },
+        },
         "count": { "type": "number", "least": 0, "most": 10, "beyond": "ask" },
         "after": { "type": "records", "of": "trials", "reverse": "before", "depends": true },
         "before": { "type": "records", "of": "trials", "reverse": "after" },
@@ -113,7 +116,7 @@ fn rust_under(folder: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
 /// for by `collection.ensure`, a table a person's file or contract names, and the door that uses a type. Each is
 /// held by the owner rule (`studio::typedrule`), and none names a table of the program's own.
 const GIVEN: &[(&str, &str)] = &[
-    ("crates/studio/src/actions.rs", "`collection.ensure`, for the behaviour that asks"),
+    ("crates/acting/src/actions.rs", "`collection.ensure`, for the behaviour that asks"),
     ("crates/sources/src/actions.rs", "smart connect's table, by the contract a person approved"),
     ("crates/sources/src/sync.rs", "a table kept in sync with a file, by the contract a person approved"),
     ("crates/studio/src/records.rs", "a row added declaring its table, where there is none of that name"),

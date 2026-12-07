@@ -27,10 +27,10 @@ use behaviour::ValueType as T;
 use runner::{ActionCx, ActionError, Registry};
 use serde_json::{Value, json};
 
-use crate::Studio;
 use crate::actions::{add, text, through};
-use crate::board::Through;
-use crate::records::Saying;
+use studio::Studio;
+use studio::board::Through;
+use studio::records::Saying;
 
 /// The word each actor named is named by after `@`, where there is one:
 /// a person by what their account is called, an agent by its name.

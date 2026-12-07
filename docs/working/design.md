@@ -360,7 +360,29 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
 - **Resizing.** Eight handles; the side dragged is brought onto what is
   near (`snapped`, six pixels of the screen), with a guide where the edges
   meet and the room to the nearest neighbour on each side said in pixels
-  (`gaps`). What it comes to is `width` and `height` in pixels.
+  (`gaps`). In flow, a side dragged onto the parent's inner edge is Fill
+  (`100%`), onto what its content needs Hug, and anywhere else pixels; a
+  node placed freely is resized by pixels alone (`designauto.ts`).
+- **Auto layout first** (card 910, C10). Flow is the default, and placing
+  at a point is asked for by name: Place freely writes `position:
+  absolute` and its edges where it is drawn, against what it is placed
+  against already, so nothing drawn moves; Place in flow takes them away.
+  Wrap in auto layout (Shift+A) puts the selected siblings in a new frame
+  at the first one's place, a row that wraps where they sit across and a
+  column where they sit down, its gap what was between them; Remove auto
+  layout (Ctrl+Alt+Shift+A, since Alt+Shift+A asks the designer) puts a
+  frame's children in its place; Stack here makes a row a column at a narrower breakpoint
+  alone. Each is a command of the canvas, in the palette and Settings ›
+  Keys (`designautoact.ts`). In a breakpoint's frame, a drag or a resize
+  writes into `at.<breakpoint>` as the inspector does, and taking a value
+  away writes one where a wider style says it: Hug `auto`, Place in flow
+  `position: static` (`styleAt` lays every wider style over the
+  narrower's); a move among siblings reorders at every width, which the
+  canvas says. A new image fills its parent (`width: 100%`,
+  `aspect-ratio: 4 / 3`). The inspector notes, never refuses, a node
+  placed freely and a width in pixels wider than the narrowest
+  breakpoint. Every screen that exists is drawn as it was: only new
+  nodes and new drags take the new defaults.
 - **Text** is written in place: Enter, F2 or a double press on a selected
   text puts a field over it in its own type; Enter keeps, Escape leaves.
 - **The inspector** (right) is built from `PROPERTIES`: size (Hug, Fill,
@@ -974,6 +996,20 @@ of a screen (card 713, the first of "publish a topic as a web page"):
   the notes say so (`served::exported`). The live preview serves it from
   the project as the reader may read it, in a place of its own as every
   page of the way in is.
+- **A model on a page** (card 910, C8): ```` ```model ```` with `file:`
+  (a glTF, binary glTF, OBJ or STL of the page's project), `alt:` and
+  `height:`, read alike by the client and the site (`ui/src/modelblock.ts`,
+  `modelcases.json`). In the factory it is the model viewer itself; on
+  the site a frame of the program's own viewer, `_app/model/` (the
+  client's drawing part built again with three left to the page's map
+  and no decoder, `ui/src/model/site.ts`), reading the model and what a
+  glTF names beside it from `assets/_files/<project>/`, where the live
+  preview serves them and an export writes them (`served::modelled`;
+  what is beside a glTF by `kernel::gltf`, case for case with the
+  client's `gltfcases.json`). A model compressed with Draco, or whose
+  pictures must be KTX2, needs a worker a frame may not make: the
+  factory draws it and says under it that a site will not, and the
+  site's frame and the publish notes say why.
 - **three in a frame** (card 910). Every page a way in sends that has a
   script is given one import map, laid under the page's own, naming
   `three` and `three/addons/` under that way in's `_app/three/`, which

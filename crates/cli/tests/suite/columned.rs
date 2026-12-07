@@ -80,3 +80,29 @@ async fn a_column_is_said_and_changed_from_the_terminal_one_thing_at_a_time() {
     let gone = column(&rig, &["nothing"]).await;
     assert!(gone.code != 0 && gone.err.contains("no column called nothing"), "{}", gone.err);
 }
+
+#[tokio::test]
+async fn a_boards_columns_are_said_with_their_colours_and_drawn_in_another_from_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
+    let said = rig.run(&["board", "columns", "shop"]).await.ok();
+    assert_eq!(
+        said.trim(),
+        "backlog ready doing review done\ncolours: backlog grey, ready yellow, doing blue, review purple, done green"
+    );
+    let drawn =
+        rig.run(&["board", "columns", "shop", "--colour", "done=pink", "--colour", "review=declared"]).await;
+    assert!(drawn.ok().contains("review purple, done pink"));
+    let again = rig.run(&["board", "columns", "shop", "--colour", "done=declared"]).await.ok();
+    assert!(again.contains("done green"), "{again}");
+    // What is no colour is the daemon's sentence, naming the column; what says no column is refused before it is sent.
+    let refused = rig.run(&["board", "columns", "shop", "--colour", "done=teal"]).await;
+    assert!(
+        refused.code != 0 && refused.err.contains("the column `done` cannot be drawn in `teal`"),
+        "{}",
+        refused.err
+    );
+    let refused = rig.run(&["board", "columns", "shop", "--colour", "green"]).await;
+    assert!(refused.code != 0 && refused.err.contains("says a column and its colour"), "{}", refused.err);
+}

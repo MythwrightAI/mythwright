@@ -32,6 +32,20 @@ pub struct Worked {
 /// folder is on; nothing where it has no branch there, or `dir` is no
 /// repository of its own. With `whole`, the change as well.
 pub async fn worked(dir: &Path, item: &str, whole: bool) -> Result<Option<Worked>, Error> {
+    let Some((branch, head)) = branch_of(dir, item).await? else { return Ok(None) };
+    let since = format!("HEAD..{head}");
+    let commits = git::commits(&seen::answered(dir, git::COMMITS, &[&since]).await?);
+    let against = format!("HEAD...{head}");
+    let stat = seen::answered(dir, &["diff", "--stat", "--end-of-options"], &[&against]).await?;
+    let (patch, cut) = match whole {
+        true => bounded(seen::answered(dir, &["diff", "--end-of-options"], &[&against]).await?, PATCH),
+        false => (String::new(), false),
+    };
+    Ok(Some(Worked { branch, commits, stat: stat.trim_end().to_string(), patch, cut }))
+}
+
+/// The item's branch, by its name and whole (`refs/heads/lane/shop-4`), where it has one in `dir`.
+async fn branch_of(dir: &Path, item: &str) -> Result<Option<(String, String)>, Error> {
     if !seen::is_repository(dir) || item.is_empty() || item.starts_with('-') {
         return Ok(None);
     }
@@ -44,16 +58,23 @@ pub async fn worked(dir: &Path, item: &str, whole: bool) -> Result<Option<Worked
     };
     let head = format!("refs/heads/{branch}");
     let (there, _, _) = seen::asked(dir, &["rev-parse", "--verify", "--quiet", &head], &[]).await?;
-    if !there {
-        return Ok(None);
+    Ok(there.then_some((branch, head)))
+}
+
+/// The file at `path` as it stands at the tip of the item's branch (card 983): what a card's review draws rendered,
+/// read at most a megabyte, cut at a line. Nothing where the item has no branch, or the branch no such file. A path is
+/// of the repository, as git names it in a change: never one that leaves it or begins as a flag does.
+pub async fn file_at(dir: &Path, item: &str, path: &str) -> Result<Option<(String, bool)>, Error> {
+    let fits = !path.is_empty()
+        && !path.starts_with(['/', '-'])
+        && !path.split('/').any(|part| part.is_empty() || part == "." || part == "..");
+    if !fits {
+        return Err(Error::invalid(format!(
+            "`{path}` is no file of the repository: say it as the change names it"
+        )));
     }
-    let since = format!("HEAD..{head}");
-    let commits = git::commits(&seen::answered(dir, git::COMMITS, &[&since]).await?);
-    let against = format!("HEAD...{head}");
-    let stat = seen::answered(dir, &["diff", "--stat", "--end-of-options"], &[&against]).await?;
-    let (patch, cut) = match whole {
-        true => bounded(seen::answered(dir, &["diff", "--end-of-options"], &[&against]).await?, PATCH),
-        false => (String::new(), false),
-    };
-    Ok(Some(Worked { branch, commits, stat: stat.trim_end().to_string(), patch, cut }))
+    let Some((_, head)) = branch_of(dir, item).await? else { return Ok(None) };
+    let (there, text, _) =
+        seen::asked(dir, &["show", "--end-of-options"], &[&format!("{head}:{path}")]).await?;
+    Ok(there.then(|| bounded(text, PATCH)))
 }

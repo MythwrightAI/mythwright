@@ -247,10 +247,20 @@ fn fitted(field: &Filled, value: Value) -> Result<Option<Value>, String> {
             true => Some(Value::String(plain(&value).trim().to_string())),
             false => return Err(format!("`{}` is no day written year-month-day, as 2026-11-30", shown())),
         },
-        "choice" => match field.of.iter().find(|one| **one == plain(&value).trim()) {
-            Some(one) => Some(Value::String(one.clone())),
-            None => return Err(format!("`{}` is none of {}", shown(), field.of.join(", "))),
-        },
+        // A table keeps each choice as lowercase words joined by dashes (`fields::read`): what came is
+        // the option it says however it is written, kept as the table keeps it (card 996).
+        "choice" => {
+            let said = kernel::text::slug(&plain(&value));
+            match field
+                .of
+                .iter()
+                .map(|one| kernel::text::slug(one))
+                .find(|one| !said.is_empty() && *one == said)
+            {
+                Some(one) => Some(Value::String(one)),
+                None => return Err(format!("`{}` is none of {}", shown(), field.of.join(", "))),
+            }
+        }
         "list" | "records" => {
             let items: Vec<Value> = match value {
                 Value::Array(items) => {

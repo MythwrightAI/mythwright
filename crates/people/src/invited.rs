@@ -34,6 +34,18 @@ impl Identity {
         email: Option<&str>,
         lasts: Option<std::time::Duration>,
     ) -> Result<(String, i64)> {
+        self.invite_granting(by, email, lasts, None).await
+    }
+
+    /// The same, giving whoever it lets in `grant` (decision 0012, M6): that workspace, with its reach, and the
+    /// projects it names. Asked of what is there by whoever offers it (`api`).
+    pub async fn invite_granting(
+        &self,
+        by: &Principal,
+        email: Option<&str>,
+        lasts: Option<std::time::Duration>,
+        grant: Option<crate::membered::Grant>,
+    ) -> Result<(String, i64)> {
         by.require("admin")?;
         if !self.tier().await?.allows_team() {
             return Err(Error::denied("inviting people needs the premium or enterprise tier"));
@@ -49,41 +61,49 @@ impl Identity {
         let code = format!("inv_{}", &kernel::id::secret()[..24]);
         let now = self.journal.now_ms();
         let expires = now + lasts.as_millis() as i64;
-        let row = (code.clone(), email, by.id.clone(), now);
+        let grants = grant.map(|grant| serde_json::to_string(&grant).unwrap_or_default());
+        let row = (code.clone(), email, by.id.clone(), now, grants);
         self.journal
             .db()
             .call(move |connection| {
                 connection.execute(
-                    "INSERT INTO invites (code, email, created_by, created, expires) VALUES (?1, ?2, ?3, ?4, ?5)",
-                    params![row.0, row.1, row.2, row.3, expires],
+                    "INSERT INTO invites (code, email, created_by, created, expires, grants) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    params![row.0, row.1, row.2, row.3, expires, row.4],
                 )
             })
             .await?;
         Ok((code, expires))
     }
 
-    pub(crate) async fn use_invite(&self, code: &str, email: &str) -> Result<()> {
-        let (code, email) = (code.to_string(), email.to_string());
-        let (now, usual) = (self.journal.now_ms(), INVITED_FOR.as_millis() as i64);
-        let used = self
-            .journal
-            .db()
-            .call(move |connection| {
-                connection.execute(
-                    "UPDATE invites SET used_by = ?2
-                     WHERE code = ?1 AND used_by IS NULL AND (email IS NULL OR email = ?2)
-                       AND COALESCE(expires, created + ?4) > ?3",
-                    params![code, email, now, usual],
-                )
-            })
-            .await?;
-        if used == 1 {
-            Ok(())
-        } else {
-            Err(Error::denied(
-                "that invitation is not valid for this email, has been used, or has stopped working: one is good \
-                 for a while and no longer. Ask whoever invited you for another",
-            ))
+    /// The invitation `code` used for `email`, in the write that makes their account (`Identity::register`), so that
+    /// a registration that fails leaves it unused (decision 0012, M6): refused where it is not good for them.
+    /// What it gives is handed back (`Some(None)` for one that says nothing); nothing where it is not good.
+    pub(crate) fn use_invite(
+        transaction: &rusqlite::Connection,
+        code: &str,
+        email: &str,
+        now: i64,
+    ) -> rusqlite::Result<Option<Option<crate::membered::Grant>>> {
+        let usual = INVITED_FOR.as_millis() as i64;
+        let used = transaction.execute(
+            "UPDATE invites SET used_by = ?2
+             WHERE code = ?1 AND used_by IS NULL AND (email IS NULL OR email = ?2)
+               AND COALESCE(expires, created + ?4) > ?3",
+            params![code, email, now, usual],
+        )?;
+        if used != 1 {
+            return Ok(None);
         }
+        let grants: Option<String> =
+            transaction.query_row("SELECT grants FROM invites WHERE code = ?1", [code], |row| row.get(0))?;
+        Ok(Some(grants.and_then(|grants| serde_json::from_str(&grants).ok())))
     }
+}
+
+/// What somebody whose invitation is not good for them is told.
+pub(crate) fn not_good() -> Error {
+    Error::denied(
+        "that invitation is not valid for this email, has been used, or has stopped working: one is good \
+         for a while and no longer. Ask whoever invited you for another",
+    )
 }

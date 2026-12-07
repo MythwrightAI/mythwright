@@ -89,6 +89,8 @@ pub(crate) struct Inner {
     pub(crate) live: Mutex<HashMap<String, Arc<Live>>>,
     /// The project of instances no longer in hand ([`crate::whose`]).
     pub(crate) whose: Mutex<HashMap<String, Option<String>>>,
+    /// The instances whose applier was found no longer to open their project, each said once (`instance.unopened`).
+    pub(crate) unopened: Mutex<std::collections::HashSet<String>>,
     /// Whether a step that is passed over is kept as an event ([`crate::owed`]).
     pub owed: Arc<crate::owed::Owed>,
     /// Whoever waits for a run to end, by the run ([`crate::settle`]).
@@ -281,6 +283,7 @@ impl Engine {
                 delivery: Deliveries::default(),
                 live: Mutex::default(),
                 whose: Mutex::default(),
+                unopened: Mutex::default(),
                 owed: Arc::new(crate::owed::Owed::new(&crate::owed::OWN)),
                 waiters: Mutex::default(),
                 stop_hooks: Arc::default(),
@@ -322,6 +325,7 @@ impl Engine {
                 delivery: Deliveries::default(),
                 live: Mutex::default(),
                 whose: Mutex::default(),
+                unopened: Mutex::default(),
                 owed: inner.owed.clone(),
                 waiters: Mutex::default(),
                 stop_hooks: inner.stop_hooks.clone(),
@@ -545,7 +549,12 @@ impl Engine {
     }
 
     pub(crate) fn forget(&self, id: &str) {
-        self.inner.live.lock().expect("engine lock").remove(id);
+        let gone = self.inner.live.lock().expect("engine lock").remove(id);
+        // Whose it was is kept, for what it said that is still being handed over (`Engine::whose_now`).
+        if let Some(gone) = gone {
+            let project = gone.meta.lock().expect("live lock").project.clone();
+            self.keep_whose(id, project);
+        }
     }
 
     /// Runs `work` as a task that [`Engine::halt`] will abort.

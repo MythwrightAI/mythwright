@@ -23,6 +23,7 @@ import type { Note, Notes } from './cited.ts';
 import type { Named } from './livepage.ts';
 import { EMBED_HEIGHT, pageOfLink } from './livepage.ts';
 import { attachmentOf } from './pictures.ts';
+import { modelOf, NO_PROJECT } from './modelblock.ts';
 import type { Picture } from './pictures.ts';
 import { read } from './prose.ts';
 import type { Embed, TreeNode } from './layoutdrawn.ts';
@@ -65,6 +66,8 @@ export interface Drawn {
   html: string;
   pictures: string[];
   frames: { project: string; path: string }[];
+  /** The models its model blocks draw, each a file of a project, written beside the site under `assets/_files/` (card 910, C8). */
+  models: { project: string; path: string }[];
   /** Its cover as the page's hero, drawn apart for the template to put across the page (its slot `hero`); nothing where it has none. */
   hero: string;
   /** Each component and form of its layout blocks, drawn by the site's renderer into the element of its id (`data-embed`). */
@@ -154,6 +157,27 @@ export function besideOf(asked: Pick<Asked, 'document'>, to: string): string | n
   return parts.length ? parts.join('/') : null;
 }
 
+/**
+ * A model block on a site (card 910, C8): a frame of the program's own viewer (`_app/model/`, from the site's top
+ * as `root` leads there), its file said after the `#`, written beside the site under `assets/_files/<project>/`.
+ * The page around it holds no script, as around every frame.
+ */
+function modelDrawn(asked: Asked, drawn: Drawn, text: string, codeBox: (text: string, lang?: string) => string): string {
+  const read = modelOf(text);
+  if ('wrong' in read) {
+    drawn.wrong.push(`A \`model\` block of “${asked.title}” is drawn as its code: ${read.wrong}`);
+    return codeBox(text, 'model');
+  }
+  if (!asked.project) return HTML.el('p', { class: 'model-block-said' }, [escapeText(NO_PROJECT)]);
+  const project = asked.project;
+  if (!drawn.models.some((one) => one.project === project && one.path === read.file)) drawn.models.push({ project, path: read.file });
+  // Written by hand, not with `URLSearchParams`, which the daemon's engine has not.
+  const said = `file=${encodeURIComponent(`${project}/${read.file}`)}&alt=${encodeURIComponent(read.alt)}`;
+  const src = `${asked.root ?? ''}_app/model/index.html#${said}`;
+  const frame = HTML.el('iframe', { class: 'model-frame', title: read.alt || read.file, sandbox: 'allow-scripts', src, loading: 'lazy', style: { height: read.height } });
+  return HTML.el('figure', { class: 'model-block', 'data-model': `${project}:${read.file}` }, [frame]);
+}
+
 /** What a site draws its own way, for the page `asked` is of; what it drew is gathered in `drawn`. */
 function ownOf(asked: Asked, drawn: Drawn): Own<string> {
   const pictures = asked.pictures ?? {};
@@ -193,6 +217,7 @@ function ownOf(asked: Asked, drawn: Drawn): Own<string> {
     cite: (note, _source) => [HTML.el('sup', { class: 'cite', 'data-cite': note.label }, [HTML.el('a', { class: 'cite-mark', href: `#source-${note.n}`, 'aria-label': `Source ${note.n}` }, [String(note.n)])])],
     picture,
     codeBlock: (text, lang) => {
+      if (lang === 'model') return modelDrawn(asked, drawn, text, codeBox);
       if (isBoxLanguage(lang)) {
         const found = boxOf(lang, text);
         if ('wrong' in found) return codeBox(text, lang);
@@ -265,7 +290,7 @@ function notesDrawn(noted: Notes, said: (note: Note) => string[]): string {
  */
 export function drawTopic(asked: Asked): Drawn {
   urlShim();
-  const drawn: Drawn = { html: '', pictures: [], frames: [], hero: heroOf(asked), embeds: [], wrong: [] };
+  const drawn: Drawn = { html: '', pictures: [], frames: [], models: [], hero: heroOf(asked), embeds: [], wrong: [] };
   const own = ownOf(asked, drawn);
   const lines: BoxLines<string> = { line: (text) => proseDrawn(text, { m: HTML, own }), picture: (shown) => own.picture(shown, true) };
   const pageOf = (href: string) => pageOfLink(href, { project: asked.project ?? null, document: null }, ORIGIN);

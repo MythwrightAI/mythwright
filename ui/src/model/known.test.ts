@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { galleryIn, shownOf } from '../brought.ts';
-import { gltfJsonOf, modelKind, neighboursOf, neighboursRefused, noWebglSaid, sizeSaid, Unread, unreadSaid } from './known.ts';
+import { besideFile, gltfJsonOf, modelKind, neighboursOf, neighboursRefused, noWebglSaid, sizeSaid, undecodedOf, Unread, unreadSaid } from './known.ts';
+import type { GltfJson } from './known.ts';
+import { readFileSync } from 'node:fs';
+
+const gltfCases = JSON.parse(readFileSync(new URL('./gltfcases.json', import.meta.url), 'utf8'));
 
 test('a glTF, a binary glTF, an OBJ and an STL are models, by the end of their names', () => {
   const cases: [string, ReturnType<typeof modelKind>][] = [
@@ -120,4 +124,16 @@ test('what is said where a model cannot be drawn or read', () => {
   assert.equal(unreadSaid('art/ship.glb', new Unread('ship.glb holds no scene to draw.')), 'ship.glb holds no scene to draw.');
   assert.equal(unreadSaid('art/bench.obj', new Error('Unexpected line: "x 1 2"')), 'bench.obj could not be read as an OBJ model: Unexpected line: "x 1 2".');
   assert.equal(unreadSaid('art/part.stl', new Error('')), 'part.stl could not be read as an STL model.');
+});
+
+test('an address a model writes leads where the daemon finds it, case for case (`kernel::gltf`)', () => {
+  for (const one of gltfCases.addresses as { says: string; document: string; address: string; file: string | null }[]) assert.equal(besideFile(one.document, one.address), one.file, one.says);
+});
+
+test("a model's neighbours and what a site cannot decode are as the daemon reads them (`kernel::gltf`)", () => {
+  for (const one of gltfCases.models as { says: string; path: string; json: unknown; files: string[]; elsewhere: string[]; undecoded: string | null }[]) {
+    const json = one.json as GltfJson;
+    assert.deepEqual(neighboursOf(json, one.path), { files: one.files, elsewhere: one.elsewhere }, one.says);
+    assert.equal(undecodedOf(json), one.undecoded, one.says);
+  }
 });

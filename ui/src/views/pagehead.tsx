@@ -23,6 +23,7 @@
 // has no gear: what else is done with it is that panel's Details
 // (`tabledetails.tsx`), and its head ends in the panel's button (`tool`).
 
+import { createPortal } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { linkTo } from '../address.ts';
@@ -31,7 +32,8 @@ import { edited as editedOf, lastOf, newest, saidOf } from '../edited.ts';
 import type { Edited, Last } from '../edited.ts';
 import { isPinned } from '../lately.ts';
 import { lately, pinThing } from '../latelykept.ts';
-import { attempt, me, narrowTo, openTab, projects, toast } from '../store.ts';
+import { attempt, collections, me, narrowTo, openTab, projects, toast } from '../store.ts';
+import { datesOf, newestOf, pinNewestLabel } from '../newest.ts';
 import { held } from '../chosen.ts';
 import { covers } from '../holds.ts';
 import { addressOfTab, linkHere } from '../tree.ts';
@@ -39,12 +41,14 @@ import type { Tab } from '../tab.ts';
 import { useEvents } from '../ui.tsx';
 import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
-import { signs } from './signs.tsx';
+import { kindSign, signs } from './signs.tsx';
+import type { Drawn } from '../linemarks.ts';
 import { FollowButton } from './followbutton.tsx';
 import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
 import { analysedOf } from '../analytics.ts';
 import { placeFrom, placing } from './sametab.tsx';
+import { MARK, useBanded } from '../drawerband.ts';
 
 /** How wide what the gear and Share open is. */
 const WIDE = 252;
@@ -146,7 +150,7 @@ export interface Tool {
 }
 
 /** A mark of the client's own that stands for a kind of thing wherever it is listed, as a line's drawing. */
-export const glyph = (mark: string) => <span class="glyph">{mark}</span>;
+export const glyph = (mark: Drawn) => <span class="glyph">{kindSign(mark, 14)}</span>;
 
 interface Props {
   /** What the page is of: its address and its pin are that thing's. */
@@ -235,6 +239,21 @@ export function PinButton({ tab }: { tab: Tab }) {
   );
 }
 
+/**
+ * The lines of a table's or a library's menu that pin its newest row by one of its dates, or take that pin away (card
+ * 1017): one for each date it has, said by its date where it has more than one; none where it has no date.
+ */
+export function pinNewestLines(tab: Tab): Offered[] {
+  if (tab.kind !== 'table' && tab.kind !== 'library') return [];
+  const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
+  const dates = table ? datesOf(table) : [];
+  return dates.map((by) => {
+    const pin = newestOf(tab.project, tab.name, by);
+    const on = isPinned(lately.value, pin);
+    return { label: pinNewestLabel(table!, by, on, dates.length > 1), mark: signs.pin(on), act: () => pinThing(pin, !on) };
+  });
+}
+
 export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, tool, own }: Props) {
   const gear = useRef<HTMLButtonElement>(null);
   const link = linkTo(tab);
@@ -245,6 +264,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   const lines = (): Lines => {
     const all: Lines = [];
     if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
+    if (!own) all.push(...pinNewestLines(tab));
     // Linked in the workspace the side panel is of, at the top of its tree, where it is not kept (card 865, G3).
     const address = addressOfTab(tab);
     const space = held.value.kind === 'space' ? held.value.id : null;
@@ -262,10 +282,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
       // Each by the mark its line of the side panel has.
       // A table's or a library's Analytics leads them, as what is known of the thing itself; a board's is a button of its head.
       const itsOwn = analysed && !analysed.button;
-      if (itsOwn) all.push({ label: 'Analytics', mark: glyph('◑'), apart: all.length > 0, act: openAnalytics });
+      if (itsOwn) all.push({ label: 'Analytics', mark: glyph('analytics'), apart: all.length > 0, act: openAnalytics });
       all.push(
-        { label: `Activity of ${called}`, mark: glyph('↻'), apart: !itsOwn && all.length > 0, act: narrowed({ kind: 'activity' }) },
-        { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
+        { label: `Activity of ${called}`, mark: glyph('activity'), apart: !itsOwn && all.length > 0, act: narrowed({ kind: 'activity' }) },
+        { label: `Measurements of ${called}`, mark: glyph('metrics'), act: narrowed({ kind: 'metrics' }) },
       );
     }
     all.push(...(more?.() ?? []));
@@ -277,8 +297,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   const analysed = analysedOf(tab);
   // Shown in the place of the page it is of, with the way back over it (`sametab.tsx`); a line of a gear's menu likewise.
   const openAnalytics = () => analysed && placeFrom({ kind: 'analytics', project: analysed.project, name: analysed.name });
-  return (
-    <>
+  // Over the drawer, at the window's end, while one is open beside this page (`drawerband.ts`, card 1013).
+  const [mark, setMark] = useState<HTMLSpanElement | null>(null);
+  const band = useBanded(mark);
+  const row = (
       <div class="head-acts">
         {said && (
           <span class="head-edited" data-at={edited?.at} title={`${said.whole}.${blind ? ` ${blind}` : ''}`}>
@@ -293,9 +315,9 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
         {analysed?.button && (
           <button type="button" class="ghost head-analytics" {...placing({ kind: 'analytics', project: analysed.project, name: analysed.name })} aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
             <span class="glyph" aria-hidden="true">
-              ◑
+              {kindSign('analytics', 13)}
             </span>
-            Analytics
+            <span class="head-analytics-says">Analytics</span>
           </button>
         )}
         {followable && <FollowButton thing={followable} />}
@@ -313,6 +335,11 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
           </button>
         )}
       </div>
+  );
+  return (
+    <>
+      <span ref={setMark} class={MARK} aria-hidden="true" />
+      {band ? createPortal(row, band) : row}
       {!last && <span class="head-break" />}
       {!last && <span class="grow" />}
     </>

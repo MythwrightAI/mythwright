@@ -3,23 +3,24 @@
 //! by the factory and kept, behind the same setting as links' icons (`routes::iconed`): fetching tells a site a link
 //! to it is kept here, so with it off nothing is fetched and a bookmark is a plain card of its link's words.
 //!
-//! As a page's revision is kept (`topic.revised`, never as it is viewed), each of its bookmarks never asked is fetched
-//! (`crate::fetched`): its first [`kernel::bookmarks::PAGE_MOST`] bytes, read for its `<meta>`s and its `<title>`,
-//! kept as what it says; then its picture, where it names one, at most [`kernel::bookmarks::PICTURE_MOST`], kept as
-//! it came. Each is said once (`bookmark.kept`, `bookmark.picture.kept`, or `.missing`), to whoever may read the page
-//! it was first written in. Pages read them from here.
+//! As a page's revision is kept, or a library's document is written by whoever writes it (`fetched::WRITTEN`, never as
+//! either is viewed), each of its bookmarks never asked is fetched (`crate::fetched`): its first
+//! [`kernel::bookmarks::PAGE_MOST`] bytes, read for its `<meta>`s, its `<title>` and the day it was written, kept as
+//! what it says with whether it lets itself be framed; then its picture, where it names one, at most
+//! [`kernel::bookmarks::PICTURE_MOST`], kept as it came. Each is said once (`bookmark.kept`, `bookmark.picture.kept`,
+//! or `.missing`), to whoever may read the page it was first written in. Pages read them from here.
 
 use axum::extract::{Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use kernel::Source;
 use kernel::bookmarks::{self, PAGE_MOST, PICTURE_MOST};
+use kernel::{Error, Source};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::fetched::{Fetcher, Read};
+use crate::fetched::{Fetcher, Got, Read};
 use crate::http::ApiResult;
 use crate::routes::iconed::fetching;
 use crate::state::{App, Auth};
@@ -34,7 +35,10 @@ pub const PICTURED: &str = "bookmark.picture.kept";
 pub const UNPICTURED: &str = "bookmark.picture.missing";
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/bookmarks", get(bookmark)).route("/bookmarks/picture", get(picture))
+    Router::new()
+        .route("/bookmarks", get(bookmark))
+        .route("/bookmarks/picture", get(picture))
+        .route("/bookmarks/framed", get(framed))
 }
 
 #[derive(Deserialize)]
@@ -63,8 +67,8 @@ async fn kept(app: &App, url: &str) -> ApiResult<Option<(Value, Fetcher)>> {
 }
 
 /// `GET /api/bookmarks?url=`: what the page at `url` said of itself, as the factory kept it (`kept`, `title`,
-/// `summary`, `site`, and whether it has a `picture`), to anybody signed in; `kept` false where nothing is, or the
-/// setting is off. Nothing is fetched here.
+/// `summary`, `site`, the day it was `published`, whether it has a `picture` and whether it let itself be `framed`),
+/// to anybody signed in; `kept` false where nothing is, or the setting is off. Nothing is fetched here.
 async fn bookmark(
     State(app): State<App>,
     Auth(_who): Auth,
@@ -83,6 +87,8 @@ async fn bookmark(
         "summary": said("summary"),
         "site": said("site"),
         "picture": pictured,
+        "published": said("published"),
+        "framed": said("framed") == true,
     });
     Ok(([(header::CACHE_CONTROL, "private, no-cache")], Json(answer)).into_response())
 }
@@ -109,15 +115,51 @@ async fn picture(
     })
 }
 
+/// `GET /api/bookmarks/framed?url=`: the page that shows the page at `url` in a frame beside a page (card 1019), where
+/// the factory found as it fetched it once, as a bookmark or as a link read beside, that it lets itself be framed
+/// elsewhere. Nothing is fetched here: the frame in it is the reader's browser asking the site, as a tab of it would.
+async fn framed(State(app): State<App>, Auth(_who): Auth, Query(asked): Query<Asked>) -> ApiResult<Response> {
+    let file = format!("{}.json", bookmarks::key_of(&asked.url));
+    let said = |kind: &'static str| {
+        let kept = Fetcher::new(&app.journal, &app.place.data, kind).ok()?.kept(&file)?;
+        serde_json::from_slice::<Value>(&kept).ok()
+    };
+    let lets = [PAGES, crate::routes::articled::KIND]
+        .into_iter()
+        .any(|kind| said(kind).is_some_and(|read| read["framed"] == true));
+    if !(lets && fetching(&app).await?) {
+        return Err(Error::not_found(format!(
+            "{} is no page the factory found it may show in a frame here: open it in a browser tab",
+            asked.url
+        ))
+        .into());
+    }
+    let headers = [
+        (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+        (header::CONTENT_SECURITY_POLICY, kernel::sites::FRAMING_POLICY),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::CACHE_CONTROL, "private, no-cache"),
+    ];
+    Ok((headers, kernel::sites::framing(&asked.url)).into_response())
+}
+
 /// What a page fetched is kept as: what it says of itself, where it says anything.
-fn made(url: &str) -> impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send + use<> {
+fn made(url: &str) -> impl FnOnce(Got) -> Option<Vec<u8>> + Send + use<> {
     let url = url.to_string();
-    move |bytes| {
-        let read = bookmarks::read(&String::from_utf8_lossy(&bytes), &url);
+    move |got| {
+        let read = bookmarks::read(&String::from_utf8_lossy(&got.bytes), &url);
         if read.title.is_none() && read.summary.is_none() && read.picture.is_none() {
             return None;
         }
-        let kept = json!({ "title": read.title, "summary": read.summary, "site": read.site, "picture": read.picture });
+        let kept = json!({
+            "title": read.title,
+            "summary": read.summary,
+            "site": read.site,
+            "picture": read.picture,
+            "published": read.published,
+            "framed": got.framed,
+        });
         serde_json::to_vec(&kept).ok()
     }
 }
@@ -135,26 +177,25 @@ async fn fetch(pages: &Fetcher, pictures: &Fetcher, url: &str, source: &Source) 
     let Some(at) = named.as_ref().and_then(|read| read["picture"].as_str()) else { return Ok(()) };
     let (address, from) = (url.to_string(), source.clone());
     let said = move |kept: bool| (if kept { PICTURED } else { UNPICTURED }, json!({ "url": address }), from);
-    let fits = |bytes: Vec<u8>| kernel::sites::kind_of(&bytes).starts_with("image/").then_some(bytes);
+    let fits = |got: Got| kernel::sites::kind_of(&got.bytes).starts_with("image/").then_some(got.bytes);
     pictures.once_made((&key, &key), at, (PICTURE_MOST, Read::Whole), fits, said).await?;
     Ok(())
 }
 
-/// Follows what pages say as each revision is kept, and fetches each bookmark never asked, while the setting is on.
+/// Follows what is written ([`crate::fetched::WRITTEN`]: a page's revision kept, a library's document written), and
+/// fetches each bookmark never asked, while the setting is on.
 pub async fn follow(app: App) {
-    let mut heard = app.journal.follow_every(app.journal.now(), "topic.revised");
+    let mut heard = app.journal.follow_every(app.journal.now(), crate::fetched::WRITTEN);
     let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let Ok((fetched, pictures)) = fetchers(&app) else { return };
     while let Ok(event) = heard.next().await {
         if !fetching(&app).await.unwrap_or(false) {
             continue;
         }
-        let Some(id) = event.data["record"].as_str() else { continue };
-        let Ok(page) = pages.find(id, &kernel::Principal::system()).await else { continue };
-        let Some(body) = page.data.get("body").and_then(Value::as_str) else { continue };
-        // Heard by whoever may read the page it was first written in, as its revision was.
-        let source = Source::actor("system").taking(event.source.takes.as_deref());
-        for held in bookmarks::held(body) {
+        let Some((body, _, takes)) = crate::fetched::written(&app, &pages, &event).await else { continue };
+        // Heard by whoever may read what it was first written in, as what was written was.
+        let source = Source::actor("system").taking(takes.as_deref());
+        for held in bookmarks::held(&body) {
             let _ = fetch(&fetched, &pictures, &held.url, &source).await;
         }
     }

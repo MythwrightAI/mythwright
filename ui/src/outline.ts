@@ -453,10 +453,18 @@ export interface Listing {
   repo: boolean;
   /** The links its outline names that are drawn (`drawnLinks` in `outlinelinks.ts`), by key, in the outline's order. */
   links?: string[];
+  /** Those of `links` that unfold into nothing (a channel, a page with no page under it its reader may read): last in the usual order. */
+  leaves?: string[];
 }
 
-/** The keys of the lines a project lists today, in the order they have always been drawn. */
+/**
+ * The keys of the lines a project lists today, in the order they have always been drawn: every line that unfolds
+ * before any that unfolds into nothing (a link to a channel, or to a page with no pages under it), so that a line with
+ * no toggle never stands between two that have one (the owner, card 1035).
+ */
 export function keysOf(listing: Listing): string[] {
+  const leaves = new Set(listing.leaves ?? []);
+  const links = listing.links ?? [];
   return [
     ...(listing.board ? ['board'] : []),
     ...listing.tables.map((name) => `table:${name}`),
@@ -469,8 +477,9 @@ export function keysOf(listing: Listing): string[] {
     ...(listing.blueprints ? ['blueprints'] : []),
     ...(listing.git ? ['git'] : []),
     ...(listing.repo ? ['repo'] : []),
-    // A link is only ever where its outline put it, so where it stands here is never drawn.
-    ...(listing.links ?? []),
+    // Links come where their outline put them, unless it puts nothing else anywhere (`linksAlone`): then here, in its order.
+    ...links.filter((key) => !leaves.has(key)),
+    ...links.filter((key) => leaves.has(key)),
   ];
 }
 
@@ -479,7 +488,8 @@ export type Laid = { thing: string; name?: string } | { folder: string; name: st
 
 /**
  * What is drawn under a project, from the keys of what it lists today
- * (`keysOf`) and its outline. With none, those lines in their order. With
+ * (`keysOf`) and its outline. With none, or one that names links alone
+ * (`linksAlone`), those lines in their order. With
  * one, its nodes in order: a folder whether or not anything in it is
  * drawn, a thing only where it is listed today (one that sits beside
  * another, is kept from the reader or is gone is passed over); and then
@@ -487,7 +497,7 @@ export type Laid = { thing: string; name?: string } | { folder: string; name: st
  * those lines always stood.
  */
 export function laidOut(listed: string[], outline: Outline | null): Laid[] {
-  if (!outline) return listed.map((thing) => ({ thing }));
+  if (!outline || linksAlone(outline)) return listed.map((thing) => ({ thing }));
   const placed = new Set<string>();
   const walk = (items: Node[]): Laid[] =>
     items.flatMap((node): Laid[] => {
@@ -499,6 +509,16 @@ export function laidOut(listed: string[], outline: Outline | null): Laid[] {
     });
   const laid = walk(outline.items);
   return [...laid, ...listed.filter((key) => !placed.has(key)).map((thing) => ({ thing }))];
+}
+
+/**
+ * Whether an outline places nothing by hand: no folder, no thing shown as something else, and nothing named but links
+ * at its top, as linking from the command line or at the top of a project with no outline leaves it. Such a project
+ * is drawn in the usual order (`keysOf`), its links among it; a change that places anything first writes that order
+ * down (`changeOutline` in `outlined.ts`), so that nothing drawn moves.
+ */
+export function linksAlone(outline: Outline | null): boolean {
+  return outline !== null && outline.items.every((node) => !('folder' in node) && isLink(node.thing as string) && typeof node.name !== 'string');
 }
 
 /** What a thing's line has always said, by its key: Board, a library or mockups by its name as it reads, Environments, Git, … (a table says its title, `called.ts`). */
@@ -532,6 +552,27 @@ export function shownAs(outline: Outline | null, key: string): string | null {
 export function seenOf(listed: string[], outline: Outline | null): string[] {
   const named = new Set(thingsOf(outline?.items ?? []));
   return listed.filter((key) => !named.has(key));
+}
+
+/**
+ * What a change of an outline is sent as: one or two changes, each with what it is sent with (`seen`). Where the
+ * outline places nothing by hand (none, or links alone: `linksAlone`), a link put or taken out at the top is sent with
+ * nothing seen, so that it is still drawn in the usual order; any other change first puts its links at the end in the
+ * order drawn, which writes down what is drawn (the usual order, `keysOf`), and is then done on that.
+ */
+export function sentAs(now: Outline | null, op: Op, listed: string[]): { op: Op; seen: string[] }[] {
+  if (now !== null && !linksAlone(now)) return [{ op, seen: seenOf(listed, now) }];
+  if (op.op === 'forget' || op.op === 'unlink') return [{ op, seen: [] }];
+  if (op.op === 'put' && !op.into && !op.before && [...(op.nodes ?? []), ...(op.node ? [op.node] : [])].every(isLink)) return [{ op, seen: [] }];
+  if (now === null) return [{ op, seen: listed }];
+  const named = new Set(thingsOf(now.items));
+  const links = listed.filter((key) => isLink(key) && named.has(key));
+  if (links.length === 0) return [{ op, seen: seenOf(listed, now) }];
+  return [
+    { op: { op: 'put', nodes: links, into: null, before: null }, seen: seenOf(listed, now) },
+    // Everything drawn is named by then.
+    { op, seen: [] },
+  ];
 }
 
 /** A line of Move to…: the top of the project, or a folder at its depth (from 0, the top's own); where the thing is now marked. */

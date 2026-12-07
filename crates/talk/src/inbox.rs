@@ -128,6 +128,7 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE inbox ADD COLUMN agent TEXT;
 ",
     crate::notices::STEP,
+    crate::savedlines::STEP,
 ];
 
 /// What kind of thing a line is.
@@ -446,7 +447,11 @@ fn archived(connection: &rusqlite::Connection, place: &str) -> rusqlite::Result<
 }
 
 /// One of `owner`'s lines by its id, as the write under way finds it.
-fn line_of(connection: &rusqlite::Connection, owner: &str, id: &str) -> rusqlite::Result<Option<Line>> {
+pub(crate) fn line_of(
+    connection: &rusqlite::Connection,
+    owner: &str,
+    id: &str,
+) -> rusqlite::Result<Option<Line>> {
     optional(connection.query_row(
         &format!("SELECT {LINE} FROM inbox WHERE id = ?1 AND owner = ?2"),
         [id, owner],
@@ -905,6 +910,7 @@ impl Inbox {
             transaction
                 .execute("DELETE FROM follow_changes WHERE record = ?1 AND seq = ?2", params![record, seq])?;
             for (owner, id) in &found {
+                transaction.execute("DELETE FROM saved_lines WHERE line = ?1", [id])?;
                 transaction.execute("DELETE FROM inbox WHERE id = ?1", [id])?;
                 inbox.said_of(writing, "inbox.away", owner, std::slice::from_ref(id), Some(&record))?;
             }
@@ -918,6 +924,7 @@ impl Inbox {
     /// finds it. Nobody is told: whose it was is gone. How many lines
     /// went.
     pub fn forget_owner(writing: &Writing<'_>, owner: &str) -> rusqlite::Result<usize> {
+        writing.transaction().execute("DELETE FROM saved_lines WHERE owner = ?1", [owner])?;
         writing.transaction().execute("DELETE FROM inbox WHERE owner = ?1", [owner])
     }
 

@@ -95,7 +95,7 @@ impl Identity {
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
-        let row = account.clone();
+        let (row, membered) = (account.clone(), self.membered.clone());
         // Written only while there is no account at all, in the one
         // statement, as the first account always was, with what is said of
         // it.
@@ -108,6 +108,7 @@ impl Identity {
             if made > 0 {
                 let data = json!({ "account": row.id, "role": "owner", "made": true });
                 writing.say("identity.registered", Source::actor("system"), data)?;
+                membered.owner_made(writing, &row.id);
             }
             Ok(made)
         });

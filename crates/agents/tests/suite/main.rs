@@ -267,6 +267,7 @@ pub fn ada() -> Principal {
         scopes: vec!["*".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 
@@ -370,13 +371,30 @@ async fn build(
     hosting.answers_at("http://127.0.0.1:7700");
     hosting.holds_walls(walls.clone());
     hosting.keeps_secrets_in(dir.join("secrets"), link::own::Own::open(dir).unwrap().at_rest());
+    // The people the tests ask as open every project, as the factory's owner does, and so ask every agent: who opens
+    // what is the API suite's to hold (decision 0012).
+    journal
+        .db()
+        .call(|connection| {
+            for name in ["ada", "bo", "grace", "mira", "nell", "other"] {
+                connection.execute(
+                    "INSERT OR IGNORE INTO accounts (id, email, name, role, tier, created) \
+                     VALUES (?1, ?1 || '@example.com', ?1, 'owner', 'free', 0)",
+                    [name],
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap();
+    studio.identity.membered().reload(journal).await.unwrap();
     let agents = Agents::open(journal.clone(), studio.clone(), hosting.clone(), config).await.unwrap();
     agents.add_adapter("fake", Arc::new(FakeAdapter(fake.clone())));
     for (name, argv) in fake.programs.lock().unwrap().iter() {
         agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));
     }
     let mut registry = Registry::new();
-    studio.register(&mut registry);
+    acting::register(&mut registry, studio);
     agents.register(&mut registry);
     blocks::words::register(&mut registry);
     registry.also(agents.actions(&hosting));

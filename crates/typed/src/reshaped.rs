@@ -170,7 +170,7 @@ fn filled(column: &Column, to: String) -> Filled {
         kind: column.guess.kind.clone(),
         of: column.guess.of.clone(),
         change: column.guess.change.clone(),
-        colours: Default::default(),
+        ..Default::default()
     }
 }
 

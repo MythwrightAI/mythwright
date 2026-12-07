@@ -22,7 +22,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { drawerAtRest } from './drawer.mjs';
+import { actsOf, drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { closeTools, openLayout } from './gear.mjs';
@@ -201,7 +201,9 @@ try {
         return [what, { ...at, y: top, height: Math.min(at.y + at.height, body.bottom) - top }];
       };
       const top = '.topic-page[data-file] > .topic-top';
-      const acts = [...(document.querySelector(`${top} .topic-head-acts`)?.children ?? [])].filter((one) => one.getClientRects().length > 0).map((one) => ({ is: one.getAttribute('aria-label') ?? one.className, ...box(one) }));
+      // Its action row is in its top row, or over the drawer while the drawer is open beside it (card 1013).
+      const row = `:is(${top}, .main > .drawer-band) .topic-head-acts`;
+      const acts = [...(document.querySelector(row)?.children ?? [])].filter((one) => one.getClientRects().length > 0).map((one) => ({ is: one.getAttribute('aria-label') ?? one.className, ...box(one) }));
       const panel = document.querySelector('.drawer');
       const phone = window.innerWidth <= 760;
       return {
@@ -211,7 +213,7 @@ try {
         panel: panel ? box(panel) : null,
         room: window.innerWidth,
         strip: [...all('.drawer .topic-talk .topic-reply', 'comment').map(shown).filter(([, at]) => at.height > 0.5), ...all('.drawer .topic-talk .topic-reply-box', 'what a comment is said by')],
-        head: phone && panel ? [] : [...all(`${top} .topic-path > *`, 'where it is'), ...all(`${top} .topic-head-acts > *`, 'what the row holds')],
+        head: phone && panel ? [] : [...all(`${top} .topic-path > *`, 'where it is'), ...all(`${row} > *`, 'what the row holds')],
         parts: phone && panel ? [] : [...all(top, 'the top row'), ...all('.topic-page[data-file] .topic-article-main', 'the text')],
       };
     });
@@ -237,7 +239,8 @@ try {
   const tools = drawerAtRest(page);
   const talk = tools.locator('.topic-talk');
   const adding = talk.getByLabel('Reply to the page');
-  const gear = article.locator('.topic-top .topic-drawer-open');
+  // In its top row, or over the drawer while the drawer is open beside it (card 1013).
+  const gear = actsOf(page, article.locator('.topic-top')).locator('.topic-drawer-open');
   const said = (words) => talk.locator('.topic-reply', { hasText: words });
   const counted = () => tools.getByRole('tab', { name: /^Comments/ }).locator('.tab-count').textContent();
   await said('Does this cover Windows?').waitFor();
@@ -404,7 +407,7 @@ try {
   await page.locator('.files .repo-tree').getByText('README.md', { exact: true }).first().click();
   await page.locator('.crumbs h1', { hasText: 'README.md' }).waitFor();
   await page.locator('.doc-body .writer .ProseMirror').waitFor();
-  const fileGear = page.locator('.doc-top .topic-drawer-open');
+  const fileGear = actsOf(page, page.locator('.doc-top')).locator('.topic-drawer-open');
   expect('a file that is no library\'s document to have no comments', (await page.getByRole('region', { name: 'Comments' }).count()) === 0 && (await page.getByLabel('Add a comment').count()) === 0);
   expect(`its gear to open Details alone, got ${await fileGear.getAttribute('aria-label')}`, (await fileGear.getAttribute('aria-label')) === 'Details');
   await fileGear.click();

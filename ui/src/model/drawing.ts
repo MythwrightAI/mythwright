@@ -12,10 +12,11 @@
 // are refused before this is asked); one held in its address (`data:`), or
 // a picture a `.glb` holds, which the loader hands itself as a `blob:`, is
 // read from there. Every other address is handed nothing. The decoders of
-// compressed glTF (Draco, meshopt, KTX2), which three ships, are part of
-// the client: meshopt's is built into this part, and the Draco and Basis
-// decoders are served beside the client (`/lib/draco/`, `/lib/basis/`,
-// put there by `build.mjs`), each run in a worker made from what was read.
+// compressed glTF (Draco, meshopt, KTX2), which three ships: meshopt's is
+// built into this part; the Draco and Basis decoders, which run in a
+// worker, are handed in by whoever draws (`Decoders`): the client's are
+// served beside it (`/lib/draco/`, `/lib/basis/`, `decoders.ts`), and a
+// site's viewer hands in none (`site.ts`).
 
 import {
   Color,
@@ -40,9 +41,7 @@ import {
 import type { BufferGeometry } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -50,9 +49,12 @@ import type { Measured, ModelKind } from './known.ts';
 import { Unread } from './known.ts';
 import { measured } from './measure.ts';
 
-/** Where the decoders three ships are served, beside the client. */
-const DRACO = '/lib/draco/';
-const BASIS = '/lib/basis/';
+/**
+ * The decoders of compressed glTF that run in a worker (Draco, KTX2), handed in by whoever draws: the client hands
+ * them in (`decoders.ts`), and a site's viewer, whose frame may make no worker, hands in none (card 910, C8). So
+ * this part imports neither, and a build of it for a site makes no worker.
+ */
+export type Decoders = (loader: GLTFLoader, renderer: WebGLRenderer) => () => void;
 /** What a glTF's own addresses are read against, so that each comes to `beside` and to nothing else. */
 const BESIDE = 'beside:';
 /** What an address that leads nowhere this reads is handed: nothing. */
@@ -109,15 +111,14 @@ export function canDraw(): boolean {
 /** The direction a model is first seen from: from the front, a little to its right and above it. */
 const FIRST = new Vector3(0.55, 0.42, 1).normalize();
 
-function loadGltf(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
+function loadGltf(model: Model, renderer: WebGLRenderer, decoders: Decoders | null): Promise<Object3D> {
   const manager = new LoadingManager();
   manager.setURLModifier((url) => {
     if (url.startsWith(BESIDE)) return model.beside(url.slice(BESIDE.length)) ?? NOWHERE;
     return /^(data|blob):/i.test(url) ? url : NOWHERE;
   });
-  const draco = new DRACOLoader().setDecoderPath(DRACO);
-  const ktx2 = new KTX2Loader().setTranscoderPath(BASIS).detectSupport(renderer);
-  const loader = new GLTFLoader(manager).setDRACOLoader(draco).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+  const letGoOfDecoders = decoders?.(loader, renderer);
   return new Promise<Object3D>((done, failed) => {
     loader.parse(
       model.bytes,
@@ -130,9 +131,8 @@ function loadGltf(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
       (err) => failed(err),
     );
   }).finally(() => {
-    // Each made a worker that is not needed once the model is read.
-    draco.dispose();
-    ktx2.dispose();
+    // Each decoder made a worker that is not needed once the model is read.
+    letGoOfDecoders?.();
   });
 }
 
@@ -160,15 +160,15 @@ function loadObj(model: Model): Object3D {
   return group;
 }
 
-async function loaded(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
-  if (model.kind === 'glb' || model.kind === 'gltf') return loadGltf(model, renderer);
+async function loaded(model: Model, renderer: WebGLRenderer, decoders: Decoders | null): Promise<Object3D> {
+  if (model.kind === 'glb' || model.kind === 'gltf') return loadGltf(model, renderer, decoders);
   if (model.kind === 'obj') return loadObj(model);
   return loadStl(model);
 }
 
 /** What `model` is to be drawn as, or why it cannot be: it cannot be read, or holds nothing to draw. */
-async function readable(model: Model, renderer: WebGLRenderer): Promise<Object3D> {
-  const object = await loaded(model, renderer);
+async function readable(model: Model, renderer: WebGLRenderer, decoders: Decoders | null): Promise<Object3D> {
+  const object = await loaded(model, renderer, decoders);
   if (measured(object).triangles > 0) return object;
   let other = false;
   object.traverse((one) => {
@@ -193,8 +193,11 @@ function letGo(root: Object3D) {
   });
 }
 
-/** Draws `model` on `canvas`, filling the canvas's parent, among `look`'s colours. Throws where it cannot be read. */
-export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look): Promise<Drawn> {
+/**
+ * Draws `model` on `canvas`, filling the canvas's parent, among `look`'s colours, decoding with `decoders` where it
+ * is handed some. Throws where it cannot be read.
+ */
+export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look, decoders: Decoders | null = null): Promise<Drawn> {
   // The drawing is kept so that what is drawn can be read back (a check reads it).
   const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -221,7 +224,7 @@ export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look):
 
   let object: Object3D;
   try {
-    object = await readable(model, renderer);
+    object = await readable(model, renderer, decoders);
   } catch (err) {
     renderer.dispose();
     renderer.forceContextLoss();
@@ -318,7 +321,7 @@ export async function draw(canvas: HTMLCanvasElement, model: Model, look: Look):
       render();
     },
     swap: async (next, wanted) => {
-      const read = await readable(next, renderer);
+      const read = await readable(next, renderer, decoders);
       if (!wanted()) {
         letGo(read);
         return null;

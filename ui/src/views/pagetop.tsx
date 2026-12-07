@@ -16,6 +16,7 @@
 // the drawer draws what its page said last, so that the two never read
 // the same thing twice and the tab chosen outlives the drawer put away.
 
+import { createPortal } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
@@ -26,6 +27,7 @@ import type { Drawer } from '../store.ts';
 import { countSaid } from '../tabcounts.ts';
 import { signs } from './signs.tsx';
 import { SlideMark } from './slidemark.tsx';
+import { MARK, useBanded } from '../drawerband.ts';
 
 /**
  * The top of a page: where it is (`where`), and what it offers (`children`)
@@ -46,10 +48,16 @@ export function PageTop({ where, children, class: kind }: { where: ComponentChil
       page.style.removeProperty('--top-row');
     };
   }, [row]);
+  // What it offers is drawn over the drawer, at the window's end, while one is open beside this page (`drawerband.ts`,
+  // card 1013); where it is stays at the left.
+  const [mark, setMark] = useState<HTMLSpanElement | null>(null);
+  const band = useBanded(mark);
+  const acts = <div class="topic-head-acts">{children}</div>;
   return (
     <div ref={setRow} class={kind ? `topic-top page-top ${kind}` : 'topic-top page-top'}>
       {where}
-      <div class="topic-head-acts">{children}</div>
+      <span ref={setMark} class={MARK} aria-hidden="true" />
+      {band ? createPortal(acts, band) : acts}
     </div>
   );
 }

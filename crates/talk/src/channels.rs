@@ -600,7 +600,8 @@ impl Channels {
         // told in the same write: a line outlives no channel.
         let inbox = self.inbox.clone();
         let removed = self.journal.write(move |writing| {
-            // First, while the channel is there to say who read it.
+            // First, while the channel is there to say who read it, and what was saved of its lines.
+            crate::savedlines::forget_of(writing.transaction(), &id)?;
             inbox.forget_place(writing, &id)?;
             let transaction = writing.transaction();
             let messages = transaction.execute("DELETE FROM messages WHERE channel = ?1", [&id])?;

@@ -31,9 +31,8 @@ import { agents, me, working } from '../store.ts';
 import { agentState, classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
 import { TopicIcon } from './pageicon.tsx';
+import { whoSign } from './signs.tsx';
 import { reads, runsOn } from './who.tsx';
-
-const GLYPH = { agent: '◈', bot: '⚙', conductor: '⚙', council: '⁂', user: '●', system: '◆' };
 
 /** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
 function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {
@@ -171,7 +170,7 @@ export function TagBox({
               }}
               onMouseEnter={() => setMarked(index)}
             >
-              <span class={classes('glyph', one.kind)}>{GLYPH[one.kind]}</span>
+              <span class={classes('glyph', one.kind)}>{whoSign(one.kind)}</span>
               <span class="asked-words">
                 <strong class="asked-name">@{one.handle}</strong>
                 <span class="asked-under">{underOf(one, among)}</span>

@@ -15,8 +15,10 @@
 //! until saved, each kept the same way ([`arranged`], [`clocked`],
 //! [`appearance`], [`drafted`]), and the keys they bound to the
 //! client's commands themselves ([`keymap`]): which it keeps
-//! as text and acts on none of. It stands on the journal and on nothing above it, and
-//! knows no project, table or channel.
+//! as text and acts on none of; and who opens which project and workspace
+//! ([`membered`], decision 0012), which it knows by their ids alone. It
+//! stands on the journal and on nothing above it, and knows no project's
+//! row, table or channel.
 //!
 //! It came out of what people and agents work in (`studio`) when that
 //! reached the most lines a crate may have: it was the part that asked
@@ -38,11 +40,13 @@ pub mod given;
 pub mod groups;
 pub mod handle;
 pub mod hashing;
+pub mod holders;
 pub mod identity;
 pub mod invited;
 pub mod issued;
 pub mod keymap;
 pub mod keys;
+pub mod membered;
 pub mod opened;
 pub mod outside;
 pub mod themes;
@@ -57,12 +61,13 @@ pub use hashing::Hashing;
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
 pub use keymap::Keymaps;
 pub use keys::Withdrawing;
+pub use membered::{Kept, Membered, Reach};
 pub use themes::Themes;
 
 /// The names the tables kept here are migrated under, each with how many
-/// steps this build knows of it: eight lines of `folders::studio_copy::KNOWS`,
+/// steps this build knows of it: ten lines of `folders::studio_copy::KNOWS`,
 /// which is what a copy of a factory is held to.
-pub const KNOWS: [(&str, usize); 8] = [
+pub const KNOWS: [(&str, usize); 10] = [
     ("identity", identity::SCHEMA.len()),
     ("themes", themes::SCHEMA.len()),
     ("arranged", arranged::SCHEMA.len()),
@@ -71,4 +76,6 @@ pub const KNOWS: [(&str, usize); 8] = [
     ("appearance", appearance::SCHEMA.len()),
     ("drafted", drafted::SCHEMA.len()),
     ("keymaps", keymap::SCHEMA.len()),
+    ("membered", membered::SCHEMA.len()),
+    (membered::UPGRADE, membered::SEED.len()),
 ];

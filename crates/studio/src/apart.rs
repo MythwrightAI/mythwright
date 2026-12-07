@@ -77,6 +77,12 @@ pub const TABLES: &[(&str, Told)] = &[
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),
+    // Who opens which project and workspace (decision 0012): the factory's, as who is in a group is.
+    ("project_members", Told::Factory),
+    ("workspace_members", Told::Factory),
+    ("project_reach", Told::Factory),
+    ("workspace_reach", Told::Factory),
+    ("member_defaults", Told::Factory),
     // The list a project is found in.
     ("projects", Told::Factory),
     // What a scan last saw of a project's files.
@@ -99,6 +105,8 @@ pub const TABLES: &[(&str, Told)] = &[
     // What was addressed to somebody: a person's or an agent's, and no
     // project's whatever it is about.
     ("inbox", Told::Factory),
+    // A line of somebody's inbox they saved: theirs, as the line is.
+    ("saved_lines", Told::Factory),
     ("follows", Told::Factory),
     ("follow_changes", Told::Factory),
     ("notice_kinds", Told::Factory),
@@ -128,6 +136,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("page_views", Told::Says("project")),
     // What the automations of a project's tables did: its project's.
     ("automation_acts", Told::Says("project")),
+    // Each time a form of a project's table was sent: its project's.
+    ("form_sent", Told::Says("project")),
 ];
 
 /// The tables of [`TABLES`] whose rows a project's own journal keeps,
@@ -151,6 +161,7 @@ pub const KEPT_APART: &[(&str, i64)] = &[
     ("record_attachments", journal::keeps::RECORDS),
     ("page_views", journal::keeps::RECORDS),
     ("automation_acts", journal::keeps::RECORDS),
+    ("form_sent", journal::keeps::RECORDS),
 ];
 
 /// Says to the factory's own journal what a project's journal that keeps

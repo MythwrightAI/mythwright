@@ -181,5 +181,3 @@ export class OneAtATime {
  */
 export const gitListed = (project: { folder?: 'given' | 'own'; repository?: boolean }): boolean =>
   project.repository === true && project.folder !== 'own';
-
-export const GIT_GLYPH = '⎇';

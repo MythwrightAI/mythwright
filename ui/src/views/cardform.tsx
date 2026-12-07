@@ -32,6 +32,7 @@ import { ownTab, PROCESS_TAB } from '../cardtabs.ts';
 import { CardTalk } from './cardtalk.tsx';
 import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
+import { CardMembersField } from './cardmembers.tsx';
 import { CardParts } from './cardkind.tsx';
 import { openNamed } from './relation.tsx';
 import { usePagesNamed } from './others.ts';
@@ -283,7 +284,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         />
       )}
       <HandedBack card={item.id} lines={lines} />
-      <WorkChanges project={item.project} worked={worked} />
+      <WorkChanges project={item.project} card={item.id} worked={worked} />
       {asked && (
         // The question is in Comments, said there by whoever asked and naming whom it was put to; it is answered
         // there, and here is only a line that says so and leads there with the box having the keyboard.
@@ -346,6 +347,8 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
       >
         <HeldNow project={item.project} card={item.id} />
       </CardInputs>
+      {/* Everyone on it, under what it holds, and not in its fieldset: who may bring somebody onto a card is not who may change it. */}
+      <CardMembersField card={item.id} />
       <CardParts card={item.id} rows={about.others.board?.rows ?? []} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}

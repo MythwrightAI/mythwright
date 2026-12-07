@@ -16,7 +16,7 @@ import { apart, SHOWN_KINDS, shownGuess, shownOffers } from '../shownchart.ts';
 import { collections } from '../store.ts';
 import { heading } from '../table.ts';
 import type { ChartSaid, Field, Row } from '../table.ts';
-import { Legend, Panels } from './charted.tsx';
+import { Panels } from './chartbar.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { asked, ShapeMark } from './shaping.tsx';
 
@@ -32,8 +32,7 @@ export function NamedChart({ fields, said, rows, label, onOpen }: { fields: Fiel
   return (
     <div class="named-chart" role="group" aria-label={`${label} as a chart`} data-kind={choice.kind}>
       {/* Each panel is one column, named by its title: a legend is for the values of a column it is coloured by. */}
-      {plot.colour && <Legend plot={plot} kind={choice.kind} />}
-      <Panels plot={plot} kind={choice.kind} log={choice.log} tall={false} small={SMALL} onPick={(at) => rows[at] && onOpen(rows[at])} held={heldFor(said)} />
+      <Panels plot={plot} kind={choice.kind} log={choice.log} tall={false} small={SMALL} legend={!!plot.colour} bar={false} onPick={(at) => rows[at] && onOpen(rows[at])} held={heldFor(said)} />
     </div>
   );
 }

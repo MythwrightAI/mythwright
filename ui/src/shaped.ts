@@ -52,6 +52,11 @@ export function colourOptions(project: string, table: string, field: string, col
   return call('PATCH', at(project, table, field), { colours });
 }
 
+/** What somebody says a column and its options are (`described.ts`): its `description`, and of a choice each option's `descriptions` and `labels`; each words, empty for none, or `null` for as declared. */
+export function describeColumn(project: string, table: string, field: string, said: { description?: string | null; descriptions?: Record<string, string | null>; labels?: Record<string, string | null> }): Promise<Collection> {
+  return call('PATCH', at(project, table, field), said);
+}
+
 /** Takes a column somebody added away, with what the rows hold there. */
 export function removeColumn(project: string, table: string, field: string): Promise<Collection> {
   return call('DELETE', at(project, table, field));

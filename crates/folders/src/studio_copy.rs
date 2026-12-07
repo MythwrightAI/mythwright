@@ -54,6 +54,8 @@ pub const KNOWS: &[(&str, usize)] = &[
     people::KNOWS[5],
     people::KNOWS[6],
     people::KNOWS[7],
+    people::KNOWS[8],
+    people::KNOWS[9],
     ("projects", studio::projects::SCHEMA.len()),
     ("files", ::windowed::tables::FILES.len()),
     talk::KNOWS[0],
@@ -83,6 +85,11 @@ pub const TABLES: &[&str] = &[
     "keymaps",
     "groups",
     "group_members",
+    "project_members",
+    "workspace_members",
+    "project_reach",
+    "workspace_reach",
+    "member_defaults",
     "projects",
     "project_files",
     "attachments",
@@ -95,6 +102,7 @@ pub const TABLES: &[&str] = &[
     "discussions",
     "messages",
     "inbox",
+    "saved_lines",
     "follows",
     "follow_changes",
     "notice_kinds",
@@ -112,6 +120,7 @@ pub const TABLES: &[&str] = &[
     "record_attachments",
     "page_views",
     "automation_acts",
+    "form_sent",
 ];
 
 /// The small durable state that does go into a copy, by its namespace: the columns of a board from before

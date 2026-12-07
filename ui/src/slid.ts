@@ -17,6 +17,13 @@
 // was let go, or where one comes, had the fleet's move of it, a moment
 // after, drawn as a flash.
 //
+// A card that went to another column is flown only within what is in
+// sight of the board (`flight`): where it was or where it goes is in a
+// part of its column scrolled away, the copy enters or leaves at that
+// column's edge in sight, faded as much as the card there is out of sight;
+// where neither is in sight nothing flies. So no copy is ever drawn over
+// the page's head, past the board's edge or off the window (card 1034).
+//
 // A card still on its way when it is moved again lands first, and goes on
 // from where it landed (`goesOn`): a card put in Ready and taken to Doing
 // by the fleet in the same moment is seen to come to Ready and then go on,
@@ -63,7 +70,8 @@ export function moved(
     const x = was.left - now.left;
     const y = was.top - now.top;
     if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
-    if (view && !(meets(was, view) && meets(now, view))) continue;
+    // One that went to another column is let through: where it flies, if anywhere, is `flight`'s to say.
+    if (view && !elsewhere?.has(id) && !(meets(was, view) && meets(now, view))) continue;
     if (pointer && !elsewhere?.has(id) && (holds(was, pointer) || holds(now, pointer))) continue;
     all.push({ id, x: Math.round(x), y: Math.round(y) });
   }
@@ -96,4 +104,51 @@ export function arrangementOf(columns: readonly (readonly [string, readonly stri
 /** Whether a card that is `now` within its column's list `within`, and was `was`, is seen on its way only out of that list: it is flown over the page. */
 export function leaves(was: Box, within: Box): boolean {
   return !(was.left >= within.left - 1 && was.left + was.width <= within.left + within.width + 1 && was.top >= within.top - 1 && was.top + was.height <= within.top + within.height + 1);
+}
+
+/** What two boxes share, or nothing where they do not meet. */
+export function cut(one: Box, other: Box): Box | null {
+  const left = Math.max(one.left, other.left);
+  const top = Math.max(one.top, other.top);
+  const width = Math.min(one.left + one.width, other.left + other.width) - left;
+  const height = Math.min(one.top + one.height, other.top + other.height) - top;
+  return width > 0 && height > 0 ? { left, top, width, height } : null;
+}
+
+/** How much of `one` is within `sight`, from 0 (none) to 1 (all of it). */
+export function shownIn(one: Box, sight: Box | null): number {
+  const shared = sight && cut(one, sight);
+  if (!shared || one.width <= 0 || one.height <= 0) return 0;
+  const shown = (shared.width * shared.height) / (one.width * one.height);
+  return shown > 0.99 ? 1 : Math.round(shown * 100) / 100;
+}
+
+/** `one` moved the least way that puts it inside `sight`: against its top or bottom edge, or a side, where it is beyond. */
+function placedIn(one: Box, sight: Box): Box {
+  const along = (at: number, size: number, from: number, room: number) => (size >= room ? from : Math.min(Math.max(at, from), from + room - size));
+  return { ...one, left: along(one.left, one.width, sight.left, sight.width), top: along(one.top, one.height, sight.top, sight.height) };
+}
+
+/** A card's flight between two columns: from where and to where its copy is drawn, and how much of it is seen at each end. */
+export interface Flight {
+  from: Box;
+  to: Box;
+  shownFrom: number;
+  shownTo: number;
+}
+
+/**
+ * How a card that was at `from`, in a column of which `fromSight` is in
+ * sight, and is now at `to`, in a column of which `toSight` is, is flown:
+ * an end wholly in sight is where it is; one that is not is put at the
+ * edge of its column's sight it is beyond, the copy faded there to as
+ * much of the card as is in sight. Nothing where neither end is in sight
+ * at all, or a column is out of sight altogether (scrolled sideways).
+ */
+export function flight(from: Box, fromSight: Box | null, to: Box, toSight: Box | null): Flight | null {
+  if (!fromSight || !toSight) return null;
+  const shownFrom = shownIn(from, fromSight);
+  const shownTo = shownIn(to, toSight);
+  if (shownFrom === 0 && shownTo === 0) return null;
+  return { from: shownFrom === 1 ? from : placedIn(from, fromSight), to: shownTo === 1 ? to : placedIn(to, toSight), shownFrom, shownTo };
 }

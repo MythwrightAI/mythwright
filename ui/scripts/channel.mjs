@@ -532,7 +532,10 @@ try {
     expect('a channel to start folded', (await panel.locator('.nav-who').count()) === 0);
     await panel.getByRole('button', { name: 'Unfold general' }).click();
     const within = (await panel.locator('.nav-who').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
-    expect(`the channel to list who is in it by kind, got ${within.join(' | ')}`, within.join('|') === '· Ada you|builder|reviewer|◇ Parrot');
+    expect(`the channel to list who is in it by kind, got ${within.join(' | ')}`, within.join('|') === 'Ada you|builder|reviewer|Parrot');
+    // Each by its kind's drawing: a person a dot, a bot a diamond (card 1014: drawn, never a letter a font may lack).
+    const kinds = await panel.locator('.nav-who > .glyph svg').evaluateAll((all) => all.map((one) => one.dataset.sign));
+    expect(`a person and a bot each by its drawing, got ${kinds}`, kinds.join() === 'dot,diamond');
     const stands = await panel.locator('.nav-who.agent', { hasText: 'builder' }).getByRole('img').getAttribute('aria-label');
     expect(`an agent under its channel to say how it stands, got "${stands}"`, stands === 'idle');
     // Pointed at in the side panel, who it is stands beside the panel, level with its line, covering none of the panel.

@@ -42,6 +42,7 @@ import {
   leaving,
   meta,
   placeTab,
+  projectName,
   projects,
   rememberLayout,
   resizeSplit,
@@ -52,6 +53,7 @@ import {
   unread,
 } from './store.ts';
 import type { Tab } from './store.ts';
+import { placeOf } from './placesaid.ts';
 import { fromOf } from './tab.ts';
 import { CORNER, cornered, grab } from './titlebar.tsx';
 import { Modal, SideFold } from './ui.tsx';
@@ -69,10 +71,12 @@ import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle } from './inboxed.ts';
 import { Bell } from './views/bell.tsx';
-import { Help } from './views/help.tsx';
+import { Help, ProgramMark } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
+import { drawerTop } from './drawertop.ts';
+import { useUnderPlus } from './tabunder.ts';
 import { titleShowing } from './profiles.ts';
 import { Activity } from './views/activity.tsx';
 import { BoardView } from './views/board.tsx';
@@ -95,7 +99,6 @@ import { BlueprintsView } from './views/blueprints.tsx';
 import { runTitle } from './runread.ts';
 import { Metrics } from './views/metrics.tsx';
 import { ProjectHome } from './views/project.tsx';
-import { GIT_GLYPH } from './gitpage.ts';
 import { GitView } from './views/gitpage.tsx';
 import { RepoView } from './views/repo.tsx';
 import { ProjectEnvironments } from './views/projectenvs.tsx';
@@ -106,17 +109,17 @@ import { Secrets } from './views/secrets.tsx';
 import { Releases } from './views/releases.tsx';
 import { AboutView } from './views/about.tsx';
 import { ApiPage } from './views/apipage.tsx';
-import { API_GLYPH } from './tryroute.ts';
 import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
 import { GraphView } from './views/graph.tsx';
 import { MachineFile } from './views/machinefile.tsx';
+import { FormPage } from './views/formfill.tsx';
 import { fileName } from './machinefile.ts';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
 import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
-import { signs } from './views/signs.tsx';
+import { kindSign, signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
 import { Trail } from './views/sametab.tsx';
 import { drawsTabs } from './views/drawtab.ts';
@@ -125,6 +128,7 @@ import { offer } from './views/rowmenu.tsx';
 import { opensMenu } from './viewmenu.ts';
 import { newTab } from './blanktab.ts';
 import { boundTo, keysSaid } from './views/keycaps.tsx';
+import { newestTab } from './newestread.ts';
 
 /** How tall a row of tabs is, in pixels. The stylesheet is told, as `--strip`. */
 const STRIP = 37;
@@ -182,13 +186,9 @@ const percent = (share: number) => `${share * 100}%`;
 /**
  * How wide what a group shows is: as its box is, and where its box reaches the workbench's right edge, narrower by the
  * room an open drawer takes there (`--drawer-room`, on `.main` while one is open, `drawer.css`): the drawer is attached
- * beside the page, which narrows, and does not lie over it. A row of tabs is as wide as its page (card 971).
+ * beside the page, which narrows, and does not lie over it.
  */
 const besideDrawer = (box: { x: number; w: number }) => (box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - var(--drawer-room, 0px))` : percent(box.w));
-
-// The window's own buttons stand over the top right corner: an open drawer, which runs from the window's top there
-// (card 971), keeps their room at the right of its head (`--corner-room`, `drawer.css`).
-if (typeof document !== 'undefined' && cornered) document.documentElement.style.setProperty('--corner-room', `${CORNER}px`);
 
 /** Where a held tab's left edge is over a row, as wide as that row's tabs are: the pointer as far along it as where it was taken. */
 const leftIn = (row: Row, x: number, held: Carried) => x - held.dx * (row.width / held.w);
@@ -346,6 +346,8 @@ export function Workbench() {
   // workbench is too narrow for both (`drawer.css`). So no row ends so near its start that its tail covers its tabs.
   const share = Math.min(...placed.groups.filter((box) => box.x + box.w > 1 - EDGE).map((box) => box.w));
   useLayoutEffect(() => cramped(area, share), [share]);
+  // And where an open drawer's top is: under the action row of the page beside it (card 995).
+  useLayoutEffect(() => drawerTop(area), []);
   // A window with no tab open (Start closed too) shows the start screen in the one group there is then, as an editor's
   // empty window does. In a browser something always shows: the start page at `/`.
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
@@ -420,17 +422,19 @@ export function Workbench() {
 
 /**
  * In a browser, the bar over the one thing that shows: what brings the side panel back while it is folded away, and
- * what is shown, said as its tab would say it. It is no row of tabs: there is nothing in it to choose or close.
+ * what is shown, said as its tab would say it, or where it is where its page names it (`placesaid.ts`). It is no row
+ * of tabs: there is nothing in it to choose or close.
  */
 function PlaceBar({ shown }: { shown: Tab | undefined }) {
-  const said = shown ? tabTitle(shown) : null;
+  const at = shown ? placeOf(shown) : null;
+  const said = !shown ? null : at === null ? tabTitle(shown) : { glyph: kindSign('mark', 12), title: projectName(at) };
   // With the panel away so is the rail, on a phone, and with it the mark that something waits in a channel: it is here instead.
   const waiting = phone.value && channelsWait(channels.value, unread.value);
   return (
     <div class="placebar">
       {side.value === null && <SideFold class={classes('tabs-side', waiting && 'tabs-side-waiting')} />}
       {said && shown?.kind !== 'home' && (
-        <span class="placebar-shown" title={said.title}>
+        <span class="placebar-shown" title={tabTitle(shown!).title}>
           <span class="faint">{said.glyph}</span>
           <span class="truncate">{said.title}</span>
           {edited.value.has(tabKey(shown!)) && <span class="tab-edited" role="img" aria-label="not saved" title="Not saved" />}
@@ -438,6 +442,7 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
       )}
       <span class="grow" />
       <span class="tabs-tail">
+        {!phone.value && <ProgramMark />}
         <Help />
         <Bell />
       </span>
@@ -475,10 +480,10 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
   // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
   // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
-  // An open drawer runs from the window's top beside the page (card 971): a row that reaches the right edge ends where
-  // the page does, at the drawer, which keeps the window's buttons over its own head; with none open, at the buttons.
-  const across = top && topRight ? `${percent(box.w)} - max(${CORNER}px, var(--drawer-room, 0px))` : `${percent(box.w)} - var(--drawer-room, 0px)`;
-  const width = topRight ? `calc(${across} - var(--side-slid))` : besideDrawer(box);
+  const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
+  // A row lower down at the right edge stands beside an open drawer, which is attached under the page's action row (card
+  // 995, `drawertop.ts`); the first row runs across the top over both, as the window's buttons do.
+  const width = topRight ? `calc(${across} - var(--side-slid))` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
@@ -503,6 +508,7 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     sized.observe(tail);
     return () => sized.disconnect();
   }, [topRight]);
+  useUnderPlus(row, [entry.active, entry.tabs.length]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
     const strip = row.current;
@@ -606,6 +612,7 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
       {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
       {topRight && (
         <span class="tabs-tail">
+          {!phone.value && <ProgramMark />}
           <Help />
           <Bell />
         </span>
@@ -862,6 +869,8 @@ function View({ tab }: { tab: Tab }) {
       return <GraphView />;
     case 'machine':
       return <MachineFile path={tab.path} />;
+    case 'form':
+      return <FormPage project={tab.project} table={tab.table} form={tab.form} />;
     default:
       return <Home at={tabKey(tab)} />;
   }
@@ -891,88 +900,94 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'channel':
       return { glyph: '#', title: calledOf(channels.value.find((channel) => channel.id === tab.id) ?? { name: 'channel' }) };
     case 'file':
-      return { glyph: '≡', title: tab.path.split('/').pop() ?? tab.path };
+      return { glyph: kindSign('page', 12), title: tab.path.split('/').pop() ?? tab.path };
     case 'livepage':
       // A page that runs, by its file's name: the glyph says it is the page and not its source.
-      return { glyph: '▷', title: tab.path.split('/').pop() ?? tab.path };
+      return { glyph: kindSign('run', 12), title: tab.path.split('/').pop() ?? tab.path };
     case 'board':
-      return { glyph: '▦', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'board', 'board')}` };
+      return { glyph: kindSign('board', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'board', 'board')}` };
     case 'library':
-      return { glyph: '❏', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, `library:${tab.name}`, tab.name)}` };
+      return { glyph: kindSign('library', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, `library:${tab.name}`, tab.name)}` };
     case 'mockups':
-      return { glyph: '◰', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, `mockups:${tab.name}`, tab.name)}` };
+      return { glyph: kindSign('mockups', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, `mockups:${tab.name}`, tab.name)}` };
     case 'table': {
       // What people call it, where it is called something beside its name (`called.ts`).
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
-      return { glyph: '▥', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
+      return { glyph: kindSign('table', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
     }
     case 'analytics':
-      return { glyph: '◑', title: `${analysedTitle(tab.project, tab.name)} analytics` };
+      return { glyph: kindSign('analytics', 12), title: `${analysedTitle(tab.project, tab.name)} analytics` };
     case 'project':
       // The product's mark, as a project's line in the side panel is drawn: a project has no picture of its own.
-      return { glyph: signs.mark(12), title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };
+      return { glyph: kindSign('mark', 12), title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };
     case 'repo':
-      return { glyph: '▤', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'repo', 'repo')}` };
+      return { glyph: kindSign('repo', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'repo', 'repo')}` };
     case 'git':
-      return { glyph: GIT_GLYPH, title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'git', 'git')}` };
+      return { glyph: kindSign('git', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'git', 'git')}` };
     case 'environments':
-      return { glyph: '◇', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'environments', 'environments')}` };
+      return { glyph: kindSign('environments', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'environments', 'environments')}` };
     case 'insights':
-      return { glyph: '◫', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} insights` };
+      return { glyph: kindSign('bars', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} insights` };
     case 'instance':
       // What it runs, and under which key: the id alone says nothing, and is what the tab is known by underneath.
-      return { glyph: '◈', title: titled(tab.id, whatIs(tab.id)) };
+      return { glyph: kindSign('blueprint', 12), title: titled(tab.id, whatIs(tab.id)) };
     case 'run':
       // What it is a run of, once its page has read it: the id alone says nothing.
-      return { glyph: '▷', title: runTitle(tab.id) };
+      return { glyph: kindSign('run', 12), title: runTitle(tab.id) };
     case 'blueprints':
-      return { glyph: '◈', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'blueprints', 'blueprints')}` };
+      return { glyph: kindSign('blueprint', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'blueprints', 'blueprints')}` };
     case 'design':
-      return { glyph: '◐', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'design', 'design')}` };
+      return { glyph: kindSign('design', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'design', 'design')}` };
     case 'pipelines':
-      return { glyph: signs.pipeline(12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
+      return { glyph: kindSign('pipeline', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
     case 'activity':
-      return { glyph: '↻', title: 'Activity' };
+      return { glyph: kindSign('activity', 12), title: 'Activity' };
     case 'metrics':
-      return { glyph: '◔', title: 'Measurements' };
+      return { glyph: kindSign('metrics', 12), title: 'Measurements' };
     case 'api':
-      return { glyph: API_GLYPH, title: 'API' };
+      return { glyph: kindSign('api', 12), title: 'API' };
     case 'members':
-      return { glyph: signs.person(), title: 'Members' };
+      return { glyph: kindSign('person', 15), title: 'Members' };
     case 'extension':
-      return { glyph: '⬡', title: tab.name };
+      return { glyph: kindSign('package', 12), title: tab.name };
     case 'type':
-      return { glyph: '⊡', title: tab.name };
+      return { glyph: kindSign('type', 12), title: tab.name };
     case 'settings':
-      return { glyph: '⚙', title: 'Settings' };
+      return { glyph: kindSign('gear', 12), title: 'Settings' };
     case 'secrets':
-      return { glyph: '✱', title: 'Secrets' };
+      return { glyph: kindSign('secret', 12), title: 'Secrets' };
     case 'trash':
       // A bin, drawn: no letter says it as plainly.
-      return { glyph: signs.bin(), title: 'Trash' };
+      return { glyph: kindSign('bin', 15), title: 'Trash' };
     case 'profile':
-      return { glyph: '◉', title: 'Profile' };
+      return { glyph: kindSign('person', 12), title: 'Profile' };
     case 'releases':
-      return { glyph: '✦', title: "What's new" };
+      return { glyph: kindSign('news', 12), title: "What's new" };
     case 'about':
       // By what the program is called, which the daemon says: before that is read, what the page is.
-      return { glyph: signs.mark(12), title: meta.value?.name ? `About ${meta.value.name}` : 'About' };
+      return { glyph: kindSign('mark', 12), title: meta.value?.name ? `About ${meta.value.name}` : 'About' };
     case 'inbox':
       // The message's first words: what the tab is known by is the line's id, which says nothing.
-      return { glyph: signs.envelope(12), title: lineTitle(tab.id) };
+      return { glyph: kindSign('envelope', 12), title: lineTitle(tab.id) };
     case 'graph':
-      return { glyph: signs.graph(12), title: 'Graph' };
+      return { glyph: kindSign('graph', 12), title: 'Graph' };
     case 'machine':
       // By its file's name, as a project's file is: where it is whole is under the tab's head.
-      return { glyph: '≡', title: fileName(tab.path) };
+      return { glyph: kindSign('page', 12), title: fileName(tab.path) };
+    case 'form':
+      return { glyph: kindSign('form', 12), title: 'Form' };
+    case 'newest':
+      // By the newest row's title as it was last read: the pin itself names only the table and the date. Drawn as the
+      // page it opens (card 1014: never a letter a font may lack).
+      return { glyph: kindSign('page', 12), title: newestTab(tab).title };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Page' };
     case 'home':
       // A new tab is called one, as a browser calls its own, until what is opened from it takes its place (`blanktab.ts`).
-      return { glyph: '⌂', title: tab.n === undefined ? 'Start' : 'New tab' };
+      return { glyph: kindSign('home', 12), title: tab.n === undefined ? 'Start' : 'New tab' };
     default:
-      return { glyph: '⌂', title: 'Start' };
+      return { glyph: kindSign('home', 12), title: 'Start' };
   }
 }
 

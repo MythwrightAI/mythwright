@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isUnder, nodeFold, oneCalled, treeCalled, treeOf, underOf, upOf } from './related.ts';
+import { isBeside, isUnder, nodeFold, oneCalled, treeCalled, treeOf, underOf, upOf } from './related.ts';
 import type { Linked } from './related.ts';
 import type { Field } from './table.ts';
 
@@ -89,3 +89,19 @@ test('a node of a tree is folded by its project, its top and its record', () => 
   assert.equal(oneCalled('quarters'), 'quarter');
   assert.equal(oneCalled('news'), 'new');
 });
+
+test('a table beside the one the tree goes down by is linked to it; the levels are not', () => {
+  // LifeOS's goals name a month, beside the weeks that do.
+  const goals: Linked = { name: 'goals', store: 'records', fields: [text('title'), names('month', 'months')] };
+  const all = [...periods, goals];
+  assert.equal(isBeside('goals', all), true);
+  for (const level of ['years', 'quarters', 'months', 'weeks', 'days']) assert.equal(isBeside(level, all), false, level);
+  // Alone under its table, a table is the way down, not beside it.
+  assert.equal(isBeside('weeks', periods), false);
+  // One that hangs more under it is a level of its own, beside or not.
+  const steps: Linked = { name: 'steps', store: 'records', fields: [text('title'), names('goal', 'goals')] };
+  assert.equal(isBeside('goals', [...all, steps]), false);
+  // A linked table does not change what the tree is called.
+  assert.equal(treeCalled('years', all), treeCalled('years', periods));
+});
+

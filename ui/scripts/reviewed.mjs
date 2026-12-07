@@ -93,7 +93,7 @@ const BODY = 'The shelf is in the body of the card and nowhere on the page.';
 const WORKER = 'storefront-worker-1';
 // The widths the page is held at, the side panel open: two wide windows, where such a line is often read, and
 // narrower; the cards a table at each, and at the largest size a table but at the narrowest.
-const WIDTHS = [2400, 1820, 1280, 1100];
+const WIDTHS = [2400, 1820, 1600, 1280, 1100];
 const TABLE = LOOKED ? [2400, 1820, 1280] : WIDTHS;
 
 const TOLD = blueprint({
@@ -220,7 +220,7 @@ try {
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
   const ROW = '.told-card-id, .told-card-title, .told-card-who, .told-card-column, .told-card-last, .told-card-acts button, .told-card-now';
-  const PARTS = '.inbox-page-words, .told-part > .inbox-page-label, .told-goes, .told-links a, .told-table';
+  const PARTS = '.inbox-page-words, .told-part > .inbox-page-label, .told-links a, .told-table';
   // A card's cells: side by side and each centred on the row where the table has its heads, and where it is
   // narrow, its id and title on one line and the rest under them in the order they are, the buttons last. Which of
   // the two is by the part's width.
@@ -314,7 +314,10 @@ try {
       all.map((who) => {
         const name = who.querySelector('.assignee-name');
         const style = getComputedStyle(name);
-        return { name: name.textContent, said: who.getAttribute('title') ?? '', cut: name.scrollWidth > name.clientWidth + 0.5, ellipsis: style.textOverflow === 'ellipsis', ems: who.getBoundingClientRect().width / parseFloat(style.fontSize), kind: who.lastElementChild?.textContent ?? '' };
+        // Its words against its box to a fraction of a pixel: one cut by less than a pixel is drawn with its ellipsis.
+        const words = document.createRange();
+        words.selectNodeContents(name);
+        return { name: name.textContent, said: who.getAttribute('title') ?? '', cut: words.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.05, ellipsis: style.textOverflow === 'ellipsis', ems: who.getBoundingClientRect().width / parseFloat(style.fontSize), kind: who.lastElementChild?.textContent ?? '' };
       }),
     );
     expect(`a name in Assigned to ${what}`, names.some((one) => one.name === WORKER));
@@ -347,6 +350,46 @@ try {
     expect(`the cards to take the frame's width ${what}, got ${at.cards.toFixed(0)} of ${at.frame.toFixed(0)}`, at.cards > at.frame - 80);
     expect(`the line's words a reader's width ${what}, got ${at.words.toFixed(0)}`, at.words <= 684.5);
   };
+  // Where the page meets the drawer: the ground at its right edge, by the drawer, the ground inside the line's frame,
+  // with nothing of another between; and its scroll bar the client's, thin, its track the page's (where it scrolls,
+  // `scrolls`, no wider than such a bar is drawn).
+  const meets = async (page, what, scrolls) => {
+    const at = await page.evaluate(() => {
+      // What is painted at a point: the first ground of what is there or under it that is not see-through.
+      const ground = (x, y) => {
+        for (let one = document.elementFromPoint(x, y); one; one = one.parentElement) {
+          const colour = getComputedStyle(one).backgroundColor;
+          if (colour !== 'rgba(0, 0, 0, 0)' && colour !== 'transparent') return colour;
+        }
+        return 'none';
+      };
+      // What scrolls the page: it, or the first round it that does.
+      let tab = document.querySelector('.inbox-page');
+      for (let up = tab; up; up = up.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(up).overflowY) && up.scrollHeight > up.clientHeight) {
+          tab = up;
+          break;
+        }
+      }
+      const drawer = document.querySelector('.drawer[data-rest]').getBoundingClientRect();
+      const frame = document.querySelector('.inbox-page-message').getBoundingClientRect();
+      const y = frame.top + Math.min(frame.height / 2, 200);
+      const style = getComputedStyle(tab);
+      return {
+        inside: ground(frame.right - 4, y),
+        beside: ground(drawer.left - 2, y),
+        between: ground((frame.right + drawer.left) / 2, y),
+        bar: style.scrollbarWidth,
+        track: /(transparent|rgba\(0, 0, 0, 0\))$/.test(style.scrollbarColor) ? 'transparent' : style.scrollbarColor,
+        gutter: tab.offsetWidth - tab.clientWidth - tab.clientLeft * 2,
+        scrolling: tab.scrollHeight > tab.clientHeight,
+        scroller: tab.className,
+      };
+    });
+    expect(`the page to meet the drawer on its own ground ${what}, got ${JSON.stringify(at)}`, at.inside === at.beside && at.between === at.beside);
+    expect(`the page's scroll bar thin, its track the page's ${what}, got ${JSON.stringify(at)}`, at.bar === 'thin' && at.track === 'transparent');
+    if (scrolls) expect(`the page to scroll ${what}, its bar no wider than a thin one, got ${JSON.stringify(at)}`, at.scrolling && at.gutter <= 12);
+  };
   const laidOut = async (page, what, wide) => {
     await fills(page, what);
     await whole(page, what);
@@ -364,9 +407,14 @@ try {
   const shown = await opened(page);
   const link = shown.locator('.told-links a.inbox-link');
   expect(`the link to lead where the part says, in a tab of its own`, (await link.getAttribute('href')) === 'http://127.0.0.1:7760/' && (await link.getAttribute('target')) === '_blank');
-  await shown.locator('.told-cards .inbox-page-label', { hasText: 'Cards that were in staging' }).waitFor();
-  const goes = await shown.locator('.told-goes').innerText();
-  expect(`the part to say where cards passed and failed go, got "${goes}"`, goes === 'Passed are approved and go to done; failed go back to ready, with why.');
+  // The part draws its table alone: what it is is said to a screen reader, and what Pass and Fail do on each button.
+  await shown.locator('.told-cards[aria-label="Cards that were in staging"]').waitFor();
+  const drawnHead = await shown.locator('.told-cards > .inbox-page-label, .told-goes').count();
+  expect(`the part to draw no heading or help over its table, got ${drawnHead}`, drawnHead === 0);
+  const passSays = await shown.locator('.told-card-buttons button', { hasText: /^Pass$/ }).first().getAttribute('title');
+  expect(`Pass to say where a card passed goes, got "${passSays}"`, passSays === 'Approve it: it goes to done');
+  const failSays = await shown.locator('.told-card-buttons button', { hasText: /^Fail$/ }).first().getAttribute('title');
+  expect(`Fail to say where a card failed goes, got "${failSays}"`, failSays === 'It goes back to ready, with why');
   await card(shown, 'storefront-1').waitFor();
   await card(shown, 'storefront-2').waitFor();
   // Its parts say no tab: one tab, and no row of tabs over them (`toldtabs.mjs` has the tabs).
@@ -413,6 +461,19 @@ try {
   expect('the page to stay where it is', (await shown.count()) === 1 && (await shown.locator('.inbox-page-words').count()) === 1);
   await laidOut(page, 'beside the drawer');
   await page.screenshot({ path: `${out}/reviewed-1-drawer.png` });
+  // And at the widths such a line is read at with a card open beside it (card 991): its table whole, a row a card where
+  // it has the room its cells ask for and a card under its title where it has not, and the page meeting the drawer on
+  // its own ground, its scroll bar the client's thin one. Where the table gave way at a fixed width, at 1480 its cells
+  // asked for more than it had and Pass and Fail were drawn past the frame.
+  // Each width is looked at whatever was wrong at the one before, and all that was wrong is said together.
+  const wrong = [];
+  for (const [width, height] of [[1600, 860], [1520, 860], [1480, 860], [1440, 860], [1360, 860], [1280, 860], [1280, 560]]) {
+    await page.setViewportSize({ width, height });
+    await page.screenshot({ path: `${out}/reviewed-1-drawer-at-${width}x${height}.png` });
+    for (const look of [() => laidOut(page, `beside the drawer at ${width} by ${height}`), () => meets(page, `at ${width} by ${height}`, height < 600)]) await look().catch((why) => wrong.push(why.message));
+  }
+  expect(`the page beside the drawer whole at every width, got:\n${wrong.join('\n')}`, wrong.length === 0);
+  await page.setViewportSize({ width: WIDTHS[0], height: 860 });
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
 

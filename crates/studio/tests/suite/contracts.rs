@@ -462,3 +462,54 @@ fn a_file_is_synced_once_when_asked_on_a_timer_at_a_time_of_day_or_as_it_changes
     let wrong = read(&keyless).unwrap_err();
     assert!(wrong.iter().any(|one| one.contains("knows each row by a key")), "{wrong:?}");
 }
+
+/// `BUILDS` with its `result` offering `of`, and the colours `colours` where said.
+fn offering(of: &str, colours: &str) -> Result<Contract, Vec<String>> {
+    read(&BUILDS.replace("of = [\"passed\", \"failed\"]", &format!("of = {of}\n{colours}")))
+}
+
+#[test]
+fn a_choice_whose_words_have_spaces_is_kept_as_the_table_keeps_its_choices_and_one_it_cannot_keep_is_refused()
+{
+    let contract = offering(r#"["daemon", "daemon with a page", "page"]"#, "").unwrap();
+    // What came is the option it says however it is written, kept as lowercase words joined by dashes (card 996).
+    for said in ["daemon with a page", "Daemon with a page", "daemon-with-a-page"] {
+        let shaped = shape(&contract, &data(json!({ "result": said })));
+        assert_eq!(
+            (Value::Object(shaped.fields), shaped.refused.len()),
+            (json!({ "result": "daemon-with-a-page" }), 0)
+        );
+    }
+    let shaped = shape(&contract, &data(json!({ "result": "with a page" })));
+    let refused: Vec<String> = shaped.refused.into_iter().map(|one| one.why).collect();
+    assert_eq!(refused, ["`with a page` is none of daemon, daemon with a page, page"]);
+    // The table's column keeps the words so: the contract may be each, and is said where it may be one more.
+    let fields: Vec<typed::Field> = serde_json::from_value(json!([
+        { "name": "title", "kind": "text" },
+        { "name": "result", "kind": "choice", "of": ["daemon", "daemon-with-a-page", "page"] },
+    ]))
+    .unwrap();
+    assert_eq!(contract::unoffered(&contract, &fields), Vec::<String>::new());
+    let more = offering(r#"["daemon", "daemon with a page", "page", "a window"]"#, "").unwrap();
+    assert!(contract::unoffered(&more, &fields)[0].starts_with("the contract's `result` may be `a window`,"));
+    // A colour is said of the option as it is written.
+    assert!(
+        offering(r#"["daemon with a page", "page"]"#, r#"colours = { "daemon with a page" = "blue" }"#)
+            .is_ok()
+    );
+    // Two that a table keeps as one, and one with no letter or digit, are refused, saying so.
+    let cases: [(&str, &str); 2] = [
+        (
+            r#"["a page", "a-page"]"#,
+            "the field `result` offers `a page` and `a-page`, which a table keeps as one, `a-page`: offer one of them",
+        ),
+        (
+            r#"["passed", "--"]"#,
+            "the field `result` offers `--`, which has no letter or digit, and a table keeps a choice by its letters \
+             and digits: write it in some",
+        ),
+    ];
+    for (of, said) in cases {
+        assert_eq!(offering(of, "").unwrap_err(), [said], "{of}");
+    }
+}

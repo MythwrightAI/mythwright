@@ -19,6 +19,7 @@ fn person(id: &str, name: &str, scopes: &[&str]) -> Principal {
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

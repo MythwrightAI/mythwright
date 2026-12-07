@@ -20,6 +20,9 @@
 //! row and never to read it (S5): no answer says a row's id or anything of
 //! the table but what they sent.
 //!
+//! **How often** (F4, `limited`): counted, and the send kept, in the row's own write; past the limit, its own
+//! sentence and when the next is taken, said only to somebody the form lets in and whose answers were taken.
+//!
 //! **One sentence for every miss.** A project, table or form that is not
 //! there, a form not shared, not theirs to send, broken since it was saved
 //! or let in by somebody who may no longer, and anything the add path
@@ -36,6 +39,10 @@ use studio::{Collection, Studio, View};
 use typed::forms::Form;
 
 pub mod events;
+pub mod limited;
+pub mod read;
+
+pub use limited::{Over, Unsent};
 
 /// What `senders` says to let in every member of the factory.
 pub const MEMBERS: &str = "members";
@@ -79,14 +86,15 @@ async fn granted(studio: &Studio, table: &Collection, form: &Form) -> bool {
     }
 }
 
-/// Sends the form `id` of `project`'s `table` as `who`, with `answers` by each question's field: the row added,
-/// answered with when and what was sent, and never the row's id.
-pub async fn send(
+/// Who is let at a form: the table and the form, and whether they may change the table (S1); anybody else the
+/// form's senders let in, while whoever let them may change the table still (S2, S6). Every miss is [`not_here`].
+/// Whether the form can still be sent is not asked here: a send refuses a broken form as a miss, and reading it tells
+/// whoever may change the table why (F5).
+pub(crate) async fn let_in(
     studio: &Studio,
     (project, table, id): (&str, &str, &str),
-    answers: &Value,
     who: &Principal,
-) -> Result<Value> {
+) -> Result<(Collection, Form, bool)> {
     if !in_a_session(who) {
         return Err(not_here(id));
     }
@@ -95,8 +103,21 @@ pub async fn send(
     if !changes && !(admitted(studio, &form, who) && granted(studio, &table, &form).await) {
         return Err(not_here(id));
     }
+    Ok((table, form, changes))
+}
+
+/// Sends the form `id` of `project`'s `table` as `who`, with `answers` by each question's field: the row added,
+/// answered with when and what was sent, never the row's id, and the sends left where the form's limit is each
+/// person's. Past the limit, [`Unsent::Over`]; every other refusal is a sentence ([`Unsent::Refused`]).
+pub async fn send(
+    studio: &Studio,
+    (project, table, id): (&str, &str, &str),
+    answers: &Value,
+    who: &Principal,
+) -> std::result::Result<Value, Unsent> {
+    let (table, form, _) = let_in(studio, (project, table, id), who).await?;
     if form.check(&table).is_err() {
-        return Err(not_here(id));
+        return Err(not_here(id).into());
     }
     let fields = answered(&form, answers)?;
     // Each answer as the table checks a field of a row, before anything else is asked: only asked fields are here,
@@ -107,13 +128,31 @@ pub async fn send(
         json!({ "project": table.project, "table": table.name, "form": id, "at": at, "answers": fields });
     let source = Source::actor(who.actor()).taking(Some(&kernel::principal::own(&who.actor())));
     let told = sent.clone();
+    // Counted and kept in the row's own write (F4): what it counted comes back through the cell.
+    let cell = limited::Cell::default();
+    let (counted, of, actor, limit) = (
+        cell.clone(),
+        (table.project.clone(), table.name.clone(), id.to_string()),
+        who.actor(),
+        form.limit.clone(),
+    );
     let also: studio::whole::Also = Box::new(move |writing: &mut Writing<'_>| {
+        limited::count(writing, (&of.0, &of.1, &of.2), (&actor, limit.as_ref(), at), &counted)?;
         writing.say("form.sent", source, told)?;
         Ok(())
     });
     let added = studio.records.added(&table, fields.clone(), who, None, Some((id.to_string(), also)));
-    added.await.map_err(|_| not_here(id))?;
-    Ok(json!({ "sent": true, "at": at, "answers": fields }))
+    let taken = added.await;
+    let counted = cell.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+    if let Some(over) = counted.over {
+        return Err(Unsent::Over(over));
+    }
+    taken.map_err(|_| not_here(id))?;
+    let mut answer = json!({ "sent": true, "at": at, "answers": fields });
+    if let Some(left) = counted.left {
+        answer["left"] = json!(left);
+    }
+    Ok(answer)
 }
 
 /// The answers as a row's fields: each a field the form asks, every question it needs answered, and no more than

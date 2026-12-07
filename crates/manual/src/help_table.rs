@@ -1,11 +1,36 @@
 //! What the command line says of a project's table as a whole: removed
-//! into the Trash, and given back whole from there; and of one of its
-//! columns, said or changed as the client changes it.
+//! into the Trash, and given back whole from there; of one of its
+//! columns, said or changed as the client changes it; and of a board's
+//! columns and the colour each is drawn in.
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     match name {
+        "form" | "forms" => Some(format!(
+            "{cli} form read <project> <form>
+{cli} form send <project> <form> [field=value]...
+{cli} form senders <project> <form> [members|user:<id>|group:<id>]...
+
+A form (`form_…`, its id) is a view of a table that others fill in, each
+send one row of it. It is found by its id among its project's tables, and
+is read and sent only by a person signed in whom it lets in: whoever may
+change its table, or whoever its senders name while whoever said so may
+change the table still. Nobody else learns whether it is there, nor its
+table's name: each is told there is no such form, or it is not theirs to
+send. A key sends none.
+
+`read` says what it asks, each question by its field (`*` where it must be
+answered), and how many sends are left where it is limited for each
+person. `send` adds the row: each answer `field=value`, a list between
+commas. Past how often it may be sent, it says so and when the next is
+taken. `senders` says who may send it (`members`, a person by
+`user:<id>`, a group by `group:<id>`), by whoever may change the table.
+
+In the client, Add a view makes one, edited where it is drawn; Share
+gives it its id, and Copy link its address,
+`/form/<project>/<table>/<form>`."
+        )),
         "table" | "tables" => Some(format!(
             "{cli} table remove <project> <table>
 
@@ -35,6 +60,7 @@ on a library's in the Pages panel and in a table's settings.
 {cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off | --show-chart <json>|off
 {cli} table column <project> <table> <field> --kind <kind> [--of <a,b>] | --of <a,b> | --rename <option> --to <option>
 {cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --button <json>
+{cli} table column <project> <table> <field> [--description <words>] [--describe <option>=<words>]... [--option-label <option>=<words>]...
 
 One column of a table, said as it is (its name, what it holds, and what
 somebody chose of it), or changed one thing at a time, as its menu in the
@@ -59,6 +85,14 @@ client changes it:
                   row that chose it
   --colour        the colour of an option of a choice (`done=green`), or the
                   colours its table declares again
+  --description   what the column is for, shown on hovering its head and
+                  under its name in a form; \"\" for none, `declared` for
+                  as its table declares it
+  --describe      of a choice, what an option means (`c=processors 16-23`),
+                  shown wherever the option is read: a cell, a filter, a
+                  group, a chart's legend, a form; the row keeps the word
+  --option-label  of a choice, a longer name of an option (`c=Lane C`),
+                  shown beside its word where there is room
   --blocked-start of a table's dependency, what moving a blocked card to
                   where cards are begun does
   --button        of a button somebody added, what a press does, as JSON;
@@ -67,7 +101,37 @@ client changes it:
 What it is called, whether it opens a file, whether it shows on what it
 names and the order and colours of a choice are how the table is looked at,
 for whoever may save a view (`records:write`); what it holds and offers, of
-whoever may change the table's columns (`columns`)."
+whoever may change the table's columns (`columns`). What it and its options
+say of themselves (a description, an option's meaning and longer name) is
+said by whoever may change its columns, of a declared table too, and stands
+over what its table declares, which is kept beside it."
+        )),
+        "columns" | "colours" => Some(format!(
+            "{cli} board columns <project>
+{cli} board columns <project> [<column>...] [--colour <column>=<colour>]...
+
+A board's columns, left to right, and the colour each is drawn in wherever
+a card's column is shown as a chip: in a table's Status, a band's head, a
+filter and a chart. Given columns, it makes them the board's, in that
+order (one that still has cards in it stays). Given `--colour`, it draws
+a column in a colour:
+one of default, grey, brown, orange, yellow, green, blue, purple, pink
+and red; `done=declared` draws it as its board declares again.
+
+The columns that ship are drawn as progress: backlog grey, ready yellow,
+doing blue, review purple and done green, as the board's blueprint
+declares (`std/board`). A column somebody adds has no colour, and is
+drawn in the one its word comes to, until it is given one. A colour
+given stands over the one declared, and is kept when the board's
+blueprint is applied again; it is the colour of the board's `status`
+option the client's menu of an option chooses, and `{cli} table column
+<project> board status --colour done=green` the same.
+
+The board's settings file says them, beside its columns (`colours = {{
+backlog = \"grey\", done = \"green\" }}`, `{cli} help settings`): applied,
+each column is drawn as it says, and one it leaves out as its board
+declares. It takes what changing the board's cards (`board:write`) and a
+table's columns (`columns`) takes."
         )),
         _ => None,
     }

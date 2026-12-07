@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checked, keysOf, laidOut, seenOf, whatIs } from './outline.ts';
+import { apply, checked, keysOf, laidOut, linksAlone, seenOf, sentAs, whatIs } from './outline.ts';
 import type { Outline } from './outline.ts';
 import { channelOffers, drawnLinks, linkedBy, linkKey, offered, OFFERED, pageOffers, whereIs } from './outlinelinks.ts';
 import { narrowed, ofProject, projectItem } from './panelsought.ts';
@@ -88,4 +88,49 @@ test('where a link stood is the folder it was in and what was drawn after it, so
   assert.deepEqual(whereIs(laid, 'link:page:factory-topics-1'), { into: null, before: 'f1' });
   assert.deepEqual(whereIs(laid, 'repo'), { into: null, before: null });
   assert.equal(whereIs(laid, 'link:channel:ch-gone'), null);
+});
+
+const usual = { board: true, tables: ['notes'], libraries: [], mockups: [], environments: true, pipelines: false, blueprints: false, git: true, repo: true };
+
+test('in the usual order every line that unfolds comes first and a link that unfolds into nothing last, the links each in its outline order', () => {
+  const links = ['link:channel:ch-design', 'link:page:wiki', 'link:page:leaf'];
+  const listed = keysOf({ ...usual, links, leaves: ['link:channel:ch-design', 'link:page:leaf'] });
+  assert.deepEqual(listed, ['board', 'table:notes', 'environments', 'git', 'repo', 'link:page:wiki', 'link:channel:ch-design', 'link:page:leaf']);
+  // Linked from the command line, the outline names the links alone: nobody placed anything, and it is drawn in that order.
+  const linked = kept({ items: links.map((thing) => ({ thing })) });
+  assert.ok(linksAlone(linked));
+  assert.deepEqual(laidOut(listed, linked), listed.map((thing) => ({ thing })));
+});
+
+test('an order a person placed is drawn exactly as placed, a leaf where it was put', () => {
+  const listed = keysOf({ ...usual, links: ['link:page:leaf'], leaves: ['link:page:leaf'] });
+  const placed = kept({ items: [{ thing: 'link:page:leaf' }, { thing: 'board' }] });
+  assert.ok(!linksAlone(placed));
+  assert.deepEqual(
+    laidOut(listed, placed).map((one) => ('thing' in one ? one.thing : one.folder)),
+    ['link:page:leaf', 'board', 'table:notes', 'environments', 'git', 'repo'],
+  );
+  assert.ok(!linksAlone(kept({ items: [{ thing: 'link:page:leaf', name: 'Called' }] })), 'a link shown as something else is no link alone');
+  assert.ok(!linksAlone(kept({ items: [{ folder: 'f1', name: 'Docs', items: [] }] })), 'a folder is placed');
+});
+
+test('where nothing is placed a link put at the top keeps it so, and any other change writes down what is drawn first, so nothing drawn moves', () => {
+  const listed = keysOf({ ...usual, links: ['link:page:leaf', 'link:page:wiki'], leaves: ['link:page:leaf'] });
+  // Linking at the top sends nothing seen: the outline still names links alone.
+  const linking = sentAs(null, { op: 'put', node: 'link:page:leaf', into: null, before: null }, listed);
+  assert.deepEqual(linking, [{ op: { op: 'put', node: 'link:page:leaf', into: null, before: null }, seen: [] }]);
+  const now = kept({ items: [{ thing: 'link:page:leaf' }, { thing: 'link:page:wiki' }] });
+  // A folder made: first the links put at the end in the order drawn, every other line seen; then the folder.
+  const steps = sentAs(now, { op: 'make', name: 'Docs', into: null, before: null }, listed);
+  assert.equal(steps.length, 2);
+  let outline: Outline | null = now;
+  for (const step of steps) {
+    const came = apply(outline, step.op, step.seen);
+    assert.ok(!('wrong' in came));
+    outline = came.outline;
+  }
+  const things = (outline?.items ?? []).flatMap((node) => ('folder' in node ? [] : [node.thing]));
+  assert.deepEqual(things, listed, 'what was drawn is what is kept, in its order');
+  // Once placed, a change is sent as it always was.
+  assert.deepEqual(sentAs(outline, { op: 'forget' }, listed), [{ op: { op: 'forget' }, seen: [] }]);
 });

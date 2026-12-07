@@ -14,7 +14,7 @@ test('the tables beside a table are lines under a heading, each with how many ro
     { table: table('stages'), rows: [row('stages', 1)] },
   ];
   assert.deepEqual(besideLines(sat), [
-    { says: 'Its tables' },
+    { says: 'Tables' },
     { label: 'Agents', hint: '2 agents', does: 'agents' },
     { label: 'Segments', hint: 'no segments yet', does: 'segments' },
     { label: 'Stages', hint: '1 stage', does: 'stages' },
@@ -32,7 +32,7 @@ test('where no table sits beside it there is no heading and no line', () => {
 });
 
 test('a table whose rows are not read yet says so, and is opened all the same', () => {
-  assert.deepEqual(besideLines([{ table: table('agents'), rows: null }]), [{ says: 'Its tables' }, { label: 'Agents', hint: 'being read', does: 'agents' }]);
+  assert.deepEqual(besideLines([{ table: table('agents'), rows: null }]), [{ says: 'Tables' }, { label: 'Agents', hint: 'being read', does: 'agents' }]);
 });
 
 test('a table is headed by its name, and opened by its name as it is kept', () => {

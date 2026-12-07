@@ -13,9 +13,14 @@
 //
 // A card stays inside its column's list, which scrolls, and that list cuts
 // off whatever of it is outside: so one whose way begins outside it (from
-// another column) is flown over the page as a still copy of it
+// another column) is flown over the board as a still copy of it
 // (`still.ts`) from where it was to where it is, the card itself waiting
 // out of sight in its place until the copy is there, when the copy goes.
+// The copy is drawn inside a frame held to what is in sight of the board
+// (its columns, within the window, left of a drawer lying over them), and
+// flies only between the parts of the two columns in sight (`flight` in
+// `slid.ts`): from or to a place scrolled away it enters or leaves at that
+// column's edge, fading as it goes; with neither end in sight none flies.
 //
 // A card moved again while its copy is on its way is let land first: the
 // copy goes on to where it was going, and once it is there (its animation
@@ -36,7 +41,7 @@
 // once (a fleet taking ten) are one drawing, and slide together.
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { goesOn, leaves, moved, slidNow } from '../slid.ts';
+import { cut, flight, goesOn, leaves, moved, slidNow } from '../slid.ts';
 import type { Box } from '../slid.ts';
 import { stillOf } from '../still.ts';
 
@@ -44,6 +49,10 @@ import { stillOf } from '../still.ts';
 export const SLIDING = 'card-sliding';
 /** What the still copy a card is flown as is called. */
 export const FLYING = 'card-flying';
+/** What the frame a copy flies in is called, which cuts off whatever of it is outside what is in sight of the board. */
+export const FLIGHT = 'card-flight';
+/** What a copy is called beside `FLYING` where it fades in or out at an edge of what is in sight. */
+export const FADING = 'card-fading';
 /** What a card waiting in its place for its copy to come is called, which the style sheet keeps out of sight. */
 export const LANDING = 'card-landing';
 
@@ -79,10 +88,38 @@ function cardsOf(root: HTMLElement): Map<string, HTMLElement> {
   return cards;
 }
 
-/** Where each card is seen now, and the list it is drawn in: a card waiting for its copy is where its copy is. */
-function seen(root: HTMLElement): { boxes: Map<string, Box>; lists: Map<string, Element | null> } {
+/** Where each card is seen now, the list it is drawn in and what of that list is in sight: a card waiting for its copy is where its copy is. */
+function seen(root: HTMLElement): { boxes: Map<string, Box>; lists: Map<string, Element | null>; sights: Map<string, Box | null> } {
   const cards = [...cardsOf(root)];
-  return { boxes: new Map(cards.map(([id, one]) => [id, boxOf(flying.get(id) ?? one)])), lists: new Map(cards.map(([id, one]) => [id, one.parentElement])) };
+  const board = boardSight(root);
+  const ofList = new Map<Element | null, Box | null>();
+  const sightOf = (list: Element | null) => {
+    if (!ofList.has(list)) ofList.set(list, listSight(list, board));
+    return ofList.get(list)!;
+  };
+  return {
+    boxes: new Map(cards.map(([id, one]) => [id, boxOf(flying.get(id) ?? one)])),
+    lists: new Map(cards.map(([id, one]) => [id, one.parentElement])),
+    sights: new Map(cards.map(([id, one]) => [id, sightOf(one.parentElement)])),
+  };
+}
+
+/** What of the board's columns is in sight: their box within the window, and left of a drawer that lies over them. */
+function boardSight(root: HTMLElement): Box | null {
+  const board = root.matches('.board') ? root : (root.querySelector<HTMLElement>('.board') ?? root);
+  let sight = cut(boxOf(board), { left: 0, top: 0, width: innerWidth, height: innerHeight });
+  const drawer = document.querySelector('.drawer');
+  if (sight && drawer) {
+    const over = cut(boxOf(drawer), sight);
+    if (over && over.left > sight.left) sight = { ...sight, width: over.left - sight.left };
+    else if (over) sight = null;
+  }
+  return sight;
+}
+
+/** What of a column's list of cards is in sight: none where it is scrolled out of sight sideways. */
+function listSight(list: Element | null, board: Box | null): Box | null {
+  return list && board ? cut(boxOf(list), board) : null;
 }
 
 /** What of the board is in sight, its box held to the window. */
@@ -97,35 +134,53 @@ function slide(card: HTMLElement, x: number, y: number): void {
   card.classList.add(SLIDING);
 }
 
-/** Moves `card` from `from` to where it is, by `x` and `y`: within its list by itself, from outside it as a copy flown over the page. */
-function send(root: HTMLElement, id: string, card: HTMLElement, from: Box, x: number, y: number): void {
+/**
+ * Moves `card` from `from` to where it is, by `x` and `y`: within its list by itself, from outside it as a copy flown
+ * over the board, from `fromSight`, what was in sight of the list it was in.
+ */
+function send(root: HTMLElement, id: string, card: HTMLElement, from: Box, fromSight: Box | null, x: number, y: number): void {
   const list = card.parentElement;
-  if (list && leaves(from, boxOf(list))) fly(root, id, card, x, y);
+  if (list && leaves(from, boxOf(list))) fly(root, id, card, from, fromSight);
   else slide(card, x, y);
 }
 
-function fly(root: HTMLElement, id: string, card: HTMLElement, x: number, y: number): void {
+function fly(root: HTMLElement, id: string, card: HTMLElement, from: Box, fromSight: Box | null): void {
   const at = boxOf(card);
+  const board = boardSight(root);
+  const toSight = listSight(card.parentElement, board);
+  const way = board && flight(from, fromSight, at, toSight);
+  // Neither end in sight, or a column out of sight sideways: the card is simply where it is.
+  if (!board || !way) return;
+  const frame = document.createElement('div');
+  frame.className = FLIGHT;
+  frame.setAttribute('aria-hidden', 'true');
+  Object.assign(frame.style, { left: `${board.left}px`, top: `${board.top}px`, width: `${board.width}px`, height: `${board.height}px` });
   const copy = stillOf(card, { called: FLYING, of: id, whole: true });
-  Object.assign(copy.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
-  copy.style.setProperty('--slid-x', `${x}px`);
-  copy.style.setProperty('--slid-y', `${y}px`);
-  document.body.append(copy);
+  Object.assign(copy.style, { left: `${way.to.left - board.left}px`, top: `${way.to.top - board.top}px`, width: `${at.width}px`, height: `${at.height}px` });
+  copy.style.setProperty('--slid-x', `${Math.round(way.from.left - way.to.left)}px`);
+  copy.style.setProperty('--slid-y', `${Math.round(way.from.top - way.to.top)}px`);
+  if (way.shownFrom < 1 || way.shownTo < 1) {
+    copy.classList.add(FADING);
+    copy.style.setProperty('--shown-from', String(way.shownFrom));
+    copy.style.setProperty('--shown-to', String(way.shownTo));
+  }
+  frame.append(copy);
+  document.body.append(frame);
   card.classList.add(LANDING);
   flying.set(id, copy);
   const moving = copy.getAnimations();
   const landed = () => {
-    if (flying.get(id) !== copy) return void copy.remove();
+    if (flying.get(id) !== copy) return void frame.remove();
     flying.delete(id);
     // The card as it is drawn now, which may be in another column since it set out.
     const now = root.isConnected ? cardsOf(root).get(id) : undefined;
-    const on = now && !stillAsked() ? goesOn(id, at, boxOf(now), inSightOf(root)) : null;
+    const on = now && !stillAsked() ? goesOn(id, at, boxOf(now)) : null;
     if (now && on) {
       now.classList.remove(LANDING);
-      send(root, id, now, at, on.x, on.y);
+      send(root, id, now, at, toSight, on.x, on.y);
     } else now?.classList.remove(LANDING);
     // Taken off once what goes on from it is on the page, so that nothing is seen between.
-    copy.remove();
+    frame.remove();
   };
   if (moving.length === 0) landed();
   else void Promise.allSettled(moving.map((one) => one.finished)).then(landed);
@@ -163,7 +218,7 @@ export function useCardSlide(root: { current: HTMLElement | null }, arrangement:
     const now = new Map([...cards].map(([id, one]) => [id, boxOf(one)]));
     const elsewhere = new Set([...cards].filter(([id, one]) => was.lists.has(id) && was.lists.get(id) !== one.parentElement).map(([id]) => id));
     const all = moved(was.boxes, now, inSightOf(box), pointer, elsewhere).filter(({ id }) => id !== left.current);
-    for (const { id, x, y } of slidNow(all, new Set(flying.keys()))) send(box, id, cards.get(id)!, was.boxes.get(id)!, x, y);
+    for (const { id, x, y } of slidNow(all, new Set(flying.keys()))) send(box, id, cards.get(id)!, was.boxes.get(id)!, was.sights.get(id) ?? null, x, y);
   });
 
   // A card that has slid is where it always is, with nothing on it.

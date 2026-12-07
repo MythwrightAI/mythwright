@@ -137,9 +137,12 @@ try {
     const editor = document.querySelector('.topic-post .ProseMirror').getBoundingClientRect();
     const frame = document.querySelector('.topic-post .writer-drawn .prose-table-frame').getBoundingClientRect();
     const paragraph = document.querySelector('.topic-post .ProseMirror > p').getBoundingClientRect();
-    return { editor: editor.width, frame: frame.width, text: paragraph.width };
+    const table = document.querySelector('.topic-post .writer-drawn table.prose-table').getBoundingClientRect();
+    return { editor: editor.width, frame: frame.width, text: paragraph.width, table: table.width };
   });
   expect(`the table as wide as the text, got ${JSON.stringify(widths)}`, widths.frame >= widths.text - 2);
+  // Its rules run the whole width of the page, as a short table's did not (card 1009).
+  expect(`the table's rules as wide as the text, got ${JSON.stringify(widths)}`, widths.table >= widths.text - 2);
   // No lines between its columns, as a table read has none: what draws one is named where one is drawn.
   const ruled = await page.evaluate(() => {
     const cell = document.querySelector('.topic-post .writer-drawn td:nth-child(2)');

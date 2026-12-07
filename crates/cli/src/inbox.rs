@@ -116,11 +116,14 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 /// What whoever asks saved of what was said (`saved`, a window at a time),
-/// and a message saved or taken off it (`save <message>`, `unsave <message>`).
+/// and a message or an inbox line saved or taken off it (`save <id>`, `unsave <id>`).
 pub async fn saved(client: &Client, args: &Args) -> Result<(), String> {
     let (after, limit, cli) = (args.value("after"), args.value("limit").unwrap_or("40"), brand::CLI);
     if let Some(doing @ ("save" | "unsave")) = args.word(0) {
-        let id = args.need(1, "the message, by its id as `read` lists it")?;
+        let id = args.need(
+            1,
+            "the message, by its id as `read` lists it, or the line, by its id as `inbox` lists it",
+        )?;
         let how = if doing == "save" { reqwest::Method::PUT } else { reqwest::Method::DELETE };
         let done = client.call(how, &format!("/api/saved/{}", encode(id)), None).await?;
         show(client, &done, || match (doing, done["changed"] == true) {
@@ -136,13 +139,20 @@ pub async fn saved(client: &Client, args: &Args) -> Result<(), String> {
     show(client, &found, || {
         let lines: Vec<String> = list(&found["saved"]).iter().map(told::printed::saved).collect();
         let last = list(&found["saved"]).last().filter(|_| found["more"] == true);
-        let more = last.map(|last| format!("\nmore: {cli} saved --after {}", text(&last["message"], "id")));
+        let more = last.map(|last| format!("\nmore: {cli} saved --after {}", saved_id(last)));
         match lines.is_empty() {
-            true => format!("nothing is saved; `{cli} save <message>` saves one to come back to"),
+            true => format!(
+                "nothing is saved; `{cli} save <message>` or `{cli} save <line>` saves one to come back to"
+            ),
             false => format!("{}{}", lines.join("\n"), more.unwrap_or_default()),
         }
     });
     Ok(())
+}
+
+/// The id one of the list is saved by: its message's, or its line's.
+fn saved_id(one: &Value) -> &str {
+    one["message"]["id"].as_str().or(one["line"]["id"].as_str()).unwrap_or_default()
 }
 
 /// Writes a conversation to one or several people and agents: its

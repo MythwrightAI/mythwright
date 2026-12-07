@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arrangementOf, goesOn, leaves, moved, slidNow } from './slid.ts';
+import { arrangementOf, cut, flight, goesOn, leaves, moved, shownIn, slidNow } from './slid.ts';
 import type { Box } from './slid.ts';
 
 const box = (left: number, top: number, width = 200, height = 60): Box => ({ left, top, width, height });
@@ -75,4 +75,47 @@ test('a card that lands where it is no longer drawn goes on from where it landed
   assert.deepEqual(goesOn('a', inReady, box(460, 100)), { id: 'a', x: -220, y: 0 }, 'taken on to Doing while it was on its way to Ready');
   assert.equal(goesOn('a', inReady, box(240, 100.4)), null, 'there already');
   assert.equal(goesOn('a', inReady, box(460, 2000), box(0, 0, 1000, 600)), null, 'gone on out of sight: it is there at once');
+});
+
+test('a card that went to another column is let through from out of sight, for its flight to say where it flies', () => {
+  const view = box(0, 0, 1000, 600);
+  const far = moved(boxes([['a', box(20, -400)]]), boxes([['a', box(240, 100)]]), view, null, new Set(['a']));
+  assert.deepEqual(far, [{ id: 'a', x: -220, y: -500 }]);
+  assert.deepEqual(moved(boxes([['b', box(20, -400)]]), boxes([['b', box(20, 100)]]), view, null, new Set()), [], 'one closing up in its own column out of sight goes at once, as before');
+});
+
+test('two boxes share what both cover, and nothing where they do not meet', () => {
+  assert.deepEqual(cut(box(0, 0, 100, 100), box(50, 60, 100, 100)), box(50, 60, 50, 40));
+  assert.equal(cut(box(0, 0, 100, 100), box(100, 0, 50, 50)), null);
+  assert.equal(shownIn(box(0, 0, 100, 100), box(0, 50, 100, 100)), 0.5);
+  assert.equal(shownIn(box(0, 0, 100, 100), null), 0);
+});
+
+test('a card flies as it always did between two places in sight', () => {
+  const backlog = box(20, 120, 220, 480);
+  const ready = box(260, 120, 220, 480);
+  assert.deepEqual(flight(box(28, 200), backlog, box(268, 300), ready), { from: box(28, 200), to: box(268, 300), shownFrom: 1, shownTo: 1 });
+});
+
+test('a card from a part of its column scrolled away enters at the edge it is beyond, faded in from there', () => {
+  const backlog = box(20, 120, 220, 480);
+  const ready = box(260, 120, 220, 480);
+  assert.deepEqual(flight(box(28, -300), backlog, box(268, 300), ready), { from: box(28, 120), to: box(268, 300), shownFrom: 0, shownTo: 1 }, 'from above');
+  assert.deepEqual(flight(box(28, 900), backlog, box(268, 300), ready), { from: box(28, 540), to: box(268, 300), shownFrom: 0, shownTo: 1 }, 'from below');
+  assert.deepEqual(flight(box(28, 90), backlog, box(268, 300), ready), { from: box(28, 120), to: box(268, 300), shownFrom: 0.5, shownTo: 1 }, 'half out of sight');
+});
+
+test('a card going to a part of a column scrolled away leaves at its edge in sight, fading there', () => {
+  const backlog = box(20, 120, 220, 480);
+  const ready = box(260, 120, 220, 480);
+  assert.deepEqual(flight(box(28, 200), backlog, box(268, 1400), ready), { from: box(28, 200), to: box(268, 540), shownFrom: 1, shownTo: 0 });
+  assert.deepEqual(flight(box(28, 200), backlog, box(268, 570), ready), { from: box(28, 200), to: box(268, 540), shownFrom: 1, shownTo: 0.5 });
+});
+
+test('no card flies where neither end is in sight, or a column is out of sight sideways', () => {
+  const backlog = box(20, 120, 220, 480);
+  const ready = box(260, 120, 220, 480);
+  assert.equal(flight(box(28, -300), backlog, box(268, 1400), ready), null);
+  assert.equal(flight(box(28, 200), backlog, box(268, 300), null), null);
+  assert.equal(flight(box(28, 200), null, box(268, 300), ready), null);
 });

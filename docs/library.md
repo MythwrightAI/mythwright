@@ -308,7 +308,11 @@ A link to an `.html` file of the project, on a line of its own, has the
 page run there, as the factory serves it: `[The simulator](../web/index.html)`
 under a write-up shows the simulator itself, with a bar over it and a
 foot to make it taller by, and the same link in a sentence opens it in a
-tab. What a page may reach, and the rest, is in
+tab. The line stays the link, its words the page's caption over it:
+pressed, it opens the page run in a tab of its own, as the bar's **Open
+in a tab** does, and with Ctrl or ⌘ in a tab of the browser's own. A link
+to the page by its address (`/shop/run/web/index.html`) is the same. What
+a page may reach, and the rest, is in
 [Mockups](mockups.md#any-page-of-a-project).
 
 ## Other views of a library
@@ -359,7 +363,7 @@ any tables linked that way are a tree: projects, their milestones and
 those milestones' tasks the same as periods. The line is called by the
 folder its tables keep their files in together (`notes/years`,
 `notes/days`: Notes), or else by its top table, and can be renamed like
-any line of the side panel. Its name opens the top table; **Its tables**,
+any line of the side panel. Its name opens the top table; **Tables**,
 at the end of the tree, opens each of the others.
 
 Each line's name opens the record: a document as its file. The `+` at a
@@ -387,6 +391,19 @@ document, and it says why when pointed at.
 
 A library kept private keeps its records out of the tree too: whoever
 may not read the days sees the tree end at the weeks.
+
+## The newest, pinned
+
+A library (or any table) with a date field can have its newest row pinned
+at the top of Resources: **Pin the newest** in the Pin part of its Details
+(the Tools panel beside its page), one line for each date it has where it
+has more than one. The pin is drawn with that row's title and opens it,
+and as a later row is added (tomorrow's daily note, written by you, a
+blueprint or an agent) the line is that row at once, with nothing pinned
+again: one pin serves every day, and the same of weeks or months by
+theirs. A row that says no date is never the newest. The pin is yours
+alone, kept with your other pins, and shows nothing of a table you may no
+longer read. **Unpin the newest**, in the same place, takes it away.
 
 ## Kept private
 

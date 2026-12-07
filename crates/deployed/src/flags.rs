@@ -93,7 +93,7 @@ async fn listed(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     app.studio.projects.get(&id).await?;
     let rows = rows(&app, &id, &who).await?;
     // What each says, of those whoever asks sees (`environments::members`).
-    let looking = environments::members::Looking::of(&who);
+    let looking = environments::members::Looking::of(&who, &id);
     let page = app.engine.environments_page(&id).await?;
     let mut environments = app.engine.environments_of(&id).await?;
     environments.retain(|one| looking.sees(&page, one));

@@ -16,7 +16,8 @@
 //! row and who the row is credited to (`through`), who alone writes the rows of
 //! a table kept by what keeps it (`kept`), what a change to a row was in words
 //! (`came`), the icon a field declares (`icons`), the
-//! colours of a choice's options (`hues`), what a number may be (`within`), how a
+//! colours of a choice's options (`hues`), what a column and its options
+//! say of themselves (`described`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
 //! the plain words and figures of a board's cards (`boarded`).
@@ -39,6 +40,7 @@ pub mod columned;
 pub mod contract;
 pub mod declared;
 pub mod depends;
+pub mod described;
 pub mod documents;
 pub mod earlier;
 pub mod fields;

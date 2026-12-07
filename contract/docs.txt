@@ -145,6 +145,7 @@ page actions/project.set_up.md
 page actions/record.add.md
 page actions/record.ask.md
 page actions/record.attach.md
+page actions/record.attachments.md
 page actions/record.change.md
 page actions/record.comment.md
 page actions/record.get.md
@@ -265,6 +266,7 @@ page commands/fleet.md
 page commands/folders.md
 page commands/follow.md
 page commands/following.md
+page commands/form.md
 page commands/git.md
 page commands/give.md
 page commands/group.md
@@ -281,6 +283,7 @@ page commands/logout.md
 page commands/logs.md
 page commands/mcp.md
 page commands/measure.md
+page commands/member.md
 page commands/metrics.md
 page commands/names.md
 page commands/notices.md
@@ -468,6 +471,14 @@ page events/identity.group.renamed.md
 page events/identity.key.made.md
 page events/identity.key.revoked.md
 page events/identity.key.rolled.md
+page events/identity.member.moved.md
+page events/identity.member.named.md
+page events/identity.member.new_projects.md
+page events/identity.member.new_workspaces.md
+page events/identity.member.open.md
+page events/identity.member.put.md
+page events/identity.member.taken_off.md
+page events/identity.member.taken_out.md
 page events/identity.password.md
 page events/identity.registered.md
 page events/identity.renamed.md
@@ -491,11 +502,13 @@ page events/instance.labelled.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md
+page events/instance.unopened.md
 page events/instance.update_failed.md
 page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/message.offer.taken.md
+page events/otlp.set.md
 page events/package.added.md
 page events/package.broken.md
 page events/package.removed.md
@@ -700,6 +713,7 @@ page help/bots.md
 page help/caller.md
 page help/channel.md
 page help/code.md
+page help/columns.md
 page help/compare.md
 page help/conductor.md
 page help/connect.md
@@ -717,6 +731,7 @@ page help/file.md
 page help/flag.md
 page help/folders.md
 page help/follow.md
+page help/form.md
 page help/git.md
 page help/group.md
 page help/history.md
@@ -730,10 +745,12 @@ page help/limits.md
 page help/logs.md
 page help/mcp.md
 page help/measure.md
+page help/member.md
 page help/metrics.md
 page help/names.md
 page help/notices.md
 page help/open.md
+page help/otlp.md
 page help/outlives.md
 page help/packages.md
 page help/page.md

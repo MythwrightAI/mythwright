@@ -211,7 +211,7 @@ fn guessed_field(from: &str, to: &str, kind: &str, change: &str) -> contract::Fi
         kind: kind.into(),
         of: Vec::new(),
         change: change.into(),
-        colours: Default::default(),
+        ..Default::default()
     }
 }
 

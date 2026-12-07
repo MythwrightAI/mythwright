@@ -8,7 +8,8 @@ import { typesKept, typesOnce } from '../typeskept.ts';
 import { fieldsOf, typeOf } from '../typesof.ts';
 import type { Typed } from '../typesof.ts';
 import { Empty } from '../ui.tsx';
-import { mayUse, TYPE_MARK, useTypeIn } from './typeused.tsx';
+import { kindSign } from './signs.tsx';
+import { mayUse, useTypeIn } from './typeused.tsx';
 
 export function TypePage({ name }: { name: string }) {
   const kept = typesOnce();
@@ -24,7 +25,7 @@ export function TypePage({ name }: { name: string }) {
   return (
     <div class="page type-page">
       <div class="view-head">
-        <span aria-hidden="true">{TYPE_MARK}</span>
+        <span aria-hidden="true">{kindSign('type', 16)}</span>
         <h1 class="truncate">{one.name}</h1>
         <span class="faint">Type · version {one.version}</span>
       </div>
@@ -53,7 +54,7 @@ export function TypePage({ name }: { name: string }) {
         )}
         {used.length > 0 && (
           <>
-            <h2>Its tables</h2>
+            <h2>Tables</h2>
             <ul class="type-tables">
               {used.map((table) => (
                 <li key={table.project}>

@@ -126,7 +126,7 @@ try {
     for (const type of ['dragenter', 'dragover', 'drop']) element.dispatchEvent(new DragEvent(type, at));
   });
   for (const name of Object.keys(dropped)) await folder.locator('.library-file', { hasText: name }).waitFor();
-  expect('each model marked as a model in the folder', (await folder.locator('.library-file', { hasText: 'box.glb' }).locator('.library-file-kind').textContent()) === '⬡');
+  expect('each model marked as a model in the folder', (await folder.locator('.library-file', { hasText: 'box.glb' }).locator('.library-file-kind svg[data-sign="package"]').count()) === 1);
 
   /** The model drawn in the view showing: how much of it is not the background, and of what colours, read back from its canvas. */
   const drawnNow = () =>

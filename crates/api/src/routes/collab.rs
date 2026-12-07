@@ -31,7 +31,6 @@ pub fn routes() -> Router<App> {
         .route("/collections/{project}/{name}/fields", post(column_add))
         .route("/collections/{project}/{name}/fields/{field}", patch(column_change).delete(column_remove))
         .route("/board/{project}/items", post(item_add))
-        .route("/board/{project}/columns", post(columns_set))
         .route("/board/items/{id}", get(item_get).patch(item_change).delete(item_remove))
         .route("/board/items/{id}/press", post(item_press))
         .route("/board/items/{id}/cost", get(item_cost))
@@ -397,7 +396,8 @@ async fn column_add(
 /// one thing it offers called something else (`rename`: `from`, `to`),
 /// whether its words name a file (`file`, or `null` for as declared), what
 /// a press of a button does (`button`), the colour of each option of a
-/// choice (`colours`: `{"failed": "red"}`, `null` for as declared), or of
+/// choice (`colours`: `{"failed": "red"}`, `null` for as declared), what it and
+/// its options say of themselves (`description`, `descriptions`, `labels`), or of
 /// a board's dependency what moving a blocked card does (`blocked_start`), or of a relation whether the
 /// rows it names show the rows that name them (`shown_on`, card 851) and as what chart (`shown_chart`, card 886).
 async fn column_change(
@@ -412,6 +412,9 @@ async fn column_change(
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
         _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
         _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
+        _ if ["description", "descriptions", "labels"].iter().any(|key| body.get(key).is_some()) => {
+            Change::Described(body.clone())
+        }
         _ if body.get("shown_on").is_some() => Change::ShownOn(body["shown_on"].as_bool().unwrap_or(false)),
         _ if body.get("shown_chart").is_some() => Change::ShownChart(body["shown_chart"].clone()),
         _ if body.get("blocked_start").is_some() => {
@@ -474,14 +477,14 @@ async fn board(
     who.require("board:read")?;
     app.analytics.viewed(&who, &project, studio::board::BOARD, None).await;
     let columns = app.studio.board.columns(&project).await?;
+    let colours = super::kinds::coloured(app.studio.board.colours(&project).await?);
     let items = app.studio.board.list(&project).await?;
     if firsts.asked() {
         let mut answer = super::lanes::firsts(&app, &project, &columns, items, &firsts).await?;
-        answer["project"] = json!(project);
-        answer["columns"] = json!(columns);
+        (answer["project"], answer["columns"], answer["colours"]) = (json!(project), json!(columns), colours);
         return Ok(Json(answer));
     }
-    Ok(Json(json!({ "project": project, "columns": columns, "items": items })))
+    Ok(Json(json!({ "project": project, "columns": columns, "colours": colours, "items": items })))
 }
 
 /// One card as the board lists it: what a page that has the board in
@@ -510,16 +513,6 @@ async fn item_add(
     // is the key that moves one: what follows may rest on what whoever
     // did it holds.
     Ok(Json(json!(app.studio.board.add_said(&project, card, &who, &actor).await?)))
-}
-
-async fn columns_set(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path(project): Path<String>,
-    Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
-    let columns = strings(&body, "columns").ok_or_else(|| Error::invalid("`columns` is needed"))?;
-    Ok(Json(json!({ "columns": app.studio.board.set_columns(&project, columns, &who).await? })))
 }
 
 /// Changes a card: its content, its column (with a `note`, what is said as
@@ -668,7 +661,8 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     // What is running that brings each up and counts it, where something
     // does: its project is that one's, and it is not moved from here.
     let brought = app.agents.bringing(&app.engine).await?;
-    for slot in app.agents.slots().await? {
+    // Of the projects whoever asks opens: one of no project is the factory's (decision 0012, D8).
+    for slot in app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)) {
         let mut described = json!(slot);
         described["model_name"] = json!(app.agents.model_name(&slot));
         // The id its program last said it used, so that a message that names it is said by the name above.
@@ -836,6 +830,7 @@ async fn agent_add(
 ) -> ApiResult<Json<Value>> {
     let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
+    super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
@@ -884,6 +879,11 @@ async fn agent_give(
         slot = Some(crate::byhand::give(&app.engine, &app.agents, &name, scopes, &who).await?);
     }
     if let Some(project) = project {
+        // Made or moved into a project by whoever opens it, an agent that is listed to them (decision 0012, §3).
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
     let slot = slot.expect("one of the two was said");
@@ -975,6 +975,12 @@ async fn agent_turns(
     // What an agent was asked holds what was said where it listens, and
     // what it answered was said there: both are the channels' to show.
     who.require("channels:read")?;
+    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8).
+    if let Some(slot) = app.agents.find(&kernel::text::slug(&name)).await?
+        && !slot.shown_to(&who)
+    {
+        return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+    }
     // One asked in a channel kept to its members is shown whole to whoever
     // reads that channel, and to anybody else without its words.
     Ok(Json(json!({ "turns": app.agents.turns_for(&name, 50, &who).await? })))

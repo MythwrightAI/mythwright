@@ -30,6 +30,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // And what somebody saved of what was said there.
         "saved_messages" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        // A line of somebody's inbox they saved, by the line.
+        "saved_lines" => "kept.line",
         // So are its discussions, and what it offers of them.
         "discussing" | "discussions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         "messages" => "kept.body",
@@ -43,6 +45,10 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "arranged" | "drafted" => "kept.account",
         "clocked" | "appearance" | "keymaps" => "kept.account",
         "group_members" => "kept.actor",
+        // Who opens what, by what it opens.
+        "project_members" | "project_reach" => "kept.project",
+        "workspace_members" | "workspace_reach" => "kept.workspace",
+        "member_defaults" => "kept.name",
         // What was done while somebody was elevated, by the elevation.
         "elevated_did" => "kept.elevation",
         // What somebody follows, and what changed in it, by who.
@@ -57,6 +63,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "page_views" => "kept.collection",
         // What an automation did, by which acting.
         "automation_acts" => "kept.act",
+        // Each time a form was sent, by which form.
+        "form_sent" => "kept.form",
         _ => "kept.id",
     };
     let mut found = Vec::new();

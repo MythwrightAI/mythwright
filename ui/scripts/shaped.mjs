@@ -134,7 +134,7 @@ try {
   await writeFile(join(folder, PROMPT), edited.replace(first, 'An older first line.'));
   ({ one: daemon, url } = await started());
   page = await opened();
-  await page.goto(`${url}/settings`);
+  await page.goto(`${url}/settings/workspace`);
   const panel = page.locator('.parts-panel');
   await panel.getByRole('heading', { name: `The ${product} workspace` }).waitFor();
   const waiting = panel.locator('.part-waiting', { has: page.locator('code', { hasText: PROMPT }) });
@@ -161,7 +161,7 @@ try {
   await page.screenshot({ path: `${out}/shaped-4-card.png` });
 
   // ---- taken, the file holds both
-  await page.goto(`${url}/settings`);
+  await page.goto(`${url}/settings/workspace`);
   await waiting.getByRole('button', { name: 'Take the merge' }).click();
   await waiting.waitFor({ state: 'detached' });
   const taken = await readFile(join(folder, PROMPT), 'utf8');

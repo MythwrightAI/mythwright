@@ -35,7 +35,8 @@ import { fromOf, headSays, heldStill, lineCalled, wordsOf } from '../inbox.ts';
 import type { Line } from '../inbox.ts';
 import { inbox, readsInbox } from '../inboxed.ts';
 import { moreNotices, moreOfNotices, notices, noticesApi, opensNotice, readNotices, ringing } from '../noticed.ts';
-import { attempt, openTab, settingsPart, showCard, showSide } from '../store.ts';
+import { attempt, openTab, showCard, showSide } from '../store.ts';
+import { showSettings } from '../settingsshown.ts';
 import { tabRound } from '../ui.tsx';
 import { ago, classes, when } from '../util.ts';
 import { openLine } from './inbox.tsx';
@@ -246,8 +247,7 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
           class="ghost link bell-choose"
           onClick={() => {
             putAway(false);
-            settingsPart.value = 'notices';
-            openTab({ kind: 'settings' });
+            showSettings('notifications');
           }}
         >
           Choose what rings

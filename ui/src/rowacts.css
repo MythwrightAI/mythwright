@@ -40,5 +40,5 @@ div:has(> .tree .nav-row.current) > .nav-row.current { background: transparent; 
   /* An inbox line is several lines high: its × stands at the end of its first, over when it came. */
   .inbox-line { grid-template-columns: minmax(0, 1fr); }
   .inbox-line > .nav-acts.inbox-acts { top: 5px; bottom: auto; height: calc(20px * var(--tall)); padding-right: 4px; }
-  .inbox-acts > .inbox-away { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); margin: 0; }
+  .inbox-acts > :is(.inbox-away, .inbox-save) { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); margin: 0; }
 }

@@ -3,13 +3,14 @@
 //
 //   DAEMON=../target/debug/factory node scripts/rowfound.mjs [out-dir]
 //
-// Ada's shop has a table of runs, 2,500 of them, read a window at a time. Opened at the address of the 2,000th, as a new
-// tab or a link opens it: its form in the drawer, and the table brought to it and the row marked, in sight within the
-// first frames after the drawer shows. The mark sweeps in once from the row's left edge to its right, frozen cells too,
-// as one layer scaled across (450 ms, easing out), then holds; three moments of it are `rowfound-sweep-*.png`. Another
-// row opened from the table takes the mark. Searched for words the row does not hold, the drawer says it is not in this
-// view and how to show it, and Show it clears the search and marks it again. With less motion asked for, the mark is
-// there at once and nothing moves. Run with `SCHEME=light` too. The environment variables are those of walkthrough.mjs.
+// Ada's shop has a table of runs, 2,500 of them, read a window at a time. Opened at the address of the 2,000th, as a
+// new tab or a link opens it: its form in the drawer, and the table brought to it and the row marked, in sight within
+// the first frames after the drawer shows. The mark sweeps in once from the row's left edge to its right, frozen cells
+// too, a layer in each cell scaled from the row's left edge, together as one (450 ms, easing out), then holds; three
+// moments of it are `rowfound-sweep-*.png`. Another row opened from the table takes the mark. Searched for words the
+// row does not hold, the drawer says it is not in this view and how to show it, and Show it clears the search and marks
+// it again. With less motion asked for, the mark is there at once and nothing moves. Run with `SCHEME=light` too. The
+// environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -128,7 +129,7 @@ try {
   expect(`the row 2,000 deep marked within the first frames after the drawer showed, got frame ${seen.frame} after ${opened}`, seen.frame - opened <= 60);
   expect(`the row in sight in its table, under its head, got ${JSON.stringify(seen)}`, seen.row && seen.row.top >= seen.box.top - 0.5 && seen.row.bottom <= seen.box.bottom + 0.5);
 
-  // ── The mark sweeps in once from the row's left edge, one layer scaled across, then holds ──
+  // ── The mark sweeps in once from the row's left edge, a layer in each cell scaled across as one, then holds ──
   const sweep = await page.evaluate(() => {
     const one = document.getAnimations().find((animation) => animation.animationName === 'row-found');
     if (!one) return null;
@@ -136,7 +137,7 @@ try {
     const changes = [...new Set(one.effect.getKeyframes().flatMap((frame) => Object.keys(frame).filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key))))];
     return { pseudo: one.effect.pseudoElement, duration: timing.duration, iterations: timing.iterations, changes };
   });
-  expect(`the mark swept in once by one layer's transform, about 450 ms, got ${JSON.stringify(sweep)}`, sweep !== null && sweep.pseudo === '::after' && sweep.duration === 450 && sweep.iterations === 1 && sweep.changes.join() === 'transform');
+  expect(`the mark swept in once by its layers' transform, about 450 ms, got ${JSON.stringify(sweep)}`, sweep !== null && sweep.pseudo === '::after' && sweep.duration === 450 && sweep.iterations === 1 && sweep.changes.join() === 'transform');
   // Three moments of it, held still to be pictured: how far across the row the layer has come at each.
   const row = page.locator(`.view .grid tbody tr[data-row="${deep}"]`);
   const across = [];
@@ -144,13 +145,13 @@ try {
     across.push(
       await page.evaluate(
         ({ id, at }) => {
-          const one = document.getAnimations().find((animation) => animation.animationName === 'row-found');
-          if (one) {
+          // A layer in each cell, all held at the same moment.
+          for (const one of document.getAnimations().filter((animation) => animation.animationName === 'row-found')) {
             one.pause();
             one.currentTime = at;
           }
-          const tr = document.querySelector(`.view .grid tbody tr[data-row="${id}"]`);
-          const matrix = new DOMMatrix(getComputedStyle(tr, '::after').transform);
+          const td = document.querySelector(`.view .grid tbody tr[data-row="${id}"] > td`);
+          const matrix = new DOMMatrix(getComputedStyle(td, '::after').transform);
           return matrix.a;
         },
         { id: deep, at },
@@ -160,14 +161,23 @@ try {
     await page.screenshot({ path: `${out}/rowfound-sweep-${nth}-${scheme}.png`, clip: { x: Math.max(0, box.x - 8), y: box.y - 40, width: Math.min(900, box.width + 16), height: box.height + 80 } });
   }
   expect(`the layer coming across the row from its left, further at each moment, got ${JSON.stringify(across)}`, across[0] > 0 && across[0] < across[1] && across[1] < across[2] && across[2] < 1);
-  await page.evaluate(() => document.getAnimations().find((animation) => animation.animationName === 'row-found')?.finish());
+  await page.evaluate(() => document.getAnimations().filter((animation) => animation.animationName === 'row-found').forEach((one) => one.finish()));
+  // A layer in each cell, never the row's own: a table's row holds nothing placed in it in WebKit, where a layer of the
+  // row's lay over the whole table (card 1024, `rowshade.mjs`).
   const held = await page.evaluate((id) => {
     const tr = document.querySelector(`.view .grid tbody tr[data-row="${id}"]`);
-    const after = getComputedStyle(tr, '::after');
-    const frozen = tr.querySelector('td.frozen');
-    return { transform: after.transform, z: Number(after.zIndex), frozenZ: frozen ? Number(getComputedStyle(frozen).zIndex) : 0, ground: after.backgroundColor, running: document.getAnimations().some((animation) => animation.animationName === 'row-found' && animation.playState === 'running') };
+    const cells = [...tr.cells].map((td) => {
+      const after = getComputedStyle(td, '::after');
+      // Scaled from the row's left edge, wherever the cell is in it: together they sweep as one.
+      const from = tr.getBoundingClientRect().left - td.getBoundingClientRect().left;
+      return { frozen: td.classList.contains('frozen'), transform: after.transform, ground: after.backgroundColor, placed: after.position, origin: Math.abs(parseFloat(after.transformOrigin) - from) <= 1 };
+    });
+    return { own: getComputedStyle(tr, '::after').content, cells, running: document.getAnimations().some((animation) => animation.animationName === 'row-found' && animation.playState === 'running') };
   }, deep);
-  expect(`the mark held over the whole row, its frozen cells too, nothing moving once swept, got ${JSON.stringify(held)}`, held.transform === 'none' && held.z > held.frozenZ && !held.running && held.ground !== 'rgba(0, 0, 0, 0)');
+  expect(
+    `the mark held over the whole row, a layer in each cell, its frozen cells too, nothing moving once swept, got ${JSON.stringify(held)}`,
+    held.own === 'none' && held.cells.length > 0 && held.cells.every((one) => one.transform === 'none' && one.placed === 'absolute' && one.origin && one.ground !== 'rgba(0, 0, 0, 0)') && !held.running,
+  );
   await page.screenshot({ path: `${out}/rowfound-1-marked-${scheme}.png` });
 
   // ── Another row opened from the table takes the mark ──

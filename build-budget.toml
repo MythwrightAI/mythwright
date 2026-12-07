@@ -351,7 +351,17 @@ test_run_s = 450
 # Raised to 536 on 2026-12-05 for `received` (card 951, O1), the factory's
 # own crate that reads OpenTelemetry: one of the workspace's, using only
 # `serde_json`, `sha2` and `base64`, which were here; nothing new is fetched.
-packages = 536
+# Raised to 540 on 2026-12-05 on the owner's word, gzip for OpenTelemetry
+# received over HTTP (card 951, O2): an exporter may send its body with
+# `Content-Encoding: gzip`, as the spec has it. `flate2` 1.1.10 with only its
+# pure-Rust backend (`default-features = false, features = ["rust_backend"]`),
+# which brings `miniz_oxide` 0.9.1 (flate2 1.1.10 asks for 0.9 with its `simd`
+# feature), `simd-adler32` 0.3.10 and `adler2` 2.0.1; `crc32fast` was here.
+# All four were in the machine's cargo registry; nothing was fetched. No C.
+# And to 541 the same day for `acting` (card 998), the studio's actions
+# moved out of `studio` when that was at its ceiling: one of the workspace's,
+# using only crates of its own and `serde_json`; nothing new is fetched.
+packages = 541
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -492,6 +502,14 @@ remeasure_after_growth_percent = 10
 # a run's frames and its writes: what spreads is how many pages SQLite
 # writes for the same rows, not what a card does. 930 sat inside that
 # spread; 945 is the spread and a little over, as the others are set.
+# 2026-12-05 (card 934, decision 0012): who opens a project is written in
+# the write that makes what opens it: a project's maker named on it, and
+# each slot of its fleet named on it and `whole` in every workspace, each
+# an `identity.member.*` event in the factory's journal. No write and no
+# commit more: the same writes say more, which the frames count: 936 where
+# the base came to 903 to 913, some 23 more. Over release's spread (923 to
+# 933, above) that is up to 956, so `plain_frames` is 960, the spread and
+# a little over.
 [card]
 plain_events = 233
 plain_stored = 65
@@ -500,7 +518,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 945
+plain_frames = 960
 plain_decided = 28740
 command_events = 240
 command_stored = 67
@@ -529,6 +547,11 @@ council_decided = 47890
 # events, 204 writes and 900 frames and the text's at the same place to
 # 225, 206 and 896. Each figure here is five in a hundred over the
 # behaviour's, rounded up.
+# `behaved_frames` raised from 945 to 960 on 2026-12-06 (card 934,
+# decision 0012), for the reason `plain_frames` was: the same writes say
+# who opens what is made, an `identity.member.*` event each, and no write
+# or commit more. The reviewed card came to 922 to 941 frames in six runs
+# alone, and to 950 once in the gate on four processors.
 behaved_events = 235
 behaved_stored = 65
 behaved_instances = 9
@@ -536,7 +559,7 @@ behaved_runs = 27
 behaved_done = 648
 behaved_writes = 215
 behaved_commits = 215
-behaved_frames = 945
+behaved_frames = 960
 behaved_decided = 28810
 
 # A factory at rest (card 956): four projects with their fleets and stand-in

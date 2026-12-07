@@ -234,3 +234,13 @@ export const propsOf = async (page) => {
   await there.locator('.topic-details-list > .doc-prop').first().waitFor();
   return there.locator('.topic-details-list');
 };
+
+// A page's action row (card 1013): in its head, or, while a drawer is open beside the page at the workbench's right
+// edge, carried into the band over the drawer (`drawerband.ts`), the same buttons at the window's end. A check that
+// presses or reads a button of the row finds it in either, by `actsOf`.
+
+/** The band over an open drawer, which holds the action row of the page beside it. */
+export const BAND = '.main > .drawer-band';
+
+/** The head `head` (a locator: `.doc-top`, a `.view-head`) or the band over the drawer: wherever its action row is. */
+export const actsOf = (page, head) => head.or(page.locator(BAND));

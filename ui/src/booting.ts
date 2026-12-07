@@ -5,10 +5,18 @@
 // loading has taken a moment (`BOOTING_WAITS`), so a quick start shows nothing of it; it fades out once the first view
 // has been drawn whole (`booted`, from `main.tsx`), or at once where the client could not start, to say so. Where the
 // daemon is not answering an open page (it is being started again), `views/restarting.tsx` puts the same screen over
-// the page, saying what it waits on, until the events arrive again. While it waits, a calm wave passes through the
-// mark's strokes (card 974, `booting.css`), stilled as the screen goes. It goes as a slight, calm fade, nothing else
-// moving (card 938, the owner: "just a very slight fade nothing crazy"); where less movement is asked for, a shorter one, since
-// a fade moves nothing, and where the engine has no `animate`, the same fade as a transition of its opacity.
+// the page, saying what it waits on, until the events arrive again. The mark is still (card 987). It goes as a slight,
+// calm fade, nothing else moving (card 938, the owner: "just a very slight fade nothing crazy"); where less movement is
+// asked for, a shorter one, since a fade moves nothing, and where the engine has no `animate`, the same fade as a
+// transition of its opacity.
+
+// **An animation of the mark** is kept ready and drawn nowhere today (card 987: still for now, with the ability to
+// animate kept). It goes in by the screen saying `data-animate`: on `#booting` in `index.html` for the start, and on
+// the `.booting-again` of `views/restarting.tsx` for the daemon away. Its keyframes and what each stroke does are in
+// `booting.css` under `.booting[data-animate]` (card 974's wave is there). Whatever goes in **must stop with the
+// fade**: `goes` puts `.booting-going` on the screen as it begins to fade, and the style sheet pauses every stroke's
+// animation under it, so nothing moves in the mark while it goes, and it must be `none` where less motion is asked for.
+// `scripts/booting.mjs` sets the attribute itself to hold both, and holds that, unset, nothing in the screen moves.
 
 import { still as lessMotion } from './tabheld.ts';
 

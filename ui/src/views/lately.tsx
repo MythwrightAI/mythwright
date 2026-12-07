@@ -23,6 +23,7 @@ import { held } from '../chosen.ts';
 import { heldStill, pinnedNow, projectOf, recentAll, recentNow, said } from '../lately.ts';
 import type { Line } from '../lately.ts';
 import { knownNow, lately, pinning, removeFromRecents } from '../latelykept.ts';
+import { newestShows, newestTab } from '../newestread.ts';
 import { workspaces } from '../spaces.ts';
 import { isCurrent } from '../panelcurrent.ts';
 import { openTab, projects } from '../store.ts';
@@ -49,8 +50,11 @@ import { RowActs } from './rowacts.tsx';
  */
 function Kept({ line, recent }: { line: Line; recent?: boolean }) {
   const { thing, key, title, whose } = line;
-  const current = isCurrent(key);
-  const items = () => [pinning(thing), ...(recent ? [{ label: 'Remove from Recents', act: () => removeFromRecents(thing) }] : []), ...newTabLines(thing)];
+  // A pin of a table's newest is what its row is now: marked where that shows, and opened apart as that.
+  const shows = thing.kind === 'newest' ? newestShows(thing) : thing;
+  const current = isCurrent(shows ? tabKey(shows) : key);
+  const items = () => [pinning(thing), ...(recent ? [{ label: 'Remove from Recents', act: () => removeFromRecents(thing) }] : []), ...(shows ? newTabLines(shows) : [])];
+  const said = thing.kind === 'newest' ? `${title}. ${newestTab(thing).said}.` : whose ? `${title}, of ${whose}` : title;
   return (
     // Each in a place of its own, as a project's row is in its tree: a row directly in the list is what a project is found by.
     <div class="lately-thing" data-thing={key}>
@@ -61,7 +65,7 @@ function Kept({ line, recent }: { line: Line; recent?: boolean }) {
           offer({ x: event.clientX, y: event.clientY }, items());
         }}
       >
-        <button class="nav-item" aria-current={current} data-names={names(thing)} title={whose ? `${title}, of ${whose}` : title} onClick={() => openTab(thing)}>
+        <button class="nav-item" aria-current={current} data-names={shows ? names(shows) : undefined} title={said} onClick={() => openTab(thing)}>
           <span class="glyph">{tabTitle(thing).glyph}</span>
           <span class="truncate">{title}</span>
           {whose && <span class="lately-whose">{whose}</span>}

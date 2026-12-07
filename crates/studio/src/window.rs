@@ -87,7 +87,8 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
     };
     // Whoever reads with a key is the key, as what they change is said to be the key's (`Records::write_also`).
     let me = reader.key.as_ref().map_or_else(|| reader.actor(), |key| format!("key:{key}"));
-    let held = held_to(&columns, &conditions, band, &Reader::new(now, asked.zone.as_deref(), &me));
+    let mut held = held_to(&columns, &conditions, band, &Reader::new(now, asked.zone.as_deref(), &me));
+    held.extend(table.placed(&columns, reader)?);
     let hides = view.and_then(|view| view.hides.clone()).unwrap_or_default();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &hides, typed));
     let group = by.and_then(|by| columns.iter().find(|column| column.name == by).cloned());

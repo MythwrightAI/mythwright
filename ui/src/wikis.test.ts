@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { besideOf, between, everyPage, holding, landing, listedWikis, movesFor, ownerOf, ownersFor, pathOf, readTree, subtreeOf, UNTITLED, wikiQuestion, withPages } from './wikis.ts';
+import { besideOf, between, everyPage, holding, landing, listedWikis, movesFor, ownerOf, ownersFor, pagesUnder, pathOf, readTree, subtreeOf, UNTITLED, wikiQuestion, withPages } from './wikis.ts';
 import type { Drawn } from './wikis.ts';
 import type { Line } from './wikis.ts';
 
@@ -142,4 +142,22 @@ test('a page is given only to another owner than its own: its workspace, another
   assert.equal(ownerOf({ project: 'shop', workspace: null }), 'project:shop');
   assert.equal(ownerOf({ project: null, workspace: 'garden' }), 'workspace:garden');
   assert.equal(ownerOf({ project: null, workspace: null }), null);
+});
+
+test('a page linked into a project unfolds into the pages under it in the order they stand, and one with none into nothing', () => {
+  const lines = [
+    { id: 'w', parent: null, position: 1, status: null },
+    { id: 'b', parent: 'w', position: 2, status: null },
+    { id: 'a', parent: 'w', position: 1, status: null },
+    { id: 'a1', parent: 'a', position: 1, status: null },
+  ];
+  assert.deepEqual(
+    pagesUnder(lines, 'w').map((one) => [one.line.id, one.pages.map((page) => page.line.id)]),
+    [
+      ['a', ['a1']],
+      ['b', []],
+    ],
+  );
+  assert.deepEqual(pagesUnder(lines, 'b'), []);
+  assert.deepEqual(pagesUnder(lines, 'gone'), [], 'a page not read holds nothing');
 });

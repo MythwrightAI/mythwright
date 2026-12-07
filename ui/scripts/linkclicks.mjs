@@ -42,7 +42,8 @@ let asked = 0;
 const site = createServer((request, answer) => {
   asked += 1;
   if (request.url === '/favicon.ico') return answer.writeHead(200, { 'content-type': 'image/png' }).end(ICON);
-  answer.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>The article</title><p>The article.</p>');
+  // It refuses to be framed elsewhere, as most news sites do: beside, its article is read (card 1019).
+  answer.writeHead(200, { 'content-type': 'text/html', 'x-frame-options': 'DENY' }).end('<!doctype html><title>The article</title><p>The article.</p>');
 });
 await new Promise((listening) => site.listen(0, '127.0.0.1', listening));
 const where = `127.0.0.1:${site.address().port}`;
@@ -102,10 +103,12 @@ try {
   expect('the icon read from the factory', (await icon.getAttribute('src')).startsWith(`/api/icons/${encodeURIComponent(where)}?by=`));
   await page.screenshot({ path: `${out}/linkclicks-1-icon.png`, clip: { x: linkBox.x - 60, y: linkBox.y - 30, width: 520, height: 120 } });
 
-  // ---- a click on the link reads it in the drawer, as the reader's setting is first (card 966) ---------------
+  // ---- a click on the link offers both ways, and Open beside reads it in the drawer (cards 966, 1019) ---------
   // Twice: a press that opens a link leaves the caret where it was, so the same link pressed again opens again.
   for (let time = 1; time <= 2; time += 1) {
+    // Both ways offered at the pointer, until the reader says one (card 1019): Open beside chosen.
     await link.click();
+    await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).click();
     await page.locator('.drawer .article-read').waitFor();
     expect(`no tab opened for a click that reads the link in the drawer, time ${time} (${opened.length})`, opened.length === 0);
     expect(`the caret not put in the link by the press, time ${time}`, await page.evaluate(() => !getSelection()?.anchorNode?.parentElement?.closest('.ProseMirror a[href^="http"]')));

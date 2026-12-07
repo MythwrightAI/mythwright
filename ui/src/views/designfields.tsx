@@ -90,6 +90,8 @@ export interface FieldProps {
   fallback?: string;
   /** What stands where its label's word is: a corner's mark. */
   mark?: ComponentChildren;
+  /** Whether a style wider than the breakpoint edited says it: where taking it away there would lay that back. */
+  wider?: boolean;
 }
 
 /** `property` of the node `id` set (null: taken away) where it is edited: at a breakpoint, or as its own style or an override. */
@@ -189,9 +191,11 @@ export function StyleField({ editor, screen, id, property, value, tokens, writes
 }
 
 /** Width or height: as wide as what is in it, as wide as its parent, or so many pixels. */
-export function SizeField({ editor, screen, id, property, value, writes, overridden, at }: Omit<FieldProps, 'tokens'>) {
+export function SizeField({ editor, screen, id, property, value, writes, overridden, at, wider }: Omit<FieldProps, 'tokens'>) {
   const said = value === undefined || value === null ? '' : String(value);
-  const mode = said === '' ? 'hug' : said === '100%' ? 'fill' : 'fixed';
+  // `auto` is Hug, as nothing said is: what Hug writes at a breakpoint where a wider style says a size (card 910, C10).
+  const mode = said === '' || said === 'auto' ? 'hug' : said === '100%' ? 'fill' : 'fixed';
+  const hug = at && wider ? 'auto' : null;
   const [text, setText] = useState(said);
   useChanged(() => setText(said), `${id}\u0000${said}`);
   const set = (next: Json | null) => styled(editor, screen, id, at, property, next);
@@ -199,7 +203,7 @@ export function SizeField({ editor, screen, id, property, value, writes, overrid
     <div class="inspect-field inspect-size" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
         <span class="inspect-label">{wordsOf(property)[0]}</span>
-        <select aria-label={`${wordsOf(property)[1]}, how`} value={mode} disabled={!writes} onChange={(event) => set(event.currentTarget.value === 'hug' ? null : event.currentTarget.value === 'fill' ? '100%' : '120px')}>
+        <select aria-label={`${wordsOf(property)[1]}, how`} value={mode} disabled={!writes} onChange={(event) => set(event.currentTarget.value === 'hug' ? hug : event.currentTarget.value === 'fill' ? '100%' : '120px')}>
           <option value="hug">Hug</option>
           <option value="fill">Fill</option>
           <option value="fixed">Fixed</option>

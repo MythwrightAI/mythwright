@@ -353,7 +353,7 @@ export function BoardView({ project }: { project: string }) {
   // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
   const tabbed = offered(asDrafted(table.views, table.drafts));
   // A board's cards are worked, not studied, nor laid out as a chart: a table of them is, and its Tools panel's Chart counts them.
-  const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study' && way.kind !== 'chart');
+  const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study' && way.kind !== 'chart' && way.kind !== 'form');
   const view = tabbed.find((one) => one.name === viewing) ?? tabbed[0] ?? FIRST;
   // What the view being looked at leaves out is not a column of it; a card is still opened to the whole of it.
   const hides = leftOut(view, table.fields);

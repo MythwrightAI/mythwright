@@ -586,6 +586,7 @@ impl Collections {
                         *option = to.clone();
                     }
                     typed::hues::renamed(one, &from, &to);
+                    typed::described::renamed(one, &from, &to);
                     let mut views = false;
                     for view in &mut table.views {
                         views |= view.option_renamed(&of, &from, &to);
@@ -692,6 +693,16 @@ impl Collections {
                 self.reshape(&table, by, move |table| {
                     typed::hues::choose_in(table, &of, &chosen)?;
                     Ok(Done::of(&of, "coloured"))
+                })
+                .await
+            }
+            // What a column and its options mean is said as its colours are, and gives nothing either.
+            Change::Described(said) => {
+                by.require(plain::SCOPE)?;
+                let chosen = typed::described::read(&was, &said)?;
+                self.reshape(&table, by, move |table| {
+                    typed::described::choose_in(table, &of, &chosen)?;
+                    Ok(Done::of(&of, "described"))
                 })
                 .await
             }

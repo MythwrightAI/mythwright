@@ -45,6 +45,9 @@ rename like any other.
 | inbox | `told` (crate), `inbox` | `crates/told`, `crates/talk/src/inbox.rs`, `ui/src/views/inbox.tsx` | What was addressed to somebody: a line each, done or put away. | |
 | project | same | `crates/projects`, `ui/src/views/project.tsx` | A folder of work with its board, tables, library, pipelines and environments. | |
 | workspace | same | `crates/workspaces`, `ui/src/workspaces.ts` | What groups projects and channels. | |
+| member | `Membered`, `project_members`, `workspace_members` (tables), `/api/members` (route) | `crates/people/src/membered.rs`, `crates/api/src/routes/members.rs`, `ui/src/views/membersaccess.tsx` | Of a project, somebody named on it; of a workspace, somebody in it with a reach. Who opens a project is decision 0012. | |
+| reach | `Reach` | `crates/people/src/membered.rs`, `ui/src/membered.ts` | How far a workspace's member opens it: `whole`, every project of it open to it, or `named`, only those they are named on. | |
+| opens | `Opens` | `crates/kernel/src/opens.rs` | What somebody may find of the factory at all: the projects and workspaces open to them, or everything. | |
 | channel | same | `crates/talk/src/channels.rs`, `ui/src/views/channel.tsx` | Where people and agents talk, kept or open. | |
 | environment | same | `crates/environments`, `ui/src/views/projectenvs.tsx` | Of a project: a set of variables and secrets, each built from a branch. | |
 | profile | same | `crates/folders/src/profile.rs` | A separate copy of the factory, with data of its own. | |
@@ -53,5 +56,6 @@ rename like any other.
 | turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
 | secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
 | view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |
+| form | same | `crates/typed/src/forms.rs`, `crates/forms`, `ui/src/views/formedit.tsx`, `ui/src/views/formfill.tsx` | A view of a table that others fill in, each send one row; filled in at `/form/<project>/<table>/<id>` and on a page. A row's own page is not called its form. | |
 | Trash | same | `crates/trash` | What was taken away, kept to be given back for a while. | |
 | council | same | `crates/agents/src/council.rs` | Agents asked the same thing, each in a seat, and what they came to. | |
