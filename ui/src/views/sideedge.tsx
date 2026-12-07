@@ -5,39 +5,30 @@
 // step, with Shift a bigger one, and Home and End put it at either end.
 //
 // While it is held only the panel is laid out at each frame (`held.ts`):
-// it is given the width the pointer asks for, and the page beside it keeps
-// the width it had and is moved across by a transform, against the
-// panel's edge, which the edge's line is at. Laying the page out at every
-// frame was what a drag cost beside a board of a few hundred cards or a
-// long topic, and in the desktop window's WebKit, drawn without a GPU, the
-// panel fell far behind the pointer. Let go, the shell is given the width
-// (`--side-width`, which is not handed down to everything in the page:
+// it is given the width the pointer asks for and is drawn over the page
+// beside it, with a shadow, and the page stays where it is, at the width it
+// had (the owner, 2026-12-07, card 1055: moved across, the page went off
+// the window's right side until the edge was let go). Laying the page out
+// at every frame was what a drag cost beside a board of a few hundred cards
+// or a long topic, and in the desktop window's WebKit, drawn without a GPU,
+// the panel fell far behind the pointer. Let go, the shell is given the
+// width (`--side-width`, which is not handed down to everything in the page:
 // `edges.css`) and the page is laid out once, at the room left it. The
 // pointer is the edge's until it is let go, wherever it goes, so it is
-// never lost on the way. What is at the top right of the window is not moved
-// with the page: the row of tabs there is laid out the narrower by as much
-// as the page was moved, so that Help and the bell at its end stay against
-// the window's buttons, and the room kept for those is moved back
-// (`--side-slid`, `edges.css`; `scripts/corner.mjs`).
+// never lost on the way.
 
 import { useRef } from 'preact/hooks';
 import { hold, type Holding, holding } from '../held.ts';
 import { fitSide, setSideWidth, sideKeyed, sideRange, sideWidth, USUAL_SIDE } from '../side.ts';
 
-/** What the page beside the panel is while it is moved across (`edges.css`). */
-const SLIDING = 'side-sliding';
+/** What the panel is while it is drawn over the page beside it (`edges.css`). */
+const OVER = 'side-over';
 
-/**
- * What a drag of the edge moves: the shell, the panel laid out at each frame, and the page beside it, moved by a transform;
- * and what stays where it is at the top right of the window as the page is moved, told how far it was (`--side-slid`, `edges.css`):
- * the row of tabs with Help and the bell at its end, and the room kept for the window's buttons beside it.
- */
+/** What a drag of the edge moves: the shell, given the width once let go, and the panel, laid out at each frame over the page. */
 interface Dragged {
   holding: Holding;
   shell: HTMLElement | null;
   panel: HTMLElement | null;
-  page: HTMLElement | null;
-  kept: HTMLElement[];
 }
 
 export function SideEdge() {
@@ -54,9 +45,7 @@ export function SideEdge() {
     edge.style.setProperty('--side-width', `${width}px`);
     dragged.panel?.style.removeProperty('width');
     dragged.panel?.style.removeProperty('--side-width');
-    dragged.page?.style.removeProperty('transform');
-    dragged.page?.classList.remove(SLIDING);
-    for (const one of dragged.kept) one.style.removeProperty('--side-slid');
+    dragged.panel?.classList.remove(OVER);
     edge.classList.remove('held');
     holding(false);
     setSideWidth(width, true);
@@ -81,8 +70,6 @@ export function SideEdge() {
         const edge = event.currentTarget;
         const shell = edge.parentElement;
         const panel = shell?.querySelector<HTMLElement>(':scope > .sidebar') ?? null;
-        const page = shell?.querySelector<HTMLElement>(':scope > .main') ?? null;
-        const kept = [...(page?.querySelectorAll<HTMLElement>('.panes > :is(.tabs, .placebar):has(> .tabs-tail), .panes > .tabs-corner') ?? [])];
         // The window is as wide as it is for as long as the edge is held.
         const wide = window.innerWidth;
         const from = sideWidth.value;
@@ -92,12 +79,10 @@ export function SideEdge() {
           panel?.style.setProperty('width', `${width}px`);
           // And what the panel's tree is drawn by (how far in each level is: `folding.css`).
           panel?.style.setProperty('--side-width', `${width}px`);
-          page?.classList.add(SLIDING);
-          page?.style.setProperty('transform', `translateX(${width - from}px)`);
-          for (const one of kept) one.style.setProperty('--side-slid', `${width - from}px`);
+          panel?.classList.add(OVER);
           edge.setAttribute('aria-valuenow', String(width));
         } });
-        held.current = { holding: holds, shell: shell ?? null, panel, page, kept };
+        held.current = { holding: holds, shell: shell ?? null, panel };
         edge.setPointerCapture(event.pointerId);
         edge.classList.add('held');
         holding(true);

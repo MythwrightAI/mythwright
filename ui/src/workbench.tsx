@@ -477,13 +477,12 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   const top = cornered && box.y < EDGE;
   // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
   const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
-  // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
-  // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
-  // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
+  // That row ends where the window's buttons begin, or at the window's edge. While the side panel's edge is held the panel
+  // is drawn over the page, which stays where it is (`views/sideedge.tsx`, card 1055), so the row's end does not move.
   const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
   // A row lower down at the right edge stands beside an open drawer, which is attached under the page's action row (card
   // 995, `drawertop.ts`); the first row runs across the top over both, as the window's buttons do.
-  const width = topRight ? `calc(${across} - var(--side-slid))` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
+  const width = topRight ? `calc(${across})` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
