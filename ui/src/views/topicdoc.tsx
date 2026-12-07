@@ -96,6 +96,8 @@ export function DocField(props: {
   const editor = useRef<Handle | null>(null);
   const timer = useRef(0);
   const flying = useRef(false);
+  // The save on its way, where one is: what joining afresh waits for before it saves what the page shows (card 1005).
+  const inFlight = useRef<Promise<unknown> | null>(null);
   const replacing = useRef(false);
   // Others' steps being taken in: no change of this page's own (card 905, B1).
   const receiving = useRef(false);
@@ -188,7 +190,9 @@ export function DocField(props: {
     stated('saving');
     const sent = showing.current;
     const text = props.kept ? props.kept(sent) : sent;
-    const kept = await holding.save(props.name, text, base.current, leaving, together && editor.current ? { room: room.current, version: editor.current.version() } : undefined);
+    const asked = holding.save(props.name, text, base.current, leaving, together && editor.current ? { room: room.current, version: editor.current.version() } : undefined);
+    inFlight.current = asked;
+    const kept = await asked;
     flying.current = false;
     if (!kept) return stated('failed');
     // Both it and somebody else changed the same lines differently: nothing was written, and whoever writes it chooses.
@@ -313,17 +317,52 @@ export function DocField(props: {
     const snapshot = was.written();
     const kept = was.unsent();
     // What it shows and the room had not saved is saved first: by the page that saves, all it shows that is not saved;
-    // by any other, what it had not sent (what it had sent, the page that saves has too).
-    if (live.leads() ? !same() : kept > 0) await latest.current(false, true);
+    // by any other, what it had not sent (what it had sent, the page that saves has too). A save on its way is waited
+    // for first: one that only said it would save once that was answered left what was typed unsaved, and the room
+    // joined next took it away (card 1005). What is typed meanwhile is saved too, a few times at most.
+    for (let saved = 0; saved < 3 && (live.leads() ? !same() : (saved === 0 ? kept : was.unsent()) > 0); saved++) {
+      for (let waited = 0; waited < 3 && flying.current && inFlight.current; waited++) await inFlight.current.catch(() => null);
+      const before = showing.current;
+      await latest.current(false, true);
+      if (flying.current || showing.current === before) break;
+    }
+    // What the document was saved as, which what is typed from here goes from.
+    const savedAs = base.current;
     const again = await live.join(props.name);
     const now = editor.current;
     if (!again || !now) return;
     room.current = again.room;
     // The room made from what it showed then: it carries on, what was typed since its steps to send. Made from anything
-    // else (another page's, a save put together with a change made elsewhere): it takes the room's text.
-    if (now.normal(again.base) === now.normal(snapshot)) now.carryOn(again.base, again.based);
-    else now.restart(again.base, again.based);
+    // else (another page's, a save put together with a change made elsewhere): it takes the room's text, and goes from
+    // that, so that the next save is never the room's text written over what was saved. What was saved and the room has
+    // not, the page that saves puts in as its own steps, under those of others it takes in next; any other is brought
+    // it by that page's, as the document as kept changed.
+    if (now.normal(again.base) === now.normal(snapshot) || now.normal(again.base) === now.normal(savedAs)) now.carryOn(again.base, again.based);
+    else {
+      now.restart(again.base, again.based);
+      base.current = again.base;
+      // As it was saved, which holds what was there besides (the daemon put the two together), never what the page
+      // shows, which may lack what another saved.
+      if (live.leads() && now.normal(savedAs) !== now.normal(again.base)) {
+        replacing.current = true;
+        now.replace(savedAs, true);
+        replacing.current = false;
+        base.current = savedAs;
+      }
+      shown.current = now.normal(base.current);
+      showing.current = now.written();
+    }
     takeIn(again.steps);
+  };
+  // Steps of the room a page behind has not seen, asked for by sending none at the version it has: handed them as any
+  // page behind is, and not joined afresh, which would put the room's text back over what it typed (card 1005).
+  const catchUp = async () => {
+    const now = editor.current;
+    if (!now || !live) return;
+    const answer = await live.send(props.name, room.current, now.version(), []);
+    if (!answer) return;
+    if (answer.rejoin) return rejoin();
+    if (answer.steps) takeIn(answer.steps);
   };
   // Whether the room is still the one it joined, and what it has not seen: the room as it is now asked, and joined
   // afresh where it is another (the daemon was started again since).
@@ -331,7 +370,8 @@ export function DocField(props: {
     const again = live ? await live.join(props.name) : null;
     const now = editor.current;
     if (!again || !now) return;
-    if (again.room !== room.current || again.based > now.version()) return rejoin();
+    if (again.room !== room.current) return rejoin();
+    if (again.based > now.version()) return catchUp();
     takeIn(again.steps);
   };
   // Others' steps as they are taken, and where their cursors are.

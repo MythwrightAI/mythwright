@@ -14,7 +14,10 @@
 //!
 //! **Saving** stays as `Topics::save` makes it: one page of those writing a
 //! document saves it, at a version, and the room then holds that text as its
-//! base and forgets the steps it takes in. A whole text saved by any other
+//! base, which a page joining goes from; the steps it takes in are kept a
+//! while for a page still behind it, handed them as any page behind is (card
+//! 1005: told to join afresh, such a page put back the saved text over what
+//! it had typed). A whole text saved by any other
 //! door (an agent's) is put together with the page's by that save.
 //!
 //! **Who is here** (`topic.live.here`) is never kept: each page says where its
@@ -44,6 +47,10 @@ use serde_json::{Value, json};
 pub const GONE_AFTER_MS: i64 = 60_000;
 /// The most steps a room holds unsaved: a page that sends more is asked to save first.
 pub const MOST_STEPS: usize = 20_000;
+/// How many steps a room keeps from before its base, for a page still behind a save (card 1005): one that sent its
+/// own at a version the save went past is handed what it has not seen, as any page behind is, and not told to join
+/// afresh, which put back over what it had typed the text the room was saved as.
+pub const KEPT_BEHIND: u64 = 2_000;
 
 /// One step taken: the version it made, what it says, and which page sent it.
 #[derive(Clone, Debug)]
@@ -99,7 +106,9 @@ struct Room {
     version: u64,
     based: u64,
     base: String,
+    /// The steps after `from`: those after `based` are unsaved, and those before it are kept for a page still behind.
     steps: Vec<Stepped>,
+    from: u64,
 }
 
 /// What joining a document hands a page: the text the steps go from, the version that text is at, the steps since, and
@@ -159,7 +168,7 @@ impl Rooms {
             room: room.name.clone(),
             base: room.base.clone(),
             based: room.based,
-            steps: room.steps.clone(),
+            steps: room.steps.iter().filter(|one| one.version > room.based).cloned().collect(),
             version: room.version,
         }
     }
@@ -181,14 +190,15 @@ impl Rooms {
         let Some(room) = rooms.get_mut(&(topic.to_string(), field.to_string())) else {
             return Err(Refused::Unknown);
         };
-        if version > room.version || version < room.based {
+        if version > room.version || version < room.from {
             return Err(Refused::Unknown);
         }
         if version < room.version {
             let since = room.steps.iter().filter(|one| one.version > version).cloned().collect();
             return Err(Refused::Behind { steps: since, version: room.version });
         }
-        if room.steps.len() + steps.len() > MOST_STEPS {
+        let unsaved = room.steps.iter().filter(|one| one.version > room.based).count();
+        if unsaved + steps.len() > MOST_STEPS {
             return Err(Refused::Full);
         }
         let taken: Vec<Stepped> = steps
@@ -201,7 +211,8 @@ impl Rooms {
         Ok((room.version, taken))
     }
 
-    /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, and the steps up to it are let go.
+    /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, which a page that
+    /// joins goes from; the steps up to it are kept for a page still behind it, at most [`KEPT_BEHIND`] of them.
     /// A save at a version the room has gone past, or does not know, changes nothing of it.
     pub fn saved(&self, topic: &str, field: &str, (name, version): (&str, u64), text: &str) {
         let mut rooms = locked(&self.rooms);
@@ -212,7 +223,10 @@ impl Rooms {
         }
         room.base = text.to_string();
         room.based = version;
-        room.steps.retain(|one| one.version > version);
+        // Those before it are kept a while for a page behind, which is handed them as any page behind is.
+        room.from = room.from.max(version.saturating_sub(KEPT_BEHIND));
+        let from = room.from;
+        room.steps.retain(|one| one.version > from);
     }
 
     /// `sitting` saved `field` of `topic` as it then reads `kept`, nothing else put into it; or, with no sitting, the
