@@ -74,8 +74,11 @@ export type Tab =
   | { kind: 'blueprints'; project: string }
   /** Settings, at the section the address says after `/settings/` (`settingsshown.ts`): no part of what the tab is known by. */
   | { kind: 'settings'; at?: string }
-  /** What was deleted, kept to be given back: the factory's page, under Resources. */
-  | { kind: 'trash' }
+  /**
+   * What was deleted, kept to be given back: the factory's page, under Resources. Opened from Settings it says so
+   * (`came`), its head a breadcrumb back (card 1059); its address is the same, and a page opened anew is the plain one.
+   */
+  | { kind: 'trash'; came?: 'settings' }
   /** The factory's secrets: the owner's page, reached from Settings. */
   | { kind: 'secrets' }
   | { kind: 'profile' }

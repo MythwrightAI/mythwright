@@ -3,9 +3,10 @@
 // no others (the owner, card 770: "it should only count agents actively
 // working on something"). With none at work nothing is there; with one or
 // more, words, not a pill (the owner, card 876): "1 agent at work", "3 agents
-// at work", underlined as the app's links are, the app's own mark beside them
-// on the left, quietly breathing in grey (still where less movement is
-// asked for). It follows the turns as they begin and end (`working`), and
+// at work", underlined as the app's links are, with the quiet dot it had before
+// on their left (the owner, 2026-12-07: the app's mark there taken back out),
+// lit and breathing a few times as agents set to work (still where less
+// movement is asked for). It follows the turns as they begin and end (`working`), and
 // asks nothing. A channel with no agents has none.
 //
 // Pressed, it opens over the box a list of the agents of the channel doing
@@ -32,7 +33,6 @@ import { agentState, classes } from '../util.ts';
 import { Floating } from './offered.tsx';
 import { PlanBar } from './planbar.tsx';
 import { atWork } from './seen.tsx';
-import { BootMark } from './restarting.tsx';
 import { reads, runsOn, Standing } from './who.tsx';
 import { kindSign } from './signs.tsx';
 
@@ -179,9 +179,7 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
         onMouseDown={stay}
         onClick={() => (open ? close(false) : setOpen(true))}
       >
-        <span class="agents-pill-mark" aria-hidden="true">
-          <BootMark />
-        </span>
+        <span class="agents-pill-dot" aria-hidden="true" />
         <span class="agents-pill-words">{says}</span>
       </button>
       {open && (

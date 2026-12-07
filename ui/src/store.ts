@@ -500,6 +500,8 @@ export function openTab(tab: Tab, hint?: Hint, instead?: string): void {
   const blank = shown && shown !== key && (isNewTab(shown) || shown === instead) ? shown : null;
   if (blank) void (blank === instead || letGoOf(blank)), (tabs.value = tabs.value.filter((open) => tabKey(open) !== blank));
   if (!tabs.value.some((open) => tabKey(open) === key)) tabs.value = [...tabs.value, tab];
+  // The Trash opened again is as it was asked for now: from Settings with its way back, else without (card 1059).
+  else if (tab.kind === 'trash') tabs.value = tabs.value.map((open) => (tabKey(open) === key ? tab : open));
   for (const told of openers) told(tab);
   if (hint) hints.value = { ...hints.value, [key]: hint };
   drawerKeeper.away(key);

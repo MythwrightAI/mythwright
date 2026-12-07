@@ -21,17 +21,8 @@
    no frame on the page (a view, a page of the site) takes the pointer from the edge as it is crossed. */
 .edge-held, .edge-held * { cursor: col-resize !important; user-select: none !important; }
 .edge-held iframe { pointer-events: none !important; }
-/* While the side panel's edge is held, the page beside it is moved across by a transform (`views/sideedge.tsx`), as a
-   layer of its own, so that moving it draws nothing of it again: what is moved past the window is cut off there, and
-   cannot be scrolled to; and where the panel is narrower than it was, the room the page has not yet taken at its right
-   is the page's ground (the panel is never narrowed by more than 380 of it: `side.ts`). */
+/* While the side panel's edge is held, the panel is drawn over the page beside it, which stays where it is at the width it
+   had until the edge is let go (`views/sideedge.tsx`, card 1055); where the panel is narrower than it was, the shell's
+   ground shows between them. Nothing of the page is moved past the window. */
 .shell { overflow: clip; }
-.shell > .main.side-sliding { will-change: transform; box-shadow: 200px 0 var(--bg0), 400px 0 var(--bg0); }
-/* What is at the top right of the window stays there while the page is moved across: the row of tabs there is laid out
-   the narrower by as much as the page was moved, so that Help and the bell at its end stay put, and the room kept for the
-   window's buttons is moved back by as much (`views/sideedge.tsx`). Set on those two only, never handed down. Where the
-   page has been moved left, they reach past it, into the room it has not yet taken: the page lets them be drawn there. */
-@property --side-slid { syntax: '<length>'; inherits: false; initial-value: 0px; }
-.tabs-corner { transform: translateX(calc(-1 * var(--side-slid))); }
-.placebar { width: calc(100% - var(--side-slid)); }
-.shell > .main.side-sliding { overflow: visible; }
+.shell > .sidebar.side-over { position: relative; z-index: 40; box-shadow: 8px 0 24px rgb(0 0 0 / 0.35); }
