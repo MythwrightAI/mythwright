@@ -129,6 +129,7 @@ pub(crate) const SCHEMA: &[&str] = &[
 ",
     crate::notices::STEP,
     crate::savedlines::STEP,
+    crate::raised::STEP,
 ];
 
 /// What kind of thing a line is.
@@ -612,9 +613,14 @@ impl Inbox {
         let noticed = tell.noticed.clone().unwrap_or_default();
         let parts = tell.parts.as_ref().map(serde_json::Value::to_string);
         let id = match there {
-            // This very telling, done twice: told once.
+            // This very telling, done twice: told once, whatever raised
+            // the line since.
             Some((_, said_by)) if said_by == tell.said_by => return Ok(None),
-            Some((id, _)) => {
+            Some((id, _)) if crate::raised::told_before(transaction, &id, tell.said_by.as_deref())? => {
+                return Ok(None);
+            }
+            Some((id, said_by)) => {
+                crate::raised::keep(transaction, &id, said_by.as_deref())?;
                 transaction.execute(
                     "UPDATE inbox SET place = ?2, came_from = ?3, why = ?4, says = ?5, said_by = ?6,
                             count = count + 1, raised = ?7, read = NULL, away = NULL, parts = ?8, agent = ?9,
@@ -884,6 +890,7 @@ impl Inbox {
             let over = passed_over(transaction, &self.memory, owner, &held, lines)?;
             lines.retain(|id| !over.contains(id));
         }
+        crate::raised::forget(transaction, "place = ?1", place)?;
         transaction.execute("DELETE FROM inbox WHERE place = ?1", [place])?;
         for (owner, lines) in owners.iter().filter(|(_, lines)| !lines.is_empty()) {
             self.said_of(writing, "inbox.away", owner, lines, Some(place))?;
@@ -911,6 +918,7 @@ impl Inbox {
                 .execute("DELETE FROM follow_changes WHERE record = ?1 AND seq = ?2", params![record, seq])?;
             for (owner, id) in &found {
                 transaction.execute("DELETE FROM saved_lines WHERE line = ?1", [id])?;
+                crate::raised::forget(transaction, "id = ?1", id)?;
                 transaction.execute("DELETE FROM inbox WHERE id = ?1", [id])?;
                 inbox.said_of(writing, "inbox.away", owner, std::slice::from_ref(id), Some(&record))?;
             }
@@ -925,6 +933,7 @@ impl Inbox {
     /// went.
     pub fn forget_owner(writing: &Writing<'_>, owner: &str) -> rusqlite::Result<usize> {
         writing.transaction().execute("DELETE FROM saved_lines WHERE owner = ?1", [owner])?;
+        crate::raised::forget(writing.transaction(), "owner = ?1", owner)?;
         writing.transaction().execute("DELETE FROM inbox WHERE owner = ?1", [owner])
     }
 

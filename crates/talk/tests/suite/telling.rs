@@ -268,7 +268,7 @@ async fn a_line_keeps_whose_words_it_hands_on_and_told_again_says_the_latest() {
 
 /// Two steps tell of the same card for the same reason, the second
 /// raising the line the first put there; then the first is done again, as
-/// a step under way when the daemon stopped is (card mythwright-1007: a
+/// a step under way when the daemon stopped is (card 1007: a
 /// card's wait told by `std/told` and by its chain's first rung, and the
 /// first told a third time once the daemon came back).
 #[tokio::test]
