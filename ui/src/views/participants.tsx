@@ -291,6 +291,7 @@ export function AddChannelMember({ channel, onClose, begins }: { channel: Channe
           }
         />
       )}
+      {channel.kept && <p class="muted add-member-kept">They will read everything said here so far.</p>}
       <Kept
         seen={seen.filter((line) => lines.includes(line))}
         at={now}
