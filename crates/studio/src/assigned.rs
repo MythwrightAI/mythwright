@@ -16,19 +16,24 @@
 //! it, as it always was; and a person is given a card whatever
 //! workspace anything is in. Nobody is let in to read anything by it,
 //! and nobody is kept from reading anything.
+//!
+//! It is the board's rule, kept beside the board, and installed by the
+//! keeper of agents as it opens (it was `agents::assigned` until card
+//! 1025 made room in that crate).
 
 use std::sync::Arc;
 
 use journal::{Journal, optional};
 use kernel::{Error, Result};
-use studio::Studio;
+
+use crate::Studio;
 
 /// Has the board ask, of each card that is given to somebody, whether
 /// its workspace has that agent. What answers holds the journal and
 /// where projects belong, and not the keeper of agents: the board is the
 /// studio's, which that keeper holds, and the two would hold each other
 /// for good.
-pub(crate) fn install(journal: &Journal, studio: &Studio) {
+pub fn install(journal: &Journal, studio: &Studio) {
     let (journal, workspaces) = (journal.clone(), studio.workspaces.clone());
     studio.board.gives_with(Arc::new(move |project, to| {
         let (journal, workspaces) = (journal.clone(), workspaces.clone());

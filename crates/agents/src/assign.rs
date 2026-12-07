@@ -227,7 +227,7 @@ async fn of_role(
     let mut asked = Fields::new();
     asked.insert("pick".into(), json!(picks));
     asked.insert("about".into(), about.clone());
-    Ok(crate::actions::dispatched(cx, &asked, Some(role), could).await)
+    Ok(crate::chosen::dispatched(cx, &asked, Some(role), could).await)
 }
 
 /// Tells the agent it was given the card, where it has a box: an agent the

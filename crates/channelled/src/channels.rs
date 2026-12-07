@@ -358,8 +358,16 @@ async fn attachment_view(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    Query(asked): Query<Whole>,
 ) -> ApiResult<axum::response::Response> {
-    Ok(served::attachments::view(&app.studio, &who, &id).await?)
+    Ok(served::attachments::view(&app.studio, &who, &id, asked.whole.is_some_and(|whole| whole == "1"))
+        .await?)
+}
+
+/// `?whole=1`: the view with no padding of its own, for a page that fills its box.
+#[derive(serde::Deserialize)]
+struct Whole {
+    whole: Option<String>,
 }
 
 /// The file of an attachment (`served::attachments::file_of`).

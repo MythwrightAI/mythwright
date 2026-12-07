@@ -154,6 +154,7 @@ mod examples;
 mod experiments;
 mod extensions;
 mod external;
+mod factoryvisuals;
 mod fenced;
 mod fetched;
 mod fieldsaid;

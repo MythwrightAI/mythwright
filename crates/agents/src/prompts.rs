@@ -154,6 +154,7 @@ pub const PROMPTS: &[Prompt] = &[
     UNCOMMENTED,
     // Told on a page (`topical`), kept with the page's other words.
     topics::asked::VISUALISE,
+    topics::asked::VISUALISE_FACTORY,
     topics::asked::ON_SECTION,
     topics::asked::ON_PAGE,
 ];
