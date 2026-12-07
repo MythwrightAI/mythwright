@@ -23,6 +23,9 @@
 //! **How often** (F4, `limited`): counted, and the send kept, in the row's own write; past the limit, its own
 //! sentence and when the next is taken, said only to somebody the form lets in and whose answers were taken.
 //!
+//! **What you sent** (F9, `sent`): a sender's own sends, read from the `form.sent` said to them alone, never from
+//! the rows.
+//!
 //! **One sentence for every miss.** A project, table or form that is not
 //! there, a form not shared, not theirs to send, broken since it was saved
 //! or let in by somebody who may no longer, and anything the add path
@@ -41,6 +44,7 @@ use typed::forms::Form;
 pub mod events;
 pub mod limited;
 pub mod read;
+pub mod sent;
 
 pub use limited::{Over, Unsent};
 
