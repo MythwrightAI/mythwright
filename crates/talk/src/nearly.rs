@@ -54,10 +54,11 @@ fn reads(words: &[String], project: Option<&str>) -> Option<&'static str> {
     }
 }
 
-/// Words that begin as a command is written and are wrong for it, as
-/// `why` says: that, and where fewer of the same words would be the
-/// command, those.
-pub(crate) fn shorter(words: &[&str], project: Option<&str>, why: String) -> Unread {
+/// Words that begin as a command is written (`written`) and are wrong for
+/// it, as `why` says: that, and where fewer of the same words would be
+/// that command, those. Fewer that are another command are not offered:
+/// `board move` said with no card is not the board, in a project's channel.
+pub(crate) fn shorter(words: &[&str], project: Option<&str>, written: &str, why: String) -> Unread {
     // In a project's channel, words that are the command for another project are that, and nothing shorter: fewer
     // of them would read the other's name as something of this one's.
     if let Some(within) = project
@@ -72,11 +73,11 @@ pub(crate) fn shorter(words: &[&str], project: Option<&str>, why: String) -> Unr
     }
     let owned: Vec<String> = words.iter().map(|word| word.to_string()).collect();
     for end in (1..owned.len()).rev() {
-        if reads(&owned[..end], project).is_some() {
+        if reads(&owned[..end], project) == Some(written) {
             return Unread::Near(format!("{why} Did you mean `{}`?", typed(&owned[..end])));
         }
     }
-    Unread::Unknown(why)
+    Unread::Wrong(why)
 }
 
 /// Words no command begins with: the command they are near, where they

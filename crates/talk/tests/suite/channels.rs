@@ -101,6 +101,17 @@ fn mentions_are_found_and_email_addresses_are_not() {
     assert_eq!(mentions("(@ops) @"), ["ops"]);
 }
 
+#[test]
+fn the_bot_is_spoken_to_only_outside_code_and_quotations_and_hears_what_follows_it_there() {
+    let shown = "Post this:\n\n```\n@conductor emit daily-note.asked part=morning\n```";
+    assert_eq!(mentions(shown), ["conductor"], "every name, shown or said");
+    assert_eq!(talk::channels::addressed(shown), Vec::<String>::new());
+    let said = "Not `@conductor board shop` but @conductor board move shop-1 ready";
+    assert_eq!(talk::channels::addressed(said), ["conductor"]);
+    assert_eq!(talk::commanded::after(said, "conductor"), " board move shop-1 ready");
+    assert_eq!(talk::commanded::after("> @conductor status", "conductor"), "");
+}
+
 #[tokio::test]
 async fn a_thread_is_a_message_and_what_is_said_under_it() {
     let rig = Rig::new().await;

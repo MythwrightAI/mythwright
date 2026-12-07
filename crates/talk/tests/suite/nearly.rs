@@ -9,6 +9,7 @@ fn read(said: &str, project: Option<&str>) -> Result<String, (&'static str, Stri
     match Command::read(&words(said), project) {
         Ok(command) => Ok(format!("{command:?}")),
         Err(Unread::Near(why)) => Err(("near", why)),
+        Err(Unread::Wrong(why)) => Err(("wrong", why)),
         Err(Unread::Unknown(why)) => Err(("unknown", why)),
         Err(Unread::Elsewhere(why)) => Err(("elsewhere", why)),
     }
@@ -58,8 +59,32 @@ fn ordinary_words_are_no_command_and_are_answered_with_all_the_bot_takes() {
     let (how, why) = read("record list depot sprints", Some("shop")).unwrap_err();
     assert_eq!(how, "elsewhere", "{why}");
     assert!(why.starts_with("This is the channel of `shop`, and `depot` is another project."), "{why}");
-    // Begun as a command and wrong for it, with nothing shorter that is one: said as before.
-    let (how, why) = read("board move", None).unwrap_err();
-    assert_eq!(how, "unknown", "{why}");
-    assert!(why.contains("it is written `board move <card> <column> [--note TEXT] [--give N]`"), "{why}");
+}
+
+#[test]
+fn a_command_whose_words_cannot_be_read_is_answered_with_the_one_thing_wrong_with_them() {
+    for (said, wrong) in [
+        // Begun as a command, with nothing shorter that is one.
+        (
+            "board move",
+            "`board move` needs <card>: it is written `board move <card> <column> [--note TEXT] [--give N]`.",
+        ),
+        // What lifeos-assistant's block was read as, its closing marks taken for words.
+        (
+            "emit daily-note.asked project=lifeos ```",
+            "Three backticks mark a block of code, and are no word of a command: say it again without them.",
+        ),
+        (
+            "board move ../x done",
+            "`../x` is not a card: one is letters, digits, `-`, `_`, `.` and `:`, with nothing else in it.",
+        ),
+        ("board add shop Till --field size", "`--field size` should be `--field name=value`."),
+    ] {
+        let (how, why) = read(said, None).unwrap_err();
+        assert_eq!((how, why.as_str()), ("wrong", wrong), "`{said}`");
+    }
+    // Fewer of the words that are another command are not offered: in a project's channel `board` alone is its board.
+    let (how, why) = read("board move", Some("shop")).unwrap_err();
+    assert_eq!(how, "wrong", "{why}");
+    assert!(!why.contains("Did you mean"), "{why}");
 }

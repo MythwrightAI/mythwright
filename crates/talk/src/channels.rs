@@ -292,6 +292,15 @@ pub fn mentions(body: &str) -> Vec<String> {
     found
 }
 
+/// Names a message speaks to with `@`: those it names outside code and
+/// quotations (`kernel::spoken`). A name in a block of code, a span of
+/// code or a quotation is shown to whoever reads it, as a command written
+/// for somebody else to post is, and is said to nobody. What addresses the
+/// factory's bot is this, wherever it is asked; `mentions` is every name.
+pub fn addressed(body: &str) -> Vec<String> {
+    mentions(&kernel::spoken::spoken(body))
+}
+
 /// What is said of a message as it is said.
 pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value {
     json!({

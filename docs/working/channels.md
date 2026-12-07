@@ -446,6 +446,18 @@ value said as `null` (`usual`) is said no more.
   channels reach it, as whoever spoke, held to the bot's ceiling
   (`bidden::answer`). A blueprint's bot may be called neither
   (`channel.join`).
+- **Named in code or a quotation, it is shown, not spoken to** (card
+  1070). Where a mention addresses the factory's bot (as itself or a
+  conductor) it is `talk::channels::addressed`: the message's mentions
+  outside a block of code, a span of code and a line beginning with `>`,
+  the one rule in `kernel::spoken` (read as the client draws a message,
+  `prose.ts` and `codeblocks.ts`; cases in the kernel suite's
+  `spoken.rs`). It decides whether the bot hears (`Speaker::heard`),
+  which name was called and where the command begins (`commanded::after`),
+  and whether an agent leaves the message to the bot (`to_a_bot` in
+  `Agents::dispatch`). Every other mention (an agent, a person, a
+  blueprint's bot, a council, the inbox, `mentions` on `channel.message`)
+  is every `@name`, code or not, as before: unchanged on purpose here.
 - **Credits by project, at read.** A record's history and what the bot did
   lately say what the bot did in a project as that project's conductor
   (`Collections::bot_in`, from the record's table, or from its id where
@@ -701,8 +713,14 @@ value said as `null` (`usual`) is said no more.
   after it that it does not take, or the command said whole after a few
   words of asking) are answered with the command it would take, and the
   words put right where they are one (`talk::nearly`, `Unread::Near`);
-  never done. Anything else is answered with the whole list. Cases in the
-  talk suite's `nearly.rs`.
+  never done. Fewer of the words are offered only where they are the same
+  command (`board move` with no card is not offered `board`). Words that
+  are a command and cannot be read (a word missing, one too many, a card
+  that is no card, the marks of a block of code among them) are answered
+  with the one thing wrong, in a sentence, and where `help` is
+  (`Unread::Wrong`); only words that are no command and near none are
+  answered with the whole list (`Unread::Unknown`). Cases in the talk
+  suite's `nearly.rs`; played by the API suite's `quoted.rs`.
 - `approve <ask>` and `decline <ask> [--why WORDS]` decide an ask
   (`docs/approvals.md`) by its routes as whoever says them
   (`talk::approving`); the answer says what was given and to whom, and
