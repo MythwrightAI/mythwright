@@ -8,9 +8,14 @@
 .article-icon { flex: none; width: calc(14px * var(--size)); height: calc(14px * var(--size)); border-radius: calc(2px * var(--round)); object-fit: contain; }
 .article-outside { flex: none; height: calc(28px * var(--tall)); padding: 0 10px; }
 .article-picture { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: calc(8px * var(--round)); border: 1px solid var(--line); background: var(--bg2); }
-/* The page itself, where it lets itself be framed (card 1019): its frame filling the drawer under the head. */
-.article-read.beside-framed { max-width: none; height: 100%; min-height: 60vh; padding-bottom: 6px; box-sizing: border-box; }
-.beside-frame { flex: 1 1 auto; width: 100%; min-height: 60vh; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: #fff; }
+/* The page itself, where it lets itself be framed (card 1019): its frame filling the drawer under what is over it, the
+   head and the row a link is (card 1048), to a few pixels of the drawer's foot. The drawer's one row is at least as
+   tall as the drawer (a row as tall as what is in it was as short as the frame's least, which left the drawer's lower
+   part empty); where what is over the frame leaves it less than its least, the drawer scrolls as one, and the frame
+   keeps its own scroll inside. */
+.drawer-body:has(> .beside-framed) { grid-template-rows: minmax(100%, max-content); padding-bottom: 0; }
+.article-read.beside-framed { max-width: none; min-height: 0; padding-bottom: 4px; box-sizing: border-box; }
+.beside-frame { flex: 1 1 auto; width: 100%; min-height: 320px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: #fff; }
 .article-title { margin: 4px 0 0; font-size: calc(22px * var(--size)); line-height: 1.3; }
 .article-said { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); color: var(--dim); }
 .article-words > p, .article-words > blockquote, .article-words > pre { margin: 0 0 12px; }
@@ -22,3 +27,13 @@
 .article-item { display: flex; gap: 8px; margin: 0 0 6px; }
 .article-mark { flex: none; color: var(--faint); }
 .article-code { padding: 10px 12px; border-radius: calc(6px * var(--round)); background: var(--bg2); font-family: var(--mono); font-size: calc(12px * var(--size)); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The row a link is, over what it leads to (card 1048, views/linkedrow.tsx): its table and name, then its fields as a
+   document's properties are laid out; where it is several rows', a line saying so and each row's name. */
+.linked-row { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); line-height: 1.4; }
+.linked-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: calc(13px * var(--size)); }
+.linked-head > .faint { flex: none; }
+.linked-open { min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; text-align: left; }
+.linked-row .topic-details-list { margin: 0; }
+.linked-several p { margin: 0; }
+.linked-several ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.linked-several .linked-open { font-weight: 500; }

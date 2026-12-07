@@ -922,7 +922,13 @@ session. So whoever could have a command run could be the owner.
   theirs, broken since it was saved, a lapsed leave) is one sentence and
   one status (`forms::not_here`). Which form it is, who may send it and
   who let them in are never read from what is sent or declared, and left
-  out of what a table type writes.
+  out of what a table type writes. What a sender sent (card 1028, F9,
+  `forms::sent`) is read from their own `form.sent`, kept to them alone
+  (`member:own:<actor>`) and asked of `Journal::may_tell` as the stream
+  asks it, never from the rows: through the form's own
+  door, a miss the one sentence, and only the asker's own sends, so the
+  owner and whoever may change the table read nobody else's there, as
+  they are told nobody else's `form.sent` on the stream.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -1141,6 +1147,14 @@ session. So whoever could have a command run could be the owner.
   framed from (`no-referrer`). Asking the site for it is the reader's
   browser, as a tab of it would be: the factory fetches nothing as a page
   is viewed.
+- The row a link of a page is (card 1048, `GET /api/pages/{id}/rowed`,
+  `topics::rowlinked`) is asked only of an address the page says, by
+  whoever may read the page, and answered only with rows of tables of the
+  page's project they may read, each a row they may read
+  (`studio::Records::holding`: the table's `may_read`, the row's
+  `may_read_row` and where it is opened); a table they may not read says
+  nothing, as if it held nothing. Its fields are set through the record as
+  anywhere, the row's permissions holding.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it

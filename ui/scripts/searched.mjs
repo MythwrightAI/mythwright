@@ -235,7 +235,7 @@ try {
   // Both keys are in the list of shortcuts.
   await desk.keyboard.press('Control+Shift+?');
   const listed = await desk.locator('.shortcuts').innerText();
-  expect(`both keys listed, got ${listed.slice(0, 300)}`, /Search everything\s+Ctrl\s+K/.test(listed) && /as an editor searches its files\s+Ctrl\s+Shift\s+F/.test(listed));
+  expect(`both keys listed, got ${listed.slice(0, 300)}`, /Search everything\s+Ctrl\s*\+\s*K/.test(listed) && /as an editor searches its files\s+Ctrl\s*\+\s*Shift\s*\+\s*F/.test(listed));
   await desk.keyboard.press('Escape');
 
   // At a phone's width it covers the page, and nothing of it scrolls sideways.

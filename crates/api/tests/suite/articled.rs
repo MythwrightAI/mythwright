@@ -12,6 +12,9 @@ use tokio::net::TcpListener;
 
 use crate::Rig;
 
+/// The row a link is, beside the page (card 1048).
+mod rowed;
+
 type Asked = Arc<Mutex<HashMap<String, usize>>>;
 
 const ARTICLE: &str = r#"<!doctype html><html><head><title>Queues | Example</title>

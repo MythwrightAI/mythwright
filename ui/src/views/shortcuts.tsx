@@ -9,7 +9,7 @@ import { CLIENT_COMMANDS } from '../commandlist.ts';
 import { CONTEXT_NAMES, CONTEXTS } from '../commands.ts';
 import { shortcutsOpen } from '../store.ts';
 import { Modal } from '../ui.tsx';
-import { boundTo, KeyCaps } from './keycaps.tsx';
+import { boundTo, KeyChoices } from './keycaps.tsx';
 
 export function Shortcuts() {
   const sections = CONTEXTS.map((context) => ({
@@ -29,9 +29,7 @@ export function Shortcuts() {
                 <div key={row.does} class="shortcut">
                   <span>{row.does}</span>
                   <span class="keys-all">
-                    {row.keys.map((keys) => (
-                      <KeyCaps key={keys} keys={keys} />
-                    ))}
+                    <KeyChoices all={row.keys} />
                   </span>
                 </div>
               ))}

@@ -88,3 +88,6 @@
   .tune-pick-line { min-height: 44px; }
   .tune-pick-box, .tune-value { height: 44px; }
 }
+/* The view's Layout gear, last in the row, across from Filter, Sort and search (card 1052); after New, beside it. */
+.view-tools > .view-layout { flex: none; margin-left: auto; }
+.view-tools > .view-new ~ .view-layout { margin-left: 0; }

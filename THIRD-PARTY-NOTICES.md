@@ -12,7 +12,7 @@ this file, and nothing here is about them.
 
 <!--
 Made by `cargo xtask notices` and never by hand. What it was made from:
-  crates  f8664ca11556cebfe5fde42c307223ea98479237c3bd50c89d7c35323c43a544
+  crates  80e5c06544a476c093e77a3418056d0107d6dc76ebd92ef07c86b472df23af89
   about.toml  8c6e78369e8e40f9a44dc26e31ad3455c56bcd3440f14c88e36be48a3ec1416f
   about.hbs  fdacbc38123737b5b5681631748e90db740bb6c1e27ed355deabea6f69036a87
   kept-whole  9dfa9ca0ce230fb349abe76de9929092faa1fed9841b96924a7cc28ec7eb7681
@@ -22,7 +22,7 @@ run that command again.
 
 ## What is here
 
-The programs are built from 355 crates, for Linux, macOS and Windows
+The programs are built from 365 crates, for Linux, macOS and Windows
 together: a crate that is one system's is here too. By the licence each is
 taken under, a crate that is under two of them at once counted under each:
 
@@ -30,7 +30,7 @@ taken under, a crate that is under two of them at once counted under each:
 - `BSD-3-Clause`: 4
 - `CC0-1.0`: 2
 - `ISC`: 6
-- `MIT`: 297
+- `MIT`: 307
 - `MPL-2.0`: 1
 - `Unicode-3.0`: 19
 - `Zlib`: 1
@@ -55,24 +55,24 @@ licence their manifests name, and each is the work of those its manifest names.
 
 - `aws-lc-sys` 0.47.0, https://github.com/aws/aws-lc-rs
   By: AWS-LC
-- `cranelift-assembler-x64` 0.138.0
-- `cranelift-assembler-x64-meta` 0.138.0
-- `cranelift-bitset` 0.138.0, https://github.com/bytecodealliance/wasmtime
+- `cranelift-assembler-x64` 0.138.1
+- `cranelift-assembler-x64-meta` 0.138.1
+- `cranelift-bitset` 0.138.1, https://github.com/bytecodealliance/wasmtime
   By: The Cranelift Project Developers
-- `cranelift-isle` 0.138.0, https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/isle
+- `cranelift-isle` 0.138.1, https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/isle
   By: The Cranelift Project Developers
-- `cranelift-srcgen` 0.138.0, https://github.com/bytecodealliance/wasmtime
+- `cranelift-srcgen` 0.138.1, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
-- `pulley-interpreter` 51.0.0, https://github.com/bytecodealliance/wasmtime/tree/main/pulley
+- `pulley-interpreter` 51.0.1, https://github.com/bytecodealliance/wasmtime/tree/main/pulley
   By: The Pulley Project Developers
-- `pulley-macros` 51.0.0, https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros
-- `wasmtime-internal-component-util` 51.0.0, https://github.com/bytecodealliance/wasmtime
+- `pulley-macros` 51.0.1, https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros
+- `wasmtime-internal-component-util` 51.0.1, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
-- `wasmtime-internal-core` 51.0.0
+- `wasmtime-internal-core` 51.0.1
   By: The Wasmtime Project Developers
-- `wasmtime-internal-jit-icache-coherence` 51.0.0, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-jit-icache-coherence` 51.0.1, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
-- `wasmtime-internal-versioned-export-macros` 51.0.0, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-versioned-export-macros` 51.0.1, https://github.com/bytecodealliance/wasmtime
   By: The Wasmtime Project Developers
 
 ````text
@@ -151,21 +151,21 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ````
 
-- `cranelift-bforest` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-codegen` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-codegen-meta` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-codegen-shared` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-control` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-entity` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-frontend` 0.138.0, https://github.com/bytecodealliance/wasmtime
-- `cranelift-native` 0.138.0, https://github.com/bytecodealliance/wasmtime
+- `cranelift-bforest` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-codegen` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-codegen-meta` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-codegen-shared` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-control` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-entity` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-frontend` 0.138.1, https://github.com/bytecodealliance/wasmtime
+- `cranelift-native` 0.138.1, https://github.com/bytecodealliance/wasmtime
 - `regalloc2` 0.15.3, https://github.com/bytecodealliance/regalloc2
 - `target-lexicon` 0.12.16, https://github.com/bytecodealliance/target-lexicon
 - `target-lexicon` 0.13.6, https://github.com/bytecodealliance/target-lexicon
-- `wasmtime` 51.0.0, https://github.com/bytecodealliance/wasmtime
-- `wasmtime-environ` 51.0.0, https://github.com/bytecodealliance/wasmtime
-- `wasmtime-internal-cranelift` 51.0.0, https://github.com/bytecodealliance/wasmtime
-- `wasmtime-internal-unwinder` 51.0.0, https://github.com/bytecodealliance/wasmtime
+- `wasmtime` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-environ` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-cranelift` 51.0.1, https://github.com/bytecodealliance/wasmtime
+- `wasmtime-internal-unwinder` 51.0.1, https://github.com/bytecodealliance/wasmtime
 
 ````text
                                  Apache License
@@ -979,11 +979,12 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-- `curve25519-dalek` 4.1.3, https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek
+- `curve25519-dalek` 5.1.0, https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek
 
 ````text
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -1007,42 +1008,6 @@ PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
 HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
 SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
 TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-========================================================================
-
-Portions of curve25519-dalek were originally derived from Adam Langley's
-Go ed25519 implementation, found at <https://github.com/agl/ed25519/>,
-under the following licence:
-
-========================================================================
-
-Copyright (c) 2012 The Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
-IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
-TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
-PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
-OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
 PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
 LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
@@ -1385,7 +1350,7 @@ third-party/chromium/LICENSE.
 - `leb128fmt` 0.1.0, https://github.com/bluk/leb128fmt
 - `linux-raw-sys` 0.12.1, https://github.com/sunfishcode/linux-raw-sys
 - `once_cell` 1.21.4, https://github.com/matklad/once_cell
-- `pin-project-lite` 0.2.17, https://github.com/taiki-e/pin-project-lite
+- `pin-project-lite` 0.2.19, https://github.com/taiki-e/pin-project-lite
 - `proc-macro-crate` 1.3.1, https://github.com/bkchr/proc-macro-crate
 - `proc-macro-crate` 2.0.2, https://github.com/bkchr/proc-macro-crate
 - `proc-macro2` 1.0.107, https://github.com/dtolnay/proc-macro2
@@ -1396,7 +1361,7 @@ third-party/chromium/LICENSE.
 - `serde` 1.0.229, https://github.com/serde-rs/serde
 - `serde_core` 1.0.229, https://github.com/serde-rs/serde
 - `serde_derive` 1.0.229, https://github.com/serde-rs/serde
-- `serde_json` 1.0.154, https://github.com/serde-rs/json
+- `serde_json` 1.0.157, https://github.com/serde-rs/json
 - `serde_path_to_error` 0.1.20, https://github.com/dtolnay/path-to-error
 - `syn` 1.0.109, https://github.com/dtolnay/syn
 - `syn` 2.0.119, https://github.com/dtolnay/syn
@@ -1447,6 +1412,37 @@ DEALINGS IN THE SOFTWARE.
 
 ````text
 Copyright (c) 2019 The RustCrypto Project Developers
+Copyright (c) 2019 MobileCoin, LLC
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+- `aead` 0.6.1, https://github.com/RustCrypto/traits
+
+````text
+Copyright (c) 2019-2026 The RustCrypto Project Developers
 Copyright (c) 2019 MobileCoin, LLC
 
 Permission is hereby granted, free of charge, to any
@@ -1839,37 +1835,6 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-- `blake2` 0.10.6, https://github.com/RustCrypto/hashes
-
-````text
-Copyright (c) 2015-2016 The blake2-rfc Developers, Cesar Barros
-Copyright (c) 2017 Artyom Pavlov
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-````
-
 - `blake2` 0.11.0, https://github.com/RustCrypto/hashes
 
 ````text
@@ -1993,6 +1958,14 @@ licence their manifests name, and each is the work of those its manifest names.
 - `webview2-com-sys` 0.39.1, https://github.com/wravery/webview2-rs
 - `winapi-x86_64-pc-windows-gnu` 0.4.0, https://github.com/retep998/winapi-rs
   By: Peter Atashian <retep998@gmail.com>
+- `windows-targets` 0.52.6, https://github.com/microsoft/windows-rs
+  By: Microsoft
+- `windows_aarch64_msvc` 0.52.6, https://github.com/microsoft/windows-rs
+  By: Microsoft
+- `windows_x86_64_gnu` 0.52.6, https://github.com/microsoft/windows-rs
+  By: Microsoft
+- `windows_x86_64_msvc` 0.52.6, https://github.com/microsoft/windows-rs
+  By: Microsoft
 
 ````text
 MIT License
@@ -2143,6 +2116,37 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
+- `chacha20` 0.10.2, https://github.com/RustCrypto/stream-ciphers
+- `chacha20poly1305` 0.11.0, https://github.com/RustCrypto/AEADs
+
+````text
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
 - `chacha20` 0.9.1, https://github.com/RustCrypto/stream-ciphers
 
 ````text
@@ -2207,6 +2211,36 @@ DEALINGS IN THE SOFTWARE.
 
 ````text
 Copyright (c) 2016-2020 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+- `cipher` 0.5.2, https://github.com/RustCrypto/traits
+
+````text
+Copyright (c) 2016-2025 RustCrypto Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -3069,37 +3103,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-- `getrandom` 0.3.4, https://github.com/rust-random/getrandom
-
-````text
-Copyright (c) 2018-2025 The rust-random Project Developers
-Copyright (c) 2014 The Rust Project Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-````
-
 - `getrandom` 0.4.3, https://github.com/rust-random/getrandom
 
 ````text
@@ -3513,6 +3516,37 @@ DEALINGS IN THE SOFTWARE.
 
 ````text
 Copyright (c) 2022 The RustCrypto Project Developers
+Copyright (c) 2022 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+- `inout` 0.2.6, https://github.com/RustCrypto/utils
+
+````text
+Copyright (c) 2022-2025 The RustCrypto Project Developers
 Copyright (c) 2022 Artyom Pavlov
 
 Permission is hereby granted, free of charge, to any
@@ -4172,6 +4206,36 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
+- `poly1305` 0.9.1, https://github.com/RustCrypto/universal-hashes
+
+````text
+Copyright (c) 2015-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
 - `postcard` 1.2.0, https://github.com/jamesmunns/postcard
 
 ````text
@@ -4745,7 +4809,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-- `snow` 0.10.0, https://github.com/mcginty/snow
+- `snow` 0.10.2, https://github.com/mcginty/snow
 
 ````text
 MIT License
@@ -5149,6 +5213,36 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
+- `universal-hash` 0.6.1, https://github.com/RustCrypto/traits
+
+````text
+Copyright (c) 2019-2025 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
 - `utf8_iter` 1.1.0, https://github.com/hsivonen/utf8_iter
 - `utf_types` 1.0.0, https://github.com/hsivonen/utf_types
 
@@ -5364,6 +5458,7 @@ SOFTWARE.
 - `windows-numerics` 0.3.1, https://github.com/microsoft/windows-rs
 - `windows-result` 0.4.1, https://github.com/microsoft/windows-rs
 - `windows-strings` 0.5.1, https://github.com/microsoft/windows-rs
+- `windows-sys` 0.52.0, https://github.com/microsoft/windows-rs
 - `windows-sys` 0.61.2, https://github.com/microsoft/windows-rs
 - `windows-threading` 0.2.1, https://github.com/microsoft/windows-rs
 - `windows-version` 0.1.7, https://github.com/microsoft/windows-rs

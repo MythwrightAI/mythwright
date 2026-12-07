@@ -52,7 +52,7 @@ export const linesCrowded = (page, lines, parts) =>
 export const themeCrowded = (page) =>
   page.evaluate(() => {
     const said = [];
-    const panel = [...document.querySelectorAll('.settings-panels > .panel')].find((one) => one.querySelector('.panel-head > h2')?.textContent === 'Theme');
+    const panel = [...document.querySelectorAll('.settings-panels .panel')].find((one) => one.querySelector('.panel-head > h2')?.textContent === 'Theme');
     if (!panel) return ['there is no Theme panel'];
     const frame = panel.getBoundingClientRect();
     const reach = (one) => {

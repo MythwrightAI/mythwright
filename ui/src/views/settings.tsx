@@ -7,7 +7,7 @@ import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Credential, Device, HubLink } from '../api.ts';
 import { attempt, me, meta, signOut, signedIn, toast } from '../store.ts';
@@ -128,8 +128,21 @@ export function Settings() {
   useEffect(reload, [admin]);
 
   const sections: Section[] = [
-    { key: 'theme', name: 'Theme', group: 'Account', draw: () => <ThemePanel /> },
-    { key: 'appearance', name: 'Appearance', group: 'Account', draw: () => <AppearancePanel /> },
+    // Theme is a part of Appearance (the owner, 2026-12-07, card 1053); `theme`, asked for by an address from before,
+    // shows Appearance at its Theme.
+    {
+      key: 'appearance',
+      name: 'Appearance',
+      group: 'Account',
+      draw: () => (
+        <div class="stack settings-appearance">
+          <AppearancePanel />
+          <div id="settings-theme">
+            <ThemePanel />
+          </div>
+        </div>
+      ),
+    },
     { key: 'keys', name: 'Keys', group: 'Account', draw: () => <KeysPanel /> },
     { key: 'code', name: 'Code blocks', group: 'Account', draw: () => <CodePanel /> },
     { key: 'links', name: 'Links', group: 'Account', draw: () => <IconsPanel /> },
@@ -183,9 +196,19 @@ export function Settings() {
   useEffect(() => {
     if (asked) choose(asked.at);
   }, [asked?.asked]);
-  const shown = sections.find((one) => one.key === chosen) ?? sections[0]!;
+  const shown = sections.find((one) => one.key === (chosen === 'theme' ? 'appearance' : chosen)) ?? sections[0]!;
+  // Asked for at Theme, Appearance is shown at its Theme part.
+  useEffect(() => {
+    if (chosen === 'theme') document.getElementById('settings-theme')?.scrollIntoView({ block: 'start' });
+  }, [chosen]);
   useEffect(() => sayShowing(shown.key), [shown.key]);
   const list = useRef<HTMLElement>(null);
+  // The section scrolls by itself beside the list, which never moves (the owner, 2026-12-07, card 1056): another
+  // section chosen is shown from its top, the list where it was.
+  const shownBox = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (chosen !== 'theme' && shownBox.current) shownBox.current.scrollTop = 0;
+  }, [shown.key]);
   const moved = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const buttons = [...(list.current?.querySelectorAll<HTMLButtonElement>('.settings-nav-item') ?? [])];
@@ -237,7 +260,7 @@ export function Settings() {
         </label>
         {/* Not a region of its own: the panels in it are named, and one named as its section is (the Workspace panel)
             would be two regions of one name, one in the other. Its section is its `data-section` and the list's mark. */}
-        <section class="settings-shown settings-panels view-body stack" data-section={shown.key}>
+        <section class="settings-shown settings-panels view-body stack" data-section={shown.key} ref={shownBox}>
           {shown.draw()}
         </section>
       </div>
