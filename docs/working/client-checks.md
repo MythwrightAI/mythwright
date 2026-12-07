@@ -1195,6 +1195,12 @@ part of itself; that one is not run alone.
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
   waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
   a card named in it, a name in its Comments); a press outside starts afresh.
+- `docscode.mjs` (card 1066): a file of code read in the Docs tab of the Tools panel: a JavaScript file
+  of 4,007 lines and a Rust file, each drawn by the file tab's editor, read only and with line numbers,
+  its keywords, strings and comments each in the theme's colour for it (none the text's own), only a
+  window of the long one drawn; a plain text with nothing coloured; the key that finds, pressed on the
+  channel, opening no bar in the panel; at 1280 and 390 wide, in the dark and the light, the code
+  inside the panel with nothing over it (`docscode-{js,rs}-{1280,390}-{dark,light}.png`).
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab; added from the menu under Add a document,
   found by the search (a library document by its record, never again as its file), the second by the keys.
 - `pinned.mjs`: tabs pinned to a channel's Tools panel: the + always there, reached by keys and
