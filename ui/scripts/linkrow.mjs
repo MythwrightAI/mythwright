@@ -129,7 +129,8 @@ try {
     if (!ok) throw new Error(`expected ${what}`);
   };
   const signedIn = async (email, width) => {
-    const context = await browser.newContext({ viewport: { width, height: 860 }, colorScheme: scheme });
+    // Signed in where the rail shows, then at the width asked, as a phone opens the note.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
     page.on('pageerror', (err) => problems.push(`${email}: ${err.message}`));
@@ -138,6 +139,7 @@ try {
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     await page.locator('.rail').waitFor();
+    await page.setViewportSize({ width, height: 860 });
     await page.goto(`${url}/lifeos/docs/days/sunday.md`);
     await page.locator('.topic-page .ProseMirror p', { hasText: 'Read: 3 picked.' }).waitFor();
     await page.waitForFunction(() => document.querySelectorAll('.ProseMirror .bookmark:not(.plain)').length === 3);
