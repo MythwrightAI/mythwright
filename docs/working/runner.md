@@ -545,9 +545,13 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   file, `deleted_days` or `never_deleted`, counting where it is longer or
   the owner wrote it, `deleted_by`) is deleted a batch at a time
   (`Archive::delete`, `runs::archive::deleted`), but those held: the
-  latest main run of each instance, the latest that ended well, and every
-  run of an instance whose parent has a run under way, asked again inside
-  the batch's write. A batch is at most 8 parts and 8,000 runs: its
+  latest main run of each instance, the latest that ended well, every
+  run of an instance whose parent has a run under way, and every run of an
+  instance a comparison under way counts (the labels
+  `comparisons::Comparisons::under_way` gives, which `conducting` hands
+  in: `runs` knows no comparison), asked again inside the batch's write.
+  A batch is at most 8 parts and 8,000 runs, a part split where it has
+  more (measured in the design's §2): its
   deletions file (`deleted/<night>.<batch>.<n>.gz`, each line the run's
   part line with its row and its logs) and every part it touches written
   again are on the disk first; then one write, waiting for the disk,
