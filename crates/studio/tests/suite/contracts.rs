@@ -513,3 +513,27 @@ fn a_choice_whose_words_have_spaces_is_kept_as_the_table_keeps_its_choices_and_o
         assert_eq!(offering(of, "").unwrap_err(), [said], "{of}");
     }
 }
+
+#[test]
+fn an_event_of_many_items_is_said_by_its_list_and_refused_with_a_file_or_a_shape() {
+    let items = BUILDS.replace("topic = \"build.ran\"", "topic = \"build.ran\"\nitems = \"items\"");
+    let read_back = read(&items).unwrap();
+    assert_eq!(read_back.source.items, "items");
+    assert_eq!(read(&render(&read_back)).unwrap(), read_back, "written back, read the same");
+    assert!(render(&read_back).contains("items = \"items\"\n"));
+    assert_eq!(read(BUILDS).unwrap().source.items, "", "an event that is one row says no list");
+    let cases = [
+        (
+            items.replace("items = \"items\"", "items = \"Items\""),
+            "`[source] items` is `Items`, which is no name",
+        ),
+        (
+            format!("{items}\n[shape]\nblueprint = \"shaping\"\n"),
+            "a contract whose event carries `items` is shaped by its fields alone",
+        ),
+    ];
+    for (text, why) in cases {
+        let wrong = read(&text).unwrap_err().join("; ");
+        assert!(wrong.contains(why), "{why}: {wrong}");
+    }
+}

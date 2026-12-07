@@ -141,7 +141,15 @@ async fn a_pipeline_that_fills_a_table_lays_out_each_event_heard_step_by_step_an
         came.iter().map(|(key, ended, not)| (key.as_str(), *ended, *not)).collect();
     assert_eq!(
         came,
-        [("contract", 1, 0), ("shaped-by", 0, 1), ("shaped", 1, 0), ("had", 1, 0), ("row", 1, 0)],
+        // A round of one row writes no event's items (`std/fill` 4), as it calls no shape blueprint of its own.
+        [
+            ("contract", 1, 0),
+            ("shaped-by", 0, 1),
+            ("shaped", 1, 0),
+            ("had", 1, 0),
+            ("row", 1, 0),
+            ("items", 0, 1)
+        ],
         "{read}"
     );
     assert_eq!(heard["steps"][4]["says"], "write the row", "{read}");
