@@ -98,7 +98,7 @@ pub struct Changed {
 #[derive(Clone, Default)]
 pub struct Groups {
     kept: Arc<Mutex<BTreeMap<String, Group>>>,
-    turn: Arc<tokio::sync::Mutex<()>>,
+    pub(crate) turn: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Groups {
@@ -174,6 +174,18 @@ impl Groups {
             joined(&mut held, &group.holds);
         }
         held
+    }
+
+    /// Puts `actor` in each group of `ids` that is kept, after the write that put it there.
+    pub(crate) fn joined(&self, ids: &[String], actor: &str) {
+        let mut kept = self.kept();
+        for id in ids {
+            let Some(group) = kept.get_mut(id) else { continue };
+            if !group.members.iter().any(|one| one == actor) {
+                group.members.push(actor.to_string());
+                group.members.sort();
+            }
+        }
     }
 
     /// Puts what is kept of a group at `to` (taken away for nothing).
@@ -305,6 +317,35 @@ fn not_its_own(by: &Principal, group: Option<&Group>, member: Option<&str>) -> R
         )));
     }
     Ok(())
+}
+
+/// What putting `member` in `group` takes of `by`, asked with nothing changed: never an agent's own place, done
+/// elevated, of a person or an agent, and, where they are not in it already, by whoever holds everything it holds
+/// (and nothing held only while elevated, for an agent). The account a person is; nothing for an agent.
+pub(crate) fn may_join(group: &Group, member: &str, by: &Principal) -> Result<Option<String>> {
+    not_its_own(by, Some(group), Some(member))?;
+    by.require("elevated:grant")?;
+    let account = match member.split_once(':') {
+        Some(("user", id)) if !id.is_empty() => Some(id.to_string()),
+        Some(("agent", name)) if !name.is_empty() && !name.contains(char::is_whitespace) => None,
+        _ => {
+            return Err(Error::invalid(format!(
+                "`{member}` is nobody a group holds: a member is a person (`user:<account>`) or an agent \
+                 (`agent:<name>`), and a group holds no group"
+            )));
+        }
+    };
+    if group.members.iter().any(|one| one == member) {
+        return Ok(account);
+    }
+    gives(by, &group.holds, &format!("whoever is put in `{}` holds", group.name))?;
+    if account.is_none() {
+        kernel::principal::refuse_kept(
+            &group.holds,
+            &format!("an agent, by being put in `{}`,", group.name),
+        )?;
+    }
+    Ok(account)
 }
 
 /// Whether `by` holds `scope`: an area written whole is held where each
@@ -511,27 +552,9 @@ impl Identity {
         by.require("admin")?;
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
-        not_its_own(by, Some(&old), Some(member))?;
-        by.require("elevated:grant")?;
-        let account = match member.split_once(':') {
-            Some(("user", id)) if !id.is_empty() => Some(id.to_string()),
-            Some(("agent", name)) if !name.is_empty() && !name.contains(char::is_whitespace) => None,
-            _ => {
-                return Err(Error::invalid(format!(
-                    "`{member}` is nobody a group holds: a member is a person (`user:<account>`) or an agent \
-                     (`agent:<name>`), and a group holds no group"
-                )));
-            }
-        };
+        let account = may_join(&old, member, by)?;
         if old.members.iter().any(|one| one == member) {
             return Ok(Changed { group: Some(old), changed: false, keys: 0 });
-        }
-        gives(by, &old.holds, &format!("whoever is put in `{}` holds", old.name))?;
-        if account.is_none() {
-            kernel::principal::refuse_kept(
-                &old.holds,
-                &format!("an agent, by being put in `{}`,", old.name),
-            )?;
         }
         let mut new = old.clone();
         new.members.push(member.to_string());

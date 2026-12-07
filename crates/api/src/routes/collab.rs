@@ -833,7 +833,10 @@ async fn agent_add(
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
     super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
+    let project = spec.project.clone().or_else(|| before.as_ref().and_then(|slot| slot.project.clone()));
+    let groups = super::grouped::at_the_door(&app, &body, &spec.name, project.as_deref(), &who).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
+    super::grouped::joined_at_the_door(&app, &groups, &slot.name, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
 

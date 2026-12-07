@@ -201,6 +201,13 @@ whoever adds it, and somebody is put in a group only by whoever holds all
 it holds. An agent never changes a group it is in, nor puts itself in one
 or takes itself out. A group holds no group.
 
+A group is chosen at the door too: `{cli} agent add <name> --group
+reviewers` puts a new agent in it, and `{cli} invite --group reviewers`
+a person, as they accept the invitation; an agent template may name
+groups (`groups = [\"reviewers\"]`). Each is asked as putting somebody in
+the group is. In the client, an agent's details and a person's say which
+group gives each scope they hold, and what leaving each would take.
+
 Somebody who holds less by a group (taken out of it, a scope taken from
 it, the group forgotten) holds less at once, and so do the keys they
 made, which hold no more than they do. A key is not given more by a

@@ -843,7 +843,7 @@ export const api = {
   people: () => call<{ people: Member[] }>('GET', '/people').then((answer) => answer.people),
   /** Adds a person who has an account here to a channel. */
   addPerson: (channel: string, actor: string) => call<Channel>('POST', `/channels/${id(channel)}/members`, { actor }),
-  bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; project?: string }) =>
+  bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; groups?: string[]; project?: string }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
   /** The board, every card of it; or, with `firsts`, each column's first window (`longcolumns.ts`). */

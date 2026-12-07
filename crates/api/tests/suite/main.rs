@@ -144,6 +144,7 @@ mod docsed;
 mod documented;
 mod documentpages;
 mod doing;
+mod doored;
 mod dropped;
 mod earlier;
 mod edited;

@@ -119,6 +119,9 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE credentials ADD COLUMN workspace TEXT;
     ALTER TABLE elevated_did ADD COLUMN project TEXT;
 ",
+    // The groups an invitation puts whoever it lets in (card 1065): `{ by, groups: [{ id, holds }] }`, each as it was
+    // when the invitation was made; nothing for one that names none, and for every one from before.
+    "ALTER TABLE invites ADD COLUMN groups TEXT;",
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -377,7 +380,8 @@ pub(crate) const ACCOUNT: &str = "id, email, name, role, tier, created, given";
 
 /// What one write of a registration came to.
 enum Registered {
-    Made,
+    /// Made, and put in the groups of these ids its invitation named.
+    Made(Vec<String>),
     /// There was an owner already, where the first account was asked for.
     Taken,
     /// The invitation is not good for them.
@@ -541,8 +545,16 @@ impl Identity {
                     membered.made_account(writing, &format!("user:{}", row.id), grant.as_ref(), &source)?
                 }
             }
-            Ok(Registered::Made)
+            let joined = match &code {
+                Some(code) => {
+                    crate::joined::came_in(writing, code, &format!("user:{}", row.id), row.created)?
+                }
+                None => Vec::new(),
+            };
+            Ok(Registered::Made(joined))
         });
+        // Held as the groups an invitation names are joined: no group is changed between the write and the memory.
+        let turn = self.groups.turn.lock().await;
         let written = written.await.map_err(|err| match err.kind {
             kernel::ErrorKind::Conflict => {
                 Error::conflict(format!("there is already an account for {email}"))
@@ -550,10 +562,11 @@ impl Identity {
             _ => err,
         })?;
         match written.0 {
-            Registered::Made => {}
+            Registered::Made(joined) => self.groups.joined(&joined, &format!("user:{}", account.id)),
             Registered::Taken => return Err(taken()),
             Registered::NotGood => return Err(crate::invited::not_good()),
         }
+        drop(turn);
         self.start_session(account).await
     }
 

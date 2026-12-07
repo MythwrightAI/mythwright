@@ -170,6 +170,25 @@ with more authority than whoever asked for it.
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from
   `Agents::remove`).
+- Groups are chosen at the door too (card 1065, `people::joined`): an agent
+  added (`POST /api/agents`, `/api/channels/{id}/agents`, `/api/agent/invite`,
+  `groups` beside what its template names) or a person invited
+  (`POST /api/invites`, `groups`). Each group is asked of whoever asks as
+  putting somebody in it is (`groups::may_join`: `admin`, elevated,
+  holding all it holds, never an agent's own place) and held to the
+  board's work (`fleetheld::joining_held`, `invited_held`), every group
+  before anything is made (`Identity::may_join_all`), so a refusal makes
+  nothing; whoever may add agents but not change groups adds one in none.
+  A new agent put in groups and given no scopes holds nothing of its own.
+  An invitation keeps each group with what it held when made
+  (`invites.groups`); accepted, the person is put in each in the write
+  that makes their account, said as done by whoever invited
+  (`identity.group.joined`), and one taken away since or holding more
+  than it did is passed over (`identity.group.passed`). A template that
+  names `groups` is vouched for only by whoever holds what they hold.
+  `/api/accounts` says each account's `own` (role and given) beside
+  `holds`, so that the client says which group gives each scope
+  (`ui/src/heldby.ts`).
 - Nothing is sent off the factory but by somebody, or something, holding
   `http:send`: a saved request whose path is an address
   (`requests::outside`, which asks it before a byte is sent, by

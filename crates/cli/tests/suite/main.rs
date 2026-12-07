@@ -25,6 +25,7 @@ mod copies;
 mod cut;
 mod daemon;
 mod documented;
+mod doored;
 mod drained;
 mod elevated;
 mod environed;

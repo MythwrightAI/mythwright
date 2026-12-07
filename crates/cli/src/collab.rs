@@ -768,6 +768,7 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
             if let Some(reach) = reach {
                 asked["reach"] = json!(reach);
             }
+            asked["groups"] = json!(args.values("group"));
             let made = client.post("/api/invites", asked).await?;
             show(client, &made, || {
                 format!(

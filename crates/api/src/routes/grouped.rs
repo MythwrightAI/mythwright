@@ -137,3 +137,36 @@ async fn member(app: &App, word: &str) -> Result<String, Error> {
     }
     Ok(actor)
 }
+
+/// The groups an agent is put in at the door that adds it (card 1065): those said (`groups`) and those the template it
+/// is made from names, each asked of whoever adds it as putting it in that group is, and held to the board's work as
+/// joining is (decision 0012, §3), before anything is made: a refusal makes nothing. Nothing, where none is named.
+pub(super) async fn at_the_door(
+    app: &App,
+    body: &Value,
+    name: &str,
+    project: Option<&str>,
+    who: &kernel::Principal,
+) -> Result<Vec<Group>, Error> {
+    let mut words = super::collab::strings(body, "groups").unwrap_or_default();
+    if let Some(template) = text(body, "template").filter(|template| !template.is_empty()) {
+        words.extend(app.shaped.template_to_use(template)?.groups);
+    }
+    let agent = kernel::text::slug(name);
+    let groups = app.studio.identity.may_join_all(&words, &format!("agent:{agent}"), who)?;
+    if !groups.is_empty() {
+        let ids: Vec<String> = groups.iter().map(|group| group.id.clone()).collect();
+        super::fleetheld::joining_held(app, &agent, project, &ids).await?;
+    }
+    Ok(groups)
+}
+
+/// Puts the agent `name`, made at the door, in the groups [`at_the_door`] found.
+pub(super) async fn joined_at_the_door(
+    app: &App,
+    groups: &[Group],
+    name: &str,
+    who: &kernel::Principal,
+) -> Result<(), Error> {
+    app.studio.identity.join_all(groups, &format!("agent:{name}"), who).await
+}

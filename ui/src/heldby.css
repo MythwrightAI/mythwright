@@ -1,0 +1,25 @@
+/* Groups at the door and on view (`views/heldby.tsx`, card 1065): the
+   groups somebody is in on their line and in their details, and the
+   groups chosen where an agent is added or a person invited. Nothing is
+   wider than what holds it; a long name wraps. */
+.held-groups-line { min-width: 0; max-width: 16em; }
+.held-by-groups { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; }
+.held-by-group { overflow-wrap: anywhere; }
+.held-by-none { margin: 0; }
+.held-by-table { border-collapse: collapse; margin-top: 8px; max-width: 100%; }
+.held-by-table caption { text-align: left; padding-bottom: 4px; }
+.held-by-table th, .held-by-table td { text-align: left; padding: 2px 12px 2px 0; vertical-align: top; overflow-wrap: anywhere; font-weight: normal; }
+.held-by-table th { font-family: var(--mono, monospace); }
+.groups-pick { border: 1px solid var(--line); border-radius: calc(6px * var(--round)); padding: 8px 10px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.groups-pick legend { padding: 0 4px; }
+.groups-pick-said { margin: 0; }
+.groups-pick-one { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.groups-pick-name { font-weight: 600; overflow-wrap: anywhere; }
+.groups-pick-holds { min-width: 0; overflow-wrap: anywhere; }
+.invite-groups { padding: 10px 14px 0; }
+.invite-groups:empty { display: none; }
+.held-groups-word { font-weight: 600; }
+.agent-line > .held-groups-line { grid-column: 1 / -1; max-width: none; padding: 0 0 4px; }
+.people-listed .person-line .held-groups-line { flex: 0 1 auto; font-size: calc(12px * var(--size)); }
+.held-by { min-width: 0; }
+.agent-line > .held-groups-line { flex: 1 0 100%; order: 6; }

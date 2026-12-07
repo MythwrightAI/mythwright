@@ -188,7 +188,7 @@ impl Shaped {
         }
         let template = templates::read(name, text)
             .map_err(|why| Error::invalid(format!("this cannot be the template `{name}`: {why}")))?;
-        may_vouch(&template, who)?;
+        may_vouch(&template, who, &self.studio().identity)?;
         let application = self.application().ok_or_else(|| {
             Error::not_found(format!(
                 "templates of your own are files of the application project, which this factory has not got: \
@@ -215,7 +215,7 @@ impl Shaped {
         };
         let template = templates::read(name, &text)
             .map_err(|why| Error::invalid(format!("the template `{name}` cannot be used: {why}")))?;
-        may_vouch(&template, who)?;
+        may_vouch(&template, who, &self.studio().identity)?;
         self.vouched(name, &text, who).await?;
         self.template(name)
     }
@@ -225,7 +225,7 @@ impl Shaped {
     pub(crate) async fn vouch_taken(&self, path: &str, text: &str, who: &Principal) {
         let Some(name) = templates::name_of(path) else { return };
         if let Ok(template) = templates::read(name, text)
-            && may_vouch(&template, who).is_ok()
+            && may_vouch(&template, who, &self.studio().identity).is_ok()
         {
             let _ = self.vouched(name, text, who).await;
         }
@@ -265,7 +265,7 @@ impl Shaped {
 /// is where every agent made from it starts, and is held as the factory's
 /// own settings are; and holding `agents:write` and everything it gives,
 /// since whoever adds an agent from it may hold more than whoever wrote it.
-fn may_vouch(template: &Template, who: &Principal) -> Result<()> {
+fn may_vouch(template: &Template, who: &Principal, identity: &studio::Identity) -> Result<()> {
     if !who.can("admin") {
         return Err(Error::denied(format!(
             "{} may not save an agent template or vouch for one: only the factory's owner and whoever manages it \
@@ -275,13 +275,23 @@ fn may_vouch(template: &Template, who: &Principal) -> Result<()> {
         )));
     }
     who.require("agents:write")?;
-    match template.holds.iter().find(|scope| !who.can(scope)) {
-        Some(beyond) => Err(Error::denied(format!(
+    if let Some(beyond) = template.holds.iter().find(|scope| !who.can(scope)) {
+        return Err(Error::denied(format!(
             "{} cannot vouch for the template `{}`: it gives `{beyond}`, which they do not hold",
             who.name, template.name
-        ))),
-        None => Ok(()),
+        )));
     }
+    // A group it names gives what the group holds (card 1065): held by whoever vouches, as each scope it gives is.
+    for word in &template.groups {
+        let group = identity.group(word)?;
+        if let Some(beyond) = group.holds.iter().find(|scope| !who.can(scope)) {
+            return Err(Error::denied(format!(
+                "{} cannot vouch for the template `{}`: its group `{}` gives `{beyond}`, which they do not hold",
+                who.name, template.name, group.name
+            )));
+        }
+    }
+    Ok(())
 }
 
 fn missing(name: &str) -> Error {

@@ -16,7 +16,7 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} member unname <project> <who>...
 {cli} member open|close <project>
 {cli} agent narrow <name>
-{cli} invite [email] [--workspace W [--reach whole|named] [--project P]...]
+{cli} invite [email] [--workspace W [--reach whole|named] [--project P]...] [--group G]...
 
 Who opens a project is who it is open to, and nobody else: what they hold
 says what they may do there, and not where. A person, an agent or a group
@@ -50,6 +50,10 @@ alone, `whole` or `named` (`named` when `--project` is said, `whole` when
 not), and the projects `--project` names, each of that workspace. Said with
 nothing, it lets them in `whole` in every workspace, as everybody was before
 invitations said where. Whoever invites gives nothing they do not open.
+`--group`, said once for each, puts them in that group as they accept it,
+asked of whoever invites as putting somebody in a group is (`{cli} help
+group`). A group that is gone by then, or holds more than it did when the
+invitation was made, is not joined, and that is said.
 
 Each of these is for whoever manages the factory, and each change is an
 event that says who made it."

@@ -52,7 +52,11 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         scopes: strings(&body, "scopes").or(template),
         lasts,
     };
+    // In the groups said and its template's (card 1065), asked before it is made.
+    let groups =
+        super::grouped::at_the_door(&app, &body, &asked.name, asked.project.as_deref(), &who).await?;
     let invited = app.agents.invite(asked, &who).await?;
+    super::grouped::joined_at_the_door(&app, &groups, &invited.agent.name, &who).await?;
     Ok(Json(json!({
         "agent": invited.agent,
         "invitation": invited.invitation,

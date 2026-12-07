@@ -396,6 +396,8 @@ async fn accounts(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
 fn listed(identity: &studio::Identity, account: &studio::Account) -> Value {
     let mut said = json!(account);
     said["holds"] = json!(identity.principal_of(account).scopes);
+    // What it holds of its own, its role's and what it was given, so that what each group gives is told apart.
+    said["own"] = json!(account.principal().scopes);
     let groups: Vec<String> =
         identity.grouped().of(&format!("user:{}", account.id)).into_iter().map(|group| group.id).collect();
     said["groups"] = json!(groups);
@@ -501,9 +503,17 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         None => None,
     };
     let grant = granted(&app, &body, &who).await?;
-    let (code, expires) =
-        app.studio.identity.invite_granting(&who, text(&body, "email"), lasts, grant).await?;
-    Ok(Json(json!({ "code": code, "expires": expires })))
+    // The groups it puts them in as they accept it (card 1065), each asked of whoever invites as joining one is.
+    let groups = super::collab::strings(&body, "groups").unwrap_or_default();
+    let found = app.studio.identity.may_invite_into(&groups, &who)?;
+    let ids: Vec<String> = found.iter().map(|group| group.id.clone()).collect();
+    if grant.is_some() || !ids.is_empty() {
+        super::fleetheld::invited_held(&app, grant.as_ref(), &ids).await?;
+    }
+    let identity = &app.studio.identity;
+    let (code, expires) = identity.invite_into(&who, text(&body, "email"), lasts, grant, &ids).await?;
+    let groups: Vec<&str> = found.iter().map(|group| group.name.as_str()).collect();
+    Ok(Json(json!({ "code": code, "expires": expires, "groups": groups })))
 }
 
 async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
@@ -717,7 +727,5 @@ async fn granted(
         (None, true) => studio::membered::Reach::Whole,
         (None, false) => studio::membered::Reach::Named,
     };
-    let grant = studio::membered::Grant { workspace: workspace.id, reach, projects };
-    super::fleetheld::invited_held(app, &grant).await?;
-    Ok(Some(grant))
+    Ok(Some(studio::membered::Grant { workspace: workspace.id, reach, projects }))
 }
