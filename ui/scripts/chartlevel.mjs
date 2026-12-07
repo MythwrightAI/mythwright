@@ -13,7 +13,10 @@
 //     numbers: a range that is no range said in a sentence and nothing zoomed, an empty end all of it, Enter zooming
 //     there and Escape leaving it as it was;
 //   - in full screen the bar is on Exit full screen's line, its middle at the button's, clear of it;
-//   - at a phone's width the box and the ranges inside the screen, and the bar on Exit's line in full screen.
+//   - at a phone's width the box and the ranges inside the screen, and the bar on Exit's line in full screen;
+//   - a chart view has no row of filter, sort and search: Filter and Search are on the chart's bar, a filter's chips
+//     under it, no Sort anywhere; its bars put in an order of its own in its settings, by value high to low and back
+//     by the axis; and a chart view saved with a sort keeps it.
 //
 // The environment variables are those of walkthrough.mjs. Run it with `SCHEME=light` too.
 // `SCHEME=light` too.
@@ -101,6 +104,10 @@ try {
       return answer.json();
     });
   for (const fields of BUILDS) await send('/collections/shop/builds/records', { fields });
+  // Two more installs, so that counted by kind the installs are the most.
+  for (const nth of [1, 2]) await send('/collections/shop/builds/records', { fields: { title: `install late ${nth}`, date: '2026-11-24', seconds: 60, kind: 'install', result: 'passed' } });
+  // A chart view saved with a sort, which a chart keeps though it offers none.
+  await send('/collections/shop/builds/views', { name: 'Sorted', kind: 'chart', chart: { kind: 'bars', x: 'kind', count: true }, sorts: [{ field: 'title', down: true }] });
   const views = async () => (await (await fetch(`${url}/api/collections/shop/builds/views`, { headers: { authorization: `Bearer ${key}` } })).json());
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -335,6 +342,58 @@ try {
     await until(page, () => document.fullscreenElement === null, null, 'Escape to leave full screen');
   };
   await inline(page, 1280);
+
+  // ---- a chart view: no row of filter, sort and search; Filter and Search on the chart's bar, the chips under it
+  await view(page, 'Kinds');
+  const bars = async () => chart(page).locator('.chart-label').allTextContents();
+  expect(`the kinds as the choice declares them at first, got ${(await bars()).join(', ')}`, (await bars()).join() === 'build,check,install');
+  expect('no row of filter, sort and search over a chart', (await page.locator('.view-tools .view-filter-open, .view-tools .view-sort-open, .view-tools .view-find-button').count()) === 0);
+  expect('no Sort offered for a chart', (await page.locator('.view-sort-open').count()) === 0);
+  const barTools = chart(page).locator('.chart-tools');
+  expect('Filter and Search on the chart\'s bar', (await barTools.locator('.view-filter-open').count()) === 1 && (await barTools.locator('.view-find-button').count()) === 1);
+  await page.screenshot({ path: `${out}/chartlevel-5-tools-1280-${scheme}.png` });
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await barTools.locator('.view-filter-open').click();
+  await dropdown.locator('.tune-pick-box').fill('Kind');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('.tune-thing', { hasText: /^install$/ }).locator('input').check();
+  await page.keyboard.press('Escape');
+  const chips = chart(page).locator('.view-chips');
+  await chips.waitFor();
+  const placed = await chart(page).evaluate((root) => ({ chips: root.querySelector('.view-chips').getBoundingClientRect().top, bar: root.querySelector('.chart-tools-row').getBoundingClientRect().bottom, plot: root.querySelector('.chart-plot').getBoundingClientRect().top }));
+  expect(`the filter's chips under the bar and over the chart, got ${JSON.stringify(placed)}`, placed.chips >= placed.bar - 1 && placed.chips < placed.plot);
+  // A choice counted says each of its options, a bar where some row is one: the installs' alone.
+  await until(page, () => [...document.querySelectorAll('.table-main .chart-layout .chart-bar')].map((one) => one.getAttribute('data-value')).join() === '10', null, 'the chart filtered to the installs');
+  await page.screenshot({ path: `${out}/chartlevel-6-filtered-1280-${scheme}.png` });
+  await chips.getByRole('button', { name: /^Remove the filter/ }).click();
+  await chips.waitFor({ state: 'detached' });
+  await barTools.locator('.view-find-button').click();
+  await page.keyboard.type('install');
+  await until(page, () => [...document.querySelectorAll('.table-main .chart-layout .chart-bar')].map((one) => one.getAttribute('data-value')).join() === '10', null, 'the chart searched to the installs');
+  await page.keyboard.press('Escape');
+  await until(page, () => document.querySelectorAll('.table-main .chart-layout .chart-bar').length === 3, null, 'every kind again once the search is cleared');
+
+  // ---- bars in an order of the chart's own, set in its settings: by value, high to low
+  await page.locator('.view .view-head h1').first().click();
+  await page.keyboard.press('Control+Shift+P');
+  await page.locator('.commands-dialog').waitFor();
+  await page.keyboard.type('Details of this page');
+  await page.keyboard.press('Enter');
+  const tools = page.locator('.table-with > .table-tools');
+  await tools.locator('.table-details .table-detail[data-line="layout"]').click();
+  const ordered = tools.locator('.chart-settings').getByRole('radiogroup', { name: 'Bars in order' });
+  await ordered.getByRole('radio', { name: 'Value, high to low' }).click();
+  await until(page, () => [...document.querySelectorAll('.table-main .chart-layout .chart-label')].map((one) => one.textContent).join() === 'install,build,check', null, 'the bars the most first');
+  await page.screenshot({ path: `${out}/chartlevel-7-ordered-1280-${scheme}.png` });
+  await ordered.getByRole('radio', { name: 'Axis' }).click();
+  await until(page, () => [...document.querySelectorAll('.table-main .chart-layout .chart-label')].map((one) => one.textContent).join() === 'build,check,install', null, 'the bars by the axis again');
+
+  // ---- a chart view saved with a sort keeps it
+  await view(page, 'Sorted');
+  await ordered.getByRole('radio', { name: 'Value, high to low' }).click();
+  await until(page, () => [...document.querySelectorAll('.table-main .chart-layout .chart-label')].map((one) => one.textContent).join() === 'install,build,check', null, "the sorted view's bars the most first");
+  const sortedView = (await views()).views.find((one) => one.name === 'Sorted');
+  expect(`the view's sort kept, got ${JSON.stringify(sortedView?.sorts)}`, sortedView?.sorts?.length === 1 && sortedView.sorts[0].field === 'title' && sortedView.sorts[0].down === true);
   await context.close();
 
   // ---- a phone's width: the box among the zooms, inside the screen; full screen inline there too
