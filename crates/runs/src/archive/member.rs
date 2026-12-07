@@ -9,7 +9,7 @@ use flate2::Compression;
 use flate2::read::{GzDecoder, MultiGzDecoder};
 use flate2::write::GzEncoder;
 
-use super::{MEMBER_BYTES, PART_BYTES};
+use super::{MEMBER_BYTES, PART_BYTES, PART_RUNS};
 
 /// A part being written: the members finished, and the lines of the one
 /// not yet finished.
@@ -52,9 +52,10 @@ impl Writer {
     }
 
     /// Whether the part is as large as a part may be: no member more
-    /// is begun once one more could take it past [`PART_BYTES`].
+    /// is begun once one more could take it past [`PART_BYTES`], and no
+    /// run more is added past [`PART_RUNS`].
     pub(crate) fn full(&self) -> bool {
-        self.bytes.len() + MEMBER_BYTES / 2 >= PART_BYTES
+        self.bytes.len() + MEMBER_BYTES / 2 >= PART_BYTES || self.placed.len() + self.runs.len() >= PART_RUNS
     }
 
     /// The part whole, and where each of its runs is.

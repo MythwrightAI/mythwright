@@ -52,10 +52,14 @@ pub const FOLDER: &str = "archive";
 pub const RUNS: &str = "runs";
 /// The folder of the runs of no project.
 pub const NOBODYS: &str = kernel::place::FACTORY;
-/// How many bytes of gzip a part comes to at most, as measured on the
-/// gate's machine: the one write that names a part, and the writing of it
-/// again, each took under a second at this size (`docs/design/runs-kept.md`, §2).
-pub const PART_BYTES: usize = 8 << 20;
+/// How many bytes of gzip a part comes to at most, and how many runs it
+/// holds at most: what the one write that names a part costs the journal's
+/// thread goes by its runs, each read again and checked. Measured on the
+/// gate's machine with the built program (`docs/design/runs-kept.md`, §2):
+/// insights' trains, about 1,800 runs to a part of 4 MiB, 0.9 s at most (8 MiB
+/// was 3.5 s); a telemetry round's runs, 9,000 in one write, 0.8 s.
+pub const PART_BYTES: usize = 4 << 20;
+pub const PART_RUNS: usize = 8_000;
 /// How many bytes of lines a member holds, about: what one run's reading inflates.
 pub const MEMBER_BYTES: usize = 1 << 20;
 /// How many times a naming write that found the rows changed is done
