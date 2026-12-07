@@ -790,6 +790,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   fills what a handler hears (`runs::holes::hears_filled`), and says in `unfilled` why one could not be; `saidOf` in
   `behaving.ts` says that plainly, and says a hole nothing filled (a blueprint's own page) in words, never as written.
   `behaving.mjs` and `fedby.mjs` check it.
+- **A value read as JSON is shown Raw or as a tree, and copied in the form wanted** (`views/jsonview.tsx`, card 973;
+  card 1084, the owner: "copy should also be available here as json or xml"): a step's Received and Gave, and any other
+  value read as JSON. Copy gives its JSON with one press, whichever way it is shown; the small menu beside it offers
+  Copy as JSON, YAML, TOML, XML and CSV, worked by the keys as the client's other small menus are (`menukeys.ts`). The
+  forms are written by hand, with no library, in `copyas.ts` (cases in `copyas.test.ts`). A form that cannot say the
+  value is offered disabled, with why under its name and as its tip, and copies nothing: TOML needs a table at the top
+  and has no null, so a key that is null is left out and the menu says how many (an absent key is how TOML says
+  nothing), but a null in a list disables it (leaving it out would move what comes after it); CSV needs a list of
+  rows, objects whose values are no objects or lists, its header every key in the order first seen; XML's root is
+  `value`, a key that is no XML name (or is `item`, which a list's items are) an `<item key="…">`. `copyas.mjs`
+  checks it.
 - **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
   here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
   hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment
