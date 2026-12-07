@@ -1,4 +1,4 @@
-//! `form read|send|senders` (card 926): a form, as the client reads, fills in and shares it.
+//! `form read|send|sent|senders` (cards 926 and 1028): a form, as the client reads, fills in and shares it.
 
 use serde_json::{Value, json};
 
@@ -17,7 +17,7 @@ async fn api(rig: &Rig, method: &str, path: &str, body: Value) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_form_is_read_sent_and_shared_from_the_command_line() {
+async fn a_form_is_read_sent_shared_and_what_was_sent_said_from_the_command_line() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     let file = rig.dir.join("leads.bp");
@@ -45,6 +45,11 @@ async fn a_form_is_read_sent_and_shared_from_the_command_line() {
     assert!(senders.contains("who may send it: members"), "{senders}");
     let sent = rig.run(&["form", "send", "shop", &id, "name=Ada", "budget=1200"]).await.ok();
     assert!(sent.contains("Sent."), "{sent}");
+    // What was sent is said back from what was told to the sender, newest first.
+    let none = rig.run(&["form", "sent", "shop", &id, "--before", "1"]).await.ok();
+    assert!(none.contains("You have sent nothing through it."), "{none}");
+    let said = rig.run(&["form", "sent", "shop", &id]).await.ok();
+    assert!(said.contains(" ago  ") && said.contains("budget=1200") && said.contains("name=Ada"), "{said}");
     let rows = api(&rig, "GET", "/api/collections/shop/leads/records", Value::Null).await;
     let row = &rows["records"][0]["data"];
     assert_eq!((&row["name"], &row["budget"]), (&json!("Ada"), &json!(1200)), "{rows}");
