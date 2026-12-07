@@ -23,11 +23,12 @@ import type { Signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { drawer, tabs } from '../store.ts';
 import { tabKey } from '../tab.ts';
+import { classes } from '../util.ts';
 import type { Drawer } from '../store.ts';
 import { countSaid } from '../tabcounts.ts';
 import { signs } from './signs.tsx';
 import { SlideMark } from './slidemark.tsx';
-import { MARK, useBanded } from '../drawerband.ts';
+import { MARK, useBanded, whereSlot } from '../drawerband.ts';
 
 /** The nearest of `from` and what holds it that scrolls up and down, which a sticky row sticks in. */
 function scrolling(from: HTMLElement): HTMLElement | null {
@@ -41,7 +42,7 @@ function scrolling(from: HTMLElement): HTMLElement | null {
  * The top of a page: where it is (`where`), and what it offers (`children`)
  * then the gear, at the right. `class` names the page's own kind of row.
  */
-export function PageTop({ where, children, class: kind }: { where: ComponentChildren; children: ComponentChildren; class?: string }) {
+export function PageTop({ where, children, class: kind, inHead = false }: { where: ComponentChildren; children: ComponentChildren; class?: string; inHead?: boolean }) {
   const [row, setRow] = useState<HTMLDivElement | null>(null);
   // Its height is said to what else stays in sight under it as the page scrolls (`--top-row`).
   useEffect(() => {
@@ -68,9 +69,12 @@ export function PageTop({ where, children, class: kind }: { where: ComponentChil
   const [mark, setMark] = useState<HTMLSpanElement | null>(null);
   const band = useBanded(mark);
   const acts = <div class="topic-head-acts">{children}</div>;
+  // Peeked at in the drawer (`inHead`), where it is goes up into the drawer's head, and the row stays, empty, for what
+  // is measured of it.
+  const head = inHead ? whereSlot.value : null;
   return (
-    <div ref={setRow} class={kind ? `topic-top page-top ${kind}` : 'topic-top page-top'}>
-      {where}
+    <div ref={setRow} class={classes('topic-top page-top', kind, head && 'is-headless')}>
+      {head ? createPortal(where, head) : where}
       <span ref={setMark} class={MARK} aria-hidden="true" />
       {band ? createPortal(acts, band) : acts}
     </div>
