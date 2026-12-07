@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DROPS, droppedOf, moreOf } from './toolsfold.ts';
+import { COMPOSER_DROPS, COMPOSER_ORDER, DROPS, droppable, droppedOf, moreOf } from './toolsfold.ts';
 
 const ROW = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'quote', 'code', 'block', 'comment'];
 
@@ -16,4 +16,18 @@ test('the tools drop from the row end first, the kind of line after the lists, a
 test('"…" offers what dropped in the row\'s order, the kind of line as each kind', () => {
   assert.deepEqual(moreOf(['block', 'code', 'quote'], ROW, ['text', 'h1']), ['quote', 'code', 'block']);
   assert.deepEqual(moreOf(['lines', 'strike', 'comment'], ROW, ['text', 'h1', 'h2', 'h3']), ['strike', 'text', 'h1', 'h2', 'h3', 'comment']);
+});
+
+test('the composer keeps bold, the link and the bulleted list on its bar at any width, and drops the rest from its end', () => {
+  const bar = COMPOSER_ORDER.filter((one) => one !== 'widen');
+  assert.deepEqual(droppedOf(3, bar, COMPOSER_DROPS), ['block', 'code', 'quote']);
+  assert.deepEqual(droppedOf(99, bar, COMPOSER_DROPS).sort(), bar.filter((one) => !['bold', 'link', 'bullets'].includes(one)).sort());
+  assert.equal(droppable(bar, COMPOSER_DROPS), bar.length - 3);
+  for (const kept of ['bold', 'link', 'bullets']) assert.ok(!COMPOSER_DROPS.includes(kept), `${kept} never drops`);
+  assert.ok(COMPOSER_ORDER.every((one) => one === 'bold' || one === 'link' || one === 'bullets' || COMPOSER_DROPS.includes(one)), 'all else can');
+  assert.equal(droppable(['bold', 'link'], COMPOSER_DROPS), 0);
+});
+
+test('the composer\'s "…" offers what dropped in the bar\'s own order, moving the box last', () => {
+  assert.deepEqual(moreOf(droppedOf(9, COMPOSER_ORDER, COMPOSER_DROPS), COMPOSER_ORDER, ['text', 'h1', 'h2', 'h3']), ['italic', 'underline', 'strike', 'text', 'h1', 'h2', 'h3', 'numbers', 'quote', 'code', 'block', 'widen']);
 });

@@ -706,6 +706,8 @@ value said as `null` (`usual`) is said no more.
   `talk::bidden`); the route checks whether the caller may act at all before
   whose the thing is, so a refusal never reveals that something exists.
 - In the composer Tab inserts an offered command and Enter always sends.
+- The composer's bar is one line at any width, what does not fit under "…", and a table in a message keeps its words
+  whole and scrolls across with its first column held (card 1071; client.md, *The composer's Send*).
 - A message naming a bot of the channel and no agent is the bot's
   (`Agents::dispatch`). A bot's `@` of an agent gives it a turn, so
   `greeting` in `std/fleet` names agents without `@`. The bot does not hear

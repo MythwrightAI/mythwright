@@ -92,10 +92,11 @@
 .full-box.chart-full:fullscreen .chart-panels { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
 .full-box.chart-full:fullscreen .chart-plot { flex: 1; min-height: 240px; }
 .full-box.chart-full:fullscreen .chart-plot svg { position: absolute; inset: 0; }
-/* On a phone the way back to the table stands over the chart's top right, and leaves the chart the whole width. */
+/* On a phone Chart stands over the table's top right, and the way back to the table over the chart's, each leaving
+   what it is over the whole width (card 1071: beside a table, Chart took a fifth of a phone's width from it). */
 @media (max-width: 760px) {
-  .table-charted[data-shown="chart"] { flex-direction: column; align-items: stretch; }
-  .table-charted[data-shown="chart"] > .chart-toggle { order: -1; align-self: flex-end; }
+  .table-charted:not(.table-charted-under) { flex-direction: column; align-items: stretch; }
+  .table-charted:not(.table-charted-under) > .chart-toggle { order: -1; align-self: flex-end; }
 }
 /* In a topic's article, where the column is a reading measure with the page's room beside it: a table written in
    words takes the column's whole width, and its Chart button, or its chart's Table button, stands in the margin beside

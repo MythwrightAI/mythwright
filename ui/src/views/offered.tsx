@@ -103,11 +103,14 @@ export function Floating({ beside, own, class: named, role, label, children }: F
       Object.assign(shown.style, { left: `${put.left}px`, top: `${put.top}px`, maxHeight: put.most === null ? '' : `${put.most}px`, visibility: '' });
     };
     place();
+    // Placed again as what it is beside scrolls, but not as it scrolls itself: placing it lets its height go, which
+    // put a long one (the composer's "…" on a short phone) back at its top at every turn of the wheel or finger.
+    const scrolled = (event: Event) => !held.current?.contains(event.target as Node) && place();
     window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
+    window.addEventListener('scroll', scrolled, true);
     return () => {
       window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('scroll', scrolled, true);
     };
   });
   return createPortal(

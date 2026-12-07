@@ -21,6 +21,7 @@ import { agents, attempt, channels, contextFront, contextOpen, contextWidth, con
 import { Empty, Prose } from '../ui.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
+import { ComposerMore, useComposerFold } from './composerfold.tsx';
 import { actorKind, agentState, classes, initials, isBot, when } from '../util.ts';
 import { AgentsPill } from './agentspill.tsx';
 import { AddChannelMember, Participants } from './participants.tsx';
@@ -599,6 +600,9 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   // What is offered as it is written is placed by these, on the page's body (`offered.tsx`).
   const boxed = useRef<HTMLDivElement>(null);
   const standing = useRef<HTMLDivElement>(null);
+  // The bar folds what does not fit into "…", anew as the box moves into the panel and back and as it is emptied (`composerfold.tsx`).
+  const [bar, room] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const folded = useComposerFold(bar, room, !!onWide, `${!!wide} ${text.trim() === ''}`);
   // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read.
   useEffect(() => {
     const area = box.current;
@@ -728,7 +732,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   };
 
   return (
-    <div class={classes('composer', wide && 'wide')}>
+    <div ref={room} class={classes('composer', wide && 'wide')}>
       <div
         ref={boxed}
         class={classes('composer-box', over && 'over')}
@@ -935,14 +939,15 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             }
           }}
         />
-        <div class="composer-foot">
+        <div ref={bar} class="composer-foot" data-dropped={folded.length}>
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
         </button>
-        <Formatting area={box} />
+        <Formatting area={box} hide={folded} />
+        <ComposerMore dropped={folded} area={box} wide={wide} onWide={onWide} />
         {/* Sending is the last of them, after a rule: beside the other tools, not off by itself at the far edge. */}
         <span class="format-rule" />
-        {onWide && (
+        {onWide && !folded.includes('widen') && (
           <button
             type="button"
             class={classes('ghost icon widen', wide && 'on')}

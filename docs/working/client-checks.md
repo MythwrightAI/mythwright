@@ -1456,6 +1456,15 @@ part of itself; that one is not run alone.
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
   the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
   scrolling sideways (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
+  words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
+  broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over
+  lines, the wide one scrolling across in its own box (the page not) with its first column where it was scrolled to its
+  end; nothing of the bar past the window, Attach, Bold, Link, Bulleted list, Send and More tools on its one line, the box
+  as wide as the composer; More tools opening a menu wholly on the screen, every line reachable in it, of what is off
+  the bar in its order, each tool pressed there doing to chosen words what `format.ts` says, moving the box into the
+  panel and back; Tab from the box reaching More tools, Enter opening it at its first line, Escape giving the keyboard
+  back, the arrow and Enter using the second (`squeezed-*.png`).
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the
   buttons' boxes, inside the head, nothing over anything else nor sideways, the row's first tools in order with Comment
