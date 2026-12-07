@@ -198,8 +198,12 @@ impl Channels {
             };
             // What was saved of those lines goes with them, and comes back with them.
             let saved_lines = crate::savedlines::take_of(writing.transaction(), &id)?;
+            // And which tellings raised them, so that one done again after they are back still tells nothing.
+            let raised = crate::raised::take_of(writing.transaction(), &id)?;
             inbox.forget_place(writing, &id)?;
-            let mut kept = json!({ "inbox": lines, "saved_lines": saved_lines, "workspace": workspace });
+            let mut kept = json!({
+                "inbox": lines, "saved_lines": saved_lines, "inbox_raised": raised, "workspace": workspace,
+            });
             for (table, column) in HELD.iter().filter(|(table, _)| *table != "inbox") {
                 kept[*table] = take(writing.transaction(), table, column, &id)?;
             }
@@ -288,6 +292,7 @@ impl Channels {
             }
             put(writing.transaction(), "inbox", &kept["inbox"])?;
             put(writing.transaction(), "saved_lines", &kept["saved_lines"])?;
+            put(writing.transaction(), "inbox_raised", &kept["inbox_raised"])?;
             for line in kept["inbox"].as_array().into_iter().flatten() {
                 let (owner, line) = (line["owner"].as_str().unwrap_or_default(), line["id"].as_str().unwrap_or_default());
                 inbox.told_back(writing, owner, line)?;
