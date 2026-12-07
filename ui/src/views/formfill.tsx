@@ -1,13 +1,14 @@
 // Filling a form in (card 926): its questions drawn by each field's kind, Send, a refusal shown where it is about,
 // and the thanks. The same body draws the form's own tab (F7, `/form/<project>/<table>/<id>`), a form on a page
 // (F8, read through the page's row of its table) and, with nothing to send, what a reader who may not change the
-// table sees of a form view (F6).
+// table sees of a form view (F6). On its own tab, what the reader sent through it is under it (F9, `formsent.tsx`).
 
 import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { ApiError } from '../sent.ts';
 import { Limited, limitSaid, nextSaid, readForm, readFormIn, sendForm } from '../formsapi.ts';
 import type { Asked, FormRead } from '../formsapi.ts';
+import { FormSentList } from './formsent.tsx';
 
 /** What is said where a form is not there, or not the reader's to send: the daemon's one sentence for every miss. */
 export const NOT_HERE = 'There is no form here, or it is not yours to send';
@@ -184,8 +185,8 @@ export function FormFill({ form, onSend, keep }: FillProps): JSX.Element {
   );
 }
 
-/** A form read and drawn to be sent: by its address (F7), or by its id among its project's tables (F8, no `table`). */
-export function FormSending({ project, table, form, keep }: { project: string; table?: string; form: string; keep?: string }): JSX.Element {
+/** A form read and drawn to be sent: by its address (F7), or by its id among its project's tables (F8, no `table`); on its own tab, with what the reader sent through it under it (`sent`, F9). */
+export function FormSending({ project, table, form, keep, sent }: { project: string; table?: string; form: string; keep?: string; sent?: boolean }): JSX.Element {
   const [read, setRead] = useState<FormRead | null | 'missing'>(null);
   useEffect(() => {
     let gone = false;
@@ -201,14 +202,21 @@ export function FormSending({ project, table, form, keep }: { project: string; t
   if (read === null) return <p class="faint">Reading the form…</p>;
   if (read === 'missing') return <p class="form-missing">{table ? NOT_HERE : 'A form that is not yours to send'}</p>;
   if (read.broken) return <p class="form-refused">This form cannot be sent: {read.broken}</p>;
-  return <FormFill form={read} keep={keep ?? `form:${project}:${form}`} onSend={(answers) => sendForm(read.project, read.table, read.form, answers)} />;
+  const fill = <FormFill form={read} keep={keep ?? `form:${project}:${form}`} onSend={(answers) => sendForm(read.project, read.table, read.form, answers)} />;
+  if (!sent) return fill;
+  return (
+    <>
+      {fill}
+      <FormSentList form={read} />
+    </>
+  );
 }
 
-/** A form's own tab (F7): the form at the width it is read at, filled in and sent by whoever it lets in. */
+/** A form's own tab (F7): the form at the width it is read at, filled in and sent by whoever it lets in, and what they sent through it (F9). */
 export function FormPage({ project, table, form }: { project: string; table: string; form: string }): JSX.Element {
   return (
     <div class="form-page">
-      <FormSending project={project} table={table} form={form} keep={`form:${project}:${table}:${form}`} />
+      <FormSending project={project} table={table} form={form} keep={`form:${project}:${table}:${form}`} sent />
     </div>
   );
 }

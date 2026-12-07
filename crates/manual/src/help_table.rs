@@ -10,6 +10,7 @@ pub fn topic(name: &str) -> Option<String> {
         "form" | "forms" => Some(format!(
             "{cli} form read <project> <form>
 {cli} form send <project> <form> [field=value]...
+{cli} form sent <project> <form> [--before <seq>]
 {cli} form senders <project> <form> [members|user:<id>|group:<id>]...
 
 A form (`form_…`, its id) is a view of a table that others fill in, each
@@ -24,7 +25,12 @@ send. A key sends none.
 answered), and how many sends are left where it is limited for each
 person. `send` adds the row: each answer `field=value`, a list between
 commas. Past how often it may be sent, it says so and when the next is
-taken. `senders` says who may send it (`members`, a person by
+taken. `sent` says what you sent through it, newest first: when, and
+each answer as you sent it, read from what was said to you alone as you
+sent it and never from the table, so a row changed since is not shown and
+nobody reads anybody else's sends, the factory's owner among them; fifty
+at a time, `--before` going on to older ones, as far back as the factory
+keeps its events. `senders` says who may send it (`members`, a person by
 `user:<id>`, a group by `group:<id>`), by whoever may change the table.
 
 In the client, Add a view makes one, edited where it is drawn; Share

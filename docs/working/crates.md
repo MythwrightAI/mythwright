@@ -316,7 +316,8 @@ ceilings, one test binary per crate) are at the end.
   and 0002): `forms::send`, one row added through the add path past its gate
   (`studio::Records::added`) as a person in a session the form lets in,
   writing only what it asks, `form.sent` told to them alone; `forms::senders`,
-  who may send it, through `Collections::change_views`; every miss one
+  who may send it, through `Collections::change_views`; `forms::sent`, what
+  a sender sent, read from their own `form.sent` (card 1028); every miss one
   sentence (`forms::not_here`). What a form is and its checks are
   `typed::forms`; its routes are `api`'s (`routes/forms.rs`). It came out
   beside `studio` when that was at its ceiling. Something new of sending a

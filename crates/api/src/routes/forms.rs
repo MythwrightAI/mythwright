@@ -1,5 +1,5 @@
 //! A form's routes (card 926; `forms`): reading one (F5) and sending one (F3), as a person in a session the form lets
-//! in, and saying who may send it. None asks a scope of its own: the form's senders are what lets a person in, and
+//! in, what they sent through it (F9, card 1028), and saying who may send it. None asks a scope of its own: the form's senders are what lets a person in, and
 //! every miss is told in one sentence (`forms::not_here`).
 //!
 //! A page's form block names its form by its id, which is its project's alone (C2), and reads it by that among the
@@ -10,7 +10,7 @@
 //! (`next_at`), and a `Retry-After` where there is one: no kind of error is added for it, since nothing else answers
 //! so (F4).
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::http::header::RETRY_AFTER;
 use axum::response::{IntoResponse, Response};
@@ -25,6 +25,7 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/forms/{project}/{table}/{form}", get(read).post(send))
         .route("/forms/{project}/{table}/{form}/senders", put(senders))
+        .route("/forms/{project}/{table}/{form}/sent", get(sent))
         .route("/forms/{project}/{form}", get(read_in))
 }
 
@@ -73,6 +74,22 @@ async fn send(
             Ok(answer)
         }
     }
+}
+
+/// What the asker sent through the form, newest first, from their own `form.sent` and never the rows (F9): `sent`,
+/// each its `seq`, `at` and `answers`, and `more` where older ones are read from `?before=<seq>`.
+async fn sent(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((project, table, form)): Path<(String, String, String)>,
+    Query(asked): Query<Before>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(forms::sent::sent(&app.studio, (&project, &table, &form), &who, asked.before).await?))
+}
+
+#[derive(serde::Deserialize)]
+struct Before {
+    before: Option<u64>,
 }
 
 /// `{ "senders": ["members", "user:<id>", "group:<id>"] }`: the form's view as it is now.

@@ -922,7 +922,13 @@ session. So whoever could have a command run could be the owner.
   theirs, broken since it was saved, a lapsed leave) is one sentence and
   one status (`forms::not_here`). Which form it is, who may send it and
   who let them in are never read from what is sent or declared, and left
-  out of what a table type writes.
+  out of what a table type writes. What a sender sent (card 1028, F9,
+  `forms::sent`) is read from their own `form.sent`, kept to them alone
+  (`member:own:<actor>`) and asked of `Journal::may_tell` as the stream
+  asks it, never from the rows: through the form's own
+  door, a miss the one sentence, and only the asker's own sends, so the
+  owner and whoever may change the table read nobody else's there, as
+  they are told nobody else's `form.sent` on the stream.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
