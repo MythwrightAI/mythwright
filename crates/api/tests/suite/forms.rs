@@ -12,6 +12,8 @@ use crate::Rig;
 mod limit;
 /// Reading a form (F5).
 mod read;
+/// What you sent (F9).
+mod sent;
 
 /// A project `shop` with a table `leads` written by hand: a name it must have, an email and a budget asked of
 /// whoever sends, and an `approved` flag and a `status` nobody outside is to set.
