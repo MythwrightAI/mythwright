@@ -23,6 +23,18 @@ export interface Removal {
   cards: string[];
   /** Why the folder that was its own is still there, where it could not be taken away. */
   folder_left: string | null;
+  /** What keeps it up, where something running counts it: its fleet's row, or else the instance that brought it up. */
+  keeps?: Keeps;
+}
+
+/** What keeps an agent up, as the daemon says it beside its sentence (card 1050). */
+export type Keeps =
+  | { project: string; table: string; row: string; title: string; address: string }
+  | { instance: string; key: string; behaviour: string; address: string };
+
+/** What the button that opens what keeps an agent up says: the row by what it is called, or the process. */
+export function keepsLabel(keeps: Keeps): string {
+  return 'row' in keeps ? `Open the ${keeps.title} row` : 'Open it in Activity';
 }
 
 /** Whether whoever is signed in is offered taking an agent away: a person who may change agents and manages the factory. The daemon holds them to the same. */

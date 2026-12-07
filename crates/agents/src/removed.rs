@@ -69,7 +69,7 @@ use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use runner::{Engine, ProcessFilter, ProcessInfo};
 use rusqlite::params;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use studio::CredentialKind;
 
 use crate::filed::NTH;
@@ -116,6 +116,13 @@ pub struct Removed {
     /// How many changes it had asked for and were waiting, which are
     /// withdrawn: nothing is made as an agent that is gone.
     pub withdrawn: usize,
+    /// What keeps it up, where something running counts it, beside the
+    /// sentence of why it cannot be taken away: a fleet's row (`project`,
+    /// `table`, `row`, `title`), where it is changed; or the instance that
+    /// brought it up (`instance`, `key`, `behaviour`), stopped in Activity.
+    /// Each with its address (`record:<project>/<table>/<id>`, `process:<id>`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keeps: Option<Value>,
 }
 
 impl Agents {
@@ -178,9 +185,17 @@ impl Agents {
             cards: self.cards_of(&actor, by).await,
             ..Removed::default()
         };
+        let keeps = self.kept_up_by(&brought, by).await;
         match refused {
-            Some(why) if look => removed.refused = Some(why),
-            Some(why) => return Err(Error::conflict(why)),
+            Some(why) if look => (removed.refused, removed.keeps) = (Some(why), keeps),
+            // Said where it is changed too, by its address, for whoever reads it in a terminal.
+            Some(why) => {
+                let at = keeps.as_ref().and_then(|keeps| keeps["address"].as_str()).map(str::to_string);
+                return Err(Error::conflict(match at {
+                    Some(at) => format!("{why} What keeps it up is `{at}`."),
+                    None => why,
+                }));
+            }
             None => {}
         }
         if look {
@@ -264,6 +279,26 @@ impl Agents {
         }
         removed.removed = true;
         Ok(removed)
+    }
+
+    /// What keeps an agent up that `brought` says, as data: the row of its
+    /// fleet's team, which a role is applied for (`role-<row>`, as the fleet
+    /// applies one), or else the instance that holds it.
+    async fn kept_up_by(&self, brought: &Brought, by: &Principal) -> Option<Value> {
+        let Brought::By(holder) = brought else { return None };
+        let row = holder.key.strip_prefix("role-").filter(|row| !row.is_empty());
+        if let (Some(row), Some(project)) = (row, &holder.project) {
+            let found = self.inner.studio.records.get(row, by).await.ok();
+            let title = found.as_ref().and_then(|row| row.data.get("title")).and_then(Value::as_str);
+            return Some(json!({
+                "project": project, "table": "agents", "row": row, "title": title.unwrap_or(row),
+                "address": format!("record:{project}/agents/{row}"),
+            }));
+        }
+        Some(json!({
+            "instance": holder.id, "key": holder.key, "behaviour": holder.behaviour,
+            "address": format!("process:{}", holder.id),
+        }))
     }
 
     /// Why `slot` cannot be taken away for something running that holds
