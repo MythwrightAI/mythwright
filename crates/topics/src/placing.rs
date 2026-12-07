@@ -71,6 +71,23 @@ impl Topics {
         Ok(done)
     }
 
+    /// Takes up at once what a door's change left for the keeper of each of `pages` (those whose sub-pages it changed),
+    /// so that whoever made the change and reads the page as it is answered finds its blocks and order written: a body
+    /// read after a move said the old order until the keeper came round to it (card 1022). The keeper takes up whatever
+    /// this does not, so a failure here is left to it.
+    pub(crate) async fn placed_now(
+        &self,
+        table: &Collection,
+        pages: impl IntoIterator<Item = Option<String>>,
+    ) {
+        let mut pages: Vec<String> = pages.into_iter().flatten().collect();
+        pages.sort();
+        pages.dedup();
+        for page in pages {
+            let _ = self.place_under(table, &page).await;
+        }
+    }
+
     /// Gives each sub-page of every page a block where it has none and was not taken out, at the end of the body in
     /// the order they stand, once: kept in [`BLOCKED`], so that it is never done again. Stopped half way, it is done
     /// again from the start, and gives a block only to a sub-page with none that is not marked `unplaced`.
