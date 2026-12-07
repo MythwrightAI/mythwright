@@ -1725,6 +1725,12 @@ environment deployment)". Nothing is in both.
   in `passed` (agents the factory starts, for now).
 - A re-run step tells nothing (`said_by` is run, step and `ActionCx::doing`);
   another telling of the same subject for the same `why` raises the line.
+  A line names only the telling that raised it last, so each it named
+  before is kept beside it (`inbox_raised`, `crate::raised`), and a telling
+  done again after another raised its line still tells nothing: a card's
+  wait told by `std/told` and by its chain's first rung, the first under
+  way when the daemon stopped, was told a third time (card
+  1007, `telling.rs`). Those rows go with their line for good.
   Whatever tells the same thing from two places at once makes them take turns,
   as `std/told` does (`one_at_a_time`).
 
