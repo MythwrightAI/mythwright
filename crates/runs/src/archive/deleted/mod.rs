@@ -104,8 +104,9 @@ impl Night {
     /// The project's folder and the night an id of the Trash names, where it is one of these.
     pub fn named(id: &str) -> Option<(String, String)> {
         let rest = id.strip_prefix("runs:")?;
-        let (folder, night) = rest.rsplit_once(':')?;
-        Some((as_said(folder).to_string(), night.to_string()))
+        // A night has no colon in it; a project's folder has none either.
+        let at = rest.rfind(':')?;
+        Some((as_said(&rest[..at]).to_string(), rest[at + 1..].to_string()))
     }
 }
 

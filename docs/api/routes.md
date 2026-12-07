@@ -598,6 +598,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`), `stuck_after` (1 to 100 times, or `usual`), `runs_whole` (days a run stays whole before its steps are packed into its project's archive, `always` or `usual` for 90). |
 | `GET /api/projects/{project}/runs-whole` | `projects:read` | For how many days the project's runs stay whole before they are packed (`days`, null for always), what the project said itself (`own`) and the factory's span (`factory`). |
 | `POST /api/projects/{project}/runs-whole` | `projects:write` | Says the project's own span: `days` (a number, `always`, or `usual` to go by the factory's), by whoever may change the project. |
+| `GET /api/projects/{project}/runs-deleted` | `projects:read` | As `runs-whole`, and `deleted`: after how many days its packed runs are deleted through the Trash (`days`, null for never), what the project said itself (`own`) and the factory's span (`factory`). |
+| `POST /api/projects/{project}/runs-deleted` | `projects:write` | Says after how many days the project's packed runs are deleted: `days` (a number, `never`, or `usual` to go by the factory's); a span shorter than the factory's counts only where its owner says it. |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |
