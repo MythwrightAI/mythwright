@@ -1336,6 +1336,7 @@ name = "extensions"
 version = "0.4.0"
 dependencies = [
  "behaviour",
+ "blocks",
  "brand",
  "hosting",
  "kernel",

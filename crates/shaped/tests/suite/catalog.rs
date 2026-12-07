@@ -106,7 +106,7 @@ fn the_themes_that_ship_are_said_as_the_client_says_them() {
 
 #[test]
 fn every_word_the_daemon_tells_agents_itself_is_a_part_that_ships_as_it_is_built_in_and_will_do() {
-    let told = agents::prompts::PROMPTS.iter().chain(deciding::prompts::PROMPTS);
+    let told = agents::prompts::every().chain(deciding::prompts::PROMPTS);
     let parts = shaped::catalog::shipped(None);
     for prompt in told {
         let path =

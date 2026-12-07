@@ -58,3 +58,10 @@ test('a passage has a play mark where a visual of its words was made, and nothin
   assert.deepEqual(marksOf(visuals), [{ id: 'v1', anchor: on, line: 'A matrix moves every point of the plane.' }]);
   assert.deepEqual(marksOf([{ ...visuals[0]!, status: 'making' }]), []);
 });
+
+test('a visual of a page of no project names the attachment its page keeps it as, and one of a project names none', () => {
+  const [loose] = visualsOf([{ id: 'v1', kind: 'passage', passage: 'A frog leaps.', file: 'visuals/loose-1.html', project: '', attached: 'ratt_1', status: 'made' }]);
+  assert.equal(loose!.attached, 'ratt_1');
+  assert.equal(loose!.project, '');
+  assert.equal(visuals[0]!.attached, '', 'a file of a project is no attachment');
+});

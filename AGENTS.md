@@ -272,7 +272,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
 - `brand`: the product's name, read from `brand.toml`.
 - `link`: the installation's secret, its keys, the Noise handshake, sealed frames.
-- `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns; `kernel` offers each under its old name.
+- `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns, who a step's work is named for, what an agent's program remembered of a conversation; `kernel` offers each under its old name.
 - `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted (card 951, O1).
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
@@ -304,7 +304,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `topics`: the factory's pages (the code's topics) and their discussions, a project's library as pages, and a workspace's graph of its pages, documents, cards and records.
 - `sources`: where a table's rows come from beside an event: a file of a project read as rows, and smart connect, which makes one a table from a contract an agent proposes and a person approves, once or kept in sync (a round by its key each Sync now, and by itself on a timer, at a time of day or as the file changes).
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
-- `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
+- `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program; the words the agents tell an agent, declared (`prompts`).
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `ran`: a page's blocks of code run behind the wall with no network, held to limits; the last run of each kept with its page.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).

@@ -153,7 +153,7 @@ pub(crate) async fn council(
         for seat in 1..=rules.seats as usize {
             seats.push(match ask(&agents, &cx, &seat_args(seat), restarts).await {
                 Ok(Asked::Turn(id)) => Seat::Turn(id),
-                Ok(Asked::Nobody) => Seat::Unasked("nobody was there to look".to_string()),
+                Ok(Asked::Nobody(_)) => Seat::Unasked("nobody was there to look".to_string()),
                 Err(why) => Seat::Unasked(why.message),
             });
         }
