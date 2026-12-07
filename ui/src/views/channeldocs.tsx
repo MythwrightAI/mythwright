@@ -34,6 +34,7 @@ import { fileSize } from '../util.ts';
 import { AttachedList, AttachedPage, attachedOf } from './channelattached.tsx';
 import { AddDoc } from './docadd.tsx';
 import { PagePreview } from './file.tsx';
+import { CodeEditor, languageOf } from '../editor/editor.tsx';
 
 /** Where the browser keeps which groups of Docs the reader folded: theirs alone, and for every channel. */
 const FOLDS = 'client.docs-folds';
@@ -193,12 +194,17 @@ export function Docs({ channel, messages }: { channel: Channel; messages: Messag
 /** What is drawn as a picture where it is read in place, and not as text. */
 const PICTURE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
 
-/** A document read in place: as its page where it is Markdown, else as it is written. */
+/**
+ * A document read in place: as its page where it is Markdown, else as it is written, drawn by the editor the file's
+ * own tab draws it with (card 1066): coloured by its language where the editor knows it and plain where it does not,
+ * read only, with line numbers, and a long file drawn a window at a time. The page's keys stay the page's.
+ */
 function Opened({ one, onBack }: { one: ChannelDoc; onBack: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [wrong, setWrong] = useState('');
   const [project, path] = [one.project ?? '', one.path ?? ''];
   const picture = PICTURE.test(path);
+  const page = /\.(md|markdown)$/i.test(path);
   useEffect(() => {
     if (picture) return;
     let stale = false;
@@ -211,7 +217,7 @@ function Opened({ one, onBack }: { one: ChannelDoc; onBack: () => void }) {
     };
   }, [project, path]);
   return (
-    <div class="context-page">
+    <div class={picture || page ? 'context-page' : 'context-page reads-code'}>
       <div class="row">
         <button class="ghost icon context-back" aria-label="Back to the documents" title="Back to the documents" onClick={onBack}>
           ‹
@@ -224,7 +230,14 @@ function Opened({ one, onBack }: { one: ChannelDoc; onBack: () => void }) {
       {wrong && <p class="error-text">{wrong}</p>}
       {picture && <img class="channel-doc-picture" src={shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`)} alt={one.title ?? path} />}
       {!picture && text === null && !wrong && <p class="faint">Reading it</p>}
-      {text !== null && (/\.(md|markdown)$/i.test(path) ? <PagePreview source={text} name={path} /> : <pre class="channel-doc-text">{text}</pre>)}
+      {text !== null &&
+        (page ? (
+          <PagePreview source={text} name={path} />
+        ) : (
+          <div class="channel-doc-code" data-language={languageOf(path)}>
+            <CodeEditor value={text} language={languageOf(path)} readOnly aside kept={`docs:${project}/${path}`} />
+          </div>
+        ))}
     </div>
   );
 }

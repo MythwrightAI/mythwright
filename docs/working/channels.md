@@ -833,6 +833,14 @@ value said as `null` (`usual`) is said no more.
   page; videos and sounds, played in place), Files (anything else, saved as a copy) and
   Artifacts (pages attached, looked at in place: the visuals, mockups and pages its
   agents made, and any page somebody attached). Checked by `docsgroups.mjs`.
+- A document pressed is read in place (`Opened` in `views/channeldocs.tsx`): a picture as
+  itself, Markdown as its page, and any other file by the editor its own tab draws it with
+  (`CodeEditor`, card 1066): coloured by its language where the editor knows it
+  (`editor/language.ts`, fetched as the tab fetches it) and plain where it does not, read only,
+  with line numbers, in the theme's colours, and only what is in sight drawn. It is `aside`: the
+  keys that find stay the page's, and are the text's own only while the keyboard is in it; where
+  it was scrolled to is kept by the file (`kept`). The panel's body gives it the height it has
+  left (`.reads-code`). Checked by `docscode.mjs`.
 - Add a document, at the head of Documents for whoever may change the list, is a menu
   under it and nothing else (card 835: `views/docadd.tsx` over `ui/src/docadding.ts`, a
   `Popover`): a search box first with the keyboard in it; before anything is typed the six

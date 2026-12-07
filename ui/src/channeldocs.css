@@ -11,7 +11,12 @@
 .channel-doc-words .faint { font-size: calc(12px * var(--size)); }
 .channel-doc.gone .channel-doc-words > :first-child, .channel-doc.kept .channel-doc-words > :first-child { color: var(--dim); font-style: italic; }
 .channel-doc > .icon { flex: none; }
-.channel-doc-text { margin: 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(12px * var(--size)); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+/* A file of code read in place (card 1066): drawn by the file tab's own editor, which colours it, numbers its lines and
+   draws only what is in sight. The panel's body gives it the height it has left, so that the editor scrolls in itself
+   and draws a window at a time; the head stays where it is. */
+.context-body:has(> .context-page.reads-code) { display: flex; flex-direction: column; }
+.context-page.reads-code { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.channel-doc-code { flex: 1 1 0; min-height: calc(200px * var(--size)); overflow: hidden; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
 /* Its groups (card 850): a head each, pressed to fold or open it, its name and how many it holds, and Add a document at
    the Documents' end; the groups a little apart. */
 .channel-docs { gap: calc(10px * var(--density)); }

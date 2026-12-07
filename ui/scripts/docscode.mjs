@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { toolsAtRest } from './drawer.mjs';
+import { sideSettled, toolsAtRest } from './drawer.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
@@ -172,12 +172,24 @@ try {
     expect(`${name} with its line numbers`, now.numbers > 0);
     const wrong = await pageCrowded(page, 'aside.context');
     expect(`nothing of the panel over anything else or outside the window: ${wrong.join('; ')}`, wrong.length === 0);
+    await sideSettled(page);
     const past = await panel.evaluate((aside) => {
       const rim = aside.getBoundingClientRect();
-      const box = aside.querySelector('.channel-doc-code').getBoundingClientRect();
-      return { inside: box.left >= rim.left - 0.5 && box.right <= rim.right + 0.5 && box.height > 120, page: document.documentElement.scrollWidth - window.innerWidth };
+      const code = aside.querySelector('.channel-doc-code');
+      const box = code.getBoundingClientRect();
+      // Nothing lies over it: what is drawn at each corner of its text and at its middle is of it.
+      const inset = 12;
+      const points = [
+        [box.left + inset, box.top + inset],
+        [box.right - inset, box.top + inset],
+        [box.left + inset, box.bottom - inset],
+        [box.right - inset, box.bottom - inset],
+        [(box.left + box.right) / 2, (box.top + box.bottom) / 2],
+      ];
+      const covered = points.filter(([x, y]) => !code.contains(document.elementFromPoint(x, y)));
+      return { inside: box.left >= rim.left - 0.5 && box.right <= rim.right + 0.5 && box.height > 120, covered: covered.length, page: document.documentElement.scrollWidth - window.innerWidth };
     });
-    expect(`the code inside the panel and tall enough to read in, got ${JSON.stringify(past)}`, past.inside && past.page <= 0);
+    expect(`the code inside the panel, tall enough to read in and with nothing over it, got ${JSON.stringify(past)}`, past.inside && past.covered === 0 && past.page <= 0);
     await page.screenshot({ path: `${out}/${shot}.png` });
     await panel.getByRole('button', { name: 'Back to the documents' }).click();
     await panel.locator('.channel-docs').waitFor();
@@ -194,18 +206,17 @@ try {
     ['"# {day}"', 'string'],
     ['//! What a day is', 'comment'],
   ];
-  for (const [width, height, scheme] of [
-    [1280, 860, 'dark'],
-    [390, 844, 'dark'],
-    [1280, 860, 'light'],
-    [390, 844, 'light'],
-  ]) {
-    const page = await opened(width, height, scheme);
-    const panel = await docsOf(page);
+  /** Both files read at `width`, the long one drawn a window at a time. */
+  const both = async (page, panel, width, scheme) => {
     const js = await reads(page, panel, 'daily-note.js', JS_WORDS, `docscode-js-${width}-${scheme}`);
-    expect(`the long file drawn a window at a time, and ${js.lines} of its 4007 lines are drawn`, js.lines > 0 && js.lines < 400);
+    expect(`the long file drawn a window at a time at ${width}, and ${js.lines} of its 4007 lines are drawn`, js.lines > 0 && js.lines < 400);
     await reads(page, panel, 'note.rs', RS_WORDS, `docscode-rs-${width}-${scheme}`);
-    if (width === 1280 && scheme === 'dark') {
+  };
+  for (const scheme of ['dark', 'light']) {
+    const page = await opened(1280, 860, scheme);
+    const panel = await docsOf(page);
+    await both(page, panel, 1280, scheme);
+    if (scheme === 'dark') {
       // A text in no language the editor knows is drawn by it all the same, and stays plain: nothing coloured.
       await panel.locator('.channel-doc').filter({ hasText: 'words.txt' }).getByRole('button').first().click();
       const plain = panel.locator('.channel-doc-code .cm-content');
@@ -221,6 +232,12 @@ try {
       expect('no bar that finds opened over the text read in the panel', (await panel.locator('.cm-panels').count()) === 0);
       await panel.getByRole('button', { name: 'Back to the documents' }).click();
     }
+    // A phone's width: the panel over the channel, as it is opened there.
+    await page.setViewportSize({ width: 390, height: 844 });
+    if ((await panel.count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();
+    await toolsAtRest(page).waitFor();
+    await panel.locator('.channel-docs').waitFor();
+    await both(page, panel, 390, scheme);
     await page.context().close();
   }
 
