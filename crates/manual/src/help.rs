@@ -668,7 +668,11 @@ sealed with a key of this installation's, in a file only its owner can read,
 in a folder that no copy of the factory carries.
 `set` reads it from standard input or from a file, never from an argument, and
 it is never shown again: `{cli} secret set stripe < key.txt`. No command and no
-page reads one back; a value that is lost is set again. Setting and taking
+page reads one back; a value that is lost is set again. On standard input it
+is one line, and a line's end after it is taken off: more than one line that
+is not empty is refused, not kept (a key made with `{cli} key` into a pipe
+is one line, `{cli} key ci --scope emit | {cli} secret set ci`). A value
+that really is several lines is given with `--file`. Setting and taking
 away are the owner's; `list` shows the names. The client has the same under
 Settings, Secrets.
 

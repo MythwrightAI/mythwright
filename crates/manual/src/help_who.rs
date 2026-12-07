@@ -378,6 +378,10 @@ start a blueprint there: a decision `instance.start` with `device`."
 
 Makes a key: a credential for a script, which it gives as `--token` or in
 `{prefix}_TOKEN`. It is printed once and kept nowhere it can be read again.
+Where the output goes to a file or a pipe, it is the key alone and a line's
+end, and what is said of it goes to standard error, so that `{cli} key ci >
+ci.key` or `| {cli} secret set ci` keeps the key and nothing else; at a
+terminal both are printed together. `key roll` hands out its secret so too.
 `{cli} keys` lists the keys there are (yours; all of them for the factory's
 owner), and `{cli} key revoke <id>` withdraws one: from then it is nobody's
 credential, nor is any key made with it, and what each was being told of

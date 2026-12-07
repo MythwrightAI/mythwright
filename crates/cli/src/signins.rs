@@ -48,6 +48,7 @@ fn value(args: &Args, kind: &str) -> Result<String, String> {
                 std::io::stdin()
                     .read_to_string(&mut all)
                     .map_err(|err| format!("reading the {kind}: {err}"))?;
+                one_line(&all, kind)?;
                 all
             }
         }
@@ -60,6 +61,22 @@ fn value(args: &Args, kind: &str) -> Result<String, String> {
         ));
     }
     Ok(read)
+}
+
+/// What arrived on standard input, refused where it holds more than one line
+/// that is not empty. A key printed with what is said of it was set so once,
+/// three lines kept as one secret that no program could send; a value that
+/// really is several lines is given in a file with `--file`.
+fn one_line(read: &str, kind: &str) -> Result<(), String> {
+    let lines = read.lines().filter(|line| !line.trim().is_empty()).count();
+    if lines > 1 {
+        return Err(format!(
+            "what came on standard input holds {lines} lines; a {kind} is one line: give it the key alone, e.g. \
+             `{cli} key … | head -1`. A value that really is several lines is given in a file with `--file`",
+            cli = brand::CLI
+        ));
+    }
+    Ok(())
 }
 
 /// How one sign-in stands, in a few words.
