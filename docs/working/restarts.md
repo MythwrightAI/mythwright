@@ -403,7 +403,15 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 - A `stop` step that stops its own instance cannot wait for that stop (which
   cuts its run), so the stop begins beside it, announced from the moment the
   step asks (`meets::Ahead`); the run's ending leaves alone an instance a
-  stop is under way for (`Engine::settling`). Something new that ends an
+  stop is under way for (`Engine::settling`). It is owed from then too,
+  written before the step can be written as ended (`save_stop` in the
+  `stop` of `intrinsic.rs`): stopped once the step had ended and before
+  the stop beside it wrote anything, the instance was found alive and its
+  runs went on as if it had never asked (card 428, a review whose card was
+  moved away, which went on to say what its agent decided). A conductor
+  stopped while that step is under way finishes the stop as it starts, and
+  the run that asked is cut, as it may be with nothing in the way
+  (`judged::stopped_itself`, `plays::stopped::something_that_stops_itself…`). Something new that ends an
   instance from beside its own run announces it the same way first.
 - What is ended begins nothing more. A handler and a waiting run each choose
   between being ended and the next event, and `tokio::select!` picks at

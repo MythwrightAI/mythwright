@@ -188,7 +188,15 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                 // Stopping ourselves cancels this very step, so it cannot be
                 // awaited from inside it: it is begun beside it, and is
                 // under way from here, so that the run, ending first, leaves
-                // the instance to it ([`crate::meets::Ahead`]).
+                // the instance to it ([`crate::meets::Ahead`]). And it is
+                // owed from here, written before the step can be written as
+                // ended: a conductor stopped once the step had ended and
+                // before the stop beside it had written anything found the
+                // step done and the instance alive, and its runs went on
+                // as if it had never asked (428: a review told that what
+                // it looked at had gone, which went on to say what its
+                // agent decided of it).
+                cx.engine.inner.store.save_stop(&id, json!({ "why": "asked" })).await?;
                 let ahead = crate::meets::ahead(&cx.engine, &id);
                 let engine = cx.engine.clone();
                 let target = id.clone();
