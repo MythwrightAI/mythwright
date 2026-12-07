@@ -161,8 +161,18 @@ impl Topics {
                 studio::models::Topic::read(&above.data).title
             ))
         })?;
-        crate::make_in(self, &table, (title, body, status, discussion), (place, Some(&above.id)), more, by)
-            .await
+        let made = crate::make_in(
+            self,
+            &table,
+            (title, body, status, discussion),
+            (place, Some(&above.id)),
+            more,
+            by,
+        )
+        .await?;
+        drop(_turn);
+        self.placed_now(&table, [Some(above.id)]).await;
+        Ok(made)
     }
 
     /// Moves the page `named` names under the page `under` names, or to the
@@ -223,11 +233,16 @@ impl Topics {
             changes.entry(id).or_default().position = Some(position);
         }
         changes.entry(page.clone()).or_default().parent = Some(under.clone());
+        let left = of(&page).and_then(|one| one.text(PARENT));
         let was = of(&page).map(|one| json!({ "parent": one.text(PARENT), "position": one.position }));
         let written =
             self.write(&table, changes, vec![(page.clone(), was.unwrap_or(Value::Null))], by).await?;
-        let moved = written.into_iter().find(|record| record.id == page).ok_or_else(|| crate::none(named))?;
-        Ok(shown(&moved))
+        if !written.iter().any(|record| record.id == page) {
+            return Err(crate::none(named));
+        }
+        drop(_turn);
+        self.placed_now(&table, [left, under]).await;
+        Ok(shown(&self.studio.collections.record(&page).await?.1))
     }
 
     /// Puts the page `named` names, with every page under it, with another
@@ -291,7 +306,12 @@ impl Topics {
             moved.push((page.clone(), json!({ "parent": above, "position": position })));
         }
         let written = self.write(&table, changes, moved, by).await?;
-        Ok(shown(&written.into_iter().find(|record| record.id == page).ok_or_else(|| crate::none(named))?))
+        if !written.iter().any(|record| record.id == page) {
+            return Err(crate::none(named));
+        }
+        drop(_turn);
+        self.placed_now(&table, [above.map(str::to_string)]).await;
+        Ok(shown(&self.studio.collections.record(&page).await?.1))
     }
 
     /// Brings about that every topic is somewhere there is, and under a page
