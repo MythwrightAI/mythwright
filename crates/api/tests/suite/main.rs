@@ -35,12 +35,14 @@ mod abreast {
     mod climbed;
     mod contesting;
     mod cutoff;
+    mod discussedaway;
     mod discussing;
     mod envheld;
     mod goplayed;
     mod landing;
     mod ordering;
     mod pressing;
+    mod reviewedaway;
     mod rolling;
     mod rounded;
     mod seated;

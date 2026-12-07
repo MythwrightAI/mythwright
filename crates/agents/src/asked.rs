@@ -157,6 +157,16 @@ impl Agents {
         }
     }
 
+    /// Lets go of a turn left in hand that a step taken up claimed and was
+    /// cut before it waited on it: nobody asks for it again.
+    pub(crate) fn let_go_claimed(&self, id: &str) {
+        if let Some(left) = self.inner.left_in_hand.lock().expect("agents lock").get_mut(id)
+            && *left == Left::Claimed
+        {
+            *left = Left::LetGo;
+        }
+    }
+
     /// Whether a turn left in hand was let go of ([`Agents::let_go_under`]).
     pub(crate) fn was_let_go(&self, id: &str) -> bool {
         self.inner.left_in_hand.lock().expect("agents lock").get(id) == Some(&Left::LetGo)

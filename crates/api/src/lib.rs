@@ -770,6 +770,9 @@ async fn take_up(app: &App) -> Result<usize> {
     let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let _ = topics.left_making().await;
     let resumed = app.engine.resume().await?;
+    // A turn left in hand whose asker was over before the daemon stopped
+    // is asked for again by nobody: it is let go of before it is begun.
+    app.agents.let_go_of_the_gone(&app.engine).await;
     app.resuming.now(Doing::Agents);
     app.agents.start();
     // An agent added by hand before agents had a text of their own

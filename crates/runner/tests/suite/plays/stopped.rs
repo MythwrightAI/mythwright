@@ -1,11 +1,11 @@
 //! What is stopped, and what is done as something stops, fails or is
 //! carried over, stopped anywhere and started again: a child stopped by a
 //! decision and its parent from outside, each doing what it does as it
-//! stops; one stopped by name that need not be there, and one left be by
-//! what it says of itself; a handler's run cut
-//! by a stop; what a run does as it fails; what could not be done around a
-//! step, heard; a run its instance's next version no longer has; and a
-//! child started again at its next version, carried over.
+//! stops; one that stops itself in a step of its own; one stopped by name
+//! that need not be there, and one left be by what it says of itself; a
+//! handler's run cut by a stop; what a run does as it fails; what could
+//! not be done around a step, heard; a run its instance's next version no
+//! longer has; and a child started again at its next version, carried over.
 
 use behaviour::{Hears, Shipped, Stop, View};
 use serde_json::{Map, Value, json};
@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use super::{asked, said, status};
 use crate::anywhere::{Does, Scenario, Seen, anywhere, once, then};
 use crate::behaved::{add, meta, setting, staged};
-use crate::judged::left_behind;
+use crate::judged::{left_behind, stopped_itself};
 
 fn one(key: &str, does: &str, with: Value) -> Value {
     json!({ "key": key, "do": does, "with": with })
@@ -114,6 +114,14 @@ fn wards(view: &View) -> Value {
         vec![one("after", "test.mark", json!({ "key": "wards-ended" }))],
     ];
     standing(view, &[vec![one("kid", "start", json!({ "blueprint": "test/ward", "as": "the-kid" }))]], &each)
+}
+
+/// Marks as it begins, and stays; told to quit, stops itself in a step of
+/// its own, which cannot wait for that stop (it cuts the step's run), and
+/// marks nothing after it.
+fn quits(view: &View) -> Value {
+    let each = [vec![one("quit", "stop", json!({}))]];
+    standing(view, &[vec![one("begin", "test.mark", json!({ "key": "quits-began" }))]], &each)
 }
 
 /// Fails, and has what it does as its run fails done.
@@ -223,6 +231,9 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut warding = meta("test/wards", &["test.mark"], &["done"]);
     warding.hears = vec![heard("end", "wards.end")];
     add(shipped, warding, wards);
+    let mut quitting = meta("test/quits", &["test.mark"], &["done"]);
+    quitting.hears = vec![heard("told", "quits.told")];
+    add(shipped, quitting, quits);
     let mut faltering = meta("test/falters", &["test.mark", "test.fails"], &["done"]);
     faltering.on_fail = vec![
         json!({ "do": "test.told", "with": { "key": "falters-failed" } }),
@@ -295,6 +306,22 @@ async fn something_stopped_by_a_decision_and_from_outside_is_stopped_once_wherev
     }
     assert_eq!(status(&found, "test/stopper@1[test/stopper]"), "stopped");
     assert_eq!(said(&found, "instance.stopped"), 3);
+    found.held();
+}
+
+/// A stop an instance asks of itself is owed from the moment its step
+/// asks, before the step is written as ended: stopped once the step had
+/// ended and before the stop beside it had written anything, the instance
+/// was found alive and its runs went on as if it had never asked (428).
+#[tokio::test]
+async fn something_that_stops_itself_in_a_step_of_its_own_is_stopped_once_wherever_the_conductor_is_stopped()
+{
+    let quitting = Scenario::of("quits", "behaviour:test/quits@1")
+        .and(then(Does::Say("quits.told", json!({ "act": 1 }))))
+        .judged(stopped_itself);
+    let found = anywhere(quitting).await;
+    assert_eq!(status(&found, "test/quits@1[test/quits]"), "stopped", "{}", found.usual);
+    assert_eq!(said(&found, "instance.stopped"), 1);
     found.held();
 }
 
