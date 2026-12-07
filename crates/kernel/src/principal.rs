@@ -466,6 +466,14 @@ impl Principal {
         covers(&self.scopes, scope)
     }
 
+    /// What an agent holding `scopes` holds that this principal does not, so that it may not give that agent work:
+    /// the first such scope, or `shell` where the agent's program may do anything unasked (`full`) and this one may
+    /// not run commands. Nothing where it may: an agent is no way round what whoever asks holds.
+    pub fn lacks_for(&self, scopes: &[String], full: bool) -> Option<String> {
+        let beyond = scopes.iter().find(|scope| !self.can(scope)).cloned();
+        beyond.or_else(|| (full && !self.can("shell")).then(|| "shell".to_string()))
+    }
+
     /// Whether it opens `project` (decision 0012): nothing of a project it does not open is handed to it.
     pub fn opens(&self, project: &str) -> bool {
         self.opens.project_opened(project)

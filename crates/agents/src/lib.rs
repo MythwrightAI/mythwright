@@ -27,9 +27,9 @@ pub mod apart;
 mod asked;
 mod askedby;
 mod assign;
-pub mod assigned;
 mod athand;
 pub mod carded;
+mod chosen;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -69,7 +69,6 @@ mod plans;
 pub mod present;
 pub mod prompts;
 pub mod real;
-mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;
@@ -492,7 +491,7 @@ impl Agents {
         }
         let asked = hand.clone();
         studio.channels.asked_with(Arc::new(move |channel, actor| asked.has(channel, actor)));
-        assigned::install(&journal, &studio);
+        studio::assigned::install(&journal, &studio);
         // And which agents are started by nobody here, each of a kept
         // channel it is in as a person is: asked the same way.
         let outside = journal.db().call(|connection| {

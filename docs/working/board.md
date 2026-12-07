@@ -610,7 +610,7 @@ reviews, segments and its tables) is in `fleet.md`.
   its workspace, then agents of no project, and whoever already has it;
   never an agent of another workspace's project.
 - The daemon refuses what the drawer does not offer, however the card is
-  given (`agents::assigned`, called by the board on every change of
+  given (`studio::assigned`, called by the board on every change of
   assignee: `Board::gives_with`, installed by the agents' keeper as it
   opens). It is checked only for the change: other cells of a card already
   naming such an agent can still be changed, a name that is no agent is

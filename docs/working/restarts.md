@@ -618,7 +618,7 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   and started; a request in flight may never be answered. It learns the
   journal reached its place from `Journal::shut()`, not from inside the
   place's own check. The rig's stop, start and every request it makes have
-  time limits (`crates/api/tests/suite/main.rs`: `in_time`, `Rig::call`).
+  time limits (`crates/api/tests/suite/rig.rs`: `in_time`, `Rig::call`).
 - Whatever goes on after a journal may have shut asks it through
   `Journal::unless_shut`, which gives up when it shuts. Checked by
   `crates/api/tests/suite/shutting.rs`.

@@ -6,7 +6,7 @@
 //! here rebuilds the world.
 
 // Split out to keep this crate under its size, offered under the names they always had.
-pub use work::{cards, discussed, gathered, pool, pressed, queues, tickets};
+pub use work::{cards, discussed, gathered, named, pool, pressed, queues, remembered, tickets};
 pub mod added;
 pub mod addressed;
 pub mod anchor;

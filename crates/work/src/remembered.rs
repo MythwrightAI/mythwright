@@ -14,6 +14,9 @@
 //! before kept says no folder, and is carried on as it was. So is the
 //! program that held it kept: another program put in its place finds
 //! nothing by its handle, and begins afresh.
+//!
+//! What turns are taken with (`agents::turns`) reads it; it was `agents::remembered` until card 1025 made room
+//! in that crate.
 
 use std::path::Path;
 
