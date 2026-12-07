@@ -825,8 +825,8 @@ for (const [name, id] of [['Rosé Pine', 'rose-pine'], ['Tokyo Midnight', 'tokyo
 }
 if (new Set(grounds).size !== 3) problems.push(`three themes should be three grounds, got ${grounds.join(' | ')}`);
 await page.reload();
-// The address keeps the section shown (`/settings/theme`), so the page comes back at it.
-await page.locator('.settings-shown[data-section="theme"]').waitFor();
+// The address keeps the section shown (`/settings/theme`, Theme being in Appearance since card 1053), so the page comes back at it.
+await page.locator('.settings-shown[data-section="appearance"] #settings-theme').waitFor();
 if ((await ground()) !== grounds[2]) problems.push('the theme that was chosen was not the one the page came back in');
 if ((await page.getByRole('radio', { name: /Tokyo Midnight/ }).getAttribute('aria-checked')) !== 'true') problems.push('the theme in use is not marked as the one in use');
 
@@ -846,7 +846,7 @@ if ((await colour('--accent')) !== '#2fd4c4') problems.push(`a theme made here w
 if ((await page.getByRole('radio', { name: /Harbour/ }).getAttribute('aria-checked')) !== 'true') problems.push('the theme just made is not the one in use');
 await shot('theme-of-ones-own');
 await page.reload();
-await page.locator('.settings-shown[data-section="theme"]').waitFor();
+await page.locator('.settings-shown[data-section="appearance"] #settings-theme').waitFor();
 if ((await colour('--accent')) !== '#2fd4c4') problems.push('the theme that was made is not the one the page came back in');
 // Text that cannot be read on its ground is not a theme, and is said.
 await page.getByRole('button', { name: 'Change Harbour' }).click();
