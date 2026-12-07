@@ -1730,7 +1730,10 @@ environment deployment)". Nothing is in both.
   done again after another raised its line still tells nothing: a card's
   wait told by `std/told` and by its chain's first rung, the first under
   way when the daemon stopped, was told a third time (card
-  1007, `telling.rs`). Those rows go with their line for good.
+  1007, `telling.rs`). Those rows go with their line: deleted where it goes for
+  good, taken into the Trash with its channel (`inbox_raised` in the entry,
+  given back with it) and gone once the Trash is emptied (`savedlines.rs`
+  of the API suite).
   Whatever tells the same thing from two places at once makes them take turns,
   as `std/told` does (`one_at_a_time`).
 
