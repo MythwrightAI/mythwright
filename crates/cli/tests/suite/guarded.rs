@@ -88,21 +88,23 @@ async fn the_daemon_is_told_a_name_it_answers_to_from_the_terminal_and_the_name_
 async fn a_key_made_from_the_terminal_holds_what_its_maker_does_unless_told_less_and_never_more() {
     let rig = Rig::signed_in().await;
     // Told no scope, it is its maker's own: the owner's here.
-    let whole = rig.run(&["key", "whole"]).await.ok();
+    // What is said of a key goes to standard error where its output is a
+    // pipe: standard output is the key alone.
+    let whole = rig.run(&["key", "whole"]).await.err;
     let holds = whole.lines().find_map(|line| line.strip_prefix("It holds: ")).unwrap().to_string();
     assert!(holds.split(", ").any(|scope| scope == "admin"), "{whole}");
 
     // Told which, it holds those and no others.
-    let narrow = rig.run(&["key", "ci", "--scope", "search", "--scope", "board:read"]).await.ok();
-    assert!(narrow.contains("It holds: search, board:read"), "{narrow}");
-    let token = narrow.lines().next().unwrap().to_string();
+    let narrow = rig.run(&["key", "ci", "--scope", "search", "--scope", "board:read"]).await;
+    assert!(narrow.err.contains("It holds: search, board:read"), "{}", narrow.err);
+    let token = narrow.ok().trim_end().to_string();
 
     // With that key, a key that holds more is refused, by the name of what
     // it lacks; one with nothing named holds what the key does.
     let wider = rig.run(&["key", "wider", "--scope", "search", "--scope", "shell", "--token", &token]).await;
     assert_ne!(wider.code, 0, "{}", wider.out);
     assert!(wider.err.contains("you do not hold `shell`"), "{}", wider.err);
-    let same = rig.run(&["key", "same", "--token", &token]).await.ok();
+    let same = rig.run(&["key", "same", "--token", &token]).await.err;
     assert!(same.contains("It holds: search, board:read"), "{same}");
 
     let help = rig.run(&["help", "key"]).await.ok();
