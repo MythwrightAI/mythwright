@@ -59,7 +59,7 @@ async fn delete_all(rig: &Rig, project: &str) -> runs::archive::deleted::Deleted
     let logs = rig.node().app.engine.logs().clone();
     let cut = journal.now_ms() + 2 * DAY_MS;
     Archive::of(&journal)
-        .delete((&journal.of(Some(project)), &logs), (project, "2027-01-02"), cut, None)
+        .delete((&journal.of(Some(project)), &logs), (project, "2027-01-02"), (cut, &[]), None)
         .await
         .unwrap()
 }
@@ -72,7 +72,7 @@ async fn delete_halted(rig: &Rig, project: &str, halt: Halt) -> String {
     archive.halts_once(halt);
     let cut = journal.now_ms() + 2 * DAY_MS;
     let stopped =
-        archive.delete((&journal.of(Some(project)), &logs), (project, "2027-01-02"), cut, None).await;
+        archive.delete((&journal.of(Some(project)), &logs), (project, "2027-01-02"), (cut, &[]), None).await;
     stopped.unwrap_err().message
 }
 
@@ -380,4 +380,82 @@ async fn a_copy_of_the_factory_carries_its_runs_deleted_and_gives_them_back_with
     assert!(back["said"].as_str().unwrap().ends_with("given back"), "{back}");
     assert_eq!(dev.read(&format!("/api/runs/{run}")).await["id"], run.as_str());
     assert_eq!(dev.read(&format!("/api/runs/{run}/steps/say/log")).await, log, "its log came with it");
+}
+
+/// A child that does nothing, each time it is called with another `n`; and goes on listening once it has, so that
+/// a call of it again finds it there and runs it again.
+const INNER: &str = "blueprint: inner\nparams:\n  n: {}\nsteps:\n  one: { do: noop }\non:\n  never:\n    event: s.never\n    steps:\n      one: { do: noop }\n";
+
+/// What calls it each time it is poked, with what the poke says.
+const CALLS: &str = "blueprint: parent\npermissions: [blueprints]\nsteps:\n  ready: { do: noop }\non:\n  poke:\n    event: s.poke\n    steps:\n      child: { call: inner, with: { n: \"${ event.data.n }\" } }\n";
+
+#[tokio::test]
+async fn the_runs_of_a_process_a_comparison_under_way_counts_are_held_until_it_ends() {
+    let rig = Rig::owned(Rig::with("api-runsdeleted-compared", |_, _| {}).await).await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let saved = json!({ "path": "@blueprints/inner.bp", "content": INNER });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let asked = json!({ "name": "ways", "project": "shop", "of": "inner", "ways": [{ "name": "one" }, { "name": "other" }] });
+    rig.send("/api/comparisons", asked).await;
+    let applied = rig.send("/api/apply", json!({ "source": CALLS, "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let parent = applied["instance"].as_str().unwrap().to_string();
+    // Called three times with something new: the child runs again each time, in the one instance.
+    let mut child = String::new();
+    for n in 1..=3 {
+        let mark = rig.mark();
+        rig.send("/api/emit/s.poke", json!({ "project": "shop", "n": n.to_string() })).await;
+        let own = parent.clone();
+        let ended = rig
+            .event("run.finished", |event| {
+                event.seq > mark
+                    && event.data["flow"] == "on.poke"
+                    && event.source.instance.as_deref() == Some(&own)
+            })
+            .await;
+        let run = rig.read(&format!("/api/runs/{}", ended.source.run.as_deref().unwrap())).await;
+        child = run["steps"][0]["output"]["instance"].as_str().unwrap_or_else(|| panic!("{run}")).to_string();
+    }
+    let shown = rig.read(&format!("/api/processes/{child}")).await;
+    assert_eq!(shown["instance"]["measured"]["compared"], "ways", "{shown}");
+    let mut again: Vec<String> =
+        shown["runs"].as_array().unwrap().iter().map(|run| run["id"].as_str().unwrap().to_string()).collect();
+    assert!(again.len() >= 3, "{shown}");
+    // Its latest run is held whatever else holds it; the ones before it are what the comparison holds.
+    again.sort();
+    again.pop();
+    pack_all(&rig, "shop").await;
+    let engine = rig.node().app.engine.clone();
+    let (journal, logs) = (rig.node().app.journal.clone(), engine.logs().clone());
+    let night = |held: Vec<(String, String)>| {
+        let (journal, logs) = (journal.clone(), logs.clone());
+        async move {
+            let cut = journal.now_ms() + 2 * DAY_MS;
+            let of = journal.of(Some("shop"));
+            Archive::of(&journal)
+                .delete((&of, &logs), ("shop", "2027-01-02"), (cut, &held), None)
+                .await
+                .unwrap()
+        }
+    };
+
+    // While it is under way, what the comparison counts is held, as the night's caller says it.
+    let held = comparisons::Comparisons::under_way(&engine, Some("shop")).await;
+    assert_eq!(held, vec![("compared".to_string(), "ways".to_string())]);
+    let first = night(held).await;
+    assert!(first.held >= 2, "{first:?}");
+    for run in &again {
+        assert_eq!(rows_naming(&rig, "runs", "id", run).await, 1, "{run} is held");
+    }
+    // Ended, they go.
+    rig.send("/api/comparisons/ways/end", json!({})).await;
+    let held = comparisons::Comparisons::under_way(&engine, Some("shop")).await;
+    assert!(held.is_empty(), "{held:?}");
+    let second = night(held).await;
+    assert!(second.runs >= 2, "{second:?}");
+    for run in &again {
+        assert_eq!(rows_naming(&rig, "runs_gone", "run", run).await, 1, "{run} is deleted");
+    }
 }

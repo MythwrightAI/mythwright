@@ -676,6 +676,7 @@ dependencies = [
  "behaviour",
  "behaviours",
  "brand",
+ "comparisons",
  "journal",
  "kernel",
  "people",

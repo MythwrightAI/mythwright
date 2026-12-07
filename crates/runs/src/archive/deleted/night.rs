@@ -7,8 +7,11 @@
 //! `wait` by key, a spawn's parent, each round of a file kept in sync);
 //! the latest of them that ended well, which says the process ever stood;
 //! and every run of an instance whose parent has a run under way, which
-//! may be called or waited on. They are asked again inside the batch's
-//! write, since the files are written between the choosing and that.
+//! may be called or waited on; and every run of an instance that carries
+//! one of the labels the caller says are held (what a comparison under
+//! way counts: `runs` knows no comparison, and `conducting` asks them).
+//! They are asked again inside the batch's write, since the files are
+//! written between the choosing and that.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
@@ -77,15 +80,15 @@ struct Written {
 
 impl Archive {
     /// Deletes the packed runs of `project` (the empty text for nobody's)
-    /// that `journal` keeps and that ended before `cut`, but those held, a
-    /// batch at a time, into deletions files named by `night`, until none
+    /// that `journal` keeps and that ended before `cut`, but those held (and
+    /// those of an instance carrying one of the labels `kept`), a batch at a time, into deletions files named by `night`, until none
     /// is left or `until` has come. Under the project's lock, from the
     /// sweep to the last batch.
     pub async fn delete(
         &self,
         (journal, logs): (&Journal, &Logs),
         (project, night): (&str, &str),
-        cut: i64,
+        (cut, kept): (i64, &[(String, String)]),
         until: Option<Instant>,
     ) -> Result<Deleted> {
         let Some(folder) = self.folder(project) else {
@@ -109,7 +112,7 @@ impl Archive {
                     Some("the time it was given came: what is left is deleted by the next pass".into());
                 break Ok(());
             }
-            match self.batch((journal, logs), (project, night), &folder, cut, after.clone()).await {
+            match self.batch((journal, logs), (project, night), &folder, (cut, kept), after.clone()).await {
                 Ok(Batch::Done { held }) => {
                     deleted.held += held;
                     break Ok(());
@@ -146,12 +149,13 @@ impl Archive {
         (journal, logs): (&Journal, &Logs),
         (project, night): (&str, &str),
         folder: &Path,
-        cut: i64,
+        (cut, kept): (i64, &[(String, String)]),
         after: Cursor,
     ) -> Result<Batch> {
         let said = as_said(project).to_string();
-        let asked = said.clone();
-        let chosen = journal.db().call(move |connection| choose(connection, &asked, cut, after)).await?;
+        let (asked, labels) = (said.clone(), kept.to_vec());
+        let chosen =
+            journal.db().call(move |connection| choose(connection, (&asked, &labels), cut, after)).await?;
         if chosen.runs.is_empty() {
             return Ok(Batch::Done { held: chosen.held });
         }
@@ -201,6 +205,7 @@ impl Archive {
         let (gone, kept, checked, file) =
             (written.gone.clone(), written.kept.clone(), read, written.stem.clone());
         let (night_now, said_now, count) = (night.to_string(), said.clone(), written.gone.len());
+        let labels = kept.to_vec();
         let writing = Instant::now();
         let named = journal.write_to_the_disk(move |writing| {
             let transaction = writing.transaction();
@@ -213,7 +218,7 @@ impl Archive {
             let mut ended = Vec::new();
             for (id, _) in &gone {
                 let Some((instance, finished)) = instance_of(transaction, id)? else { return Ok(false) };
-                if held(transaction, &mut asked, &instance, id)? {
+                if held(transaction, (&mut asked, &labels), &instance, id)? {
                     return Ok(false);
                 }
                 ended.push(finished);
@@ -310,7 +315,7 @@ async fn next_batch(journal: &Journal, project: &str, night: &str, folder: &Path
 /// nothing holds, at most so many parts and runs, and how many were held.
 fn choose(
     connection: &mut Connection,
-    project: &str,
+    (project, labels): (&str, &[(String, String)]),
     cut: i64,
     mut after: Cursor,
 ) -> rusqlite::Result<Chosen> {
@@ -341,7 +346,7 @@ fn choose(
             }
             after = (finished, id.clone());
             chosen.after = after.clone();
-            if held(connection, &mut asked, &instance, &id)? {
+            if held(connection, (&mut asked, labels), &instance, &id)? {
                 chosen.held += 1;
                 continue;
             }
@@ -354,13 +359,14 @@ fn choose(
 }
 
 /// What holds runs of an instance: its latest main run, its latest main
-/// run that ended well, and whether its parent has a run under way.
+/// run that ended well, and whether every run of it is held (its parent
+/// has a run under way, or it carries a label said to be held).
 type Holds = (Option<String>, Option<String>, bool);
 
 /// Whether the run `run` of `instance` is held by something live.
 fn held(
     connection: &Connection,
-    asked: &mut HashMap<String, Holds>,
+    (asked, kept): (&mut HashMap<String, Holds>, &[(String, String)]),
     instance: &str,
     run: &str,
 ) -> rusqlite::Result<bool> {
@@ -381,7 +387,17 @@ fn held(
             [instance],
             |row| row.get(0),
         )?;
-        asked.insert(instance.to_string(), (latest("")?, latest("AND status = 'ok'")?, called));
+        let labelled = !kept.is_empty() && {
+            let labels: Option<String> = optional(connection.query_row(
+                "SELECT labels FROM instances WHERE id = ?1",
+                [instance],
+                |row| row.get(0),
+            ))?;
+            let labels: Value =
+                labels.and_then(|labels| serde_json::from_str(&labels).ok()).unwrap_or_default();
+            kept.iter().any(|(key, value)| labels.get(key).and_then(Value::as_str) == Some(value.as_str()))
+        };
+        asked.insert(instance.to_string(), (latest("")?, latest("AND status = 'ok'")?, called || labelled));
     }
     let (latest, stood, called) = &asked[instance];
     Ok(*called || latest.as_deref() == Some(run) || stood.as_deref() == Some(run))

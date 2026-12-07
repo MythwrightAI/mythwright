@@ -5,7 +5,8 @@
 //! Runs that ended more than `deleted_days` ago (a year unless said, the
 //! project's own where it is longer or its owner said it) are deleted
 //! through the Trash (`runs::archive::deleted`), but those something live
-//! still needs. Never at the daemon's start: only in this nightly step.
+//! still needs, the runs of an instance a comparison under way counts
+//! among them. Never at the daemon's start: only in this nightly step.
 //! And never before the day the factory first said it would: the first
 //! night that finds runs due says, in the owner's inbox, from which day
 //! (fourteen days on) how many runs of which projects go, and how to keep
@@ -104,8 +105,10 @@ impl Conducting {
         let until = std::time::Instant::now() + std::time::Duration::from_secs(minutes.saturating_mul(60));
         let archive = runs::archive::Archive::of(&factory);
         let logs = cx.engine().logs().clone();
+        // What a comparison under way counts is held: it counts its runs as they are (`runs.delete` knows none).
+        let held = comparisons::Comparisons::under_way(cx.engine(), project).await;
         let deleted = archive
-            .delete((&journal, &logs), (project.unwrap_or_default(), &night), cut, Some(until))
+            .delete((&journal, &logs), (project.unwrap_or_default(), &night), (cut, &held), Some(until))
             .await?;
         let mut said = json!(deleted);
         said["project"] = json!(place);

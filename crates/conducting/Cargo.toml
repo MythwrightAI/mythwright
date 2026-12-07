@@ -18,6 +18,7 @@ doctest = false
 behaviour = { workspace = true }
 behaviours = { workspace = true }
 brand = { workspace = true }
+comparisons = { workspace = true }
 runner = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }

@@ -103,4 +103,18 @@ impl Comparisons {
         })?;
         Ok(Comparisons { engine: engine.clone(), kept })
     }
+
+    /// The labels an instance a comparison under way in `project` counts
+    /// carries (`compared` and the comparison's name), each a key and a
+    /// value: what keeps a night's deleting from the runs of one
+    /// (`runs::archive::deleted`), which knows no comparison. None where
+    /// comparisons are not looked after.
+    pub async fn under_way(engine: &Engine, project: Option<&str>) -> Vec<(String, String)> {
+        let Ok(this) = Comparisons::of(engine) else { return Vec::new() };
+        let all = this.comparisons(project).await;
+        all.into_iter()
+            .filter(|one| one.ended.is_none())
+            .map(|one| (COMPARED.to_string(), one.name))
+            .collect()
+    }
 }
