@@ -241,14 +241,16 @@ try {
     const text = getComputedStyle(probe).color;
     probe.remove();
     const words = one.querySelector('.agents-pill-words');
-    const mark = one.querySelector('.agents-pill-mark > svg');
+    // The quiet dot beside them, lit and breathing while an agent works (the app's mark taken back out, 2026-12-07).
+    const dot = one.querySelector('.agents-pill-dot');
     const own = getComputedStyle(one);
     return {
       ground: own.backgroundColor, border: own.borderTopWidth, words: getComputedStyle(words).textDecorationLine, colour: own.color, text,
-      mark: getComputedStyle(mark).fill, faint, breathes: getComputedStyle(mark).animationName, left: mark.getBoundingClientRect().right <= words.getBoundingClientRect().left,
+      dot: dot ? getComputedStyle(dot).backgroundColor : null, faint, breathes: dot ? getComputedStyle(dot).animationName : null, left: dot ? dot.getBoundingClientRect().right <= words.getBoundingClientRect().left : false,
+      marks: one.querySelectorAll('svg').length,
     };
   });
-  expect(`the words underlined in the text's colour, nothing behind them, the mark grey and breathing on their left, got ${JSON.stringify(looks)}`, looks.ground === 'rgba(0, 0, 0, 0)' && looks.border === '0px' && looks.words === 'underline' && looks.colour === looks.text && looks.mark === looks.faint && looks.breathes === 'plan-breathe' && looks.left);
+  expect(`the words underlined in the text's colour, nothing behind them, the dot lit and breathing on their left and no mark, got ${JSON.stringify(looks)}`, looks.ground === 'rgba(0, 0, 0, 0)' && looks.border === '0px' && looks.words === 'underline' && looks.colour === looks.text && looks.dot !== null && looks.dot !== looks.faint && looks.breathes === 'plan-breathe' && looks.left && looks.marks === 0);
   await pill.click();
   await shown(mine, "planner's line in the list once its turn has begun");
   expect(`only the agent at work listed, got ${(await listed.locator('.agents-line .asked-name').allTextContents()).join()}`, (await listed.locator('.agents-line .asked-name').allTextContents()).join() === 'planner');

@@ -233,13 +233,13 @@ try {
 
   await page.mouse.move(first.x + 400, first.y - 200);
   await settle();
-    // The agents' pill as it is while an agent works: its mark breathing (`agentspill.css`).
+    // The agents' words as they are while an agent works: their dot breathing (`agentspill.css`).
     await page.evaluate(() => {
       const bar = document.querySelector('.rail') ?? document.body;
-      const mark = document.createElement('span');
-      mark.className = 'agents-pill-mark';
-      mark.innerHTML = '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></svg>';
-      bar.append(mark);
+      const pill = document.createElement('span');
+      pill.className = 'agents-pill busy';
+      pill.innerHTML = '<span class="agents-pill-dot"></span>';
+      bar.append(pill);
     });
   // Past the breaths it is let take as it is put on the page (`agentspill.css`).
   await page.waitForTimeout(6000);
