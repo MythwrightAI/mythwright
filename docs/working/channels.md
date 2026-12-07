@@ -696,6 +696,20 @@ value said as `null` (`usual`) is said no more.
   that parses wins (`Command::read`, cases in `taken.rs`). `bot.rs` (command
   line suite) checks lines against help and flags; `commanded.rs` checks each
   is accepted.
+- Words near a command and not it (its words in capitals or with a stop
+  after them, its first word a letter or two wrong from five letters, words
+  after it that it does not take, or the command said whole after a few
+  words of asking) are answered with the command it would take, and the
+  words put right where they are one (`talk::nearly`, `Unread::Near`);
+  never done. Anything else is answered with the whole list. Cases in the
+  talk suite's `nearly.rs`.
+- `approve <ask>` and `decline <ask> [--why WORDS]` decide an ask
+  (`docs/approvals.md`) by its routes as whoever says them
+  (`talk::approving`); the answer says what was given and to whom, and
+  not what changed where the record's table is kept private. A refusal for
+  elevated access asks to confirm, as the route does; one the ceiling
+  causes for an elevated scope says the bot is never given it (`beyond`).
+  Played by the API suite's `botasked.rs`.
 - Board and agent commands are in `talk::bidden`, the rest in `talk`'s
   `asking`; each route's scopes are a line of `REACHES`. Excluded: workspaces,
   projects, accounts, keys, scopes, secrets, sign-in, the factory itself,

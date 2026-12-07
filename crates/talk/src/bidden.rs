@@ -106,6 +106,7 @@ pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, m
             )
         }
         Err(Unread::Elsewhere(why)) => why,
+        Err(Unread::Near(why)) => format!("{why}\n\n`@{called} help` says everything I take."),
         Err(Unread::Unknown(why)) => format!("{why}\n\n{}", help(&name, within)),
     };
     let place = crate::Place {

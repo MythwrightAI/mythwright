@@ -358,6 +358,9 @@ pub(crate) async fn run(
             let lines = hits.map(|hit| format!("- {} {}", text(hit, "kind"), text(hit, "title")));
             listed(lines.collect(), "Nothing was found.", &format!("search {}", words.join(" ")))
         }
+        "approve" | "decline" => {
+            return crate::approving::run(routes, who, here, key == "approve", said).await;
+        }
         other => return Err(format!("`{other}` is written down and not done yet.")),
     })
 }
@@ -371,14 +374,23 @@ async fn shown_here(
     project: &str,
     collection: &str,
 ) -> Result<(), String> {
-    let tables = ask(routes, who, Verb::Get, format!("/api/collections?project={project}"), None).await?;
-    let kept = list(&tables["collections"])
-        .iter()
-        .any(|table| text(table, "name") == collection && !table["reads"].is_null());
-    match kept {
+    match kept_private(routes, who, project, collection).await? {
         true => Err(format!(
             "`{collection}` is kept private: its records are read where you read them, and not said in a channel."
         )),
         false => Ok(()),
     }
+}
+
+/// Whether `project`'s table `collection` is kept private, as `who` reads the project's tables.
+pub(crate) async fn kept_private(
+    routes: &dyn Routes,
+    who: &Principal,
+    project: &str,
+    collection: &str,
+) -> Result<bool, String> {
+    let tables = ask(routes, who, Verb::Get, format!("/api/collections?project={project}"), None).await?;
+    Ok(list(&tables["collections"])
+        .iter()
+        .any(|table| text(table, "name") == collection && !table["reads"].is_null()))
 }
