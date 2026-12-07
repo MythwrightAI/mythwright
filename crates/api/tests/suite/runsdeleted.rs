@@ -25,7 +25,7 @@ const DAY_MS: i64 = 86_400_000;
 const POKED: &str = "blueprint: poked\npermissions: [shell]\nsteps:\n  ready: { do: noop }\non:\n  poke:\n    event: s.poke\n    steps:\n      say: { do: shell, with: { cmd: CMD } }\n";
 
 /// The shop, with `poked` applied in it: its instance.
-async fn poked(rig: &Rig) -> String {
+pub(crate) async fn poked(rig: &Rig) -> String {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     poking(rig).await
 }
@@ -54,7 +54,7 @@ pub(crate) async fn poke(rig: &Rig, instance: &str) -> String {
 }
 
 /// Deletes every packed run of `project` that is not held, as a night does once they are past its days.
-async fn delete_all(rig: &Rig, project: &str) -> runs::archive::deleted::Deleted {
+pub(crate) async fn delete_all(rig: &Rig, project: &str) -> runs::archive::deleted::Deleted {
     let journal = rig.node().app.journal.clone();
     let logs = rig.node().app.engine.logs().clone();
     let cut = journal.now_ms() + 2 * DAY_MS;
@@ -77,7 +77,7 @@ async fn delete_halted(rig: &Rig, project: &str, halt: Halt) -> String {
 }
 
 /// How many rows of `table` name `run`, in every journal.
-async fn rows_naming(rig: &Rig, table: &str, column: &str, run: &str) -> i64 {
+pub(crate) async fn rows_naming(rig: &Rig, table: &str, column: &str, run: &str) -> i64 {
     let mut count = 0;
     for journal in rig.node().app.journal.every() {
         let (asked, run) = (format!("SELECT count(*) FROM {table} WHERE {column} = ?1"), run.to_string());
@@ -116,13 +116,13 @@ async fn named_and_not(rig: &Rig) -> (Vec<String>, Vec<String>) {
 }
 
 /// The deletions files of `project`, each inflated.
-fn deletions(dir: &Path, project: &str) -> Vec<String> {
+pub(crate) fn deletions(dir: &Path, project: &str) -> Vec<String> {
     let folder = dir.join("data/archive/runs").join(project).join("deleted");
     parts(dir).into_iter().filter(|(path, _)| path.starts_with(&folder)).map(|(_, text)| text).collect()
 }
 
 /// The Trash as whoever `token` is reads it: its nights of runs deleted.
-async fn nights(rig: &Rig, token: &str) -> Vec<Value> {
+pub(crate) async fn nights(rig: &Rig, token: &str) -> Vec<Value> {
     let (status, listed) = rig.call(Method::GET, "/api/trash", Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{listed}");
     listed["trash"].as_array().unwrap().iter().filter(|one| one["kind"] == "runs").cloned().collect()

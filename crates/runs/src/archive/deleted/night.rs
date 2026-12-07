@@ -192,6 +192,7 @@ impl Archive {
                 .await
                 .map_err(|err| Error::internal(format!("deleting runs crashed: {err}")))?
                 .map_err(|err| Error::from(err).context(folder.display()))?;
+        self.held_at("delete.named").await;
         let halt = self.halt();
         if halt == Some(Halt::BeforeNaming) {
             return Err(Error::unavailable("the deleting was stopped before the write that names its files"));

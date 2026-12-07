@@ -39,9 +39,6 @@ pub(crate) async fn clear(
     let archive = Archive::of(journal);
     let _held = archive.lock(project).await;
     archive.held_at("clear.locked").await;
-    let (asked, words_now) = (run.to_string(), words.to_vec());
-    let (packed, _) =
-        journal.write(move |writing| clear_run(writing.transaction(), &asked, &words_now)).await?;
     let (words_row, seqs_now) = (words.to_vec(), json!(seqs).to_string());
     let forget_named = move |connection: &Connection, id: &str| {
         connection.execute(
@@ -50,39 +47,52 @@ pub(crate) async fn clear(
         )?;
         Ok(())
     };
-    let place = match packed {
-        Kept::Here => return Ok(()),
-        Kept::Packed(place) => place,
-        Kept::Gone => {
-            // Deleted, kept whole in a deletions file of its project's archive (`runs::archive::deleted`).
-            let (one, words_line) = (run.to_string(), words_row.clone());
-            let change = move |line: &mut Line| {
-                if line.run != one {
-                    return false;
-                }
-                clear_line(&mut line.value, &words_line);
-                clear_kept(&mut line.value, &words_line);
-                true
-            };
-            archive.rewrite_deleted(journal, project, run, change, forget_named).await?;
+    // Where it is is asked again until it is cleared there: with the lock held nothing moves it, and a missed
+    // lock (a night that deleted it, or packed it, between) is another way round, never words left behind.
+    for _ in 0..runs::archive::TRIES {
+        let (asked, words_now) = (run.to_string(), words.to_vec());
+        let (kept, _) =
+            journal.write(move |writing| clear_run(writing.transaction(), &asked, &words_now)).await?;
+        let (one, words_line) = (run.to_string(), words.to_vec());
+        let cleared = match kept {
+            Kept::Here => return Ok(()),
+            Kept::Gone => {
+                // Deleted, kept whole in a deletions file of its project's archive (`runs::archive::deleted`).
+                let change = move |line: &mut Line| {
+                    if line.run != one {
+                        return false;
+                    }
+                    clear_line(&mut line.value, &words_line);
+                    clear_kept(&mut line.value, &words_line);
+                    true
+                };
+                archive.rewrite_deleted(journal, project, run, change, forget_named.clone()).await?
+            }
+            Kept::Packed(place) => {
+                let Some(place) = Place::read(&place) else { return Ok(()) };
+                let change = move |line: &mut Line| {
+                    if line.run != one {
+                        return false;
+                    }
+                    clear_line(&mut line.value, &words_line);
+                    true
+                };
+                let (words_row, forget) = (words_row.clone(), forget_named.clone());
+                let also = move |connection: &Connection, id: &str| {
+                    clear_row(connection, id, &words_row)?;
+                    forget(connection, id)
+                };
+                let rewritten = archive.rewrite(journal, project, &place.stem, change, also).await?;
+                rewritten.is_some_and(|rewritten| rewritten.changed.iter().any(|changed| changed == run))
+            }
+        };
+        if cleared {
             return Ok(());
         }
-    };
-    let Some(place) = Place::read(&place) else { return Ok(()) };
-    let (one, words_line) = (run.to_string(), words.to_vec());
-    let change = move |line: &mut Line| {
-        if line.run != one {
-            return false;
-        }
-        clear_line(&mut line.value, &words_line);
-        true
-    };
-    let also = move |connection: &Connection, id: &str| {
-        clear_row(connection, id, &words_row)?;
-        forget_named(connection, id)
-    };
-    archive.rewrite(journal, project, &place.stem, change, also).await?;
-    Ok(())
+    }
+    Err(kernel::Error::unavailable(format!(
+        "the run `{run}` moved each time it was cleared of a removal's words; the removal is done again by its next look"
+    )))
 }
 
 /// Where what a run that has ended kept is.
