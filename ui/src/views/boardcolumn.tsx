@@ -64,6 +64,8 @@ export interface Faces {
   blockers: (card: Item) => Blocker[];
   /** Each the same function from one drawing to the next, so that a card is not drawn again for it. */
   onOpen: (card: Item) => void;
+  /** A card of the board opened by its id: what a card is part of, from its breadcrumb. */
+  onOpenId: (id: string) => void;
   onCarry: (card: string | null) => void;
   /** What colours a card by the view's rules, the same for a card from one drawing to the next (`tinting.ts`). */
   tint?: (card: Item) => Tinted | undefined;
@@ -310,15 +312,18 @@ const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, s
       onKeyDown={(event) => event.key === 'Enter' && faces.onOpen(item)}
     >
       <span class="card-head">
-        <span class="id">
-          <Marked text={item.id} words={faces.words} />
+        <span class="card-trail">
+          {parent && <Crumb parent={parent} open={faces.onOpenId} />}
+          <span class="id">
+            <Marked text={item.id} words={faces.words} />
+          </span>
         </span>
         <KindTag card={item} kinds={faces.kinds} />
       </span>
       <span class="card-name">
         <Marked text={item.title} words={faces.words} />
       </span>
-      <CardKind card={item} kinds={faces.kinds} releases={faces.releases} finished={faces.finished} parts={parts} parent={parent} kindApart />
+      <CardKind card={item} kinds={faces.kinds} releases={faces.releases} finished={faces.finished} parts={parts} parent={null} kindApart />
       <Waiting item={item} actions={faces.actions} />
       {faces.stamps.length > 0 && <CardStamps row={rowOf(item)} shown={faces.stamps} people={faces.people} />}
       {hasMarks(item, holds, said, blockers) && (
@@ -338,4 +343,27 @@ function cardBelow(event: DragEvent): string | null {
     if (event.clientY < box.top + box.height / 2) return card.dataset.card ?? null;
   }
   return column.querySelector<HTMLElement>('[data-next]')?.dataset.next ?? null;
+}
+
+/**
+ * What a card is part of, before its id on the card's top row, as a breadcrumb (the owner, 2026-12-07, card 1046, in
+ * place of a line under the title): its title, cut short where long and whole on hover, which opens it.
+ */
+function Crumb({ parent, open }: { parent: { id: string; title?: string }; open: (id: string) => void }) {
+  const called = parent.title ?? parent.id;
+  const go = (event: Event) => {
+    // The card's own press is to open the card; this one opens what it is part of instead.
+    event.stopPropagation();
+    open(parent.id);
+  };
+  return (
+    <>
+      <button type="button" class="card-crumb faint truncate" title={`Part of ${called}`} data-parent={parent.id} onClick={go} onKeyDown={(event) => event.key === 'Enter' && go(event)}>
+        {called}
+      </button>
+      <span class="card-crumb-sep faint" aria-hidden="true">
+        ›
+      </span>
+    </>
+  );
 }

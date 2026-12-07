@@ -321,6 +321,8 @@ export function BoardView({ project }: { project: string }) {
   const keptPeople = useRef<{ key: string; value: { value: string; name: string }[] } | null>(null);
   const keptActions = useRef<{ key: string; value: ReturnType<typeof among> } | null>(null);
   const opening = useRef<(item: Item) => void>(() => undefined);
+  // What a card is part of, opened from its breadcrumb (card 1046): by its id, among the cards of the board as they are now.
+  const openingId = useRef<(id: string) => void>(() => undefined);
   const keptRows = useRef<{ deps: unknown[]; value: Row[] } | null>(null);
   // Each card's row, kept by the card it was made of: a card changed is a new card, and the rest keep the rows they
   // had, so that a row of a table drawn from them is drawn again only where its card changed (`hovering.mjs`).
@@ -335,7 +337,7 @@ export function BoardView({ project }: { project: string }) {
   const keptAbout = useRef<{ deps: unknown[]; value: About } | null>(null);
   const keptLaid = useRef<{ deps: unknown[]; value: NonNullable<LayoutMenuProps['groups']> } | null>(null);
   const keptTint = useRef<{ deps: unknown[]; value: ((row: Row) => Tinted) | null } | null>(null);
-  const stable = useMemo(() => ({ open: (item: Item) => opening.current(item), carry: (id: string | null) => (carrying.value = id) }), []);
+  const stable = useMemo(() => ({ open: (item: Item) => opening.current(item), openId: (id: string) => openingId.current(id), carry: (id: string | null) => (carrying.value = id) }), []);
   const arrangement = board ? arrangementOf(board.columns.map((column) => [column, board.items.filter((item) => item.status === column).sort((a, b) => a.position - b.position).map((item) => item.id)])) : '';
   useCardSlide(slid, arrangement, carrying.peek() !== null, byHand);
 
@@ -454,6 +456,10 @@ export function BoardView({ project }: { project: string }) {
   const namedBy = workedOut(keptNamed, [others, table.fields, every.map((row) => `${row.id}\t${knownBy(row, table.fields)}`).join('\n')], () => ({ ...others, board: { fields: table.fields, rows: every } }));
   const of = workedOut(keptOf, [project, reload], () => ({ project, name: 'board', then: reload }));
   opening.current = (item) => openCard(item, about, () => heard(item.id));
+  openingId.current = (id) => {
+    const item = board.items.find((one) => one.id === id);
+    if (item) openCard(item, about, () => heard(item.id));
+  };
   // What colours each card by the view's rules (`tinting.ts`), worked out once a card as the board is read, and less
   // the rules of a column that is gone.
   const colours = (view.colours ?? []).filter((rule) => stamped.some((field) => field.name === rule.field) && (!rule.cell || stamped.some((field) => field.name === rule.cell)));
@@ -607,6 +613,7 @@ export function BoardView({ project }: { project: string }) {
     blockers: blockersNow,
     said: (card) => talked[card],
     onOpen: stable.open,
+    onOpenId: stable.openId,
     onCarry: stable.carry,
     tint: tint && ((card) => { const row = byId.get(card.id); return row && tint(row); }),
   };

@@ -90,7 +90,12 @@
 .card > .card-kind { flex-wrap: wrap; gap: 4px; min-width: 0; }
 /* Its id and, across from it at the top right, its kind (card 1012): the id gives way, the kind keeps its words. */
 .card > .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.card-head > .id { min-width: 0; }
+.card-head > .card-trail { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.card-trail > .id { flex: none; }
+/* What the card is part of, before its id (card 1046): shrinks first, cut short, so the id is always whole. */
+.card-trail > .card-crumb { min-width: 0; max-width: 60%; padding: 0; border: 0; background: none; font: inherit; font-size: calc(12px * var(--size)); color: inherit; cursor: pointer; text-align: left; }
+.card-trail > .card-crumb:hover, .card-trail > .card-crumb:focus-visible { text-decoration: underline; }
+.card-trail > .card-crumb-sep { flex: none; }
 .card-kind-top { flex: none; display: inline-flex; max-width: 50%; }
 .card-kind-top > .tag { max-width: 100%; }
 .card-kind > .tag { max-width: 100%; }
