@@ -12,7 +12,10 @@
 // again, or a section shown again, open what was made for them.
 //
 // A visual is a project's page (`livepage.ts`): its file served through a
-// way in that is its reader's, in a frame that is a place of its own.
+// way in that is its reader's, in a frame that is a place of its own. A page
+// of no project has no folder, and keeps its visuals as attachments of the
+// page, made by agents of the factory: each played in the box any attached
+// page is shown in (`ViewFrame`), by the same protocol.
 
 import { createContext } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -29,6 +32,7 @@ import type { Part } from '../write/handle.ts';
 import { LiveFrame, useDrawn } from './livepage.tsx';
 import { useKept } from './returned.tsx';
 import { AsWritten, Making } from './visualmaking.tsx';
+import { ViewFrame } from './viewframe.tsx';
 
 /** What a page holds of its visuals, handed to its article's editor and its drawer. */
 export interface Visuals {
@@ -153,7 +157,7 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
  * (`simproto.ts`) and follow what it says of itself. The stage takes the keyboard where it was opened by keys, and is
  * played by them there (the `visual` context, `simcommands.ts`).
  */
-function Playing({ project, visual, atOnce }: { project: string; visual: Visual; atOnce: boolean }) {
+function Playing({ visual, atOnce }: { visual: Visual; atOnce: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   // Whether the stage is the full screen now: the button then leaves it, as it said it would enter it.
   const [full, setFull] = useState(false);
@@ -163,7 +167,7 @@ function Playing({ project, visual, atOnce }: { project: string; visual: Visual;
     if (takeStageWanted(visual.id)) stage.current?.focus();
     return () => document.removeEventListener('fullscreenchange', said);
   }, []);
-  const [drawn] = useDrawn(project);
+  const [drawn] = useDrawn(visual.project);
   void simHeard.value;
   const sim = heardAt(stage.current);
   const at = sim?.state.at ?? 0;
@@ -178,7 +182,19 @@ function Playing({ project, visual, atOnce }: { project: string; visual: Visual;
   return (
     <div class="visual-stage" ref={stage} tabIndex={0} data-keys-apart="" role="group" aria-label="The visual, played by keys">
       <div class="visual-frame">
-        <LiveFrame project={project} path={visual.file} drawn={drawn + visual.at} />
+        {visual.attached ? (
+          <ViewFrame
+            attachment={{ id: visual.attached, name: visual.file }}
+            title={`The visual: ${lineOf(visual, 60)}`}
+            tallest={Number.MAX_SAFE_INTEGER}
+            fill
+            whole
+            played
+            missing="Its page is no longer attached here: make it again, or remove it."
+          />
+        ) : (
+          <LiveFrame project={visual.project} path={visual.file} drawn={drawn + visual.at} />
+        )}
       </div>
       <div class="visual-controls">
         <button type="button" class="ghost visual-play" aria-label={playing ? 'Pause' : 'Play'} onClick={() => tellSim(stage.current, 'toggle')}>
@@ -203,8 +219,8 @@ function Playing({ project, visual, atOnce }: { project: string; visual: Visual;
   );
 }
 
-/** A project's agents, by their names, any of which may be asked for a visual. */
-const makers = (project: string) => agents.value.filter((one) => one.project === project).map((one) => one.name);
+/** A project's agents, by their names, any of which may be asked for a visual; for a page of no project, the factory's. */
+const makers = (project: string) => agents.value.filter((one) => (one.project ?? '') === project).map((one) => one.name);
 
 /** The drawer's Visual: the page's visuals, the one shown playing, its strip and what may be done with it. */
 export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
@@ -238,8 +254,8 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
           ))}
         </div>
       )}
-      {visual.status === 'made' && visual.project ? (
-        <Playing key={`${visual.id}:${visual.at}`} project={visual.project} visual={visual} atOnce={watchedMade.current.has(`${visual.id}:${visual.at}`) || fresh.has(`${visual.id}:${visual.at}`)} />
+      {visual.status === 'made' && (visual.project || visual.attached) ? (
+        <Playing key={`${visual.id}:${visual.at}:${visual.attached}`} visual={visual} atOnce={watchedMade.current.has(`${visual.id}:${visual.at}`) || fresh.has(`${visual.id}:${visual.at}`)} />
       ) : visual.status === 'making' ? (
         <Making topic={topic.id} visual={visual} mayStop={of.mayChange} />
       ) : (
@@ -294,7 +310,8 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
           <button type="button" class="ghost" onClick={() => void of.again(visual.id, '', maker)}>
             Make again
           </button>
-          {visual.status === 'made' && (
+          {/* A line that draws it running is a link into its project's files: a page of no project has none. */}
+          {visual.status === 'made' && visual.project && (
             <button type="button" class="ghost" onClick={() => of.putIn(visual)}>
               Put in page
             </button>

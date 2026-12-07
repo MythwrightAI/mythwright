@@ -116,6 +116,38 @@ the stand-in program (`crates/hosting/standin`).
   project (`pick`). Until such an agent can work where it is asked, it works
   in its own folder (`workdir`).
 
+### Pages and runs of no project (card 870, A2)
+
+- **A run of no project asks agents of no project.** Where a step chooses
+  by role or names nobody (`pick` in `crates/agents/src/chosen.rs`), a run
+  applied in no project is answered only by agents of no project; a
+  project's agent is asked for it only where it is named, or is the
+  conversation's holder. A project's run chooses as before: its own first,
+  then the factory's. The filter is in `pick`, after `could_take`, which still
+  lists every agent that could take work of a project (the dispatch rule's
+  route asks it of one, and `filed.rs` reads it across files).
+- **Passed over where the asker may not ask it.** Before the factory's
+  rule for who work goes to sees anyone (`dispatched`), every agent of the
+  role holding a scope whoever applied the step does not, or `full` where
+  they lack `shell` (`Principal::lacks_for`), is taken out, and the next one
+  is chosen. Where nobody is left, `agent.task` and `agent.consult` with
+  `if_available` answer `available: false` with `passed`: each one's
+  `agent`, what it `holds` and `why` in a sentence (absent where nobody was
+  passed over); without it, the step fails naming them. One named, or a
+  conversation's holder, is never passed over: the step fails on it with
+  the sentence it always had. Test: the agents suite's `picked.rs`.
+- **A page of no project has its visuals made by the factory's agents**
+  (`std/visualise` 7, applied in no project, looked after by the factory's
+  conductor): its tutor among agents of no project (the template Visual
+  maker), or one named, of any project. Such a page has no folder, so the
+  page of HTML is attached to the page (`topics::attached`, `Visual::attached`,
+  named `visuals/<page>-<n>@<asked at>.html` so that a step asked again
+  finds what it attached), made again the one before goes to the Trash, and
+  it is played at its view (`?whole=1`). An agent answering a reply on such a
+  page is told it may ask for one (`page/visualise-factory.md`). Steps that
+  rely on a project's agent are listed in the card (1025). Test: the API
+  suite's `factoryvisuals.rs`.
+
 ### Empty cells
 
 - A cell emptied in the client is kept as empty text; one never filled is

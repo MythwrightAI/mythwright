@@ -27,6 +27,9 @@ use crate::context::About;
 
 /// What an agent asked on a page of a project is told of asking for a visual of it: `on` is one of the two below.
 pub const VISUALISE: Prompt = prompt!("page/visualise.md", takes: ["cli", "page", "title", "on"], needs: []);
+/// The same on a page of no project, whose visual an agent of the factory makes (card 870, A2).
+pub const VISUALISE_FACTORY: Prompt =
+    prompt!("page/visualise-factory.md", takes: ["cli", "page", "title", "on"], needs: []);
 /// Where the reply is on a section of the page: the command, with its heading.
 pub const ON_SECTION: Prompt =
     prompt!("page/visualise/section.md", takes: ["cli", "page", "heading"], needs: []);
@@ -74,11 +77,12 @@ pub fn section_asked(body: &str, read: &Value, chain: &[u64], newest: Option<&Va
 }
 
 /// What an agent asked on the page `page` titled so is told of asking for a visual of it, of the section `heading`
-/// (nothing for the page as a whole): `told` tells words with their blanks, as the page's project says them.
+/// (nothing for the page as a whole): `told` tells words with their blanks, as the page's project says them, or the
+/// factory where the page is of no project (`in_project` false), whose visual an agent of the factory makes.
 pub fn visualise_told(
     page: &str,
-    title: &str,
-    heading: &str,
+    (title, heading): (&str, &str),
+    in_project: bool,
     told: impl Fn(&Prompt, &[(&str, &str)]) -> String,
 ) -> String {
     let cli = brand::CLI;
@@ -86,7 +90,8 @@ pub fn visualise_told(
         "" => told(&ON_PAGE, &[("cli", cli), ("page", page)]),
         heading => told(&ON_SECTION, &[("cli", cli), ("page", page), ("heading", heading)]),
     };
-    told(&VISUALISE, &[("cli", cli), ("page", page), ("title", title), ("on", &on)])
+    let words = if in_project { &VISUALISE } else { &VISUALISE_FACTORY };
+    told(words, &[("cli", cli), ("page", page), ("title", title), ("on", &on)])
 }
 
 /// The line said under the reply a visual was asked for in answer to, once it came out: made, with a link to its page
@@ -142,10 +147,10 @@ impl Topics {
         }
     }
 
-    /// The project whose agent would make a visual of the page `record`: nothing where it is of none, and no visual
-    /// can be asked for of it.
+    /// The project whose agent would make a visual of the page `record`: nothing where it is of none, and an agent of
+    /// the factory makes it.
     pub async fn visualised_in(&self, record: &Record) -> Option<String> {
-        self.project_of(record).await.ok()
+        self.project_of(record).await.ok().flatten()
     }
 
     /// Says under the reply each visual was asked for in answer to how it came out, as the factory, once: from where

@@ -131,7 +131,7 @@ async fn a_visual_is_made_by_the_projects_tutor_kept_with_the_page_and_written_a
 }
 
 #[tokio::test]
-async fn with_no_tutor_a_visual_is_said_not_made_and_why_and_a_page_of_no_project_is_refused() {
+async fn with_no_tutor_a_visual_is_said_not_made_and_why_and_what_is_asked_is_checked() {
     let rig = Rig::new().await;
     let topic = page(&rig).await;
     rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
@@ -139,10 +139,8 @@ async fn with_no_tutor_a_visual_is_said_not_made_and_why_and_a_page_of_no_projec
     let failed = standing(&rig, &topic, "v1", "failed").await;
     assert!(failed["why"].as_str().unwrap_or_default().contains("no tutor"), "{failed}");
 
-    let loose = rig.send("/api/pages", json!({ "title": "Loose page", "body": "Words." })).await;
-    let loose = loose["id"].as_str().unwrap();
+    // A page of no project is no longer refused: its visual is the factory's agents' (`factoryvisuals.rs`).
     for (path, body, says) in [
-        (format!("/api/pages/{loose}/visuals"), json!({ "passage": "Words." }), "of no project"),
         (format!("/api/pages/{topic}/visuals"), json!({ "kind": "film", "passage": "Words." }), "`film`"),
         (format!("/api/pages/{topic}/visuals"), json!({ "kind": "passage" }), "say which"),
     ] {
@@ -552,7 +550,7 @@ async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stop
         .flatten()
         .find(|one| ["starting", "active"].contains(&one["status"].as_str().unwrap_or_default()))
         .unwrap_or_else(|| panic!("the visual's blueprint, running: {instances}"));
-    assert_eq!(running["blueprint"], "std/visualise@6", "{running}");
+    assert_eq!(running["blueprint"], "std/visualise@7", "{running}");
     let id = running["id"].as_str().unwrap();
     rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
     let stopped = standing(&rig, &topic, "v1", "failed").await;

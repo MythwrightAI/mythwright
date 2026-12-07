@@ -1,11 +1,14 @@
 //! A page's visuals (`kernel::topics::visual`): asked for on its page, made
 //! by one of its project's agents through the blueprint that asks it
 //! (`std/visualise`), and kept with the page, in its `visuals`, written by
-//! the keeper alone and each change said as `topic.visual`.
+//! the keeper alone and each change said as `topic.visual`. A page of no
+//! project has its visuals made by an agent of the factory, with the
+//! blueprint applied in no project, and each kept as an attachment of the
+//! page, since it has no folder (card 870, A2; `crate::attached`).
 //!
 //! Asked for, a visual is kept as being made, its file named, and the
-//! blueprint is started as whoever asked, in the page's project, not waited
-//! for. The blueprint says how it came out (`topic.visual.came`, an action),
+//! blueprint is started as whoever asked, in the page's project (or none),
+//! not waited for. The blueprint says how it came out (`topic.visual.came`, an action),
 //! which is kept only while the visual is still being made: one taken away,
 //! or asked for again and answered by the newer turn, is left as it is.
 //! Taken away, its file goes to the Trash.
@@ -60,25 +63,23 @@ pub struct Asking {
 }
 
 impl Topics {
-    /// The project a page is of: its own, or that of the nearest page it is under that is one's.
-    pub(crate) async fn project_of(&self, record: &Record) -> Result<String> {
+    /// The project a page is of: its own, or that of the nearest page it is under that is one's; nothing where it is
+    /// of none, whose visuals an agent of the factory makes.
+    pub(crate) async fn project_of(&self, record: &Record) -> Result<Option<String>> {
         // A library's document is its project's.
         if record.project != kernel::place::FACTORY {
-            return Ok(record.project.clone());
+            return Ok(Some(record.project.clone()));
         }
         let mut at = record.clone();
         for _ in 0..DEEPEST {
             let topic = Topic::read(&at.data);
             if let Some(project) = topic.project.filter(|project| !project.is_empty()) {
-                return Ok(project);
+                return Ok(Some(project));
             }
             let Some(parent) = topic.parent.filter(|parent| !parent.is_empty()) else { break };
             at = self.studio.collections.record(&parent).await?.1;
         }
-        Err(Error::invalid(
-            "a visual is made by one of a project's agents, and this page is of no project: put it, or its wiki, in a \
-             project first",
-        ))
+        Ok(None)
     }
 
     /// Asks for a visual of a page, or for one of its visuals again: kept as being made, and the agent asked. What
@@ -86,6 +87,10 @@ impl Topics {
     pub async fn visualise(&self, named: &str, asking: Asking, by: &Principal) -> Result<Value> {
         let found = self.page(named, by).await?;
         let project = self.project_of(&found).await?;
+        // Kept as an attachment of a page of no project: said before anything is applied where it has no room.
+        if project.is_none() {
+            self.room_for_a_visual(&found, by).await?;
+        }
         let reply = asking.answering.as_ref().filter(|(page, _)| *page == found.id).map(|(_, reply)| *reply);
         // Refused before anything is kept, where whoever asks may not have it made: no visual is said not made.
         let asker = crate::asked::granted(by, reply.is_some());
@@ -102,7 +107,7 @@ impl Topics {
         let mut kept = None::<Visual>;
         let kept_out = &mut kept;
         let named_as = title.clone();
-        let in_project = project.clone();
+        let in_project = project.clone().unwrap_or_default();
         self.own(named, by, move |data| {
             let visuals = visual::visuals_of(data.get(VISUALS));
             let (now, one) = match &made_of.again {
@@ -157,13 +162,13 @@ impl Topics {
         })
         .await?;
         let one = kept.ok_or_else(|| Error::internal("the visual asked for was not kept"))?;
-        // Asked of its agent as whoever asked for it, in the page's project; each asking a key of its own.
+        // Asked of its agent as whoever asked for it, in the page's project (or none); each asking a key of its own.
         let mut apply = Apply::new(BEHAVIOUR, asker);
-        apply.project = Some(project.clone());
+        apply.project = project.clone();
         apply.key = Some(visual::key_of(&found.id, &one));
         let mut params = Map::new();
         for (key, value) in [
-            ("project", json!(project)),
+            ("project", json!(project.clone().unwrap_or_default())),
             ("topic", json!(found.id)),
             ("title", json!(title)),
             ("visual", json!(one.id)),
@@ -188,7 +193,11 @@ impl Topics {
             self.came_out(&found.id, &one.id, outcome, by).await?;
             return Err(not);
         }
-        Ok(json!({ "visual": one, "project": project }))
+        // Where it is kept, as a person reads it: a file of the project, or an attachment of a page of none.
+        let kept = project
+            .as_ref()
+            .map_or_else(|| "an attachment of its page".into(), |p| format!("{} in {p}", one.file));
+        Ok(json!({ "visual": one, "project": project, "kept": kept }))
     }
 
     /// How a visual being made came out, said by the blueprint that asked its agent: kept only where it is still
@@ -330,8 +339,15 @@ impl Topics {
                 )))
             })
             .await?;
+        // One kept as an attachment of its page goes as that does; one taken away by hand is not there to go.
+        if let Some(attached) = &one.attached {
+            return match self.studio.records.detach(&found.id, attached, by, None).await {
+                Err(not) if not.kind != kernel::ErrorKind::NotFound => Err(not),
+                _ => Ok(shown),
+            };
+        }
         // A visual never made has no file; one whose project is gone has nowhere to take it from.
-        if let Ok(project) = self.project_of(&found).await {
+        if let Ok(Some(project)) = self.project_of(&found).await {
             let trashed = self.studio.projects.delete(&project, &one.file, by).await;
             if let Err(not) = trashed
                 && one.status == visual::MADE
@@ -345,6 +361,7 @@ impl Topics {
 
 /// What the blueprint that asks an agent for a visual says how it came out through.
 pub(crate) fn register(registry: &mut Registry, topics: Topics) {
+    crate::attached::register(registry, topics.clone());
     let spec = ActionSpec::new(
         "topic.visual",
         "Say how a visual of a page being made came out: made, or not and why.",
@@ -360,6 +377,11 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
         T::Int,
         "when the visual it answers was asked for: an answer to an asking since replaced changes nothing",
     )
+    .arg(
+        "page",
+        T::String,
+        "with `made`, for a page of no project: the visual's page of HTML, attached to the page and kept as it",
+    )
     .capability("records:write")
     .output("visual", "the page's visual as it stands now, or nothing where it was no longer being made");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
@@ -372,10 +394,14 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
                 made_by: said("slot"),
                 cost: args.get("cost").and_then(Value::as_f64),
                 asked_at: args.get("asked_at").and_then(Value::as_i64),
+                attached: None,
             };
-            let (topic, id) = (said("topic"), said("visual"));
-            let shown =
-                topics.came_out(&topic, &id, outcome, cx.principal()).await.map_err(ActionError::from)?;
+            let (topic, id, page) = (said("topic"), said("visual"), said("page"));
+            let shown = match page.is_empty() || outcome.status != visual::MADE {
+                true => topics.came_out(&topic, &id, outcome, cx.principal()).await,
+                false => topics.made_attached(&topic, &id, outcome, &page, cx.principal()).await,
+            };
+            let shown = shown.map_err(ActionError::from)?;
             let now = visual::visuals_of(shown["data"].get(VISUALS)).into_iter().find(|one| one.id == id);
             Ok(json!({ "visual": now }))
         })

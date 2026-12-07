@@ -28,6 +28,7 @@
 //! view one (its access, groups) is still to be built.
 
 pub mod asked;
+mod attached;
 mod carried;
 pub mod comments;
 pub mod context;

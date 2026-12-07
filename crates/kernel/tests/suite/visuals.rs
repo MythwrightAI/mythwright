@@ -4,9 +4,9 @@
 
 use kernel::topics::visual::{
     FAILED, MADE, MAKING, MOST_WRITTEN, Maker, Outcome, ROW, STOPPED, TABLE, Visual, Written, again,
-    anchor_of, asked, came_out, file_of, first_row, fits, headings, kept, key_of, left, next_id,
-    passage_kept, placed, read_as_shown, section, slug, table, to_pick, visuals_of, why_of, written_of,
-    written_of_row, written_set,
+    anchor_of, asked, attached_before, attached_name, came_out, file_of, first_row, fits, headings, kept,
+    key_of, left, next_id, passage_kept, placed, read_as_shown, section, slug, table, to_pick, visuals_of,
+    why_of, written_of, written_of_row, written_set,
 };
 use serde_json::json;
 
@@ -71,6 +71,7 @@ fn a_visual_being_made_comes_out_made_or_not_and_nothing_else_is_changed() {
         why: "ignored".into(),
         made_by: "tutor".into(),
         cost: Some(0.05),
+        attached: None,
     };
     let now = came_out(&page, "v1", &made).unwrap().unwrap();
     assert_eq!(
@@ -92,6 +93,28 @@ fn a_visual_being_made_comes_out_made_or_not_and_nothing_else_is_changed() {
             .unwrap_err()
             .contains("`done`")
     );
+}
+
+#[test]
+fn a_visual_of_a_page_of_no_project_is_attached_under_a_name_of_its_asking_and_says_which_once_made() {
+    assert_eq!(attached_name("visuals/loose-page-1.html", 7), "loose-page-1@7.html");
+    assert_eq!(attached_name("visuals/odd", 7), "odd@7");
+    // What was attached for an asking before another is known by its name, and nothing else is.
+    assert!(attached_before("visuals/loose-page-1.html", 9, "loose-page-1@7.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 7, "loose-page-1@7.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 9, "loose-page-12@7.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 9, "loose-page-1@x.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 9, "notes.html"));
+    // Made, it names the attachment it is kept as; one that is a file of a project names none.
+    let page = [Visual { attached: Some("ratt_old".into()), ..one("v1", MAKING) }];
+    let made = Outcome { status: MADE.into(), attached: Some("ratt_new".into()), ..Outcome::default() };
+    assert_eq!(came_out(&page, "v1", &made).unwrap().unwrap()[0].attached.as_deref(), Some("ratt_new"));
+    let failed = Outcome { status: FAILED.into(), why: "No tutor.".into(), ..Outcome::default() };
+    assert_eq!(came_out(&page, "v1", &failed).unwrap().unwrap()[0].attached.as_deref(), Some("ratt_old"));
+    // Kept with the page only where it is one: a page from before reads none.
+    let held = kept(&[one("v1", MADE)]);
+    assert!(!held[0].as_str().unwrap().contains("attached"), "{held}");
+    assert_eq!(visuals_of(Some(&held))[0].attached, None);
 }
 
 #[test]
