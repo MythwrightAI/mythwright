@@ -236,7 +236,7 @@ impl Shaped {
 /// are read back from what the agent answers left out. They are passed
 /// over for what ships as they are told (`blocks::told`); this says so.
 fn prompt_said(path: &str, text: &str) -> Option<String> {
-    let mut told = agents::prompts::PROMPTS.iter().chain(deciding::prompts::PROMPTS);
+    let mut told = agents::prompts::every().chain(deciding::prompts::PROMPTS);
     let prompt = told.find(|prompt| catalog::of_words(prompt.name).as_deref() == Some(path))?;
     prompt.unfit(text)
 }

@@ -30,6 +30,7 @@ pub mod modes;
 pub mod performed;
 pub mod planned;
 pub mod program;
+pub mod prompts;
 pub mod reading;
 pub mod real;
 pub mod retried;

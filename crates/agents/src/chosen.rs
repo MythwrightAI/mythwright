@@ -15,6 +15,8 @@ use kernel::Fields;
 use runner::{ActionCx, ActionError};
 use serde_json::{Value, json};
 
+pub(crate) use kernel::named::{named_by_the_step, named_in};
+
 use crate::actions::{listed, text};
 use crate::{Agents, Candidate, Order, Slot, dispatch};
 
@@ -34,29 +36,6 @@ impl Picked {
             output["passed"] = json!(self.passed);
         }
     }
-}
-
-/// Who the work is named for, where anyone is: whoever the step names
-/// (`slot`), and where it names nobody, whoever the work is given to
-/// (`given`), so that a text hands on both and chooses between neither.
-/// A record names an agent as `agent:<name>` and a person otherwise
-/// (`user:<id>`): a step may hand on what a record says as it is, and one
-/// given to a person names no agent.
-pub(crate) fn named_in(args: &Fields) -> Option<String> {
-    let said = text(args, "slot").or_else(|| text(args, "given"))?;
-    match said.split_once(':') {
-        Some(("agent", name)) => Some(name.to_string()).filter(|name| !name.is_empty()),
-        Some(_) => None,
-        None => Some(said),
-    }
-}
-
-/// Whether the step itself names the agent (`slot`), and not only a
-/// record it hands on (`given`): one the step names is meant, of
-/// whichever role, where the role a record's agent is of is the stage's
-/// to hold it to.
-fn named_by_the_step(args: &Fields) -> bool {
-    text(args, "slot").is_some()
 }
 
 /// The agent to use: the one named, else whichever is available for the
