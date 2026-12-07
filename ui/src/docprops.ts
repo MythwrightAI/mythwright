@@ -41,9 +41,9 @@ export function offeredFor(field: Field, rows: Row[]): string[] {
  * takes beside it; and nothing is changed while the page has changes
  * nobody saved, which the file would be written under.
  */
-export function closedWhy(scopes: string[], library: Pick<Collection, 'takes'>, dirty: boolean): string | null {
-  if (!covers(scopes, 'records:write')) return 'Changing a document takes records:write, which you do not hold.';
-  if (library.takes && !covers(scopes, library.takes)) return `Changing a document of this library takes ${library.takes}, which you do not hold.`;
+export function closedWhy(scopes: string[], library: Pick<Collection, 'takes'>, dirty: boolean, noun: 'document' | 'row' = 'document'): string | null {
+  if (!covers(scopes, 'records:write')) return `Changing a ${noun} takes records:write, which you do not hold.`;
+  if (library.takes && !covers(scopes, library.takes)) return `Changing a ${noun} of this ${noun === 'row' ? 'table' : 'library'} takes ${library.takes}, which you do not hold.`;
   if (dirty) return 'Save the document first: this may be written into its file, under what is not saved yet.';
   return null;
 }

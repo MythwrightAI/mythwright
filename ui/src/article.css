@@ -22,3 +22,13 @@
 .article-item { display: flex; gap: 8px; margin: 0 0 6px; }
 .article-mark { flex: none; color: var(--faint); }
 .article-code { padding: 10px 12px; border-radius: calc(6px * var(--round)); background: var(--bg2); font-family: var(--mono); font-size: calc(12px * var(--size)); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The row a link is, over what it leads to (card 1048, views/linkedrow.tsx): its table and name, then its fields as a
+   document's properties are laid out; where it is several rows', a line saying so and each row's name. */
+.linked-row { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); line-height: 1.4; }
+.linked-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: calc(13px * var(--size)); }
+.linked-head > .faint { flex: none; }
+.linked-open { min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; text-align: left; }
+.linked-row .topic-details-list { margin: 0; }
+.linked-several p { margin: 0; }
+.linked-several ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.linked-several .linked-open { font-weight: 500; }

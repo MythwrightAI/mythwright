@@ -180,6 +180,39 @@ impl Collections {
         Ok(declared(collection, found))
     }
 
+    /// At most `most` records of a collection one of whose fields holds `value` itself, word for word, in the order
+    /// they were made: a row by the address one of its texts is (card 1048). Of a table kept in the journal's database
+    /// it is asked of its rows alone, with nothing read into memory but what holds it; of one kept anywhere else the
+    /// table is read as it always was. Which field holds it is the caller's to read.
+    pub(crate) async fn holding(
+        &self,
+        collection: &Collection,
+        value: &str,
+        most: usize,
+    ) -> Result<Vec<Record>> {
+        if collection.store != Store::Local {
+            let records = self.records(collection).await?;
+            let holds = |record: &Record| record.data.values().any(|one| one.as_str() == Some(value));
+            return Ok(records.into_iter().filter(holds).take(most).collect());
+        }
+        let (project, name, value) = (collection.project.clone(), collection.name.clone(), value.to_string());
+        let most = i64::try_from(most).unwrap_or(i64::MAX);
+        let asked = format!(
+            "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 AND EXISTS (SELECT 1 FROM \
+             json_each(data) WHERE type = 'text' AND value = ?3) ORDER BY number LIMIT ?4"
+        );
+        let found = self
+            .rows(&project)
+            .db()
+            .call(move |connection| {
+                let mut statement = connection.prepare(&asked)?;
+                let rows = statement.query_map(params![project, name, value, most], read_record)?;
+                rows.collect()
+            })
+            .await?;
+        Ok(declared(collection, found))
+    }
+
     /// The records of a collection whose field `field`, which names one
     /// record (`record`) or several (`records`), names `id`, in the order
     /// they were made: a card's parts, a week's days. Of a table kept in the journal's database it is asked
