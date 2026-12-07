@@ -96,7 +96,7 @@ with the kind `elevate`.
 | `PUT /api/callers/{name}` | `admin` | Describes a caller: `topic`, `secret`, `header`, `prefix`, `signed`, `time_header`, `within`. |
 | `DELETE /api/callers/{name}` | `admin` | Removes a caller's description. |
 | `POST /api/otlp/{project}/v1/{signal}` | `emit:otel.<spans, metrics or logs>.<project>` | `{signal}` is `traces`, `metrics` or `logs`. An application's OpenTelemetry, in protobuf or JSON, as it is or with gzip: said as events of the project on `otel.<signal>.<project>` in one write, at most 1,000 items and 64 KiB an event; answered as OTLP answers, every refusal a `Status` (`mw help otlp`). |
-| `GET /api/otlp/{project}` | `projects:read` | What the project's signals are held to: `written_per_minute`, `received_per_minute`, `level`. |
+| `GET /api/otlp/{project}` | `projects:read` | What the project's signals are held to: `written_per_minute`, `received_per_minute`, `events_per_minute`, `level`. |
 | `PUT /api/otlp/{project}` | `projects:write` | Sets any of them, said as `otlp.set`. |
 
 ## Projects and their files

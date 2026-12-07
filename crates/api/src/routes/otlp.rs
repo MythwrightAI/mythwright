@@ -8,11 +8,13 @@
 //! encoding; then the rate; then what it says. Every refusal the route answers is a `Status` in the request's own
 //! encoding (spec); what the guard turns away is answered before the route, and is not.
 //!
-//! **The rate**, per project and signal, is two buckets (`received::way::Held`): bytes received, charged before
-//! anything is decoded, and bytes written, from which a request reserves the most it may write as it is let in and is
-//! given back what it did not write once it is written. So requests in flight at once write no more than what the
-//! bucket held and one request. Buckets are kept in memory, at most [`MOST_BUCKETS`], the one filled longest ago let
-//! go of first; a daemon started again starts them full.
+//! **The rate**, per project and signal, is three buckets (`received::way::Held`): bytes received, charged before
+//! anything is decoded; bytes written, from which a request reserves the most it may write as it is let in and is
+//! given back what it did not write once it is written, so that requests in flight at once write no more than what the
+//! bucket held and one request; and events said, counted once said, since each is a round of the project's pipelines
+//! and a run kept however small it is, which bytes alone do not bound (`docs/design/runs-kept.md` §2). Buckets are
+//! kept in memory, at most [`MOST_BUCKETS`], the one filled longest ago let go of first; a daemon started again
+//! starts them full.
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
@@ -67,7 +69,7 @@ impl Setting {
     fn said(&self) -> Value {
         json!({
             "written_per_minute": self.rates.written.0, "received_per_minute": self.rates.received.0,
-            "level": received::severity_name(self.level),
+            "events_per_minute": self.rates.events.0, "level": received::severity_name(self.level),
         })
     }
 }
@@ -81,13 +83,16 @@ async fn setting_of(app: &App, project: &str) -> Result<Setting, Error> {
     if let Some(rate) = kept["received_per_minute"].as_u64() {
         setting.rates.received.0 = rate;
     }
+    if let Some(rate) = kept["events_per_minute"].as_u64() {
+        setting.rates.events = Rates::events(rate);
+    }
     if let Some(level) = kept["level"].as_str().and_then(received::severity_of_text) {
         setting.level = level;
     }
     Ok(setting)
 }
 
-/// `{ "written_per_minute", "received_per_minute", "level" }`: what a project's signals are held to, to whoever may
+/// `{ "written_per_minute", "received_per_minute", "events_per_minute", "level" }`: what a project's signals are held to, to whoever may
 /// read the project.
 async fn setting(
     State(app): State<App>,
@@ -124,6 +129,12 @@ async fn set(
     }
     if let Some(rate) = rate("received_per_minute")? {
         now.rates.received.0 = rate;
+    }
+    if let Some(value) = asked.get("events_per_minute") {
+        let rate = value.as_u64().filter(|rate| *rate >= 1).ok_or_else(|| {
+            Error::invalid("`events_per_minute` is a number of events a minute, at least 1")
+        })?;
+        now.rates.events = Rates::events(rate);
     }
     if let Some(level) = asked.get("level") {
         now.level = level.as_str().and_then(received::severity_of_text).ok_or_else(|| {
@@ -235,7 +246,7 @@ async fn taken(
     let now = app.journal.now_ms();
     let mut reserved = match Reserved::admit(app, (project, signal), &setting.rates, body.len() as u64, now) {
         Ok(reserved) => reserved,
-        Err(wait) => return too_many(said, (project, signal), &setting, wait),
+        Err(refused) => return too_many(said, (project, signal), &setting, refused),
     };
     let (answer, wrote) =
         written(app, &sayer, (project, signal, &topic), (said, encoding, gzip), body, setting).await;
@@ -243,15 +254,30 @@ async fn taken(
     answer
 }
 
-/// The 429, with the seconds until a request would be let in, and what the rate means.
-fn too_many(said: Said, (project, signal): (&str, Signal), setting: &Setting, wait: way::Wait) -> Response {
+/// The 429, with the seconds until a request would be let in, and what the rate that holds it back means: its events
+/// where those are spent, else its bytes.
+fn too_many(
+    said: Said,
+    (project, signal): (&str, Signal),
+    setting: &Setting,
+    (wait, events): (way::Wait, bool),
+) -> Response {
     let seconds = ((wait.0 + 999) / 1000).max(1);
+    let why = if events {
+        format!(
+            "may say {} events a minute, one for each 1,000 items or 64 KiB a request sends, and has said them",
+            setting.rates.events.0
+        )
+    } else {
+        format!(
+            "may write {} KiB a minute; one request that writes its whole 4 MiB holds them back for some {} minutes",
+            setting.rates.written.0 / 1024,
+            (MOST_WRITTEN as u64).div_ceil(setting.rates.written.0.max(1)),
+        )
+    };
     let message = format!(
-        "{project}'s {} may write {} KiB a minute; one request that writes its whole 4 MiB holds them back for some \
-         {} minutes. Try again in {seconds} seconds, or raise the rate (`{} help otlp`)",
+        "{project}'s {} {why}. Try again in {seconds} seconds, or raise the rate (`{} help otlp`)",
         signal.word(),
-        setting.rates.written.0 / 1024,
-        (MOST_WRITTEN as u64).div_ceil(setting.rates.written.0.max(1)),
         brand::CLI
     );
     let mut answer = refused(StatusCode::TOO_MANY_REQUESTS, said, &message);
@@ -266,8 +292,8 @@ fn too_many(said: Said, (project, signal): (&str, Signal), setting: &Setting, wa
 struct Reserved {
     app: App,
     key: (String, &'static str),
-    /// What it wrote, set once it is written; nothing until then.
-    wrote: u64,
+    /// What it wrote, in bytes and in events, set once it is written; nothing until then.
+    wrote: (u64, u64),
 }
 
 impl Reserved {
@@ -279,7 +305,7 @@ impl Reserved {
         rates: &Rates,
         body: u64,
         now: i64,
-    ) -> Result<Reserved, way::Wait> {
+    ) -> Result<Reserved, (way::Wait, bool)> {
         let key = (project.to_string(), signal.word());
         let mut buckets = app.otlp.lock().unwrap_or_else(PoisonError::into_inner);
         if !buckets.contains_key(&key) && buckets.len() >= MOST_BUCKETS {
@@ -289,8 +315,8 @@ impl Reserved {
             }
         }
         let held = buckets.entry(key.clone()).or_insert_with(|| Held::full(rates, now));
-        held.admit(rates, body, MOST_WRITTEN as u64, now)?;
-        Ok(Reserved { app: app.clone(), key, wrote: 0 })
+        held.admit(rates, body, MOST_WRITTEN as u64, now).map_err(|wait| (wait, held.events_spent()))?;
+        Ok(Reserved { app: app.clone(), key, wrote: (0, 0) })
     }
 }
 
@@ -303,7 +329,7 @@ impl Drop for Reserved {
     }
 }
 
-/// What a request let in comes to: its answer, and the bytes it wrote.
+/// What a request let in comes to: its answer, and the bytes and events it wrote.
 async fn written(
     app: &App,
     sayer: &Sayer,
@@ -311,7 +337,7 @@ async fn written(
     (said, encoding, gzip): (Said, Encoding, bool),
     body: Bytes,
     setting: Setting,
-) -> (Response, u64) {
+) -> (Response, (u64, u64)) {
     let body = match gzip {
         false => body.to_vec(),
         true => match way::inflate(&body, MOST_BODY) {
@@ -319,7 +345,7 @@ async fn written(
             Err(way::Inflated::TooLarge) => {
                 let message =
                     "it inflates past 4 MiB, which is more than a request may be: send less at a time";
-                return (refused(StatusCode::PAYLOAD_TOO_LARGE, said, message), 0);
+                return (refused(StatusCode::PAYLOAD_TOO_LARGE, said, message), (0, 0));
             }
             Err(way::Inflated::Malformed(why)) => {
                 return (
@@ -328,7 +354,7 @@ async fn written(
                         said,
                         &format!("the body is not gzip as it says: {why}"),
                     ),
-                    0,
+                    (0, 0),
                 );
             }
         },
@@ -343,15 +369,16 @@ async fn written(
     .await;
     let mut batch = match decoded {
         Ok(Ok(batch)) => batch,
-        Ok(Err(refusal)) => return (refused(StatusCode::BAD_REQUEST, said, &refusal.0), 0),
+        Ok(Err(refusal)) => return (refused(StatusCode::BAD_REQUEST, said, &refusal.0), (0, 0)),
         Err(_) => {
-            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, "the request could not be read"), 0);
+            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, "the request could not be read"), (0, 0));
         }
     };
     let events =
         way::split(project, std::mem::take(&mut batch.items), typed::contract::MOST_ITEMS, &mut batch.left);
     let wrote: u64 =
         events.iter().map(|data| serde_json::to_string(data).map_or(0, |text| text.len() as u64)).sum();
+    let wrote = (wrote, events.len() as u64);
     if !events.is_empty() {
         let source = source_of(sayer, topic, None);
         let journal = app.journal.rows_of(project).unwrap_or_else(|| app.journal.clone());
@@ -365,7 +392,7 @@ async fn written(
             })
             .await;
         if let Err(error) = kept {
-            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message), 0);
+            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message), (0, 0));
         }
     }
     let answer =

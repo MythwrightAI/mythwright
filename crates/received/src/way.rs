@@ -216,11 +216,11 @@ pub fn inflate(body: &[u8], most: usize) -> Result<Vec<u8>, Inflated> {
     }
 }
 
-/// A bucket that fills at `rate` bytes a minute up to `holds`, from which a request takes. It may go below nothing, in
-/// debt, and a request is let in only while it is not empty or in debt.
+/// A bucket that fills at `rate` a minute up to `holds` (bytes, or events), from which a request takes. It may go below
+/// nothing, in debt, and a request is let in only while it is not empty or in debt.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bucket {
-    /// What it holds now, in bytes; below nought is debt.
+    /// What it holds now; below nought is debt.
     pub level: f64,
     /// When it was last filled, in milliseconds.
     pub at: i64,
@@ -232,7 +232,7 @@ impl Bucket {
         Bucket { level: holds as f64, at: now }
     }
 
-    /// Filled for the time since it last was, at `rate` bytes a minute, up to `holds`.
+    /// Filled for the time since it last was, at `rate` a minute, up to `holds`.
     pub fn fill(&mut self, (rate, holds): (u64, u64), now: i64) {
         let minutes = (now - self.at).max(0) as f64 / 60_000.0;
         self.level = (self.level + minutes * rate as f64).min(holds as f64);
@@ -261,22 +261,41 @@ pub struct Rates {
     pub received: (u64, u64),
     /// Bytes written: what the journal keeps.
     pub written: (u64, u64),
+    /// Events said: each is a round of the project's pipelines that hear it, and a run kept, whatever its size, so
+    /// that what the bytes alone leave unbounded (a request of one small item is one event) is bounded too.
+    pub events: (u64, u64),
 }
 
 impl Default for Rates {
-    /// 8 MiB received a minute, holding two full requests; 256 KiB written a minute, holding one request's 4 MiB.
+    /// 8 MiB received a minute, holding two full requests; 256 KiB written a minute, holding one request's 4 MiB;
+    /// 60 events a minute, holding a minute's: one a second, the rate the runs kept are reckoned at.
     fn default() -> Rates {
-        Rates { received: (8 * MIB, 8 * MIB), written: (256 * 1024, crate::MOST_WRITTEN as u64) }
+        Rates {
+            received: (8 * MIB, 8 * MIB),
+            written: (256 * 1024, crate::MOST_WRITTEN as u64),
+            events: Rates::events(EVENTS_PER_MINUTE),
+        }
+    }
+}
+
+/// The events a signal may say a minute unless its project says otherwise.
+pub const EVENTS_PER_MINUTE: u64 = 60;
+
+impl Rates {
+    /// The events bucket at `rate` a minute: it holds a minute's.
+    pub fn events(rate: u64) -> (u64, u64) {
+        (rate, rate)
     }
 }
 
 const MIB: u64 = 1024 * 1024;
 
-/// One project's signal's two buckets.
+/// One project's signal's three buckets.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Held {
     pub received: Bucket,
     pub written: Bucket,
+    pub events: Bucket,
 }
 
 /// Why a request was not let in: the milliseconds until it would be.
@@ -285,19 +304,27 @@ pub struct Wait(pub i64);
 
 impl Held {
     pub fn full(rates: &Rates, now: i64) -> Held {
-        Held { received: Bucket::full(rates.received.1, now), written: Bucket::full(rates.written.1, now) }
+        Held {
+            received: Bucket::full(rates.received.1, now),
+            written: Bucket::full(rates.written.1, now),
+            events: Bucket::full(rates.events.1, now),
+        }
     }
 
-    /// Lets a request of `body` bytes in, or says how long until it would be: both buckets filled to `now` and open,
+    /// Lets a request of `body` bytes in, or says how long until it would be: every bucket filled to `now` and open,
     /// then the body taken from the one and `reserve` (a request's most, `MOST_WRITTEN`) from the other, in one step,
-    /// so that requests in flight at once can write no more than what the bucket held and one request.
+    /// so that requests in flight at once can write no more than what the bucket held and one request. Its events are
+    /// counted once they are said ([`Held::settle`]): a request is let in while any are left, so those in flight at
+    /// once say no more than the bucket held and what they each said, which the written bucket bounds.
     pub fn admit(&mut self, rates: &Rates, body: u64, reserve: u64, now: i64) -> Result<(), Wait> {
         self.received.fill(rates.received, now);
         self.written.fill(rates.written, now);
-        if !self.received.open() || !self.written.open() {
+        self.events.fill(rates.events, now);
+        if !self.received.open() || !self.written.open() || !self.events.open() {
             let received = self.received.until(body.min(rates.received.1).max(1), rates.received.0);
             let written = self.written.until(1, rates.written.0);
-            return Err(Wait(received.max(written).max(1)));
+            let events = self.events.until(1, rates.events.0);
+            return Err(Wait(received.max(written).max(events).max(1)));
         }
         self.received.level -= body as f64;
         self.written.level -= reserve as f64;
@@ -305,8 +332,14 @@ impl Held {
     }
 
     /// Settles a request let in: the `reserve` it took from the written bucket given back, and what it `wrote` taken
-    /// (nothing, where it wrote nothing).
-    pub fn settle(&mut self, reserve: u64, wrote: u64) {
+    /// (nothing, where it wrote nothing), and the `events` it said counted.
+    pub fn settle(&mut self, reserve: u64, (wrote, events): (u64, u64)) {
         self.written.level += reserve as f64 - wrote as f64;
+        self.events.level -= events as f64;
+    }
+
+    /// Whether what holds a request back is its events: the bucket of those empty, whatever the bytes'.
+    pub fn events_spent(&self) -> bool {
+        !self.events.open()
     }
 }

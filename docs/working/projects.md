@@ -539,6 +539,15 @@ environment holds.
   itself: a project has them only where its telemetry is turned on, for
   now by setting the three contracts (`telemetried.rs` does so); O4 adds
   the switch, the key and the rows' retention.
+- **Telemetry's rounds are bounded in number** (card 951, O3): each event
+  a signal says is a run of its `std/fill`, kept until the runs kept
+  delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived
+  instance, never its latest main run, so held by nothing). Bytes alone
+  leave how many events unbounded, so beside the bytes written and
+  received each signal has a third bucket, of events a minute
+  (`received::way::Rates::events`, `EVENTS_PER_MINUTE` 60 unless the
+  project's `events_per_minute` says), let in while any are left and
+  counted once said; a request held back by it is answered 429 saying so.
 - An event said with `mw emit --from <name>` (`?from=` of the emit
   addresses) keeps the name as `source.from` (the journal's `sender`
   column), and is said on the device whose credential said it, else on

@@ -175,6 +175,9 @@ So the figures below are **estimates at a stated rate**, not a ceiling. For a nu
 does, the rate must be bounded too, and that is O3's to bring, not this design's: **a limit on events a minute per
 signal**, a setting of the owner's beside the bytes (one a second unless said would make the table below hold for each
 signal). Until it exists, the owner can shorten a telemetry project's `deleted_days` and `whole_days` (A1, A4).
+**Built with O3** (card 1029, 2026-12-07): a third bucket of each project's signal, 60 events a minute holding a
+minute's unless its `events_per_minute` says (`received::way::Rates::events`), so the table below holds for each signal
+at the defaults.
 
 **At one event a second**, on the measured shape (§1), at the defaults; **an estimate**, which K1 replaces with a
 telemetry round's own figures:

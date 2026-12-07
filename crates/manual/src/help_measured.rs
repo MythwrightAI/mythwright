@@ -76,18 +76,21 @@ rest counted as rejected in the answer's partial success. A log less severe
 than the project's level (`warn` unless said) is left out.
 
 What a project's signals may write, each on its own: 256 KiB a minute, holding
-4 MiB, and 8 MiB a minute received, holding 8 MiB. A request is let in only
-while both hold something, and is answered 429 with `Retry-After` while either
-is empty. As it is let in it holds back the most it may write, 4 MiB, and is
-given back what it did not write: so one request that writes its whole 4 MiB
-leaves its signal refused for some 16 minutes at the default rate. The
-buckets are kept in memory: a daemon started again starts them full.
+4 MiB; 8 MiB a minute received, holding 8 MiB; and 60 events a minute, holding
+a minute's, since each event is a round of the pipelines that hear it and a
+run kept, however small it is. A request is let in only while all three hold
+something, and is answered 429 with `Retry-After` while any is empty. As it is
+let in it holds back the most it may write, 4 MiB, and is given back what it
+did not write: so one request that writes its whole 4 MiB leaves its signal
+refused for some 16 minutes at the default rate. Its events are counted once
+said. The buckets are kept in memory: a daemon started again starts them full.
 
 The rates and the level are the project's setting, read by whoever may read
 the project and set by whoever may change it, said as `otlp.set`:
 
   {cli} api GET /api/otlp/shop
   {cli} api PUT /api/otlp/shop --body '{{\"written_per_minute\": 1048576, \"level\": \"info\"}}'
+  {cli} api PUT /api/otlp/shop --body '{{\"events_per_minute\": 600}}'
 
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say
