@@ -166,6 +166,34 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
         .maybe("title", String, "what the channel is called, where it is kept to its members"),
+        EventSpec::new(
+            "channel.attachment.removed",
+            "Something attached to a message was taken off it by whoever may change the message: a file of a \
+             project stays where it is, a copy goes into the Trash, and the message says it was taken off.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("message", String, "the message it was taken off")
+        .field("attachment", String, "what was attached")
+        .field("file_name", String, "what it is called")
+        .field("by", String, "who took it off, as an actor")
+        .field("by_name", String, "who took it off, by name")
+        .maybe("project", String, "for a file of a project, the project, whose file stays")
+        .maybe("path", String, "for a file of a project, its file")
+        .maybe("trash", String, "for a copy kept in the Trash, what it is there")
+        .maybe("title", String, "what the channel is called, where it is kept to its members"),
+        EventSpec::new(
+            "channel.attachment.restored",
+            "A copy taken off a message was given back from the Trash, and the message carries it again.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("message", String, "the message that carries it again")
+        .field("attachment", String, "what is attached")
+        .field("file_name", String, "what it is called")
+        .field("by", String, "who gave it back, as an actor")
+        .field("by_name", String, "who gave it back, by name")
+        .maybe("title", String, "what the channel is called, where it is kept to its members"),
         EventSpec::new("channel.joined", "Someone or something joined a channel.")
             .field("channel", String, "the channel's id")
             .field("name", String, "what the channel is called")

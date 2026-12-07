@@ -1,0 +1,23 @@
+/* Something taken off a message, and a file of a project that went (`views/unattached.tsx`, card 1067): a line of the Tools
+   panel with Remove from this message beside it, over a picture's corner; a line that went drawn faint and pressed to nothing,
+   where it went and Restore beside it; the lines a message keeps of what was taken off it; and its menu of what may be taken
+   off. */
+.context-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.context-line > .context-row { flex: 1; min-width: 0; }
+.context-row.gone { cursor: default; }
+.context-row.gone:hover { background: transparent; }
+.context-row.gone { flex-wrap: wrap; row-gap: 0; }
+.context-row.gone > .truncate { flex-basis: 100%; color: var(--dim); font-style: italic; }
+button.unattach { flex: none; width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); color: var(--faint); }
+button.unattach:hover, button.unattach:focus-visible { color: var(--text); }
+.context-picture > button.unattach { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; background: var(--bg1); border: 1px solid var(--line-strong); border-radius: 50%; }
+.gone-note { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
+.gone-restore { height: auto; padding: 0; font-size: calc(12px * var(--size)); white-space: nowrap; }
+.attached-posted > .gone-restore { align-self: center; margin-left: 6px; }
+.taken-off { display: grid; gap: 2px; margin-top: 4px; font-size: calc(12px * var(--size)); }
+.taken-off-line { min-width: 0; overflow-wrap: anywhere; }
+.taken-off-line svg { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; }
+.message-menu [role='menu'] { display: grid; gap: 2px; padding: 4px; }
+.message-menu-line { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: auto; min-height: calc(30px * var(--tall)); padding: 4px 8px; justify-content: flex-start; text-align: left; }
+.message-menu-words { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; line-height: 1.25; }
+.message-menu-words > .faint { font-size: calc(11.5px * var(--size)); }

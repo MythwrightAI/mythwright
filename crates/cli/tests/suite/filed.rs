@@ -213,3 +213,55 @@ async fn an_agent_writes_a_document_into_a_library_with_its_own_credential() {
 async fn run_as(dir: &Path, url: &str, args: &[&str]) -> String {
     crate::run_in(dir, url, &[], args).await.ok()
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_removed_says_first_which_messages_attach_it_and_an_attachment_is_taken_off_a_message() {
+    let rig = Rig::signed_in().await;
+    let cli = brand::CLI;
+    rig.run(&["project", "create", "shop", "--bare"]).await.ok();
+    rig.run(&["channel", "create", "shop-talk", "--project", "shop"]).await.ok();
+    let (wrote, _) = fed(&rig.dir, &rig.url, &["file", "write", "shop", "docs/plan.md"], b"# Plan\n").await;
+    assert_eq!(wrote.code, 0, "{}{}", wrote.out, wrote.err);
+    let path = kernel::whole::whole(&rig.project("shop").join("docs/plan.md")).unwrap();
+    rig.run(&["post", "shop-talk", "--attach", path.to_str().unwrap(), "The plan."]).await.ok();
+    rig.run(&["post", "shop-talk", "--copy", "--attach", path.to_str().unwrap(), "A copy."]).await.ok();
+    let read: serde_json::Value =
+        serde_json::from_str(&rig.run(&["read", "shop-talk", "--json"]).await.ok()).unwrap();
+    let said = |body: &str| {
+        let found =
+            read["messages"].as_array().unwrap().iter().find(|message| message["body"] == body).unwrap();
+        (
+            found["id"].as_str().unwrap().to_string(),
+            found["attachments"][0]["id"].as_str().unwrap().to_string(),
+        )
+    };
+    let ((plan, posted), (copied, copy)) = (said("The plan."), said("A copy."));
+
+    // The folder that holds it is moved to the Trash: first, which messages attach the file in it; then where it went.
+    let gone = rig.run(&["file", "remove", "shop", "docs"]).await.ok();
+    let lines: Vec<&str> = gone.lines().collect();
+    assert!(
+        lines[0].starts_with("`docs` is attached to 1 message, which will say it is in the Trash"),
+        "{gone}"
+    );
+    assert!(lines[0].contains(&format!("`{cli} attachment remove <message> <id>`")), "{gone}");
+    assert_eq!(lines[1], format!("  #shop-talk, said by Ada: {plan} {posted}"), "{gone}");
+    assert!(lines[2].starts_with("moved `docs` of shop to the Trash as `"), "{gone}");
+    // One no message attaches is moved with nothing said first.
+    let (wrote, _) = fed(&rig.dir, &rig.url, &["file", "write", "shop", "alone.md"], b"alone").await;
+    assert_eq!(wrote.code, 0);
+    assert!(rig.run(&["file", "remove", "shop", "alone.md"]).await.ok().starts_with("moved `alone.md`"));
+
+    // Taken off its message: the project's file stays named nowhere, the copy goes to the Trash.
+    let off = rig.run(&["attachment", "remove", &plan, &posted]).await.ok();
+    assert_eq!(off.trim(), format!("took {posted} off {plan}"));
+    let off = rig.run(&["attachment", "remove", &copied, &copy]).await.ok();
+    assert!(
+        off.starts_with(&format!("took {copy} off {copied}; the copy is in the Trash as `trash")),
+        "{off}"
+    );
+    let channel = rig.run(&["read", "shop-talk"]).await.ok();
+    assert!(!channel.contains("[attached:"), "nothing is attached any more: {channel}");
+    let refused = rig.run(&["attachment", "remove", &copied, &copy]).await;
+    assert!(refused.code != 0 && refused.err.contains("there is no attachment"), "{}", refused.err);
+}

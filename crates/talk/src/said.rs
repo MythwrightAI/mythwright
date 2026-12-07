@@ -74,6 +74,7 @@ impl Channels {
             thread,
             replies: 0,
             attachments: Vec::new(),
+            removed: Vec::new(),
             said_by: place.said_by.cloned(),
             mark,
             about: place.about.filter(|about| !about.is_empty()).map(str::to_string),

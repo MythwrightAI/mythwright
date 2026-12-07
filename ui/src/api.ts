@@ -149,7 +149,7 @@ export interface Attachment {
   media: string;
   size: number;
   /** Where it is a file of a project posted as that file: which, and what it is now as the reader may read it (`posted.ts`). */
-  file?: { project: string; path: string; state?: 'there' | 'gone' | 'kept' };
+  file?: { project: string; path: string; state?: 'there' | 'gone' | 'kept'; trash?: string; restores?: boolean };
 }
 export interface Message {
   id: string;
@@ -164,8 +164,9 @@ export interface Message {
   thread?: string | null;
   replies?: number; // how many messages have been said under this one
   offers?: { key: string; title: string; says?: string; blueprint: string }[] | null; // a conductor's, each a button (`views/offers.tsx`)
-  /** What is attached to it. */
+  /** What is attached to it; and what was taken off it since, by whom (`unattached.ts`). */
   attachments?: Attachment[];
+  removed?: { id: string; name: string; by: string; by_name: string; at: number }[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
   said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */

@@ -727,6 +727,18 @@ table, pinned as `name@version`.
   emitted in the write that moves it. The client says "Moved to Trash" with
   Undo where it deletes, never "Delete forever".
 - A channel is trashed through `trash::Trash::delete_channel`.
+- **A copy taken off a message** (`Kind::Posted`, card 1067; `talk::unattached`,
+  `DELETE /api/messages/{message}/attachments/{id}`, `mw attachment remove`,
+  Remove from this message in the client). The attachment's row stays, marked
+  as taken off (`removed`, `removed_by`, `removed_name`, `removed_trash`), so
+  the message goes on saying what was taken off and by whom; the mark, the
+  Trash's row (written by `studio::trash::put_in`, handed in) and
+  `channel.attachment.removed` are one write, then its file moves into
+  `trash/<id>/kept`. Seen by whoever reads the channel (`would_read`, as a
+  channel's row is); given back or deleted for good by whoever may change the
+  message (`Channels::may_put_back`); given back, the mark goes in one write
+  with `channel.attachment.restored` (`Channels::put_back_posted`). A file of a
+  project taken off a message goes nowhere: only the message's naming of it.
 - **A table, a library or mockups** is removed whole (`Kind::Table`, card 825;
   `trash::tabled`, `DELETE /api/collections/{project}/{name}`, `mw table remove`,
   Remove… in the client). Its own row of `collections` goes into the Trash

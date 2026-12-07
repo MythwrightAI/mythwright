@@ -1215,6 +1215,12 @@ part of itself; that one is not run alone.
   from there and is taken off there; at a phone's width the bookmark is a finger's size inside the
   screen and a touch takes the message off, which her other page follows.
 - `posted.mjs`: a project file posted in a channel as that file, and a copy added to a project.
+- `unattached.mjs` (card 1067): a project's file a message names moved to the Trash by `mw file remove`, which
+  says first which message attaches it; the message's chip saying In the Trash, with Restore, and no link; the copy
+  of another message taken off by Remove from this message in its More actions menu, the message then saying what was
+  removed and by whom; the Tools panel's Files drawing the gone file as gone with Restore and no link, and Remove
+  from this message on its line; at 1280 and 390 wide, nothing over anything else
+  (`unattached-{gone,menu,message,panel,removed}-{1280,390}.png`).
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
 - `discussed.mjs`: a channel's agents talking things over in a thread (Discussions…).

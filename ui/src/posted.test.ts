@@ -14,7 +14,9 @@ const file = (state?: 'there' | 'gone' | 'kept'): Attachment => ({
 test('a file of a project is a chip that opens while it is there, says where it went, and says nothing of one kept from its reader', () => {
   assert.equal(chipOf({ id: 'att_2', name: 'copy.md', media: 'text/markdown', size: 3 }), null, 'a copy is no such chip');
   assert.deepEqual(chipOf(file('there')), { said: 'distribution.md', note: 'shop/docs/distribution.md · 2.0 kB', opens: true });
-  assert.deepEqual(chipOf(file('gone')), { said: 'distribution.md', note: 'shop/docs/distribution.md · no longer there', opens: false });
+  assert.deepEqual(chipOf(file('gone')), { said: 'distribution.md', note: 'No longer there · shop/docs/distribution.md', opens: false });
+  const trashed: Attachment = { ...file('gone'), file: { ...file('gone').file!, trash: 'trash_1', restores: true } };
+  assert.deepEqual(chipOf(trashed), { said: 'distribution.md', note: 'In the Trash · shop/docs/distribution.md', opens: false }, 'one in the Trash says so, and is never a link');
   assert.deepEqual(chipOf(file('kept')), { said: 'distribution.md', note: 'a file of a project that is not yours to read', opens: false });
   assert.deepEqual(chipOf(file()), { said: 'distribution.md', note: 'shop/docs/distribution.md', opens: false }, 'not yet read for this reader: named, and opened once it is');
 });

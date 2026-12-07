@@ -6,7 +6,7 @@
 
 import { call } from './api.ts';
 
-export type Kind = 'record' | 'file' | 'project' | 'channel' | 'attachment' | 'table';
+export type Kind = 'record' | 'file' | 'project' | 'channel' | 'attachment' | 'table' | 'posted';
 
 /** Something in the Trash, as the daemon hands it. */
 export interface Trashed {
@@ -54,6 +54,7 @@ export const KINDS: { kind: Kind; heading: string }[] = [
   { kind: 'channel', heading: 'Channels' },
   { kind: 'attachment', heading: 'Attachments' },
   { kind: 'table', heading: 'Tables' },
+  { kind: 'posted', heading: 'Taken off messages' },
 ];
 
 /** What is in the Trash, by kind, each kind the latest first; a kind with nothing is left out. */
@@ -107,6 +108,8 @@ export function whereSaid(one: Pick<Trashed, 'kind' | 'project' | 'table' | 'thi
       return `attached to ${one.thing} of ${project}`;
     case 'table':
       return `a table of ${project}, with its rows and all of it`;
+    case 'posted':
+      return 'taken off a message, given back to it from here';
   }
 }
 

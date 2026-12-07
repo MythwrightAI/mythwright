@@ -388,6 +388,8 @@ page events/card.routed.md
 page events/cards.measured.md
 page events/channel.archived.md
 page events/channel.attachment.placed.md
+page events/channel.attachment.removed.md
+page events/channel.attachment.restored.md
 page events/channel.created.md
 page events/channel.described.md
 page events/channel.discussion.begun.md

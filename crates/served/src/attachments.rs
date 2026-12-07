@@ -17,7 +17,9 @@
 //! read when the message is read and as the reader may read that file
 //! ([`seen`]): `there` with its size, `gone`, or `kept` from them, which
 //! hands them nothing of the file but what the message says (its name and
-//! where it is). Its bytes are handed through the same question a
+//! where it is). One that is gone says where it went, where that is the
+//! Trash and they could read it there (`Projects::in_trash`): its row
+//! there, and whether they may give it back. Its bytes are handed through the same question a
 //! project's file always asks, `projects:read` and
 //! `Projects::may_read_path`.
 //!
@@ -115,6 +117,13 @@ pub async fn seen(studio: &Studio, who: &Principal, attachment: &mut Attachment)
     let (state, size) = standing(studio, who, file).await;
     file.state = Some(state);
     attachment.size = size;
+    // A file that went is said to be in the Trash where it is there and theirs to know of, with whether they may
+    // give it back: never a link that hands over nothing (card 1067).
+    if state == "gone"
+        && let Some(trashed) = studio.projects.in_trash(&file.project, &file.path, who).await
+    {
+        (file.trash, file.restores) = (Some(trashed.id), trashed.may);
+    }
 }
 
 /// The same of everything attached to each of `messages`.

@@ -532,7 +532,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             </WordsOf.Provider>
           </div>
         )}
-        {(message.attachments?.length ?? 0) > 0 && <Attached attachments={message.attachments!} channel={message.channel} />}
+        {((message.attachments?.length ?? 0) > 0 || (message.removed?.length ?? 0) > 0) && <Attached attachments={message.attachments ?? []} channel={message.channel} removed={message.removed} />}
         {(message.offers?.length ?? 0) > 0 && <Offers message={message} />}
         <Receipts message={message.id} />
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
