@@ -45,6 +45,7 @@ pub mod events;
 pub mod exported;
 pub mod filed;
 pub mod guard;
+mod holding;
 pub mod indexed;
 pub mod library;
 pub mod listening;
