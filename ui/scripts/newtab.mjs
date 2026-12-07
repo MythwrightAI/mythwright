@@ -237,7 +237,7 @@ try {
   await page.keyboard.type('new tab');
   await until(page, 'New tab chosen in the palette, with Ctrl T beside it', () => {
     const line = document.querySelector('.command-line[aria-selected="true"]');
-    return line?.getAttribute('data-command') === 'tab.new' && /Ctrl\s*T/.test(line.textContent);
+    return line?.getAttribute('data-command') === 'tab.new' && /Ctrl\s*\+?\s*T/.test(line.textContent);
   });
   await page.keyboard.press('Enter');
   await palette.waitFor({ state: 'detached' });
