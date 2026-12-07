@@ -212,7 +212,7 @@ async function walk(browser, url, width, whole, problems) {
   await nav.getByText('general', { exact: true }).waitFor();
   const lying = await onScreen(panel, 'the side panel');
   expect(`some of the page to be left beside the side panel, to touch to put it away, and the panel reaches ${lying.x + lying.width} of ${width}`, lying.x + lying.width <= width - 40);
-  for (const name of ['Channels', 'Resources', 'Packages', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
+  for (const name of ['Channels', 'Resources', 'Extensions', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
   await touchable(page.getByRole('button', { name: 'Collapse the side panel', exact: true }), 'what puts the side panel away');
   await seen('side-panel-channels');
   // Touching the page beside it puts it away.
@@ -222,15 +222,15 @@ async function walk(browser, url, width, whole, problems) {
   // So does its own button; and it comes back showing what it showed.
   await opener.tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
-  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
+  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
   await seen('side-panel-extensions');
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).tap();
   await sideSettled(page);
   await panel.waitFor({ state: 'detached' });
   await opener.tap();
   await sideSettled(page);
-  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
+  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).tap();
   // Choosing something shows it, with the panel out of its way.
   await nav.getByText('general', { exact: true }).tap();
@@ -754,7 +754,7 @@ async function walk(browser, url, width, whole, problems) {
     // An extension, and who is signed in.
     await opener.tap();
     await sideSettled(page);
-    await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
+    await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).tap();
     await page.locator('.ext-open').first().waitFor();
     // The page of a package that is installed here, with its program on this device, asks that program which
     // models it offers. This walk starts nobody's program: a factory made a moment ago has no package installed,

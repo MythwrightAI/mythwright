@@ -270,6 +270,9 @@ try {
   const inside = run.locator('.step-inside[data-step="row"]');
   await inside.locator('.step-part-received .step-received').waitFor();
   expect(`what the row step received, got "${await inside.innerText()}"`, (await inside.locator('.step-received').innerText()).includes('collection'));
+  // What it received reaches nearly to the foot of the window, not 260 px (card 1083).
+  const reach = await inside.locator('.step-received').evaluate((box) => ({ most: parseFloat(getComputedStyle(box).maxHeight), window: innerHeight }));
+  expect(`what a step received allowed nearly the window's height, got ${JSON.stringify(reach)}`, reach.most >= reach.window - 240 && reach.most > 260);
   await page.screenshot({ path: `${out}/fedby-4-run.png` });
   await page.goBack();
 

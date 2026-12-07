@@ -137,8 +137,8 @@ async function onADesk(browser, prod, dev, plain, product) {
   await picture(page, 'side-panel-says-what-it-is');
   await page.getByRole('button', { name: 'Resources', exact: true }).click();
   await heads('under Resources', 'Resources');
-  await page.getByRole('button', { name: 'Packages', exact: true }).click();
-  await heads('under Packages', 'Packages');
+  await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).click();
+  await heads('under Extensions', 'Extensions');
   await page.locator('.rail .rail-inbox').click();
   await heads('under the inbox', 'Inbox');
   // Dragged as narrow as it goes, the title gives way before anything that is pressed at the head does (`heads`).
@@ -148,8 +148,8 @@ async function onADesk(browser, prod, dev, plain, product) {
   await page.mouse.move(60, edge.y + 300, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 180);
-  for (const name of ['Channels', 'Resources', 'Packages']) {
-    await page.getByRole('button', { name, exact: true }).click();
+  for (const name of ['Channels', 'Resources', 'Extensions']) {
+    await page.locator('.rail').getByRole('button', { name, exact: true }).click();
     await heads(`under ${name} dragged as narrow as it goes`, name, true);
   }
   await page.locator('.rail .rail-inbox').click();

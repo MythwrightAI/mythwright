@@ -14,9 +14,9 @@
 // as wide; a comment from the terminal makes Comments wider, which moves
 // History along, and the mark goes with it. With less motion asked for,
 // it is never anywhere between. The tab chosen draws no line of its own,
-// and the mark is the colour that line was. On the rail, Packages pressed
+// and the mark is the colour that line was. On the rail, Extensions pressed
 // from Channels: the mark is part of the way down between, and comes to
-// rest beside Packages at its middle, clear of it; pressed again, the
+// rest beside Extensions at its middle, clear of it; pressed again, the
 // panel goes and so does the mark; Pages pressed then, it is beside
 // Pages from the first frame it is seen. Every row of tabs on the page
 // has one mark and no more. The drawer's tabs and the rail again on a
@@ -270,10 +270,10 @@ try {
   const pressed = (name) => `.rail-button[aria-label="${name}"]`;
   if ((await place(page, 'Channels').getAttribute('aria-pressed')) !== 'true') await place(page, 'Channels').click();
   await sideSettled(page);
-  const down = await slid(page, RAIL, pressed('Packages'), 'y', () => place(page, 'Packages').click());
-  sliding(down, 'from Channels to Packages on the rail', 'y');
+  const down = await slid(page, RAIL, pressed('Extensions'), 'y', () => place(page, 'Extensions').click());
+  sliding(down, 'from Channels to Extensions on the rail', 'y');
   const [mark, packages] = [down.samples.at(-1).mark, down.samples.at(-1).tab];
-  expect(`the rail's mark beside Packages and clear of it, got ${JSON.stringify(mark)} for ${JSON.stringify(packages)}`, mark.left + mark.width <= packages.left + 0.5 && mark.top >= packages.top && mark.top + mark.height <= packages.top + packages.height);
+  expect(`the rail's mark beside Extensions and clear of it, got ${JSON.stringify(mark)} for ${JSON.stringify(packages)}`, mark.left + mark.width <= packages.left + 0.5 && mark.top >= packages.top && mark.top + mark.height <= packages.top + packages.height);
   // The rail's mark is the accent, as a row of tabs' is (the owner,
   // 2026-12-03: "this accent bar on the side rail was changed to white, it was orange before?").
   const railColours = await page.evaluate((rail) => {
@@ -286,7 +286,7 @@ try {
   }, RAIL);
   expect(`the rail's mark in the accent, got ${railColours.mark} for ${railColours.accent}`, railColours.mark === railColours.accent);
   await page.screenshot({ path: `${out}/tabslide-2-rail${looked}.png` });
-  await place(page, 'Packages').click();
+  await place(page, 'Extensions').click();
   await sideSettled(page);
   expect('no mark on the rail with nothing pressed', (await page.locator(`${RAIL} .slide-mark`).evaluate((one) => getComputedStyle(one).display)) === 'none');
   const back = await slid(page, RAIL, pressed('Pages'), 'y', () => place(page, 'Pages').click());

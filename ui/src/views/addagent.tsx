@@ -479,7 +479,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed, pa
               showSide('extensions', false);
             }}
           >
-            Install one from Packages
+            Install one from Extensions
           </button>
         </p>
       )}

@@ -35,7 +35,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
   // The log under the bell at the top right (`views/bell.tsx`), which takes nobody anywhere.
   { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
-  { id: 'side.packages', name: 'Show Packages in the side panel', context: 'anywhere' },
+  { id: 'side.packages', name: 'Show Extensions in the side panel', context: 'anywhere' },
   { id: 'side.topics', name: 'Show Pages in the side panel', context: 'anywhere' },
   // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Pages panel's head.
   { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },

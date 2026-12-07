@@ -301,7 +301,7 @@ try {
     const heading = [...nav.querySelectorAll('h3.nav-section')].find((one) => one.textContent.trim() === 'Factory');
     return [...heading.nextElementSibling.querySelectorAll(':scope > .nav-item .truncate, :scope > div > .nav-row > .nav-item .truncate, :scope > .members-part > div > .nav-row > .nav-item .truncate')].map((one) => one.textContent.trim()).join(' ');
   });
-  expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements API Members Trash');
+  expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements API Members Extensions Trash');
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   await page.getByRole('navigation', { name: 'Channels' }).waitFor();
   expect('no Members in the Channels panel', (await page.getByRole('navigation', { name: 'Channels' }).locator('.members-part, .member-line').count()) === 0);

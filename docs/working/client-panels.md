@@ -814,7 +814,7 @@ checks in `client-checks.md`.
   Something new that searches more than the panel read starts from the box, never a second box.
   `sought.mjs` checks it.
 - **Search is a place of the rail, below the inbox** (`view('search', …)` in `app.tsx`), over
-  Packages: pressed, it shows the Search panel; pressed again, the panel is put away, as the other
+  Extensions: pressed, it shows the Search panel; pressed again, the panel is put away, as the other
   places do. Its tip says the keys of the dialog (`searchKeys` in `shortcuts.ts`: Ctrl K · Ctrl
   Shift F, ⌘ on a Mac), which open the search of everything over the page as they always did, empty
   from anywhere but a panel's box. It has no Alt number. `sidesearch.mjs` and `boardsearch.mjs`

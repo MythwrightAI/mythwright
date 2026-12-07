@@ -1,7 +1,8 @@
 /* Super tabs (card 1052): a page's own parts (Activity's Processes, Recent runs, Log and History; Members; a process;
    Git; Analytics; About) drawn as one segmented control, apart from a table's view tabs under them, which keep their
    underline (the owner, 2026-12-07: "a different design for the parent tabs ... mostly nice for when we have tabs
-   within tabs"). The chosen one is filled and keeps its orange mark, the one place a chosen tab is orange. */
+   within tabs"). The chosen one is only lighter, with no orange mark (the owner, 2026-12-07, card 1082: "remove the
+   orange highlight and just the active one lighter"). */
 .super-tabs { flex-basis: auto; margin-top: 4px; }
 .super-tabs > .view-tabs-list {
   display: inline-flex; gap: 2px; padding: 3px; max-width: 100%;
@@ -12,10 +13,10 @@
 }
 .super-tabs .view-tab:not([aria-selected="true"])::before { inset: 0; }
 .super-tabs .view-tab[aria-selected="true"], .super-tabs .view-tab[aria-selected="true"]:hover {
-  background: var(--bg2); box-shadow: inset 0 -2px 0 var(--accent);
+  background: var(--bg3); color: var(--text); box-shadow: none;
 }
-/* The sliding mark is the chosen segment's foot, inside the control. */
-.super-tabs .slide-mark-x { margin-top: -2px; }
+/* No sliding mark: the lighter segment says which is chosen. */
+.super-tabs .slide-mark-x { visibility: hidden; }
 /* Where a finger is all there is, a segment is as tall as any other tab there (phone.css), less the control's own room. */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .super-tabs .view-tab { height: calc(40px * var(--tall)); }

@@ -116,7 +116,7 @@ import { hearKeys } from './keyed.ts';
 import { Commands } from './views/commands.tsx';
 import { Workbench } from './workbench.tsx';
 import { RowActs } from './views/rowacts.tsx';
-import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
+import { ActivityLine, ApiLine, ExtensionsLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
 import { SlideMark } from './views/slidemark.tsx';
 import { MeterReadout } from './views/meterreadout.tsx';
 
@@ -373,7 +373,7 @@ function Rail() {
       <InboxRail icon={icon(INBOX)} />
       {/* Under the inbox: the search of everything, in the side panel. Its keys open it as a dialog, which its tip says. */}
       {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
-      {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
+      {view('extensions', 'Extensions', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
       {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. On a phone, whose rail is
           its menu, at the foot with what opens a page; elsewhere at the end of the row of tabs, beside Help (card 1020). */}
@@ -600,7 +600,7 @@ function ResourcesSide() {
               )}
             </Section>
           )}
-          {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, ofMembers.part, FACTORY.trash) && (
+          {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, FACTORY.extensions, ofMembers.part, FACTORY.trash) && (
             <Section at={SECTIONS.factory} label="Factory" held={searching}>
               {/* Drawn as a project's lines are, a mark where theirs are, and the toggle's room kept: nothing is in them. */}
               {/* Each unfolds to its page's parts, as Members to who is in it (`factoryparts.tsx`). */}
@@ -611,6 +611,8 @@ function ResourcesSide() {
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />
+              {/* The extensions this workspace uses, each its page; pressed, the Extensions panel (card 1080). */}
+              {some(FACTORY.extensions) && <ExtensionsLine />}
               {/* What was deleted, to be given back: the factory's, whatever workspace the panel is of. */}
               {some(FACTORY.trash) && <TrashLine />}
             </Section>
