@@ -1315,7 +1315,8 @@ part of itself; that one is not run alone.
 - `typedalone.mjs`: a library's document typed in without pause for several save delays, a pause ending on a space,
   every save held on its way to the daemon and back (card 847): no chooser ever, one save on its way at a time,
   several sent, everything typed kept in the file; then two people typing at once at the end of the same line: both
-  pages with the words of both, kept, and no chooser on either (`typedalone-*-<scheme>.png`).
+  pages with the words of both, kept, and no chooser on either (`typedalone-*-<scheme>.png`). `CPU_SLOW=4`, eight at
+  once on two processors, is how a loaded gate ran it: the page behind a save lost its words (card 1005).
 - `calendarday.mjs`: a calendar's day by the boxes (card 838): today's number in its circle, and on it and on a day of
   two rows the first entry 7 pixels under the number, the second 3 under the first, in Compact, Balanced and Roomy
   (`calendarday-<scheme>.png`).

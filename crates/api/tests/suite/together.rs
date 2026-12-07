@@ -218,3 +218,43 @@ async fn who_is_here_is_said_to_readers_and_gone_and_a_reader_sends_no_steps() {
         rig.call(Method::POST, &live, Some(&rig.token), Some(json!({ "client": "not one!" }))).await;
     assert_eq!(refused.0, StatusCode::BAD_REQUEST, "{}", refused.1);
 }
+
+#[tokio::test]
+async fn a_page_behind_a_save_is_handed_what_it_has_not_seen_and_not_told_to_join_afresh() {
+    // Card 1005: told to join afresh, a page put back the text the room was saved as over what it had typed.
+    let rig = Rig::new().await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Behind", "body": "One." })).await);
+    let live = format!("/api/pages/{page}/live");
+    let room = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await["room"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let sent = |client: &str, version: u64, steps: Vec<Value>| json!({ "client": client, "field": "body", "room": room, "version": version, "steps": steps });
+    posted(&rig, &format!("{live}/steps"), sent("c-ada", 0, vec![step("a", 1), step("b", 2)])).await;
+    // Ada's page saves at two: the room's base from there.
+    let (status, saved) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(json!({ "fields": { "body": "abOne." }, "base": { "body": "One." }, "sitting": "s-1", "live": { "room": room, "version": 2 } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    // Nell's page, still at nought, sends what she typed: handed Ada's two, to send hers again after them.
+    let behind = posted(&rig, &format!("{live}/steps"), sent("c-nell", 0, vec![step("n", 1)])).await;
+    assert_eq!(
+        (behind["taken"].as_bool(), behind["version"].as_u64(), behind.get("rejoin")),
+        (Some(false), Some(2), None),
+        "{behind}"
+    );
+    assert_eq!(behind["steps"].as_array().map(Vec::len), Some(2), "{behind}");
+    let again = posted(&rig, &format!("{live}/steps"), sent("c-nell", 2, vec![step("n", 3)])).await;
+    assert_eq!(again, json!({ "taken": true, "version": 3 }));
+    // A page joining goes from what was saved, with only what came after it.
+    let late = posted(&rig, &live, json!({ "client": "c-grace", "field": "body" })).await;
+    assert_eq!(
+        (late["base"].as_str(), late["based"].as_u64(), late["steps"].as_array().map(Vec::len)),
+        (Some("abOne."), Some(2), Some(1))
+    );
+}

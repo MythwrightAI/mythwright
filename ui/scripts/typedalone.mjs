@@ -13,7 +13,10 @@
 // keeps everything she typed. Then Nell opens it too, and both type at once
 // at the end of the same line: both pages come to the same text with the
 // words of both, the daemon keeps it, and neither is asked to choose. The
-// environment variables are those of walkthrough.mjs.
+// environment variables are those of walkthrough.mjs, and `CPU_SLOW`: how many
+// times slower each browser's page is run (Chromium's own throttling). At 4,
+// eight at once on two processors, as a loaded gate ran it, the page behind a
+// save lost its words (card 1005), which it never does now.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -79,6 +82,10 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
     const page = await context.newPage();
     pages.push(page);
+    if (process.env.CPU_SLOW) {
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU_SLOW) });
+    }
     page.on('pageerror', (err) => problems.push(`${email}: ${err.message}`));
     page.saves = 0;
     page.flying = 0;
