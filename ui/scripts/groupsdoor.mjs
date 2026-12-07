@@ -1,7 +1,8 @@
 // Groups at the door and on view (card 1065, `views/heldby.tsx` over
 // `src/heldby.ts`). The owner adds an agent from the Agents tab's dialog,
 // choosing a group there (and confirming it's them, since putting
-// somebody in a group hands power on); the agent's line says the group,
+// somebody in a group hands power on), and invites one from outside from
+// the same dialog in it too; the agent's line says the group,
 // and its permissions pressed there, and its details beside a channel,
 // say the group gives it `search` and that leaving it takes that. The owner invites a person from Members'
 // People with another group chosen; once she registers, her line says the
@@ -126,6 +127,15 @@ try {
     await panel.locator('.held-by').evaluate((one) => one.scrollIntoView({ block: 'center' }));
     return panel;
   };
+  // One from outside, invited from the same dialog, is put in the group chosen there too.
+  await page.getByRole('button', { name: 'Add or invite an agent' }).click();
+  const outside = page.locator('.modal.add-or-invite');
+  await outside.getByText('An agent from outside', { exact: true }).click();
+  await outside.getByLabel("The agent's name").fill('scout');
+  await outside.locator('.groups-pick-one[data-group="Reviewers"] input').check();
+  await outside.getByRole('button', { name: 'Invite', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.agent-line[data-agent="scout"] .held-groups-line[data-groups="Reviewers"]').waitFor();
   await tidy('.members-page', 1280);
   await page.screenshot({ path: `${out}/groupsdoor-1-agents-1280.png` });
   await permissions(1280);
