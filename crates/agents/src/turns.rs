@@ -14,11 +14,11 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
-use crate::remembered::{keeping, remembered};
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
 use deciding::chosen::{decision, without_decision};
+use kernel::remembered::{keeping, remembered};
 
 /// A piece of work for an agent.
 #[derive(Clone, Debug, Default)]

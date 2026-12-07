@@ -91,7 +91,6 @@ const READERS: &[(&str, usize, &str)] = &[
         "an agent's word is its asking; anybody else is read by `talked::Speaker::of` (a conductor: \
          the factory), and named by the tail where nobody holds it",
     ),
-    ("crates/agents/src/chosen.rs", 1, NO_AGENT),
     (
         "crates/agents/src/discussing.rs",
         3,
@@ -291,6 +290,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/typed/src/documents.rs", 2, NOT_AN_ACTOR),
     ("crates/typed/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/windowed/src/files.rs", 1, NOT_AN_ACTOR),
+    ("crates/work/src/named.rs", 1, NO_AGENT),
     (
         "ui/src/actornamed.ts",
         1,
