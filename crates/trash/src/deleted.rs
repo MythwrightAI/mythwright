@@ -110,8 +110,8 @@ impl Trash {
     }
 
     /// Before when a run of `project` that ended would be deleted again by
-    /// the next night, as its span and the factory's say now, in any zone:
-    /// none where it never would.
+    /// the next night, as its span and the factory's say now, in the days
+    /// of its zone: none where it never would.
     async fn cut_of(&self, project: &str) -> Result<Option<i64>> {
         use typed::runs_kept::{ROW, TABLE};
         let factory = self.factory.logs_kept().await.runs_deleted();
@@ -125,8 +125,21 @@ impl Trash {
             }
         }
         let owner = self.identity.owner().await?;
-        let days = said.deleted.days(factory, owner.as_deref());
-        Ok(days.map(|days| self.factory.now_ms() + 2 * DAY_MS - i64::from(days) * DAY_MS))
+        let Some(days) = said.deleted.days(factory, owner.as_deref()) else { return Ok(None) };
+        // The next night's cut, in the days it counts: of the project's `at`, or of the owner's zone (UTC where
+        // they keep none), as `conducting::kept` applies the night.
+        let zone = match &said.at {
+            Some(at) => Some(at.clone()),
+            None => match &owner {
+                Some(owner) => self.clocked.zone_of(owner).await.map(|zone| format!("03:00 {zone}")),
+                None => None,
+            },
+        };
+        let counted = zone
+            .and_then(|at| behaviour::at::read(&at).ok())
+            .map_or_else(runs::archive::Days::utc, |at| at.days());
+        let next = self.factory.now_ms() + DAY_MS;
+        Ok(Some(counted.cut(next, days).unwrap_or(next - i64::from(days) * DAY_MS)))
     }
 }
 

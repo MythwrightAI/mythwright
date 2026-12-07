@@ -211,14 +211,29 @@ async fn runs_past_their_days_go_into_the_trash_for_the_owner_alone_and_come_bac
 
 #[tokio::test]
 async fn a_night_given_back_while_the_spans_would_delete_it_again_is_refused_saying_so() {
-    let rig = Rig::owned(Rig::with("api-runsdeleted-refused", |_, _| {}).await).await;
+    let clock = kernel::ManualClock::new();
+    let moved = clock.clone();
+    let rig = Rig::owned(
+        Rig::with("api-runsdeleted-refused", move |config, _| {
+            config.clock = Some(std::sync::Arc::new(moved))
+        })
+        .await,
+    )
+    .await;
     let instance = poked(&rig).await;
     let run = poke(&rig, &instance).await;
     pack_all(&rig, "shop").await;
     assert!(delete_all(&rig, "shop").await.runs >= 1);
-    // The factory keeps runs two days now: what ended today is due again by the night after next.
+    // The factory keeps runs two days now, counted in the days of its zone (UTC here): what ended on the first of
+    // the month is due again by the night of the fourth, and not by the night of the second.
     let said = rig.send("/api/system/logs", json!({ "runs_whole": 1, "runs_deleted": 2 })).await;
     assert_eq!((said["runs_whole"].as_u64(), said["runs_deleted"].as_u64()), (Some(1), Some(2)), "{said}");
+    let id = nights(&rig, &rig.token).await[0]["id"].as_str().unwrap().to_string();
+    let (status, back) = rig.post(&format!("/api/trash/{id}/restore"), json!({})).await;
+    assert!(status.is_success(), "the next night would not delete it: {back}");
+    assert!(delete_all(&rig, "shop").await.runs >= 1);
+    // On the third, the next night is the fourth's.
+    clock.advance(std::time::Duration::from_secs(2 * 24 * 3600));
     let id = nights(&rig, &rig.token).await[0]["id"].as_str().unwrap().to_string();
     let (status, refused) = rig.post(&format!("/api/trash/{id}/restore"), json!({})).await;
     assert!(status.is_client_error(), "{refused}");

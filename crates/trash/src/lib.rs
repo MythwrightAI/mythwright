@@ -49,6 +49,8 @@ pub struct Trash {
     collections: Collections,
     records: Records,
     identity: studio::Identity,
+    /// Each person's time zone: the owner's, whose days a night of runs deleted counts where its project says none.
+    clocked: studio::Clocked,
     channels: Channels,
     workspaces: Workspaces,
     /// The factory's secrets, where it keeps any: a project deleted for
@@ -86,6 +88,7 @@ impl Trash {
             collections: studio.collections.clone(),
             records: studio.records.clone(),
             identity: studio.identity.clone(),
+            clocked: studio.clocked.clone(),
             channels: studio.channels.clone(),
             workspaces: studio.workspaces.clone(),
             secrets: None,
