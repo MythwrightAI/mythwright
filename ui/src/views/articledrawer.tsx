@@ -179,7 +179,10 @@ export function ArticleRead({ url, page }: { url: string; page: string }) {
       <article class="article-read beside-framed">
         {head}
         <LinkedRow url={url} page={page} />
-        <iframe class="beside-frame" src={shown(`/api/bookmarks/framed?url=${encodeURIComponent(url)}`)} title={`${read?.title || bookmark?.title || site}, beside the page`} sandbox={FRAMED_MAY} referrerpolicy="no-referrer" />
+        {/* Named by `aria-label`, not `title`: a frame's title is drawn by the browser as a label wherever the pointer rests
+            on it, and the pointer that pressed Open beside rests on the frame the drawer opens under it (on a phone, over
+            the page), where the label stayed until something moved it. */}
+        <iframe class="beside-frame" src={shown(`/api/bookmarks/framed?url=${encodeURIComponent(url)}`)} aria-label={`${read?.title || bookmark?.title || site}, beside the page`} sandbox={FRAMED_MAY} referrerpolicy="no-referrer" />
       </article>
     );
   }
