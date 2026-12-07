@@ -87,6 +87,7 @@ mod behaved;
 mod beyond;
 mod boardwindows;
 mod bookmarked;
+mod botasked;
 mod botdone;
 mod bots;
 mod brought;
