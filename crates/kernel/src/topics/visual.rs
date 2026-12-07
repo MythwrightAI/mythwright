@@ -133,6 +133,18 @@ pub fn attached_name(file: &str, asked_at: i64) -> String {
     }
 }
 
+/// Whether `name` is what a visual kept as `file` was attached as for an asking before `asked_at`
+/// ([`attached_name`]): one made before, which goes to the Trash as it is made again.
+pub fn attached_before(file: &str, asked_at: i64, name: &str) -> bool {
+    let named = attached_name(file, 0);
+    let Some((stem, suffix)) = named.rsplit_once("@0") else { return false };
+    let at = name
+        .strip_prefix(stem)
+        .and_then(|rest| rest.strip_prefix('@'))
+        .and_then(|rest| rest.strip_suffix(suffix));
+    at.and_then(|at| at.parse::<i64>().ok()).is_some_and(|at| at < asked_at)
+}
+
 /// A passage held to what is kept of one.
 pub fn passage_kept(said: &str) -> String {
     let said = said.trim();

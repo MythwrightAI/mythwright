@@ -10,11 +10,13 @@
 //! after a stop finds what it attached and attaches nothing twice; made
 //! again, the attachment made before goes to the Trash in the same pass;
 //! and an outcome that no longer counts (the visual taken away, or asked
-//! for again since) takes away what it attached.
+//! for again since) takes away what it attached. A step asked again after
+//! a stop that came between the visual being said made and the one before
+//! going to the Trash sends that one there then, found by its name.
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use kernel::topics::visual::{self, MAKING, Outcome, VISUALS, Visual};
+use kernel::topics::visual::{self, MADE, MAKING, Outcome, VISUALS, Visual};
 use kernel::{BoxFut, Error, ErrorKind, Principal, Result};
 use runner::{ActionError, Registry};
 use serde_json::{Value, json};
@@ -54,6 +56,11 @@ impl Topics {
         // An outcome to an asking since replaced, or of one no longer being made, attaches nothing.
         let asked_at = outcome.asked_at.unwrap_or(one.at);
         if one.status != MAKING || asked_at != one.at {
+            // Asked again after a stop that came once it was said made: what it was kept as before may not have
+            // gone to the Trash yet, and goes now.
+            if one.status == MADE && asked_at == one.at && one.attached.is_some() {
+                self.earlier_gone(&found.id, &one, by).await?;
+            }
             return self.came_out(&found.id, id, outcome, by).await;
         }
         let records = &self.studio.records;
@@ -84,6 +91,23 @@ impl Topics {
             }
         }
         Ok(shown)
+    }
+
+    /// Takes into the Trash what the visual `one` of the page `page` was attached as for an asking before its own,
+    /// by the names its askings are attached under: what a stop left attached that it no longer names.
+    async fn earlier_gone(&self, page: &str, one: &Visual, by: &Principal) -> Result<()> {
+        let records = &self.studio.records;
+        for kept in records.attachments(page, by).await? {
+            let ours = one.attached.as_deref() == Some(kept.id.as_str());
+            if ours || !visual::attached_before(&one.file, one.at, &kept.name) {
+                continue;
+            }
+            match records.detach(page, &kept.id, by, None).await {
+                Err(not) if not.kind != ErrorKind::NotFound => return Err(not),
+                _ => {}
+            }
+        }
+        Ok(())
     }
 
     /// The page of HTML a visual of a page was made as, for its agent to change: the attachment it is kept as, or its
