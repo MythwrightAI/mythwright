@@ -131,6 +131,19 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     before
 }
 
+/// Waits until the stage of `column` has come up and has looked at its
+/// column for each thing that has it look: its pool having said that it
+/// listens among them, which may come after the stage is active. A row
+/// planted before that look is found by it and taken up there and then,
+/// with no late move or addition to say (card 1043): the fleet's apply
+/// answers before its stages have come up, and a daemon stopping in the
+/// moment after a write is one whose fleet was up.
+async fn stage_up(rig: &Rig, column: &'static str) {
+    let pool = format!("shop/{column}");
+    rig.event("pool.listening", move |event| event.data["pool"] == pool.as_str()).await;
+    crate::listening::come_up(rig, column).await;
+}
+
 #[tokio::test]
 async fn a_card_in_doing_that_no_round_has_had_is_left_alone_when_the_daemon_is_started_again() {
     let (mut rig, held) = rig().await;
@@ -157,6 +170,14 @@ async fn a_card_made_ready_as_the_daemon_went_with_nobody_told_is_worked_when_it
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let id = add(&rig, "Add a cart", &[]).await;
+    // The fleet is up and the stage of `ready` has looked at its column,
+    // as it does as it comes up. A row planted before that look is found
+    // by it and taken up there and then, with no late move to say: the
+    // apply of the fleet answers before its stages have come up, and on
+    // four processors the look came after the plant now and then (card
+    // 1043). A daemon stopping in the moment after a move is written is
+    // one whose fleet was up.
+    stage_up(&rig, "ready").await;
     // A person makes it ready, and the daemon goes between writing that
     // down and saying it: the row says ready, and no stage heard.
     moved_and_not_said(&rig, &id, "ready").await;
@@ -193,6 +214,7 @@ async fn a_card_put_in_review_as_the_daemon_went_with_nobody_told_is_reviewed_wh
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({})).await;
     let id = add(&rig, "Add a cart", &[]).await;
+    stage_up(&rig, "review").await;
     moved_and_not_said(&rig, &id, "review").await;
 
     rig.restart().await;
@@ -242,6 +264,7 @@ async fn a_card_added_to_ready_as_the_daemon_went_with_nobody_told_is_worked_whe
     shop(&rig, json!({ "reviewers": 0 })).await;
     // A card of the board's, to find the board by.
     let other = add(&rig, "Sweep up", &[]).await;
+    stage_up(&rig, "ready").await;
     // One is added straight into the column that is worked, and the
     // daemon goes between writing it down and saying it: its row is
     // there, and nothing was ever said of it.
@@ -374,6 +397,7 @@ async fn what_was_said_as_a_card_was_moved_with_nobody_told_is_said_with_the_mov
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let id = add(&rig, "Add a cart", &[]).await;
+    stage_up(&rig, "ready").await;
     // A person made it ready and said why, and the saying of the move
     // was not kept: the row is written, with what was said, and nobody
     // was told.

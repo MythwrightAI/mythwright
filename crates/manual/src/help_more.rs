@@ -318,7 +318,11 @@ section's ideas at work, each an HTML file of the project
 (and of the section `--heading` names), or of a section with `--simulation
 --heading H`, with what to show said in `--changes`; the project's agent
 in the role `tutor` makes it unless `--agent` names another, which costs
-one turn. An agent asked in a reply on the page may ask for one so, and is
+one turn. A page of no project has its visuals made by an agent of the
+factory's (of no project, in the role `tutor`: the template Visual maker
+gives one) unless `--agent` names another, and keeps each as an
+attachment of the page, since it has no folder; a tutor holding what
+whoever asks does not is passed over, and said so where none is left. An agent asked in a reply on the page may ask for one so, and is
 let do it there; how it came out is said under that reply. `--again` asks
 for one made before again, with the changes `--changes` says. `--stop` stops one
 being made, and its agent's turn with it. `--pick` asks the agent named

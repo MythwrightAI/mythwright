@@ -106,9 +106,15 @@ impl Topics {
                 "this factory runs no blueprints, and no agent can be asked for visuals",
             ));
         };
-        // The table is there for the blueprint to read the setting from as it asks.
-        self.given_written(&project).await?;
-        let written = self.written_now(&project).await?.0;
+        // The table is there for the blueprint to read the setting from as it asks. A page of no project has no
+        // setting: asked by hand, it is given as many as one is where nothing was set (card 870, A2).
+        let written = match &project {
+            Some(project) => {
+                self.given_written(project).await?;
+                self.written_now(project).await?.0
+            }
+            None => Written::default(),
+        };
         let have =
             visual::visuals_of(found.data.get(VISUALS)).iter().filter(|one| one.status != FAILED).count();
         let most = visual::to_pick(written, have);
@@ -121,8 +127,9 @@ impl Topics {
                 )
             } else {
                 format!(
-                    "no visuals are picked as the pages of {project} are written: turn {ROW:?} on first; asking for \
-                     one at will is never limited"
+                    "no visuals are picked as the pages of {} are written: turn {ROW:?} on first; asking for one at \
+                     will is never limited",
+                    project.as_deref().unwrap_or_default()
                 )
             };
             return Err(Error::invalid(why));
@@ -131,7 +138,7 @@ impl Topics {
         let key = format!("pick-{}", found.id);
         let filter = ProcessFilter {
             live_only: true,
-            project: Some(project.clone()),
+            project: project.clone(),
             behaviour: Some(BEHAVIOUR.into()),
             ..ProcessFilter::default()
         };
@@ -140,11 +147,11 @@ impl Topics {
         }
         let topic = Topic::read(&found.data);
         let mut apply = Apply::new(BEHAVIOUR, by.clone());
-        apply.project = Some(project.clone());
+        apply.project = project.clone();
         apply.key = Some(key);
         let mut params = Map::new();
         for (name, value) in [
-            ("project", json!(project)),
+            ("project", json!(project.unwrap_or_default())),
             ("topic", json!(found.id)),
             ("title", json!(topic.title)),
             ("visual", json!("")),
@@ -169,7 +176,8 @@ impl Topics {
         let Some(writer) = actor.strip_prefix("agent:") else { return };
         let system = Principal::system();
         let Ok(found) = self.find(topic, &system).await else { return };
-        let Ok(project) = self.project_of(&found).await else { return };
+        // A page of no project has no setting to pick by, and picks none by itself.
+        let Ok(Some(project)) = self.project_of(&found).await else { return };
         let Ok((written, _)) = self.written_now(&project).await else { return };
         if !written.on {
             return;

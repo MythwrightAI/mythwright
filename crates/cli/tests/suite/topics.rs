@@ -259,7 +259,7 @@ async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_li
 }
 
 #[tokio::test]
-async fn a_visual_of_a_pages_words_is_asked_for_and_taken_away_from_a_terminal_and_a_page_of_no_project_is_told_why_not()
+async fn a_visual_of_a_pages_words_is_asked_for_and_taken_away_from_a_terminal_and_one_of_no_project_is_kept_with_its_page()
  {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Learn"]).await.ok();
@@ -272,8 +272,9 @@ async fn a_visual_of_a_pages_words_is_asked_for_and_taken_away_from_a_terminal_a
     let gone = rig.run(&["page", "unvisualise", "Linear maps", "v1"]).await.ok();
     assert!(gone.starts_with("v1 taken away, its file into the Trash"), "{gone}");
     rig.run(&["page", "make", "Loose page", "--body", "Words."]).await.ok();
-    let refused = rig.run(&["page", "visualise", "Loose page", "Words."]).await;
-    assert!(refused.code != 0 && refused.err.contains("of no project"), "{}", refused.err);
+    // A page of no project's is made by an agent of the factory's, and kept as an attachment of the page (card 870, A2).
+    let loose = rig.run(&["page", "visualise", "Loose page", "Words."]).await.ok();
+    assert_eq!(loose.trim(), "v1 is being made, as an attachment of its page");
     assert!(rig.run(&["help", "page"]).await.ok().contains(
         "page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]"
     ));

@@ -80,13 +80,11 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// the repository), how many lines read one, and what they make of a
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
-    ("crates/agents/src/actions.rs", 1, NO_AGENT),
     (
         "crates/agents/src/askedby.rs",
         2,
         "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
     ),
-    ("crates/agents/src/assigned.rs", 1, NO_AGENT),
     (
         "crates/agents/src/carded.rs",
         2,
@@ -227,6 +225,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "only an agent's work is said to be an agent's; asked what somebody holds, any kind but an \
          agent asked of as a person is looked up, and a conductor is found holding nothing",
     ),
+    ("crates/studio/src/assigned.rs", 1, NO_AGENT),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/history.rs", 1, TAIL_AS_NAME),
@@ -291,6 +290,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/typed/src/documents.rs", 2, NOT_AN_ACTOR),
     ("crates/typed/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/windowed/src/files.rs", 1, NOT_AN_ACTOR),
+    ("crates/work/src/named.rs", 1, NO_AGENT),
     (
         "ui/src/actornamed.ts",
         1,
