@@ -35,6 +35,17 @@ factory from before packs nothing until its first night after the
 upgrade; the journal's file does not shrink by itself, and `mw repack`,
 on a stopped factory, gives the room back.
 
+**Runs deleted after a year, through the Trash.** After packing, the
+same nightly process deletes a packed run that ended more than 365 days
+ago, but any a process still needs (its latest run, the latest that
+ended well, and those of a process called by one under way). Nothing is
+deleted at a start: the first night that finds runs due tells you in
+your inbox from which day, fourteen days on, and how many; none goes
+before. A night's runs are in the Trash as *Runs deleted*, which only
+you see, and give back with their logs. `mw logs --runs-deleted
+DAYS|never` says the factory's span; a project says a longer one in its
+`runs` settings file (`deleted_days`, or `never_deleted = true`).
+
 ## 0.4.0: conductors, resources and tables that fill themselves
 
 The fourth version, and still a preview. Every project, and the factory

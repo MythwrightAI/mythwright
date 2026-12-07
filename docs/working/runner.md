@@ -537,6 +537,35 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   `conductor`/`runs.first-pack`), with the counts, that the files do not
   shrink by themselves (`mw repack`) and how to keep every run whole.
 
+- **Deleted after a year, through the Trash** (card 1042). `std/runs-kept`
+  2 asks `runs.delete` after `runs.pack` each night (an instance begun
+  under 1 goes on as 2); `conducting::deleting` refuses it as `runs.pack`
+  is refused. A packed run that ended more than `deleted_days` ago (the
+  owner's `mw logs --runs-deleted`, 365; a project's own in its `runs`
+  file, `deleted_days` or `never_deleted`, counting where it is longer or
+  the owner wrote it, `deleted_by`) is deleted a batch at a time
+  (`Archive::delete`, `runs::archive::deleted`), but those held: the
+  latest main run of each instance, the latest that ended well, and every
+  run of an instance whose parent has a run under way, asked again inside
+  the batch's write. A batch is at most 8 parts and 8,000 runs: its
+  deletions file (`deleted/<night>.<batch>.<n>.gz`, each line the run's
+  part line with its row and its logs) and every part it touches written
+  again are on the disk first; then one write, waiting for the disk,
+  checks every row still names what was read, takes the runs' rows and
+  their `steps`, `step_elements` and `under_way`, writes `runs_gone` and
+  `runs_deleted` and names the new parts; the old parts and the logs go
+  after (`forgotten`, which a stop before it leaves for the next pass).
+  `run_named` stays, reached through `runs_gone`, so a removal finds a
+  deleted run and writes its deletions file again
+  (`Archive::rewrite_deleted`, which names the new file in the batch's
+  row). Nothing is deleted before the factory's `deleting_from` (kv
+  `runs.deleting`), set by the first night that finds runs due to 14 days
+  on and told once in the owner's inbox with the counts; each night that
+  deletes tells the owner once (`runs.deleted.told`). Said: `runs.deleted`
+  (a batch), `runs.given_back`, `runs.erased`; measured `runs.delete` and
+  `runs.delete.write`. Given back (`Archive::give_back`) and let go
+  (`Archive::erase`) from the Trash, each one checked write under the lock.
+
 ## Behaviours, versions and words
 
 - A name finds a behaviour (`Engine::source_named`): of the program's own,

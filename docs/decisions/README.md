@@ -83,3 +83,4 @@ index lists every entry with its status and date.
 | [0013](0013-the-code-keeps-its-own-words-behind-peoples.md) | The code keeps its own words behind people's | superseded by [0014](0014-one-language-the-code-says-what-people-read.md) | 2026-11-28 |
 | [0014](0014-one-language-the-code-says-what-people-read.md) | One language: the code says what people read | accepted | 2026-12-05 |
 | [0015](0015-a-stored-or-heard-name-stays-readable-under-it.md) | What a factory has stored or heard under a name stays readable under it | accepted | 2026-12-05 |
+| [0016](0016-runs-are-packed-after-90-days-and-deleted-after-a-year.md) | A run is packed after 90 days and deleted after a year, through the Trash | proposed | 2026-12-07 |

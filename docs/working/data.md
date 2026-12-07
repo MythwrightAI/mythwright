@@ -727,6 +727,16 @@ table, pinned as `name@version`.
   emitted in the write that moves it. The client says "Moved to Trash" with
   Undo where it deletes, never "Delete forever".
 - A channel is trashed through `trash::Trash::delete_channel`.
+- **Runs deleted** after the days their project keeps them (`Kind::Runs`,
+  card 1042) are the one kind not kept in the Trash's table: a night's
+  batches of a project are rows of `runs_deleted` in the journal that keeps
+  the project's runs, each run whole in a deletions file of its project's
+  archive (`runs::archive::deleted`), so every write of deleting, giving
+  back and emptying is one file's. `trash::deleted` lists them a night at a
+  time (`runs:<project>:<night>`) to the factory's owner alone (`admin`),
+  who alone gives them back (those the spans said now would not delete
+  again the next night) and deletes them for good; the Trash's emptying
+  takes them at its days, and a project deleted for good takes its own.
 - **A table, a library or mockups** is removed whole (`Kind::Table`, card 825;
   `trash::tabled`, `DELETE /api/collections/{project}/{name}`, `mw table remove`,
   Remove… in the client). Its own row of `collections` goes into the Trash
