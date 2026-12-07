@@ -54,6 +54,10 @@ fn ordinary_words_are_no_command_and_are_answered_with_all_the_bot_takes() {
         let (how, why) = read(said, None).unwrap_err();
         assert_eq!((how, why.as_str()), ("unknown", "I did not take that as a command."), "`{said}`");
     }
+    // In a project's channel, the command for another project is said to be another's, and nothing shorter is offered.
+    let (how, why) = read("record list depot sprints", Some("shop")).unwrap_err();
+    assert_eq!(how, "elsewhere", "{why}");
+    assert!(why.starts_with("This is the channel of `shop`, and `depot` is another project."), "{why}");
     // Begun as a command and wrong for it, with nothing shorter that is one: said as before.
     let (how, why) = read("board move", None).unwrap_err();
     assert_eq!(how, "unknown", "{why}");

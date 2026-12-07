@@ -58,6 +58,18 @@ fn reads(words: &[String], project: Option<&str>) -> Option<&'static str> {
 /// `why` says: that, and where fewer of the same words would be the
 /// command, those.
 pub(crate) fn shorter(words: &[&str], project: Option<&str>, why: String) -> Unread {
+    // In a project's channel, words that are the command for another project are that, and nothing shorter: fewer
+    // of them would read the other's name as something of this one's.
+    if let Some(within) = project
+        && let Reading::Read(_, said) = reading(words, None)
+        && !said.word("project").is_empty()
+        && said.word("project") != within
+    {
+        return Unread::Elsewhere(crate::commanded::elsewhere(
+            within,
+            &format!("`{}` is another project", said.word("project")),
+        ));
+    }
     let owned: Vec<String> = words.iter().map(|word| word.to_string()).collect();
     for end in (1..owned.len()).rev() {
         if reads(&owned[..end], project).is_some() {
