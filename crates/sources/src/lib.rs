@@ -18,6 +18,7 @@ pub mod actions;
 pub mod csv;
 pub mod door;
 pub mod events;
+pub mod items;
 pub mod load;
 pub mod read;
 pub mod sync;
@@ -37,5 +38,6 @@ pub fn register(
     registry.emits(events::events());
     actions::register(registry, studio);
     sync::register(registry, studio);
+    items::register(registry, studio);
     timed::register(registry, studio, (watch, began));
 }

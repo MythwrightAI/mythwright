@@ -100,6 +100,7 @@ page actions/factory.snapshot.md
 page actions/fail.md
 page actions/fill.contract.md
 page actions/fill.contracts.md
+page actions/fill.items.md
 page actions/fill.shape.md
 page actions/flag.set.md
 page actions/flags.due.md
@@ -552,6 +553,7 @@ page events/project.environment.ran.md
 page events/project.environment.ready.md
 page events/project.environment.removed.md
 page events/project.file.changed.md
+page events/project.fill.items.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md

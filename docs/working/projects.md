@@ -515,6 +515,30 @@ environment holds.
   to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
   with `history = true`, its `diff` (each row with its fields, or each
   field's `was` and `now`). Nothing new is kept beside runs.
+- **A round of many items** (`std/fill` 4, card 951 O3): where the contract
+  says `[source] items = "items"`, the event carries a list of rows (what
+  the OpenTelemetry routes say of a project, `otel.<signal>.<project>`)
+  and the round is `fill.contract` and one step, `fill.items`
+  (`sources::items`). It reads the items from the event its run began with
+  (never handed to the step, which would keep them twice), shapes each by
+  the fields and asks each value of the table, refuses and counts in
+  `over` those past `typed::contract::MOST_ITEMS` (1,000: the cap is held
+  where the rows are written, however the event came, `/api/emit`
+  included), finds the rows already kept with one keyed read of every
+  key (a filter `any` of the key's column, gathered by its index), and
+  writes adds and changes as one `Records::lay`, which says
+  `project.fill.items` in the same write. A step done again after a stop
+  finds that event said by it and writes nothing; one stopped before it
+  finds the table as it was. A contract with `items` takes no `[shape]`.
+  Version 3 stays answered by 4 (`behaviours::WAS`); the race of 4
+  against 3 is the API suite's `filledraced.rs`.
+- **Telemetry tables** (card 951, O3): `shaped::telemetry::TELEMETRY`, the
+  contracts of a project's Spans, Metrics and Logs (`telemetry/<table>.toml`,
+  parts of the kind an insight's are), each keyed by `id` with
+  `history = false`, apart from `insights::SHIPPED`. Nothing sets them by
+  itself: a project has them only where its telemetry is turned on, for
+  now by setting the three contracts (`telemetried.rs` does so); O4 adds
+  the switch, the key and the rows' retention.
 - An event said with `mw emit --from <name>` (`?from=` of the emit
   addresses) keeps the name as `source.from` (the journal's `sender`
   column), and is said on the device whose credential said it, else on
