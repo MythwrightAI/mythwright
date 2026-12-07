@@ -33,6 +33,8 @@ pipeline makes it a row. Its contract is one TOML text:
   [source]
   kind = \"event\"
   topic = \"build.ran\"            # who may say it is the key's scope
+  items = \"items\"                # optional: the event carries a list of rows by
+                                 # this name, each made a row as `[[fields]]` say
 
   [sync]
   when = \"each\"                  # as each event comes; a file: once, asked (Sync
@@ -73,6 +75,13 @@ is written, and a round fails only where the row cannot be. A source of another
 kind than an event or a file, and a time other than each (for an event) or
 once, asked, every, at and watch (for a file), are refused for now (\"not
 yet\"), so a contract written today is read the same later.
+
+An event that says `items` carries many rows at once, as the OpenTelemetry
+routes say a project's spans, points and log records ({cli} help otlp): each
+item is made a row by the fields, those already kept found by the `key` in one
+read, and the round writes what it adds and changes together, as one. An event
+carries at most 1,000 items; those past them are refused and counted
+(`over`). Such a contract takes no `[shape]`.
 
 A file's pipeline is made by smart connect ({cli} help connect): `when =
 \"once\"` made its table once, and nothing runs it again; `when = \"asked\"`

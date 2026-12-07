@@ -76,6 +76,11 @@ pub struct Source {
     /// For an event: its topic.
     #[serde(default)]
     pub topic: String,
+    /// For an event that carries a list of items (what the OpenTelemetry routes say, card 951): the name of that
+    /// list in its data. Each item is then a row, shaped by the fields as an event's data is, and the round writes
+    /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub items: String,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
@@ -217,6 +222,26 @@ pub fn check(contract: &Contract) -> Vec<String> {
         )),
         kind => wrong.push(format!("`[source] kind` is `{kind}`, which is none of {}", SOURCES.join(", "))),
     }
+    if !source.items.is_empty() {
+        if source.kind != "event" {
+            wrong.push(
+                "`[source] items` is for an event that carries a list of rows: say it of `kind = \"event\"`"
+                    .into(),
+            );
+        } else if !named_well(&source.items) {
+            wrong.push(format!(
+                "`[source] items` is `{}`, which is no name of what an event carries: lowercase letters, digits and \
+                 `_`, a letter first, as `items`",
+                source.items
+            ));
+        }
+        if contract.shape.is_some() {
+            wrong.push(
+                "a contract whose event carries `items` is shaped by its fields alone: take `[shape]` out"
+                    .into(),
+            );
+        }
+    }
     let sync = &contract.sync;
     let when = sync.when.split_whitespace().next().unwrap_or_default();
     let file = source.kind == "file";
@@ -341,6 +366,9 @@ pub fn render(contract: &Contract) -> String {
     out.push_str(&format!("\n[source]\nkind = {}\n", quoted(&contract.source.kind)));
     if !contract.source.topic.is_empty() {
         out.push_str(&format!("topic = {}\n", quoted(&contract.source.topic)));
+    }
+    if !contract.source.items.is_empty() {
+        out.push_str(&format!("items = {}\n", quoted(&contract.source.items)));
     }
     if !contract.source.path.is_empty() {
         out.push_str(&format!("path = {}\n", quoted(&contract.source.path)));

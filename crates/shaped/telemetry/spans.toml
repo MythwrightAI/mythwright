@@ -1,0 +1,83 @@
+# Spans: a row for each span an application sends the factory over OpenTelemetry (`/api/otlp/<project>/v1/traces`,
+# said as otel.spans.<project>): the root of each trace, a server's or a consumer's, and any that failed. Made for a
+# project only where its telemetry is turned on, which puts the
+# project's id where `{project}` is. Each item is known by its `id`, which is made of what it is, so an
+# item sent again changes its row and never adds a second. Change it as any part of the factory: what is received
+# from then is kept the new way.
+name = "Spans"
+fills = "spans"
+
+[source]
+kind = "event"
+topic = "otel.spans.{project}"
+items = "items"
+
+[sync]
+when = "each"
+key = "id"
+history = false
+
+[[fields]]
+from = "id"
+to = "id"
+kind = "text"
+
+[[fields]]
+from = "name"
+to = "name"
+kind = "text"
+
+[[fields]]
+from = "service"
+to = "service"
+kind = "text"
+
+[[fields]]
+from = "instance"
+to = "instance"
+kind = "text"
+
+[[fields]]
+from = "route"
+to = "route"
+kind = "text"
+
+[[fields]]
+from = "kind"
+to = "kind"
+kind = "text"
+
+[[fields]]
+from = "status"
+to = "status"
+kind = "text"
+
+[[fields]]
+from = "ms"
+to = "ms"
+kind = "number"
+
+[[fields]]
+from = "start"
+to = "start"
+kind = "number"
+
+[[fields]]
+from = "error"
+to = "error"
+kind = "text"
+
+[[fields]]
+from = "trace"
+to = "trace"
+kind = "text"
+
+[[fields]]
+from = "span"
+to = "span"
+kind = "text"
+
+[[fields]]
+from = "parent"
+to = "parent"
+kind = "text"

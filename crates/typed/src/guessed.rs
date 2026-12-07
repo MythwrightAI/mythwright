@@ -83,6 +83,7 @@ impl Read {
         Source {
             kind: "file".into(),
             topic: String::new(),
+            items: String::new(),
             path: self.path.clone(),
             format: self.format.clone(),
             encoding: self.encoding.clone(),

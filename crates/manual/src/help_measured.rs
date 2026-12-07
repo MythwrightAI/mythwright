@@ -57,7 +57,15 @@ Each request's items are said as events of the project's own, on
 `otel.spans.<project>`, `otel.metrics.<project>` or `otel.logs.<project>`, in
 one write: at most 1,000 items and 64 KiB an event, each saying `project`,
 `items`, `part` and `of`, the first also `left` (what was left out, counted).
-A pipeline that fills a table hears them (`{cli} help pipeline`). They are told
+A pipeline that fills a table hears them (`{cli} help pipeline`): where a
+project's telemetry is turned on, its Spans, Metrics and Logs tables are kept
+so, each item a row known by its `id`, so an item sent again changes its row
+and never adds one. Their contracts are parts of the factory
+(`telemetry/spans.toml` and its two siblings in the application project),
+changed as any part is; until the project has a switch for it, its telemetry
+is turned on by setting each with `{cli} pipeline set`, its id where the
+contract says `{{project}}`. A project whose telemetry is off is given no table and
+no pipeline: what it sends is its events alone. They are told
 to whoever holds both `records:read` and `blueprints:read`, and handed only to
 a follower that asks for them (`{cli} events --follow --topics 'otel.**'`),
 never to a page.
