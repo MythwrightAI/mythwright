@@ -1,0 +1,262 @@
+// The row a link is, at the top of the drawer it is read beside (card 1048), as Notion's side peek shows a database
+// page's properties. A day's note in Lifeos bookmarks three pages of a site on the machine's own loopback: one that is
+// the address of a row of the table of articles (a rating chosen of 1 to 5, and why, in words), one that is the
+// address of a row of a private table, and one that is no row's. Ada opens the first beside the note: over the page
+// framed, the row's table and name and both of its fields, each Empty; she chooses a rating of 4 and writes why, and
+// the row has both, each change said once. The frame fills the drawer under the row, its foot within a few pixels of
+// the drawer's. The one that is no row's shows nothing over the page. Theo, a member who may not read the private
+// table, opens its link beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across.
+//
+//   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
+//
+// The environment variables are those of walkthrough.mjs.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { blueprint, loaded } from './behaved.mjs';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'linkrow-data');
+const home = join(out, 'linkrow-home');
+const scheme = process.env.SCHEME ?? 'dark';
+
+/** The note, written as LifeOS writes one: by a blueprint through the runner's file action. */
+const DAILY = `
+var meta = { name: "daily", takes: [{ name: "note", kind: "text" }], does: ["fs.write"], ends: ["written"] };
+function next(view) {
+  if ((view.done || []).length) return { end: "written" };
+  return { do: [{ key: "note", do: "fs.write", with: { path: "docs/days/sunday.md", content: view.about.note } }] };
+}
+`;
+/** The articles read, rated with why; and a private table a member may not read. */
+const TABLES = blueprint({
+  name: 'reading',
+  holds: ['projects', 'records', 'private'],
+  steps: [
+    {
+      key: 'articles',
+      do: 'collection.ensure',
+      with: {
+        project: 'lifeos',
+        name: 'articles',
+        fields: {
+          title: { type: 'text', required: true },
+          url: { type: 'text' },
+          rating: { type: 'choice', of: ['1', '2', '3', '4', '5'] },
+          notes: { type: 'text', description: 'Why this rating, for whoever reads it later' },
+        },
+      },
+    },
+    { key: 'kept', do: 'collection.ensure', with: { project: 'lifeos', name: 'kept', reads: 'private:lifeos', fields: { title: { type: 'text', required: true }, link: { type: 'text' }, why: { type: 'text' } } } },
+  ],
+});
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+// The site: every page lets itself be framed.
+const story = (title) =>
+  `<!doctype html><html><head><title>${title}</title><meta property="og:title" content="${title}"><meta property="og:site_name" content="Example Journal"></head>` +
+  `<body><article><h1>${title}</h1><p>The first paragraph of ${title.toLowerCase()}, long enough to be read as words of an article.</p></article></body></html>`;
+const site = createServer((request, answer) => {
+  const title = { '/queues': 'Queues', '/secret': 'Secret plans', '/nobody': 'Nobody’s page' }[request.url];
+  if (!title) return answer.writeHead(404).end();
+  answer.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(story(title));
+});
+await new Promise((listening) => site.listen(0, '127.0.0.1', listening));
+const where = `http://127.0.0.1:${site.address().port}`;
+
+let failed = null;
+let browser = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('tier', 'premium');
+  const key = JSON.parse((await cli('key', 'rows', '--json')).stdout).token;
+  const asking = (path, how = {}) => fetch(`${url}/api${path}`, { ...how, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' } });
+  const sent = async (path, body, method = 'POST') => {
+    const answer = await asking(path, { method, body: JSON.stringify(body) });
+    const said = await answer.json();
+    if (!answer.ok) throw new Error(`${method} ${path}: ${JSON.stringify(said)}`);
+    return said;
+  };
+  await sent('/icons/fetching', { on: true }, 'PUT');
+  await cli('project', 'create', '--bare', 'Lifeos');
+  await cli('apply', 'std/docs', '--project', 'lifeos');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'reading', '--project', 'lifeos');
+  const row = await sent('/collections/lifeos/articles/records', { fields: { title: 'Queues and their tails', url: `${where}/queues` } });
+  await sent('/collections/lifeos/kept/records', { fields: { title: 'Kept plans', link: `${where}/secret`, why: 'Nobody else is to know' } });
+  const daily = await sent('/blueprints', { source: DAILY, file: 'daily.js' });
+  const note = ['# Sunday', '', '## Reading', '', `[Queues](${where}/queues)`, '', `[Secret](${where}/secret)`, '', `[Nobody](${where}/nobody)`, '', 'Read: 3 picked.', ''].join('\n');
+  const applied = await sent('/apply', { blueprint: `daily@${daily.version}`, project: 'lifeos', params: { note }, wait: true });
+  if (applied.finished?.status !== 'ok') throw new Error(`the note was not written: ${JSON.stringify(applied)}`);
+  // Each bookmark fetched once as the note is written, and kept as one that may be framed: what is waited for.
+  for (let tries = 0; ; tries += 1) {
+    const kept = await Promise.all(['/queues', '/secret', '/nobody'].map(async (path) => (await asking(`/bookmarks?url=${encodeURIComponent(where + path)}`)).json()));
+    if (kept.every((one) => one.kept && one.framed)) break;
+    if (tries > 100) throw new Error(`expected the factory to fetch the note's bookmarks: ${JSON.stringify(kept)}`);
+    await new Promise((then) => setTimeout(then, 100));
+  }
+  // Theo, a member, who may read the note and the articles and not the private table.
+  const code = JSON.parse((await cli('invite', '--json')).stdout).code;
+  const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'theo@example.com', name: 'Theo', password: 'correct horse', invite: code }) });
+  if (!joined.ok) throw new Error(`expected Theo to have registered, got ${joined.status}`);
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const signedIn = async (email, width) => {
+    const context = await browser.newContext({ viewport: { width, height: 860 }, colorScheme: scheme });
+    const page = await context.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', (err) => problems.push(`${email}: ${err.message}`));
+    await page.goto(url);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill('correct horse');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await page.locator('.rail').waitFor();
+    await page.goto(`${url}/lifeos/docs/days/sunday.md`);
+    await page.locator('.topic-page .ProseMirror p', { hasText: 'Read: 3 picked.' }).waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('.ProseMirror .bookmark:not(.plain)').length === 3);
+    return page;
+  };
+  /** The bookmark `nth` opened beside the note, its page framed in the drawer, and the drawer's row asked and answered. */
+  const beside = async (page, nth) => {
+    const answered = page.waitForResponse((answer) => answer.url().includes('/rowed?url='));
+    const card = page.locator('.ProseMirror .writer-drawn[data-drawn="bookmark"] .bookmark').nth(nth);
+    const title = await card.locator('.bookmark-title').boundingBox();
+    await page.mouse.click(title.x + 10, title.y + title.height / 2);
+    const item = await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).boundingBox();
+    const [x, y] = [item.x + item.width / 2, item.y + item.height / 2];
+    await page.mouse.click(x, y);
+    await page.locator('.drawer iframe.beside-frame').waitFor();
+    expect('the row a link is asked as it is opened beside', (await answered).status() === 200);
+    // The pointer stays where it pressed: nothing under it now draws a label of its own over the drawer.
+    await settled(page);
+    const labelled = await page.evaluate(([x, y]) => {
+      for (let at = document.elementFromPoint(x, y); at; at = at.parentElement) if (at.getAttribute('title')) return `${at.tagName}: ${at.getAttribute('title')}`;
+      return null;
+    }, [x, y]);
+    expect(`no label drawn under the pointer once the drawer is open, got ${labelled}`, labelled === null);
+    return page.locator('.drawer');
+  };
+  const close = async (page) => {
+    await page.locator('.drawer .drawer-fold').click();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
+  };
+  const settled = (page) => page.waitForFunction(() => document.getAnimations().every((one) => one.effect?.getTiming().iterations === Infinity || one.playState !== 'running'));
+  /** That the frame fills the drawer under what is over it: its foot within a few pixels of the drawer's. */
+  const fills = async (page, width) => {
+    await settled(page);
+    const [frame, body] = [await page.locator('.drawer iframe.beside-frame').boundingBox(), await page.locator('.drawer .drawer-body').boundingBox()];
+    const gap = body.y + body.height - (frame.y + frame.height);
+    expect(`the frame's foot within a few pixels of the drawer's at ${width} (${Math.round(gap)} px apart: ${JSON.stringify([frame, body])})`, gap >= 0 && gap <= 8);
+  };
+  const shot = async (page, name, width) => {
+    const box = await page.locator('.drawer').boundingBox();
+    await page.screenshot({ path: `${out}/linkrow-${name}-${width}-${scheme}.png`, clip: { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, width - Math.max(0, box.x)), height: box.height } });
+  };
+  /** How many times the row was said changed since `after`, as the owner reads what happened. */
+  const changes = async (after) => {
+    const said = await (await asking('/events/recent?topics=record.updated&limit=100')).json();
+    return said.events.filter((event) => event.seq > after && event.data?.id === row.id).map((event) => event.data.changed ?? []);
+  };
+
+  for (const width of [1280, 390]) {
+    const ada = await signedIn('ada@example.com', width);
+    // ---- the row the link is, over the page framed -------------------------------------------------------------------
+    let drawer = await beside(ada, 0);
+    const linked = drawer.locator('.linked-row');
+    await linked.waitFor();
+    expect(`the row's table and name at its head (${await linked.locator('.linked-head').innerText()})`, (await linked.locator('.linked-head').innerText()).includes('Queues and their tails'));
+    const prop = (name) => linked.locator(`[data-prop="${name}"]`);
+    await prop('rating').waitFor();
+    const named = (await linked.locator('dt').allInnerTexts()).map((one) => one.trim());
+    expect(`its rating and why, and not its link or its name, got ${JSON.stringify(named)}`, JSON.stringify([...named].sort()) === '["Notes","Rating"]');
+    expect('what the notes are for, said where it is pointed at', (await prop('notes').locator('dt').getAttribute('title')) === 'Why this rating, for whoever reads it later');
+    if (width === 1280) {
+      expect('both Empty', (await linked.locator('.doc-prop-empty').count()) === 2);
+      await fills(ada, width);
+      await shot(ada, '1-row', width);
+      // ---- set there: the rating chosen, why written, each said once --------------------------------------------------
+      const before = (await (await asking('/events/recent?topics=record.updated&limit=1')).json()).last_seq ?? 0;
+      await prop('rating').getByRole('button', { name: 'Rating: Empty' }).click();
+      await prop('rating').getByRole('option', { name: '4', exact: true }).click();
+      await prop('rating').locator('dt').click();
+      await prop('rating').locator('.doc-prop-value', { hasText: '4' }).waitFor();
+      await prop('notes').getByRole('button', { name: 'Notes: Empty' }).click();
+      const typing = prop('notes').locator('.doc-prop-pick :is(input, textarea)');
+      await typing.fill('Clear on why the tail sets the pace.');
+      await typing.press('Enter');
+      await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
+      const now = await (await asking(`/records/${row.id}`)).json();
+      expect(`the row to hold both, got ${JSON.stringify(now.data)}`, now.data.rating === '4' && now.data.notes === 'Clear on why the tail sets the pace.');
+      for (let tries = 0; (await changes(before)).length < 2 && tries < 50; tries += 1) await new Promise((then) => setTimeout(then, 100));
+      const said = await changes(before);
+      expect(`each change said once, got ${JSON.stringify(said)}`, said.length === 2 && said.flat().sort().join(' ') === 'notes rating');
+      await fills(ada, width);
+      await shot(ada, '2-set', width);
+    } else {
+      await prop('notes').locator('.doc-prop-value', { hasText: 'Clear on why' }).waitFor();
+      await fills(ada, width);
+      await shot(ada, '2-set', width);
+    }
+    await close(ada);
+    // ---- a link that is no row's: nothing over the page; the private table's row to Ada --------------------------------
+    drawer = await beside(ada, 2);
+    expect('nothing over a page that is no row', (await drawer.locator('.linked-row').count()) === 0);
+    await fills(ada, width);
+    await close(ada);
+    drawer = await beside(ada, 1);
+    await drawer.locator('.linked-row', { hasText: 'Kept plans' }).waitFor();
+    await close(ada);
+    // ---- Theo, who may not read the private table, sees nothing of its row ------------------------------------------
+    const theo = await signedIn('theo@example.com', width);
+    drawer = await beside(theo, 1);
+    expect('nothing of a row of a table Theo may not read', (await drawer.locator('.linked-row').count()) === 0 && !(await drawer.innerText()).includes('Kept plans'));
+    await fills(theo, width);
+    await shot(theo, '3-kept', width);
+    await close(theo);
+    // He sees the row of the articles, which he may read.
+    drawer = await beside(theo, 0);
+    await drawer.locator('.linked-row [data-prop="rating"]').waitFor();
+    await close(theo);
+    await theo.context().close();
+    await ada.context().close();
+  }
+  if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
+  console.log('linkrow: the row a link is over the page beside its note, its rating and why set there and said once, nothing for a link that is no row, nothing of a private row to whoever may not read it, the frame filling the drawer, at 1280 and 390');
+} catch (err) {
+  failed = err;
+} finally {
+  await browser?.close();
+  site.close();
+  daemon.kill();
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
