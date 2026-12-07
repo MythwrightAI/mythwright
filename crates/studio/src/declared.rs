@@ -96,6 +96,7 @@ pub fn declared(args: &Fields, behaviour: &str) -> Result<crate::collections::Sp
     let fields = args.get("fields").cloned().unwrap_or(Value::Null);
     let views = args.get("views").cloned().unwrap_or(Value::Null);
     Ok(crate::collections::Spec::read(&fields, &views, text(args, "store").as_deref())?
+        .ordered(args.get("order").unwrap_or(&Value::Null))?
         .kept_at(text(args, "at").as_deref())
         .modelled(text(args, "model").as_deref())
         .taking(text(args, "takes").as_deref())?

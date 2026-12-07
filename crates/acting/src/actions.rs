@@ -157,6 +157,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .required("name", T::String, "the collection's name; a project's board is the one called `board`")
         .required("fields", T::Object, "what its records are made of: each field by its name, with what it holds")
         .within("fields", kernel::inside::FIELDS)
+        .arg("order", T::List, "the order its fields stand in, by name, as in `[title, rating, notes]`: what it names stands first, as named, and the rest by name after. A blueprint in JavaScript need not say it: the order its `fields` are written in is said for it. A table declared again stands in the order it is declared in, with the columns people added after")
         .arg("views", T::Object, "the ways it starts laid out: each by its name, with how its records are laid out and what that goes by")
         .within("views", kernel::inside::VIEWS)
         .arg("store", T::String, "where the records are kept: `local`, this installation's database (the default), `files`, one file a record in the project, `service`, a store service another blueprint hosts, `documents`, the Markdown files of a folder of the project as they are, or `mockups`, the folders of a folder of the project that each hold a page")

@@ -229,6 +229,42 @@ impl Spec {
         self
     }
 
+    /// The same, its fields in the order `order` names them: `order`, as
+    /// a behaviour writes it, a list of its fields' names. Read as a map,
+    /// `fields` keeps no order of its own and comes by name: what the
+    /// list names stands first, as it names it, and the rest by name
+    /// after. A blueprint in JavaScript says it without writing it
+    /// (`modules`, which says the order its `fields` are written in).
+    /// Nothing said leaves them by name, as a table was before.
+    pub fn ordered(mut self, order: &Value) -> Result<Spec> {
+        let names = match order {
+            Value::Null => return Ok(self),
+            Value::Array(names) => names,
+            _ => {
+                return Err(Error::invalid(
+                    "`order` is the list of its fields' names in the order they stand in, as in `order: [title, rating, notes]`",
+                ));
+            }
+        };
+        let mut first = Vec::with_capacity(names.len());
+        for name in names {
+            let Some(name) = name.as_str() else {
+                return Err(Error::invalid(format!("`order` says {name}, which is not the name of a field")));
+            };
+            let Some(at) = self.fields.iter().position(|field| field.name == name) else {
+                let said = first.iter().any(|field: &Field| field.name == name);
+                return Err(Error::invalid(match said {
+                    true => format!("`order` names `{name}` twice: each field stands in one place"),
+                    false => format!("`order` names `{name}`, which is none of the fields it declares"),
+                }));
+            };
+            first.push(self.fields.remove(at));
+        }
+        first.append(&mut self.fields);
+        self.fields = first;
+        Ok(self)
+    }
+
     /// The same, declared by a step of the behaviour `behaviour`.
     pub fn declared_by(mut self, behaviour: &str) -> Spec {
         self.through = Some(behaviour.to_string()).filter(|behaviour| !behaviour.is_empty());
