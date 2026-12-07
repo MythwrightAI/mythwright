@@ -147,7 +147,8 @@ try {
   await page.keyboard.press('Control+Shift+?');
   await page.locator('.shortcuts').waitFor();
   const listed = (await page.locator('.shortcut').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
-  for (const line of ['Search everything Ctrl K', 'Show all commands Ctrl Shift P F1', 'Bold Ctrl B']) expect(`"${line}" among the shortcuts, got ${listed.slice(0, 6).join(' | ')}`, listed.includes(line));
+  // The keys of one press joined by +, a command's bindings by "or" (card 1054).
+  for (const line of ['Search everything Ctrl + K', 'Show all commands Ctrl + Shift + P or F1', 'Bold Ctrl + B']) expect(`"${line}" among the shortcuts, got ${listed.slice(0, 6).join(' | ')}`, listed.includes(line));
   await page.keyboard.press('Escape');
   await page.locator('.shortcuts').waitFor({ state: 'detached' });
   const scrolled = () => page.evaluate(() => Math.max(...[document.querySelector('.view[data-focused="true"]'), ...document.querySelectorAll('.view[data-focused="true"] *')].map((one) => one.scrollTop)));
