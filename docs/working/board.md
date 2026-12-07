@@ -585,6 +585,13 @@ reviews, segments and its tables) is in `fleet.md`.
   API suite `timeline.rs` (and `timed.rs` for the table), client check
   `cardtimes.mjs`.
 
+- **What changed on a board, for a blueprint** (card 1049). `board.activity` hands a blueprint the board's
+  changes since a time, newest first, as the board's Analytics read them: each card made, moved (with `from` and
+  `to`), given (`assignee`), commented on (`comment`) and finished, with who did it and when; held to kinds, a card,
+  who and a span, 50 at a time and 200 at most. It takes `board:read` and a project the asker opens (*A table's
+  whole history* in `data.md`). So a blueprint that writes a day's note is handed what changed, and works nothing
+  out from the cards.
+
 - **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
   (`card` of `agent.turn.finished`, by its conversation: `deciding::spent::card_in`), and a card that comes to its
   board's last column says what it came to, once (`cards.measured`, `std/cards@9` over the action `board.measures`

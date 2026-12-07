@@ -17,12 +17,12 @@ use crate::kept::{Told, person};
 const MINUTE: i64 = 60_000;
 const HALF: i64 = 30 * MINUTE;
 
-fn on(clock: &ManualClock, ms: i64) {
+pub(crate) fn on(clock: &ManualClock, ms: i64) {
     clock.advance(std::time::Duration::from_millis(ms as u64));
 }
 
 /// A factory whose clock the test moves, with a project's board.
-async fn shop(label: &str) -> (Rig, ManualClock) {
+pub(crate) async fn shop(label: &str) -> (Rig, ManualClock) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let rig = Rig::with(label, |config, _| config.clock = Some(Arc::new(moved))).await;

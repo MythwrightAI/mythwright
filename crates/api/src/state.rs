@@ -147,17 +147,17 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought, shaped, ran, conducting): (
+        (behaviours, brought, shaped, ran, conducting, analytics): (
             Arc<modules::Kept>,
             Arc<modules::Brought>,
             shaped::Shaped,
             ran::Ran,
             conducting::Conducting,
+            analytics::Analytics,
         ),
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
-        let analytics = analytics::Analytics::new(journal.clone(), studio.clone());
         let inner = Inner {
             journal,
             engine,

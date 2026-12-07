@@ -363,7 +363,8 @@ ceilings, one test binary per crate) are at the end.
   counted (`counted`), and who looked, kept once a viewer a page a half
   hour in `page_views` (`viewed`), with the factory's setting and each
   person's own (events `collection.viewed`, `system.views`,
-  `identity.views`). Something new read from what history keeps of a
+  `identity.views`), and what a blueprint reads of it (`actions`:
+  `board.activity`). Something new read from what history keeps of a
   whole table goes here.
 - **`settings`**: a project's settings as TOML files beside its rows
   (`file`, `kept`, `followed`), and its pipelines that fill a table

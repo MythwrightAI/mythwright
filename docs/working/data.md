@@ -207,6 +207,18 @@ record, or anything that deletes.
   window 0.05 to 0.21 ms whole, by who, by kind, over a span or further
   on, who did what over all of it 387 ms and over its last tenth 36 ms
   (counts read every line of their span, which is what counting is).
+- A blueprint reads the same of a board with `board.activity`
+  (`analytics::actions`, card 1049): the board's changes since a time,
+  newest first, each with its card's id and title, its kind, when, who
+  (by name and actor) and its sentence; a move with the column it left
+  and came to, a card made with the column it was put in, one given with
+  whom to, something said with its words. Held to `since`, `until`,
+  `kinds` (several at once: the feed's `Held::kinds`, one SQL test of any
+  of them), `card` and `by`, 50 at a time where nothing is said and 200
+  at most, going on from `next`. It takes `board:read` and a project the
+  asker opens, checked as the route checks them (`Collection::may_read`),
+  and is read by `Analytics::window`, the one reader the route uses
+  too. API suite `boardactivity.rs`.
 - The page is tabs (`views/analytics.tsx`, the tab kept with the page's
   tab): Views (who looked, by day), Members (who did what), Card times (a
   board's alone) and History (every line, held as asked).
