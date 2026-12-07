@@ -35,8 +35,11 @@ async fn no_pool(rig: &Rig, name: &str) {
 /// its place again as late as the look is. Where that is after a pool of
 /// that name is there, the pool rightly hears it, and what it holds as it
 /// says it is listening would go by how fast the stage came up and not
-/// by what the test shows: that the ask made before is not heard.
-async fn come_up(rig: &Rig, column: &str) {
+/// by what the test shows: that the ask made before is not heard. And a
+/// card put in the column with nobody told (`late.rs`) is found by such a
+/// look, which takes it up there and then: it is no longer one that waits
+/// to be told of when the daemon is back.
+pub(crate) async fn come_up(rig: &Rig, column: &str) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
     for one in all["instances"].as_array().unwrap() {
