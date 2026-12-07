@@ -11,7 +11,8 @@
 // buttons do too; the points in range copied as CSV, the chart saved as a
 // picture or a drawing (`chartsaved.ts`); and full screen. Narrower than
 // `FOLDS`, as on a phone, zooming stays in the bar and the rest are in a
-// menu under More.
+// menu under More. Beside zoom out, the zoom as a percentage, typed or turned
+// with the wheel (card 1060, `chartlevel.tsx`).
 
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Fragment } from 'preact';
@@ -25,6 +26,7 @@ import { keymap, mac } from '../keymapkept.ts';
 import { classes } from '../util.ts';
 import { PanelChart, panelTitle, useBox } from './charted.tsx';
 import type { Axes, Dragging, Keep, Tools, Works } from './charted.tsx';
+import { ZoomLevel } from './chartlevel.tsx';
 import { Legend } from './chartmarks.tsx';
 import { FullBox, useFullScreen } from './fullscreen.tsx';
 import type { FullScreen } from './fullscreen.tsx';
@@ -196,12 +198,19 @@ export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, leg
     return () => document.removeEventListener('pointerdown', away);
   }, [menu]);
 
-  const tools: Tools = { dragging, axes, hidden, enlist };
+  // Drawn again as any panel is zoomed or drawn over another range, so that the zoom's box says it (card 1060).
+  const [, zoomedNow] = useState(0);
+  const zoomed = useCallback(() => zoomedNow((now) => now + 1), []);
+  const tools: Tools = { dragging, axes, hidden, enlist, zoomed };
+  // The zoom said of the axis the bar zooms (both: the x axis's), as the first panel is: they are zoomed alike.
+  const first = panels.current.values().next().value as Works | undefined;
+  const level = first ? first.level(axes === 'y' ? 'y' : 'x') : 100;
   const press = (id: string) => () => act(id);
   const zooms = (
     <>
       <Tool icon="in" words="Zoom in" id={CHART_ZOOMS.in} onPress={press(CHART_ZOOMS.in)} />
       <Tool icon="out" words="Zoom out" id={CHART_ZOOMS.out} onPress={press(CHART_ZOOMS.out)} />
+      <ZoomLevel level={level} onLevel={(wanted) => panels.current.forEach((works) => works.zoomTo(wanted, axes))} onPress={(zoomIn) => act(zoomIn ? CHART_ZOOMS.in : CHART_ZOOMS.out)} />
       <Tool icon="reset" words="Reset" id={CHART_ZOOMS.reset} onPress={press(CHART_ZOOMS.reset)} />
     </>
   );
