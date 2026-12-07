@@ -66,6 +66,7 @@ pub struct Collections {
     pub(crate) attached: std::sync::Arc<std::sync::OnceLock<std::path::PathBuf>>,
     /// What more the write of a record of a model does (`factory::Written`).
     pub(crate) written: std::sync::Arc<std::sync::OnceLock<std::sync::Arc<dyn crate::factory::Written>>>,
+    pub(crate) owed: crate::unsaid::Owed,
 }
 
 /// How many records can be changed at the same moment. A record's turn is
@@ -169,6 +170,7 @@ impl Collections {
             counts: Default::default(),
             attached: Default::default(),
             written: Default::default(),
+            owed: Default::default(),
         };
         // What each keeps private is known from the start: the files of a
         // project are asked about before anybody declares anything again.
