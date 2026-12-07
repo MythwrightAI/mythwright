@@ -21,8 +21,10 @@ export interface Visual {
   heading: string;
   passage: string;
   file: string;
-  /** The project it is a file of. */
+  /** The project it is a file of; empty for a page of no project, which keeps it as an attachment (`attached`). */
   project: string;
+  /** The attachment of its page it is kept as, where the page is of no project; empty otherwise. */
+  attached: string;
   agent: string;
   by: string;
   at: number;
@@ -66,6 +68,7 @@ export function visualsOf(held: unknown): Visual[] {
         passage: text(said.passage),
         file: text(said.file),
         project: text(said.project),
+        attached: text(said.attached),
         agent: text(said.agent),
         by: text(said.by),
         at: Number(said.at) || 0,

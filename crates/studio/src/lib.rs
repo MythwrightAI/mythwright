@@ -8,6 +8,7 @@
 pub mod added;
 mod alongside;
 pub mod apart;
+pub mod assigned;
 pub mod attaching;
 pub mod automated;
 mod became;

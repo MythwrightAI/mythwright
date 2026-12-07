@@ -191,6 +191,11 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/visualise/asked.md", include_str!("../../../behaviours/std/prompts/visualise/asked.md")),
     // What an agent asked in a reply on a page is told of asking for a visual of it (`topics::asked`).
     ("std/prompts/page/visualise.md", include_str!("../../../behaviours/std/prompts/page/visualise.md")),
+    // The same, on a page of no project, whose visual an agent of the factory makes (card 870, A2).
+    (
+        "std/prompts/page/visualise-factory.md",
+        include_str!("../../../behaviours/std/prompts/page/visualise-factory.md"),
+    ),
     (
         "std/prompts/page/visualise/section.md",
         include_str!("../../../behaviours/std/prompts/page/visualise/section.md"),

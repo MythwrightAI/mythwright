@@ -25,15 +25,26 @@
 // told it (`visualise/asked.md`); before 6 what a new visual was asked
 // with was said only of one made again.
 //
+// From 7 (card 870, A2), a page of no project (`project` empty) has its
+// visual made by an agent of the factory: the tutor among agents of no
+// project, or the one named. Its page has no folder, so the made page is
+// kept as an attachment of it (`topic.visual` with `page`, in place of
+// `fs.write`), and the one made before is read for changes through
+// `topic.visual.before` (in place of `fs.read`). Its writer, asked to pick,
+// is given as many as the shipped most (3), there being no project's
+// setting to read. Where every tutor was passed over, as whoever asked may
+// not ask them (`passed`), it says so and what they hold, and not that
+// there is none. With a project, every step is as 6's.
+//
 //   mw apply std/visualise --project learn --param topic=@-topics-3 \
 //       --param visual=v1 --param file=visuals/frogs-1.html --param passage='…'
 
 var meta = {
   name: "std/visualise",
-  version: 6,
-  description: "Has one of a project's agents make a visual of a page: a short moving explainer, or a simulation.",
+  version: 7,
+  description: "Has one of a project's agents, or of the factory's for a page of no project, make a visual of a page: a short moving explainer, or a simulation.",
   takes: [
-    { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
+    { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is; empty for a page of no project, whose visual an agent of the factory makes and the page keeps as an attachment." },
     { name: "topic", kind: "text", says: "The page, by its id." },
     { name: "title", kind: "text", default: "", says: "What the page is called." },
     { name: "visual", kind: "text", says: "Which of the page's visuals, by its id (`v1`)." },
@@ -50,7 +61,7 @@ var meta = {
     { name: "asked_at", kind: "number", default: 0, says: "When it was asked for, which its outcome says, so that a late answer to an asking since replaced changes nothing." },
     { name: "within", kind: "text", default: "30m", says: "How long the agent's turn may take before it is stopped, as `30m`." },
   ],
-  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise", "rows.read"],
+  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise", "rows.read", "topic.visual.before"],
   holds: ["agents", "records", "projects"],
   ends: ["made", "failed", "picked"],
   // Each kept only while the visual is still being made, as it was asked for then (`asked_at`): a pick, which makes
@@ -253,6 +264,126 @@ var meta = {
       },
       answer: { end: "picked" },
     },
+    {
+      name: "a page of no project has the factory's tutor asked, and the page it answers kept as an attachment of the page",
+      view: {
+        about: about({ project: "" }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: {
+            available: true, slot: "visual-maker", cost_usd: 0.04,
+            reply: "```html\n<!doctype html><title>Grid</title>\n```",
+          } },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+        { key: "made", must: true, do: "topic.visual", with: {
+          topic: "@-topics-3", visual: "v1", asked_at: 7, status: "made", slot: "visual-maker", cost: 0.04,
+          page: "<!doctype html><title>Grid</title>\n",
+        } },
+      ] },
+    },
+    {
+      name: "a page of no project asked for changes reads what was made before through the page, not a project's file",
+      view: {
+        about: about({ project: "", again: true, asked: "Slower." }),
+        done: [{ key: "before", do: "topic.visual.before", status: "ended", output: { exists: true, content: "<p>old</p>" } }],
+      },
+      answer: { do: [
+        { key: "before", must: true, do: "topic.visual.before", with: { topic: "@-topics-3", visual: "v1" } },
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }],
+          changes: [{ from: "visualise/changes.md", with: { asked: "Slower.", before: "<p>old</p>" } }], shows: [],
+        } }] } },
+      ] },
+    },
+    {
+      name: "a page of no project with no tutor of the factory's says how to give it one",
+      view: {
+        about: about({ project: "" }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: false } },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+        { key: "failed", must: true, do: "topic.visual", with: {
+          topic: "@-topics-3", visual: "v1", asked_at: 7, status: "failed",
+          why: "No agent of the factory's is a tutor to make it: add one from the template Visual maker, or ask one by its name.",
+        } },
+      ] },
+    },
+    {
+      name: "tutors all passed over are said with what they hold, and not that there is none",
+      view: {
+        about: about({ project: "" }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: false, passed: [
+            { agent: "visual-maker", holds: "records:write", why: "`visual-maker` holds `records:write`, which ada does not" },
+          ] } },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+        { key: "failed", must: true, do: "topic.visual", with: {
+          topic: "@-topics-3", visual: "v1", asked_at: 7, status: "failed",
+          why: "The factory's tutors hold what you do not, so you cannot ask them: `visual-maker` holds `records:write`. Ask somebody who holds it, or ask another agent by its name.",
+        } },
+      ] },
+    },
+    {
+      name: "a page of no project with an agent named that is not there says so without a project",
+      view: {
+        about: about({ project: "", agent: "scout" }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: false } },
+          { key: "failed", do: "topic.visual", status: "ended", output: {} },
+        ],
+      },
+      answer: { end: "failed" },
+    },
+    {
+      name: "a page of no project's writer is asked for as many as the shipped most, there being no setting to read",
+      view: {
+        about: about({ project: "", kind: "pick", agent: "writer", have: 1, around: "A queue grows." }),
+        done: [{ key: "asks", do: "text.put", status: "ended", output: { text: "Name them." } }],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise/pick.md", with: {
+          title: "Frogs", body: "A queue grows.", most: "2",
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "writer", role: "", prompt: "Name them.", if_available: true, asking: "pick", within: "30m",
+          thread: "pick:@-topics-3:7",
+        } },
+      ] },
+    },
   ],
 };
 
@@ -309,10 +440,15 @@ function pickedAtMost(rows, have) {
 // A page's writer asked to name the passages to make visuals of, and a visual asked for of each.
 function pick(view, about) {
   var steps = new Steps(view);
-  // How many at most: what the project's setting says (on, three, where it says nothing), less what the page has.
-  var read = steps.need("setting", "rows.read", { project: about.project, collection: "page-visuals", fill: { on: true, most: 3 } });
-  if (!read) return steps.answer();
-  var most = pickedAtMost(read.rows || [], Number(about.have) || 0);
+  // How many at most: what the project's setting says (on, three, where it says nothing), less what the page has. A
+  // page of no project has no setting: the shipped most.
+  var rows = [{ on: true, most: 3 }];
+  if (about.project) {
+    var read = steps.need("setting", "rows.read", { project: about.project, collection: "page-visuals", fill: { on: true, most: 3 } });
+    if (!read) return steps.answer();
+    rows = read.rows || [];
+  }
+  var most = pickedAtMost(rows, Number(about.have) || 0);
   if (most === 0) return { end: "picked" };
   var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise/pick.md", with: {
     title: about.title, body: about.around, most: String(most),
@@ -338,7 +474,10 @@ function next(view) {
   // Made again with changes: what was made before, for the agent to change.
   var before = null;
   if (about.again && about.asked) {
-    before = steps.need("before", "fs.read", { path: about.file, missing_ok: true });
+    // A page of no project keeps what was made as an attachment of the page, read through it.
+    before = about.project
+      ? steps.need("before", "fs.read", { path: about.file, missing_ok: true })
+      : steps.need("before", "topic.visual.before", { topic: about.topic, visual: about.visual });
     if (!before) return steps.answer();
   }
   var changes = before
@@ -359,9 +498,7 @@ function next(view) {
   if (!turn) return steps.answer();
   var said = { topic: about.topic, visual: about.visual, asked_at: about.asked_at };
   if (!turn.available) {
-    var why = about.agent
-      ? "There is no agent called `" + about.agent + "` in this project to make it: ask another."
-      : "This project has no tutor to make it: give it an agent in the role `tutor`, or ask one by its name.";
+    var why = notMade(about, turn.passed || []);
     if (!steps.need("failed", "topic.visual", with_(said, { status: "failed", why: why }))) return steps.answer();
     return { end: "failed" };
   }
@@ -371,11 +508,31 @@ function next(view) {
     if (!steps.need("failed", "topic.visual", with_(said, none))) return steps.answer();
     return { end: "failed" };
   }
-  if (!steps.need("write", "fs.write", { path: about.file, content: page })) return steps.answer();
   var made = { status: "made", slot: turn.slot };
   if (typeof turn.cost_usd === "number") made.cost = turn.cost_usd;
+  // A page of no project keeps it as an attachment of the page, attached as it is said to be made.
+  if (!about.project) made.page = page;
+  else if (!steps.need("write", "fs.write", { path: about.file, content: page })) return steps.answer();
   if (!steps.need("made", "topic.visual", with_(said, made))) return steps.answer();
   return { end: "made" };
+}
+
+// Why nobody made it: the one named is not there, there is no tutor, or every tutor was passed over as whoever asked
+// may not ask them (`passed`, what each holds that they do not), in words for a project's page or the factory's.
+function notMade(about, passed) {
+  if (about.agent) {
+    return about.project
+      ? "There is no agent called `" + about.agent + "` in this project to make it: ask another."
+      : "There is no agent called `" + about.agent + "` to make it: ask another.";
+  }
+  if (passed.length) {
+    var holds = passed.map(function (one) { return "`" + one.agent + "` holds `" + one.holds + "`"; }).join(", ");
+    return (about.project ? "This project's" : "The factory's") +
+      " tutors hold what you do not, so you cannot ask them: " + holds + ". Ask somebody who holds it, or ask another agent by its name.";
+  }
+  return about.project
+    ? "This project has no tutor to make it: give it an agent in the role `tutor`, or ask one by its name."
+    : "No agent of the factory's is a tutor to make it: add one from the template Visual maker, or ask one by its name.";
 }
 
 function with_(one, more) {

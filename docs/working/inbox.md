@@ -397,10 +397,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   box on `topic.moved` and `topic.revised` where it has such a line.
 - **A reply may ask for a picture or a simulation** (card 791; the owner,
   2026-12-02: somebody confused by Simulate asks an agent in a comment, in
-  plain words). An agent asked in a reply on a page of a project, which may
-  read and change records, is told last before the reply for it that one can
-  be asked for, of the section the reply is on, and the command that does
-  (`page/visualise.md`, with `page/visualise/section.md` or, on the page as
+  plain words). An agent asked in a reply on a page, which may read and
+  change records, is told last before the reply for it that one can be asked
+  for, of the section the reply is on, and the command that does
+  (`page/visualise.md`, or on a page of no project `page/visualise-factory.md`,
+  whose visual an agent of the factory makes (card 870, A2), with `page/visualise/section.md` or, on the page as
   a whole, `page/visualise/page.md`: files of `behaviours/std/prompts/`, the
   page's project's own first; `topics::asked::visualise_told`, `About::asks`).
   The section is the innermost heading the words commented on stand under, or
@@ -416,7 +417,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   holds neither (`AGENT_SCOPES`), and asking anywhere else it is refused as
   before. `--changes` is what the commenter asked to see, kept as the
   visual's `asked` and told its agent (`visualise/asked.md`, `std/visualise`
-  6). Asked again by anybody not answering there, it keeps no reply.
+  6 and after). Asked again by anybody not answering there, it keeps no reply.
 - **How it came out is said under that reply**, by the factory, once:
   `Topics::follow_visuals` hears `topic.visual` from a cursor kept in the
   journal (`topics`/`visuals-said`), so one made while the daemon was down is
@@ -817,7 +818,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   what it is of, who, when and the cost; Ask for changes, Make again, Put
   in page (a line under the passage that draws it running), Full screen
   and Remove (its file into the Trash); Made again by chooses another of
-  the project's agents for Make again and Ask for changes. While it is made it is watched
+  the project's agents for Make again and Ask for changes. **A page of no
+  project** (card 870, A2; `topics::attached`) has its visual made by an
+  agent of the factory's (`std/visualise` 7 applied in no project: a tutor
+  of no project, or one named), kept as an attachment of the page (it has no
+  folder; `Visual::attached`, one name per asking, the one made before into
+  the Trash as it is made again, `topic.visual.before` reading it for Ask for
+  changes), and played in the box any attached page is (`ViewFrame` from
+  `/api/attachments/<id>/view?whole=1`, no padding of its own) by the same
+  protocol; one whose attachment was taken away by hand says so, with Make
+  again and Remove. Made again by offers the factory's agents there, and Put
+  in page is not offered. With every tutor passed over as whoever asked may
+  not ask them, it says what they hold (`passed`), not that there is none. While it is made it is watched
   (`views/visualmaking.tsx`, `making.ts`): its agent's turn is of a conversation of the asking's own
   (`visual:<page>:<visual>:<asked at>`), by which the client follows the turn's own events from its start (`watching.ts`, since its first
   words may be said before the drawer is drawn)

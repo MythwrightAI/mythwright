@@ -66,6 +66,10 @@ pub struct Visual {
     /// The reply of its page an agent asked for it in answer to, under which how it came out is said; nothing else.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reply: Option<u64>,
+    /// The attachment of its page it is kept as, where the page is of no project and has no folder to keep a file
+    /// in (card 870, A2): its id once made. Nothing for one that is a file of a project.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attached: Option<String>,
 }
 
 /// The visuals a topic's `visuals` holds: a record keeps each item of a list as text, so each is a visual as JSON (an
@@ -118,6 +122,17 @@ pub fn file_of(title: &str, id: &str) -> String {
     format!("{FOLDER}/{}-{}.html", slug(title), id.trim_start_matches('v'))
 }
 
+/// The name a visual of a page of no project is attached to its page under for the asking made at `asked_at`:
+/// its file's name with that time, `<page>-<n>@<at>.html` (an attachment keeps a name and no folder), so that each
+/// asking has a name of its own and a step asked again after a stop finds what it attached before.
+pub fn attached_name(file: &str, asked_at: i64) -> String {
+    let file = file.rsplit('/').next().unwrap_or(file);
+    match file.strip_suffix(".html") {
+        Some(bare) => format!("{bare}@{asked_at}.html"),
+        None => format!("{file}@{asked_at}"),
+    }
+}
+
 /// A passage held to what is kept of one.
 pub fn passage_kept(said: &str) -> String {
     let said = said.trim();
@@ -151,6 +166,8 @@ pub struct Outcome {
     pub why: String,
     pub made_by: String,
     pub cost: Option<f64>,
+    /// The attachment it was kept as, where it was made for a page of no project.
+    pub attached: Option<String>,
 }
 
 /// The visuals of a page once the one `id` came out so: nothing changes where there is no such visual, it is not
@@ -170,6 +187,9 @@ pub fn came_out(visuals: &[Visual], id: &str, outcome: &Outcome) -> Result<Optio
     one.why = if outcome.status == FAILED { why_of(&outcome.why) } else { String::new() };
     one.made_by = outcome.made_by.clone();
     one.cost = outcome.cost;
+    if outcome.attached.is_some() {
+        one.attached = outcome.attached.clone();
+    }
     Ok(Some(now))
 }
 

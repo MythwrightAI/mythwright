@@ -34,7 +34,7 @@ fn the_section_asked_on_is_the_innermost_heading_the_words_stand_under_or_over_t
 fn an_agent_is_told_the_command_of_the_section_or_to_name_one_in_the_words_that_ship() {
     let told = |words: &blocks::told::Prompt, with: &[(&str, &str)]| words.told(None, None, with);
     let cli = brand::CLI;
-    let on = visualise_told("@-topics-3", "Scaling out", "Load", told);
+    let on = visualise_told("@-topics-3", ("Scaling out", "Load"), true, told);
     for said in [
         "The reply is on the section \"Load\", so ask for it so:".to_string(),
         format!(
@@ -45,9 +45,14 @@ fn an_agent_is_told_the_command_of_the_section_or_to_name_one_in_the_words_that_
     ] {
         assert!(on.contains(&said), "{said}\nnot in:\n{on}");
     }
-    let whole = visualise_told("@-topics-3", "Scaling out", "", told);
+    assert!(on.contains("an agent of the page's project makes it"), "{on}");
+    let whole = visualise_told("@-topics-3", ("Scaling out", ""), true, told);
     assert!(whole.contains("The reply is on the page as a whole"), "{whole}");
     assert!(whole.contains("--heading \"<the section's heading>\""), "{whole}");
+    // On a page of no project, an agent of the factory makes it, asked by the same command (card 870, A2).
+    let factory = visualise_told("@-topics-3", ("Scaling out", "Load"), false, told);
+    assert!(factory.contains("an agent of the factory makes it"), "{factory}");
+    assert!(factory.contains("--heading \"Load\" --simulation"), "{factory}");
 
     // Told last before the reply that is for it, and nothing where it is not.
     let about =

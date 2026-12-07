@@ -286,12 +286,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             let made = client.post(&path, asked).await?;
             show(client, &made, || {
                 let visual = &made["visual"];
-                format!(
-                    "{} is being made, as {} in {}",
-                    text(visual, "id"),
-                    text(visual, "file"),
-                    text(&made, "project")
-                )
+                format!("{} is being made, as {}", text(visual, "id"), text(&made, "kept"))
             });
         }
         Some("unvisualise") => {
