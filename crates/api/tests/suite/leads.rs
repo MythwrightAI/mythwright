@@ -128,6 +128,23 @@ async fn over(rig: &Rig, after: u64) {
         .await;
 }
 
+/// Waits until `count` sayings of workers are over, after `after`: where two
+/// wait out the same wait, the first over is not the second, which may not
+/// have said anything yet (card 1008).
+async fn all_over(rig: &Rig, after: u64, count: usize) {
+    let mut heard = rig.follow_after(after, "run.finished");
+    crate::soon(&format!("{count} sayings over after {after}"), async {
+        let mut seen = 0;
+        while seen < count {
+            let event = heard.next().await.unwrap();
+            if event.data["blueprint"] == "std/asks@1" {
+                seen += 1;
+            }
+        }
+    })
+    .await;
+}
+
 /// Makes `card` ready, and waits for its worker to have said something on
 /// it: what was said there then.
 async fn worked(rig: &Rig, card: &str, count: usize) -> Vec<(String, String)> {
@@ -400,7 +417,8 @@ async fn what_another_agents_turn_in_the_round_answers_goes_to_the_card_first_an
     );
     assert!(!said(&rig).await.contains("Looks fine."), "nothing in the channel before its time");
     clock.advance(HOUR);
-    over(&rig, before).await;
+    // Both sayings, the worker's and the looker's, waited out the same hour: each is over before the channel is read.
+    all_over(&rig, before, 2).await;
     let channel = said(&rig).await;
     assert!(
         channel.contains(&format!("shop-looker-1 reported on [{id}]")) && channel.contains("Looks fine."),
