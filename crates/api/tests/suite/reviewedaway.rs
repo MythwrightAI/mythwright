@@ -106,11 +106,16 @@ impl Scenario for ReviewedAway {
         }
         let id = play.note("card").to_string();
         let column = fleets::card(&play.rig, &id).await["status"].clone();
+        // Whoever looks is let work, however often it is asked from here;
+        // where its review is over already, the card is made ready again
+        // at once, so that what is waited for after is still to be said.
+        if nth == 2 {
+            crate::pass(&PathBuf::from(play.note("work")), 100);
+        }
+        let again = if self.listed { 3 } else { 2 };
         match (nth, column.as_str()) {
             (1, Some("review")) => move_card(&play.rig, &id, "draft", Some("Not yet.")).await,
-            // Whoever looks is let work, however often it is asked from here.
-            (2, _) => crate::pass(&PathBuf::from(play.note("work")), 100),
-            (3, Some("draft")) => move_card(&play.rig, &id, "ready", Some("Now.")).await,
+            (nth, Some("draft")) if nth == again => move_card(&play.rig, &id, "ready", Some("Now.")).await,
             _ => {}
         }
     }
@@ -130,8 +135,9 @@ impl Scenario for ReviewedAway {
                 play.times(|place| place.topic == "instance.finished" && place.within("std/review")) >= 1
                     && first_turn_over(play)
             }
-            // The first turn of whoever looked is over, however it ended.
-            2 => first_turn_over(play),
+            // The first turn of whoever looked is over, however it ended:
+            // the one a list laid once it is let work.
+            2 if self.listed => first_turn_over(play),
             _ => tidied(play) == 1,
         }
     }
