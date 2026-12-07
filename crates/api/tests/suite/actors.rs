@@ -345,12 +345,6 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("ui/src/envrules.ts", 1, NO_PERSON),
     (
-        "ui/src/external.ts",
-        1,
-        "says what is offered to be added to a channel, which is people and agents only (a conductor \
-         comes in by what it says), an agent as one and anybody else as a person",
-    ),
-    (
         "ui/src/following.ts",
         2,
         "a followed line's place `kind:thing`, and who changed what is followed named by the tail of \
