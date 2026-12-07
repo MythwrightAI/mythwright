@@ -188,7 +188,10 @@ async fn a_template_naming_groups_puts_each_agent_made_from_it_in_them_vouched_f
         .await;
     assert_eq!(saved.0, StatusCode::OK, "{}", saved.1);
     let gives = saved.1.to_string();
-    assert!(gives.contains("holds nothing of its own") && gives.contains("in the groups reviewers"), "{gives}");
+    assert!(
+        gives.contains("holds nothing of its own") && gives.contains("in the groups reviewers"),
+        "{gives}"
+    );
 
     // In place of scopes: it holds nothing of its own, and what the group holds.
     let added = rig.send("/api/agents", json!({ "name": "checker-1", "template": "checker" })).await;
