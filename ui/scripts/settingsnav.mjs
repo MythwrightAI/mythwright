@@ -67,13 +67,15 @@ try {
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
   expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
-  for (const name of ['Theme', 'Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+  for (const name of ['Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   expect('no row of links across the top', (await page.locator('.settings-sections').count()) === 0);
   const shown = page.locator('.settings-shown');
-  expect('one section shown, the first', (await shown.getAttribute('data-section')) === 'theme' && (await shown.locator('.panel-head > h2').first().innerText()) === 'Theme');
+  // Theme is a part of Appearance (card 1053): no section of its own, the first section Appearance with Theme in it.
+  expect('Theme not a section of its own', !items.includes('Theme'));
+  expect('one section shown, the first: Appearance, its Theme in it', (await shown.getAttribute('data-section')) === 'appearance' && (await shown.locator('.panel-head > h2').first().innerText()) === 'Appearance' && (await shown.getByRole('radiogroup', { name: 'Theme' }).count()) === 1);
   const left = await nav.boundingBox();
   const right = await shown.boundingBox();
   expect(`the list at the left of what it shows, got ${JSON.stringify([left, right])}`, left && right && left.x + left.width <= right.x + 1 && Math.abs(left.y - right.y) < 40);
