@@ -198,6 +198,16 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table, a relation's cell is a link too: its
   words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
+- A link read beside its page (cards 966, 1019) that is word for word a text of a row of a table of
+  the page's project shows that row at the top of the drawer, as Notion's side peek shows a database
+  page's properties (card 1048, `views/linkedrow.tsx`, decided in `ui/src/linkedrows.ts` with cases):
+  its table and name, which opens it, and its fields drawn and set by `DocProps` (`row="row"`, the
+  fields `shownFields` lets through: not the text that is the link, its name, a button or a page of
+  words), each label's tip the column's description. Asked of `GET /api/pages/{id}/rowed`, read again
+  as a row of the project is added, changed or taken away. Nothing where the link is no row's; where
+  it is several rows', a line saying so and each row's name, and none set from there. A framed page
+  fills the drawer under it to the drawer's foot (`article.css`), and the frame is named by
+  `aria-label`, never `title`, which the browser draws where the pointer that opened it rests.
 - A document's properties are at the top of **Details** in its page's tool window (card 840, the
   owner's move from a panel at the page's right: `views/topicdrawer.tsx`; the rows `views/docprops.tsx`,
   decided in `ui/src/docprops.ts` with cases), a group of their own under a quiet heading
