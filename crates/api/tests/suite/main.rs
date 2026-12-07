@@ -298,6 +298,7 @@ mod proposalraced;
 mod publicsite;
 mod queued;
 mod quiet;
+mod quoted;
 mod ran;
 mod readme;
 mod reapplied;
