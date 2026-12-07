@@ -101,7 +101,10 @@ async fn everything_s_history_is_every_project_s_lines_and_the_pages_newest_firs
         .await;
     written(&rig, "mill-1", "board.item.moved").await;
     written(&rig, "shop-1", "record.commented").await;
+    // A page made is made and revised in one write, and each of the two is a line of its own, written as the
+    // keeper of histories comes to it: both are waited for (card 1061).
     written(&rig, &page, "record.created").await;
+    written(&rig, &page, "topic.revised").await;
     written(&rig, "shop-notes-1", "record.created").await;
 
     let whole = rig.read(&format!("/api/history?{from}")).await;
