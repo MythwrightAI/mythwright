@@ -3,7 +3,8 @@
 // is set up: the kind of chart, what goes along the x axis (and where that
 // is a date, which text says the time of day on it), what goes up the y
 // axis or that its rows are counted, what colours its points, and a log
-// scale. Each change is a change to the view (`changedChart`): the
+// scale, and of bars along words their order (by the axis, or by value high
+// to low: card 1060, where a chart is no longer sorted as a view is). Each change is a change to the view (`changedChart`): the
 // reader's draft of a view everybody sees until saved for everyone, saved
 // at once for one's own; and the range each axis is held to, so that the
 // view opens zoomed (card 879). Nothing is decided here.
@@ -88,6 +89,19 @@ export function ChartSettings({ fields, said, onChart }: ChartOf) {
         </div>
       )}
       {!choice.count && <FieldSelect label="Colour by" value={now.colour ?? null} fields={offers.colour.filter((field) => field.name !== now.x)} none="None" onPick={(name) => change({ colour: name })} />}
+      {(choice.kind === 'bars' || choice.kind === 'stacked') && (
+        // A chart is not sorted as a view is (card 1060): bars along words are put in an order of their own.
+        <div class="layout-option chart-option" role="radiogroup" aria-label="Bars in order">
+          <span class="grow">Bars in order</span>
+          <span class="chart-kinds">
+            {(['axis', 'value'] as const).map((order) => (
+              <button key={order} type="button" role="radio" class="ghost chart-kind" aria-checked={(choice.order ?? 'axis') === order} title={order === 'axis' ? `As ${xColumn?.name ?? 'the x axis'} has them` : 'The highest first'} onClick={() => change({ order })}>
+                {order === 'axis' ? 'Axis' : 'Value, high to low'}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
       <label class="layout-option chart-option" title={choice.kind === 'stacked' ? 'Stacked bars are drawn on a scale that starts at nothing' : 'Each ruling ten times the one under it, for values far apart'}>
         <span class="grow">Log scale</span>
         <input type="checkbox" role="switch" class="switch" aria-label="Log scale" disabled={choice.kind === 'stacked'} checked={choice.log && choice.kind !== 'stacked'} onChange={(event) => change({ log: event.currentTarget.checked })} />

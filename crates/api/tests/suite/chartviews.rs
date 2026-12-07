@@ -111,6 +111,7 @@ async fn a_chart_that_names_what_cannot_be_drawn_so_is_refused_in_a_sentence() {
             json!({ "x": "seconds", "kind": "scatter", "x_to": "2026-11-22" }),
             "which is numbers, to what is no number",
         ),
+        (json!({ "x": "kind", "count": true, "order": "random" }), "in the order `random`, which is none"),
     ];
     for (chart, says) in wrong {
         let (status, refused) =
@@ -118,6 +119,12 @@ async fn a_chart_that_names_what_cannot_be_drawn_so_is_refused_in_a_sentence() {
         assert_eq!(status, StatusCode::BAD_REQUEST, "{chart}: {refused}");
         assert!(refused.to_string().contains(says), "{chart} is refused saying {says}: {refused}");
     }
+    // Bars along words are drawn in an order of the chart's own (card 1060), kept with it.
+    let (status, ordered) = rig
+        .post(VIEWS, json!({ "name": "most", "kind": "chart", "chart": { "x": "kind", "count": true, "order": "value" } }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{ordered}");
+    assert_eq!(named(&ordered, "views", "most")["chart"]["order"], "value", "{ordered}");
     // What every row has is a time too: when it was made.
     let (status, made) = rig
         .post(VIEWS, json!({ "name": "made", "kind": "chart", "chart": { "x": "created", "count": true } }))

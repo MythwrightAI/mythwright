@@ -11,7 +11,8 @@
 //
 //   - Builds says New build on the row of its tools in every layout, its
 //     right end at the row's, on the line of Filter and Sort (their middles
-//     level), at the same place in each; the head has no button of its own
+//     level) where the row has them (a chart's are on its own bar, card
+//     1060), at the same place in each; the head has no button of its own
 //     for a new row;
 //   - pressed on the table, a row is written at the table's foot as + New
 //     there does, and Enter adds it; pressed on the chart, the calendar and
@@ -125,7 +126,9 @@ try {
         return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, middle: (box.top + box.bottom) / 2 };
       };
       const adds = row.querySelector(':scope > .view-new');
-      return { adds: adds && of(adds), row: of(row), filter: of(row.querySelector('.view-filter-open')), sort: of(row.querySelector('.view-sort-open')) };
+      const filter = row.querySelector('.view-filter-open');
+      const sort = row.querySelector('.view-sort-open');
+      return { adds: adds && of(adds), row: of(row), filter: filter && of(filter), sort: sort && of(sort) };
     });
   const near = (a, b) => Math.abs(a - b) <= 1;
   const seen = [];
@@ -135,7 +138,9 @@ try {
     const at = await placed();
     const said = `${layout}: ${JSON.stringify(at)}`;
     expect(`New build at the row's right end, ${said}`, near(at.adds.right, at.row.right));
-    expect(`New build on the line of Filter and Sort, ${said}`, near(at.adds.middle, at.filter.middle) && near(at.adds.middle, at.sort.middle) && at.adds.left > at.sort.right);
+    // A chart's Filter and search are on its own bar and it has no Sort (card 1060): its row holds New alone.
+    if (layout === 'chart') expect(`no Filter nor Sort in a chart's row, ${said}`, at.filter === null && at.sort === null);
+    else expect(`New build on the line of Filter and Sort, ${said}`, near(at.adds.middle, at.filter.middle) && near(at.adds.middle, at.sort.middle) && at.adds.left > at.sort.right);
     seen.push(at.adds);
     if (layout === 'table') {
       await newBuild.click();

@@ -607,6 +607,8 @@ export interface ChartSaid {
   /** Where its x axis is held from and to: a number, or along a time a day with the time of day or not (`2026-11-22T09:30`). */
   x_from?: number | string | null;
   x_to?: number | string | null;
+  /** The order of bars along words (card 1060): as the x axis has its places, or by value, the highest first. Nothing is `axis`. */
+  order?: 'axis' | 'value' | null;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */

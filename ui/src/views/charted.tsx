@@ -32,6 +32,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHART_ZOOMS } from '../chartcommands.ts';
+import { levelOf, placesAt, placesLevel } from '../chartlevel.ts';
 import { extentOf, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
@@ -39,6 +40,8 @@ import { barAt, boundsOf, DRAGGED, draggedAlong, heldRange, heldScale, keptNumbe
 import type { Bar, Held, Plot, Range, Spot } from '../chartzoom.ts';
 import { classes } from '../util.ts';
 import { Mark, shapeOf, Tip, toneOf } from './chartmarks.tsx';
+import { ChartRange } from './chartrange.tsx';
+import type { Ranged } from './chartrange.tsx';
 
 /** How tall a panel is drawn where it is read among words; in full screen it takes the room there is. */
 const HEIGHT = 240;
@@ -113,6 +116,8 @@ export interface Tools {
   hidden: ReadonlySet<string>;
   /** Says what works a panel by its key, until it is gone (`null`). */
   enlist: (key: string, works: Works | null) => void;
+  /** Told each time a panel is zoomed otherwise, or drawn over another range: what says the zoom follows it. */
+  zoomed?: () => void;
 }
 
 /** What a panel does for its chart's bar and keys. */
@@ -121,6 +126,10 @@ export interface Works {
   act: (id: string) => boolean;
   /** The places of each series drawn within the range it is drawn over (those chosen, where some are), by name. */
   inRange: () => Map<string, number[]>;
+  /** How far an axis is zoomed, as a percentage of all it reaches (card 1060, `chartlevel.ts`). */
+  level: (axis: 'x' | 'y') => number;
+  /** Zoomed to `level` percent about the middle of what is drawn, of the axes the bar says (both: as the x axis's level says): whether it changed. */
+  zoomTo: (level: number, axes: Axes) => boolean;
 }
 
 /** How much a press of the bar's zoom zooms: a third in, or half as much again out. */
@@ -363,6 +372,12 @@ export function PanelChart({ plot, panel: given, kind, log, tall, small, onPick,
   const xSaid = (value: number) => (plot.time ? timeSaid(value) : xs ? tickSaid(value, xScale!) : (plot.labels[value] ?? ''));
   const parts = [yHeld && `Y ${rangeSaid(yHeld, (value) => tickSaid(value, scale, panel.unit))}`, (zoom?.x ?? xHeld) && `${plot.axis || 'X'} ${rangeSaid((zoom?.x ?? xHeld)!, xSaid)}`].filter(Boolean);
   const keeps = onKeep && zoom && (zoom.y || (zoom.x && xs));
+  // The ranges typed, from the line that says what it is zoomed or held to (card 1060).
+  const [ranging, setRanging] = useState(false);
+  const ranged = (): { x: Ranged; y: Ranged } => ({
+    x: { name: plot.axis || 'X', kind: plot.time ? 'time' : xs ? 'number' : 'words', now: xs ? xNow! : win!, all: xs ? xAll! : { lo: 0, hi: Math.max(0, count - 1) }, labels: xs ? undefined : plot.labels },
+    y: { name: 'Y', kind: logged ? 'log' : 'number', now: yNow, all: yAll },
+  });
   const reset = () => {
     const was = zoom !== null || chosen !== null;
     setZoom(null);
@@ -392,12 +407,26 @@ export function PanelChart({ plot, panel: given, kind, log, tall, small, onPick,
     }
     return places;
   };
-  const works = useRef({ act, inRange });
-  works.current = { act, inRange };
+  const level = (axis: 'x' | 'y'): number => {
+    if (axis === 'y') return levelOf(yNow, yAll, logged);
+    return xs ? levelOf(xNow!, xAll!) : placesLevel(places, count);
+  };
+  const zoomTo = (wanted: number, axes: Axes): boolean => {
+    const factor = level(axes === 'y' ? 'y' : 'x') / wanted;
+    if (xs || axes === 'y') return zoomAt(factor, 0, 0.5, 0.5, axes, true);
+    // An axis of words by whole places: where that comes to the places drawn now, the y axis alone moves, as it would.
+    const steps = places - placesAt(wanted, count);
+    return steps === 0 ? axes === 'xy' && zoomAt(factor, 0, 0.5, 0.5, 'y', true) : zoomAt(factor, steps, 0.5, 0.5, axes, true);
+  };
+  const works = useRef({ act, inRange, level, zoomTo });
+  works.current = { act, inRange, level, zoomTo };
   useEffect(() => {
-    tools.enlist(clip, { act: (id) => works.current.act(id), inRange: () => works.current.inRange() });
+    tools.enlist(clip, { act: (id) => works.current.act(id), inRange: () => works.current.inRange(), level: (axis) => works.current.level(axis), zoomTo: (wanted, axes) => works.current.zoomTo(wanted, axes) });
     return () => tools.enlist(clip, null);
   }, [tools.enlist]);
+  // What says the zoom follows it, however it was zoomed.
+  const drawnOver = JSON.stringify([xNow, yNow, win]);
+  useEffect(() => tools.zoomed?.(), [drawnOver]);
   /** The box as a drag draws it: across the whole plot along an axis the box does not zoom. */
   const boxed = (from: { x: number; y: number }, x: number, y: number) => {
     const [x1, y1] = [Math.max(left, Math.min(left + plotW, x)), Math.max(TOP, Math.min(TOP + plotH, y))];
@@ -417,9 +446,9 @@ export function PanelChart({ plot, panel: given, kind, log, tall, small, onPick,
       <div class="chart-panel-head">
         <div class="chart-panel-title">{title}</div>
         {parts.length > 0 && (
-          <span class="chart-held faint" title={zoom ? 'Zoomed in by a box dragged over it or by Ctrl and the wheel: double-click the chart or Reset zoom to go back' : "Held to this range in the view's chart settings"}>
+          <button type="button" class="ghost chart-held faint" aria-expanded={ranging} title={`${zoom ? 'Zoomed in by a box dragged over it or by Ctrl and the wheel: double-click the chart or Reset zoom to go back' : "Held to this range in the view's chart settings"}. Press to type the range.`} onClick={() => setRanging(!ranging)}>
             {zoom ? 'Zoomed' : 'Held'}: {parts.join(' · ')}
-          </span>
+          </button>
         )}
         {chosen && (
           <span class="chart-chosen-count faint" title="Chosen by a box: Copy as CSV copies these alone, and Escape or Reset lets them go">
@@ -438,6 +467,17 @@ export function PanelChart({ plot, panel: given, kind, log, tall, small, onPick,
           </button>
         )}
       </div>
+      {ranging && (
+        <ChartRange
+          {...ranged()}
+          onZoom={(x, y) => {
+            setEased(true);
+            setZoom(withAxis(withAxis(zoom, 'x', x), 'y', y));
+            setRanging(false);
+          }}
+          onClose={() => setRanging(false)}
+        />
+      )}
       <div
         ref={host}
         class="chart-plot"

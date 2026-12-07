@@ -870,6 +870,24 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
   its zooms and folds the rest, series too, into More. A relation's small chart among a row's properties has no bar, its
   marks alone saying anything there (`namedchart.mjs`), and its keys all the same. `chartbar.mjs` checks it.
+- **The zoom said and set, and the ranges typed** (card 1060; `views/chartlevel.tsx`, `views/chartrange.tsx`,
+  `chartlevel.ts` with cases). Beside Zoom out a box says the zoom as a percentage of all the axis reaches (100%; half of
+  it 200%; an axis of words by its places; a log axis by powers of ten), of the axis the bar zooms (both: the x axis's),
+  as the first panel is (`Works.level`): each panel tells the bar as it is drawn over another range (`Tools.zoomed`), so
+  the box follows the buttons, the keys, a box drawn, the wheel and Reset (100%). Typed, with or without %, Enter zooms
+  about the middle of what is shown (`Works.zoomTo`, held to the chart's limits), Escape puts back what was there, a
+  word is said wrong; the wheel over it is a press of Zoom in (up) or out (down) a notch, the page not scrolled. Named
+  `Zoom, 150 percent`. The line that says what a panel is zoomed or held to is a button that opens its ranges: an x and a
+  y from and to, each of its axis's kind (a date and time, a number, a place of words; a log axis above nothing), first
+  saying what is drawn, an empty box that end of it all; Enter zooms there, Escape leaves it, a range that is no range
+  is said and not applied. In full screen the bar is on Exit full screen's line, its middle at the button's, clear of
+  it and shown (`charts.css`); a written table's chart, whose first line is what it is drawn by, has that line there.
+- **A chart view's tools** (card 1060). A view laid out as a chart has no row of filter, sort and search: its Filter
+  and its search are on the chart's bar at its end (`ChartLayout`, `useTune(…, sortless)`), a filter's chips under the
+  bar, and Sort is offered nowhere for it; the row keeps only New and the draft's note, where there are those. Bars
+  along words are put in an order of the chart's own, in its settings (*Bars in order*: Axis, or Value, high to low;
+  `order` of the view's `chart`, `barsOrdered`), and a chart view saved with a sort keeps it. `chartlevel.mjs` checks
+  both.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's

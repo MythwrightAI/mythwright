@@ -70,7 +70,14 @@ pub struct Chart {
     /// Where its x axis ends, held there: as `x_from`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_to: Option<Value>,
+    /// The order of a chart of bars along words (card 1060): `axis`, as the x axis has its places, or `value`, the
+    /// highest first; nothing is `axis`. A chart is not sorted as a view is: what a view's sort says stays with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<String>,
 }
+
+/// The orders a chart of bars along words is drawn in.
+pub const ORDERS: &[&str] = &["axis", "value"];
 
 /// An end of an axis's range as it is said: a number, or a day with the time of day or not.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -116,7 +123,7 @@ impl Chart {
             Some(said) => {
                 let chart: Chart = serde_json::from_value(said.clone()).map_err(|_| {
                     Error::invalid(format!(
-                        "the view `{view}` says `chart`, which is what it draws as a chart: any of `kind` ({}), `x` (a column), `time` (where `x` is a date, the text column of the time of day), `y` (a list of columns of numbers), `colour` (a column), `count` and `log` (true or false), and `y_from`, `y_to`, `x_from` and `x_to` (where an axis is held), as in `chart: {{ kind: scatter, x: date, time: began, y: [seconds], colour: kind, y_from: 75, y_to: 150 }}`",
+                        "the view `{view}` says `chart`, which is what it draws as a chart: any of `kind` ({}), `x` (a column), `time` (where `x` is a date, the text column of the time of day), `y` (a list of columns of numbers), `colour` (a column), `count` and `log` (true or false), `y_from`, `y_to`, `x_from` and `x_to` (where an axis is held), and `order` (`axis` or `value`, of bars along words), as in `chart: {{ kind: scatter, x: date, time: began, y: [seconds], colour: kind, y_from: 75, y_to: 150 }}`",
                         KINDS.join(", ")
                     ))
                 })?;
@@ -157,6 +164,7 @@ impl Chart {
             time: word(self.time),
             y: (!y.is_empty()).then_some(y),
             colour: word(self.colour),
+            order: word(self.order),
             y_from: self.y_from.filter(|said| !said.is_null()),
             y_to: self.y_to.filter(|said| !said.is_null()),
             x_from: self.x_from.filter(|said| !said.is_null()),
@@ -244,6 +252,11 @@ impl Chart {
             return Err(Error::invalid(format!(
                 "{view} is drawn as a `{kind}` chart, which is no kind of chart; there are: {}",
                 KINDS.join(", ")
+            )));
+        }
+        if let Some(order) = self.order.as_deref().filter(|order| !ORDERS.contains(order)) {
+            return Err(Error::invalid(format!(
+                "{view} draws its bars in the order `{order}`, which is none: say `axis` (as the x axis has them) or `value` (the highest first)"
             )));
         }
         let kind_of = |name: &str| kinds.iter().find(|(one, _)| *one == name).map(|(_, kind)| *kind);

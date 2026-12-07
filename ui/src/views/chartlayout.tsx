@@ -6,7 +6,9 @@
 // a view everybody sees until saved for everyone like any change to a view;
 // it is changed in the Layout part of the Tools panel (`ChartSettings`),
 // where the range each axis is held to is set too, or kept from a box
-// dragged over the chart (Keep range, card 879).
+// dragged over the chart (Keep range, card 879). Its Filter and its search are
+// on the chart's own bar, its filter's chips under it, and it offers no Sort
+// (card 1060): bars along words are put in an order of the chart's own.
 //
 // A table small enough to be read whole (`WHOLE`) is drawn from the rows
 // the page holds, filtered and searched as the view is. One larger is read
@@ -25,7 +27,10 @@ import type { From } from '../rowsapi.ts';
 import type { Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { Panels } from './chartbar.tsx';
+import { tuneOf } from './laid.tsx';
 import type { Views } from './laid.tsx';
+import { FindBox } from './viewfind.tsx';
+import { useTune } from './viewtune.tsx';
 
 /** What a chart of a large table read: the rows, the latest first, and whether the view shows more than were read. */
 interface Read {
@@ -90,6 +95,8 @@ function useChartRows(on: boolean, views: Views): Read | null {
  */
 export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; rows: Row[] | null; of?: number | null; what: string; onOpen: (row: Row) => void }) {
   const read = useChartRows(rows === null, views);
+  // Its Filter and its search on its own bar, and no Sort: a chart orders its bars itself (card 1060).
+  const tune = useTune(tuneOf(views, rows, null, what), true);
   const drawn = rows ?? read?.rows ?? null;
   const said = views.view.chart ?? null;
   const fields = views.heads.fields;
@@ -123,6 +130,13 @@ export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; r
               held={heldFor(said)}
               onKeep={onChart && ((range) => onChart((was) => changedChart(was, fields, keptRange(range, plot.time === true))))}
               onLog={onChart && ((on) => onChart((was) => changedChart(was, fields, { log: on })))}
+              more={
+                <>
+                  {tune.buttons}
+                  <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />
+                </>
+              }
+              under={tune.chips}
             />
           </>
         ) : (

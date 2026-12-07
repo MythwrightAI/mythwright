@@ -87,7 +87,12 @@
 .chart-none, .chart-note { margin: 0; font-size: calc(12px * var(--size)); }
 
 /* In full screen, the same controls over panels that take the room there is. */
-.full-box.chart-full:fullscreen { display: flex; flex-direction: column; padding: 52px 24px 20px; box-sizing: border-box; }
+.full-box.chart-full:fullscreen { display: flex; flex-direction: column; padding: 12px 24px 20px; box-sizing: border-box; }
+/* Its first line is Exit full screen's (card 1060; the owner: "make the design bar inline with the exit full screen
+   button"): the chart's bar, or what it is drawn by, as tall as that button and its middle at the button's, leaving the
+   button its room at the right. */
+.full-box.chart-own-full:fullscreen > .chart-charted > .chart-tools-row, .full-box.chart-full:fullscreen > .chart-view > .chart-controls { min-height: calc(28px * var(--tall)); padding-right: calc(150px * var(--size)); }
+.full-box.chart-own-full:fullscreen .chart-tools { opacity: 1; }
 .full-box.chart-full:fullscreen .chart-view { flex: 1; min-height: 0; border: 0; }
 .full-box.chart-full:fullscreen .chart-panels { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
 .full-box.chart-full:fullscreen .chart-plot { flex: 1; min-height: 240px; }
@@ -202,3 +207,25 @@
 .chart-legend-key { display: inline-flex; align-items: center; gap: 4px; height: calc(22px * var(--tall)); padding: 0 4px; color: inherit; font: inherit; }
 .chart-legend li[data-hidden] { opacity: 0.45; }
 .chart-legend li[data-hidden] .chart-legend-key { text-decoration: line-through; }
+/* The zoom said and set beside the zoom buttons (card 1060, views/chartlevel.tsx): as wide as 9,999% and no wider. */
+.chart-level { flex: none; width: 4.8em; height: calc(24px * var(--tall)); margin: 0 2px; padding: 0 5px; border: 1px solid transparent; border-radius: calc(5px * var(--round)); background: none; color: var(--dim); font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; text-align: center; }
+.chart-level:hover { border-color: var(--line); color: var(--text); }
+.chart-level:focus { border-color: var(--line-strong); background: var(--bg1); color: var(--text); outline: none; }
+.chart-level[data-wrong] { border-color: var(--bad); }
+/* What a panel is zoomed or held to, pressed to type its ranges (card 1060, views/chartrange.tsx). */
+.chart-panel-head > .chart-held { height: auto; padding: 1px 4px; color: var(--faint); text-align: left; }
+.chart-panel-head > .chart-held:hover, .chart-panel-head > .chart-held[aria-expanded="true"] { color: var(--text); }
+.chart-ranged { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg1); font-size: calc(12.5px * var(--size)); }
+.chart-ranged-axis { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.chart-ranged-name { font-weight: 600; }
+.chart-ranged input, .chart-ranged select { width: auto; max-width: 100%; min-width: 0; height: calc(26px * var(--tall)); font-size: inherit; }
+.chart-ranged input[type='number'] { width: 8em; }
+.chart-ranged-wrong { flex-basis: 100%; color: var(--bad); }
+.chart-ranged-hint { flex-basis: 100%; }
+/* A chart view's Filter and search on its bar (card 1060): as tall as the bar's own buttons. Folded in full screen, as on
+   a phone, the bar keeps its zooms on Exit full screen's line, and these wait for it to be left. */
+.chart-tools-extra { display: inline-flex; align-items: center; gap: 1px; }
+.chart-tools-extra .board-act { min-width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; }
+.full-box:fullscreen .chart-charted[data-folded] .chart-tools-extra { display: none; }
+/* A chart view's filter chips under its bar: a line of their own, never a share of the chart's height. */
+.chart-charted > .view-chips { flex: none; flex-basis: auto; margin-top: 0; }

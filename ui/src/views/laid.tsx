@@ -51,7 +51,7 @@ import { isStamped } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
 import { ChartLayout } from './chartlayout.tsx';
-import { FindBox, NewButton, useViewsKept } from './viewfind.tsx';
+import { FindBox, NewButton, useViewsKept, ViewTools } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
 import { signs } from './signs.tsx';
 import type { TuneProps } from './viewtune.tsx';
@@ -382,16 +382,28 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
     <>
       {aside && <Beside project={views.of.project} name={views.of.name} />}
       <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} onMenu={onMenu} renaming={renaming} onRenamed={onRenamed} />
-      <TuneRow
-        {...tune}
-        // At the row's right end and over its own room: the table under it does not move when it comes or goes.
-        end={views.drafted && <DraftBar {...views.drafted} />}
-        // A new row, for whoever may write one, at the row's right end in every layout, as Notion's New (card 885).
-        adds={onNew && <NewButton what={what} onNew={onNew} />}
-        gear={layoutGear}
-      >
-        {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
-      </TuneRow>
+      {views.layout === 'chart' ? (
+        // A chart's Filter and Search are on its own bar, and its filter's chips under it (card 1060, `chartlayout.tsx`):
+        // the row keeps only what stands at its right end, where there is any: New, the draft and the Layout gear (card 1052).
+        (views.drafted || onNew || layoutGear) && (
+          <ViewTools>
+            {onNew && <NewButton what={what} onNew={onNew} />}
+            {views.drafted && <DraftBar {...views.drafted} />}
+            {layoutGear}
+          </ViewTools>
+        )
+      ) : (
+        <TuneRow
+          {...tune}
+          // At the row's right end and over its own room: the table under it does not move when it comes or goes.
+          end={views.drafted && <DraftBar {...views.drafted} />}
+          // A new row, for whoever may write one, at the row's right end in every layout, as Notion's New (card 885).
+          adds={onNew && <NewButton what={what} onNew={onNew} />}
+          gear={layoutGear}
+        >
+          {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
+        </TuneRow>
+      )}
       {views.filter.length > 0 && <Counted what={what} shown={counted && views.layout === 'table' ? counted.count : rows ? filtered(rows, views.filter, views.fields, readerNow()).length : undefined} of={counted?.of ?? rows?.length} />}
     </>
   );
