@@ -219,6 +219,27 @@ aged three days and packed by `runs.pack`):
 - **So, at one event a second, for a telemetry stream**: about 363 MB of lines a day whole and 18 MB packed, in place
   of the estimate's 1.3 GB and 89 MB, which were insights' shape.
 
+**Measured by K3** (card 1042, 2026-12-07, `MEASURE=1 cargo test --release -p runs deletedcost` on the gate's
+machine, its load between 13 and 35 from the other lanes): a journal of 64,001 runs shaped as a telemetry round's
+(an event of about 600 bytes, two steps), packed into eight parts of 8,000 runs (the most a part holds) and one of
+the run held, then deleted by one night:
+
+| A batch of at most | Batches | A batch's one checked write, the longest of the night | The whole night |
+|---|---|---|---|
+| 8,000 runs (as built) | 8 | 135, 160, 236 and 252 ms; once 2,286 ms | 2.9 to 4.5 s; once 12.4 s |
+| 4,000 runs | 16 | 2,056 ms | 10.9 s |
+| 2,000 runs | 32 | 74, 123, 217 and 404 ms | 5.3 to 8.7 s |
+
+- **The write is under a second at 8,000 runs**, about 30 µs a run: each run's row read again and checked, its
+  holds asked again, its rows taken and its `runs_gone` row written, and every survivor named. The two writes past
+  a second (one at 8,000, one at 4,000) came with the machine at its busiest, and the smaller batch was not spared:
+  what they waited on was the disk (`write_to_the_disk`), not the runs. So **a batch stays at 8 parts and 8,000
+  runs** (`runs::archive::deleted::BATCH_RUNS`), and a part's runs are split between batches where they come to
+  more, which a smaller cap would do to every telemetry part: each part written again once a batch, the night twice
+  as long for no write shorter where the disk is slow.
+- **The deletions files** of these 64,000 runs came to 3.5 MB, about 55 bytes a run with its row and its line (the
+  runs of this measure are smaller than K1's telemetry round's, so the figure is of this shape only).
+
 O3 can go ahead once K1 to K3 are built (§6), on K1's measured figure for a telemetry round, with its own limit on
 events a minute or with the owner's shorter spans for a telemetry project.
 

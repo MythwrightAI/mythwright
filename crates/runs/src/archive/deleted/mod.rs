@@ -52,8 +52,11 @@ pub const GIVEN_BACK: &str = "runs.given_back";
 pub const ERASED: &str = "runs.erased";
 /// How many days after the first night that found runs due the first are deleted.
 pub const WAIT_DAYS: i64 = 14;
-/// How many parts' runs one batch deletes at most, and how many runs: what the one write that deletes them
-/// costs goes by its runs, as a part's naming does (`super::PART_RUNS`).
+/// How many parts' runs one batch deletes at most, and how many runs, a part's runs split between batches where
+/// they come to more: what the one write that deletes them costs goes by its runs. Measured (`docs/design/runs-kept.md`,
+/// §2, *Measured by K3*): eight parts of 8,000 telemetry runs, a batch's write 135 to 252 ms in four nights of
+/// 8,000 a batch, the whole night 2.9 to 3.6 s; at 2,000 a batch 74 to 404 ms and a night twice as long, each part
+/// written again four times.
 pub const BATCH_PARTS: usize = 8;
 pub const BATCH_RUNS: usize = super::PART_RUNS;
 /// Where the day deleting begins is kept, of the factory's small durable state.

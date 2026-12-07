@@ -342,7 +342,7 @@ fn choose(
             let part = Place::read(&place).map(|place| Place::part_of(&place.stem).to_string());
             let Some(part) = part else { continue };
             let new = !parts.contains(&part);
-            if new && (parts.len() >= BATCH_PARTS || chosen.runs.len() >= BATCH_RUNS) {
+            if chosen.runs.len() >= BATCH_RUNS || (new && parts.len() >= BATCH_PARTS) {
                 return Ok(chosen);
             }
             after = (finished, id.clone());

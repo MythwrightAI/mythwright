@@ -18,6 +18,7 @@ mod answered;
 mod apart;
 mod archived;
 mod before;
+mod deletedcost;
 mod holes;
 mod laid;
 mod moved;
