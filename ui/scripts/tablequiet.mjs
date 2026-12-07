@@ -8,11 +8,11 @@
 // Shop has a table, Builds, with a view laid out as a table and one laid out
 // as a chart. Held here, by what the page shows:
 //
-//   - on both, the row of tools is the magnifier, Filter and Sort, each an
+//   - the table's row of tools is the magnifier, Filter and Sort, each an
 //     icon in the faint grey with nothing set, no edge and no ground; the
-//     table's search is no field until its magnifier is pressed, as the
-//     chart's is not, and the two rows are drawn alike (the same colours,
-//     sizes and boxes, button for button);
+//     table's search is no field until its magnifier is pressed; the
+//     chart's row has none of them, its Filter and magnifier on its own bar
+//     and no Sort (card 1060);
 //   - the magnifier opens a box with no edge that takes the keyboard; words
 //     typed there narrow the table's rows (the daemon looks for them), the
 //     magnifier then in the words' colour; Escape clears it and puts it
@@ -132,12 +132,13 @@ try {
   let box = await head.boundingBox();
   await page.screenshot({ path: `${out}/tablequiet-table-${scheme}.png`, clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 100 } });
 
-  // ── The chart's row is drawn the same, button for button ───────────────
+  // ── A chart has no such row: its Filter and search are on its own bar, and it offers no Sort (card 1060) ──
   await head.getByText('Charted', { exact: true }).first().click();
   await page.locator('.split svg').first().waitFor();
   await page.mouse.move(640, 780);
-  const asChart = await drawn();
-  expect(`the table's tools drawn as the chart's, got ${JSON.stringify({ asTable, asChart })}`, JSON.stringify(asTable) === JSON.stringify(asChart));
+  expect("no Filter, Sort nor magnifier in a chart's row", (await head.locator('.view-filter-open, .view-sort-open, .view-find-button').count()) === 0);
+  const bar = page.locator('.split .chart-layout .chart-tools');
+  expect("Filter and the magnifier on the chart's bar, and no Sort", (await bar.locator('.view-filter-open').count()) === 1 && (await bar.locator('.view-find-button').count()) === 1 && (await page.locator('.split .view-sort-open').count()) === 0);
   box = await head.boundingBox();
   await page.screenshot({ path: `${out}/tablequiet-chart-${scheme}.png`, clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 100 } });
   await head.getByText('All', { exact: true }).first().click();
