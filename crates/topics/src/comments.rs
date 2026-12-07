@@ -38,7 +38,16 @@ pub const SETTLED: &str = "comment.settled";
 /// What is owed of a comment changed, in the small durable state of the
 /// journal that keeps its line: `removed/<number>`, whose words are still
 /// to be cleared elsewhere, and `named/<number>/<when>`, whom an edit
-/// newly named and nobody has told yet. Neither says any of the words.
+/// newly named and nobody has told yet.
+///
+/// A removal keeps the words it is to erase (its `erase`, [`Erase`]) until
+/// it is settled, and nothing else here keeps any: the events that said
+/// them may be taken by housekeeping before every run that copied them is
+/// cleared, so the removal cannot learn them there. Only this module and
+/// `served::removed` read it (a source test holds that); it is in no
+/// event, log, index or answer, a copy of the factory keeps it as it keeps
+/// the runs not yet cleared, and it is let go, overwritten on the disk, in
+/// the write that says the removal settled (`docs/working/security.md`).
 pub const OWED: &str = "comments.owed";
 
 /// What is said to whoever removes words, as they do it.
@@ -51,6 +60,8 @@ pub const STAYS: &str = "Removed from this factory. Anything still at work with 
 // it, and whom it asked as it was first said: an edit asks no agent, and
 // takes back no asking.
 pub use kernel::talked::{AS_SAID, CHANGES, GONE};
+
+pub use crate::erased::{ERASE, Erase};
 
 /// The longest a note saying why is.
 const LONGEST_NOTE: usize = 500;
@@ -197,6 +208,8 @@ impl Comments {
             (true, true) => REDACTED,
             (true, false) => DELETED,
         };
+        // What the line said before this write, which a removal erases wherever it was copied.
+        let was = [line.said.clone(), before.clone()];
         let mut line = line;
         line.data = self.changed(&line.data, kind, &body, note, by).await;
         line.said = self.worded(&collection, &line, kind, by, note).await;
@@ -205,7 +218,7 @@ impl Comments {
             _ => Vec::new(),
         };
         let place = record.as_ref().and_then(|record| studio::Records::about(record).get("place").cloned());
-        self.write(&collection, (id, place), &line, kind, (note, named), by).await?;
+        self.write(&collection, (id, place), (&line, was), kind, (note, named), by).await?;
         Ok(shown(&line, removes.then_some(STAYS)))
     }
 
@@ -350,7 +363,7 @@ impl Comments {
         &self,
         collection: &Collection,
         (id, place): (&str, Option<Value>),
-        line: &Line,
+        (line, was): (&Line, [String; 2]),
         kind: &'static str,
         (note, named): (Option<&str>, Vec<String>),
         by: &Principal,
@@ -401,15 +414,24 @@ impl Comments {
                  WHERE seq = ?1 AND topic = ?2 AND (?5 IS NULL OR record = ?5)",
                 params,
             )?;
-            if kind != EDITED && here {
-                clear_events(writing, seq)?;
-            }
             if let Some((key, mut owed)) = owed {
-                // Removed a second time, what the first found is owed still.
-                if let Some(before) = writing.kept(OWED, &key)? {
-                    owed["said"] = before["said"].clone();
+                if kind != EDITED {
+                    // What this write takes away, read before it does: its line's words, and its events' where they are here.
+                    let mut erase = Erase::of(seq, &was);
+                    if here {
+                        erase.join(&said_in_events(transaction, seq)?);
+                    }
+                    // Removed a second time, what the first found and kept is owed still.
+                    if let Some(before) = writing.kept(OWED, &key)? {
+                        owed["said"] = before["said"].clone();
+                        erase.join(&Erase::read(&before));
+                    }
+                    owed[ERASE] = erase.value();
                 }
                 writing.keep(OWED, &key, &owed)?;
+            }
+            if kind != EDITED && here {
+                clear_events(writing, seq)?;
             }
             writing.say(kind, source, data)?;
             Ok(rewritten)
@@ -424,18 +446,46 @@ impl Comments {
     }
 }
 
-/// Clears the words of something said at `seq` from the event that said it
-/// and from the news of its line, in the journal that keeps them.
-pub fn clear_events(writing: &mut journal::Writing<'_>, seq: u64) -> rusqlite::Result<()> {
-    writing.clear_words(seq, COMMENTED, &["body"])?;
-    let news: Option<i64> = journal::optional(writing.transaction().query_row(
+/// The number of the news of the line of something said at `seq`, where
+/// this journal keeps it.
+fn news_of(connection: &rusqlite::Connection, seq: u64) -> rusqlite::Result<Option<u64>> {
+    let news: Option<i64> = journal::optional(connection.query_row(
         "SELECT seq FROM events WHERE topic = ?1 AND seq > ?2 AND json_extract(data, '$.seq') = ?2
          ORDER BY seq LIMIT 1",
         rusqlite::params![studio::history::TOPIC, seq as i64],
         |row| row.get(0),
     ))?;
-    if let Some(news) = news {
-        writing.clear_words(news as u64, studio::history::TOPIC, &["said"])?;
+    Ok(news.map(|news| news as u64))
+}
+
+/// What the event that said something at `seq` and the news of its line
+/// say, where this journal keeps them: the words a removal takes from
+/// them, and the fields they are in.
+pub fn said_in_events(connection: &rusqlite::Connection, seq: u64) -> rusqlite::Result<Erase> {
+    let mut erase = Erase::default();
+    let news = news_of(connection, seq)?;
+    for (seq, topic, field) in [(Some(seq), COMMENTED, "body"), (news, studio::history::TOPIC, "said")] {
+        let Some(seq) = seq else { continue };
+        let data: Option<String> = journal::optional(connection.query_row(
+            "SELECT data FROM events WHERE seq = ?1 AND topic = ?2",
+            rusqlite::params![seq as i64, topic],
+            |row| row.get(0),
+        ))?;
+        let data: Value = data.and_then(|data| serde_json::from_str(&data).ok()).unwrap_or_default();
+        erase.field(seq, field);
+        if let Some(words) = data.get(field).and_then(Value::as_str) {
+            erase.word(words);
+        }
+    }
+    Ok(erase)
+}
+
+/// Clears the words of something said at `seq` from the event that said it
+/// and from the news of its line, in the journal that keeps them.
+pub fn clear_events(writing: &mut journal::Writing<'_>, seq: u64) -> rusqlite::Result<()> {
+    writing.clear_words(seq, COMMENTED, &["body"])?;
+    if let Some(news) = news_of(writing.transaction(), seq)? {
+        writing.clear_words(news, studio::history::TOPIC, &["said"])?;
     }
     Ok(())
 }

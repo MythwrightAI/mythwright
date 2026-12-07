@@ -799,17 +799,32 @@ table, pinned as `name@version`.
   takes back no asking (`agents::carded::Comment`). A person an edit newly
   names is told once, from what is owed.
 - **Removed words are owed** (`comments.owed` in the `kv` of the journal that
-  keeps the line, `topics::comments::OWED`; none of the words in it), since
+  keeps the line, `topics::comments::OWED`), since
   several files cannot be one write. `served::removed` does it, live and at
   every start, each part again being the same: the events elsewhere, inbox
   lines of one deleted, prompts and logs of the conversation's later turns
   (whole, by `topic:<id>:<top>`, or a card's conversations) with the answer of
   the turn that said it, and what runs kept. A run under way, or a turn not
-  over, is left until it ends. A run is found by the number of what it heard
-  (the comment, or what a run that heard it said, kept as owed by number
-  before it is cleared) in its event or in what a `wait` gave it, and the
-  words by what its copy holds that the event, cleared, no longer does: so
-  each run is cleared by itself, in any order. A removal found done is owed
+  over, is left until it ends. **A removal carries what it erases**
+  (`erase`, `topics::comments::Erase`), since housekeeping may take the
+  events before every run is cleared: the words the removing write takes
+  (the line's, and the events' where that journal keeps them; where the
+  events are another journal's, `served::removed` reads them there and keeps
+  them before it clears them), the fields of each number's copies that hold
+  them (the comment's `body`, its news's `said`, and what each run found
+  said on), and every run found holding them. A second removal of the same
+  comment joins what it takes with what the first kept. A run is found by
+  the number of what it heard in its event or in what a `wait` gave it, or
+  by `"run":"<id>"` of a run found before, and counts where that copy holds
+  the words; it is cleared of `erase.words` with what its own copies hold in
+  those fields, never by asking the events, so each run is cleared by
+  itself, in any order, whether or not its events are still there. Each run
+  found, its words and what it said are kept with the removal before it is
+  cleared. A removal owed by a program from before has no `erase`: it is
+  read as owing the comment's `body` wherever its event was copied, and
+  learns the rest from the events still there, as that program did. What a
+  run said on is cleared from a table's line only where its event is still
+  there (`record_history` keeps no run). A removal found done is owed
   no more (`comment.settled`) once every handler listening for what carried
   the words has done with it (`Engine::handled`, waited for), the agents'
   dispatch has come past the comment, and no run under way as it was removed

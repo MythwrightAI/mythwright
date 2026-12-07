@@ -508,6 +508,17 @@ said here.
   words) in the same write, and in the record of elevated access. A comment's
   author edits their own: its line's words only, its event staying as it was.
   What else holds the words is in *Comments and replies* of data.md.
+- **A removal keeps the words it erases until it is settled.** Housekeeping
+  may take the events that said them before every run that copied them is
+  cleared, so the write that takes the words from the line keeps them in the
+  removal's owed row (`comments.owed`, `erase`: the words, the fields that
+  held them, the runs found holding them), and clearing reads only that.
+  Only `topics::comments` and `served::removed` read the row, and a copy of
+  the factory carries it (`folders::studio_copy`; API suite `erased.rs`
+  reads the source). No route, event, log, search index or blueprint is
+  handed it. It is forgotten in the write that says `comment.settled`, and
+  overwritten on the disk there (below); a copy made while it is owed is
+  sealed, and its daemon does what is owed as it starts, so lets it go too.
 - Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
   and the search index drops its words as they go (FTS5's `secure-delete`),
   so removed words are in no file once the log is put away.
