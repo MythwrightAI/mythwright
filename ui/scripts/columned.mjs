@@ -194,7 +194,11 @@ try {
       };
       const drawn = document.querySelector(panel);
       const parts = '.headmenu-line, .headmenu-column, .headmenu-whose, .colform > .headmenu-refused, .headmenu-ask, .select-option, input.options-add, .colform > input, .colform-of, .colform-foot, .takes-line';
-      return { window: { width: window.innerWidth, height: window.innerHeight }, wide: document.documentElement.scrollWidth, panel: box(drawn), parts: [...drawn.querySelectorAll(parts)].map(box), sideways: drawn.scrollWidth - drawn.clientWidth };
+      // A panel taller than the window scrolls (a column's menu on a phone, with its description: card 999): what is under
+      // its fold is inside it as far down as it scrolls.
+      const reach = drawn.scrollHeight - drawn.clientHeight;
+      const panelBox = box(drawn);
+      return { window: { width: window.innerWidth, height: window.innerHeight }, wide: document.documentElement.scrollWidth, panel: panelBox, inner: { ...panelBox, bottom: panelBox.bottom + Math.max(0, reach) }, parts: [...drawn.querySelectorAll(parts)].map(box), sideways: drawn.scrollWidth - drawn.clientWidth };
     }, panel);
     const within = (inner, outer) => inner.left >= outer.left - 0.5 && inner.top >= outer.top - 0.5 && inner.right <= outer.right + 0.5 && inner.bottom <= outer.bottom + 0.5;
     const apart = (one, other) => one.right <= other.left + 0.5 || other.right <= one.left + 0.5 || one.bottom <= other.top + 0.5 || other.bottom <= one.top + 0.5;
@@ -203,7 +207,7 @@ try {
     expect(`${where}: the panel not to scroll sideways, and it does by ${at.sideways}`, at.sideways <= 0);
     expect(`${where}: the panel to have something in it`, at.parts.length > 1);
     for (const [index, one] of at.parts.entries()) {
-      expect(`${where}: each thing to be inside the panel, and ${JSON.stringify(one)} is not in ${JSON.stringify(at.panel)}`, within(one, at.panel));
+      expect(`${where}: each thing to be inside the panel, and ${JSON.stringify(one)} is not in ${JSON.stringify(at.inner)}`, within(one, at.inner));
       for (const other of at.parts.slice(index + 1)) expect(`${where}: nothing over anything else, and ${JSON.stringify(one)} is over ${JSON.stringify(other)}`, apart(one, other));
     }
     return at;
