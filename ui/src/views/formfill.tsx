@@ -37,15 +37,19 @@ function Answer({ question, value, onValue, disabled }: { question: Asked; value
   const common = { id, disabled, 'aria-required': question.required ? 'true' : undefined } as const;
   switch (question.kind) {
     case 'choice':
+      // Each option with its longer name, and what the one chosen means under it, where its table says them (card 999).
       return (
-        <select {...common} value={String(value ?? '')} onChange={(event) => onValue((event.target as HTMLSelectElement).value || null)}>
-          <option value="">{question.required ? 'Choose one' : 'None'}</option>
-          {(question.of ?? []).map((one) => (
-            <option key={one} value={one}>
-              {one}
-            </option>
-          ))}
-        </select>
+        <>
+          <select {...common} value={String(value ?? '')} onChange={(event) => onValue((event.target as HTMLSelectElement).value || null)}>
+            <option value="">{question.required ? 'Choose one' : 'None'}</option>
+            {(question.of ?? []).map((one) => (
+              <option key={one} value={one} title={question.descriptions?.[one]}>
+                {question.labels?.[one] ? `${one} · ${question.labels[one]}` : one}
+              </option>
+            ))}
+          </select>
+          {typeof value === 'string' && question.descriptions?.[value] && <p class="faint form-help form-means">{question.descriptions[value]}</p>}
+        </>
       );
     case 'number':
       return <input {...common} type="number" value={value === undefined || value === null ? '' : String(value)} onInput={(event) => onValue(((event.target as HTMLInputElement).value === '' ? null : Number((event.target as HTMLInputElement).value)))} />;

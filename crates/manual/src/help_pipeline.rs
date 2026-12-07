@@ -61,7 +61,10 @@ pipeline makes it a row. Its contract is one TOML text:
 A choice says what it may be (`of = [\"passed\", \"failed\"]`), and may say the
 colour each is drawn in where the pipeline declares its table (`colours = {{
 passed = \"green\", failed = \"red\" }}`: default, grey, brown, orange, yellow, green,
-blue, purple, pink or red). A table keeps each choice as lowercase words joined
+blue, purple, pink or red). Any field may say what it is for (`description =
+\"How the build ended\"`), and a choice what each option means and a longer name
+of it (`descriptions = {{ c = \"processors 16-23\" }}`, `labels = {{ c = \"Lane C\" }}`),
+shown wherever the option is read while the row keeps its word. A table keeps each choice as lowercase words joined
 by dashes, and so is a value that came: `daemon with a page` is kept as
 `daemon-with-a-page`, said however it is written; two options a table would
 keep as one, or one with no letter or digit, are refused. A record or records

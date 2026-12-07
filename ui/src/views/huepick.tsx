@@ -16,13 +16,14 @@ import type { Hue } from '../hues.ts';
 const keep = (event: MouseEvent) => event.preventDefault();
 
 /** The button that opens the colours of `option`, with the swatch of the one it is drawn in. */
-export function HueOpen({ option, hue, held, onOpen }: { option: string; hue: Hue | null; held?: boolean; onOpen: () => void }) {
+export function HueOpen({ option, hue, held, described, onOpen }: { option: string; hue: Hue | null; held?: boolean; described?: boolean; onOpen: () => void }) {
   return (
     <button
       type="button"
       class="ghost icon hue-open"
       aria-label={`Colour of ${option}`}
-      title="Choose the colour it is drawn in"
+      // Where it opens what the option means too (`describing.tsx`), it says so.
+      title={described ? 'Choose the colour it is drawn in, and say what it means' : 'Choose the colour it is drawn in'}
       onMouseDown={held ? keep : undefined}
       onClick={(event) => {
         event.stopPropagation();

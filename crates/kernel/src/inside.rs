@@ -116,6 +116,24 @@ pub const FIELDS: &[Row] = &[
          orange, yellow, green, blue, purple, pink or red, until somebody who may change its columns chooses another",
     ),
     (
+        "*.description",
+        "string",
+        "what the column is for, in a sentence: shown on hovering its head and under its name in a form, until \
+         somebody who may change its columns says another",
+    ),
+    (
+        "*.descriptions",
+        "object",
+        "for a choice what each option means, by the option (`c: \"processors 16-23\"`), shown wherever the option \
+         is read (a cell, a filter, a group, a chart's legend, a form); the row keeps the option's word",
+    ),
+    (
+        "*.labels",
+        "object",
+        "for a choice a longer name of each option than its word, by the option (`c: \"Lane C\"`), shown beside the \
+         word where there is room; the row keeps the word",
+    ),
+    (
         "*.takes",
         "any",
         "what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one \

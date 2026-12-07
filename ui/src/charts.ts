@@ -60,6 +60,9 @@ export interface Column {
   order?: string[];
   /** Of a choice, the colour each of its values is drawn in, by the value, where one is said (`hues.ts`): a chart coloured by it draws each in its own. */
   hues?: Record<string, string>;
+  /** Of a choice, what each of its values says of itself (its longer name and what it means) and its longer name, by the value, where said (`described.ts`): the legend says them. */
+  about?: Record<string, string>;
+  labels?: Record<string, string>;
   /** Of a column of days, or days with the time of day: each cell's time (`charttime.ts`), which places it along a time axis. */
   times?: (number | null)[];
   /** Its times say the time of day, not the day alone. */
@@ -326,6 +329,9 @@ export interface Series {
   of?: string;
   /** Of a chart coloured by a choice: the colour its value is drawn in, where the choice says one (`hues.ts`); else its tone's. */
   hue?: string;
+  /** Of a chart coloured by a choice: what its value says of itself, and its longer name, where the choice says them (`described.ts`). */
+  about?: string;
+  label?: string;
 }
 
 /** One chart of several side by side: the series of one unit. */
@@ -401,7 +407,9 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
           const tone = tones.other && nth === tones.names.length - 1 ? MOST_COLOURS : nth;
           const mine = rows.map((row) => tones.of(row) === nth);
           const hue = tone === MOST_COLOURS ? undefined : colour?.hues?.[name];
-          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
+          const about = tone === MOST_COLOURS ? undefined : colour?.about?.[name];
+          const label = tone === MOST_COLOURS ? undefined : colour?.labels?.[name];
+          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), ...(about ? { about } : {}), ...(label ? { label } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
         })
       : [whole];
     const key = unitKey(column.unit);

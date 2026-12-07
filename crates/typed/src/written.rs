@@ -89,6 +89,7 @@ pub fn field(one: &Field) -> Map<String, Value> {
     };
     put("unsaid", unsaid);
     put("button", one.button.as_ref().and_then(|button| serde_json::to_value(button).ok()));
+    crate::described::written(one, &mut said);
     said
 }
 

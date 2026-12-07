@@ -50,6 +50,13 @@ export interface Field {
   /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
   colours?: Record<string, string>;
   colours_chosen?: Record<string, string>;
+  /** What it is for, as its table declared and as somebody chose, which stands over that; and of a choice what each option means and a longer name of it, by the option, the same two ways (`described.ts`). */
+  description?: string | null;
+  description_chosen?: string | null;
+  descriptions?: Record<string, string>;
+  descriptions_chosen?: Record<string, string>;
+  labels?: Record<string, string>;
+  labels_chosen?: Record<string, string>;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */

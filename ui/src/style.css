@@ -109,6 +109,8 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .select-grip.still { opacity: 0.35; cursor: default; }
 .select-option.dragged .select-grip { cursor: grabbing; }
 .select-check { margin-left: auto; color: var(--dim); font-size: calc(12px * var(--size)); }
+/* An option's longer name beside its word, where its field says one (`described.ts`). */
+.select-label { min-width: 0; font-size: calc(12px * var(--size)); }
 .select-create { color: var(--dim); font-size: calc(12px * var(--size)); }
 .select-none { padding: 8px; color: var(--faint); font-size: calc(12px * var(--size)); }
 /* A tag: a word on a colour of its own, which is always the same for the same word. The colours are the theme's

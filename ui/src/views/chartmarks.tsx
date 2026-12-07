@@ -102,16 +102,20 @@ export function Legend({ plot, kind, hidden, onToggle }: { plot: Plotted; kind: 
       {all.map((one) => {
         const off = hidden?.has(one.name) ?? false;
         return (
-          <li key={one.name} style={toneOf(one)} data-hidden={off ? '' : undefined}>
+          <li key={one.name} style={toneOf(one)} data-hidden={off ? '' : undefined} title={one.about}>
             {onToggle ? (
               <button type="button" class="ghost chart-legend-key" aria-pressed={!off} title={off ? `Show ${one.name}` : `Hide ${one.name}`} onClick={() => onToggle(one.name)}>
                 {key(one)}
                 {one.name}
+                {/* A value's longer name beside it, where its choice says one; hovered, what it means (`described.ts`, card 999). */}
+                {one.label && <span class="chart-legend-label">{one.label}</span>}
               </button>
             ) : (
               <>
                 {key(one)}
                 {one.name}
+                {/* A value's longer name beside it, where its choice says one; hovered, what it means (`described.ts`, card 999). */}
+                {one.label && <span class="chart-legend-label">{one.label}</span>}
               </>
             )}
           </li>

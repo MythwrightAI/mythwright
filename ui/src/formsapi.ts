@@ -38,6 +38,9 @@ export interface FormSaid {
 export interface Asked extends Question {
   kind: string;
   of?: string[];
+  /** Of a choice, each option's longer name and what it means, by the option, where its table says them (card 999). */
+  labels?: Record<string, string>;
+  descriptions?: Record<string, string>;
 }
 
 /** A form as whoever may send it reads it, and nothing else of its table (`GET /api/forms/…`). */

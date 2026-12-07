@@ -15,6 +15,7 @@ import type { Field, View } from '../table.ts';
 import { formAddress, letIn, limitSaid, readForm } from '../formsapi.ts';
 import type { FormLimit, FormRead, FormSaid, Question } from '../formsapi.ts';
 import { FormFill } from './formfill.tsx';
+import { askedOf } from '../described.ts';
 
 /** The kinds of field a form may ask: what a person fills in, and nothing that names other rows or people (`typed::forms::ASKABLE`). */
 export const ASKABLE = ['text', 'choice', 'list', 'number', 'flag', 'date'];
@@ -36,7 +37,8 @@ export function formOf(fields: Field[]): FormSaid {
 function asRead(project: string, table: string, form: FormSaid, fields: Field[]): FormRead {
   const questions = form.questions.flatMap((question) => {
     const field = fields.find((one) => one.name === question.field);
-    return field ? [{ ...question, kind: field.kind, ...(field.kind === 'choice' ? { of: field.of } : {}) }] : [];
+    // As the daemon reads it for a sender (`forms::read`): what the column and its options say of themselves too (`described.ts`).
+    return field ? [{ ...question, kind: field.kind, ...(field.kind === 'choice' ? { of: field.of } : {}), ...askedOf(field, question.help) }] : [];
   });
   return { project, table, form: form.id ?? '', title: form.title ?? '', lead: form.lead ?? '', thanks: form.thanks ?? '', questions, limit: form.limit ?? null };
 }

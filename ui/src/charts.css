@@ -121,6 +121,8 @@
 .chart-layout .chart-plot svg { position: absolute; inset: 0; }
 .chart-layout .chart-capped { color: var(--dim); }
 .chart-legend-head { color: var(--text); font-weight: 600; }
+/* A value's longer name, where its choice says one (`described.ts`). */
+.chart-legend-label { color: var(--faint); }
 .chart-tip-more { margin-top: 4px; font-size: calc(11px * var(--size)); }
 .chart-settings { display: grid; gap: 6px; margin-top: 10px; min-width: 0; }
 .chart-settings .chart-kinds { justify-self: start; max-width: 100%; }

@@ -9,7 +9,8 @@
 // away behind a question that says what goes; and what a choice offers
 // is added to, called something else, put in order and taken away in a
 // list of the kind a cell's choice is made from, with no frame of its
-// own. A declared column offers its label, its icon and the order of
+// own; an option opened says its colour, its longer name and what it
+// means (`describing.tsx`). A declared column offers its label, its icon and the order of
 // what it offers, and says whose it is. The same parts are drawn by Edit
 // properties in a table's Tools panel (`tableparts.tsx`), `bare`: the
 // panel's head is their way back.
@@ -26,11 +27,12 @@ import type { Place } from '../added.ts';
 import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
-import { addColumn, callColumn, colourOptions, markFile, offerOptions, removeColumn, renameOption, retypeColumn, showOn } from '../shaped.ts';
+import { addColumn, callColumn, colourOptions, describeColumn, markFile, offerOptions, removeColumn, renameOption, retypeColumn, showOn } from '../shaped.ts';
 import { tableCalled } from '../called.ts';
 import { declaredUnder, hueOf } from '../hues.ts';
 import type { Hue } from '../hues.ts';
 import { HueOpen, HuePick } from './huepick.tsx';
+import { OptionAbout } from './describing.tsx';
 import { opensFile } from '../machinefile.ts';
 import { attempt, collections, me, refreshCollections, tablesChangedHere } from '../store.ts';
 import { heading } from '../table.ts';
@@ -74,6 +76,12 @@ export function useColumnsChanged(of: Choosing | undefined): boolean {
 export function huesBy(of: Choosing | undefined): ((field: string, option: string, hue: Hue | null) => void) | undefined {
   if (!of || !mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name })) return undefined;
   return (field, option, hue) => void asked(of, () => colourOptions(of.project, of.name, field, { [option]: hue }));
+}
+
+/** What says what a column and its options are, for everybody (`describing.tsx`), as its colours are: whoever may change the table's columns, of a declared table too; nothing for anybody else. */
+export function describedBy(of: Choosing | undefined): ((field: string, said: Parameters<typeof describeColumn>[3]) => void) | undefined {
+  if (!of || !mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name })) return undefined;
+  return (field, said) => void asked(of, () => describeColumn(of.project, of.name, field, said));
 }
 
 /** Asks the daemon something of a table's columns, and has every page that shows the table draw it as it then is. */
@@ -232,7 +240,7 @@ export function ShownOnLine({ of, field }: { of: Choosing; field: Field }) {
  * (`huepick.tsx`). It keeps nothing: each change is handed over whole,
  * and it draws what it is handed.
  */
-export function OptionsList({ label, options, edits, hued, onOffer, onRename, onHue }: { label: string; options: string[]; edits: boolean; hued?: Field; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void; onHue?: (option: string, hue: Hue | null) => void }) {
+export function OptionsList({ label, options, edits, hued, onOffer, onRename, onHue, onDescribe }: { label: string; options: string[]; edits: boolean; hued?: Field; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void; onHue?: (option: string, hue: Hue | null) => void; onDescribe?: (said: Parameters<typeof describeColumn>[3]) => void }) {
   const list = useRef<HTMLDivElement>(null);
   // The option whose colours are shown in the list's place, while they are.
   const [huing, setHuing] = useState<string | null>(null);
@@ -296,6 +304,7 @@ export function OptionsList({ label, options, edits, hued, onOffer, onRename, on
         <button type="button" class="ghost options-back" onClick={() => setHuing(null)}>
           ‹ All options
         </button>
+        {onDescribe && hued && <OptionAbout field={hued} option={huing} onSay={onDescribe} />}
         <HuePick
           option={huing}
           hue={hueOf(hued, huing)}
@@ -351,7 +360,7 @@ export function OptionsList({ label, options, edits, hued, onOffer, onRename, on
                 </span>
               </span>
             )}
-            {onHue && renaming?.from !== one && <HueOpen option={one} hue={hueOf(hued, one)} onOpen={() => setHuing(one)} />}
+            {onHue && renaming?.from !== one && <HueOpen option={one} hue={hueOf(hued, one)} described={onDescribe !== undefined} onOpen={() => setHuing(one)} />}
             {edits && renaming?.from !== one && (
               <>
                 <button type="button" class="options-act" aria-label={`Rename ${one}`} title="Call it something else; rows that chose it say the new word" onClick={() => ((answered.current = false), setRenaming({ from: one, to: one }))}>
@@ -392,6 +401,7 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
   const now = tableOf(of)?.fields.find((one) => one.name === field.name) ?? field;
   const edits = shapes && now.added === true;
   const hues = huesBy(of);
+  const describes = describedBy(of);
   return (
     <>
       {!bare && <Back words={`What ${heading(field)} offers`} onBack={onBack} />}
@@ -401,6 +411,7 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
         edits={edits}
         hued={now}
         onHue={hues && ((option, hue) => hues(field.name, option, hue))}
+        onDescribe={describes && ((said) => describes(field.name, said))}
         onOffer={(next) => void asked(of, () => offerOptions(of.project, of.name, field.name, next))}
         onRename={(from, to) => void asked(of, () => renameOption(of.project, of.name, field.name, from, to))}
       />

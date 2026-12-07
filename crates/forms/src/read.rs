@@ -11,7 +11,8 @@ use studio::Studio;
 use crate::{granted, let_in, limited, not_here};
 
 /// The form `id` of `project`'s `table` as `who` may read it: its project, table and id; its title, lead and thanks;
-/// each question with its field's kind, and for a choice what can be chosen; its limit, and the sends `who` has left
+/// each question with its field's kind (its help, where the form says none, what the column is for), and for a
+/// choice what can be chosen and what each option says of itself; its limit, and the sends `who` has left
 /// where it is each person's.
 pub async fn read(
     studio: &Studio,
@@ -28,13 +29,27 @@ pub async fn read(
         .iter()
         .filter_map(|question| {
             let field = table.fields.iter().find(|field| field.name == question.field)?;
+            // Where the form says no help of its own, what the column is for (card 999).
+            let help = match question.help.trim() {
+                "" => typed::described::description(field).unwrap_or_default(),
+                _ => question.help.as_str(),
+            };
             let mut said = json!({
-                "field": question.field, "ask": question.ask, "help": question.help,
+                "field": question.field, "ask": question.ask, "help": help,
                 "required": question.required, "kind": field.kind,
             });
             // A choice's options alone: `of` names another table only for a field of rows, which no form asks.
             if field.kind == "choice" {
                 said["of"] = json!(field.of);
+                // And what each says of itself beside its word, where anything does.
+                let each = |of: for<'a> fn(&'a typed::Field, &str) -> Option<&'a str>| -> serde_json::Map<String, Value> {
+                    field.of.iter().filter_map(|option| Some((option.clone(), json!(of(field, option)?)))).collect()
+                };
+                for (key, words) in [("labels", each(typed::described::label_of)), ("descriptions", each(typed::described::of_option))] {
+                    if !words.is_empty() {
+                        said[key] = Value::Object(words);
+                    }
+                }
             }
             Some(said)
         })
