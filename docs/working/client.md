@@ -523,6 +523,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`hushTips` in `tips.ts`), since in the desktop window a tab's name showed over the row it was carried along. Nothing
   of it is in the accent: greys, the shown tab's ground and the theme's shadow (the owner does not want orange in a
   drag). A phone has no drag: a finger moved along the row scrolls it. `tabheld.mjs` checks it by element boxes.
+- What a control says of itself is its `title`, drawn by the client (`sayTitles` in `tips.ts`): under it and centred,
+  moved in from an edge it would cross and above where there is no room below (`place`, with cases), always whole in the
+  window, where the system's own tooltip was cut off at the desktop window's edge. The client takes the title (and puts
+  it back as the pointer leaves) of whatever the pointer rests on: by its events, and also by asking the page what is
+  under the pointer once a frame as it moves and after a press, so that a control the browser sends no events to (a
+  disabled one, in the desktop window's engine) or one that comes under a pointer at rest is said by the client too,
+  never by the system (card 1062). Something new writes `title` rather than drawing a tooltip of its own.
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.
