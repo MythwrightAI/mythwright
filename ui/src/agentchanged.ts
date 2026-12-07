@@ -127,3 +127,13 @@ export function worksOnSaid(from: string | null, to: string | null, active: bool
     `Nothing else of it changes: it holds what it held${active ? '' : ', and it stays stopped'}. One with work in hand is not moved until that is over.`,
   ];
 }
+
+/** Where an agent of no project works, as its facts say it. */
+export const worksInCalled = (works: string | undefined): string => (works === 'asked' ? 'works where it is asked' : 'works in its own folder');
+
+/** What changing where an agent of no project works does, said before it is changed. */
+export function worksInSaid(works: string): string {
+  return works === 'asked'
+    ? 'From its next piece of work it works in the project of what it is asked about, as that project’s own agents do, holding no more than it holds; asked about something of no project, in its own folder.'
+    : 'From its next piece of work it works in its own folder whatever it is asked about, and is given no work that hands it a project’s folder.';
+}

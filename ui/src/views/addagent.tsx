@@ -188,6 +188,8 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
   const inView = beginsOn(shown.value, offeredProjects);
   const environments = page ? namesOf(project) : [];
   const [under, setUnder] = useState('');
+  // Where one of no project works: where it is asked, as a new one does, unless its template says.
+  const [works, setWorks] = useState('asked');
   const taken = page ? takenBy(name, agents.value) : null;
   const closed = page ? addClosed(taken?.name ?? null, environments, under) : null;
   const [error, setError] = useState('');
@@ -200,6 +202,7 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
     setProgram((now) => ({ ...now, mode: one?.permission ?? '', instructions: one?.told ?? '' }));
     setProject(projectFrom(one, inView));
     setUnder('');
+    setWorks(one?.works ?? 'asked');
   };
   const read = () =>
     void readTemplates().then(
@@ -270,6 +273,7 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
     try {
       const body: Record<string, string> = addedBody({ name, adapter, model, instructions, mode, project, environments, under });
       if (chosen) body.template = chosen.name;
+      if (!project) body.works = works;
       // A daemon from before says no environment of an agent.
       const slot = await call<Slot & { environment?: string }>('POST', '/agents', body);
       toast(addedSaid(slot.name, slot.project ? called(slot.project) : null, slot.environment || null));
@@ -307,6 +311,8 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
             setUnder('');
           }}
           onUnder={setUnder}
+          works={works}
+          onWorks={setWorks}
         />
       )}
       {existing && <p class="muted add-agent-there">{thereSaid(existing, Date.now())}</p>}
@@ -532,6 +538,9 @@ export function WhereFields(props: {
   onProject: (project: string) => void;
   onUnder: (under: string) => void;
   closed?: string | null;
+  /** Where it works being of no project, asked of one of no project where it may be said. */
+  works?: string;
+  onWorks?: (works: string) => void;
 }) {
   const shut = !!props.closed;
   return (
@@ -562,6 +571,15 @@ export function WhereFields(props: {
             ))}
           </select>
           <span class="muted">What its program is handed of the environment: what is marked there for agents.</span>
+        </label>
+      )}
+      {props.project === '' && props.onWorks && (
+        <label>
+          Works in
+          <select aria-label="Where it works, being of no project" value={props.works ?? 'asked'} disabled={shut} title={props.closed ?? undefined} onChange={(event) => props.onWorks!(event.currentTarget.value)}>
+            <option value="asked">Where it is asked: the project of what each piece of work is about</option>
+            <option value="own">Its own folder, whatever it is asked about</option>
+          </select>
         </label>
       )}
     </>

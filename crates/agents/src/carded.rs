@@ -268,6 +268,7 @@ impl Agents {
                 until: None,
                 asking: None,
                 asked_by: None,
+                place: Some(card.project.clone()),
             };
             if let Err(refused) = self.enqueue(request).await {
                 let note = format!("{name} was not asked: {}", refused.message);

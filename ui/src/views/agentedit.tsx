@@ -221,6 +221,8 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
         onProject={(project) => write({ ...form, project, environment: '' })}
         onUnder={(environment) => write({ ...form, environment })}
         closed={all}
+        works={form.works}
+        onWorks={(works) => write({ ...form, works })}
       />
       <h3>What its program may reach</h3>
       <Check quiet={!!all} label="Behind a wall: shown its work and a home of its own, and nothing else of this device" on={form.wall} closed={shut(closed.device, !form.wall)} onChange={(wall) => write({ ...form, wall })} />

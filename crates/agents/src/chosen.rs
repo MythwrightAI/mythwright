@@ -114,9 +114,12 @@ pub(crate) async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Resul
                     let mut could = agents.could_take(cx.project(), role.as_deref(), &beside, order).await?;
                     could.retain(|one| !not.contains(&one.slot.name));
                     // Work that hands a folder goes only to an agent that can
-                    // work in it: one of no project works in its own (`workdir`).
+                    // work in it: one of no project works in its own (`workdir`)
+                    // unless it works where it is asked (`crate::placed`).
                     if text(args, "cwd").is_some() {
-                        could.retain(|one| one.slot.project.is_some());
+                        let place = cx.project().unwrap_or_default();
+                        could
+                            .retain(|one| one.slot.project.is_some() || agents.can_work_in(&one.slot, place));
                     }
                     // A run of no project is answered by agents of no project:
                     // a project's agent is asked for its own project's work.

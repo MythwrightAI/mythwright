@@ -53,9 +53,8 @@ pub struct Template {
     pub offered: bool,
     /// The one the client's dialog begins on.
     pub first: bool,
-    /// Where an agent of no project made from it works, `asked` or `own`:
-    /// read and kept, and applied once agents of no project can work where
-    /// they are asked (card 870, A3).
+    /// Where an agent of no project made from it works, `asked` or `own`
+    /// (`agents::placed`); left out, where a new one of no project works.
     pub works: Option<String>,
     pub role: Option<String>,
     pub rank: Option<i64>,
@@ -236,6 +235,7 @@ impl Template {
             steps: said.steps.or(on(&self.steps)),
             on_stop: said.on_stop.or_else(|| self.on_stop.clone()),
             order: said.order.or_else(|| self.order.clone()),
+            works: said.works.or_else(|| self.works.clone()),
             ..said
         };
         let mut more = Fields::new();
@@ -249,7 +249,10 @@ impl Template {
         let mut lines = Vec::new();
         lines.push(match self.project {
             Place::Ask => "works in the project you say".to_string(),
-            Place::None => "works in no project".to_string(),
+            Place::None if self.works.as_deref() == Some("own") => {
+                "works in no project, in its own folder".into()
+            }
+            Place::None => "works in no project, where it is asked".to_string(),
         });
         match self.holds.as_slice() {
             [] => lines.push("holds nothing".into()),

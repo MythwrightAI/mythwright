@@ -194,6 +194,8 @@ const TAKES_VALUE: &[&str] = &[
     "on-stop",
     "order",
     "queue",
+    // Where an agent of no project works (`agent add --works own|asked`).
+    "works",
     // Who reads the files of a folder of this machine (`folders add --reader`).
     "reader",
     // When a file kept in sync is read again by itself (`connect --when every 1h`).

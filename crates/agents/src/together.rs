@@ -112,8 +112,9 @@ impl Agents {
         // A project's own journal holds no list of agents to read whose
         // the turn is from: it is that project's, which is why it is
         // kept there. In the factory's own it is its slot's project as
-        // the rows say it in this write (`crate::apart`).
-        let own = slot.project.clone().filter(|_| journal.name() != self.inner.journal.name());
+        // the rows say it in this write (`crate::apart`); or, where it is
+        // placed, the project it was asked in (`crate::placed`).
+        let own = slot.project.clone().filter(|_| slot.placed || journal.name() != self.inner.journal.name());
         let (agents, name, queued) = (self.clone(), slot.name.clone(), id.clone());
         let wrote = journal.write(move |writing| {
             let nth = agents.inner.filed.next();

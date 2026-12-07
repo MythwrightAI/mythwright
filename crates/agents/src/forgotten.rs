@@ -15,6 +15,10 @@
 //! channel, its box, its folder), each said as `agent.slot.removed`. What
 //! it said and did stays, as it does for any agent taken away.
 //!
+//! What an agent of no project was asked there and has not finished (a
+//! turn placed there, `crate::placed`) is called off or stopped with it;
+//! what it finished there stays, as its own agents' does.
+//!
 //! One that something still running for another project holds is left,
 //! and said to be: it is that project's to change.
 //!
@@ -55,6 +59,17 @@ impl Agents {
         for root in engine.processes(roots(project)).await? {
             engine.stop(&root.id).await?;
             forgotten.stopped.push(root.id);
+        }
+        // What agents of no project were asked there goes with it too (`crate::placed`).
+        for (id, at_work) in self.placed_in(project).await? {
+            if at_work {
+                self.cancel(&id).await;
+                let _ = tokio::time::timeout(WAITED, self.wait(&id)).await;
+            } else {
+                let why = format!("`{project}`, where this was asked, was deleted for good");
+                self.call_off_unbegun(crate::together::Unbegun::Turn(id.clone()), &why).await;
+                self.notify(&id);
+            }
         }
         for name in self.its(project).await? {
             // What waits for it goes with its project, whatever its slot says.

@@ -42,6 +42,8 @@ export interface SetupSlot {
   /** What stopping it does to what waits for it, and the order it takes that in; a daemon from before says nothing. */
   on_stop?: string;
   order?: string;
+  /** Where it works being of no project; a daemon from before says nothing. */
+  works?: string;
   signins?: string[];
   secrets?: Record<string, string>;
   environment?: string;
@@ -98,6 +100,8 @@ export interface Written {
   holds: string[];
   project: string;
   environment: string;
+  /** Where it works being of no project: `asked` or `own`. */
+  works: string;
   /** What a project's own fork of `std/agent` takes beside these, by its param, as written. */
   more: Record<string, string>;
 }
@@ -125,6 +129,7 @@ export function writtenOf(slot: SetupSlot, more: Record<string, string> = {}): W
     holds: [...slot.scopes],
     project: slot.project ?? '',
     environment: slot.environment ?? '',
+    works: slot.works ?? 'own',
     more,
   };
 }
@@ -138,7 +143,7 @@ export function linesOf(text: string): string[] {
 }
 
 /** The params of `std/agent` its form says by name: what a fork takes beside these is `more`. */
-export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'steps', 'on_stop', 'order', 'joins', 'leave', 'usual', 'template'];
+export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'steps', 'on_stop', 'order', 'works', 'joins', 'leave', 'usual', 'template'];
 
 /** What a save sends to `POST /api/agents`: the name, where it works, and everything else as the text's params. */
 export function bodyOf(name: string, written: Written, more: Fields = {}): { name: string; project?: string; environment?: string; params: Fields } {
@@ -162,6 +167,8 @@ export function bodyOf(name: string, written: Written, more: Fields = {}): { nam
     signins: linesOf(written.signins),
     secrets: linesOf(written.secrets),
   };
+  // Where it works is said of one of no project alone: one of a project works in it.
+  if (!written.project) params.works = written.works;
   return { name, project: written.project || undefined, environment: written.environment || undefined, params };
 }
 
