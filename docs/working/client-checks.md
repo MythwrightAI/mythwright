@@ -506,7 +506,7 @@ part of itself; that one is not run alone.
 - `kinds.mjs`: a card given a kind in its form and drawn with it, opened while every reading of the
   kinds is held, so that its form offers them though the board had not read them when it was opened; a card two others are part of, saying
   "0 of 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying
-  what it is part of; the board held to a kind (from its Filter) and gathered by what cards are part of (from its
+  what it is part of, a part's face naming it as a breadcrumb before its id that opens it; the board held to a kind (from its Filter) and gathered by what cards are part of (from its
   Settings); no line of the kinds' own in its Details, and in its Settings a card type taken away offered back and
   restored with the card of it.
 - `cardreleases.mjs`: a board's releases: with none, no card's face says one, a card's form has no Release, the board

@@ -121,7 +121,17 @@ try {
 
   // The cart's face says how far its parts have come, and follows a part being done.
   await face('A cart').locator('.card-parts', { hasText: '0 of 2 done' }).waitFor();
-  await face("The cart's page").locator('.card-parent', { hasText: 'Part of A cart' }).waitFor();
+  // What it is part of, as a breadcrumb before its id on the card's top row, not a line under its title (card 1046).
+  await face("The cart's page").locator('.card-head .card-crumb', { hasText: 'A cart' }).waitFor();
+  expect('no "Part of" line under the title', (await face("The cart's page").locator('.card-parent').count()) === 0);
+  const crumbed = await face("The cart's page").evaluate((card) => {
+    const box = (one) => one.getBoundingClientRect();
+    const crumb = box(card.querySelector('.card-crumb'));
+    const id = box(card.querySelector('.card-head .id'));
+    const name = box(card.querySelector('.card-name'));
+    return { crumbRight: crumb.right, idLeft: id.left, idMiddle: (id.top + id.bottom) / 2, crumbTop: crumb.top, crumbBottom: crumb.bottom, nameTop: name.top };
+  });
+  expect(`the breadcrumb before the id, on its line, got ${JSON.stringify(crumbed)}`, crumbed.crumbRight <= crumbed.idLeft && crumbed.crumbTop <= crumbed.idMiddle && crumbed.crumbBottom >= crumbed.idMiddle && crumbed.crumbBottom <= crumbed.nameTop + 0.5);
   await cli('board', 'move', 'shop-2', 'done');
   await face('A cart').locator('.card-parts', { hasText: '1 of 2 done' }).waitFor();
   expect('the board not to have been read again whole', await page.evaluate(() => window.asItWas === true));
@@ -140,6 +150,14 @@ try {
   const partOf = drawer.locator('.field-relation', { has: page.getByRole('combobox', { name: 'Part of', exact: true }) });
   await partOf.locator('.link-pick-linked').getByRole('button', { name: 'A cart', exact: true }).waitFor();
   await page.screenshot({ path: `${out}/kinds-3-part-of.png`, animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
+
+  // The breadcrumb opens what the card is part of, not the card.
+  await face("The cart's page").locator('.card-crumb').click();
+  drawer = drawerAtRest(page);
+  await drawer.getByText('shop-1', { exact: true }).waitFor();
+  expect('the breadcrumb to open the cart, not the page', (await drawer.getByText('shop-3', { exact: true }).count()) === 0);
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
 
