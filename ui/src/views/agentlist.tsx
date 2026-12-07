@@ -44,6 +44,7 @@ import { runsOnListed } from './who.tsx';
 import { EXTERNAL, externalDoing, isExternal } from '../external.ts';
 import { useInHand } from './external.tsx';
 import { AddOrInviteAgent } from './addagent.tsx';
+import { TeamRows } from './teamrows.tsx';
 import { waysOffered } from '../agentadded.ts';
 
 const TURNS = ['agent.turn.started', 'agent.turn.finished'];
@@ -119,6 +120,8 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
               <span class="truncate">{band.name}</span>
               <span class="agents-count">{band.agents.length === 1 ? '1 agent' : `${band.agents.length} agents`}</span>
             </h3>
+            {/* Its team's rows first, each opened and its count changed in place (card 1050). */}
+            {band.project && <TeamRows project={band.project} />}
             <ul>
               {band.agents.map((slot) => {
                 const outside = isExternal(slot);

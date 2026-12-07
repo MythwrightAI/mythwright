@@ -264,6 +264,8 @@ export interface Collection extends Sits, Guarded {
   fields_kept?: 'beside';
   /** What the reader changed of its views and keeps to themselves until saved for everybody, each as the view would be (`drafts.ts`). */
   drafts?: View[];
+  /** Which kind of the project's settings it is a table of, where it is one: `team` for its team (`agents`), listed as Team. */
+  setting?: string | null;
 }
 export interface Slot {
   name: string;
