@@ -53,6 +53,7 @@ import { StudyLayout } from './study.tsx';
 import { ChartLayout } from './chartlayout.tsx';
 import { FindBox, NewButton, useViewsKept } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
+import { signs } from './signs.tsx';
 import type { TuneProps } from './viewtune.tsx';
 import { thingSaid, whoSaid } from '../stamps.ts';
 import { daySaid } from '../filtering.ts';
@@ -358,15 +359,13 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
     };
   }, [open]);
   const tune = tuneOf(views, rows ?? null, counted ?? null, what);
-  return (
-    <>
-      {aside && <Beside project={views.of.project} name={views.of.name} />}
-      {/* Where the page has a Tools panel, its layout is there (the owner, 2026-12-01), and the head has no button of
-          its own for it; a table with no panel (one in the drawer) keeps this. */}
-      {!onTool && (
-      <div class="menu-anchor" ref={box}>
-        <button aria-haspopup="dialog" aria-expanded={open} title="Another way to lay this view out, or another name for it" onClick={() => setOpen(!open)}>
-          Layout <span class="faint">▾</span>
+  // The view's layout, a gear at the right end of the row of filter, sort and search (the owner, 2026-12-07, card 1052).
+  // Where the page has a Tools panel, its layout is there (the owner, 2026-12-01), and the row has no gear of its own
+  // for it; a table with no panel (one in the drawer) keeps this.
+  const layoutGear = !onTool && (
+      <div class="menu-anchor view-layout" ref={box}>
+        <button type="button" class="ghost icon board-act view-tune-icon" aria-label="Layout" aria-haspopup="dialog" aria-expanded={open} title="Layout: another way to lay this view out, or another name for it" onClick={() => setOpen(!open)}>
+          {signs.gear()}
         </button>
         {open && (
           <LayoutPanel
@@ -378,7 +377,10 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
           />
         )}
       </div>
-      )}
+      );
+  return (
+    <>
+      {aside && <Beside project={views.of.project} name={views.of.name} />}
       <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} onMenu={onMenu} renaming={renaming} onRenamed={onRenamed} />
       <TuneRow
         {...tune}
@@ -386,6 +388,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
         end={views.drafted && <DraftBar {...views.drafted} />}
         // A new row, for whoever may write one, at the row's right end in every layout, as Notion's New (card 885).
         adds={onNew && <NewButton what={what} onNew={onNew} />}
+        gear={layoutGear}
       >
         {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
       </TuneRow>

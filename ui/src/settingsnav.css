@@ -13,6 +13,17 @@
 .settings-shown > div > .view-head { padding: 0 0 calc(10px * var(--density)); }
 .settings-shown > div > .view-body { padding: 4px 0 0; }
 
+/* On a wide window the page is as tall as its room: its title stays, and the list and the section beside it each scroll
+   by themselves, so that the list never moves as the section scrolls or another is chosen (the owner, 2026-12-07, card
+   1056, as Notion's settings are). */
+@media (min-width: 761px) {
+  .settings-page { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+  .settings-page > .view-head { flex: none; }
+  .settings-split { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .settings-nav { position: static; min-height: 0; overflow-y: auto; }
+  .settings-shown { min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+}
+
 @media (max-width: 760px) {
   .settings-split { grid-template-columns: minmax(0, 1fr); }
   .settings-nav { display: none; }

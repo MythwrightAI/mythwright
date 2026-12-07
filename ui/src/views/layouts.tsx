@@ -362,9 +362,29 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
   const [presses, press] = usePresses();
   const switches = columns && shownWith(columns, presses);
   const saying = properties && shownWith(properties, presses);
+  // As a popover it is kept within what it opens in (a drawer, else the window): taller than the room under its button,
+  // it is cut to that room and scrolls (card 1052: opened from the gear in the row under the tabs, it reached past a
+  // drawer's foot).
+  const fit = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const menu = fit.current;
+    if (!menu || inPanel || !whole) return;
+    const drawer = menu.closest('.drawer');
+    const foot = drawer ? drawer.getBoundingClientRect().bottom : window.innerHeight;
+    const room = foot - menu.getBoundingClientRect().top - 8;
+    if (menu.scrollHeight > room) {
+      menu.style.maxHeight = `${Math.max(160, room)}px`;
+      menu.style.overflowY = 'auto';
+    }
+  }, []);
+  const held = (element: HTMLDivElement | null) => {
+    fit.current = element;
+    if (typeof box === 'function') box(element);
+    else if (box) (box as { current: HTMLDivElement | null }).current = element;
+  };
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
-    <div class={`${inPanel || !whole ? 'layout-panel' : 'layout-menu'}${settings && whole ? ' settings-panel' : ''}`} role={inPanel || !whole ? 'group' : 'dialog'} aria-label={part === 'properties' ? 'Property visibility' : settings && whole ? 'Settings' : 'Layout'} ref={box}>
+    <div class={`${inPanel || !whole ? 'layout-panel' : 'layout-menu'}${settings && whole ? ' settings-panel' : ''}`} role={inPanel || !whole ? 'group' : 'dialog'} aria-label={part === 'properties' ? 'Property visibility' : settings && whole ? 'Settings' : 'Layout'} ref={held}>
       {/* The popover is for a quick change; the panel keeps it in sight beside the table while more is changed, as a long message is written beside a channel. */}
       {whole && !inPanel && onPanel && (
         <button

@@ -67,13 +67,15 @@ try {
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
   expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
-  for (const name of ['Theme', 'Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+  for (const name of ['Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   expect('no row of links across the top', (await page.locator('.settings-sections').count()) === 0);
   const shown = page.locator('.settings-shown');
-  expect('one section shown, the first', (await shown.getAttribute('data-section')) === 'theme' && (await shown.locator('.panel-head > h2').first().innerText()) === 'Theme');
+  // Theme is a part of Appearance (card 1053): no section of its own, the first section Appearance with Theme in it.
+  expect('Theme not a section of its own', !items.includes('Theme'));
+  expect('one section shown, the first: Appearance, its Theme in it', (await shown.getAttribute('data-section')) === 'appearance' && (await shown.locator('.panel-head > h2').first().innerText()) === 'Appearance' && (await shown.getByRole('radiogroup', { name: 'Theme' }).count()) === 1);
   const left = await nav.boundingBox();
   const right = await shown.boundingBox();
   expect(`the list at the left of what it shows, got ${JSON.stringify([left, right])}`, left && right && left.x + left.width <= right.x + 1 && Math.abs(left.y - right.y) < 40);
@@ -87,6 +89,28 @@ try {
   await page.waitForFunction(() => location.pathname === '/settings/secrets');
   expect('the pressed one marked', (await nav.locator('[data-section="secrets"]').getAttribute('aria-current')) === 'page');
   await page.screenshot({ path: `${out}/settingsnav-2-secrets-${scheme}.png` });
+
+  // ── A long section scrolls by itself; the list and the title never move, and another section shows from its top
+  //    (card 1056) ──
+  await nav.locator('[data-section="keys"]').click();
+  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  const still = () =>
+    page.evaluate(() => {
+      const box = (one) => one && one.getBoundingClientRect();
+      const list = box(document.querySelector('.settings-nav'));
+      const title = box(document.querySelector('.settings-page > .view-head h1'));
+      const shown = document.querySelector('.settings-shown');
+      return { list: list && [list.x, list.y], title: title && [title.x, title.y], scrolled: shown?.scrollTop ?? -1, room: shown ? shown.scrollHeight - shown.clientHeight : 0 };
+    });
+  const before = await still();
+  expect(`Keys taller than its room, so that it scrolls, got ${JSON.stringify(before)}`, before.room > 100);
+  await page.locator('.settings-shown').evaluate((shown) => (shown.scrollTop = 600));
+  const scrolled = await still();
+  expect(`the section scrolled, the list and the title where they were, got ${JSON.stringify([before, scrolled])}`, scrolled.scrolled > 0 && JSON.stringify(scrolled.list) === JSON.stringify(before.list) && JSON.stringify(scrolled.title) === JSON.stringify(before.title));
+  await nav.locator('[data-section="code"]').click();
+  await page.locator('.settings-shown[data-section="code"]').waitFor();
+  const after = await still();
+  expect(`another section from its top, the list and the title where they were, got ${JSON.stringify([before, after])}`, after.scrolled === 0 && JSON.stringify(after.list) === JSON.stringify(before.list) && JSON.stringify(after.title) === JSON.stringify(before.title));
 
   // ── An address of a section opens Settings there ──
   await page.goto(`${url}/settings/devices`);
