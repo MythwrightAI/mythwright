@@ -361,7 +361,10 @@ test_run_s = 450
 # And to 541 the same day for `acting` (card 998), the studio's actions
 # moved out of `studio` when that was at its ceiling: one of the workspace's,
 # using only crates of its own and `serde_json`; nothing new is fetched.
-packages = 541
+# And to 542 on 2026-12-07 for the advisories of card 1006 (the owner's word):
+# snow 0.10.2, which fixes RUSTSEC-2026-0626 in the device links' handshake,
+# needs `universal-hash` 0.6.1 beside the 0.5 already here.
+packages = 542
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
