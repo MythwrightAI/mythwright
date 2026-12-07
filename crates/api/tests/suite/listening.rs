@@ -27,10 +27,11 @@ async fn no_pool(rig: &Rig, name: &str) {
     panic!("no pool answers to {name}");
 }
 
-/// Waits until the stage that works `column` is listening and has looked
-/// at its column for each thing that has it look as it comes up: its own
-/// `instance.active`, `fleet.arranged` and its pool's `pool.listening`,
-/// each heard or not as the stage's places fell. A look still to come
+/// Waits until the stage of `column` (one that works it, or reviews it)
+/// is listening and has looked at its column for each thing that has it
+/// look as it comes up: its own `instance.active`, `fleet.arranged` and
+/// its pool's `pool.listening`, each heard or not as the stage's places
+/// fell. A look still to come
 /// when a card arrives says that card is due once more, and it asks for
 /// its place again as late as the look is. Where that is after a pool of
 /// that name is there, the pool rightly hears it, and what it holds as it
@@ -46,7 +47,8 @@ pub(crate) async fn come_up(rig: &Rig, column: &str) {
         let id = one["id"].as_str().unwrap();
         let read = rig.read(&format!("/api/processes/{id}")).await;
         let behaviour = one["blueprint"].as_str().unwrap_or_default();
-        if behaviour.starts_with("std/working@") && read["instance"]["params"]["row"]["column"] == column {
+        let stage_of = behaviour.starts_with("std/working@") || behaviour.starts_with("std/reviewing@");
+        if stage_of && read["instance"]["params"]["row"]["column"] == column {
             stage = Some(id.to_string());
         }
     }
