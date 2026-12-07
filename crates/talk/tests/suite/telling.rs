@@ -265,3 +265,38 @@ async fn a_line_keeps_whose_words_it_hands_on_and_told_again_says_the_latest() {
     assert_eq!(plain.agent, None);
     assert!(serde_json::to_value(&plain).unwrap().get("agent").is_none());
 }
+
+/// Two steps tell of the same card for the same reason, the second
+/// raising the line the first put there; then the first is done again, as
+/// a step under way when the daemon stopped is (card mythwright-1007: a
+/// card's wait told by `std/told` and by its chain's first rung, and the
+/// first told a third time once the daemon came back).
+#[tokio::test]
+async fn a_telling_done_again_after_another_raised_its_line_tells_nothing() {
+    let (ada, mira) = (who("ada", &["*"]), who("mira", &["inbox"]));
+    let rig = rig_of(&[ada.clone(), mira.clone()], &[]).await;
+    let channels = &rig.channels;
+    let first = telling(&["mira"], "shop-1 waits for review.", "shop-1", "run_1 tell try 1");
+    let second = telling(&["mira"], "shop-1 waits for review, step 1.", "shop-1", "run_2 tell try 1");
+    channels.tell(&ada, first.clone()).await.unwrap();
+    channels.tell(&ada, second.clone()).await.unwrap();
+    // Each done again, in either order, tells nothing.
+    for again in [first, second.clone(), second] {
+        assert_eq!(channels.tell(&ada, again).await.unwrap(), told(&["user:mira"], &[]));
+    }
+    assert_eq!(says(&rig, &mira).await, [("shop-1 waits for review, step 1.".to_string(), 2)]);
+    assert_eq!(rig.events("inbox.told").await.len(), 2);
+
+    // Nor does a telling that says which it is in words of its own
+    // (`once`), told again by any run after another raised the line.
+    let once = |says: &str| telling(&["mira"], says, "shop-2", "once waited 7");
+    channels.tell(&ada, once("shop-2 waits.")).await.unwrap();
+    channels
+        .tell(&ada, telling(&["mira"], "shop-2 waits still.", "shop-2", "run_3 tell try 1"))
+        .await
+        .unwrap();
+    channels.tell(&ada, once("shop-2 waits.")).await.unwrap();
+    let lines = says(&rig, &mira).await;
+    assert_eq!(lines[0], ("shop-2 waits still.".to_string(), 2), "{lines:?}");
+    assert_eq!(rig.events("inbox.told").await.len(), 4);
+}
