@@ -67,7 +67,7 @@ pub(crate) fn of_slot(n: usize) -> String {
 /// what this build knows: where agents are opened, and for whatever is
 /// to hold such tables besides.
 pub async fn make(db: &Db) -> Result<()> {
-    db.migrate("agents", crate::schema::SCHEMA).await
+    db.migrate("agents", work::slots::SCHEMA).await
 }
 
 /// The tables of [`TABLES`] whose rows a project's own journal keeps,
@@ -84,7 +84,7 @@ pub const KEPT_APART: &[(&str, i64)] = &[("turns", journal::keeps::TURNS)];
 /// agent is the factory's. Asked as agents are opened, and by whatever
 /// makes such a journal without them, before it asks for the journal.
 pub async fn makes(factory: &journal::Journal) -> Result<()> {
-    factory.makes(journal::keeps::TURNS, "agents", crate::schema::SCHEMA, Some(held_here)).await
+    factory.makes(journal::keeps::TURNS, "agents", work::slots::SCHEMA, Some(held_here)).await
 }
 
 /// Whether the database of `connection`, the factory's own, holds a

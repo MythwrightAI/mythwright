@@ -21,6 +21,7 @@ runs = { workspace = true }
 behaviour = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
+work = { workspace = true }
 journal = { workspace = true }
 runner = { workspace = true }
 blocks = { workspace = true }

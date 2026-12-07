@@ -97,20 +97,14 @@ export { collections, refreshCollections, tablesChangedHere } from './tablesread
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
 }
+/** The team (`agents`, the `team` setting's table): beside the board, yet listed, as Team, for nobody found it from the board's gear (card 1050). */
+export const isTeam = (one: { setting?: string | null }): boolean => one.setting === 'team';
 /**
  * What the side panel lists of a project's tables, before any of them is
  * drawn under another (`related.ts`): its libraries, its team, and what
  * else a blueprint declared that is neither its board nor its mockups, nor
  * sits beside another table, whose page it is reached from (`sits.ts`).
- *
- * The team (`agents`, the daemon says it is the `team` setting's table)
- * sits beside the board too, so that the fleet's tables are reached from
- * there; but none of its rows is about a column, so no column's head says
- * them, and it was reached only from the board's gear: nobody found it
- * (card 1050). It is listed as Team, as any table is.
  */
-export const isTeam = (one: { setting?: string | null }): boolean => one.setting === 'team';
-
 export function listedOf(project: string): Collection[] {
   const all = collections.value[project] ?? [];
   return all.filter((one) => isLibrary(one) || isTeam(one) || (one.name !== 'board' && !isMockups(one) && !sitsApart(one, all)));

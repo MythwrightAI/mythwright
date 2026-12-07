@@ -51,7 +51,9 @@ ceilings, one test binary per crate) are at the end.
   place (`pool`), an agent's queue (`queues`), whose turn it is in a
   discussion (`discussed`), who a step's work is named for (`named`) and
   what an agent's program remembered of a conversation (`remembered`;
-  both moved from `agents` by card 1025). Stands on nothing else here; split out of
+  both moved from `agents` by card 1025); and the agents' tables as text
+  (`slots`), kept here as the runner's are in `runs`, to keep `agents` under
+  its size (train 131). Stands on nothing else here; split out of
   `kernel` when it reached its size, which offers each module under the
   name it had (`kernel::cards`, …), so nothing that uses them changed. A
   new function of how work goes that needs nothing of `kernel` goes here.

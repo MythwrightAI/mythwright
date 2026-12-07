@@ -73,7 +73,6 @@ pub mod real;
 pub mod removed;
 pub mod repository;
 pub mod rule;
-mod schema;
 pub mod shown;
 pub mod signins;
 pub mod stopping;

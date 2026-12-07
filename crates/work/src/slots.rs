@@ -1,7 +1,9 @@
-//! What the agents' part of the database is made of, and each change to
-//! it since: applied in order, once each.
+//! What the agents' part of the database is made of (slots, turns and what
+//! they keep), and each change to it since: applied in order, once each,
+//! by `agents`. Kept here as plain text, as the runner's tables are kept in
+//! `runs` below the runner, to keep `agents` under its size.
 
-pub(crate) const SCHEMA: &[&str] = &[
+pub const SCHEMA: &[&str] = &[
     "
     CREATE TABLE slots (
         name TEXT PRIMARY KEY,

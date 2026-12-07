@@ -51,7 +51,7 @@ use serde::{Deserialize, Serialize};
 
 /// The tables this crate keeps, by the name they are migrated under, and
 /// the version of each this build knows.
-pub const KNOWS: &[(&str, usize)] = &[("agents", crate::schema::SCHEMA.len())];
+pub const KNOWS: &[(&str, usize)] = &[("agents", work::slots::SCHEMA.len())];
 
 /// The tables this crate keeps, each spoken for above: one that no crate
 /// lists is emptied in a copy.

@@ -79,6 +79,7 @@ dependencies = [
  "topics",
  "trash",
  "windowed",
+ "work",
 ]
 
 [[package]]
