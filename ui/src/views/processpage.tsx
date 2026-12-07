@@ -89,7 +89,7 @@ export function ProcessTabs({ instance, meta, runs, settings }: { instance: Inst
   const fills = useFills(instance.project ?? '');
   return (
     <div class="process-tabs" data-process={instance.id}>
-      <div class="view-tabs tabs-ruled">
+      <div class="view-tabs tabs-ruled super-tabs">
         <div class="view-tabs-list" role="tablist" aria-label="The process" ref={row} onWheel={sideways}>
           {PROCESS_TABS.map((one) => (
             <button key={one} type="button" role="tab" class="view-tab process-tab" data-process-tab={one} aria-selected={one === showing} onClick={() => setShowing(one)}>
