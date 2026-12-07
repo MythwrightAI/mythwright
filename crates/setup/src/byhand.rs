@@ -291,6 +291,7 @@ pub fn params_of(slot: &Slot) -> Fields {
         ("steps", json!(on(slot.steps))),
         ("on_stop", json!(slot.on_stop)),
         ("order", json!(slot.order)),
+        ("works", json!(slot.works)),
     ] {
         params.insert(name.into(), value);
     }
@@ -322,6 +323,7 @@ fn said(spec: &SlotSpec) -> Fields {
         ("steps", on(&spec.steps)),
         ("on_stop", spec.on_stop.as_ref().map(|said| json!(said))),
         ("order", spec.order.as_ref().map(|said| json!(said))),
+        ("works", spec.works.as_ref().map(|said| json!(said))),
         ("joins", spec.channel.as_ref().map(|said| json!(said))),
     ] {
         if let Some(value) = value {
@@ -372,6 +374,7 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     spec.channel = spec.channel.take().or_else(|| text(more, "joins"));
     spec.on_stop = spec.on_stop.take().or_else(|| text(more, "on_stop"));
     spec.order = spec.order.take().or_else(|| text(more, "order"));
+    spec.works = spec.works.take().or_else(|| text(more, "works"));
     if spec.wall.is_none() {
         spec.wall = word(text(more, "wall"))?;
     }
@@ -390,7 +393,7 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     }
     for name in [
         "changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web", "steps", "on_stop",
-        "order",
+        "order", "works",
     ] {
         more.remove(name);
     }

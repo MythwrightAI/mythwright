@@ -801,7 +801,7 @@ async fn a_package_that_is_not_the_one_that_came_with_the_installation_is_said_t
 
 /// A library of the project `shop` whose documents are kept under
 /// `private:journal`, one of them written, and beside it one that is not kept.
-async fn journal(walled: &Walled) -> PathBuf {
+pub(crate) async fn journal(walled: &Walled) -> PathBuf {
     let project = walled.project();
     let fields = serde_json::json!({
         "title": { "type": "text", "required": true }, "body": { "type": "text" }, "path": { "type": "text" },
