@@ -36,6 +36,16 @@ the bot, or the client's channel views. How agents behave in channels is in
   panel's workspace (`listed` and `gathered` in `ui/src/workspaces.ts`;
   reading and following is `ui/src/spaces.ts`).
 
+### Settings list the workspace's (card 1058, decision 0019)
+
+Credentials, Secrets, the Trash and the record of elevated access are asked of the workspace the side panel is of
+(`spaced.ts`, `?workspace=`): each route answers its projects' things and what is of no project, flagged `factory`,
+which the client lists under a small Factory heading (`routes/spaced.rs`; `workspaces::Workspace::holds`). A key
+for scripts keeps the workspace it was made in (`credentials.workspace`); one from before goes by the project its
+`emit:` scopes name. A request done elevated keeps the project its path named (`elevated_did.project`), which
+`doors::layer` puts on its answer (`doors::Named`) for the elevated layer outside the router. A workspace whoever
+asks is not shown is answered as not there. Asked of none, each route answers as before.
+
 ### Every project and channel has a place
 
 - Once somebody owns the factory it always has a workspace, every project is

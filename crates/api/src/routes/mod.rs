@@ -76,6 +76,7 @@ pub(crate) mod saved;
 mod settled;
 mod setups;
 mod signins;
+pub(crate) mod spaced;
 mod talked;
 mod themes;
 pub(crate) mod topics;

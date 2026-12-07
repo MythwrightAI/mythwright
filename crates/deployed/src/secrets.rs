@@ -36,6 +36,8 @@ struct Asked {
     /// Each with where it is named, and who set it: the owner's to ask.
     #[serde(default)]
     named: bool,
+    /// Of one workspace (card 1058): those something of its projects names, and those nothing of a project names.
+    workspace: Option<String>,
 }
 
 async fn secrets(
@@ -44,12 +46,40 @@ async fn secrets(
     Query(asked): Query<Asked>,
 ) -> ApiResult<Json<Value>> {
     who.require("secrets:use")?;
-    let kept = app.hosting.secrets()?.list();
+    let space = match asked.workspace.as_deref().filter(|said| !said.is_empty()) {
+        Some(said) => Some(app.studio.workspaces.asked(said, &who).await?),
+        None => None,
+    };
+    let mut kept = app.hosting.secrets()?.list();
     if !asked.named {
+        if let Some(space) = &space {
+            let named = named(&app).await?;
+            kept.retain(|one| named.get(&one.name).is_none_or(|places| places.within(space).is_some()));
+        }
         return Ok(Json(json!({ "secrets": kept })));
     }
     who.require("admin")?;
     let mut named = named(&app).await?;
+    // Of one workspace: each secret named by something of it, or by nothing of a project, what names it there, and
+    // whether it is the factory's (named by nothing of a project); the rest are not listed.
+    let mut factory = std::collections::BTreeSet::new();
+    if let Some(space) = &space {
+        // Each once: one that is kept and named is in both.
+        let names: std::collections::BTreeSet<String> =
+            kept.iter().map(|one| one.name.clone()).chain(named.keys().cloned()).collect();
+        for name in names {
+            let places = named.remove(&name).unwrap_or_default();
+            match places.within(space) {
+                Some((places, theirs)) => {
+                    if !theirs {
+                        factory.insert(name.clone());
+                    }
+                    named.insert(name, places);
+                }
+                None => kept.retain(|one| one.name != name),
+            }
+        }
+    }
     let by = set_by(&app).await;
     let mut listed: Vec<Value> = kept
         .iter()
@@ -60,13 +90,15 @@ async fn secrets(
                 "set_by": by.get(&one.name),
                 "kept": true,
                 "named": named.remove(&one.name).unwrap_or_default().said(),
+                "factory": factory.contains(&one.name),
             })
         })
         .collect();
     // What is named somewhere and kept nowhere: a program that wants it
     // will not start, and whoever looks should see that before it does.
     listed.extend(named.into_iter().map(|(name, places)| {
-        json!({ "name": name, "set": Value::Null, "set_by": Value::Null, "kept": false, "named": places.said() })
+        let factory = factory.contains(&name);
+        json!({ "name": name, "set": Value::Null, "set_by": Value::Null, "kept": false, "named": places.said(), "factory": factory })
     }));
     Ok(Json(json!({ "secrets": listed })))
 }
@@ -82,6 +114,29 @@ struct Places {
 impl Places {
     fn said(&self) -> Value {
         json!({ "agents": self.agents, "services": self.services, "instances": self.processes })
+    }
+
+    /// What of these names it in `space`, and whether any of it is of one of its projects: nothing where all of it is
+    /// of another workspace's projects. What is of no project is every workspace's.
+    fn within(&self, space: &studio::Workspace) -> Option<(Places, bool)> {
+        let held = |all: &[Value]| -> Vec<Value> {
+            all.iter().filter(|one| space.holds(one["project"].as_str())).cloned().collect()
+        };
+        let places = Places {
+            agents: held(&self.agents),
+            services: held(&self.services),
+            processes: held(&self.processes),
+        };
+        let every = [&places.agents, &places.services, &places.processes];
+        let theirs = every
+            .iter()
+            .any(|all| all.iter().any(|one| one["project"].as_str().is_some_and(|p| !p.is_empty())));
+        let anything = [&self.agents, &self.services, &self.processes].iter().any(|all| !all.is_empty());
+        let none_here = every.iter().all(|all| all.is_empty());
+        if anything && none_here {
+            return None;
+        }
+        Some((places, theirs))
     }
 }
 

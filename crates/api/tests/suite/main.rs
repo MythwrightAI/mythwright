@@ -370,6 +370,7 @@ mod slowed;
 mod snapshots;
 mod sought;
 mod spaced;
+mod spacedsettings;
 mod spaces;
 mod spent;
 mod spoken;

@@ -932,7 +932,7 @@ export const api = {
   pagePreview: (source: string, name: string) =>
     call<{ html: string; title: string | null }>('POST', '/preview', { source, name }).then((answer) => answer.html),
   /** The factory's secrets by name, with who set each and what names it: the owner's to ask. No route gives a value out. */
-  secrets: () => call<{ secrets: Secret[] }>('GET', '/secrets?named=true').then((answer) => answer.secrets),
+  secrets: (space?: string | null) => call<{ secrets: Secret[] }>('GET', `/secrets?named=true${space ? `&workspace=${encodeURIComponent(space)}` : ''}`).then((answer) => answer.secrets),
   /** Sets a secret, or sets it again over what was there. */
   setSecret: (name: string, value: string) => call<{ name: string }>('PUT', `/secrets/${encodeURIComponent(name)}`, { value }),
   removeSecret: (name: string) => call<{ ok: boolean }>('DELETE', `/secrets/${encodeURIComponent(name)}`),

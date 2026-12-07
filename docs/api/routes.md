@@ -43,7 +43,7 @@ How to read the tables:
 | `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
 | `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
 | `POST /api/me/elevate/asked` | the owner's session | A `code` for the page to show, which a terminal on this machine answers within two minutes (`mw elevate <code>`). |
-| `GET /api/elevations` | person (`all=true`: `admin`) | The record of elevated access, newest first, each with what was done in it: one's own, or everybody's. `limit`. |
+| `GET /api/elevations` | person (`all=true`: `admin`) | The record of elevated access, newest first, each with what was done in it: one's own, or everybody's. `limit`; `workspace` keeps what was done of its projects and of none (decision 0019). |
 | `GET /api/routes` | signed in | Every route the daemon serves, by area, as this page writes it: `method`, `path`, the `scope` it takes (and the `scopes` it names), what it `does`, and an `example` (the path and body sent, and the answer) where the guide writes one out; and `sender`, the program the guide sends its requests with. |
 | `PUT /api/me/name` | person, holding everything their account holds | Names the account: `name`. |
 | `PUT /api/me/password` | person, holding everything their account holds | Sets a password on an account that has none: `password`, `email`. |
@@ -57,8 +57,8 @@ with the kind `elevate`.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/credentials` | person (no scope of its own; gives only what they hold) | Makes a key: `name`, `scopes`. Its token is in this answer and nowhere else. |
-| `GET /api/credentials` | signed in (one's own); `admin` for all | Lists keys, agents' and devices' credentials, never a token. |
+| `POST /api/credentials` | person (no scope of its own; gives only what they hold) | Makes a key: `name`, `scopes`, and the `workspace` it is made in, which Settings lists it under. Its token is in this answer and nowhere else. |
+| `GET /api/credentials` | signed in (one's own); `admin` for all | Lists keys, agents' and devices' credentials, never a token; `workspace`, those of it and of no project, each saying whether it is the factory's (`factory`, decision 0019). |
 | `GET /api/credentials/{id}/withdrawing` | the key's maker, or `admin` | What withdrawing a key would withdraw and stop. Changes nothing. |
 | `DELETE /api/credentials/{id}` | the key's maker, or `admin` | Withdraws a key and every key made with it, and stops what they applied unless `leave=true`. |
 | `POST /api/credentials/{id}/roll` | the key's maker, `admin`, or the key itself | Gives a key a new token; the old one is refused from then. |
@@ -563,10 +563,10 @@ Each of these answers `404`, saying running blocks is off, while no package that
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/secrets` | `secrets:use`; `admin` with `named=true` | The names of what the factory keeps secret; `named` adds where each is named. |
+| `GET /api/secrets` | `secrets:use`; `admin` with `named=true` | The names of what the factory keeps secret; `named` adds where each is named; `workspace`, those something of it or nothing of a project names (`factory`, decision 0019). |
 | `PUT /api/secrets/{name}` | `admin` | Keeps a secret: `value`. It is never read back. |
 | `DELETE /api/secrets/{name}` | `admin` | Removes a secret. |
-| `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept. |
+| `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept; `workspace`, what was of it and of no project (decision 0019). |
 | `POST /api/trash/{id}/restore` | what removing it took | Gives something back; `beside` keeps a file beside what is in its place. |
 | `DELETE /api/trash/{id}` | what removing it took, and `elevated:erase` | Removes it for good. |
 | `GET /api/system/trash` | `admin` | How long the Trash keeps things. |

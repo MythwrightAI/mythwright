@@ -112,6 +112,13 @@ pub(crate) const SCHEMA: &[&str] = &[
     // What an invitation gives whoever it lets in (decision 0012, M6): `{ workspace, reach, projects }`; nothing for
     // one that says nothing, whose account is `whole` in every workspace.
     "ALTER TABLE invites ADD COLUMN grants TEXT;",
+    // Settings list what is the current workspace's (card 1058, decision 0019): the workspace a key for scripts was
+    // made in, nothing for every key from before, which goes by the project its scopes name; and the project the path
+    // of a request done elevated named, nothing for one that named none and for every one from before.
+    "
+    ALTER TABLE credentials ADD COLUMN workspace TEXT;
+    ALTER TABLE elevated_did ADD COLUMN project TEXT;
+",
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -298,6 +305,9 @@ pub struct Credential {
     /// The key it was made with, where it is a key made with a key that
     /// was kept so: it is withdrawn with that one.
     pub made_with: Option<String>,
+    /// The workspace a key for scripts was made in, where it was said: nothing for every key from before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace: Option<String>,
 }
 
 /// A credential read by `crate::keys::COLUMNS` and the list here.
@@ -311,6 +321,7 @@ pub(crate) fn read_credential(row: &rusqlite::Row<'_>) -> rusqlite::Result<Crede
         created: row.get(5)?,
         revoked: row.get(6)?,
         made_with: row.get(7)?,
+        workspace: row.get(8)?,
     })
 }
 

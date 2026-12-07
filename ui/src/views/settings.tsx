@@ -3,13 +3,12 @@
 // else is here, what is held only once you confirm it's you, and what this machine keeps. The agents are a tab of the
 // Members page (`members.tsx`).
 
-import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import type { Credential, Device, HubLink } from '../api.ts';
+import type { Device, HubLink } from '../api.ts';
 import { attempt, me, meta, signOut, signedIn, toast } from '../store.ts';
 import { sayShowing, settingsAsked, settingsShowing } from '../settingsshown.ts';
 import { Secrets } from './secrets.tsx';
@@ -32,12 +31,12 @@ import { IconsPanel } from './iconspanel.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
-import { KeyActs } from './keyrevoked.tsx';
 import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
 import { Cardable } from './cardable.tsx';
+import { CredentialsPanel } from './credentials.tsx';
 
 const TIERS: [string, string][] = [
   ['free', 'One person and their agents.'],
@@ -112,18 +111,13 @@ export function Settings() {
   const who = me.value!;
   const admin = who.principal.scopes.includes('*') || who.principal.scopes.includes('admin');
   const [accounts, setAccounts] = useState<Listed[]>([]);
-  const [keys, setKeys] = useState<Credential[]>([]);
   // Inviting somebody, as the Members page's People tab has it too (`invite.tsx`).
   const inviting = useInviting();
-  const [issued, setIssued] = useState('');
-  // What the key just made holds, as the daemon said.
-  const [held, setHeld] = useState<string[]>([]);
   const space = useRef<HTMLDivElement>(null);
 
   const reload = () => {
     if (!admin) return;
     void api.accounts().then((answer) => setAccounts(answer.accounts)).catch(() => {});
-    void api.credentials().then(setKeys).catch(() => {});
   };
   useEffect(reload, [admin]);
 
@@ -164,7 +158,7 @@ export function Settings() {
             key: 'credentials',
             name: 'Credentials',
             group: 'Security',
-            draw: () => <Credentials keys={keys} issued={issued} held={held} reload={reload} issue={(token, scopes) => (setIssued(token), setHeld(scopes))} />,
+            draw: () => <CredentialsPanel />,
           },
         ]
       : []),
@@ -315,81 +309,6 @@ function People({ accounts, setAccounts, inviting }: { accounts: Listed[]; setAc
 }
 
 /** What agents and scripts sign in with, and a key made for scripts. */
-function Credentials({ keys, issued, held, reload, issue }: { keys: Credential[]; issued: string; held: string[]; reload: () => void; issue: (token: string, scopes: string[]) => void }) {
-  return (
-    <div class="panel credentials-panel">
-      <div class="panel-head">
-        <h2>Credentials</h2>
-        <span class="muted grow">what agents and scripts sign in with</span>
-        <button
-          onClick={async () => {
-            const answer = await attempt(() => api.issueKey('script'));
-            if (answer) {
-              issue(answer.token, answer.scopes ?? []);
-              // The page holds it until it is closed, so that Try can send as it (`trysent.ts`); it is never kept.
-              holdToken({ id: answer.id, name: answer.name, scopes: answer.scopes ?? [] }, answer.token);
-              reload();
-            }
-          }}
-        >
-          Make a key for scripts
-        </button>
-      </div>
-        {issued && (
-          <div style="padding:10px 14px 0">
-            <Field label="Copy this now: it is shown once and only its hash is kept">
-              <code class="code-box" onClick={() => void navigator.clipboard?.writeText(issued).then(() => toast('Copied.'))}>
-                {issued}
-              </code>
-            </Field>
-            {/* A key made here names no scopes, so it holds its maker's. */}
-            <p class="faint" style="margin:6px 0 0;font-size:calc(12px * var(--size))">
-              It can do what you can{held.length > 0 ? ` (${held.join(', ')})` : ''}. For one that can do less, name what it needs:{' '}
-              <code>{meta.value?.cli} key ci --scope board:read</code>
-            </p>
-          </div>
-        )}
-        <Cardable at={640}>
-          <table>
-            <thead>
-              <tr>
-                <th>Kind</th>
-                <th>Speaks for</th>
-                <th>Name</th>
-                <th>Made</th>
-                <th />
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {keys
-                .filter((key) => !key.revoked)
-                .map((key) => (
-                <tr key={key.id}>
-                  <td>{key.kind}</td>
-                  <td>
-                    <code>{key.subject}</code>
-                  </td>
-                  <td>{key.name}</td>
-                  <td class="muted">{ago(key.created)}</td>
-                  <td>
-                    <Badge status="active">in use</Badge>
-                  </td>
-                  <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Cardable>
-        {keys.some((key) => key.revoked) && (
-          <p class="faint" style="padding:8px 14px">
-            {keys.filter((key) => key.revoked).length} earlier credentials have been revoked and no longer work.
-          </p>
-        )}
-      </div>
-  );
-}
-
 /** The other devices of this fleet, and this device's own hub if it has one. */
 function Devices({ admin }: { admin: boolean }) {
   const [devices, setDevices] = useState<Device[]>([]);
