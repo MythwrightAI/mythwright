@@ -49,8 +49,12 @@ pub enum Told {
     /// names.
     SaysOrProcess(&'static str),
     /// It is reached through the run that the column names, which is the
-    /// first of its key, and so through what the run says or reaches.
+    /// first of its key, and so through what the run says or reaches; or,
+    /// for a run deleted, through what its `runs_gone` row says.
     Run(&'static str),
+    /// It says, in `project`, the empty text where it is nobody's, and is
+    /// named by the column: what is kept of runs deleted.
+    Gone(&'static str),
 }
 
 /// Every table kept here, each with how its rows are told apart by
@@ -76,8 +80,12 @@ pub const TABLES: &[(&str, Told)] = &[
     // And so does how far a loop of one has come, which is there only
     // while the run is under way.
     ("step_elements", Told::Run("run")),
-    // Which numbers a packed run named: it goes where its run goes.
+    // Which numbers a packed run named: it goes where its run goes, or
+    // where it went, deleted.
     ("run_named", Told::Run("run")),
+    // Where each deleted run is kept, and each night's batches of them.
+    ("runs_gone", Told::Gone("run")),
+    ("runs_deleted", Told::Gone("night")),
     // Found by project as a project's conductor starts: it says.
     ("places", Told::SaysOrProcess("instance")),
     // What is alive and what is under way, each kept by project by the
@@ -116,10 +124,12 @@ impl Told {
             Told::SaysOrProcess(column) => through("kept", column),
             Told::Run(column) => {
                 format!(
-                    "(SELECT {} FROM runs of_run WHERE of_run.id = kept.{column})",
+                    "coalesce((SELECT {} FROM runs of_run WHERE of_run.id = kept.{column}),
+                              (SELECT nullif(gone.project, '') FROM runs_gone gone WHERE gone.run = kept.{column}))",
                     through("of_run", "instance")
                 )
             }
+            Told::Gone(_) => "nullif(kept.project, '')".to_string(),
         }
     }
 }

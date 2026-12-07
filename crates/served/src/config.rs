@@ -151,6 +151,11 @@ pub struct Config {
     /// against the one before it (`api`'s suite, `conductedraced.rs`).
     /// Never said for a factory that is run.
     pub conductor_at: Option<String>,
+    /// The version of `std/runs-kept` each project's conductor applies,
+    /// where it is not the newest: for a factory that races one version
+    /// against the one before (`api`'s suite, `runskeptraced.rs`). Never
+    /// said for a factory that is run.
+    pub runs_kept_at: Option<String>,
     /// Whether the factory's conductor has a channel of its own, made as
     /// the owner, where it says once what it offers (`conducting::greeted`):
     /// said by every program that runs one. Unsaid, it has none, which is
@@ -199,6 +204,7 @@ impl Config {
             way_lasts_ms: None,
             most_decided: None,
             conductor_at: None,
+            runs_kept_at: None,
             greets: false,
             conductor_held: None,
         }

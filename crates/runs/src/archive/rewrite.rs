@@ -154,7 +154,12 @@ impl Archive {
 
     /// The runs whose rows name a member of the part `part` (`<day>.<part>`,
     /// whichever `n` it is written as now), each with its place.
-    async fn rows_of(&self, journal: &Journal, project: &str, part: &str) -> Result<Vec<(String, String)>> {
+    pub(crate) async fn rows_of(
+        &self,
+        journal: &Journal,
+        project: &str,
+        part: &str,
+    ) -> Result<Vec<(String, String)>> {
         let (said, prefix) = (as_said(project).to_string(), format!("{part}."));
         let rows: Vec<(String, String)> = journal
             .db()

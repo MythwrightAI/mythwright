@@ -110,7 +110,7 @@ pub(crate) fn line_of(connection: &Connection, id: &str) -> rusqlite::Result<Opt
 }
 
 /// A column as a line keeps it: as it is in the row.
-fn column(value: rusqlite::types::ValueRef<'_>) -> Value {
+pub(crate) fn column(value: rusqlite::types::ValueRef<'_>) -> Value {
     use rusqlite::types::ValueRef;
     match value {
         ValueRef::Null => Value::Null,
@@ -379,6 +379,8 @@ impl Archive {
                 swept += 1;
             }
         }
+        // And the deletions files no batch names (`super::deleted`).
+        swept += self.sweep_deleted(journal, project).await?;
         Ok(Ok(swept))
     }
 
@@ -403,7 +405,7 @@ impl Archive {
 }
 
 /// The next part of `day` in `folder`: one more than any there.
-fn next_part(folder: &std::path::Path, day: &str) -> u64 {
+pub(crate) fn next_part(folder: &std::path::Path, day: &str) -> u64 {
     let there = std::fs::read_dir(folder).into_iter().flatten().flatten();
     let parts = there.filter_map(|entry| {
         let name = entry.file_name().to_string_lossy().into_owned();

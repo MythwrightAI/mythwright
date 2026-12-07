@@ -103,10 +103,18 @@ pub struct Keeping {
     /// is said. A project may say its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runs_whole: Option<u32>,
+    /// After how many days a packed run is deleted, through the Trash
+    /// (`runs::archive::deleted`): 0 for never, and [`RUNS_DELETED`] where
+    /// nothing is said. A project may say a longer span, and the owner a
+    /// shorter one for a project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runs_deleted: Option<u32>,
 }
 
 /// For how many days a run stays whole unless the owner says otherwise.
 pub const RUNS_WHOLE: u32 = 90;
+/// After how many days a packed run is deleted unless the owner says otherwise.
+pub const RUNS_DELETED: u32 = 365;
 
 /// How far the detail of runs' steps was let go of: what was last before
 /// `before` (milliseconds since 1970), as it was kept for `days`.
@@ -141,6 +149,15 @@ impl Keeping {
             None => Some(RUNS_WHOLE),
         }
     }
+
+    /// After how many days a packed run is deleted: none for never.
+    pub fn runs_deleted(&self) -> Option<u32> {
+        match self.runs_deleted {
+            Some(0) => None,
+            Some(days) => Some(days),
+            None => Some(RUNS_DELETED),
+        }
+    }
 }
 
 /// What is said of a run that ended at `ended`, where what runs' steps
@@ -157,6 +174,18 @@ pub fn said_of_run(went: Option<Went>, ended: Option<i64>) -> Option<String> {
         "what its steps printed, and what was said of each as it went, was let go after {days}, as the \
          factory keeps it; what it came to is kept"
     ))
+}
+
+/// Refuses a span of deleting that is not more than the span of keeping
+/// whole: a run is packed before it is deleted.
+fn packed_before_deleted(kept: &Keeping) -> Result<()> {
+    match (kept.runs_whole(), kept.runs_deleted()) {
+        (Some(whole), Some(deleted)) if deleted <= whole => Err(Error::invalid(format!(
+            "a run is deleted after more days than it is kept whole, since it is packed first: {deleted} days is not \
+             more than {whole}; say a longer span, or `never`"
+        ))),
+        _ => Ok(()),
+    }
 }
 
 /// Where a run's steps write.
@@ -282,6 +311,25 @@ impl Journal {
         let was = self.logs_kept().await;
         let now =
             Keeping { runs_whole: days, by: Some(by.to_string()), at: Some(self.now_ms()), ..was.clone() };
+        packed_before_deleted(&now)?;
+        self.kv_set(KEEPS, KEY, &json!(now)).await?;
+        Ok((was, now))
+    }
+
+    /// Says after how many days a packed run is deleted: `days`, 0 for
+    /// never, or [`RUNS_DELETED`] with nothing; more than a run is kept
+    /// whole. Gives back what was said before and what is said now.
+    pub async fn keep_runs_deleted(&self, days: Option<u32>, by: &str) -> Result<(Keeping, Keeping)> {
+        if let Some(days) = days.filter(|days| *days > MOST_DAYS) {
+            return Err(Error::invalid(format!(
+                "a packed run is deleted after {MOST_DAYS} days at most, and {days} is more; or say `never`, or \
+                 `usual` for {RUNS_DELETED}"
+            )));
+        }
+        let was = self.logs_kept().await;
+        let now =
+            Keeping { runs_deleted: days, by: Some(by.to_string()), at: Some(self.now_ms()), ..was.clone() };
+        packed_before_deleted(&now)?;
         self.kv_set(KEEPS, KEY, &json!(now)).await?;
         Ok((was, now))
     }

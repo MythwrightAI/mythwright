@@ -12,6 +12,8 @@
 //! - [`offered`]: what a conductor's message offers to begin, and taking it.
 //! - [`kept`]: the process each starts that keeps its place's runs
 //!   (`std/runs-kept`), and the packing only that process may ask.
+//! - [`deleting`]: the deleting, through the Trash, that it asks after
+//!   packing, and only it.
 //! - [`routes`]: what is read of them.
 //!
 //! A conductor runs as a `Bot` of its own (`kernel::Principal::conductor`),
@@ -21,6 +23,7 @@
 
 pub mod actions;
 pub mod answer;
+pub mod deleting;
 pub mod events;
 pub mod greeted;
 pub mod kept;
@@ -58,6 +61,9 @@ pub struct Conducting {
     /// The version every conductor is applied at, where it is not the
     /// newest: for racing one version against the one before.
     pub(crate) version: Arc<OnceLock<String>>,
+    /// The version of `std/runs-kept` each project's conductor applies,
+    /// where it is not the newest: for racing one against the one before.
+    pub(crate) kept_at: Arc<OnceLock<String>>,
     /// Whether the factory's conductor has a channel of its own ([`greeted`]).
     pub(crate) greeting: Arc<OnceLock<()>>,
     /// Where a test holds the factory's conductor, once, as it has read
@@ -91,6 +97,7 @@ impl Conducting {
             own,
             journal,
             version,
+            kept_at: Arc::default(),
             greeting,
             held,
             taken,
@@ -120,6 +127,13 @@ impl Conducting {
         let _ = self.version.set(version.to_string());
     }
 
+    /// Has each project's conductor apply `std/runs-kept` at `version`, and
+    /// not the newest: said once, for a factory that races one version
+    /// against the one before it (`api`'s suite, `runskeptraced.rs`).
+    pub fn keeps_at(&self, version: &str) {
+        let _ = self.kept_at.set(version.to_string());
+    }
+
     /// What a conductor is applied as: `std/conductor`, at the version said
     /// where one was ([`Conducting::at`]).
     pub(crate) fn blueprint(&self) -> String {
@@ -145,5 +159,6 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
     kept::register(registry, conducting);
+    deleting::register(registry, conducting);
     told::register(registry, conducting);
 }

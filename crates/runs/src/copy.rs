@@ -52,6 +52,8 @@ pub const TABLES: &[&str] = &[
     "steps",
     "step_elements",
     "run_named",
+    "runs_gone",
+    "runs_deleted",
     "places",
     "alive",
     "under_way",

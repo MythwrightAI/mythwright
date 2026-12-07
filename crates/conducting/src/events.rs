@@ -58,6 +58,22 @@ pub fn events() -> Vec<EventSpec> {
             .field("part", String, "the part's file")
             .maybe("run", String, "the run that was asked for, where one was")
             .field("reason", String, "why, and what follows"),
+        EventSpec::new(runs::archive::deleted::DELETED, "A batch of a project's packed runs was deleted after the days it keeps them, into the Trash: their rows are gone, and each is kept whole in the batch's deletions file until the Trash is emptied.")
+            .field("project", String, "the project, by its id; `@` for the runs of no project")
+            .field("night", String, "the night it was deleted on, which the Trash lists it by")
+            .field("batch", Number, "the batch, counted in the night")
+            .field("runs", Number, "the runs deleted")
+            .field("parts", Number, "the parts written again without them, or removed")
+            .field("bytes", Number, "the bytes of the deletions file"),
+        EventSpec::new(runs::archive::deleted::GIVEN_BACK, "Runs deleted on a night were given back from the Trash: each is a run again, its steps in a new part of its project's archive, with its logs.")
+            .field("project", String, "the project, by its id; `@` for the runs of no project")
+            .field("night", String, "the night they were deleted on")
+            .field("runs", Number, "the runs given back")
+            .field("left", Number, "those left in the Trash, which the spans said now would delete again"),
+        EventSpec::new(runs::archive::deleted::ERASED, "Runs deleted on a night were let go for good, as the Trash was emptied or its owner said.")
+            .field("project", String, "the project, by its id; `@` for the runs of no project")
+            .field("night", String, "the night they were deleted on")
+            .field("runs", Number, "the runs let go"),
         EventSpec::new(OFFER_TAKEN, "Somebody took what a conductor's message offers: what it began, or found begun by them already.")
             .field("message", String, "the conductor's message")
             .field("channel", String, "the channel it was said in")

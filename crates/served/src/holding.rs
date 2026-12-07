@@ -74,6 +74,12 @@ pub(crate) async fn holding(
         for (run, words, project) in read_packed(&archive, packed, seqs, erase, &now).await? {
             found.push(Holding { journal: journal.clone(), run, words, ended: true, project });
         }
+        // And the runs deleted, kept whole in deletions files, by the same rows (`runs_gone`).
+        let (asked, erase_now) = (seqs.clone(), erase.clone());
+        let gone = journal.db().call(move |connection| gone(connection, &asked, &erase_now, since)).await?;
+        for (run, words, project) in read_packed(&archive, gone, seqs, erase, &now).await? {
+            found.push(Holding { journal: journal.clone(), run, words, ended: true, project });
+        }
     }
     Ok(found)
 }
@@ -116,6 +122,30 @@ fn packed(
         .collect()
 }
 
+/// The runs deleted that named one of `seqs`, or something a run in
+/// `erase.from` said, and ended since `since`, each with where its line is
+/// in its deletions file and no event, which its line keeps with its row.
+fn gone(
+    connection: &mut Connection,
+    seqs: &BTreeSet<u64>,
+    erase: &Erase,
+    since: i64,
+) -> rusqlite::Result<Vec<Packed>> {
+    if !connection.table_exists(None, "runs_gone")? {
+        return Ok(Vec::new());
+    }
+    let (numbers, from) = (json!(seqs).to_string(), json!(erase.from).to_string());
+    connection
+        .prepare(
+            "SELECT DISTINCT gone.run, gone.place, '', gone.project FROM run_named named
+             JOIN runs_gone gone ON gone.run = named.run
+             WHERE (named.seq IN (SELECT value FROM json_each(?1)) OR named.said_by IN (SELECT value FROM json_each(?2)))
+               AND gone.finished >= ?3",
+        )?
+        .query_map(params![numbers, from, since], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?
+        .collect()
+}
+
 /// The words each packed run holds, of those found: each member read once,
 /// off the journal's thread, and only the members of the runs found.
 async fn read_packed(
@@ -131,7 +161,10 @@ async fn read_packed(
     }
     let mut holding = Vec::new();
     for ((project, member), runs) in members {
-        let (Some(place), Some(folder)) = (Place::read(&member), archive.folder(&project)) else { continue };
+        // A run deleted has no event in a row of its own: its line keeps its row, in its deletions file.
+        let deleted = runs.iter().any(|(_, event)| event.is_empty());
+        let folder = if deleted { archive.deletions(&project) } else { archive.folder(&project) };
+        let (Some(place), Some(folder)) = (Place::read(&member), folder) else { continue };
         let ids: Vec<String> = runs.iter().map(|(run, _)| run.clone()).collect();
         let read = tokio::task::spawn_blocking(move || {
             ids.iter().map(|run| read_member(&folder, &place, run)).collect::<std::io::Result<Vec<_>>>()
@@ -142,7 +175,9 @@ async fn read_packed(
         let Ok(lines) = lines else { continue };
         for ((run, event), line) in runs.into_iter().zip(lines) {
             let Some(line) = line else { continue };
-            let mut event: Value = serde_json::from_str(&event).unwrap_or_default();
+            let event =
+                if event.is_empty() { line["row"]["event"].as_str().unwrap_or_default() } else { &event };
+            let mut event: Value = serde_json::from_str(event).unwrap_or_default();
             if let Value::Object(event) = &mut event {
                 event.insert("data".into(), line["data"].clone());
             }

@@ -161,6 +161,8 @@ const TAKES_VALUE: &[&str] = &[
     "stuck-after",
     // For how many days a run stays whole before its steps are packed into its project's archive (`logs --runs-whole`).
     "runs-whole",
+    // After how many days a packed run is deleted, through the Trash (`logs --runs-deleted`).
+    "runs-deleted",
     "count",
     "prompt",
     "to",

@@ -148,7 +148,8 @@ fn told_apart(connection: &rusqlite::Connection) -> rusqlite::Result<Vec<(String
             runs::apart::Told::Says => "id",
             runs::apart::Told::Process(column)
             | runs::apart::Told::SaysOrProcess(column)
-            | runs::apart::Told::Run(column) => column,
+            | runs::apart::Told::Run(column)
+            | runs::apart::Told::Gone(column) => column,
         };
         let reads = told.reads();
         let mut statement = connection.prepare(&format!("SELECT kept.{named}, {reads} FROM {table} kept"))?;

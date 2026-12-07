@@ -714,7 +714,8 @@ fn write(
 }
 
 /// Copies into `to` the parts of each project's archive of runs that the
-/// rows of the copied databases name, and no other: how many, and their bytes.
+/// rows of the copied databases name, and the deletions files their
+/// batches of runs deleted name, and no other: how many, and their bytes.
 fn copy_archived<'a>(
     archive: &runs::archive::Archive,
     copies: impl Iterator<Item = &'a PathBuf>,
@@ -727,9 +728,13 @@ fn copy_archived<'a>(
         let named = runs::archive::named_in(&connection).map_err(journal::db_error)?;
         drop(connection);
         for (project, file) in named {
+            // A deletions file is in its project's folder of them (`runs::archive::deleted`).
             let into = to.join(ARCHIVE).join(runs::archive::RUNS).join(&project);
-            std::fs::create_dir_all(&into).map_err(|err| Error::from(err).context(into.display()))?;
-            tree::private_dir(&into)?;
+            let folder = into.join(&file).parent().map_or_else(|| into.clone(), Path::to_path_buf);
+            for one in [&into, &folder] {
+                std::fs::create_dir_all(one).map_err(|err| Error::from(err).context(one.display()))?;
+                tree::private_dir(one)?;
+            }
             bytes += tree::file(&root.join(&project).join(&file), &into.join(&file))?;
             tree::private_file(&into.join(&file))?;
             files += 1;

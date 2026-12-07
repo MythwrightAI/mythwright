@@ -42,7 +42,33 @@ pub(crate) async fn clear(
     let (asked, words_now) = (run.to_string(), words.to_vec());
     let (packed, _) =
         journal.write(move |writing| clear_run(writing.transaction(), &asked, &words_now)).await?;
-    let Some(place) = packed.as_deref().and_then(Place::read) else { return Ok(()) };
+    let (words_row, seqs_now) = (words.to_vec(), json!(seqs).to_string());
+    let forget_named = move |connection: &Connection, id: &str| {
+        connection.execute(
+            "DELETE FROM run_named WHERE run = ?1 AND seq IN (SELECT value FROM json_each(?2))",
+            params![id, seqs_now],
+        )?;
+        Ok(())
+    };
+    let place = match packed {
+        Kept::Here => return Ok(()),
+        Kept::Packed(place) => place,
+        Kept::Gone => {
+            // Deleted, kept whole in a deletions file of its project's archive (`runs::archive::deleted`).
+            let (one, words_line) = (run.to_string(), words_row.clone());
+            let change = move |line: &mut Line| {
+                if line.run != one {
+                    return false;
+                }
+                clear_line(&mut line.value, &words_line);
+                clear_kept(&mut line.value, &words_line);
+                true
+            };
+            archive.rewrite_deleted(journal, project, run, change, forget_named).await?;
+            return Ok(());
+        }
+    };
+    let Some(place) = Place::read(&place) else { return Ok(()) };
     let (one, words_line) = (run.to_string(), words.to_vec());
     let change = move |line: &mut Line| {
         if line.run != one {
@@ -51,34 +77,47 @@ pub(crate) async fn clear(
         clear_line(&mut line.value, &words_line);
         true
     };
-    let (words_row, seqs) = (words.to_vec(), json!(seqs).to_string());
     let also = move |connection: &Connection, id: &str| {
         clear_row(connection, id, &words_row)?;
-        connection.execute(
-            "DELETE FROM run_named WHERE run = ?1 AND seq IN (SELECT value FROM json_each(?2))",
-            params![id, seqs],
-        )?;
-        Ok(())
+        forget_named(connection, id)
     };
     archive.rewrite(journal, project, &place.stem, change, also).await?;
     Ok(())
 }
 
+/// Where what a run that has ended kept is.
+pub(crate) enum Kept {
+    /// Here, and cleared now.
+    Here,
+    /// In a part, at this place.
+    Packed(String),
+    /// In a deletions file: the run was deleted.
+    Gone,
+}
+
 /// Clears the words from what a run that has ended kept here: of its steps
-/// first, its own row last. Writes nothing of a run that is packed, and
-/// gives back where it is.
+/// first, its own row last. Writes nothing of a run that is packed or
+/// deleted, and gives back where it is.
 pub(crate) fn clear_run(
     transaction: &rusqlite::Savepoint<'_>,
     run: &str,
     words: &[String],
-) -> rusqlite::Result<Option<String>> {
-    let archived: Option<String> =
+) -> rusqlite::Result<Kept> {
+    let archived: Option<Option<String>> =
         journal::optional(
             transaction.query_row("SELECT archived FROM runs WHERE id = ?1", [run], |row| row.get(0)),
-        )?
-        .flatten();
-    if archived.is_some() {
-        return Ok(archived);
+        )?;
+    match archived {
+        Some(Some(place)) => return Ok(Kept::Packed(place)),
+        Some(None) => {}
+        None => {
+            let gone: bool = transaction.query_row(
+                "SELECT EXISTS (SELECT 1 FROM runs_gone WHERE run = ?1)",
+                [run],
+                |row| row.get(0),
+            )?;
+            return Ok(if gone { Kept::Gone } else { Kept::Here });
+        }
     }
     type Step = (String, String, Option<String>, String, Option<String>, Option<String>);
     let steps: Vec<Step> = transaction
@@ -102,7 +141,7 @@ pub(crate) fn clear_run(
         )?;
     }
     clear_row(transaction, run, words)?;
-    Ok(None)
+    Ok(Kept::Here)
 }
 
 /// Clears the words from a run's own row: its event, what it gave, its error and its hooks.
@@ -134,6 +173,20 @@ fn clear_line(line: &mut Value, words: &[String]) {
                 step[column] = json!(cleared(text, words));
             }
         }
+    }
+}
+
+/// Clears the words from what a deletions file keeps of a run beside its
+/// part's line: its row's event, what it gave, its error and its hooks, and
+/// each of its logs that holds them, taken whole as a log is.
+fn clear_kept(line: &mut Value, words: &[String]) {
+    for column in ["event", "outputs", "error", "hooks"] {
+        if let Some(text) = line["row"][column].as_str() {
+            line["row"][column] = json!(cleared(text, words));
+        }
+    }
+    if let Some(logs) = line["logs"].as_object_mut() {
+        logs.retain(|_, text| !text.as_str().is_some_and(|text| holds(text, words)));
     }
 }
 

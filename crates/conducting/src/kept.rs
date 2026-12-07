@@ -109,7 +109,11 @@ pub async fn keep(
         Some(at) => at,
         None => conducting.usual_at().await,
     };
-    let mut apply = Apply::new(NAME, Principal::conductor(project));
+    let blueprint = match (conducting.kept_at.get(), project) {
+        (Some(version), Some(_)) => format!("{NAME}@{version}"),
+        _ => NAME.to_string(),
+    };
+    let mut apply = Apply::new(&blueprint, Principal::conductor(project));
     apply.key = Some(KEY.to_string());
     apply.project = project.map(str::to_string);
     // The daemon's own, applied by no person: under none of the project's environments.
@@ -152,7 +156,7 @@ impl Conducting {
     /// Refuses all but the process that keeps the runs of its place, as its
     /// conductor started it: `std/runs-kept`, at the top under its key,
     /// running as the conductor and looked after by the installed one.
-    async fn keeper(&self, cx: &ActionCx) -> std::result::Result<(), ActionError> {
+    pub(crate) async fn keeper(&self, cx: &ActionCx) -> std::result::Result<(), ActionError> {
         let project = cx.project();
         let refused = || {
             ActionError::new(format!(
@@ -293,7 +297,7 @@ pub async fn follow(
 }
 
 /// A number of bytes as a person reads it: `3.4 MB`.
-fn size(bytes: u64) -> String {
+pub(crate) fn size(bytes: u64) -> String {
     match bytes {
         0..1_000 => format!("{bytes} bytes"),
         1_000..1_000_000 => format!("{:.1} kB", bytes as f64 / 1e3),

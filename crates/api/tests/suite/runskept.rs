@@ -46,7 +46,7 @@ async fn worked(rig: &Rig, project: &str) -> String {
 }
 
 /// The process that keeps `project`'s runs, once its conductor has started it.
-async fn keeper(rig: &Rig, project: &str) -> Value {
+pub(crate) async fn keeper(rig: &Rig, project: &str) -> Value {
     let mut follow = rig.follow_after(0, "instance.started,instance.active,run.finished");
     let found = tokio::time::timeout(crate::PATIENCE, async {
         loop {
@@ -80,7 +80,7 @@ async fn keeper(rig: &Rig, project: &str) -> Value {
 
 /// Waits until the process that keeps `project`'s runs listens for its night at `at`: what its handler keeps of
 /// when it last fired names that time, and it sleeps from there.
-async fn listening(rig: &Rig, clock: &ManualClock, project: &str, at: &str) {
+pub(crate) async fn listening(rig: &Rig, clock: &ManualClock, project: &str, at: &str) {
     let id = keeper(rig, project).await["id"].as_str().unwrap().to_string();
     let memory = format!("{id}/night");
     let factory = rig.node().app.journal.clone();
@@ -123,7 +123,7 @@ async fn ended(rig: &Rig, project: &str) -> Vec<(String, i64, bool)> {
 }
 
 /// Applies `project`'s `runs` settings file, written as a person would.
-async fn said_in_its_file(rig: &Rig, project: &str, cells: &str) -> Value {
+pub(crate) async fn said_in_its_file(rig: &Rig, project: &str, cells: &str) -> Value {
     let text = format!(
         "kind = \"runs\"\nname = \"{project}\"\n\n[[runs-kept]]\ntitle = \"{}\"\n{cells}\n",
         typed::runs_kept::ROW
@@ -300,4 +300,94 @@ async fn a_projects_own_span_in_its_settings_file_is_applied_and_honoured() {
     assert!(rig.read(&format!("/api/runs/{young}")).await.get("archived").is_none());
     // The factory's span, 90 days, holds the yard's.
     assert!(rig.read(&format!("/api/runs/{yards}")).await.get("archived").is_none());
+}
+
+/// What the night of the process `keeper` that ended after `mark` deleted: its run's outputs.
+async fn deleted(rig: &Rig, keeper: &str, mark: u64) -> Value {
+    let own = keeper.to_string();
+    let ended = rig
+        .event("run.finished", |event| {
+            event.seq > mark && event.source.instance.as_deref() == Some(own.as_str())
+        })
+        .await;
+    let run = rig.read(&format!("/api/runs/{}", ended.source.run.as_deref().unwrap())).await;
+    run["outputs"]["deleted"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_first_night_with_runs_due_tells_the_owner_and_deletes_none_for_fourteen_days() {
+    let (rig, clock) = clocked("api-runskept-deleted").await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let applied =
+        said_in_its_file(&rig, "shop", "whole_days = 1\ndeleted_days = 2\nat = \"03:00 UTC\"").await;
+    assert!(applied.get("error").is_none(), "{applied}");
+    listening(&rig, &clock, "shop", "03:00 UTC").await;
+    let id = keeper(&rig, "shop").await["id"].as_str().unwrap().to_string();
+    let instance = crate::runsdeleted::poking(&rig).await;
+    let (one, two) =
+        (crate::runsdeleted::poke(&rig, &instance).await, crate::runsdeleted::poke(&rig, &instance).await);
+    let told = |inbox: &Value| -> Vec<String> {
+        let lines = inbox["lines"].as_array().unwrap().iter();
+        lines
+            .filter(|line| line["about"] == "runs-kept")
+            .map(Value::to_string)
+            .filter(|line| line.contains("deleted"))
+            .collect()
+    };
+
+    // The first, second and third nights: nothing is two days old; on the third its runs are packed.
+    for at in 1..=3 {
+        let mark = rig.mark();
+        clock.advance(if at == 1 { 3 * HOUR } else { 24 * HOUR });
+        let night = deleted(&rig, &id, mark).await;
+        assert_eq!(night["runs"], 0, "night {at}: {night}");
+        assert!(night.get("deleting_from").is_none_or(Value::is_null), "night {at}: {night}");
+    }
+    assert!(rig.read(&format!("/api/runs/{one}")).await.get("archived").is_some());
+    assert!(told(&rig.read("/api/inbox?all=true").await).is_empty());
+
+    // The fourth finds them due: it says from which day, fourteen on, and deletes none.
+    let mark = rig.mark();
+    clock.advance(24 * HOUR);
+    let fourth = deleted(&rig, &id, mark).await;
+    let from = START + 3 * 24 * HOUR_MS + 3 * HOUR_MS + 14 * 24 * HOUR_MS;
+    assert_eq!(
+        (fourth["runs"].as_u64(), fourth["deleting_from"].as_i64()),
+        (Some(0), Some(from)),
+        "{fourth}"
+    );
+    let lines = told(&rig.read("/api/inbox?all=true").await);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    for words in ["2026-01-18", "more than 2 days ago", "--runs-deleted never", "shop"] {
+        assert!(lines[0].contains(words), "`{words}` in {}", lines[0]);
+    }
+    assert_eq!(rig.read("/api/system/logs").await["deleting_from"].as_i64(), Some(from));
+    for _ in 0..13 {
+        let mark = rig.mark();
+        clock.advance(24 * HOUR);
+        assert_eq!(deleted(&rig, &id, mark).await["runs"], 0);
+        assert!(rig.read(&format!("/api/runs/{two}")).await.get("archived").is_some());
+    }
+
+    // That day they go, into the Trash, the process's latest main run held; it is told once.
+    let mark = rig.mark();
+    clock.advance(24 * HOUR);
+    let gone = deleted(&rig, &id, mark).await;
+    assert!(gone["runs"].as_u64().unwrap() >= 2 && gone["held"].as_u64().unwrap() >= 1, "{gone}");
+    for run in [&one, &two] {
+        let (status, _) = rig.get(&format!("/api/runs/{run}")).await;
+        assert_eq!(status, reqwest::StatusCode::NOT_FOUND, "{run}");
+    }
+    let main = rig.read(&format!("/api/runs?instance={instance}&limit=10")).await;
+    assert!(main["runs"].as_array().unwrap().iter().any(|run| run["flow"] == "main"), "{main}");
+    let trash = rig.read("/api/trash").await;
+    assert!(
+        trash["trash"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|one| one["kind"] == "runs" && one["project"] == "shop"),
+        "{trash}"
+    );
+    assert_eq!(told(&rig.read("/api/inbox?all=true").await).len(), 2);
 }

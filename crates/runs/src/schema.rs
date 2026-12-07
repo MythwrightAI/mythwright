@@ -592,6 +592,40 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- Reads every row of the table once, as it is opened.
     CREATE INDEX runs_finished ON runs (finished);
 ",
+    "
+    -- Runs deleted after the days their project keeps them (`crate::archive::deleted`),
+    -- each night a batch at a time, kept whole in a deletions file of the project's
+    -- archive and given back from the Trash: where each deleted run's line is
+    -- (`runs_gone`, its `run_named` rows staying beside it, so that a removal of a
+    -- comment's words still finds it), and each batch, which the Trash lists a
+    -- night at a time (`runs_deleted`). Both say their project, the empty text for
+    -- the runs of nobody's, and are written in the write that deletes the rows.
+    -- `forgotten` says that the logs of the batch's runs are gone from the logs'
+    -- folder: a stop before that has the next night take them again. Two tables
+    -- added, which rewrite nothing and read no row.
+    CREATE TABLE runs_gone (
+        run TEXT PRIMARY KEY,
+        project TEXT NOT NULL,
+        night TEXT NOT NULL,
+        batch INTEGER NOT NULL,
+        place TEXT NOT NULL,
+        finished INTEGER NOT NULL
+    ) WITHOUT ROWID;
+    CREATE INDEX runs_gone_batch ON runs_gone (project, night, batch);
+    CREATE INDEX runs_gone_finished ON runs_gone (finished);
+    CREATE TABLE runs_deleted (
+        project TEXT NOT NULL,
+        night TEXT NOT NULL,
+        batch INTEGER NOT NULL,
+        file TEXT NOT NULL,
+        runs INTEGER NOT NULL,
+        first INTEGER NOT NULL,
+        last INTEGER NOT NULL,
+        at INTEGER NOT NULL,
+        forgotten INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (project, night, batch)
+    ) WITHOUT ROWID;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

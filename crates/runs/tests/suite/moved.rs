@@ -87,8 +87,10 @@ async fn a_project_moved_out_of_a_journal_from_before_takes_every_row_of_its_own
         ("runs", 2 + ENDED as u64),
         ("steps", 4 + ENDED as u64),
         ("step_elements", 1),
-        // Nothing of it was packed.
+        // Nothing of it was packed, nor deleted.
         ("run_named", 0),
+        ("runs_gone", 0),
+        ("runs_deleted", 0),
         ("places", 1),
         ("alive", 2),
         ("under_way", 1),

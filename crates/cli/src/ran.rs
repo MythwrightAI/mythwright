@@ -83,7 +83,7 @@ fn log_lines(log: &Value) -> Vec<String> {
 /// step's log begins with what it was handed.
 pub async fn logs(client: &Client, args: &Args) -> Result<(), String> {
     let (keep, folder) = (args.value("keep"), args.value("folder"));
-    let said = [args.value("received-kept"), args.value("stuck-after"), args.value("runs-whole")];
+    let said = ["received-kept", "stuck-after", "runs-whole", "runs-deleted"].map(|flag| args.value(flag));
     if keep.is_some() || folder.is_some() || said.iter().any(Option::is_some) || args.word(1).is_none() {
         return kept(client, keep, folder, said).await;
     }
@@ -131,59 +131,40 @@ async fn kept(
     client: &Client,
     keep: Option<&str>,
     folder: Option<&str>,
-    [received, stuck, whole]: [Option<&str>; 3],
+    said: [Option<&str>; 4],
 ) -> Result<(), String> {
-    let found = match (keep, folder, received, stuck, whole) {
-        (None, None, None, None, None) => client.get("/api/system/logs").await?,
+    let found = match (keep, folder, said.iter().any(Option::is_some)) {
+        (None, None, false) => client.get("/api/system/logs").await?,
         _ => {
             let mut asked = json!({});
             if let Some(keep) = keep {
-                asked["days"] = match keep.parse::<u64>() {
-                    Ok(days) => json!(days),
-                    Err(_) if keep == "always" => json!("always"),
-                    Err(_) => {
-                        return Err(format!(
-                            "`--keep` is a number of days, or `always`, and `{keep}` is neither"
-                        ));
-                    }
-                };
+                asked["days"] = number_or(keep, &["always"], "`--keep` is a number of days, or `always`")?;
             }
             if let Some(folder) = folder {
                 asked["folder"] = json!(folder);
             }
-            if let Some(received) = received {
-                asked["received_kept"] = match received.parse::<u64>() {
-                    Ok(bytes) => json!(bytes),
-                    Err(_) if received == "usual" => json!("usual"),
-                    Err(_) => {
-                        return Err(format!(
-                            "`--received-kept` is a number of bytes, 0 for none, or `usual`, and `{received}` is none \
-                             of those"
-                        ));
-                    }
-                };
-            }
-            if let Some(stuck) = stuck {
-                asked["stuck_after"] = match stuck.parse::<u64>() {
-                    Ok(times) => json!(times),
-                    Err(_) if stuck == "usual" => json!("usual"),
-                    Err(_) => {
-                        return Err(format!(
-                            "`--stuck-after` is a whole number of times, or `usual`, and `{stuck}` is neither"
-                        ));
-                    }
-                };
-            }
-            if let Some(whole) = whole {
-                asked["runs_whole"] = match whole.parse::<u64>() {
-                    Ok(days) => json!(days),
-                    Err(_) if whole == "always" || whole == "usual" => json!(whole),
-                    Err(_) => {
-                        return Err(format!(
-                            "`--runs-whole` is a number of days, `always` or `usual`: not `{whole}`"
-                        ));
-                    }
-                };
+            let flags = [
+                (
+                    "received_kept",
+                    "`--received-kept` is a number of bytes, 0 for none, or `usual`",
+                    &["usual"][..],
+                ),
+                ("stuck_after", "`--stuck-after` is a whole number of times, or `usual`", &["usual"][..]),
+                (
+                    "runs_whole",
+                    "`--runs-whole` is a number of days, `always` or `usual`",
+                    &["always", "usual"][..],
+                ),
+                (
+                    "runs_deleted",
+                    "`--runs-deleted` is a number of days, `never` or `usual`",
+                    &["never", "usual"][..],
+                ),
+            ];
+            for ((name, wrong, words), value) in flags.into_iter().zip(said) {
+                if let Some(value) = value {
+                    asked[name] = number_or(value, words, wrong)?;
+                }
             }
             client.post("/api/system/logs", asked).await?
         }
@@ -223,6 +204,17 @@ async fn kept(
             ),
             None => "Every run is kept whole.".to_string(),
         });
+        lines.push(match (found["runs_deleted"].as_u64(), found["deleting_from"].as_i64()) {
+            (Some(days), Some(from)) => format!(
+                "A packed run is deleted, through the Trash, {days} days after it ended, and none before {}.",
+                kernel::flags::day_of(from)
+            ),
+            (Some(days), None) => format!(
+                "A packed run is deleted, through the Trash, {days} days after it ended; the first night that finds \
+                 one due says so in your inbox, and deletes none for 14 days."
+            ),
+            (None, _) => "No run is ever deleted.".to_string(),
+        });
         lines.retain(|line| !line.is_empty());
         let before: Vec<&str> = list(&found["before"]).iter().filter_map(Value::as_str).collect();
         if !before.is_empty() {
@@ -243,4 +235,13 @@ async fn kept(
         lines.join("\n")
     });
     Ok(())
+}
+
+/// What a flag says: a whole number, or one of `words`; refused in `wrong` and what was said.
+fn number_or(said: &str, words: &[&str], wrong: &str) -> Result<Value, String> {
+    match said.parse::<u64>() {
+        Ok(number) => Ok(json!(number)),
+        Err(_) if words.contains(&said) => Ok(json!(said)),
+        Err(_) => Err(format!("{wrong}: not `{said}`")),
+    }
 }

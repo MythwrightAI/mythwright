@@ -26,6 +26,7 @@
 //! naming write checks what it read all the same, so that a missed lock
 //! is a retry and never a loss.
 
+pub mod deleted;
 mod member;
 pub mod named;
 mod pack;
@@ -147,6 +148,9 @@ pub enum Halt {
     /// In the write that names it, which is then not kept: as a write lost
     /// with the power before it was on the disk.
     InNaming,
+    /// After the write that names it, before the old files are removed and
+    /// what goes after it is done: a night's deleting stopped there.
+    AfterNaming,
 }
 
 /// What every handle on one data folder's archive shares: one lock for
@@ -358,9 +362,10 @@ pub(crate) fn durable_new(file: &Path, bytes: &[u8]) -> std::io::Result<bool> {
     Ok(true)
 }
 
-/// The parts the rows of a journal's database name, each with the folder
-/// of its project's archive: for a copy of the factory, which takes those
-/// and no other file of the archive. Nothing of a database from before
+/// The parts the rows of a journal's database name, and the deletions
+/// files its batches of runs deleted name (`deleted/<stem>.gz`), each with
+/// the folder of its project's archive: for a copy of the factory, which
+/// takes those and no other file of the archive. Nothing of a database from before
 /// there was one.
 pub fn named_in(connection: &rusqlite::Connection) -> rusqlite::Result<Vec<(String, String)>> {
     let columns: Vec<String> = connection
@@ -377,8 +382,19 @@ pub fn named_in(connection: &rusqlite::Connection) -> rusqlite::Result<Vec<(Stri
         ))?
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    Ok(named
+    let mut named: Vec<(String, String)> = named
         .into_iter()
         .map(|(project, stem)| (folder_of(&project).to_string(), format!("{stem}.gz")))
-        .collect())
+        .collect();
+    // And the deletions files of the runs deleted, which the Trash gives back (`deleted`).
+    if connection.table_exists(None, "runs_deleted")? {
+        let files: Vec<(String, String)> = connection
+            .prepare("SELECT project, file FROM runs_deleted")?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        named.extend(files.into_iter().map(|(project, stem)| {
+            (folder_of(&project).to_string(), format!("{}/{stem}.gz", deleted::DELETIONS))
+        }));
+    }
+    Ok(named)
 }

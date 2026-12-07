@@ -42,7 +42,7 @@ async fn pack_due(rig: &Rig, project: &str) -> runs::archive::Packed {
 }
 
 /// Hears what is said on a card, says it on (`test.heard`), and that is heard again (`test.again`).
-const HEARS: &str = r#"
+pub(crate) const HEARS: &str = r#"
 blueprint: passes-on
 permissions: [records]
 on:
@@ -64,7 +64,7 @@ async fn run_of(rig: &Rig, applied: &Value) -> String {
 }
 
 /// Every run that has ended in `project` (the empty text for none's) packed, whatever its days.
-async fn pack_all(rig: &Rig, project: &str) -> runs::archive::Packed {
+pub(crate) async fn pack_all(rig: &Rig, project: &str) -> runs::archive::Packed {
     let journal = rig.node().app.journal.clone();
     let of = journal.of(Some(project).filter(|one| !one.is_empty()));
     Archive::of(&journal)
@@ -73,18 +73,23 @@ async fn pack_all(rig: &Rig, project: &str) -> runs::archive::Packed {
         .unwrap()
 }
 
-/// Every part of the factory's archive, each inflated whole.
-fn parts(dir: &Path) -> Vec<(PathBuf, String)> {
-    let mut found = Vec::new();
-    let root = dir.join("data").join("archive").join("runs");
-    for project in std::fs::read_dir(root).into_iter().flatten().flatten() {
-        for part in std::fs::read_dir(project.path()).into_iter().flatten().flatten() {
+/// Every file of the factory's archive, each inflated whole: its parts, and its deletions files.
+pub(crate) fn parts(dir: &Path) -> Vec<(PathBuf, String)> {
+    fn under(folder: &Path, found: &mut Vec<(PathBuf, String)>) {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                under(&path, found);
+                continue;
+            }
             let mut text = String::new();
-            let file = std::fs::File::open(part.path()).unwrap();
+            let file = std::fs::File::open(&path).unwrap();
             flate2::read::MultiGzDecoder::new(file).read_to_string(&mut text).unwrap();
-            found.push((part.path(), text));
+            found.push((path, text));
         }
     }
+    let mut found = Vec::new();
+    under(&dir.join("data").join("archive").join("runs"), &mut found);
     found
 }
 
@@ -111,7 +116,7 @@ async fn step_rows(rig: &Rig, run: &str) -> i64 {
 }
 
 /// A run as its page says it, but where its steps are.
-fn but_archived(run: &Value) -> Value {
+pub(crate) fn but_archived(run: &Value) -> Value {
     let mut run = run.clone();
     run.as_object_mut().unwrap().remove("archived");
     run
@@ -170,7 +175,7 @@ async fn a_run_packed_after_the_days_its_project_keeps_it_whole_reads_back_whole
 
 /// A factory whose card's comments are heard and said on by a blueprint of
 /// its project's, and the card. Removals are done as they come.
-async fn talking(label: &str) -> (Rig, String) {
+pub(crate) async fn talking(label: &str) -> (Rig, String) {
     let rig = Rig::owned(Rig::with(label, |config, _| config.removes = true).await).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
@@ -183,7 +188,7 @@ async fn talking(label: &str) -> (Rig, String) {
 
 /// Says `body` on the card and waits for it to have been said on and heard
 /// again: its number.
-async fn comment(rig: &Rig, card: &str, body: &str) -> u64 {
+pub(crate) async fn comment(rig: &Rig, card: &str, body: &str) -> u64 {
     let mark = rig.mark();
     rig.send(&format!("/api/records/{card}/comments"), json!({ "body": body })).await;
     let heard = body.to_string();
@@ -197,7 +202,7 @@ async fn comment(rig: &Rig, card: &str, body: &str) -> u64 {
 }
 
 /// The runs whose page shows `words`.
-async fn runs_holding(rig: &Rig, words: &str) -> Vec<String> {
+pub(crate) async fn runs_holding(rig: &Rig, words: &str) -> Vec<String> {
     let runs = rig.read("/api/runs?limit=500").await;
     let mut found = Vec::new();
     for run in runs["runs"].as_array().into_iter().flatten() {
@@ -227,14 +232,14 @@ async fn pages(rig: &Rig, runs: &[String]) -> Vec<Value> {
 }
 
 /// Takes every event housekeeping may take: all but the newest of each journal.
-async fn prune(rig: &Rig) {
+pub(crate) async fn prune(rig: &Rig) {
     for journal in rig.node().app.journal.every() {
         journal.prune_events(journal.now_ms() + 1, 1).await.unwrap();
     }
 }
 
 /// Waits for the removal of the comment at `comment` to be owed no more.
-async fn settled(rig: &Rig, comment: u64) {
+pub(crate) async fn settled(rig: &Rig, comment: u64) {
     rig.event("comment.settled", move |event| event.data["comment"] == comment).await;
 }
 

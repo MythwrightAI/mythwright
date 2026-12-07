@@ -301,6 +301,9 @@ impl Node {
         if let Some(version) = &config.conductor_at {
             conducting.at(version);
         }
+        if let Some(version) = &config.runs_kept_at {
+            conducting.keeps_at(version);
+        }
         if config.greets {
             conducting.greets();
         }
