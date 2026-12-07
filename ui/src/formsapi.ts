@@ -130,3 +130,15 @@ export function nextSaid(nextAt: number, now: Date = new Date()): string {
   if (then.toDateString() === now.toDateString()) return `at ${time}`;
   return `on ${then.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} at ${time}`;
 }
+
+/** One send of what the reader sent through a form (F9, card 1028): its place, when, and the answers as they were sent. */
+export interface SentOne {
+  seq: number;
+  at: number;
+  answers: Record<string, unknown>;
+}
+
+/** What the reader sent through the form, newest first, from what was told to them alone and never the rows; `more` where older ones are read from `before`. */
+export function readSent(project: string, table: string, form: string, before?: number): Promise<{ sent: SentOne[]; more: boolean }> {
+  return call<{ sent: SentOne[]; more: boolean }>('GET', `${at(project, table, form)}/sent${before ? `?before=${before}` : ''}`);
+}
