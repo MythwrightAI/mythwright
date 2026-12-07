@@ -7,13 +7,15 @@
 // article for subscribers, draws it with its own scripts, says nothing, or did not answer is said to be so, and its
 // head offers the browser all the same. Never a blank frame: a page is framed only where it said it may be. Nothing
 // here makes the factory ask the site anything but what `POST /api/articles` asks once; links in the article open in
-// the browser. Nothing of the page the link was on is asked but whether it says the link.
+// the browser. Nothing of the page the link was on is asked but whether it says the link. Where the link is a row of a
+// table of the page's project, that row is over it, its fields set there (card 1048, `linkedrow.tsx`).
 
 import { useEffect, useState } from 'preact/hooks';
 import { call, shown } from '../api.ts';
 import { keptOf } from '../bookmarkskept.ts';
 import { iconsFetched, openOutside, siteOf, without } from '../siteicons.ts';
 import { drawer } from '../store.ts';
+import { LinkedRow } from './linkedrow.tsx';
 
 interface Span {
   text: string;
@@ -176,13 +178,18 @@ export function ArticleRead({ url, page }: { url: string; page: string }) {
     return (
       <article class="article-read beside-framed">
         {head}
-        <iframe class="beside-frame" src={shown(`/api/bookmarks/framed?url=${encodeURIComponent(url)}`)} title={`${read?.title || bookmark?.title || site}, beside the page`} sandbox={FRAMED_MAY} referrerpolicy="no-referrer" />
+        <LinkedRow url={url} page={page} />
+        {/* Named by `aria-label`, not `title`: a frame's title is drawn by the browser as a label wherever the pointer rests
+            on it, and the pointer that pressed Open beside rests on the frame the drawer opens under it (on a phone, over
+            the page), where the label stayed until something moved it. */}
+        <iframe class="beside-frame" src={shown(`/api/bookmarks/framed?url=${encodeURIComponent(url)}`)} aria-label={`${read?.title || bookmark?.title || site}, beside the page`} sandbox={FRAMED_MAY} referrerpolicy="no-referrer" />
       </article>
     );
   }
   return (
     <article class="article-read" aria-busy={!read && !wrong}>
       {head}
+      <LinkedRow url={url} page={page} />
       {read?.title ? <h2 class="article-title">{read.title}</h2> : null}
       {picture && read ? <img class="article-picture" src={picture} alt="" decoding="async" /> : null}
       {!read && !wrong ? <p class="faint article-waiting">Reading the page…</p> : null}

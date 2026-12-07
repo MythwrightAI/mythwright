@@ -1147,6 +1147,14 @@ session. So whoever could have a command run could be the owner.
   framed from (`no-referrer`). Asking the site for it is the reader's
   browser, as a tab of it would be: the factory fetches nothing as a page
   is viewed.
+- The row a link of a page is (card 1048, `GET /api/pages/{id}/rowed`,
+  `topics::rowlinked`) is asked only of an address the page says, by
+  whoever may read the page, and answered only with rows of tables of the
+  page's project they may read, each a row they may read
+  (`studio::Records::holding`: the table's `may_read`, the row's
+  `may_read_row` and where it is opened); a table they may not read says
+  nothing, as if it held nothing. Its fields are set through the record as
+  anywhere, the row's permissions holding.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it

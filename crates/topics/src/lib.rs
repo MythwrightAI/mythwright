@@ -50,6 +50,7 @@ mod placed;
 mod placing;
 pub mod printed;
 mod revised;
+pub mod rowlinked;
 mod shelf;
 mod tree;
 pub mod visuals;

@@ -770,6 +770,13 @@ part of itself; that one is not run alone.
   press, and Alt+Shift+Enter, opening a browser tab and Alt+Enter the drawer; the site asked nothing as the note is
   viewed; at 1280 and 390 across (`linkbeside-1-cards-*.png`, `linkbeside-2-menu-*.png`, `linkbeside-3-article-*.png`,
   `linkbeside-4-framed-*.png`).
+- `linkrow.mjs` (card 1048): the row a link is, at the top of the drawer it is read beside: a day's note bookmarking a
+  row's address of a table of articles (a rating of 1 to 5 and why), a private table's row and a page that is no row's;
+  opened beside, the row's table and name and its two fields over the framed page, each Empty, what the notes are for
+  said where it is pointed at; a rating chosen and why written there, the row holding both and each change said once;
+  nothing over a page that is no row's; the private row to the owner and nothing of it to a member who may not read its
+  table; the frame's foot within a few pixels of the drawer's, and nothing under the pointer that draws a label of its
+  own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
   drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
   box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,
