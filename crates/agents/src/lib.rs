@@ -65,6 +65,7 @@ mod path;
 pub mod performed;
 mod picking;
 pub mod pins;
+pub mod placed;
 mod plans;
 pub mod present;
 pub mod prompts;
@@ -271,6 +272,14 @@ pub struct Slot {
     /// its program is handed what of it is marked for agents, and the
     /// keys its slot names are looked for there first ([`keys`]).
     pub environment: String,
+    /// Where it works, being of no project: `own`, its own folder whatever
+    /// it is asked about, or `asked`, the project of what each turn is
+    /// about (`crate::placed`). A slot of a project reads it never.
+    pub works: String,
+    /// That it is this slot as it works a turn placed in a project it is
+    /// not of: its `project` is that place, and nothing else of it is.
+    #[serde(skip)]
+    pub(crate) placed: bool,
 }
 
 impl Slot {
@@ -280,7 +289,7 @@ impl Slot {
         let opens = self
             .project
             .as_deref()
-            .filter(|project| !project.is_empty())
+            .filter(|project| !project.is_empty() && !self.placed)
             .map_or_else(Opens::nothing, Opens::project);
         self.principal_opening(opens)
     }
@@ -352,6 +361,9 @@ pub struct SlotSpec {
     /// The environment of its project's it works under; unsaid, it is as
     /// it was, and a new one works under none. The empty text is none.
     pub environment: Option<String>,
+    /// Where it works being of no project, `own` or `asked`; unsaid, as it
+    /// was, and a new one of no project works where it is asked.
+    pub works: Option<String>,
 }
 
 #[derive(Clone)]
@@ -458,11 +470,13 @@ fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         steps: row.get::<_, i64>(23)? != 0,
         on_stop: row.get(24)?,
         order: row.get(25)?,
+        works: row.get(26)?,
+        placed: false,
     })
 }
 
 const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works";
 
 impl Agents {
     pub async fn open(
@@ -812,6 +826,7 @@ impl Agents {
         let mut opens = self.inner.studio.identity.opens_of(&format!("agent:{}", slot.name), false);
         if let (Opens::Only { projects, .. }, Some(project)) = (&mut opens, slot.project.as_deref())
             && !project.is_empty()
+            && !slot.placed
         {
             projects.insert(project.to_string());
         }
@@ -852,9 +867,9 @@ impl Agents {
         if let Some(project) = &slot.project {
             env.insert(brand::env_var("PROJECT"), project.clone());
             // Its project's measuring key, where insights are on: a file, as its own credential is, holding saying
-            // the project's measurements and nothing else (`measure`).
+            // the project's measurements and nothing else (`measure`). Never one placed there: it is not its project's.
             let measuring = self.measure_key_path(project);
-            if measuring.is_file() {
+            if measuring.is_file() && !slot.placed {
                 env.insert(brand::env_var("MEASURE_KEY_FILE"), measuring.to_string_lossy().into_owned());
             }
         }

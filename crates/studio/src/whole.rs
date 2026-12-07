@@ -51,11 +51,14 @@ impl Collections {
         Ok(record)
     }
 
-    /// Says what could not be kept with what it is of, after it.
-    pub(crate) async fn say_after(&self, say: Vec<Say>) {
+    /// Says what could not be kept with what it is of, after it: whether
+    /// all of it was.
+    pub(crate) async fn say_after(&self, say: Vec<Say>) -> bool {
+        let mut kept = true;
         for Say { topic, source, data } in say {
-            let _ = self.factory().emit(&topic, source, data).await;
+            kept &= self.factory().emit(&topic, source, data).await.is_ok();
         }
+        kept
     }
 
     /// Writes a record where its collection keeps its records, and says
@@ -79,6 +82,9 @@ impl Collections {
         also: Option<Also>,
     ) -> Result<Option<serde_json::Map<String, Value>>> {
         let say: Vec<Say> = say.into_iter().map(|said| said.carrying(collection, &record.data)).collect();
+        // A card written with nothing said of it leaves its board owed a
+        // look, as one whose saying was not kept does (`crate::unsaid`).
+        let owes = collection.name == crate::board::BOARD && say.is_empty();
         if also.is_some() && collection.store != Store::Local {
             return Err(Error::invalid(format!(
                 "`{}` keeps its records outside the factory's database, where a change of one and what goes \
@@ -137,6 +143,9 @@ impl Collections {
                 let (written, _) = written.await?;
                 let (added, data) = written.map_err(|ring| crate::depended::ring_refused(&ring))?;
                 counting.moved(Some(added));
+                if owes {
+                    self.owed.owe(&collection.project);
+                }
                 return Ok(data);
             }
             Store::Files => {
@@ -149,7 +158,9 @@ impl Collections {
             Store::Documents => return self.save_document(collection, record, say).await.map(|()| None),
             Store::Mockups => self.save_mockup(collection, record).await?,
         }
-        self.say_after(say).await;
+        if !self.say_after(say).await || owes {
+            self.owed.owe(&collection.project);
+        }
         Ok(None)
     }
 

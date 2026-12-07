@@ -292,6 +292,8 @@ export interface Slot {
   held_by?: string;
   /** What stopping it does to what waits for it (`fail`, `keep`, `hand_on`); a daemon from before says nothing. */
   on_stop?: string;
+  /** Where it works being of no project: `asked`, the project of what it is asked about, or `own`, its own folder. */
+  works?: 'own' | 'asked';
   active: boolean;
   created: number;
   updated: number;

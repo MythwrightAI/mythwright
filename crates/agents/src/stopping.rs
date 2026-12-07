@@ -11,7 +11,8 @@
 //!   project that is at work, the one with least in hand first, in a write
 //!   that says so (`agent.turn.handed`); one nobody else may take (none
 //!   of the role, a kept channel it may not be asked in, an answer that
-//!   agent has already) is kept.
+//!   agent has already) is kept. One an agent of no project was asked in a
+//!   project goes only to one that works there too (`crate::placed`).
 //!
 //! What it has in hand is stopped where it is, whichever is said.
 
@@ -70,10 +71,13 @@ impl Agents {
         let lookup = slot.to_string();
         let asked = move |connection: &mut rusqlite::Connection| {
             let mut statement = connection.prepare_cached(
-                "SELECT id, kind, reply_to, kept FROM turns WHERE slot = ?1 AND status = 'queued' ORDER BY rowid",
+                "SELECT id, kind, reply_to, kept, nullif(project, '') FROM turns WHERE slot = ?1 AND status = 'queued' \
+                 ORDER BY rowid",
             )?;
             let rows = statement.query_map([&lookup], |row| {
-                Ok(Waiting { id: row.get(0)?, kind: row.get(1)?, reply_to: row.get(2)?, kept: row.get(3)? })
+                let (id, kind, reply_to, kept, project) =
+                    (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?);
+                Ok(Waiting { id, kind, reply_to, kept, project })
             })?;
             rows.collect::<rusqlite::Result<Vec<Waiting>>>()
         };
@@ -107,8 +111,13 @@ impl Agents {
         let mut load = self.in_hand(others.iter().map(|other| other.name.as_str())).await.unwrap_or_default();
         let mut handed = Vec::new();
         for (journal, turn) in self.waiting_for(&slot.name).await {
-            let mut takers: Vec<&Slot> =
-                others.iter().filter(|other| self.may_ask(other, turn.kept.as_deref()).is_ok()).collect();
+            // Placed in a project, it is worked there, by one that works where it is asked.
+            let there =
+                |other: &Slot| turn.project.as_deref().is_none_or(|place| self.can_work_in(other, place));
+            let mut takers: Vec<&Slot> = others
+                .iter()
+                .filter(|other| self.may_ask(other, turn.kept.as_deref()).is_ok() && there(other))
+                .collect();
             takers.sort_by_key(|other| (load.get(&other.name).copied().unwrap_or(0), other.name.clone()));
             for taker in takers {
                 if self.handed_to(&journal, &turn, &slot.name, &taker.name).await {
@@ -160,4 +169,6 @@ struct Waiting {
     kind: String,
     reply_to: Option<String>,
     kept: Option<String>,
+    /// The project it was asked in, where it says one.
+    project: Option<String>,
 }
