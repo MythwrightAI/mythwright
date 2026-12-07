@@ -130,7 +130,6 @@ try {
         window: document.documentElement.clientWidth,
         area: area.getBoundingClientRect().width,
         room: composer.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-        dropped: Number(foot.dataset.dropped),
       };
     });
 
@@ -139,23 +138,11 @@ try {
   await general(desk).click();
   await wideTable(desk).waitFor();
   const atDesk = await bar(desk);
-  expect(`nothing off the bar at a desk, got ${atDesk.dropped} off it`, atDesk.dropped === 0 && (await desk.getByRole('button', { name: 'More tools', exact: true }).count()) === 0);
+  const offBar = await desk.getByRole('button', { name: 'More tools', exact: true }).count();
+  const pastBar = atDesk.parts.filter((one) => one.box.left < -0.5 || one.box.right > atDesk.window + 0.5);
+  expect(`nothing off the bar at a desk, and nothing past the window, got ${offBar} "…" and ${JSON.stringify(pastBar)}`, offBar === 0 && pastBar.length === 0);
   expect(`no word of a table broken at a desk, got ${await broken(desk)}`, (await broken(desk)).length === 0);
   await desk.screenshot({ path: `${out}/squeezed-1280${looked}.png` });
-  // A thread's box, in the panel beside the channel: its bar on one line inside the panel, what does not fit under "…".
-  const pairs = desk.locator('.message', { hasText: 'Two columns' }).first();
-  await pairs.hover();
-  await pairs.locator('button.replies').click();
-  await desk.locator('.thread .message', { hasText: 'In the thread.' }).waitFor();
-  const threaded = await desk.locator('.thread .composer-foot').evaluate((foot) => {
-    const panel = foot.closest('.composer').getBoundingClientRect();
-    const parts = [...foot.querySelectorAll('button')].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0);
-    const middles = parts.map((one) => one.top + one.height / 2);
-    return { inside: parts.every((one) => one.left >= panel.left - 0.5 && one.right <= panel.right + 0.5), line: Math.max(...middles) - Math.min(...middles) };
-  });
-  expect(`a thread's bar on one line inside its panel, got ${JSON.stringify(threaded)}`, threaded.inside && threaded.line < 4);
-  await desk.screenshot({ path: `${out}/squeezed-1280-thread${looked}.png` });
-  await desk.context().close();
 
   for (const [width, height] of [
     [390, 844],
@@ -284,6 +271,22 @@ try {
     }
     await phone.context().close();
   }
+
+  // ── A desk again: a thread's box, in the panel beside the channel ────────
+  // A thread's box, in the panel beside the channel: its bar on one line inside the panel, what does not fit under "…".
+  const pairs = desk.locator('.message', { hasText: 'Two columns' }).first();
+  await pairs.hover();
+  await pairs.locator('button.replies').click();
+  await desk.locator('.thread .message', { hasText: 'In the thread.' }).waitFor();
+  const threaded = await desk.locator('.thread .composer-foot').evaluate((foot) => {
+    const panel = foot.closest('.composer').getBoundingClientRect();
+    const parts = [...foot.querySelectorAll('button')].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0);
+    const middles = parts.map((one) => one.top + one.height / 2);
+    return { inside: parts.every((one) => one.left >= panel.left - 0.5 && one.right <= panel.right + 0.5), line: Math.max(...middles) - Math.min(...middles) };
+  });
+  expect(`a thread's bar on one line inside its panel, got ${JSON.stringify(threaded)}`, threaded.inside && threaded.line < 4);
+  await desk.screenshot({ path: `${out}/squeezed-1280-thread${looked}.png` });
+  await desk.context().close();
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
