@@ -231,7 +231,9 @@ pub(crate) async fn ask(
     let Some(slot) = picked.slot else { return Ok(Asked::Nobody(picked.passed)) };
     // Said now, of the step, and not later as the agent's failure.
     let cwd = text(args, "cwd");
-    agents.workdir(&slot, cwd.as_deref(), None).map_err(ActionError::new)?;
+    agents
+        .workdir(&agents.placed(slot.clone(), cx.project()), cwd.as_deref(), None)
+        .map_err(ActionError::new)?;
     let hidden = listed(args, "hidden").unwrap_or_default();
     if let Some(wrong) = hidden.iter().find(|folder| !within(folder)) {
         return Err(ActionError::new(format!(
@@ -277,6 +279,7 @@ pub(crate) async fn ask(
             .flatten()
             .min()
             .map(|limit| cx.clock().now_ms() + limit),
+        place: cx.project().map(str::to_string),
         ..TurnRequest::default()
     };
     // Which asking this is, where the step says, and whose: whoever
@@ -513,6 +516,12 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             )
             .arg("on_stop", T::String, "what stopping it does to what waits for it: `fail`, `keep` or `hand_on`")
             .arg("order", T::String, "the order it takes what waits in: `oldest`, `people_first` or `cards_first`")
+            .arg(
+                "works",
+                T::String,
+                "where it works being of no project: `own` (its own folder, whatever it is asked about) or `asked` \
+                 (the project of what each turn is about). A new one of no project works where it is asked",
+            )
             .capability("agents:write")
             .output("name", "the agent's name")
             .output("adapter", "what runs it")
@@ -559,6 +568,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 steps: crate::running::said_of_steps(args.get("steps"))?,
                 on_stop: text(&args, "on_stop"),
                 order: text(&args, "order"),
+                works: text(&args, "works"),
             };
             // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.
@@ -743,6 +753,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 prompt: text(&args, "prompt").unwrap_or_default(),
                 options,
                 labels: cx.labels().clone(),
+                place: cx.project().map(str::to_string),
                 ..TurnRequest::default()
             };
             let id = agents.enqueue_chosen(request).await?;

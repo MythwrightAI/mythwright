@@ -530,3 +530,58 @@ async fn a_factory_from_before_membership_opens_to_everybody_what_it_did_and_so_
         "the member invited opens every project, as before"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_of_no_project_from_before_keeps_working_in_its_own_folder_and_its_waiting_turn_works_there()
+{
+    let finishes = |says: &[&str]| crate::standin::argv(says);
+    let rig = Rig::with("api-upgraded-roamer", |config, dir| {
+        laid(&config.data_dir, dir);
+        // Its folder, as the program from before made it when it was added.
+        std::fs::create_dir_all(config.data_dir.join("slots/roamer")).unwrap();
+        // An agent of no project as the program from before kept it, with a turn waiting for it.
+        let factory = rusqlite::Connection::open(config.data_dir.join("journal.db")).unwrap();
+        factory
+            .execute(
+                "INSERT INTO slots SELECT 'roamer', adapter, model, NULL, instructions, scopes, permission_mode, active,
+                     created, updated, signins, '', leaving, rank, wall, reads, changes, git, secrets, outlives, web,
+                     since, environment, owes FROM slots WHERE name = 'shop-worker-1'",
+                [],
+            )
+            .unwrap();
+        factory
+            .execute(
+                "INSERT INTO turns (id, slot, kind, thread, prompt, options, status, reply, cost_usd, input_tokens,
+                     output_tokens, created, labels, outlives, restarts, again, most, project)
+                 VALUES ('turn-roamer', 'roamer', 'task', 'before', 'Asked before the upgrade.', '[]', 'queued', '',
+                     0, 0, 0, 1, '{}', 0, 0, 1, 3, '')",
+                [],
+            )
+            .unwrap();
+        let work = finishes(&["append", "work-%:dir%.txt", "round", "say", "Done where I am."]);
+        config.adapters.push(("worker".into(), work.clone()));
+        config.adapters.push(("reviewer".into(), work));
+    })
+    .await;
+    let mut finished = rig.follow("agent.turn.finished");
+    crate::soon("its waiting turn to end", async {
+        while finished.next().await.unwrap().data["turn"] != "turn-roamer" {}
+    })
+    .await;
+    let (status, signed) = rig
+        .post(
+            "/api/auth/login",
+            json!({ "email": "ada@example.invalid", "password": "correct horse battery" }),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{signed}");
+    let agents =
+        rig.call(reqwest::Method::GET, "/api/agents", Some(signed["token"].as_str().unwrap()), None).await.1;
+    let roamer =
+        agents["agents"].as_array().unwrap().iter().find(|one| one["name"] == "roamer").cloned().unwrap();
+    assert_eq!((roamer["project"].clone(), roamer["works"].clone()), (Value::Null, json!("own")), "{roamer}");
+    assert!(
+        rig.config.data_dir.join("slots/roamer/work-roamer.txt").is_file(),
+        "it worked in its own folder"
+    );
+}

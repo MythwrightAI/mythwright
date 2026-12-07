@@ -152,6 +152,7 @@ impl Agents {
                 until: None,
                 asking: None,
                 asked_by: None,
+                place: project.clone(),
             };
             let _ = self.enqueue(request).await;
         }

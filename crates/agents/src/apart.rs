@@ -16,6 +16,9 @@
 //! column): an agent that is given to another project later takes none
 //! of the work it did with it. A turn that was kept before a turn said
 //! so says nothing, and is reached through its slot as that now is.
+//! A turn of an agent of no project that works where it is asked says
+//! the project it was asked in, read by whoever asks from the row of what
+//! it is about (`crate::placed`), and stays that project's as surely.
 //!
 //! A turn is kept in its project's own journal where that journal was
 //! made to keep turns ([`KEPT_APART`]; `crate::filed` says how each

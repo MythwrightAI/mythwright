@@ -228,7 +228,7 @@ impl Agents {
         // Who it is to the factory, and the program it asks the factory with.
         shown.read(&self.token_path(&slot.name));
         // And its project's measuring key, where it is handed one (`Agents::environment`).
-        if let Some(project) = &slot.project
+        if let Some(project) = slot.project.as_ref().filter(|_| !slot.placed)
             && self.measure_key_path(project).is_file()
         {
             shown.read(&self.measure_key_path(project));
