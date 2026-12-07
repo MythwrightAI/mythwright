@@ -1399,6 +1399,40 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (`hues` of a choice's `Column`, a `Series`' `hue`, `toneOf`), the palette's in order where none
   is said. `hued.mjs` checks it.
 
+## What a column and a choice's options mean
+
+- A column may say what it is for, and of a choice each option what it means and a longer name
+  than its word (card 999: a lane's `c` that is processors 16–23). Kept on the field as its colours
+  are, flat among its keys (`typed::described::Described`, flattened into `Field`): `description`,
+  `descriptions` and `labels` as declared (`collection.ensure`'s `description: "…"`,
+  `descriptions: { c: "…" }`, `labels: { c: "Lane C" }`, of options a choice offers only, words at
+  most 500 and 80 letters), and `description_chosen`, `descriptions_chosen`, `labels_chosen` as
+  somebody chose, which stand over them and are carried when the table is declared again
+  (`described::given_back`, beside `chosen::given_back`). A chosen one that is empty says none
+  where the declaration says one; `null` lets it go. All are left out where empty, so a field kept
+  before reads unchanged and needed no table step. The row keeps the option's word: filters,
+  pipelines and rows are unchanged.
+- Chosen through the column route (`PATCH …/fields/<field>` with any of `description`,
+  `descriptions`, `labels`; `Change::Described`, `collection.fields` with `did: described`) by
+  whoever holds `columns`, of a declared and a kept table too, as a colour is: it gives nothing.
+  `mw table column … --description <words> --describe c=<words> --option-label c=<words>`.
+  A renamed option keeps what is said of it (`described::renamed`); Save as type writes what is
+  chosen over what is declared (`described::written`).
+- A pipeline's contract says them of a field (`description = "…"`, `descriptions = { c = "…" }`,
+  `labels = { … }`), checked as it is set and declared with its table (`Filled::said`, in
+  `settings::fills::declared` and a file's `sources::actions::declared`).
+- Client (`ui/src/described.ts`): the head's tooltip is the column's description, as Notion shows a
+  property's on hovering its name, and its menu has it under the name (`views/describing.tsx`,
+  `ColumnDescription`: a box for whoever may change its columns, `describedBy`; words for anybody
+  else). An option opened from beside it in the column's Options (`HueOpen`) shows its longer name
+  and meaning over its colours (`OptionAbout`). A chip (`Tag` with `field`) says the option's longer
+  name and meaning hovered (`optionTitle`) wherever it is drawn: a cell, a card, a band's head, a
+  filter's chips; a cell's dropdown and a filter's list of values put the longer name beside the
+  word, and a band's head too; a chart coloured by the choice says it after the value in the legend
+  and hovered (`about` and `labels` of a choice's `Column`, a `Series`' `about` and `label`); a
+  form's question says the column's description where the form says no help of its own, each option
+  with its longer name and the chosen one's meaning under it (`forms::read`). `described.mjs` checks it.
+
 ## Comments on records and documents
 
 - What is said on a record is a comment; what happened to it is its history. The daemon keeps

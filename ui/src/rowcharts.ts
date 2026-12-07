@@ -15,6 +15,7 @@ import { columnOf, numberOf } from './charts.ts';
 import type { Column } from './charts.ts';
 import { dayAt } from './charttime.ts';
 import { hueOf } from './hues.ts';
+import { optionLabel, optionTitle } from './described.ts';
 import { heading, said, titleField } from './table.ts';
 import type { Field, Row } from './table.ts';
 
@@ -71,7 +72,10 @@ function columnFor(field: Field, rows: Row[], say?: Say): Column {
   if (field.kind === 'choice') {
     // Each option's colour, where one is said, which a chart coloured by it draws its points in (`hues.ts`).
     const hues = Object.fromEntries(field.of.map((option) => [option, hueOf(field, option)]).filter(([, hue]) => hue !== null));
-    return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'choice', order: field.of, ...(Object.keys(hues).length > 0 ? { hues } : {}) };
+    // And what each says of itself, which its line in the legend says (`described.ts`).
+    const about = Object.fromEntries(field.of.map((option) => [option, optionTitle(field, option)]).filter(([, title]) => title !== undefined));
+    const labels = Object.fromEntries(field.of.map((option) => [option, optionLabel(field, option)]).filter(([, label]) => label !== null));
+    return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'choice', order: field.of, ...(Object.keys(hues).length > 0 ? { hues } : {}), ...(Object.keys(about).length > 0 ? { about } : {}), ...(Object.keys(labels).length > 0 ? { labels } : {}) };
   }
   if (field.kind === 'date') return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'date', times: texts.map(dayAt) };
   // Words may still be numbers as people write them (`958 ms`): a text column is read as a written table's is.

@@ -278,6 +278,9 @@ pub struct Field {
     /// Of a number, what it may be at least and at most ([`crate::within`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub within: Option<crate::within::Within>,
+    /// What it and its options say of themselves beside their words ([`crate::described`]).
+    #[serde(flatten)]
+    pub described: crate::described::Described,
 }
 
 impl Field {
@@ -320,6 +323,7 @@ impl Field {
             blocked_start: None,
             button: None,
             within: None,
+            described: Default::default(),
         }
     }
 
@@ -505,7 +509,9 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
         if let Some(button) = about.get("button") {
             pressed.push((name.clone(), button.clone()));
         }
+        let described = crate::described::declared(&name, &kind, &of, &about)?;
         read.push(Field {
+            described,
             reverse,
             depends,
             within,

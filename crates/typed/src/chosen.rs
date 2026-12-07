@@ -71,7 +71,7 @@ pub fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
 }
 
 /// A declared field given back what somebody chose of it (its icon,
-/// label, colours, whether its words name a file, what moving a blocked
+/// label, colours, descriptions, whether its words name a file, what moving a blocked
 /// card does) and of what it offers,
 /// from `was`, the field as its table keeps it. Where the declaration
 /// says an order itself (a board's columns arranged, which the board
@@ -89,6 +89,7 @@ pub fn given_back(field: &mut Field, was: Option<&Field>) {
     field.file_chosen = was.and_then(|was| was.file_chosen);
     field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
     field.colours_chosen = was.map(|was| was.colours_chosen.clone()).unwrap_or_default();
+    crate::described::given_back(field, was);
     if field.kind != "choice" {
         field.of_chosen.clear();
         field.of_added = None;
@@ -228,6 +229,9 @@ pub enum Change {
     ShownChart(serde_json::Value),
     /// The colour each option of a choice is drawn in (`typed::hues::read`).
     Colours(serde_json::Value),
+    /// What the column and each option of a choice say of themselves
+    /// beside their words (`typed::described::read`).
+    Described(serde_json::Value),
 }
 
 /// The field called `field`, where somebody added it: what is declared

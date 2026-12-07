@@ -44,12 +44,15 @@ export interface SelectProps {
   declaredOf?: (item: Item) => Hue | null;
   /** Each option's colour is chosen from beside it, as Notion's option menu has it, and said here (`null`: as declared). */
   onHue?: (item: Item, hue: Hue | null) => void;
+  /** What an option says of itself beside its word, where its field says (`described.ts`): its longer name, drawn after it, and what it says hovered. */
+  labelOf?: (item: Item) => string | null;
+  titleOf?: (item: Item) => string | undefined;
   onChange: (chosen: Item[]) => void;
 }
 
-function Tag({ item, hue, onRemove }: { item: Item; hue?: Hue | null; onRemove?: () => void }) {
+function Tag({ item, hue, title, onRemove }: { item: Item; hue?: Hue | null; title?: string; onRemove?: () => void }) {
   return (
-    <span class={hue ? `tag hue-${hue}` : `tag tag-${colour(item)}`}>
+    <span class={hue ? `tag hue-${hue}` : `tag tag-${colour(item)}`} title={title}>
       <span class="truncate">{String(item)}</span>
       {onRemove && (
         // Not to take the caret out of the field, which would close what is under it.
@@ -187,7 +190,7 @@ export function Select(props: SelectProps) {
     >
       <div class="select-field" onMouseDown={(event) => event.target === event.currentTarget && (event.preventDefault(), input.current?.focus())}>
         {value(picked).map((item) => (
-          <Tag key={String(item)} item={item} hue={hueOf(item)} onRemove={props.many || props.clears ? () => change(toggle(picked, item)) : undefined} />
+          <Tag key={String(item)} item={item} hue={hueOf(item)} title={props.titleOf?.(item)} onRemove={props.many || props.clears ? () => change(toggle(picked, item)) : undefined} />
         ))}
         <input
           ref={input}
@@ -270,7 +273,8 @@ export function Select(props: SelectProps) {
                     ⠿
                   </span>
                 )}
-                <Tag item={item} hue={hueOf(item)} />
+                <Tag item={item} hue={hueOf(item)} title={props.titleOf?.(item)} />
+                {props.labelOf?.(item) && <span class="select-label faint truncate">{props.labelOf(item)}</span>}
                 {isChosen(item) && <span class="select-check">✓</span>}
                 {props.onHue && <HueOpen option={String(item)} hue={hueOf(item)} held onOpen={() => setHuing(item)} />}
               </div>
