@@ -106,6 +106,9 @@ interface Charted {
   full?: FullScreen;
   /** Whether the bar is drawn: not over a small chart read among a row's properties, whose marks alone say anything; its keys work there all the same. */
   bar?: boolean;
+  /** What the page puts at the bar's end, as a chart view's Filter and Search (card 1060), and under the bar, its filter's chips. */
+  more?: ComponentChildren;
+  under?: ComponentChildren;
 }
 
 /**
@@ -113,7 +116,7 @@ interface Charted {
  * axis to, where it holds one, and `onKeep` keeps a zoom as that range; `small` is how tall a panel is where it is read
  * among other things.
  */
-export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, legend = false, onLog, full: given, bar = true }: Charted) {
+export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, legend = false, onLog, full: given, bar = true, more, under }: Charted) {
   const [dragging, setDragging] = useState<Dragging>('zoom');
   const [axes, setAxes] = useState<Axes>('xy');
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -275,6 +278,12 @@ export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, leg
               {menu === 'series' && seriesMenu}
             </span>
           )}
+          {more && (
+            <span class="chart-tools-extra">
+              <span class="chart-tools-gap" aria-hidden="true" />
+              {more}
+            </span>
+          )}
         </div>
         {told && (
           <span class="chart-told faint" role="status">
@@ -282,6 +291,7 @@ export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep, leg
           </span>
         )}
       </div>}
+      {under}
       <div ref={drawn} class="chart-drawn">
         {legend && <Legend plot={plot} kind={kind} hidden={hidden} onToggle={toggle} />}
         <div class="chart-panels" data-panels={plot.panels.length}>

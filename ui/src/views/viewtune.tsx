@@ -142,8 +142,12 @@ export function useTuned(given: TuneProps): Tuned {
   };
 }
 
-/** The Filter and Sort buttons, the chips of what is in force, and the panel one of them opened: drawn apart, opened as one. */
-function useTune(given: TuneProps): { buttons: ComponentChildren; chips: ComponentChildren } {
+/**
+ * The Filter and Sort buttons, the chips of what is in force, and the panel one of them opened: drawn apart, opened as
+ * one. `sortless`, of a chart (card 1060), offers no Sort and says none: a chart puts its bars in an order of its own,
+ * and a sort its view was saved with stays with it.
+ */
+export function useTune(given: TuneProps, sortless = false): { buttons: ComponentChildren; chips: ComponentChildren } {
   const props = useTuned(given);
   const [open, setOpen] = useState<Open | null>(null);
   // Another view looked at puts away what was open on the one before.
@@ -174,7 +178,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
   }, [wanted, props.at]);
   const toggle = (next: Open) => setOpen((was) => (was && was.opener === next.opener && was.what !== 'edit' ? null : next));
   const filtered = props.filter.length > 0;
-  const sorted = props.sorts.length > 0;
+  const sorted = !sortless && props.sorts.length > 0;
   const named = (name: string) => heading(props.fields.find((field) => field.name === name) ?? { name });
   const kindOf = (name: string) => props.fields.find((field) => field.name === name)?.kind ?? 'text';
   // The condition being edited: as the filter has it, or as it last had it while the view is read again under it.
@@ -234,7 +238,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
       >
         {signs.filter()}
       </button>
-      <button
+      {!sortless && <button
         ref={sortButton}
         type="button"
         aria-label="Sort"
@@ -245,7 +249,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
         onClick={(event) => toggle({ what: sorted ? 'sort' : 'sortpick', opener: event.currentTarget })}
       >
         {signs.sort()}
-      </button>
+      </button>}
       {panel}
     </>
   );

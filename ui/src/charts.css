@@ -222,3 +222,10 @@
 .chart-ranged input[type='number'] { width: 8em; }
 .chart-ranged-wrong { flex-basis: 100%; color: var(--bad); }
 .chart-ranged-hint { flex-basis: 100%; }
+/* A chart view's Filter and search on its bar (card 1060): as tall as the bar's own buttons. Folded in full screen, as on
+   a phone, the bar keeps its zooms on Exit full screen's line, and these wait for it to be left. */
+.chart-tools-extra { display: inline-flex; align-items: center; gap: 1px; }
+.chart-tools-extra .board-act { min-width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; }
+.full-box:fullscreen .chart-charted[data-folded] .chart-tools-extra { display: none; }
+/* A chart view's filter chips under its bar: a line of their own, never a share of the chart's height. */
+.chart-charted > .view-chips { flex: none; flex-basis: auto; margin-top: 0; }

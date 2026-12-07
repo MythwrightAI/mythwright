@@ -115,3 +115,14 @@ test('a held range is drawn by the times its rows are placed at, and a zoom kept
   assert.deepEqual(keptRange({ y: { lo: 74.99999, hi: 150.0001 }, x: { lo: Date.UTC(2026, 10, 22, 9, 30), hi: Date.UTC(2026, 10, 23) } }, true), { y_from: 75, y_to: 150, x_from: '2026-11-22T09:30', x_to: '2026-11-23' });
   assert.deepEqual(keptRange({ x: { lo: 1.23456, hi: 9 } }, false), { x_from: 1.235, x_to: 9 });
 });
+
+test('bars counted by a choice are drawn in the order of their value where the view says so, and back by the axis', () => {
+  const said = changedChart({ kind: 'bars', x: 'kind', count: true }, FIELDS, { order: 'value' });
+  assert.equal(said.order, 'value');
+  const columns = chartColumns(FIELDS, [...ROWS, row(5, { title: 'build docs', kind: 'build' })], said);
+  assert.deepEqual(plotted(columns, choiceFor(said, columns)).labels, ['build', 'check', 'install']);
+  const checks = chartColumns(FIELDS, [...ROWS, row(5, { title: 'check docs', kind: 'check' }), row(6, { title: 'check ui', kind: 'check' })], said);
+  assert.deepEqual(plotted(checks, choiceFor(said, checks)).labels, ['check', 'build', 'install'], 'the most first');
+  assert.deepEqual(plotted(checks, choiceFor({ kind: 'bars', x: 'kind', count: true }, checks)).labels, ['build', 'check', 'install'], 'as the choice declares them');
+  assert.equal(changedChart(said, FIELDS, { order: 'axis' }).order, undefined, 'by the axis is saying none');
+});
