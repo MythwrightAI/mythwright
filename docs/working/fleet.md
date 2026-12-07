@@ -613,7 +613,23 @@ channel says what its agents are held to (`docs/working/channels.md`,
   daemon is left as it begins (`turns::run`, `Left::LetGo`). Something new
   that starts something that keeps nothing, asks agents, and can end
   without asking again lets go the same way (the simulation's
-  `takenout.rs`; `restarted.rs`).
+  `takenout.rs`; `restarted.rs`). What keeps what it does is not begun
+  again, and nobody asks again for what it asked once it is over: as such
+  an instance is stopped (the agents' stop hook, `let_go_of_stopped`), and
+  as the daemon starts for one that was over before it stopped, its turn
+  not yet called off (`let_go_of_the_gone`, after `Engine::resume`), each
+  turn left in hand that it or anything under it that keeps nothing asked
+  is let go of the same way, with nothing for a factory that has none
+  left. A review stops itself as its card is moved away, a discussion as
+  what offers them is stopped: stopped as the daemon starts, or with its
+  turn's calling off cut short by the stop, their agent was otherwise at
+  work for nobody (card 428; the simulation's `reviewedaway.rs` and
+  `discussedaway.rs`). A turn a row of `segments` lays in a review's list
+  is a step of the stage's own run, which goes on with it after the card
+  is moved away and is taken up at a restart. What a stage says of itself
+  as text is handed to no segment that takes a list by that name
+  (`fitted`): a reviewing stage's `not` failed every `std/turn` a row
+  laid in a review's list.
 - **What a round came to that someone acts on is emitted by the run that
   asked for the round**, which is kept (`go` in `std/working`), from what
   the round returns, never by the round, which would repeat it after a

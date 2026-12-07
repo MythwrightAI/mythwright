@@ -905,6 +905,9 @@ impl Agents {
         engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let (agents, engine) = (agents.clone(), weak.upgrade());
             Box::pin(async move {
+                if let Some(engine) = &engine {
+                    agents.let_go_of_stopped(engine, &info).await;
+                }
                 if !info.holds.iter().any(|hold| hold.starts_with("agent:")) {
                     return;
                 }

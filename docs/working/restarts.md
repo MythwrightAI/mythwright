@@ -256,7 +256,13 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   is, begun again, or left. The asker said which (`again`, `most`, `until`
   of `TurnRequest`; `after_restart` and `restarts` of `agent.task`). Something
   new that asks an agent for work that can be mid-way at a restart passes
-  those on.
+  those on. One whose asker keeps what it does and is over (stopped as the
+  daemon started, or before it stopped with the turn's calling off cut
+  short) is asked for again by nobody, and is let go of
+  (`Agents::let_go_of_stopped` as such an instance is stopped,
+  `let_go_of_the_gone` after `Engine::resume`); so is one a step taken up
+  claimed and was cut before it waited on it (`StopOnDrop::over`). Card
+  428, played by the simulation's `reviewedaway.rs` and `discussedaway.rs`.
 - A turn kept for an agent that was stopped (`on_stop` `keep`, or one
   nobody else could be handed) is a `queued` row of `turns`, and nothing
   else: a starting daemon wakes its agent's worker as any, which takes

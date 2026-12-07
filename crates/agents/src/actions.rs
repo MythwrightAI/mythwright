@@ -42,10 +42,37 @@ pub(crate) fn listed(args: &Fields, key: &str) -> Option<Vec<String>> {
 /// out, or dropped. An agent is never left working on something nobody is
 /// waiting for. When the conductor itself is shutting down the turn is left
 /// as it is, to be run again by the next one.
-struct StopOnDrop {
+pub(crate) struct StopOnDrop {
     agents: Agents,
     engine: runner::Engine,
     turn: Option<String>,
+    /// A turn left in hand that the step claimed: not yet begun here, it
+    /// is let go of, which calls it off as it is begun (`turns::run`).
+    claimed: bool,
+}
+
+impl StopOnDrop {
+    /// Held over turns a step taken up after a restart has just claimed,
+    /// before it waits on them: cut in between (its instance stopped as it
+    /// was read), a claimed turn was let go of by nobody and its agent
+    /// worked for nothing (card 428). Each is stopped where the step goes.
+    pub(crate) fn over(agents: &Agents, cx: &ActionCx, turns: &[String]) -> Vec<StopOnDrop> {
+        let (agents, engine) = (agents.clone(), cx.engine().clone());
+        turns
+            .iter()
+            .map(|turn| StopOnDrop {
+                agents: agents.clone(),
+                engine: engine.clone(),
+                turn: Some(turn.clone()),
+                claimed: true,
+            })
+            .collect()
+    }
+
+    /// The step is done with it: nothing is stopped.
+    pub(crate) fn disarm(mut self) {
+        self.turn = None;
+    }
 }
 
 impl Drop for StopOnDrop {
@@ -54,6 +81,9 @@ impl Drop for StopOnDrop {
             && !self.engine.is_halting()
         {
             let agents = self.agents.clone();
+            if self.claimed {
+                agents.let_go_claimed(&turn);
+            }
             tokio::spawn(async move { agents.cancel(&turn).await });
         }
     }
@@ -61,8 +91,12 @@ impl Drop for StopOnDrop {
 
 /// Waits for a turn that is in an agent's queue.
 pub(crate) async fn turn(agents: &Agents, cx: &ActionCx, id: String) -> Result<TurnInfo, ActionError> {
-    let mut guard =
-        StopOnDrop { agents: agents.clone(), engine: cx.engine().clone(), turn: Some(id.clone()) };
+    let mut guard = StopOnDrop {
+        agents: agents.clone(),
+        engine: cx.engine().clone(),
+        turn: Some(id.clone()),
+        claimed: false,
+    };
     let finished = agents.wait(&id).await?;
     guard.turn = None;
     Ok(finished)
@@ -151,8 +185,11 @@ impl runner::Action for Task {
             };
             // It is this step's, and nobody else's to be given.
             agents.claimed(&id);
+            let guards = StopOnDrop::over(&agents, &cx, std::slice::from_ref(&id));
             cx.log('s', "went on waiting for the agent after a restart");
-            held(&agents, &cx, &args, id).await
+            let waited = held(&agents, &cx, &args, id).await;
+            guards.into_iter().for_each(StopOnDrop::disarm);
+            waited
         })
     }
 }
