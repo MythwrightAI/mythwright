@@ -469,6 +469,7 @@ impl Agents {
                 // Asked by a message, which is itself what says which asking it is.
                 asking: None,
                 asked_by: None,
+                place: channel.project.clone(),
             };
             // Said where the message was, when its agent will not take it
             // (it is leaving): whoever spoke to it is not left with silence.

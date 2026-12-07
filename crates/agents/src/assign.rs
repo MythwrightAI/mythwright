@@ -127,7 +127,7 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
     };
     if let Chosen::Had(name) = &came {
         let slot = agents.find(name).await?;
-        let meant = slot.as_ref().is_some_and(|slot| meant(slot) && ours(slot, &project));
+        let meant = slot.as_ref().is_some_and(|slot| meant(slot) && ours(&agents, slot, &project));
         let role = slot.map(|slot| slot.role).unwrap_or_default();
         return Ok(json!({ "came": "had", "agent": name, "given": false, "meant": meant, "role": role }));
     }
@@ -135,9 +135,10 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
     let choosing = agents.inner.choosing.lock().await;
     let slot = match &came {
         Chosen::Had(_) => None,
-        Chosen::Held(name) | Chosen::Named(name) => {
-            agents.find(name).await?.filter(|slot| slot.active && !slot.leaving && ours(slot, &project))
-        }
+        Chosen::Held(name) | Chosen::Named(name) => agents
+            .find(name)
+            .await?
+            .filter(|slot| slot.active && !slot.leaving && ours(&agents, slot, &project)),
         Chosen::Among(names) => {
             let could =
                 freest(&agents, &project, &role, Order::named(&asked.picks).unwrap_or(Order::First)).await?;
@@ -175,12 +176,12 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
 
 /// Whether an agent may be given a card of `project`: one of its own; or
 /// one that is no project's where it can work in the card's folder, which
-/// one this factory starts cannot (it works in its own, `Agents::workdir`)
-/// and one it does not start does wherever its program is.
-fn ours(slot: &Slot, project: &str) -> bool {
+/// one this factory starts does only where it works where it is asked
+/// (`crate::placed`), and one it does not start does wherever its program is.
+fn ours(agents: &Agents, slot: &Slot, project: &str) -> bool {
     match slot.project.as_deref() {
         Some(of) => of == project,
-        None => slot.external(),
+        None => slot.external() || agents.can_work_in(slot, project),
     }
 }
 
@@ -206,7 +207,7 @@ async fn kind_of(agents: &Agents, more: &Map<String, Value>) -> String {
 /// what they have in hand, with what was given here and has no turn yet.
 async fn freest(agents: &Agents, project: &str, role: &str, order: Order) -> kernel::Result<Vec<Candidate>> {
     let mut could = agents.could_take(Some(project), Some(role), &[], order).await?;
-    could.retain(|one| ours(&one.slot, project));
+    could.retain(|one| ours(agents, &one.slot, project));
     let promised = agents.promised();
     let load = |one: &Candidate| one.in_hand + promised.get(&one.slot.name).copied().unwrap_or(0);
     // Stable: among equals, as `order` put them.

@@ -71,6 +71,7 @@ pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
         on_stop: text(body, "on_stop").map(str::to_string),
         order: text(body, "order").map(str::to_string),
         environment: text(body, "environment").map(str::to_string),
+        works: text(body, "works").map(str::to_string),
     })
 }
 
