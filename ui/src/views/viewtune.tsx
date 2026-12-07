@@ -181,14 +181,19 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
   const lastEdited = useRef<Condition | undefined>(undefined);
   const editing = open?.what === 'edit' ? (props.filter[open.at] ?? lastEdited.current) : undefined;
   lastEdited.current = editing;
+  // With no sort, Sort is the columns to sort by and never an editor of nothing (card 1062): opened so, or come to it
+  // as the last sort is taken away.
+  const what = open?.what === 'sort' && props.sorts.length === 0 ? 'sortpick' : open?.what;
 
   const panel = open && !(open.what === 'edit' && !editing) && (
     <Dropdown
       opener={open.opener}
-      width={open.what === 'pick' || open.what === 'sortpick' ? 260 : 340}
-      label={open.what === 'pick' ? 'Add a filter' : open.what === 'edit' ? `Filter by ${editing ? named(editing.field) : ''}` : open.what === 'sortpick' ? 'Sort by' : 'Sort this view'}
-      step={open.what === 'edit' ? `edit ${open.at}` : open.what}
-      shows={`${open.what}${open.what === 'edit' ? JSON.stringify(editing) : ''}${JSON.stringify(props.sorts)}`}
+      width={what === 'pick' || what === 'sortpick' ? 260 : 340}
+      // The sorts are as wide as what they hold, no wider than that (card 1062).
+      fit={what === 'sort'}
+      label={what === 'pick' ? 'Add a filter' : what === 'edit' ? `Filter by ${editing ? named(editing.field) : ''}` : what === 'sortpick' ? 'Sort by' : 'Sort this view'}
+      step={open.what === 'edit' ? `edit ${open.at}` : what}
+      shows={`${what}${what === 'edit' ? JSON.stringify(editing) : ''}${JSON.stringify(props.sorts)}`}
       onClose={close}
     >
       {open.what === 'pick' && <ColumnPick fields={props.fields} label="Filter by" onPick={(field) => added(field, open.opener)} />}
@@ -206,7 +211,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
           }}
         />
       )}
-      {open.what === 'sortpick' && (
+      {what === 'sortpick' && (
         <ColumnPick
           fields={props.fields}
           label="Sort by"
@@ -216,7 +221,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
           }}
         />
       )}
-      {open.what === 'sort' && <SortEditor fields={props.fields} sorts={props.sorts} single={props.single} onChange={(next) => latest.current.onSorts(next)} />}
+      {what === 'sort' && <SortEditor fields={props.fields} sorts={props.sorts} single={props.single} onChange={(next) => latest.current.onSorts(next)} />}
     </Dropdown>
   );
 

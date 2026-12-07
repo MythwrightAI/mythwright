@@ -545,7 +545,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
   adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
   handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
-  which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
+  which keeps the keyboard. With nothing sorted, Sort lists the columns to choose one from, and never an editor of
+  nothing: the last sort taken away, it is the columns again (card 1062); with sorts, the panel is as wide as what it
+  holds (`fit` of `Dropdown`), 340 px at most. A chart offers no Sort (card 1060).
   One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
 - **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
   across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
