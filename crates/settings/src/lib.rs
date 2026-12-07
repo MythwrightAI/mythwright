@@ -32,6 +32,7 @@
 
 pub mod connected;
 pub mod events;
+pub mod expiring;
 pub mod file;
 pub mod fills;
 mod followed;

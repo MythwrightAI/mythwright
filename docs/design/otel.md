@@ -322,15 +322,19 @@ trash_days = 1  # and from there for good after 1 day; 0 to 30, 1 unless said
   deleting runs: `fill.expire`, asked with the night's `within`. The factory's own night (no project) has no tables
   and asks nothing. No row is added to *Being told, not looking*; the night's row says it trims too. Version 3 is
   raced against 2 on the same work (`runskeptraced.rs`), and 2 stays registered (`behaviours::WAS`).
-- **`fill.expire`** (in `sources`, beside `fill.items`) reads the project's pipelines that are on and say `[keep]`.
+- **`fill.expire`** (its work in `settings::expiring`; registered by `conducting` beside `runs.delete`, and like it
+  asked only by the project's own night, since the conductor reads no records) reads the project's pipelines that
+  say `[keep]`, on or paused.
   For each, the table it fills:
   1. **a table people write by hand is never trimmed.** Only a table written by what keeps it
      (`by_hand: false`, which every table a pipeline makes is, `crates/studio/src/byhand.rs:1-16`) is. One a person
      writes is passed over and named in what the step says. This is the narrower of the two options: the other, to
      trim it but keep the rows a person changed, would read each row's history, which a table with
-     `history = false` (the three telemetry tables) does not keep. So no row a person could have written is ever
-     deleted by its age;
-  2. finds, reading the table by its index of a project's tables (`records_collection`), at most a window of rows past `days` (1,000 rows or the bytes a
+     `history = false` (the three telemetry tables) does not keep. So no table a person writes is trimmed. And in a
+     table kept by what keeps it, **a row a person mended by hand** (`?override=true`, which takes `columns` and
+     says `mended` in that row's history) is kept: never sent for its age, since their change is theirs to take
+     away;
+  2. finds, reading the table by its rows' numbers, oldest first (`records_numbered`), at most a window of rows past `days` (1,000 rows or the bytes a
      window of `sources::load` holds, whichever is less);
   3. in **one write** of the journal that keeps the project's records: deletes them, keeps them whole in **one
      Trash entry** (the first row, the others in `with`, as a page's pages go), says `fill.expired` with the

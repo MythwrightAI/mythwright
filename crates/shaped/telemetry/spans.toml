@@ -17,6 +17,11 @@ when = "each"
 key = "id"
 history = false
 
+# A row not written for a week goes to the Trash on the project's night, and from there for good after a day.
+[keep]
+days = 7
+trash_days = 1
+
 [[fields]]
 from = "id"
 to = "id"

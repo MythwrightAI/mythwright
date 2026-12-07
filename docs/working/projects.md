@@ -539,6 +539,21 @@ environment holds.
   itself: a project has them only where its telemetry is turned on, for
   now by setting the three contracts (`telemetried.rs` does so); O4 adds
   the switch, the key and the rows' retention.
+- **The Telemetry switch and rows kept for so many days** (card 951, O4;
+  `docs/design/otel.md` §6): `PUT /api/projects/{id}/telemetry`
+  (`resources::telemetry`) sets the three pipelines from their parts and
+  makes the key `otel-<project>`, holding only `received::way::scopes`,
+  answered once and kept nowhere but as every key is; off withdraws it
+  first, then pauses the three. A contract's `[keep] days` (and
+  `trash_days`) has each project's night (`std/runs-kept` 3, raced against
+  2 in `runskeptraced.rs`) ask `fill.expire` (`settings::expiring`,
+  registered by `conducting` and refused to all but that night), which
+  sends a window of rows not written since to the Trash as one entry
+  (`studio::expired`: the first row, the rest in `with`, `kept.days` read
+  by the Trash's emptying), each window one write saying
+  `project.fill.expired`. A table written by hand is passed over, and a row
+  mended by hand (`mended` in its history) is kept. The API suite's
+  `telemetried/kept.rs`.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived

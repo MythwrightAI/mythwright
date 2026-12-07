@@ -74,7 +74,7 @@ pub fn declared(contract: &Contract) -> Value {
 }
 
 /// The rows of a project's `fills`, read as `by`; none where it has no such table.
-async fn rows(studio: &Studio, project: &str, by: &Principal) -> Result<Vec<Record>> {
+pub(crate) async fn rows(studio: &Studio, project: &str, by: &Principal) -> Result<Vec<Record>> {
     match studio.collections.find(project, TABLE).await? {
         Some(table) if table.model.as_deref() == Some(contract::MODEL) => {
             studio.records.list(project, TABLE, by).await
@@ -128,7 +128,7 @@ async fn reads_table(studio: &Studio, project: &str, contract: &Contract, who: &
     }
 }
 
-fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
+pub(crate) fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
     let text = row.data.get(CONTRACT).and_then(Value::as_str).unwrap_or_default();
     contract::read(text).map_err(|wrong| wrong.join("; "))
 }

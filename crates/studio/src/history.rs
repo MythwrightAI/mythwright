@@ -80,6 +80,11 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
 /// its collection has for something said, where those do not name the mark
 /// themselves; the usual words say everything the event does, the mark
 /// with it.
+/// Whether `event` mended a row by hand, over what keeps its table.
+fn mended(event: &Event) -> bool {
+    event.data.get(typed::kept::MENDED).and_then(Value::as_bool) == Some(true)
+}
+
 fn marked(line: String, rule: &Rule, event: &Event) -> String {
     let public = event.topic == crate::records::COMMENTED
         && event.data.get(crate::records::PUBLIC).and_then(Value::as_bool) == Some(true);
@@ -216,7 +221,17 @@ impl Collections {
     /// it is about, ready to be written: nothing, if it is no part of
     /// that collection's history.
     async fn line(&self, collection: &Collection, event: &Event, identity: &Identity) -> Option<Noted> {
-        let rule = rule_for(&collection.history, &event.topic)?;
+        // A row mended by hand over what keeps its table is said in its history as theirs whatever the table keeps
+        // (`typed::kept`): it is how a row a person changed is known, and kept from going for its age (`expired`).
+        let by_hand;
+        let rule = match rule_for(&collection.history, &event.topic) {
+            Some(rule) => rule,
+            None if mended(event) => {
+                by_hand = Rule { topic: event.topic.clone(), says: None };
+                &by_hand
+            }
+            None => return None,
+        };
         let record = about(collection, &event.data)?;
         if typed::changed::not_news(collection, &event.data)
             || event.data.get(crate::events::HELD) == Some(&json!(true))
@@ -643,7 +658,9 @@ impl Collections {
                 // journal keeps only its own.
                 let mut lines = Vec::new();
                 let (mut told, mut followed) = (None, None);
-                for collection in declared.iter().filter(|collection| !collection.history.is_empty()) {
+                let mend = mended(&event);
+                for collection in declared.iter().filter(|collection| mend || !collection.history.is_empty())
+                {
                     let line = this.line(collection, &event, &identity).await;
                     match line.as_ref() {
                         Some(noted) if event.topic == crate::records::COMMENTED => {

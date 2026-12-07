@@ -160,5 +160,6 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     actions::register(registry, conducting);
     kept::register(registry, conducting);
     deleting::register(registry, conducting);
+    deleting::register_expire(registry, conducting);
     told::register(registry, conducting);
 }

@@ -60,6 +60,34 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     );
 }
 
+/// Sends to the Trash the rows of the asking project's tables past their contract's `[keep]` (`settings::expiring`,
+/// card 951 O4): asked by its night after deleting, and only by it, as `runs.delete` is.
+pub fn register_expire(registry: &mut Registry, conducting: &Conducting) {
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "fill.expire",
+            "Send to the Trash the rows of each table the asking project's pipelines fill that have not been written \
+             for the days its contract keeps them (`[keep]`), a window at a time, each one write and one entry: a \
+             table people write by hand is passed over and said, and a row mended by hand stays. Only the \
+             `std/runs-kept` its conductor started asks it.",
+        )
+        .arg("within", T::Number, "for at most so many minutes: what is left goes the next night; 60 unless said")
+        .output("rows", "how many rows went to the Trash")
+        .output("windows", "in how many windows, each an entry of the Trash")
+        .output("tables", "each table trimmed: its name, its pipeline, the rows and windows, or why it was passed over")
+        .output("stopped", "why it stopped before every row past its keep went, where it did")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                it.keeper(&cx).await?;
+                settings::expiring::expire(&it.studio, &cx, &args).await
+            })
+        },
+    );
+}
+
 impl Conducting {
     /// After how many days the place's packed runs are deleted: none for never.
     async fn deleted_days(&self, factory: &journal::Journal, project: Option<&str>) -> Result<Option<u32>> {

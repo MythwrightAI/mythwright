@@ -302,7 +302,7 @@ impl Trash {
                 if !self.sees(&entry, by) {
                     continue;
                 }
-                entry.goes = goes(entry.at, days);
+                entry.goes = goes(entry.at, studio::expired::kept_days(&entry.kept, days));
                 entry.who = studio::history::who(&self.identity, &kernel::Source::actor(&entry.by)).await;
                 entry.may = self.could_delete(&entry, by).await.is_ok();
                 found.push(entry);
@@ -525,7 +525,8 @@ impl Trash {
         let mut gone = 0;
         for journal in self.factory.every_records() {
             for entry in trash::rows(&journal, None).await? {
-                if kernel::trash::due(entry.at, days, now) {
+                // Rows past their keep stay their own days, where the factory's keep is not shorter.
+                if kernel::trash::due(entry.at, studio::expired::kept_days(&entry.kept, days), now) {
                     self.gone(&journal, &entry, &Principal::system(), "days").await?;
                     gone += 1;
                 }

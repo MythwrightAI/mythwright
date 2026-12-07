@@ -275,6 +275,7 @@ pub fn floor(read: &Read, tables: &[String], pipelines: &[String]) -> Contract {
         sync: Sync { when: "once".into(), ..Sync::default() },
         fields,
         shape: None,
+        keep: None,
     }
 }
 

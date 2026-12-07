@@ -537,3 +537,25 @@ fn an_event_of_many_items_is_said_by_its_list_and_refused_with_a_file_or_a_shape
         assert!(wrong.contains(why), "{why}: {wrong}");
     }
 }
+
+#[test]
+fn a_keep_is_read_written_back_and_refused_outside_its_days() {
+    let kept = read(&format!("{BUILDS}\n[keep]\ndays = 7\n")).unwrap();
+    assert_eq!(kept.keep, Some(contract::Keep { days: 7, trash_days: 1 }), "a day in the Trash unless said");
+    assert_eq!(read(&render(&kept)).unwrap(), kept);
+    assert_eq!(kept.keep.unwrap().cut(10 * 86_400_000), 3 * 86_400_000);
+    assert_eq!(builds().keep, None, "kept for ever where it says nothing");
+    let wrong = read(&format!("{BUILDS}\n[keep]\ndays = 0\ntrash_days = 31\nhow = \"long\"\n")).unwrap_err();
+    assert_eq!(wrong.len(), 3, "{wrong:?}");
+    assert!(wrong.iter().any(|said| said.contains("`[keep] how` is no part of a keep")), "{wrong:?}");
+    assert!(
+        wrong.iter().any(|said| said.contains("`[keep] days`") && said.contains("from 1 to 3650")),
+        "{wrong:?}"
+    );
+    assert!(wrong.iter().any(|said| said.contains("`[keep] trash_days`")), "{wrong:?}");
+    let unsaid = read(&format!("{BUILDS}\n[keep]\ntrash_days = 1\n")).unwrap_err();
+    assert_eq!(
+        unsaid,
+        vec!["`[keep]` says `days`: how many days a row not written since is kept".to_string()]
+    );
+}

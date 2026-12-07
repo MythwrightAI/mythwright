@@ -49,6 +49,10 @@ pipeline makes it a row. Its contract is one TOML text:
   makes = false                  # optional: only changes rows another pipeline
                                  # made, found by the key; makes none
 
+  [keep]                         # optional: a row not written for `days` goes to
+  days = 7                       # the Trash on the project's night, and from there
+  trash_days = 1                 # for good after `trash_days` (1 unless said)
+
   [shape]                        # optional: a blueprint of the project's own,
   blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives
   with = {{ shapes = \"build\" }}    # back `data` or `none` (why nothing is written)
@@ -85,6 +89,14 @@ item is made a row by the fields, those already kept found by the `key` in one
 read, and the round writes what it adds and changes together, as one. An event
 carries at most 1,000 items; those past them are refused and counted
 (`over`). Such a contract takes no `[shape]`.
+
+A contract that says `[keep]` keeps its table's rows for so many days after
+each was last written (1 to 3,650). Each project's night, once its runs are
+packed ({cli} help logs), sends the rows past them to the Trash, a thousand at
+a time, each thousand one entry there, given back whole and gone for good after
+`trash_days` (0 to 30), or the factory's own keep where that is shorter. A row
+written again is young again. A table people write by hand is never trimmed,
+nor a row somebody mended by hand: the night says it passed them over.
 
 A file's pipeline is made by smart connect ({cli} help connect): `when =
 \"once\"` made its table once, and nothing runs it again; `when = \"asked\"`

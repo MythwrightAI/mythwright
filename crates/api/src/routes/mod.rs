@@ -199,6 +199,7 @@ pub fn router(app: App) -> Router {
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .route_service("/projects/{id}/insights", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry", resourced::trees(&app))
         .route_service("/client/frames", resourced::trees(&app))
         .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))

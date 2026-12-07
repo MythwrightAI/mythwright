@@ -11,6 +11,8 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::kept::key;
 
+mod kept;
+
 const JSON: &str = "application/json";
 
 /// A rig with the project `shop`, and a key that says each of its signals and nothing else.

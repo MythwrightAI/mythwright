@@ -29,8 +29,10 @@ pub fn read_held(text: &str, held: Option<(&Source, &str)>) -> Result<Contract, 
             "sync" => contract.sync = sync(value, &mut wrong),
             "fields" => contract.fields = fields(value, &mut wrong),
             "shape" => contract.shape = Some(shape_of(value, &mut wrong)),
+            "keep" => contract.keep = Some(keep(value, &mut wrong)),
             other => wrong.push(format!(
-                "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]] and [shape]"
+                "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]], [shape] \
+                 and [keep]"
             )),
         }
     }
@@ -69,6 +71,33 @@ fn table<'a>(value: &'a toml::Value, name: &str, wrong: &mut Vec<String>) -> Opt
             None
         }
     }
+}
+
+fn keep(value: &toml::Value, wrong: &mut Vec<String>) -> Keep {
+    let mut keep = Keep { days: 0, trash_days: Keep::usual_trash_days() };
+    let mut said_days = false;
+    for (key, value) in table(value, "keep", wrong).into_iter().flatten() {
+        let days = |name: &str, wrong: &mut Vec<String>| match value {
+            toml::Value::Integer(days) => u32::try_from(*days).unwrap_or(u32::MAX),
+            _ => {
+                wrong.push(format!("`[keep] {name}` is a whole number of days"));
+                0
+            }
+        };
+        match key.as_str() {
+            "days" => (keep.days, said_days) = (days("days", wrong), true),
+            "trash_days" => keep.trash_days = days("trash_days", wrong),
+            other => {
+                wrong.push(format!("`[keep] {other}` is no part of a keep, which says days and trash_days"))
+            }
+        }
+    }
+    if !said_days {
+        wrong.push("`[keep]` says `days`: how many days a row not written since is kept".into());
+        // Said once: not again as a number out of its range.
+        keep.days = 1;
+    }
+    keep
 }
 
 fn source(value: &toml::Value, wrong: &mut Vec<String>) -> Source {
