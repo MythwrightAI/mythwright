@@ -31,12 +31,12 @@
   :where(.topic-article:has(> .topic-article-boxes)) nav.contents:not(.is-open) :is(.contents-list, .contents-hide), :where(.topic-article:has(> .topic-article-boxes)) .contents-title { display: none; }
 }
 @container (width >= 800px) {
-  :where(.topic-article:not(:has(> .topic-article-boxes))) .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px)); align-self: flex-start; }
+  :where(.topic-article:not(:has(> .topic-article-boxes))) .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px) - var(--top-pad, 0px)); align-self: flex-start; }
   :where(.topic-article:not(:has(> .topic-article-boxes))) nav.contents { box-sizing: border-box; width: calc(210px * var(--size)); max-height: calc(100vh - 120px - (var(--top-row, 0px) + var(--held-head, 0px))); overflow-y: auto; padding: calc(4px * var(--density)) 0 12px; }
   :where(.topic-article:not(:has(> .topic-article-boxes))) .contents-fold { display: none; }
 }
 @container (width >= 1100px) {
-  .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px)); align-self: flex-start; }
+  .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px) - var(--top-pad, 0px)); align-self: flex-start; }
   nav.contents { box-sizing: border-box; width: calc(210px * var(--size)); max-height: calc(100vh - 120px - (var(--top-row, 0px) + var(--held-head, 0px))); overflow-y: auto; padding: calc(4px * var(--density)) 0 12px; }
   .contents-fold { display: none; }
 }

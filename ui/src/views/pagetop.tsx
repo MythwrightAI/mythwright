@@ -29,6 +29,14 @@ import { signs } from './signs.tsx';
 import { SlideMark } from './slidemark.tsx';
 import { MARK, useBanded } from '../drawerband.ts';
 
+/** The nearest of `from` and what holds it that scrolls up and down, which a sticky row sticks in. */
+function scrolling(from: HTMLElement): HTMLElement | null {
+  for (let one: HTMLElement | null = from; one; one = one.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(one).overflowY)) return one;
+  }
+  return null;
+}
+
 /**
  * The top of a page: where it is (`where`), and what it offers (`children`)
  * then the gear, at the right. `class` names the page's own kind of row.
@@ -39,13 +47,20 @@ export function PageTop({ where, children, class: kind }: { where: ComponentChil
   useEffect(() => {
     const page = row?.parentElement;
     if (!row || !page) return;
-    const said = () => page.style.setProperty('--top-row', `${row.offsetHeight}px`);
+    // A sticky row stops at its scroller's padding, so what scrolls would show through that strip over it: the row,
+    // and what stays in sight under it, are held up by as much (`--top-pad`), flush with the scroller's edge.
+    const scroller = scrolling(page);
+    const said = () => {
+      page.style.setProperty('--top-row', `${row.offsetHeight}px`);
+      page.style.setProperty('--top-pad', `${scroller ? parseFloat(getComputedStyle(scroller).paddingTop) || 0 : 0}px`);
+    };
     const watching = new ResizeObserver(said);
     watching.observe(row);
     said();
     return () => {
       watching.disconnect();
       page.style.removeProperty('--top-row');
+      page.style.removeProperty('--top-pad');
     };
   }, [row]);
   // What it offers is drawn over the drawer, at the window's end, while one is open beside this page (`drawerband.ts`,
