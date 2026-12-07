@@ -38,9 +38,58 @@ pub(crate) async fn keep(app: App) {
     trash::kept::keep(move || of(&app), journal).await;
 }
 
-async fn list(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+/// What is in the Trash for whoever asks; asked of a workspace (`?workspace=`, card 1058), what was its and what
+/// was of no project.
+async fn list(
+    State(app): State<App>,
+    Auth(who): Auth,
+    axum::extract::Query(asked): axum::extract::Query<crate::routes::spaced::Spaced>,
+) -> ApiResult<Json<Value>> {
+    let space = crate::routes::spaced::asked(&app, &who, &asked).await?;
     let kept = of(&app).kept().await;
-    Ok(Json(json!({ "trash": of(&app).list(&who).await?, "days": kept.days })))
+    let mut listed = of(&app).list(&who).await?;
+    if let Some(space) = space {
+        let mut held = Vec::with_capacity(listed.len());
+        for entry in listed {
+            if was_of(&app, &space, &entry).await? {
+                held.push(entry);
+            }
+        }
+        listed = held;
+    }
+    Ok(Json(json!({ "trash": listed, "days": kept.days })))
+}
+
+/// Whether what is in the Trash was of `space`: a project forgotten, by the workspace it was in; a channel, by its
+/// project's or the workspace it was the own of; anything else by its project; what was of none, every workspace's.
+async fn was_of(
+    app: &App,
+    space: &studio::Workspace,
+    entry: &studio::trash::Trashed,
+) -> kernel::Result<bool> {
+    use studio::trash::Kind;
+    let whole = || async {
+        let journal = app.journal.records_of(None);
+        studio::trash::rows(&journal, Some(entry.id.clone())).await.map(|mut found| found.pop())
+    };
+    match entry.kind {
+        Kind::Project => {
+            let kept = whole().await?;
+            let was = kept.as_ref().and_then(|whole| whole.kept["workspace"].as_str().map(str::to_string));
+            Ok(was.is_none_or(|was| was == space.id))
+        }
+        Kind::Channel => {
+            let kept = whole().await?;
+            if let Some(project) =
+                kept.as_ref().and_then(|whole| whole.kept["channels"][0]["project"].as_str())
+            {
+                return Ok(space.holds(Some(project)));
+            }
+            let own = app.studio.workspaces.of_channel(&entry.thing).await?;
+            Ok(own.is_none_or(|own| own == space.id))
+        }
+        _ => Ok(space.holds(Some(&entry.project))),
+    }
 }
 
 /// `{ "beside": true }` gives a file back beside whatever is at its place

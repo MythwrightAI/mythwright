@@ -12,12 +12,19 @@ import { Empty, Modal, useEvents } from '../ui.tsx';
 import { factoryAdding } from './projectsecrets.tsx';
 import { SecretNameSaid } from './secretname.tsx';
 import { ago } from '../util.ts';
+import { spaceAsked } from '../spaced.ts';
 
 /** Whether whoever is signed in may set and take away secrets. */
 export function managesSecrets(): boolean {
   const scopes = me.value?.principal.scopes ?? [];
   return scopes.includes('*') || scopes.includes('admin');
 }
+
+/** What stands for the Factory heading among the secrets listed. */
+const FACTORY = { name: '' } as Secret;
+
+/** Whether a secret is the factory's: named by nothing of a project, so listed in every workspace. */
+const factoryOf = (secret: Secret) => (secret as Secret & { factory?: boolean }).factory === true;
 
 /** What a program that printed its secret is written down as having printed. */
 const mark = (name: string) => `[the secret \`${name}\`]`;
@@ -50,7 +57,7 @@ export function Secrets() {
     }
     reading.current = { now: true, again: false };
     void api
-      .secrets()
+      .secrets(spaceAsked())
       .then(setSecrets)
       .catch(() => {})
       .finally(() => {
@@ -59,7 +66,8 @@ export function Secrets() {
         if (again) read();
       });
   };
-  useEffect(read, [may]);
+  const space = spaceAsked();
+  useEffect(read, [may, space]);
   // Asked to begin with Add a secret (the palette's), once.
   useEffect(() => {
     if (!factoryAdding.value || !may) return;
@@ -86,6 +94,9 @@ export function Secrets() {
   }
 
   const cli = meta.value?.cli;
+  // This workspace's, then the factory's (card 1058): the daemon answers those of the workspace asked of alone.
+  const ours = (secrets ?? []).filter((secret) => !factoryOf(secret));
+  const factory = (secrets ?? []).filter(factoryOf);
   return (
     <div>
       <div class="view-head">
@@ -114,7 +125,15 @@ export function Secrets() {
               </p>
             </Empty>
           )}
-          {(secrets ?? []).map((secret) => {
+          {[...ours, ...(factory.length > 0 ? [FACTORY] : []), ...factory].map((secret) => {
+            // What names no project's is the factory's, listed in every workspace under a small heading of its own.
+            if (secret === FACTORY) {
+              return (
+                <h3 key="factory" class="settings-factory faint" title="Named by nothing of a project: listed in every workspace">
+                  Factory
+                </h3>
+              );
+            }
             const by = namedBy(secret);
             return (
               <div key={secret.name} class="secret-kept" data-secret={secret.name}>

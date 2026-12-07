@@ -6,3 +6,5 @@
 .key-revoke li { overflow-wrap: anywhere; }
 .key-revoke-leave { gap: 8px; align-items: flex-start; }
 .key-roll .code-box { overflow-wrap: anywhere; word-break: break-all; }
+/* What is of no project in a workspace's Settings list (card 1058): a small heading over what every workspace lists. */
+.settings-factory { margin: 14px 14px 4px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }

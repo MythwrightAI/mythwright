@@ -13,6 +13,7 @@ import { ago } from '../util.ts';
 import { useKept } from './returned.tsx';
 import { scrollToPart, usePartAsked } from '../pageparts.ts';
 import { SHOWN_VIEW } from '../away.ts';
+import { spaceAsked } from '../spaced.ts';
 
 /** What every page that deletes says once the daemon has answered: moved to the Trash, with Undo, or deleted at once. */
 export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string): void {
@@ -35,16 +36,18 @@ export function TrashView({ came }: { came?: 'settings' } = {}) {
   const [days, setDays] = useState<number | null>(30);
   const [asking, setAsking] = useState<Trashed | null>(null);
   const [beside, setBeside] = useState<{ id: string; said: string } | null>(null);
+  // What was the current workspace's and of no project (card 1058): the daemon answers those alone.
+  const space = spaceAsked();
   const read = () =>
-    void trashed()
+    void trashed(space)
       .then((read) => {
         setAll(read.trash);
         setDays(read.days);
       })
       .catch(() => setAll([]));
-  useEffect(read, []);
+  useEffect(read, [space]);
   // What goes in, comes out or goes for good, wherever it was done.
-  useEvents(['trash.put', 'trash.restored', 'trash.gone'], read, []);
+  useEvents(['trash.put', 'trash.restored', 'trash.gone'], read, [space]);
   const give = async (one: Trashed, besideIt = false) => {
     try {
       const back = await restore(one.id, besideIt);

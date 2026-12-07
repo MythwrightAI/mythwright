@@ -37,7 +37,7 @@ export interface Keeping {
   at?: number;
 }
 
-export const trashed = () => call<{ trash: Trashed[]; days: number | null }>('GET', '/trash');
+export const trashed = (space?: string | null) => call<{ trash: Trashed[]; days: number | null }>('GET', `/trash${space ? `?workspace=${encodeURIComponent(space)}` : ''}`);
 export const restore = (id: string, beside = false) =>
   call<{ restored: Trashed; at: string; said?: string }>('POST', `/trash/${encodeURIComponent(id)}/restore`, { beside });
 export const forget = (id: string) => call<{ gone: Trashed }>('DELETE', `/trash/${encodeURIComponent(id)}`);

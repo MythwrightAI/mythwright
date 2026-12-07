@@ -84,3 +84,4 @@ index lists every entry with its status and date.
 | [0014](0014-one-language-the-code-says-what-people-read.md) | One language: the code says what people read | accepted | 2026-12-05 |
 | [0015](0015-a-stored-or-heard-name-stays-readable-under-it.md) | What a factory has stored or heard under a name stays readable under it | accepted | 2026-12-05 |
 | [0016](0016-an-agent-of-no-project-works-where-it-is-asked.md) | An agent of no project works where it is asked, and its turn is that project's | accepted | 2026-12-07 |
+| [0019](0019-settings-list-what-is-the-current-workspaces.md) | Settings list what is the current workspace's | proposed | 2026-12-07 |

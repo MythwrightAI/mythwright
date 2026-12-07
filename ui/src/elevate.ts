@@ -46,7 +46,7 @@ export const elevation = {
   withPassword: (body: { password: string; why?: string }) => call<{ elevation: Elevation }>('POST', '/me/elevate', body),
   asked: (why?: string) => call<{ code: string; expires: number; cli: string }>('POST', '/me/elevate/asked', { why }),
   end: () => call<{ ended: boolean }>('DELETE', '/me/elevate'),
-  record: (all: boolean) => call<{ elevations: KeptElevation[] }>('GET', `/elevations${all ? '?all=true' : ''}`),
+  record: (all: boolean, space?: string | null) => call<{ elevations: KeptElevation[] }>('GET', `/elevations?all=${all}${space ? `&workspace=${encodeURIComponent(space)}` : ''}`),
   minutes: () => call<{ minutes: number; fewest: number; most: number }>('GET', '/system/elevation'),
   sayMinutes: (minutes: number) => call<{ minutes: number }>('PUT', '/system/elevation', { minutes }),
 };

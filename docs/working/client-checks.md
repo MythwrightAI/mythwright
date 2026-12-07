@@ -1309,6 +1309,11 @@ part of itself; that one is not run alone.
   from the terminal bringing the first row in and the table opened with it; the key refused another topic; Mill's
   New… offering Insights, its line put and its guide opened, and offering it no more after; at a phone's width
   nothing over anything else nor sideways (`insights-*-<scheme>.png`).
+- `spacedsettings.mjs` (card 1058): Shop in Ada's workspace and Mill in Nephilim's, a key for scripts made in each and
+  one naming no project; Settings › Credentials of Ada's listing Shop's key and not Mill's, and the key of no project
+  under a small Factory heading; of Nephilim, Mill's and not Shop's, and the Factory one; a key made from Settings in
+  Nephilim listed there and not in Ada's; at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
+  (`spacedsettings-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;

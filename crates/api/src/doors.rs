@@ -20,6 +20,11 @@ use crate::state::App;
 #[derive(Clone)]
 pub struct Known(pub Principal);
 
+/// The project a request's path named, put on its answer: what the record of elevated access is kept by
+/// (`routes::elevated`, card 1058), read outside the router, where the route it matched is not known.
+#[derive(Clone)]
+pub struct Named(pub String);
+
 /// The project a route's path names, from what it was matched as and what was asked: the `{project}` in it, or the
 /// `{id}` after `/projects`.
 pub fn named(route: &str, path: &str) -> Option<String> {
@@ -100,6 +105,7 @@ pub async fn layer(State(app): State<App>, request: Request, next: Next) -> Resp
     if project.is_none() && page.is_none() && row.is_none() {
         return next.run(request).await;
     }
+    let named = project.clone();
     let (mut parts, body) = request.into_parts();
     let Ok(who) = crate::state::who(&parts, &app).await else {
         return next.run(Request::from_parts(parts, body)).await;
@@ -139,5 +145,9 @@ pub async fn layer(State(app): State<App>, request: Request, next: Next) -> Resp
         return ApiError(Error::not_found(said)).into_response();
     }
     parts.extensions.insert(Known(who));
-    next.run(Request::from_parts(parts, body)).await
+    let mut answer = next.run(Request::from_parts(parts, body)).await;
+    if let Some(project) = named {
+        answer.extensions_mut().insert(Named(project));
+    }
+    answer
 }
