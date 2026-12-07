@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, ago, encode, now_ms, table, took};
-use crate::work::{list, show, text};
+use crate::work::{list, plain, show, text};
 
 pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
@@ -833,11 +833,10 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
         Some("key") if args.word(1) == Some("roll") => {
             let id = args.need(2, "the key's id, as `keys` lists it")?;
             let rolled = client.post(&format!("/api/credentials/{id}/roll"), json!({})).await?;
-            show(client, &rolled, || {
+            handed(client, &rolled, || {
                 format!(
-                    "{}\nThis is `{}`'s new secret, shown once: the one it had is refused from now on. What it \
+                    "This is `{}`'s new secret, shown once: the one it had is refused from now on. What it \
                      applied goes on.",
-                    text(&rolled, "token"),
                     text(&rolled, "name")
                 )
             });
@@ -897,16 +896,33 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                 asked["scopes"] = json!(scopes);
             }
             let made = client.post("/api/credentials", asked).await?;
-            show(client, &made, || {
+            handed(client, &made, || {
                 let holds: Vec<&str> = list(&made["scopes"]).iter().filter_map(Value::as_str).collect();
-                format!(
-                    "{}\nThis is shown once. Keep it somewhere safe.\nIt holds: {}",
-                    text(&made, "token"),
-                    holds.join(", ")
-                )
+                format!("This is shown once. Keep it somewhere safe.\nIt holds: {}", holds.join(", "))
             });
         }
         _ => return Err("not a command".into()),
     }
     Ok(())
+}
+
+/// A key's secret as it is handed out. At a terminal it is printed with what
+/// is said of it. Where it goes to a file or a pipe, standard output is the
+/// secret alone and a line's end, and what is said of it goes to standard
+/// error: whatever reads it takes all of it, and a secret set from the three
+/// lines it once was held all three, which no program could send as a header.
+fn handed(client: &Client, made: &Value, said: impl FnOnce() -> String) {
+    if client.json {
+        show(client, made, String::new);
+        return;
+    }
+    let token = plain(text(made, "token"));
+    let said = plain(&said());
+    match std::io::IsTerminal::is_terminal(&std::io::stdout()) {
+        true => println!("{token}\n{said}"),
+        false => {
+            println!("{token}");
+            eprintln!("{said}");
+        }
+    }
 }
