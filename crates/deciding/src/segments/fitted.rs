@@ -112,13 +112,14 @@ pub fn fitted(
         with.insert(name.clone(), as_kind(&name, &value, kind, title)?);
     }
     // What is so of this going through comes before what whoever asks
-    // says of itself: both may say something by one name (what an item
-    // is called, and what whoever has its column is called).
-    // A list is handed to a param that is text as its things joined by a
-    // comma, as a row's text is read as a list the other way round, and a
-    // number as its words.
+    // says of itself: both may say something by one name. A list is handed
+    // to a param that is text as its things joined by a comma, a number as
+    // its words (which coming of an item it is); and what a stage says of
+    // itself as text, to no param of its name that is a list (a reviewing
+    // stage's `not` failed every `std/turn` laid in a review's list, 428).
     let own = own.iter().filter(|(name, _)| !NOT_HANDED.contains(&name.as_str()));
-    for (name, value) in journey.iter().chain(own) {
+    let said = journey.iter().map(|said| (said, false)).chain(own.map(|said| (said, true)));
+    for ((name, value), of_itself) in said {
         if let Some(kind) =
             kind(name).filter(|_| !ALWAYS.contains(&name.as_str()) && !with.contains_key(name))
         {
@@ -126,9 +127,8 @@ pub fn fitted(
                 (ValueType::String, Value::Array(all)) => {
                     Value::from(all.iter().map(kernel::text::display).collect::<Vec<_>>().join(","))
                 }
-                // And a number as its words: which coming of an item it is,
-                // which a stage says by the number of what brought it.
                 (ValueType::String, Value::Number(number)) => Value::from(number.to_string()),
+                (ValueType::List, Value::String(_)) if of_itself => continue,
                 _ => value.clone(),
             };
             with.insert(name.clone(), value);
