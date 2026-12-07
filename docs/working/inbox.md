@@ -650,8 +650,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   document, one saves it (`leads` in `topiclive.ts`: the first by name of
   those here), as a page saves itself alone, saying the room and the
   version it saved (`live` of the save: `room`, `version`), and the room
-  then holds that text as its base; a save naming a room let go of (the
-  daemon started again since) changes nothing of the one there is now. A
+  then holds that text as its base, which a page joining goes from; the
+  steps up to it are kept a while (`KEPT_BEHIND`), so that a page still
+  behind the save is handed what it has not seen as any page behind is,
+  and is not told to join afresh (card 1005: told so, a page put the saved
+  text back over what it had typed, and its next save took the words out of
+  the document); a page that finds the room past it as it asks again sends
+  no steps at the version it has to be handed them (`catchUp`). A save
+  naming a room let go of (the daemon started again since) changes nothing
+  of the one there is now. A
   whole text saved by any other door (an agent's) is put together with the
   page's by that page's save, and what it came to is sent to the others as
   steps. Who is here, and where their cursors and selections are, is said
@@ -663,9 +670,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   through the steps taken since). Events of `topic.live.*` are no change of
   the topic (`topicOfEvent`), so nothing reads it again for them. Started
   again, the daemon has no rooms: a page that sends to one is told to join
-  afresh, saves what it shows first (put together with what was saved), and
+  afresh, saves what it shows first (put together with what was saved; a
+  save on its way is waited for, and what is typed meanwhile saved too), and
   carries on; so does a page whose steps from the room no longer go onto
-  what it has. `together.mjs` checks it with two people.
+  what it has. Where the room is from another text than what it saved, it
+  goes from the room's text, its base that text and never what it saved,
+  and the page that saves puts what was saved in as its own steps, so that
+  nothing it saved is taken out. `together.mjs` checks it with two people,
+  and `typedalone.mjs` two typing at once.
 - **Comments on chosen words of an article**, as Google Docs has them
   (`views/topicwords.tsx`, on what a library document's comments are made
   of: `anchored.ts`, `views/anchored.tsx`, `write/selected.ts`). Comment
