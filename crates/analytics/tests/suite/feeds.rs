@@ -77,7 +77,7 @@ async fn a_window_goes_on_from_where_the_one_before_ended() {
 }
 
 #[tokio::test]
-async fn a_feed_is_held_to_who_what_kind_which_card_and_when() {
+async fn a_feed_is_held_to_who_what_kinds_which_card_and_when() {
     let db = history().await;
     let kept = kept_as("shop", "board", false);
     let by = |who: &str| Held { by: Some(who.into()), ..Held::default() };
@@ -85,11 +85,21 @@ async fn a_feed_is_held_to_who_what_kind_which_card_and_when() {
     // What a blueprint's step did is the agent's whose decision it was, else the bot's.
     assert_eq!(seqs(&window(&db, &kept, by("agent:reviewer"), None, 50).await), vec![8]);
     assert_eq!(seqs(&window(&db, &kept, by("system"), None, 50).await), vec![10]);
-    let kind = |kind: &str| Held { kind: Some(kind.into()), ..Held::default() };
+    let kind = |kind: &str| Held { kinds: vec![kind.into()], ..Held::default() };
     assert_eq!(seqs(&window(&db, &kept, kind("moved"), None, 50).await), vec![8, 2]);
     assert_eq!(seqs(&window(&db, &kept, kind("finished"), None, 50).await), vec![8]);
     assert_eq!(seqs(&window(&db, &kept, kind("assigned"), None, 50).await), vec![9]);
     assert_eq!(seqs(&window(&db, &kept, kind("commented"), None, 50).await), vec![6]);
+    // Several kinds take a line of any of them, the finished column bound wherever a kind asks it.
+    let several = |kinds: &[&str]| Held {
+        kinds: kinds.iter().map(|kind| kind.to_string()).collect(),
+        ..Held::default()
+    };
+    assert_eq!(seqs(&window(&db, &kept, several(&["made", "commented"]), None, 50).await), vec![6, 3, 1]);
+    assert_eq!(
+        seqs(&window(&db, &kept, several(&["finished", "assigned", "made"]), None, 50).await),
+        vec![9, 8, 3, 1]
+    );
     let card = Held { record: Some("shop-2".into()), ..Held::default() };
     assert_eq!(seqs(&window(&db, &kept, card, None, 50).await), vec![9, 6, 3]);
     let span = Held { since: Some(2000), until: Some(8000), ..Held::default() };

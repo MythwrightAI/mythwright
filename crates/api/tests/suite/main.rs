@@ -85,6 +85,7 @@ mod away;
 mod became;
 mod behaved;
 mod beyond;
+mod boardactivity;
 mod boardwindows;
 mod bookmarked;
 mod botdone;

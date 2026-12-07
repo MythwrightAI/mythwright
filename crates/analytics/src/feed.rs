@@ -47,8 +47,9 @@ pub const USUAL: usize = 50;
 pub struct Held {
     /// Only what was done by this actor (`user:…`, `agent:…`, `system`).
     pub by: Option<String>,
-    /// Only lines of this kind ([`kinds::KINDS`]).
-    pub kind: Option<String>,
+    /// Only lines of these kinds ([`kinds::KINDS`]), a line of any of them;
+    /// every line where none is said.
+    pub kinds: Vec<String>,
     /// Only the lines of this record.
     pub record: Option<String>,
     /// Only what happened at or after this time.
@@ -163,10 +164,13 @@ pub fn statement(
         sql.push_str(" AND NOT (ts = ? AND seq >= ?)");
         bound.extend([Sql::Integer(after.ts), Sql::Integer(after.seq)]);
     }
-    if let Some(condition) = held.kind.as_deref().and_then(kinds::condition) {
+    let conditions: Vec<String> =
+        held.kinds.iter().map(String::as_str).filter_map(kinds::condition).collect();
+    if !conditions.is_empty() {
+        let condition = conditions.join(" OR ");
         // `?last` is the one bound by name in what a kind says; bound here by place.
         let uses = condition.matches("?last").count();
-        sql.push_str(&format!(" AND {}", condition.replace("?last", "?")));
+        sql.push_str(&format!(" AND ({})", condition.replace("?last", "?")));
         bound.extend((0..uses).map(|_| last.map_or(Sql::Null, |last| Sql::Text(last.to_string()))));
     }
     sql.push_str(" ORDER BY ts DESC, seq DESC LIMIT ?");

@@ -314,7 +314,9 @@ impl Node {
         }
         // Boxed, as what the node's start awaits is held on whatever stack awaits the start.
         Box::pin(conducting.named()).await?;
-        analytics::register(&mut registry);
+        // One keeper of Analytics, for the routes and for what a blueprint reads of history (`board.activity`).
+        let analytics = analytics::Analytics::new(journal.clone(), studio.clone());
+        analytics::register(&mut registry, &analytics);
         registry
             .emits(modules::events::events())
             .emits(shaped::events::events())
@@ -477,7 +479,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought, shaped, ran, conducting.clone()),
+            (behaviours, brought, shaped, ran, conducting.clone(), analytics),
         );
         app.ways.lasting(config.way_lasts_ms);
         // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.

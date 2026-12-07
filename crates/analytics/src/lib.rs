@@ -17,6 +17,7 @@
 //! private table's own scope), and it is counted and never scored: no
 //! figure here says who did well, and nothing is ranked by a formula.
 
+pub mod actions;
 pub mod counted;
 pub mod events;
 pub mod feed;
@@ -41,9 +42,11 @@ const OFF: &str = "off:";
 /// What saying whether the factory keeps views takes.
 pub const MANAGE: &str = "admin";
 
-/// What is said of each counted.
-pub fn register(registry: &mut runner::Registry) {
+/// What is said of each counted, and the actions that read what history
+/// keeps ([`actions`]).
+pub fn register(registry: &mut runner::Registry, analytics: &Analytics) {
     registry.emits(events::events());
+    actions::register(registry, analytics.clone());
 }
 
 /// What is held in memory of who looked lately, and of the settings.
@@ -68,7 +71,7 @@ pub struct Analytics {
 }
 
 /// A time as a query says it: milliseconds, or how far back from now (`7d`).
-fn time_of(said: Option<&String>, now: i64, name: &str) -> Result<Option<i64>> {
+pub(crate) fn time_of(said: Option<&String>, now: i64, name: &str) -> Result<Option<i64>> {
     let Some(said) = said.map(|said| said.trim()).filter(|said| !said.is_empty()) else {
         return Ok(None);
     };
@@ -95,12 +98,17 @@ impl Analytics {
         Self { journal, studio, memory: Arc::default() }
     }
 
-    fn now(&self) -> i64 {
+    pub(crate) fn now(&self) -> i64 {
         self.journal.clock().now_ms()
     }
 
     /// The table `name` of `project`, where `by` may read it.
-    async fn table(&self, project: &str, name: &str, by: &Principal) -> Result<studio::Collection> {
+    pub(crate) async fn table(
+        &self,
+        project: &str,
+        name: &str,
+        by: &Principal,
+    ) -> Result<studio::Collection> {
         let table = self.studio.collections.get(project, name).await?;
         table.may_read(by)?;
         Ok(table)
@@ -117,7 +125,7 @@ impl Analytics {
 
     /// Whom `said` names, as an actor: `me`, an actor as it is written, a
     /// person by the name on their account, else an agent of that name.
-    async fn actor_of(&self, said: &str, by: &Principal) -> String {
+    pub(crate) async fn actor_of(&self, said: &str, by: &Principal) -> String {
         match said {
             "me" => by.actor(),
             said if said.contains(':') || said == "system" => said.to_string(),
@@ -148,7 +156,7 @@ impl Analytics {
         }
         let mut held = feed::Held {
             by: None,
-            kind: asked.get("kind").filter(|kind| !kind.is_empty()).cloned(),
+            kinds: asked.get("kind").filter(|kind| !kind.is_empty()).cloned().into_iter().collect(),
             record: asked.get("record").filter(|record| !record.is_empty()).cloned(),
             since: time_of(asked.get("since"), now, "since")?,
             until: time_of(asked.get("until"), now, "until")?,
@@ -164,6 +172,24 @@ impl Analytics {
             }
             None => feed::USUAL,
         };
+        let (window, last) = self.window((project, name), &table, held, after, limit).await?;
+        Ok(json!({ "lines": window.lines, "next": window.next, "finished": last, "kinds": kinds::KINDS }))
+    }
+
+    /// A window of the lines of the table `name` of `project` that `held`
+    /// takes, newest first, after `after` and at most `limit` (held to
+    /// [`feed::MOST`]), each said as whoever reads it is shown it: what a
+    /// blueprint's step did by the agent whose decision it was, else by the
+    /// bot. And the column a card is finished in, of a board. `table` is
+    /// that table, as its reader was let read it.
+    pub(crate) async fn window(
+        &self,
+        (project, name): (&str, &str),
+        table: &studio::Collection,
+        held: feed::Held,
+        after: Option<feed::After>,
+        limit: usize,
+    ) -> Result<(feed::Window, Option<String>)> {
         let last = self.last(project, name).await;
         let kept = feed::kept_as(
             project,
@@ -180,7 +206,7 @@ impl Analytics {
         for line in &mut window.lines {
             (line.who, line.said) = kernel::worded::as_called(&line.who, &line.said, &line.data, &bot);
         }
-        Ok(json!({ "lines": window.lines, "next": window.next, "finished": last, "kinds": kinds::KINDS }))
+        Ok((window, last))
     }
 
     /// Who looked at a table and its records, by day and by viewer, and

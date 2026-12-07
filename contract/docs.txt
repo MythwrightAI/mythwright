@@ -24,6 +24,7 @@ page actions/approval.ask.md
 page actions/automation.do.md
 page actions/automation.done.md
 page actions/automation.due.md
+page actions/board.activity.md
 page actions/board.add.md
 page actions/board.after.md
 page actions/board.came.md
