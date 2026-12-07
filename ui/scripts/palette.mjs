@@ -125,7 +125,7 @@ try {
   await page.keyboard.type('bold');
   const first = palette.locator('.command-line').first();
   await until(page, 'Bold first for "bold", with its keys', () => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'format.bold');
-  expect(`Bold shown with Ctrl B, got ${await first.innerText()}`, /Bold[\s\S]*format\.bold[\s\S]*Ctrl\s*B/.test(await first.innerText()));
+  expect(`Bold shown with Ctrl B, got ${await first.innerText()}`, /Bold[\s\S]*format\.bold[\s\S]*Ctrl\s*\+\s*B/.test(await first.innerText()));
   await page.screenshot({ path: `${out}/palette-1-bold-dark.png` });
   await page.keyboard.press('Enter');
   await until(page, `"${word}" made bold`, (word) => [...document.querySelectorAll('.ProseMirror strong')].some((one) => one.textContent.trim() === word), word);
@@ -147,7 +147,8 @@ try {
   await page.keyboard.press('Control+Shift+?');
   await page.locator('.shortcuts').waitFor();
   const listed = (await page.locator('.shortcut').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
-  for (const line of ['Search everything Ctrl K', 'Show all commands Ctrl Shift P F1', 'Bold Ctrl B']) expect(`"${line}" among the shortcuts, got ${listed.slice(0, 6).join(' | ')}`, listed.includes(line));
+  // The keys of one press joined by +, a command's bindings by "or" (card 1054).
+  for (const line of ['Search everything Ctrl + K', 'Show all commands Ctrl + Shift + P or F1', 'Bold Ctrl + B']) expect(`"${line}" among the shortcuts, got ${listed.slice(0, 6).join(' | ')}`, listed.includes(line));
   await page.keyboard.press('Escape');
   await page.locator('.shortcuts').waitFor({ state: 'detached' });
   const scrolled = () => page.evaluate(() => Math.max(...[document.querySelector('.view[data-focused="true"]'), ...document.querySelectorAll('.view[data-focused="true"] *')].map((one) => one.scrollTop)));

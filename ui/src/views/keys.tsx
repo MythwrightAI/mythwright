@@ -15,7 +15,7 @@ import { checkedKeymap, clashes, CONTEXT_NAMES, filtered, portable, pressOf, reb
 import type { Binding, Clash, Section } from '../commands.ts';
 import { keepKeymap, keepVim, keymap, mac, ownKeymap, vimOn, writesKeymap } from '../keymapkept.ts';
 import { classes } from '../util.ts';
-import { boundTo, KeyCaps, keysSaid } from './keycaps.tsx';
+import { boundTo, KeyChoices, keysSaid } from './keycaps.tsx';
 
 const nameOf = (id: string) => [...CLIENT_COMMANDS, ...madeCommands()].find((one) => one.id === id)?.name ?? id;
 
@@ -176,7 +176,7 @@ export function KeysPanel({ at }: { at?: { current: HTMLDivElement | null } }) {
                   {pressing === command.id ? (
                     <Pressing command={command} onDone={() => setPressing(null)} />
                   ) : keys.length > 0 ? (
-                    keys.map((one) => <KeyCaps key={`${one.context} ${one.keys}`} keys={one.keys} />)
+                    <KeyChoices all={keys.map((one) => one.keys)} />
                   ) : (
                     <span class="faint">no keys</span>
                   )}

@@ -66,7 +66,7 @@ export function AboutView() {
           <h1>{name}</h1>
           {meta.value?.version && <span class="faint">{meta.value.version}</span>}
         </Titled>
-        <div class="view-tabs tabs-ruled about-tabs">
+        <div class="view-tabs tabs-ruled super-tabs about-tabs">
           <div class="view-tabs-list" role="tablist" aria-label={`About ${name}`} ref={row} onWheel={sideways}>
             {ABOUT_TABS.map((one) => (
               <button key={one} type="button" role="tab" class="view-tab about-tab" data-about-tab={one} aria-selected={one === tab} aria-controls={`about-panel-${one}`} onClick={() => setTab(one)}>

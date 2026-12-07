@@ -305,9 +305,10 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
  * The row of a view's tools: Filter and Sort, with its search (the page's own, as `children`) after them, and under it the
  * chips of what is in force. What stands at the row's right end (`end`: the draft note, `drafted.tsx`) is drawn over the
  * row's own room, so that it comes and goes without moving the chips or the table under them; a New button (`adds`)
- * stands at the very end, the note beside it.
+ * stands at the end, the note beside it, and the view's Layout gear (`gear`) last of all, across from Filter, Sort and
+ * search (card 1052).
  */
-export function TuneRow({ children, end, adds, ...props }: TuneProps & { children: ComponentChildren; end?: ComponentChildren; adds?: ComponentChildren }) {
+export function TuneRow({ children, end, adds, gear, ...props }: TuneProps & { children: ComponentChildren; end?: ComponentChildren; adds?: ComponentChildren; gear?: ComponentChildren }) {
   const tune = useTune(props);
   return (
     <>
@@ -316,6 +317,7 @@ export function TuneRow({ children, end, adds, ...props }: TuneProps & { childre
         {children}
         {adds}
         {end}
+        {gear}
       </ViewTools>
       {tune.chips}
     </>

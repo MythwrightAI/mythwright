@@ -114,7 +114,7 @@ export function AnalyticsView({ project, name }: { project: string; name: string
       <div class="view-head">
         <h1 class="grow truncate">{title} analytics</h1>
         <Pills value={span} options={SPANS.map(([word, said]) => [word, said] as [string, string])} onChange={setSpan} />
-        <div class="view-tabs tabs-ruled analytics-tabs">
+        <div class="view-tabs tabs-ruled super-tabs analytics-tabs">
           <div class="view-tabs-list" role="tablist" aria-label={`${title} analytics`} ref={row} onWheel={sideways}>
             {tabs.map(([one, called]) => (
               <button key={one} type="button" role="tab" class="view-tab analytics-tab" data-analytics-tab={one} aria-selected={one === showing} aria-controls={`analytics-panel-${one}`} onClick={() => setTab(one)}>
