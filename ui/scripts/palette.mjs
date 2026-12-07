@@ -125,7 +125,7 @@ try {
   await page.keyboard.type('bold');
   const first = palette.locator('.command-line').first();
   await until(page, 'Bold first for "bold", with its keys', () => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'format.bold');
-  expect(`Bold shown with Ctrl B, got ${await first.innerText()}`, /Bold[\s\S]*format\.bold[\s\S]*Ctrl\s*B/.test(await first.innerText()));
+  expect(`Bold shown with Ctrl B, got ${await first.innerText()}`, /Bold[\s\S]*format\.bold[\s\S]*Ctrl\s*\+\s*B/.test(await first.innerText()));
   await page.screenshot({ path: `${out}/palette-1-bold-dark.png` });
   await page.keyboard.press('Enter');
   await until(page, `"${word}" made bold`, (word) => [...document.querySelectorAll('.ProseMirror strong')].some((one) => one.textContent.trim() === word), word);
