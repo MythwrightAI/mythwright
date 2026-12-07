@@ -22,7 +22,6 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { format } from '../src/format.ts';
-import { COMPOSER_ORDER } from '../src/toolsfold.ts';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { offScreen } from './touched.mjs';
@@ -56,6 +55,8 @@ const WIDE = [
   '| 1073 | Summarises a week of reading | Done | Implementation reviewed and merged |',
 ].join('\n');
 const PAIRS = ['Two columns:', '', '| Word | Meaning |', '|------|---------|', '| Marginalia | Notes written in the margins of a book |', '| Palimpsest | A page written over what was scraped off it |'].join('\n');
+/** The bar's things in the order a person sees them, between attaching and Send (as `toolsfold.ts` names them). */
+const BAR = ['bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'widen'];
 /** What the box's tools are called, as their buttons are: those always on the bar. */
 const KEPT = ['Attach a file', 'Bold', 'Link', 'Bulleted list', 'Send'];
 
@@ -213,7 +214,7 @@ try {
     await more.tap();
     await menu.waitFor();
     const offered = await menu.locator('[role="menuitem"]').evaluateAll((items) => items.map((one) => one.dataset.tool));
-    const place = (tool) => COMPOSER_ORDER.indexOf(['text', 'h1', 'h2', 'h3'].includes(tool) ? 'lines' : tool);
+    const place = (tool) => BAR.indexOf(['text', 'h1', 'h2', 'h3'].includes(tool) ? 'lines' : tool);
     expect(`"…" to offer what is off the bar in the bar's order at ${width}, got ${offered}`, offered.length > 0 && offered.every((one, n) => n === 0 || place(offered[n - 1]) <= place(one)));
     const shownOn = await offScreen(phone, menu, 'the menu of more tools');
     expect(shownOn.join('; ') || 'the menu on the screen', shownOn.length === 0);

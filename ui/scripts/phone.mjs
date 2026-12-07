@@ -292,17 +292,19 @@ async function walk(browser, url, width, whole, problems) {
   expect('the box to be empty once it is sent', (await box.inputValue()) === '');
   expect('the caret to stay in the box once it is sent, so that the keyboard stays up for the next', await box.evaluate((area) => document.activeElement === area));
   await newestAboveBox('what was just sent');
-  // The tools are one line that scrolls; the last of them is reached by scrolling it, and what sends stays.
+  // The tools are one line that fits, what does not under "…" (card 1071: scrolled, the line was cut off at the
+  // window's edge); the last of them is reached there, and what sends stays.
   const tools = channel.getByRole('toolbar', { name: 'Formatting' });
-  expect('the tools to scroll within their line', await tools.evaluate((row) => row.scrollWidth > row.clientWidth));
-  await tools.getByRole('button', { name: 'Block of code' }).scrollIntoViewIfNeeded();
-  await touchable(tools.getByRole('button', { name: 'Block of code' }), 'the last of the tools', 36);
-  await touchable(send, 'what sends, with the tools scrolled');
-  await tools.evaluate((row) => (row.scrollLeft = 0));
-  await tools.getByRole('button', { name: 'Kind of line' }).tap();
-  await onScreen(page.getByRole('menu').first(), 'the menu of kinds of line');
+  const more = channel.locator('.composer').getByRole('button', { name: 'More tools', exact: true });
+  expect('the tools to fit their line, the rest under "…"', (await tools.evaluate((row) => row.scrollWidth <= row.clientWidth + 0.5)) && (await more.count()) === 1);
+  await touchable(more, 'what opens more tools', 36);
+  await touchable(send, 'what sends, beside more tools');
+  await more.tap();
+  const moreMenu = page.getByRole('menu', { name: 'More tools' });
+  await onScreen(moreMenu, 'the menu of more tools');
+  await touchable(moreMenu.getByRole('menuitem', { name: /^Block of code/ }), 'the last of the tools', 36);
   await seen('channel-tools-menu');
-  await page.getByRole('menuitem', { name: 'Text', exact: true }).tap();
+  await moreMenu.getByRole('menuitem', { name: 'Text', exact: true }).tap();
   await box.evaluate((area) => area.blur());
 
   // A long message, and what is attached, are no wider than the screen.

@@ -301,7 +301,10 @@ try {
   // at three widths and a phone's.
   const toolMenus = async (scope, said, called) => {
     if ((await page.locator(`${scope} .agents-pill`).count()) > 0) await agentsWhole(page, expect, scope, said, `${out}/carried-agents-${called}.png`);
-    await toolMenuWhole(page, expect, scope, 'Kind of line', 'Kind of line', said, `${out}/carried-kinds-${called}.png`);
+    // Where the bar has folded the kind of line under "…" (card 1071), "…" is the menu held so.
+    const folded = (await page.locator(`${scope} .composer-foot`).getByRole('button', { name: 'Kind of line' }).count()) === 0;
+    const tool = folded ? 'More tools' : 'Kind of line';
+    await toolMenuWhole(page, expect, scope, tool, tool, said, `${out}/carried-kinds-${called}.png`);
   };
   const named = async (scope, said, sizes) => {
     for (const size of sizes) {
