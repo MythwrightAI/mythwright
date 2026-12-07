@@ -4,9 +4,9 @@
 
 use kernel::topics::visual::{
     FAILED, MADE, MAKING, MOST_WRITTEN, Maker, Outcome, ROW, STOPPED, TABLE, Visual, Written, again,
-    anchor_of, asked, attached_name, came_out, file_of, first_row, fits, headings, kept, key_of, left,
-    next_id, passage_kept, placed, read_as_shown, section, slug, table, to_pick, visuals_of, why_of,
-    written_of, written_of_row, written_set,
+    anchor_of, asked, attached_before, attached_name, came_out, file_of, first_row, fits, headings, kept,
+    key_of, left, next_id, passage_kept, placed, read_as_shown, section, slug, table, to_pick, visuals_of,
+    why_of, written_of, written_of_row, written_set,
 };
 use serde_json::json;
 
@@ -99,6 +99,12 @@ fn a_visual_being_made_comes_out_made_or_not_and_nothing_else_is_changed() {
 fn a_visual_of_a_page_of_no_project_is_attached_under_a_name_of_its_asking_and_says_which_once_made() {
     assert_eq!(attached_name("visuals/loose-page-1.html", 7), "loose-page-1@7.html");
     assert_eq!(attached_name("visuals/odd", 7), "odd@7");
+    // What was attached for an asking before another is known by its name, and nothing else is.
+    assert!(attached_before("visuals/loose-page-1.html", 9, "loose-page-1@7.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 7, "loose-page-1@7.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 9, "loose-page-12@7.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 9, "loose-page-1@x.html"));
+    assert!(!attached_before("visuals/loose-page-1.html", 9, "notes.html"));
     // Made, it names the attachment it is kept as; one that is a file of a project names none.
     let page = [Visual { attached: Some("ratt_old".into()), ..one("v1", MAKING) }];
     let made = Outcome { status: MADE.into(), attached: Some("ratt_new".into()), ..Outcome::default() };

@@ -823,8 +823,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   agent of the factory's (`std/visualise` 7 applied in no project: a tutor
   of no project, or one named), kept as an attachment of the page (it has no
   folder; `Visual::attached`, one name per asking, the one made before into
-  the Trash as it is made again, `topic.visual.before` reading it for Ask for
-  changes), and played in the box any attached page is (`ViewFrame` from
+  the Trash as it is made again, and found by its name as the step is asked
+  again where the daemon stopped before it went, `topic.visual.before`
+  reading it for Ask for changes), and played in the box any attached page is (`ViewFrame` from
   `/api/attachments/<id>/view?whole=1`, no padding of its own) by the same
   protocol; one whose attachment was taken away by hand says so, with Make
   again and Remove. Made again by offers the factory's agents there, and Put

@@ -366,3 +366,67 @@ async fn std_visualise_7_makes_a_projects_page_its_visual_as_6_did() {
     assert_eq!(kept6, kept7);
     assert_eq!(file6, file7);
 }
+
+#[tokio::test]
+async fn a_visual_made_again_whose_daemon_stopped_before_the_one_before_went_to_the_trash_sends_it_there_once_back()
+ {
+    let rig = Rig::with("api-factory-visuals-stopped", |config, dir| {
+        // It waits only while the test holds it: the first making goes straight through.
+        let at = dir.join("hold").display().to_string();
+        let said = ["swallow", "held", &at, "maker", "say", "```html", "say", "<p>again</p>", "say", "```"];
+        config.adapters.push(("visualiser".into(), crate::standin::argv(&said)));
+    })
+    .await;
+    let mut rig = Rig::owned(rig).await;
+    rig.send("/api/agents", json!({ "name": "maker", "adapter": "visualiser", "template": "visual-maker" }))
+        .await;
+    let topic = loose(&rig).await;
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A frog leaps far." })).await;
+    let first = standing(&rig, &topic, "v1", "made").await;
+    let before = first["attached"].as_str().unwrap().to_string();
+
+    // Made again, its agent held at work.
+    crate::hold(&rig.dir.join("hold"));
+    let again =
+        rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "again": "v1", "asked": "Slower." })).await;
+    let at = again["visual"]["at"].as_i64().unwrap();
+    let thread = format!("visual:{topic}:v1:{at}");
+    rig.event("agent.turn.started", |event| event.data["thread"] == thread.as_str()).await;
+    // What a daemon stopped between the two writes leaves: the new page attached and the visual said made with it, the
+    // one before still attached and in no Trash.
+    let (app, system) = (&rig.node().app, Principal::system());
+    let name = format!("loose-page-1@{at}.html");
+    let now = app.studio.records.attach(
+        &topic,
+        (&name, Some("text/html")),
+        b"<p>again</p>".to_vec(),
+        &system,
+        None,
+    );
+    let now = now.await.unwrap();
+    let keeper = topics::Topics::new(app.journal.clone(), app.studio.clone(), None);
+    let outcome = Outcome {
+        status: "made".into(),
+        made_by: "maker".into(),
+        asked_at: Some(at),
+        attached: Some(now.id.clone()),
+        ..Outcome::default()
+    };
+    keeper.came_out(&topic, "v1", outcome, &system).await.unwrap();
+    assert_eq!(attached(&rig, &topic).await.len(), 2);
+
+    // Started again, its blueprint asks again and says it made, and the one before goes to the Trash.
+    rig.restart().await;
+    crate::let_go("the tutor to be waiting again", &rig.dir.join("hold")).await;
+    let key = format!("visual-{topic}-v1-{at}");
+    rig.event("instance.finished", |event| event.data["key"] == key.as_str()).await;
+    assert_eq!(attached(&rig, &topic).await, [(now.id.clone(), name)]);
+    let gone = trashed(&rig).await;
+    assert_eq!(
+        gone.iter().map(|(_, called)| called.as_str()).collect::<Vec<_>>(),
+        [format!("loose-page-1@{}.html", first["at"])]
+    );
+    assert!(!attached(&rig, &topic).await.iter().any(|(id, _)| *id == before));
+    let read = rig.read(&format!("/api/pages/{topic}")).await;
+    assert!(read.to_string().contains(&now.id), "the visual names the one kept: {read}");
+}
