@@ -16,3 +16,7 @@
 }
 /* The sliding mark is the chosen segment's foot, inside the control. */
 .super-tabs .slide-mark-x { margin-top: -2px; }
+/* Where a finger is all there is, a segment is as tall as any other tab there (phone.css), less the control's own room. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .super-tabs .view-tab { height: calc(40px * var(--tall)); }
+}
