@@ -555,6 +555,20 @@ record, or anything that deletes.
   reaches every project an earlier version made with no apply; a table of
   something new that ships is a line of `declared`
   (`crates/api/tests/suite/upgraded.rs`).
+- A table's fields stand in the order its blueprint declares them (card
+  1057). `fields` is a map, and a `serde_json` map keeps no order (the
+  workspace builds it without `preserve_order`, on purpose: turning that on
+  would change every map's order everywhere), so the order travels as a
+  list: `collection.ensure`'s `order`, the fields' names, read by
+  `Spec::ordered`. A blueprint in JavaScript need not write it: the host's
+  driver (`modules::script`) says `order` for any `collection.ensure`
+  whose `fields` are written in an order other than by name, in its
+  answers and in its cases' answers alike. A declaration with no `order`
+  (a Rust behaviour's `json!`, a module's answer) stands by name, as every
+  table did before; what is stored is the same list of fields as before,
+  so a table from before reads in the order it was kept until it is
+  declared again. Columns people add stand after what is declared. A
+  type keeps its table's order as its own `order` (`resources::types`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
 - A view is shared or private (`View::visibility`, `owner`; `typed::whose`);

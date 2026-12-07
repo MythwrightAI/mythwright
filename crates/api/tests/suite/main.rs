@@ -122,6 +122,7 @@ mod councils;
 mod councilsone;
 mod credited;
 mod cut;
+mod declaredorder;
 mod dependencies;
 mod deploys;
 mod deputised;

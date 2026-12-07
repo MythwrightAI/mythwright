@@ -79,6 +79,26 @@ fn a_types_file_reads_back_as_the_type_and_a_wrong_line_is_refused_by_its_line()
 }
 
 #[test]
+fn a_types_order_is_written_in_its_file_read_back_and_what_its_table_is_declared_in() {
+    let mut one = experiment();
+    one.order = vec!["stage".into(), "open".into(), "title".into()];
+    let text = typefile::render(&one);
+    assert!(text.contains("order = [\"stage\", \"open\", \"title\"]"), "{text}");
+    let at = |heading: &str| text.find(heading).unwrap_or_else(|| panic!("{heading}: {text}"));
+    assert!(at("[fields.stage]") < at("[fields.title]"), "{text}");
+    assert_eq!(typefile::read(&text), Ok(one.clone()), "{text}");
+    let fields = one.spec(one.declared_fields().unwrap()).unwrap().fields;
+    let names: Vec<&str> = fields.iter().map(|field| field.name.as_str()).collect();
+    assert_eq!(names, ["stage", "open", "title"]);
+    // A type that says none has them by name, and its file is the bytes it was.
+    let plain = experiment();
+    assert!(!typefile::render(&plain).contains("order"));
+    let fields = plain.spec(plain.declared_fields().unwrap()).unwrap().fields;
+    let names: Vec<&str> = fields.iter().map(|field| field.name.as_str()).collect();
+    assert_eq!(names, ["open", "stage", "title"]);
+}
+
+#[test]
 fn a_type_named_like_anything_the_factory_declares_is_refused_and_one_of_each_source_is_reserved() {
     for name in ["page", "repo", "agents", "releases", "tells", "board", "command-wall", "design-comments"] {
         assert!(RESERVED.iter().any(|one| one == name), "{name}");
