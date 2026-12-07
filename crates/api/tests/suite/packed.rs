@@ -30,12 +30,15 @@ fn work(project: &str) -> Value {
     json!({ "source": source, "project": project, "wait": true })
 }
 
-/// Packs a project's runs as the owner may: `runs.pack`, from a blueprint.
-fn packs(project: &str) -> Value {
-    let source = format!(
-        "blueprint: packs\npermissions: [admin]\nsteps:\n  packed: {{ do: runs.pack, with: {{ project: {project} }} }}\n"
-    );
-    json!({ "source": source, "wait": true, "force": true })
+/// Packs what `project`'s span has made due now, as its nightly process does (`runskept.rs` plays that), in the
+/// days of UTC.
+async fn pack_due(rig: &Rig, project: &str) -> runs::archive::Packed {
+    let said = rig.read(&format!("/api/projects/{project}/runs-whole")).await;
+    let days = u32::try_from(said["days"].as_u64().unwrap()).unwrap();
+    let journal = rig.node().app.journal.clone();
+    let utc = runs::archive::Days::utc();
+    let cut = utc.cut(journal.now_ms(), days).unwrap();
+    Archive::of(&journal).pack(&journal.of(Some(project)), (project, &utc), cut, None).await.unwrap()
 }
 
 /// Hears what is said on a card, says it on (`test.heard`), and that is heard again (`test.again`).
@@ -64,7 +67,10 @@ async fn run_of(rig: &Rig, applied: &Value) -> String {
 async fn pack_all(rig: &Rig, project: &str) -> runs::archive::Packed {
     let journal = rig.node().app.journal.clone();
     let of = journal.of(Some(project).filter(|one| !one.is_empty()));
-    Archive::of(&journal).pack(&of, project, journal.now_ms() + 2 * DAY_MS, None).await.unwrap()
+    Archive::of(&journal)
+        .pack(&of, (project, &runs::archive::Days::utc()), journal.now_ms() + 2 * DAY_MS, None)
+        .await
+        .unwrap()
 }
 
 /// Every part of the factory's archive, each inflated whole.
@@ -134,15 +140,12 @@ async fn a_run_packed_after_the_days_its_project_keeps_it_whole_reads_back_whole
     let said = rig.send("/api/projects/shop/runs-whole", json!({ "days": 1 })).await;
     assert_eq!((said["days"].clone(), said["own"].clone()), (json!(1), json!(1)), "{said}");
     // Not yet a day older than that: nothing of it is packed.
-    let pack = rig.send("/api/apply", packs("shop")).await;
-    assert_eq!(pack["finished"]["status"], "ok", "{pack}");
+    assert_eq!(pack_due(&rig, "shop").await.runs, 0);
     assert!(rig.read(&format!("/api/runs/{run}")).await.get("archived").is_none());
 
+    // Three days on, it is packed: by this, or by the shop's nightly process before it.
     clock.advance(3 * DAY);
-    let pack = rig.send("/api/apply", packs("shop")).await;
-    assert_eq!(pack["finished"]["status"], "ok", "{pack}");
-    let packed = rig.read(&format!("/api/runs/{}", pack["run"].as_str().unwrap())).await;
-    assert!(packed["steps"][0]["output"]["runs"].as_u64().unwrap() >= 1, "{packed}");
+    pack_due(&rig, "shop").await;
 
     // Its page, `mw run` and its log read it as it was; its steps are no rows.
     let after = rig.read(&format!("/api/runs/{run}")).await;
@@ -301,7 +304,9 @@ async fn met(label: &str, meet: Meet, skips_lock: bool) {
         let journal = rig.node().app.journal.clone();
         tokio::spawn(async move {
             let of = journal.of(Some("shop"));
-            Archive::of(&journal).pack(&of, "shop", journal.now_ms() + 2 * DAY_MS, None).await
+            Archive::of(&journal)
+                .pack(&of, ("shop", &runs::archive::Days::utc()), journal.now_ms() + 2 * DAY_MS, None)
+                .await
         })
     };
     let pack = match meet {
@@ -398,13 +403,13 @@ async fn a_stop_anywhere_in_naming_a_part_leaves_the_run_whole_in_the_journal_or
     // Stopped with the part on the disk and nothing named, or with the write that names it lost.
     for halt in [Halt::BeforeNaming, Halt::InNaming] {
         archive.halts_once(halt);
-        assert!(archive.pack(&shop, "shop", cut, None).await.is_err());
+        assert!(archive.pack(&shop, ("shop", &runs::archive::Days::utc()), cut, None).await.is_err());
         assert_eq!(rig.read(&format!("/api/runs/{run}")).await, before, "whole in the journal");
         assert!(step_rows(&rig, &run).await >= 1);
         assert_eq!(named_files(&rig).len(), 1, "one part no row names: {:?}", named_files(&rig));
     }
     // The next pass sweeps it, and packs.
-    let packed = archive.pack(&shop, "shop", cut, None).await.unwrap();
+    let packed = archive.pack(&shop, ("shop", &runs::archive::Days::utc()), cut, None).await.unwrap();
     // (A run that ended as it packed may make a part more.)
     assert!(packed.swept == 1 && packed.parts >= 1, "{packed:?}");
     let named: Vec<String> = parts(&rig.dir)
@@ -432,7 +437,7 @@ async fn a_stop_anywhere_in_naming_a_part_leaves_the_run_whole_in_the_journal_or
     );
     assert_eq!(rig.read(&format!("/api/runs/{run}")).await, after);
     // The next pass sweeps the one no row names.
-    let packed = archive.pack(&shop, "shop", cut, None).await.unwrap();
+    let packed = archive.pack(&shop, ("shop", &runs::archive::Days::utc()), cut, None).await.unwrap();
     assert_eq!(packed.swept, 1, "{packed:?}");
     let now = named_files(&rig);
     assert!(
@@ -446,7 +451,7 @@ async fn a_stop_anywhere_in_naming_a_part_leaves_the_run_whole_in_the_journal_or
     assert!(unread["archived"]["unread"].as_str().unwrap().contains("not in the archive"), "{unread}");
     assert_eq!((unread["status"].clone(), unread.get("steps")), (before["status"].clone(), None));
     rig.event("runs.unread", |event| event.seq > mark).await;
-    let stopped = archive.pack(&shop, "shop", cut, None).await.unwrap();
+    let stopped = archive.pack(&shop, ("shop", &runs::archive::Days::utc()), cut, None).await.unwrap();
     assert!(stopped.stopped.unwrap().contains("is not there"));
 }
 

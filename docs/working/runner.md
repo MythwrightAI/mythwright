@@ -493,6 +493,50 @@ happens when the daemon stops in the middle of any of this is in
   Something new that gives an instance a text does one or the other, never
   both.
 
+## Runs kept: packed after so many days, each night
+
+The design, its measures and its cards are `docs/design/runs-kept.md`.
+
+- **An ended run's steps and its event's data are packed** into its
+  project's archive (`runs::archive`: `archive/runs/<project>/` of the data
+  folder, `@` for nobody's, parts `<day>.<part>.<n>.gz` of gzip members a
+  run a line) once it ended before the days its project keeps runs whole.
+  Its row stays, naming its member (`runs.archived`), and `Store::run`
+  reads it back off the journal's thread; what reads only the row reads
+  `Store::run_row`. A part is never changed once named: a removal's
+  clearing writes it again under the next `n` (`Archive::rewrite`), which
+  follows the part to whatever `n` its rows name, so two rewrites that
+  meet each keep their change. Whatever writes a part, or clears a run
+  packing could take, holds the project's archive lock.
+- **Who packs, and when.** Each conductor (`std/conductor` 5) keeps its
+  place's runs as it first runs, at each start and once it listens
+  (`runs.keep`): it applies `std/runs-kept` (`behaviours/std/runs-kept.js`)
+  as itself, at the top under the key `runs-kept`, looked after by it,
+  with what the project's setting says. Each night at its `at`, that
+  process asks `runs.pack`, which `conducting::kept` refuses to anything
+  else: a person's blueprint, an agent's, or another process of the
+  conductor's (`Answer::refuses` refuses applying `std/runs-kept`, or
+  anything under its key, to anybody but the conductor). A setting
+  changed, or the owner's zone, is heard (`conducting::kept::follow`) and
+  the process applied again with it. A project's conductor stopped as the
+  project goes stops it too.
+- **The days are the zone's.** The cut is the start of the day so many
+  days before today in the zone of `at` (`behaviour::at::Days::cut`), and
+  a part is named by the day of that zone its runs ended in
+  (`Days::day`); never UTC's unless `at` says UTC.
+- **The setting** is the one row of a project's table `runs-kept`
+  (`typed::runs_kept`, checked by its model at every door), given as its
+  `runs` settings file is first exported or applied, or its span first
+  said (`/api/projects/<project>/runs-whole`): `whole_days` or `always`,
+  `at`, `within` minutes. What it does not say is the factory's: the
+  owner's `mw logs --runs-whole` (90), three in the morning in the owner's
+  zone (UTC where none), 60 minutes.
+- **What is said.** Each part named is `runs.packed`; each night's counts
+  are `runs.kept`, and the night's run gives them as its outputs; the
+  first pack of a factory is told once in its owner's inbox (`kv`
+  `conductor`/`runs.first-pack`), with the counts, that the files do not
+  shrink by themselves (`mw repack`) and how to keep every run whole.
+
 ## Behaviours, versions and words
 
 - A name finds a behaviour (`Engine::source_named`): of the program's own,

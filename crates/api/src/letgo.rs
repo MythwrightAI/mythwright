@@ -145,15 +145,18 @@ async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) 
     Ok(Json(answer))
 }
 
-/// For how many days a project keeps its runs whole: its own, where it
-/// said one, and the factory's.
+/// For how many days a project keeps its runs whole: its own, where its
+/// row of `runs-kept` says one (`settings::runs_kept`), and the factory's.
 async fn project_shown(app: &App, project: &str) -> Result<Value> {
-    let own = runs::archive::own_whole_days(&app.journal, project).await?;
-    let kept = runs::archive::whole_days(&app.journal, project).await?;
-    Ok(json!({
-        "project": project, "own": own.map(|days| days.map_or(json!("always"), |days| json!(days))),
-        "days": kept, "factory": app.journal.logs_kept().await.runs_whole(),
-    }))
+    use typed::runs_kept::Whole;
+    let said = settings::runs_kept::setting(&app.studio, project).await?;
+    let factory = app.journal.logs_kept().await.runs_whole();
+    let (own, days) = match said.whole {
+        Whole::Factory => (Value::Null, factory),
+        Whole::Days(days) => (json!(days), Some(days)),
+        Whole::Always => (json!("always"), None),
+    };
+    Ok(json!({ "project": project, "own": own, "days": days, "factory": factory, "at": said.at }))
 }
 
 /// Whoever may change the project, and finds it.
@@ -187,15 +190,16 @@ async fn project_say(
     Path(project): Path<String>,
     Json(asked): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    use typed::runs_kept::Whole;
     may_change(&app, &who, &project).await?;
-    let days = match asked.get("days") {
-        Some(Value::String(said)) if said == "usual" => None,
-        Some(Value::String(said)) if said == "always" => Some(0),
+    let whole = match asked.get("days") {
+        Some(Value::String(said)) if said == "usual" => Whole::Factory,
+        Some(Value::String(said)) if said == "always" => Whole::Always,
         Some(Value::Number(days)) if days.as_u64().is_some_and(|days| days > 0) => {
-            Some(days.as_u64().map_or(0, |days| u32::try_from(days).unwrap_or(u32::MAX)))
+            Whole::Days(days.as_u64().map_or(0, |days| u32::try_from(days).unwrap_or(u32::MAX)))
         }
         _ => return Err(Error::invalid("`days` is a number of days, 1 at least, `always` or `usual`").into()),
     };
-    runs::archive::keep_whole_days(&app.journal, &project, days, &who.name).await?;
+    settings::runs_kept::keep_whole(&app.studio, &project, whole, &who).await?;
     Ok(Json(project_shown(&app, &project).await?))
 }

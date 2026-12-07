@@ -2,7 +2,9 @@
 //! conductor saying once ever, in its own channel, what the factory is and
 //! what it offers. Everything else 2 does, 3 is to do the same. And 4
 //! raced against 3: 4 is 3 that looks again at what it owes once it
-//! listens, and is to do here what 3 did.
+//! listens, and is to do here what 3 did. And 5 raced against 4: 5 is 4
+//! that keeps its place's runs (`std/runs-kept`, card 1041), and is to do
+//! here what 4 did and that besides.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -79,6 +81,12 @@ async fn played(label: &str, version: Option<&str>) -> Value {
     let inbox = rig.read("/api/inbox?all=true").await;
     let told_to =
         inbox["lines"].as_array().unwrap().iter().filter(|line| line["about"] == counter.as_str()).count();
+    let kept = conducted(&rig, "shop").await["looks_after"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["blueprint"].as_str().is_some_and(|name| name.starts_with("std/runs-kept")))
+        .count();
     let query = journal::EventQuery { topics: "channel.message".into(), limit: 10_000, ..Default::default() };
     let offered = rig.said(query).await.iter().filter(|event| event.data["offers"].is_array()).count();
     json!({
@@ -86,7 +94,7 @@ async fn played(label: &str, version: Option<&str>) -> Value {
         "the shop has a conductor": !shops.is_empty(),
         "what it applied is looked after": looked_after,
         "told": told, "let be": let_be, "said in the shop": said, "told to whoever applied it": told_to,
-        "offered": offered,
+        "offered": offered, "keeps its runs": kept,
     })
 }
 
@@ -117,7 +125,7 @@ async fn version_three_does_what_version_two_did_and_greets_once_besides() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_four_does_what_version_three_did() {
     let three = played("api-conducted-3", Some(behaviours::conducts::THIRD)).await;
-    let four = played("api-conducted-4", None).await;
+    let four = played("api-conducted-4", Some(behaviours::conducts::FOURTH)).await;
     assert_eq!(three["versions"], json!(["3", "3"]), "{three}");
     assert_eq!(four["versions"], json!(["4", "4"]), "{four}");
     let (mut three, mut four) = (three, four);
@@ -126,4 +134,20 @@ async fn version_four_does_what_version_three_did() {
     }
     assert_eq!(three, four, "3 came to {three}, 4 to {four}");
     assert_eq!((four["told"].as_u64(), four["offered"].as_u64()), (Some(1), Some(1)), "{four}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_five_does_what_version_four_did_and_keeps_its_places_runs_besides() {
+    let four = played("api-conducted-4", Some(behaviours::conducts::FOURTH)).await;
+    let five = played("api-conducted-5", None).await;
+    assert_eq!(four["versions"], json!(["4", "4"]), "{four}");
+    assert_eq!(five["versions"], json!(["5", "5"]), "{five}");
+    assert_eq!((four["keeps its runs"].as_u64(), five["keeps its runs"].as_u64()), (Some(0), Some(1)));
+    let (mut four, mut five) = (four, five);
+    for each in [&mut four, &mut five] {
+        let each = each.as_object_mut().unwrap();
+        each.remove("versions");
+        each.remove("keeps its runs");
+    }
+    assert_eq!(four, five, "4 came to {four}, 5 to {five}");
 }

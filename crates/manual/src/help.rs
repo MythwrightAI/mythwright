@@ -572,14 +572,23 @@ blueprint says by when is stuck past that, and one that waits for a person
 or for something to be said is never stuck for how long that takes.
 
 `--runs-whole 30` keeps a run whole for 30 days after the day it ended;
-after that, a pack of its project's runs (the action `runs.pack`, the
-owner's) takes its steps and what set it off into the project's archive
-(`archive/runs/<project>/` in the data folder, gzip that `zcat` reads), and
-its page, `{cli} run` and its log read them back from there; its row stays
-where it is. 90 unless said, as `--runs-whole usual` says again; `always`
-keeps every run whole. A project may say its own span
-(`/api/projects/<project>/runs-whole`). A comment removed is cleared from
-packed runs too."
+after that, each night its project's conductor packs its steps and what
+set it off into the project's archive (`archive/runs/<project>/` in the
+data folder, gzip that `zcat` reads), and its page, `{cli} run` and its
+log read them back from there; its row stays where it is. 90 unless said,
+as `--runs-whole usual` says again; `always` keeps every run whole. The
+first pack is told once in your inbox: the factory's files do not shrink
+by themselves, and `{cli} repack` gives the room back.
+
+A project says its own in its `runs` settings (`{cli} settings show
+<project> runs`, then `apply`): `whole_days` (or `always = true`); `at`,
+the time of day its runs are packed with its zone, whose days are the days
+counted (`03:00 Europe/Zagreb`; three in the morning in your own zone, or
+UTC, unless said); and `within`, the minutes a night's packing goes on at
+most (60), what is left being packed the next night. The process that
+packs them is the conductor's (`std/runs-kept`, `{cli} conductor
+<project>`), and nothing else may pack them. A comment removed is cleared
+from packed runs too."
         ),
         "down" | "drain" => format!(
             "{cli} down                          stop the daemon now

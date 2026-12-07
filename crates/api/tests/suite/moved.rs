@@ -174,8 +174,8 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
         (said.data["moved"].as_str(), said.data["journal"].as_str()),
         (Some("shop"), Some("project:shop"))
     );
-    // The counter, and the project's conductor, which goes with it.
-    assert_eq!(said.data["rows"]["instances"], json!(2), "{}", said.data);
+    // The counter, and the project's conductor and what keeps its runs, which go with it.
+    assert_eq!(said.data["rows"]["instances"], json!(3), "{}", said.data);
     assert_eq!(said.data["at"], json!(moved[0].at));
     assert_eq!(rig.count_of("system.move_cleared").await, 0);
     let one = rig.read(&format!("/api/processes/{shop}")).await;

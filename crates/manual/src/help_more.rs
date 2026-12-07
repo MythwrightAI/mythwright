@@ -615,7 +615,8 @@ A project's settings are rows of its tables: who is in its fleet
 (`agents`), what is done with a card in each column (`stages`), what more
 is done with one (`segments`), what is pressed on one (`actions`), who is
 told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
-its commands are shown (`command-wall`) and its flags (`flags`). Each
+its commands are shown (`command-wall`), how long its runs are kept
+(`runs-kept`) and its flags (`flags`). Each
 kind of them is also a TOML file of the project's folder, which says the
 rows and nothing else:
 
@@ -631,6 +632,10 @@ rows and nothing else:
   {folder}/commands/<project>.toml    command-wall: What its commands are
                                       shown behind their wall: `toolchains`,
                                       `reads`, `changes`, `wall` (help wall)
+  {folder}/runs/<project>.toml        runs-kept: How long its runs are kept:
+                                      `whole_days` (or `always = true`), `at`
+                                      with its zone, `within` minutes (help
+                                      logs); given as it is first exported
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a

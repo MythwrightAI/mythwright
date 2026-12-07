@@ -69,9 +69,6 @@ pub const FORKED: &str = "forked";
 pub const PROJECT_ENVIRONMENTS: &str = "project.environments";
 /// Who a project's environments as a whole are kept to, by the project.
 pub const PROJECT_ENVIRONMENTS_MEMBERS: &str = "project.environments.members";
-/// For how many days a project's runs stay whole before they are packed
-/// into its archive, where it said its own (`crate::archive`).
-pub const RUNS_WHOLE: &str = "runs.whole";
 /// How a running tree comes by new texts.
 pub const TAKING: &str = "taking";
 /// The variables of the profile, the copy of the factory: kept under the
@@ -120,11 +117,6 @@ pub const KEPT: &[(&str, Whose, &str)] = &[
         PROJECT_ENVIRONMENTS_MEMBERS,
         Whose::Project,
         "who a project's environments are kept to is said of them, and goes where the project goes",
-    ),
-    (
-        RUNS_WHOLE,
-        Whose::Project,
-        "how long a project keeps its runs whole is said of its runs, and goes where the project goes",
     ),
     (OWED.0, Whose::Conductor, "a note of the journal's own, of what it may still have in another"),
     (

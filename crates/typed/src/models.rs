@@ -347,6 +347,25 @@ pub const COMMAND_WALL: Model = Model {
     holds: None,
 };
 
+/// How long a project keeps its runs whole, and when it packs them (`crate::runs_kept::TABLE`): the one row its
+/// conductor's nightly process is applied with (`conducting`), checked at every door that writes it (a cell, a
+/// settings file, `/api/projects/<project>/runs-whole`).
+pub const RUNS_KEPT: Model = Model {
+    name: crate::runs_kept::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "whole_days", kind: "number", required: false, own: false },
+        Has { name: "always", kind: "flag", required: false, own: false },
+        Has { name: "at", kind: "text", required: false, own: false },
+        Has { name: "within", kind: "number", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::runs_kept::fits),
+    holds: None,
+};
+
 /// What an automation of a table is (`crate::automations`): the table, when it acts and on which rows, and what is
 /// done, read in the write of every row of that table and checked at every door that writes one.
 pub const AUTOMATION: Model = Model {
@@ -389,7 +408,7 @@ pub const FILL: Model = Model {
 
 /// Every model there is.
 pub const MODELS: &[Model] =
-    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, AUTOMATION, FILL];
+    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, RUNS_KEPT, AUTOMATION, FILL];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.

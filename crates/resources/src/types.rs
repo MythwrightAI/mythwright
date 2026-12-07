@@ -83,6 +83,7 @@ pub const SCRIPTS_GIVEN: &[&str] = &["std/table", "std/fill", "std/council"];
 pub const DECLARED_IN_RUST: &[&str] = &[
     kernel::fenced::TABLE,
     kernel::topics::visual::TABLE,
+    typed::runs_kept::TABLE,
     topics::designs::PINS,
     typed::BOARD,
     behaviours::board::KINDS,

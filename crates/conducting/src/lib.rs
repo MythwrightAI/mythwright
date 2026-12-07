@@ -10,6 +10,8 @@
 //! - [`greeted`]: the factory's conductor's own channel, and what it says
 //!   there once ever.
 //! - [`offered`]: what a conductor's message offers to begin, and taking it.
+//! - [`kept`]: the process each starts that keeps its place's runs
+//!   (`std/runs-kept`), and the packing only that process may ask.
 //! - [`routes`]: what is read of them.
 //!
 //! A conductor runs as a `Bot` of its own (`kernel::Principal::conductor`),
@@ -21,6 +23,7 @@ pub mod actions;
 pub mod answer;
 pub mod events;
 pub mod greeted;
+pub mod kept;
 pub mod offered;
 pub mod routes;
 pub mod take_up;
@@ -37,6 +40,8 @@ use runner::Registry;
 pub struct Conducting {
     pub answer: Arc<Answer>,
     pub(crate) projects: projects::Projects,
+    /// The project's settings, how long its runs are kept among them, and the owner's zone.
+    pub(crate) studio: studio::Studio,
     pub(crate) channels: talk::Channels,
     /// Who is in the factory: whoever applied what failed, and its owner.
     pub(crate) identity: people::Identity,
@@ -68,12 +73,9 @@ pub struct Conducting {
 }
 
 impl Conducting {
-    pub fn new(
-        journal: journal::Journal,
-        projects: projects::Projects,
-        channels: talk::Channels,
-        identity: people::Identity,
-    ) -> Conducting {
+    pub fn new(journal: journal::Journal, studio: &studio::Studio) -> Conducting {
+        let (projects, channels, identity) =
+            (studio.projects.clone(), studio.channels.clone(), studio.identity.clone());
         let (answer, since) = (Arc::new(Answer::default()), Arc::default());
         let (born, own) = (Arc::default(), Arc::default());
         let (version, greeting) = (Arc::default(), Arc::default());
@@ -81,6 +83,7 @@ impl Conducting {
         Conducting {
             answer,
             projects,
+            studio: studio.clone(),
             channels,
             identity,
             since,
@@ -141,6 +144,6 @@ impl Conducting {
 pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
-    actions::register_pack(registry, conducting);
+    kept::register(registry, conducting);
     told::register(registry, conducting);
 }

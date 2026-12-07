@@ -532,7 +532,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         0
     );
     // Where handlers are in what they hear, but those of the conductors the arrived factory began.
-    let conductors = "SELECT count(*) FROM places WHERE instance NOT IN (SELECT id FROM instances WHERE key = 'conductor')";
+    let conductors = "SELECT count(*) FROM places WHERE instance NOT IN (SELECT id FROM instances WHERE key IN ('conductor', 'runs-kept'))";
     assert_eq!(counted(&dev, conductors).await, 0);
     // Search is built again, from what is here.
     dev.node().app.studio.search.catch_up().await.unwrap();

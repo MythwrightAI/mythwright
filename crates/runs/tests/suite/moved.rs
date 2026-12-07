@@ -296,7 +296,7 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
  {
     use runs::beside::{
         ASKED, AT, ENVIRONMENT, FITS, FORKED, OWED, PINNED, POLL, PROJECT_ENVIRONMENTS,
-        PROJECT_ENVIRONMENTS_MEMBERS, RUNS_WHOLE, TEXTS, VOUCHED, Whose,
+        PROJECT_ENVIRONMENTS_MEMBERS, TEXTS, VOUCHED, Whose,
     };
     let dir = scratch("moved-beside");
     let (factory, file) = (dir.0.join("journal.db"), dir.0.join("shop.db"));
@@ -397,7 +397,6 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
         (FORKED, 1),
         (PROJECT_ENVIRONMENTS, 1),
         (PROJECT_ENVIRONMENTS_MEMBERS, 1),
-        (RUNS_WHOLE, 0),
         (READS, 1),
     ];
     assert_eq!(said(&carried), goes.map(|(name, kept)| (name.to_string(), kept)));

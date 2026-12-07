@@ -171,6 +171,7 @@ page actions/rows.defaults.md
 page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
+page actions/runs.keep.md
 page actions/runs.pack.md
 page actions/search.drop.md
 page actions/search.find.md
@@ -587,6 +588,7 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/runs.kept.md
 page events/runs.packed.md
 page events/runs.unread.md
 page events/search.dropped.md

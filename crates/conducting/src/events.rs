@@ -41,6 +41,18 @@ pub fn events() -> Vec<EventSpec> {
             .field("steps", Number, "their steps")
             .field("before", Number, "the bytes of what was packed, as lines")
             .field("after", Number, "the bytes of the part"),
+        EventSpec::new(crate::kept::KEPT, "A night of a project's process that keeps its runs packed what was due, or as much as its minutes let it: what it packed in all.")
+            .field("project", String, "the project, by its id; `@` for the runs of no project")
+            .field("days", Number, "for how many days its runs are kept whole")
+            .field("cut", Number, "the moment, in milliseconds since 1970, before which a run that ended was due: the start of a day of its zone")
+            .field("parts", Number, "the parts written")
+            .field("runs", Number, "the runs packed")
+            .field("steps", Number, "their steps")
+            .field("before", Number, "the bytes of what was packed, as lines")
+            .field("after", Number, "the bytes of the parts")
+            .field("swept", Number, "files no row named, removed first")
+            .field("longest_write_ms", Number, "the longest a write that named a part took, in milliseconds")
+            .maybe("stopped", String, "why it stopped before it had packed everything due, where it did"),
         EventSpec::new(runs::archive::UNREAD, "A part of a project's archive of runs that a row names could not be read: said once a day at most for each.")
             .field("project", String, "the project, by its id; `@` for the runs of no project")
             .field("part", String, "the part's file")

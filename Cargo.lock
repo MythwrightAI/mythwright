@@ -683,8 +683,11 @@ dependencies = [
  "runner",
  "runs",
  "serde_json",
+ "settings",
+ "studio",
  "talk",
  "tokio",
+ "typed",
 ]
 
 [[package]]

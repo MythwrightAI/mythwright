@@ -66,6 +66,7 @@ impl Store {
                     .unread(run, &project, "the archive it names is not one this factory keeps")
                     .await);
             };
+            archive.held_at("read.member").await;
             let (asked, id) = (place.clone(), run.id.clone());
             let read = tokio::task::spawn_blocking(move || read_member(&folder, &asked, &id))
                 .await

@@ -118,56 +118,13 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project.as_str())) else {
                     return Ok(json!({ "stopped": false }));
                 };
+                // What keeps the project's runs goes with it: it looks after nothing else.
+                if let Some(kept) = crate::kept::of(cx.engine(), Some(&project)).await.map_err(failed)? {
+                    cx.engine().stop(&kept.id).await.map_err(failed)?;
+                }
                 cx.engine().stop(&one.id).await.map_err(failed)?;
                 it.answer.ended(&one.id);
                 Ok(json!({ "stopped": true }))
-            })
-        },
-    );
-}
-
-/// Adds `runs.pack`: a project's runs that ended before the days it keeps
-/// them whole, their steps and their event's data packed into its archive
-/// (`runs::archive`). The owner's to ask for now; the nightly process
-/// that asks it is a project's conductor's (`std/runs-kept`).
-pub(crate) fn register_pack(registry: &mut Registry, conducting: &Conducting) {
-    let it = conducting.clone();
-    registry.add_fn(
-        ActionSpec::new(
-            "runs.pack",
-            "Pack the runs of a project that ended before the days it keeps them whole into its archive: their \
-             steps and their event's data, read back from there as they were. Each row stays.",
-        )
-        .required("project", T::String, "the project, by its id; `@` for the runs of no project")
-        .arg("within", T::Number, "for at most so many seconds: what is left is packed by the next pass; 3600 unless said")
-        // What any blueprint was handed is in what is packed: the owner's, until a project's conductor asks it.
-        .capability("admin")
-        .output("parts", "the parts written")
-        .output("runs", "the runs packed")
-        .output("steps", "their steps")
-        .output("before", "the bytes of what was packed, as lines")
-        .output("after", "the bytes of the parts")
-        .output("swept", "files no row named, removed first")
-        .output("stopped", "why it stopped before packing everything due, where it did")
-        .idempotent(),
-        move |cx, args| -> BoxFut<'static, ActionResult> {
-            let it = it.clone();
-            Box::pin(async move {
-                let project = text(&args, "project");
-                let said = if project == runs::archive::NOBODYS { "" } else { project.as_str() };
-                if !said.is_empty() {
-                    it.projects.get(said).await.map_err(failed)?;
-                }
-                let factory = cx.engine().journal().clone();
-                let Some(days) = runs::archive::whole_days(&factory, said).await.map_err(failed)? else {
-                    return Ok(json!({ "runs": 0, "stopped": "its runs are kept whole always" }));
-                };
-                let cut = runs::archive::cut(factory.now_ms(), days);
-                let within = args.get("within").and_then(Value::as_u64).unwrap_or(3600);
-                let until = std::time::Instant::now() + std::time::Duration::from_secs(within);
-                let journal = factory.of(Some(said).filter(|said| !said.is_empty()));
-                let archive = runs::archive::Archive::of(&factory);
-                Ok(json!(archive.pack(&journal, said, cut, Some(until)).await.map_err(failed)?))
             })
         },
     );

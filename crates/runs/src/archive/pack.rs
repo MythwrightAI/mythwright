@@ -15,15 +15,14 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
+use behaviour::at::Days;
 use journal::{Journal, optional};
 use kernel::{Error, Result, Source};
 use rusqlite::{Connection, params};
 use serde_json::{Map, Value, json};
 
 use super::member::Writer;
-use super::{
-    Archive, DAY_MS, Halt, PACKED, PACKED_DATA, Place, TRIES, UNREAD, as_said, durable, project_of_run,
-};
+use super::{Archive, Halt, PACKED, PACKED_DATA, Place, TRIES, UNREAD, as_said, durable, project_of_run};
 
 /// How many runs are read in one piece of the database's work.
 const AT_A_TIME: i64 = 200;
@@ -154,12 +153,13 @@ enum Part {
 impl Archive {
     /// Packs the runs of `project` (the empty text for runs of no project)
     /// that `journal` keeps and that ended before `cut`, a part at a time,
-    /// oldest first, until none is left or `until` has come. Under the
-    /// project's lock, which is held from the sweep to the last write.
+    /// oldest first, until none is left or `until` has come; each part of
+    /// one day of `days`, and named by it. Under the project's lock, which
+    /// is held from the sweep to the last write.
     pub async fn pack(
         &self,
         journal: &Journal,
-        project: &str,
+        (project, days): (&str, &Days),
         cut: i64,
         until: Option<Instant>,
     ) -> Result<Packed> {
@@ -183,7 +183,7 @@ impl Archive {
                     Some("the time it was given came: what is left is packed by the next pass".into());
                 break Ok(());
             }
-            match self.part(journal, project, &folder, cut).await {
+            match self.part(journal, (project, days), &folder, cut).await {
                 Ok(Part::Done) => break Ok(()),
                 Ok(Part::Named { runs, steps, before, after, write_ms }) => {
                     stale = 0;
@@ -214,7 +214,7 @@ impl Archive {
     async fn part(
         &self,
         journal: &Journal,
-        project: &str,
+        (project, days): (&str, &Days),
         folder: &std::path::Path,
         cut: i64,
     ) -> Result<Part> {
@@ -234,9 +234,10 @@ impl Archive {
             }
         });
         let Some(first) = first.await? else { return Ok(Part::Done) };
-        let day_begins = first.div_euclid(DAY_MS) * DAY_MS;
-        let ends = (day_begins + DAY_MS).min(cut);
-        let day = kernel::flags::day_of(first);
+        let Some((day, day_begins, ends)) = days.day(first) else {
+            return Err(Error::internal(format!("{first} is no moment a day of the calendar holds")));
+        };
+        let ends = ends.min(cut);
         let mut writer = Writer::default();
         let mut lined: Vec<Lined> = Vec::new();
         let mut after = (day_begins - 1, String::new());

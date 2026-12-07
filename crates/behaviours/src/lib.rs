@@ -96,6 +96,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/flags", include_str!("../../../behaviours/std/flags.js")),
     ("std/pipeline", include_str!("../../../behaviours/std/pipeline.js")),
     ("std/pipeline-at", include_str!("../../../behaviours/std/pipeline-at.js")),
+    ("std/runs-kept", include_str!("../../../behaviours/std/runs-kept.js")),
     ("std/discuss", include_str!("../../../behaviours/std/discuss.js")),
     ("std/visualise", include_str!("../../../behaviours/std/visualise.js")),
     ("std/design", include_str!("../../../behaviours/std/design.js")),
@@ -219,6 +220,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::fourth()));
     into.add(Arc::new(conducts::third()));
     into.add(Arc::new(conducts::before()));
     into.add(Arc::new(conducts::was()));

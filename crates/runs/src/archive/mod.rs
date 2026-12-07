@@ -26,7 +26,6 @@
 //! naming write checks what it read all the same, so that a missed lock
 //! is a retry and never a loss.
 
-mod kept;
 mod member;
 pub mod named;
 mod pack;
@@ -42,7 +41,7 @@ use journal::Journal;
 use kernel::Cancel;
 use serde::Serialize;
 
-pub use kept::{cut, keep_whole_days, own_whole_days, whole_days};
+pub use behaviour::at::Days;
 pub use pack::Packed;
 pub use read::read_member;
 pub use rewrite::{Line, Rewritten};
@@ -66,11 +65,6 @@ pub const MEMBER_BYTES: usize = 1 << 20;
 /// again, and a reader that found its file gone reads the row again,
 /// before either stops and says so.
 pub const TRIES: usize = 8;
-/// For how many days a run stays whole, unless the factory's owner or its
-/// project says otherwise.
-pub const WHOLE_DAYS: u32 = 90;
-/// A day, in milliseconds.
-pub const DAY_MS: i64 = 86_400_000;
 /// What a packed run's event keeps of its data.
 pub const PACKED_DATA: &str = r#"{"archived":true}"#;
 /// Said in the write that names a part packed.
@@ -109,6 +103,11 @@ impl Place {
     /// The day its runs ended, as the part is named by it.
     pub fn day(&self) -> &str {
         self.stem.split('.').next().unwrap_or_default()
+    }
+
+    /// The part a stem is of, whichever `n` it is written as: `<day>.<part>`.
+    pub fn part_of(stem: &str) -> &str {
+        stem.rsplit_once('.').map_or(stem, |(part, _)| part)
     }
 
     /// The stem of the part written again: the same day and part, the next `n`.
@@ -335,6 +334,28 @@ pub(crate) fn durable(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
         let _ = opened.sync_all();
     }
     Ok(())
+}
+
+/// Writes `bytes` to `file` where no file of that name is there, as
+/// [`durable`] does: false, and nothing written, where one is.
+pub(crate) fn durable_new(file: &Path, bytes: &[u8]) -> std::io::Result<bool> {
+    use std::io::Write;
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let mut written = match std::fs::OpenOptions::new().write(true).create_new(true).open(file) {
+        Ok(written) => written,
+        Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(err) => return Err(err),
+    };
+    written.write_all(bytes)?;
+    written.sync_all()?;
+    if let Some(folder) = file.parent()
+        && let Ok(opened) = std::fs::File::open(folder)
+    {
+        let _ = opened.sync_all();
+    }
+    Ok(true)
 }
 
 /// The parts the rows of a journal's database name, each with the folder
