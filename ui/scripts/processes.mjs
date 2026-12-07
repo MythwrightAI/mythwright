@@ -190,6 +190,26 @@ try {
   // What keeps it going is out of the way, and the pipeline is under Shop's conductor.
   expect(`no keeper in Processes, got ${JSON.stringify(rows.filter((one) => one.labels.includes('keeper')))}`, !rows.some((one) => one.labels.includes('keeper') || one.blueprint === 'std/fills'));
   expect(`Shop's pipeline right under Shop's conductor, got ${fill.depth}`, fill.depth === 2);
+  // Activity's own tabs are super tabs, drawn apart from the table's view tabs under them; the view's Layout is a gear at
+  // the right end of the row of filter, sort and search, on its line (the owner, 2026-12-07, card 1052).
+  const supered = await page.evaluate(() => {
+    const box = (one) => one && one.getBoundingClientRect();
+    const supertabs = document.querySelector('.activity-tabs');
+    const views = document.querySelector('.processes-panel [role="tablist"][aria-label="Views"]');
+    const filter = box(document.querySelector('.processes-panel .view-filter-open'));
+    const gear = document.querySelector('.processes-panel .view-tools .view-layout button');
+    const tools = box(document.querySelector('.processes-panel .view-tools'));
+    const g = box(gear);
+    return {
+      superTabs: supertabs?.classList.contains('super-tabs') ?? false,
+      viewsSuper: views?.closest('.super-tabs') !== null,
+      gear: gear ? { label: gear.getAttribute('aria-label'), middle: (g.top + g.bottom) / 2, right: g.right } : null,
+      filterMiddle: filter && (filter.top + filter.bottom) / 2,
+      toolsRight: tools?.right,
+    };
+  });
+  expect(`Activity's tabs drawn as super tabs, its views' tabs not, got ${JSON.stringify(supered)}`, supered.superTabs && !supered.viewsSuper);
+  expect(`the Layout gear on the filter's line at the row's right end, got ${JSON.stringify(supered)}`, supered.gear?.label === 'Layout' && Math.abs(supered.gear.middle - supered.filterMiddle) <= 2 && supered.toolsRight - supered.gear.right <= 2);
   await page.screenshot({ path: `${out}/processes-0-tree.png` });
 
   // ── The Pipelines view: what is labelled pipeline, and nothing else ────────

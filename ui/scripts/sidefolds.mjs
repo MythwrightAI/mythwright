@@ -60,7 +60,7 @@ export async function sideFolds({ page, out, expect }) {
   const keys = page.getByRole('dialog');
   await keys.getByText('Keyboard shortcuts').first().waitFor();
   const shortcuts = (await keys.locator('.shortcut').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
-  expect(`the shortcuts to be listed with their keys, got ${shortcuts.slice(0, 4).join(' | ')}`, shortcuts.includes('Search everything Ctrl K') && shortcuts.includes('Keyboard shortcuts Ctrl Shift /') && shortcuts.includes('Collapse or expand the side panel Ctrl \\'));
+  expect(`the shortcuts to be listed with their keys, got ${shortcuts.slice(0, 4).join(' | ')}`, shortcuts.includes('Search everything Ctrl + K') && shortcuts.includes('Keyboard shortcuts Ctrl + Shift + /') && shortcuts.includes('Collapse or expand the side panel Ctrl + \\'));
   await page.screenshot({ path: `${out}/channel-8-shortcuts.png` });
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');

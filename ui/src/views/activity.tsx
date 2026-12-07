@@ -103,7 +103,7 @@ export function Activity() {
             onChange={setScope}
           />
         )}
-        <div class="view-tabs tabs-ruled activity-tabs">
+        <div class="view-tabs tabs-ruled super-tabs activity-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Activity" ref={row} onWheel={sideways}>
             {tabs.map(([one, called]) => (
               <button key={one} type="button" role="tab" class="view-tab activity-tab" data-activity-tab={one} aria-selected={one === showing} onClick={() => setTab(one)}>
