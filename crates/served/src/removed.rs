@@ -13,11 +13,13 @@
 //! - the inbox lines of a comment that is deleted;
 //! - what a run the comment set off, or one that waited for it, kept of
 //!   it, with what that run said and whatever that set off. A run is found
-//!   by the number of what it heard, and the words by what its copy of
-//!   that holds and the event, cleared, no longer does; what it said that
-//!   carries them is kept as owed by number before it is cleared. A run
-//!   under way is asked again by what it keeps, so it is left until it has
-//!   ended;
+//!   by the number of what it heard, or by a run found before that said it,
+//!   and cleared of the words the removal carries (`erase`, kept with it
+//!   from the write that took them from the line, since housekeeping may
+//!   take the events) and of what its own copies hold where those were;
+//!   each run found, and what it said that carries them, is kept with the
+//!   removal before it is cleared (`crate::holding`). A run under way is
+//!   asked again by what it keeps, so it is left until it has ended;
 //! - the prompts and logs of the later turns of its conversation, each
 //!   whole, and what the turn that said it answered. One not over is left
 //!   until it is.
@@ -46,7 +48,7 @@ use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use studio::Studio;
 use studio::records::COMMENTED;
-use topics::comments::{OWED, clear_events};
+use topics::comments::{ERASE, Erase, OWED, clear_events, said_in_events};
 
 use crate::holding::{Holding, holding, holds};
 
@@ -74,8 +76,8 @@ struct Removal {
     deleted: bool,
     /// What runs that heard the words said that carried them, by number.
     said: Vec<u64>,
-    /// As it is kept.
-    owed: Value,
+    /// What it is to erase, and the runs found holding it.
+    erase: Erase,
 }
 
 /// What a look found.
@@ -90,6 +92,8 @@ pub struct Look {
     /// The numbers whose words are still owed: each comment's, and what
     /// runs that heard it said.
     pub said: Vec<u64>,
+    /// The runs found holding words still owed: what each said is found by them.
+    pub from: Vec<String>,
     /// The removals found done, each by its key and when it was made, with
     /// the events whose handlers are to be waited for before it is owed no more.
     pub handling: Vec<(String, Vec<(Journal, kernel::Event)>)>,
@@ -198,7 +202,8 @@ impl Removed {
     /// that was behind, or one a `wait` of was handed it.
     async fn heard_one(&self, event: &kernel::Event, last: &Look) -> bool {
         let Some(run) = event.source.run.clone() else { return false };
-        let named: Vec<String> = last.said.iter().map(|seq| format!("\"seq\":{seq},")).collect();
+        let mut named: Vec<String> = last.said.iter().map(|seq| format!("\"seq\":{seq},")).collect();
+        named.extend(last.from.iter().map(|run| format!("\"run\":{}", json!(run))));
         let named = json!(named).to_string();
         for journal in self.journal.every() {
             let (run, named) = (run.clone(), named.clone());
@@ -251,9 +256,9 @@ impl Removed {
                     self.tell(&journal, &key, &value).await?;
                     continue;
                 }
-                let Some(removal) = Removal::read(&journal, &key, value) else { continue };
+                let Some(mut removal) = Removal::read(&journal, &key, value) else { continue };
                 let which = format!("{key}@{}", removal.at);
-                let done = match self.remove(&removal, stop).await? {
+                let done = match self.remove(&mut removal, stop).await? {
                     None => {
                         look.stopped = true;
                         return Ok(look);
@@ -272,6 +277,8 @@ impl Removed {
                 look.owed.push((removal.record.clone(), removal.seq));
                 look.said.push(removal.seq);
                 look.said.extend(removal.said.iter().copied());
+                look.said.extend(removal.erase.fields.keys().copied());
+                look.from.extend(removal.erase.from.iter().cloned());
             }
         }
         Ok(look)
@@ -359,12 +366,17 @@ impl Removed {
 
     /// Clears what a removal can clear now: whether nothing is left, and
     /// nothing at all where it was stopped.
-    async fn remove(&self, removal: &Removal, stop: &mut Stop) -> Result<Option<bool>> {
+    async fn remove(&self, removal: &mut Removal, stop: &mut Stop) -> Result<Option<bool>> {
         if stop.here() {
             return Ok(None);
         }
         let seq = removal.seq;
         let events = self.journal.of(Some(&removal.project));
+        // Where the events are another journal's, their words are kept with the removal before they are cleared.
+        let said = events.db().call(move |connection| said_in_events(connection, seq)).await?;
+        if removal.erase.join(&said) {
+            self.owe(removal).await?;
+        }
         events.write(move |writing| clear_events(writing, seq)).await?;
         if removal.deleted {
             if stop.here() {
@@ -382,6 +394,29 @@ impl Removed {
         }
         let Some(runs) = self.runs(removal, stop).await? else { return Ok(None) };
         Ok(Some(turns && runs))
+    }
+
+    /// Keeps what a removal has found with it: what runs said that carries
+    /// the words, and what it is to erase. Joined in the write with what is
+    /// kept, which a second removal of the comment may have added to; and
+    /// nothing where it is owed no more.
+    async fn owe(&self, removal: &Removal) -> Result<()> {
+        let (key, said, erase) = (removal.key.clone(), removal.said.clone(), removal.erase.clone());
+        removal
+            .journal
+            .write(move |writing| {
+                let Some(mut owed) = writing.kept(OWED, &key)? else { return Ok(()) };
+                let mut kept: BTreeSet<u64> =
+                    owed["said"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
+                kept.extend(said);
+                let mut joined = Erase::read(&owed);
+                joined.join(&erase);
+                owed["said"] = json!(kept);
+                owed[ERASE] = joined.value();
+                writing.keep(OWED, &key, &owed)
+            })
+            .await?;
+        Ok(())
     }
 
     async fn forget(&self, journal: &Journal, key: &str) -> Result<()> {
@@ -486,12 +521,13 @@ impl Removed {
     /// comment or what a run that heard it said, and the words by what its
     /// copy of that holds and the event, cleared, no longer does: so each is
     /// cleared by itself, in any order, and one under way is left as it is.
-    async fn runs(&self, removal: &Removal, stop: &mut Stop) -> Result<Option<bool>> {
-        let mut seqs: BTreeSet<u64> = removal.said.iter().copied().collect();
-        seqs.insert(removal.seq);
+    async fn runs(&self, removal: &mut Removal, stop: &mut Stop) -> Result<Option<bool>> {
         let (mut done, mut seen) = (true, HashSet::new());
         loop {
-            let found = holding(&self.journal, &seqs, removal.said_at).await?;
+            let mut seqs: BTreeSet<u64> = removal.said.iter().copied().collect();
+            seqs.insert(removal.seq);
+            seqs.extend(removal.erase.fields.keys().copied());
+            let found = holding(&self.journal, &seqs, &removal.erase, removal.said_at).await?;
             let fresh: Vec<Holding> = found.into_iter().filter(|one| seen.insert(one.run.clone())).collect();
             if fresh.is_empty() {
                 return Ok(Some(done));
@@ -500,15 +536,26 @@ impl Removed {
                 if stop.here() {
                     return Ok(None);
                 }
-                // What it said that carries them is kept as owed before it is cleared: it is what finds what that set off.
+                // The run, its words and what it said that carries them are kept with the removal before it is
+                // cleared: they are what finds what that set off, once what it said is gone.
                 let (asked, words_now) = (run.clone(), words.clone());
                 let said =
                     journal.db().call(move |connection| carried(connection, &asked, &words_now)).await?;
-                if said.iter().any(|seq| !seqs.contains(seq)) {
-                    seqs.extend(said);
-                    let (key, mut owed) = (removal.key.clone(), removal.owed.clone());
-                    owed["said"] = json!(seqs.iter().filter(|seq| **seq != removal.seq).collect::<Vec<_>>());
-                    removal.journal.write(move |writing| writing.keep(OWED, &key, &owed)).await?;
+                let mut grew = removal.erase.run(&run);
+                for word in &words {
+                    grew |= removal.erase.word(word);
+                }
+                for (seq, fields) in said {
+                    for field in fields {
+                        grew |= removal.erase.field(seq, &field);
+                    }
+                    if seq != removal.seq && !removal.said.contains(&seq) {
+                        removal.said.push(seq);
+                        grew = true;
+                    }
+                }
+                if grew {
+                    self.owe(removal).await?;
                 }
                 let (asked, words_now) = (run.clone(), words.clone());
                 journal.write(move |writing| clear_said(writing, &asked, &words_now)).await?;
@@ -554,7 +601,7 @@ impl Removal {
             at: owed["at"].as_i64()?,
             deleted: owed["deleted"].as_bool().unwrap_or_default(),
             said: owed["said"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect(),
-            owed,
+            erase: Erase::read(&owed),
         })
     }
 }
@@ -616,9 +663,15 @@ fn turns_of(
     Ok(found.into_values().collect())
 }
 
-/// The numbers of what the run `run` said that carries the words.
-fn carried(connection: &mut Connection, run: &str, words: &[String]) -> rusqlite::Result<Vec<u64>> {
-    Ok(carrying(connection, run, words)?.into_iter().map(|(seq, _, _)| seq).collect())
+/// The numbers of what the run `run` said that carries the words, each
+/// with the fields of its data that hold them.
+fn carried(
+    connection: &mut Connection,
+    run: &str,
+    words: &[String],
+) -> rusqlite::Result<Vec<(u64, Vec<String>)>> {
+    let said = carrying(connection, run, words)?.into_iter();
+    Ok(said.map(|(seq, _, data)| (seq, carried_in(&data, words))).collect())
 }
 
 /// What the run `run` said that carries the words, each with its number
