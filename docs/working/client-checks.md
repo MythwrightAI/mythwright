@@ -1295,6 +1295,12 @@ part of itself; that one is not run alone.
   from the terminal bringing the first row in and the table opened with it; the key refused another topic; Mill's
   New… offering Insights, its line put and its guide opened, and offering it no more after; at a phone's width
   nothing over anything else nor sideways (`insights-*-<scheme>.png`).
+- `telemetrypanel.mjs` (card 951 O5): Shop's Pipelines page's head with Telemetry, off; its dialog switching it on and
+  showing the key once with Copy, the three addresses at the factory as the page reached it and the lines an exporter
+  is given; loaded again, no key in the page, only that one is out; a span sent with the key to the address shown a
+  row of Spans, which the dialog's Spans opens; Withdraw asking first, saying the key stops working at once; switched
+  off, the next span refused; the dialog on and off at 1280 and 390 wide, dark and light, nothing over anything else
+  nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;

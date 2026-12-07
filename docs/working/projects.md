@@ -554,6 +554,15 @@ environment holds.
   `project.fill.expired`. A table written by hand is passed over, and a row
   mended by hand (`mended` in its history) is kept. The API suite's
   `telemetried/kept.rs`.
+- **Telemetry in the client** (card 951, O5): `views/telemetry.tsx`, a
+  Telemetry button beside the insights switch in the head of a project's
+  Pipelines and Insights pages, opening a dialog that switches it, shows
+  the key once (held by the dialog alone, never read again) with the three
+  addresses and an exporter's lines, says the key is out and since when,
+  withdraws it after a confirmation, and sets `/api/otlp/<project>`
+  (`telemetry.ts`, `telemetrycalls.ts`). The tables' views are the parts'
+  (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
+  Streams or Levels), declared with the table by its pipeline.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived

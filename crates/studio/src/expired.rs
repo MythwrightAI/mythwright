@@ -53,6 +53,13 @@ impl Collections {
         entry.table = Some(collection.name.clone());
         entry.reads = collection.reads.clone();
         let table = collection.clone();
+        // Called by its title, as the Trash shows it: "1,000 rows of Spans past their keep".
+        let titles = [&collection.shown.title_chosen, &collection.shown.title].into_iter().flatten();
+        let called = titles
+            .into_iter()
+            .find(|title| !title.trim().is_empty())
+            .cloned()
+            .unwrap_or(collection.name.clone());
         let counting = self.counted.writing(&collection.project, &collection.name);
         let Expiring { cut, most: (rows, bytes), trash_days, also } = expiring;
         let written = self.rows(&collection.project).write(move |writing| {
@@ -94,8 +101,8 @@ impl Collections {
                     let first = rest.remove(0);
                     entry.thing = first.id.clone();
                     entry.called = match rest.len() {
-                        0 => format!("1 row of {} past its keep", table.name),
-                        more => format!("{} rows of {} past their keep", more + 1, table.name),
+                        0 => format!("1 row of {called} past its keep"),
+                        more => format!("{} rows of {called} past their keep", more + 1),
                     };
                     entry.kept = json!(first);
                     entry.kept["with"] = json!(rest);

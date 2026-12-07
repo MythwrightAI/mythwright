@@ -23,9 +23,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 mod changing;
+pub mod looked;
 mod reading;
 
 pub use changing::{Change, shape, took, waited};
+pub use looked::Looked;
 pub use reading::{read, read_held};
 
 /// The model, and the table its rows are kept in.
@@ -71,6 +73,9 @@ pub struct Contract {
     /// How long its rows are kept (`[keep]`, card 951 O4): none where they are kept for ever.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep: Option<Keep>,
+    /// The views its table is declared with (`[[views]]`): `all` alone where it says none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub views: Vec<Looked>,
 }
 
 /// How long the rows a pipeline fills are kept: a row not written for `days` goes to the Trash on its project's
@@ -337,6 +342,7 @@ pub fn check(contract: &Contract) -> Vec<String> {
     if !["trash", "keep"].contains(&sync.deletes.as_str()) {
         wrong.push(format!("`[sync] deletes` is `trash` or `keep`, and it is `{}`", sync.deletes));
     }
+    wrong.extend(looked::check(contract));
     if let Some(keep) = &contract.keep {
         if !(1..=Keep::MOST_DAYS).contains(&keep.days) {
             wrong.push(format!(
@@ -528,6 +534,7 @@ pub fn render(contract: &Contract) -> String {
             }
         }
     }
+    looked::render(contract, &mut out);
     out
 }
 

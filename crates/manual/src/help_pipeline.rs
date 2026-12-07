@@ -53,6 +53,12 @@ pipeline makes it a row. Its contract is one TOML text:
   days = 7                       # the Trash on the project's night, and from there
   trash_days = 1                 # for good after `trash_days` (1 unless said)
 
+  [[views]]                      # optional, each a view its table is made with:
+  name = \"Latest\"                # what it is called; a table opens at its first
+  sort = \"took\"                  # sorted by a field (`down` for the largest first),
+  down = true                    # and gathered by one (`group`); `all` alone where
+                                 # the contract says none
+
   [shape]                        # optional: a blueprint of the project's own,
   blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives
   with = {{ shapes = \"build\" }}    # back `data` or `none` (why nothing is written)

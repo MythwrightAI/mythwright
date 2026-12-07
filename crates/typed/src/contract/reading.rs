@@ -30,9 +30,10 @@ pub fn read_held(text: &str, held: Option<(&Source, &str)>) -> Result<Contract, 
             "fields" => contract.fields = fields(value, &mut wrong),
             "shape" => contract.shape = Some(shape_of(value, &mut wrong)),
             "keep" => contract.keep = Some(keep(value, &mut wrong)),
+            "views" => contract.views = super::looked::read(value, &mut wrong),
             other => wrong.push(format!(
-                "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]], [shape] \
-                 and [keep]"
+                "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]], [shape], \
+                 [keep] and [[views]]"
             )),
         }
     }

@@ -416,7 +416,7 @@ trash_days = 1  # and from there for good after 1 day; 0 to 30, 1 unless said
 | O2 | §1 to §4: routes, scope list, `mw help otlp`, the cap on what a request writes, events and who is told, the two buckets and their setting | the API suite and `received`'s tables of cases, listed below | **now** |
 | O3 | §5: `[source] items`, `fill.items`, `std/fill` 4 raced against 3, the parts, and the runs point settled | API suite, a comparison, `cargo xtask rate` | held: §5's point |
 | O4 | §6: `[keep]` and the night that trims, the Trash keep, the switch and the key | API suite, a comparison of `std/runs-kept` 3 against 2 | written 2026-12-07 |
-| O5 | Client: the switch, the key shown once, the setting, the views | client check | held: after O4 |
+| O5 | Client: the switch, the key shown once, the setting, the views (said in the parts, `[[views]]`) | `telemetrypanel.mjs` | built 2026-12-07 |
 
 O2's cases:
 - each signal in each encoding;

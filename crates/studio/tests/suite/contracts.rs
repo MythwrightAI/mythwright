@@ -559,3 +559,31 @@ fn a_keep_is_read_written_back_and_refused_outside_its_days() {
         vec!["`[keep]` says `days`: how many days a row not written since is kept".to_string()]
     );
 }
+
+#[test]
+fn views_are_read_declared_with_the_table_written_back_and_refused_where_they_name_no_field() {
+    let field = &builds().fields[0].to;
+    let text = format!(
+        "{BUILDS}\n[[views]]\nname = \"Latest\"\nsort = \"{field}\"\ndown = true\n\n[[views]]\nname = \"By it\"\ngroup = \"{field}\"\n"
+    );
+    let looked = read(&text).unwrap();
+    assert_eq!(looked.views.len(), 2);
+    assert_eq!(read(&render(&looked)).unwrap(), looked);
+    let declared = contract::looked::declared(&looked);
+    assert_eq!(declared["Latest"], json!({ "kind": "table", "sorts": [{ "field": field, "down": true }] }));
+    assert_eq!(declared["By it"], json!({ "kind": "table", "group": field }));
+    assert_eq!(
+        contract::looked::declared(&builds()),
+        json!({ "all": { "kind": "table" } }),
+        "a table's one view where it says none"
+    );
+    let wrong =
+        read(&format!("{BUILDS}\n[[views]]\nname = \"Odd\"\nsort = \"nowhere\"\n\n[[views]]\ndown = true\n"))
+            .unwrap_err();
+    assert!(
+        wrong.iter().any(|said| said.contains("`sort` is `nowhere`, which is none of the contract's fields")),
+        "{wrong:?}"
+    );
+    assert!(wrong.iter().any(|said| said.contains("view 2 says no `name`")), "{wrong:?}");
+    assert!(wrong.iter().any(|said| said.contains("says `down` and sorts by nothing")), "{wrong:?}");
+}

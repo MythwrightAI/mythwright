@@ -195,6 +195,12 @@ async fn rows_not_written_for_their_days_go_to_the_trash_on_the_projects_night_a
     assert_eq!(entries.len(), 2, "{entries:?}");
     let went: u64 = entries.iter().map(|entry| 1 + entry["with"].as_u64().unwrap_or(0)).sum();
     assert_eq!(went, 1_198);
+    let called: Vec<&str> = entries.iter().filter_map(|entry| entry["called"].as_str()).collect();
+    assert!(
+        called.contains(&"1000 rows of Spans past their keep")
+            && called.contains(&"198 rows of Spans past their keep"),
+        "{called:?}"
+    );
     for entry in &entries {
         let (at, goes) = (entry["at"].as_i64().unwrap(), entry["goes"].as_i64().unwrap());
         assert_eq!(goes - at, 86_400_000, "a day in the Trash, as the contract says: {entry}");

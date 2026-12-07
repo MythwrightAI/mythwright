@@ -101,3 +101,15 @@ kind = "text"
 from = "stream"
 to = "stream"
 kind = "text"
+
+# How Metrics is first looked at: the latest point first, and each stream's points together.
+[[views]]
+name = "Latest"
+sort = "time"
+down = true
+
+[[views]]
+name = "Streams"
+sort = "time"
+down = true
+group = "stream"

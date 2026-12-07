@@ -1,0 +1,21 @@
+/* A project's Telemetry (`views/telemetry.tsx`, card 951 O5): its button in a page head, a dot saying whether it is on,
+   and its dialog, laid out as a settings section is. */
+.telemetry-open { flex: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.telemetry-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.telemetry-dot.on { border-color: var(--ok); background: var(--ok); }
+@media (max-width: 640px) { .telemetry-open { font-size: 0; gap: 0; min-width: 32px; justify-content: center; } }
+
+.telemetry-dialog { display: flex; flex-direction: column; gap: 14px; max-width: min(640px, 100%); }
+.telemetry-dialog h2 { margin: 0; }
+.telemetry-dialog h3 { margin: 0; font-size: calc(13px * var(--size)); }
+.telemetry-dialog p { margin: 0; }
+.telemetry-part { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.telemetry-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.telemetry-dialog code { max-width: 100%; padding: 2px 6px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
+.telemetry-token, .telemetry-lines { display: block; flex: 1 1 260px; padding: 6px 8px !important; white-space: pre-wrap; }
+.telemetry-addresses { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-tables { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.telemetry-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.telemetry-sure p { flex: 1 1 100%; }
+.telemetry-setting input, .telemetry-setting select { max-width: 220px; }
+.telemetry-withdraw, .telemetry-on, .telemetry-save { align-self: flex-start; }

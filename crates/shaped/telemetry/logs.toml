@@ -61,3 +61,15 @@ kind = "text"
 from = "span"
 to = "span"
 kind = "text"
+
+# How Logs is first looked at: the latest first, and gathered by how severe each is.
+[[views]]
+name = "Latest"
+sort = "time"
+down = true
+
+[[views]]
+name = "Levels"
+sort = "time"
+down = true
+group = "severity"

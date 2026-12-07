@@ -86,3 +86,14 @@ kind = "text"
 from = "parent"
 to = "parent"
 kind = "text"
+
+# How Spans is first looked at: the latest first, and each trace's spans together, the earliest first.
+[[views]]
+name = "Latest"
+sort = "start"
+down = true
+
+[[views]]
+name = "Traces"
+sort = "start"
+group = "trace"

@@ -68,7 +68,7 @@ pub fn declared(contract: &Contract) -> Value {
         "description": format!("Filled by the pipeline {} from {}.", contract.name, contract.source.topic),
         "fields": fields,
         "by_hand": false,
-        "views": { "all": { "kind": "table" } },
+        "views": contract::looked::declared(contract),
         "history": typed::through::history(),
     })
 }
