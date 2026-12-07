@@ -90,6 +90,28 @@ try {
   expect('the pressed one marked', (await nav.locator('[data-section="secrets"]').getAttribute('aria-current')) === 'page');
   await page.screenshot({ path: `${out}/settingsnav-2-secrets-${scheme}.png` });
 
+  // ── A long section scrolls by itself; the list and the title never move, and another section shows from its top
+  //    (card 1056) ──
+  await nav.locator('[data-section="keys"]').click();
+  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  const still = () =>
+    page.evaluate(() => {
+      const box = (one) => one && one.getBoundingClientRect();
+      const list = box(document.querySelector('.settings-nav'));
+      const title = box(document.querySelector('.settings-page > .view-head h1'));
+      const shown = document.querySelector('.settings-shown');
+      return { list: list && [list.x, list.y], title: title && [title.x, title.y], scrolled: shown?.scrollTop ?? -1, room: shown ? shown.scrollHeight - shown.clientHeight : 0 };
+    });
+  const before = await still();
+  expect(`Keys taller than its room, so that it scrolls, got ${JSON.stringify(before)}`, before.room > 100);
+  await page.locator('.settings-shown').evaluate((shown) => (shown.scrollTop = 600));
+  const scrolled = await still();
+  expect(`the section scrolled, the list and the title where they were, got ${JSON.stringify([before, scrolled])}`, scrolled.scrolled > 0 && JSON.stringify(scrolled.list) === JSON.stringify(before.list) && JSON.stringify(scrolled.title) === JSON.stringify(before.title));
+  await nav.locator('[data-section="code"]').click();
+  await page.locator('.settings-shown[data-section="code"]').waitFor();
+  const after = await still();
+  expect(`another section from its top, the list and the title where they were, got ${JSON.stringify([before, after])}`, after.scrolled === 0 && JSON.stringify(after.list) === JSON.stringify(before.list) && JSON.stringify(after.title) === JSON.stringify(before.title));
+
   // ── An address of a section opens Settings there ──
   await page.goto(`${url}/settings/devices`);
   await page.locator('.settings-shown[data-section="devices"]').waitFor();
