@@ -724,6 +724,28 @@ impl Records {
         self.collections.naming(&collection, field, id).await
     }
 
+    /// At most `most` rows of a project's table, for whoever may read it, one of whose texts is `value` word for word
+    /// (card 1048), each a row they may read.
+    pub async fn holding(
+        &self,
+        (project, table): (&str, &str),
+        value: &str,
+        most: usize,
+        by: &Principal,
+    ) -> Result<Vec<Record>> {
+        if !by.can("board:read") {
+            by.require("records:read")?;
+        }
+        let collection = self.collections.get(project, table).await?;
+        collection.may_read(by)?;
+        let mut records = self.collections.holding(&collection, value, most).await?;
+        records.retain(|record| {
+            collection.may_read_row(&record.id, &record.data, by).is_ok()
+                && by.opens.row_opened(&collection.project, &collection.name, &record.data)
+        });
+        Ok(records)
+    }
+
     /// The records of a project's collection, in the order they were made.
     pub async fn list(&self, project: &str, collection: &str, by: &Principal) -> Result<Vec<Record>> {
         if !by.can("board:read") {
