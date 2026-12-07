@@ -5,7 +5,7 @@
 //! hour, and when the owner says how long. What comparisons count from
 //! is asked of them and handed in, since the runner knows none.
 
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::{Error, Result};
@@ -18,7 +18,9 @@ use crate::state::{App, Auth};
 const EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/system/logs", get(said).post(say))
+    Router::new()
+        .route("/system/logs", get(said).post(say))
+        .route("/projects/{project}/runs-whole", get(project_said).post(project_say))
 }
 
 /// Lets go of what is older than the factory keeps, as it starts and
@@ -47,7 +49,7 @@ async fn pass(app: &App) -> Result<Option<runner::letgo::LetGo>> {
 async fn shown(app: &App) -> Value {
     let (kept, written) = (app.engine.logs_kept().await, app.engine.logs_written().await);
     let usual = app.place.data.join("logs").to_string_lossy().into_owned();
-    let (received, stuck_after) = (kept.received(), kept.stuck_after());
+    let (received, stuck_after, runs_whole) = (kept.received(), kept.stuck_after(), kept.runs_whole());
     // Who said last, of either.
     let (by, at) = match written.at > kept.at {
         true => (written.by, written.at),
@@ -57,6 +59,7 @@ async fn shown(app: &App) -> Value {
         "days": kept.days, "went": kept.went, "folder": written.folder, "before": written.before,
         "received_kept": received, "received_usual": journal::letgo::RECEIVED_KEPT,
         "stuck_after": stuck_after, "stuck_after_usual": journal::letgo::STUCK_AFTER,
+        "runs_whole": runs_whole, "runs_whole_usual": journal::letgo::RUNS_WHOLE,
         "usual": usual, "by": by, "at": at,
     })
 }
@@ -107,6 +110,22 @@ async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) 
         }
         Some(_) => return Err(Error::invalid("`stuck_after` is a whole number of times, or `usual`").into()),
     };
+    let whole = match asked.get("runs_whole") {
+        None => None,
+        Some(Value::String(said)) if said == "usual" => Some(None),
+        Some(Value::String(said)) if said == "always" => Some(Some(0)),
+        Some(Value::Number(days)) if days.as_u64().is_some_and(|days| days > 0) => {
+            Some(Some(days.as_u64().map_or(0, |days| u32::try_from(days).unwrap_or(u32::MAX))))
+        }
+        Some(_) => {
+            return Err(
+                Error::invalid("`runs_whole` is a number of days, 1 at least, `always` or `usual`").into()
+            );
+        }
+    };
+    if let Some(days) = whole {
+        app.journal.keep_runs_whole(days, &who.name).await?;
+    }
     if let Some(folder) = folder {
         app.engine.write_logs_in(folder, &who).await?;
     }
@@ -124,4 +143,59 @@ async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) 
     let mut answer = shown(&app).await;
     answer["let_go"] = json!(let_go);
     Ok(Json(answer))
+}
+
+/// For how many days a project keeps its runs whole: its own, where it
+/// said one, and the factory's.
+async fn project_shown(app: &App, project: &str) -> Result<Value> {
+    let own = runs::archive::own_whole_days(&app.journal, project).await?;
+    let kept = runs::archive::whole_days(&app.journal, project).await?;
+    Ok(json!({
+        "project": project, "own": own.map(|days| days.map_or(json!("always"), |days| json!(days))),
+        "days": kept, "factory": app.journal.logs_kept().await.runs_whole(),
+    }))
+}
+
+/// Whoever may change the project, and finds it.
+async fn may_change(app: &App, who: &kernel::Principal, project: &str) -> Result<()> {
+    who.require("projects:write")?;
+    if !who.opens(project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")));
+    }
+    app.studio.projects.get(project).await.map(|_| ())
+}
+
+async fn project_said(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
+    who.require("projects:read")?;
+    if !who.opens(&project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")).into());
+    }
+    app.studio.projects.get(&project).await?;
+    Ok(Json(project_shown(&app, &project).await?))
+}
+
+/// `{ "days": N | "always" | "usual" }`: for how many days the project's
+/// runs stay whole before they are packed into its archive, or the
+/// factory's span again.
+async fn project_say(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Json(asked): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    may_change(&app, &who, &project).await?;
+    let days = match asked.get("days") {
+        Some(Value::String(said)) if said == "usual" => None,
+        Some(Value::String(said)) if said == "always" => Some(0),
+        Some(Value::Number(days)) if days.as_u64().is_some_and(|days| days > 0) => {
+            Some(days.as_u64().map_or(0, |days| u32::try_from(days).unwrap_or(u32::MAX)))
+        }
+        _ => return Err(Error::invalid("`days` is a number of days, 1 at least, `always` or `usual`").into()),
+    };
+    runs::archive::keep_whole_days(&app.journal, &project, days, &who.name).await?;
+    Ok(Json(project_shown(&app, &project).await?))
 }

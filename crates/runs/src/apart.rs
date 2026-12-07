@@ -76,6 +76,8 @@ pub const TABLES: &[(&str, Told)] = &[
     // And so does how far a loop of one has come, which is there only
     // while the run is under way.
     ("step_elements", Told::Run("run")),
+    // Which numbers a packed run named: it goes where its run goes.
+    ("run_named", Told::Run("run")),
     // Found by project as a project's conductor starts: it says.
     ("places", Told::SaysOrProcess("instance")),
     // What is alive and what is under way, each kept by project by the

@@ -3745,6 +3745,7 @@ name = "runs"
 version = "0.4.0"
 dependencies = [
  "behaviour",
+ "flate2",
  "journal",
  "kernel",
  "regex-lite",
@@ -4076,6 +4077,7 @@ dependencies = [
  "manual",
  "people",
  "runner",
+ "runs",
  "rusqlite",
  "serde",
  "serde_json",

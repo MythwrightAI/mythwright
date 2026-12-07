@@ -97,7 +97,16 @@ pub struct Keeping {
     /// it is said to be stuck; [`STUCK_AFTER`] where nothing is said.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stuck_after: Option<u32>,
+    /// For how many days a run that ended stays whole, before its steps
+    /// and its event's data are packed into its project's archive
+    /// (`runs::archive`): 0 for always, and [`RUNS_WHOLE`] where nothing
+    /// is said. A project may say its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runs_whole: Option<u32>,
 }
+
+/// For how many days a run stays whole unless the owner says otherwise.
+pub const RUNS_WHOLE: u32 = 90;
 
 /// How far the detail of runs' steps was let go of: what was last before
 /// `before` (milliseconds since 1970), as it was kept for `days`.
@@ -122,6 +131,15 @@ impl Keeping {
     /// How many times its usual time a step may take before it is stuck.
     pub fn stuck_after(&self) -> u32 {
         self.stuck_after.unwrap_or(STUCK_AFTER)
+    }
+
+    /// For how many days a run stays whole: none for always.
+    pub fn runs_whole(&self) -> Option<u32> {
+        match self.runs_whole {
+            Some(0) => None,
+            Some(days) => Some(days),
+            None => Some(RUNS_WHOLE),
+        }
     }
 }
 
@@ -248,6 +266,22 @@ impl Journal {
         let was = self.logs_kept().await;
         let now =
             Keeping { stuck_after: times, by: Some(by.to_string()), at: Some(self.now_ms()), ..was.clone() };
+        self.kv_set(KEEPS, KEY, &json!(now)).await?;
+        Ok((was, now))
+    }
+
+    /// Says for how many days a run stays whole: `days`, 0 for always, or
+    /// [`RUNS_WHOLE`] with nothing. Gives back what was said before and now.
+    pub async fn keep_runs_whole(&self, days: Option<u32>, by: &str) -> Result<(Keeping, Keeping)> {
+        if let Some(days) = days.filter(|days| *days > MOST_DAYS) {
+            return Err(Error::invalid(format!(
+                "a run is kept whole for {MOST_DAYS} days at most, and {days} is more; or say `always`, or `usual` \
+                 for {RUNS_WHOLE}"
+            )));
+        }
+        let was = self.logs_kept().await;
+        let now =
+            Keeping { runs_whole: days, by: Some(by.to_string()), at: Some(self.now_ms()), ..was.clone() };
         self.kv_set(KEEPS, KEY, &json!(now)).await?;
         Ok((was, now))
     }

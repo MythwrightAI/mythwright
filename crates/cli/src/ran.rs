@@ -83,9 +83,9 @@ fn log_lines(log: &Value) -> Vec<String> {
 /// step's log begins with what it was handed.
 pub async fn logs(client: &Client, args: &Args) -> Result<(), String> {
     let (keep, folder) = (args.value("keep"), args.value("folder"));
-    let (received, stuck) = (args.value("received-kept"), args.value("stuck-after"));
-    if keep.is_some() || folder.is_some() || received.is_some() || stuck.is_some() || args.word(1).is_none() {
-        return kept(client, keep, folder, [received, stuck]).await;
+    let said = [args.value("received-kept"), args.value("stuck-after"), args.value("runs-whole")];
+    if keep.is_some() || folder.is_some() || said.iter().any(Option::is_some) || args.word(1).is_none() {
+        return kept(client, keep, folder, said).await;
     }
     let run = args.need(1, "the run's id")?;
     if let Some(step) = args.word(2) {
@@ -131,10 +131,10 @@ async fn kept(
     client: &Client,
     keep: Option<&str>,
     folder: Option<&str>,
-    [received, stuck]: [Option<&str>; 2],
+    [received, stuck, whole]: [Option<&str>; 3],
 ) -> Result<(), String> {
-    let found = match (keep, folder, received, stuck) {
-        (None, None, None, None) => client.get("/api/system/logs").await?,
+    let found = match (keep, folder, received, stuck, whole) {
+        (None, None, None, None, None) => client.get("/api/system/logs").await?,
         _ => {
             let mut asked = json!({});
             if let Some(keep) = keep {
@@ -174,6 +174,17 @@ async fn kept(
                     }
                 };
             }
+            if let Some(whole) = whole {
+                asked["runs_whole"] = match whole.parse::<u64>() {
+                    Ok(days) => json!(days),
+                    Err(_) if whole == "always" || whole == "usual" => json!(whole),
+                    Err(_) => {
+                        return Err(format!(
+                            "`--runs-whole` is a number of days, `always` or `usual`: not `{whole}`"
+                        ));
+                    }
+                };
+            }
             client.post("/api/system/logs", asked).await?
         }
     };
@@ -206,6 +217,12 @@ async fn kept(
                  than ten seconds."
             ));
         }
+        lines.push(match found["runs_whole"].as_u64() {
+            Some(days) => format!(
+                "A run is whole for {days} days; its steps are then packed into its project's archive."
+            ),
+            None => "Every run is kept whole.".to_string(),
+        });
         lines.retain(|line| !line.is_empty());
         let before: Vec<&str> = list(&found["before"]).iter().filter_map(Value::as_str).collect();
         if !before.is_empty() {

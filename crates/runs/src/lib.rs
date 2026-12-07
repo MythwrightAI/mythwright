@@ -39,9 +39,13 @@
 //! stops are under way ([`stops`]), what a stop by name is to leave be
 //! ([`unless`]), and what the steps of a run left under way come to
 //! ([`left`]).
+//!
+//! And where an ended run's steps go once it is older than its project
+//! keeps runs whole, and are read back from ([`archive`]).
 
 pub mod address;
 pub mod apart;
+pub mod archive;
 pub mod asked;
 pub mod beside;
 pub mod copy;

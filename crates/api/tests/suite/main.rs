@@ -260,6 +260,7 @@ mod ownround;
 mod ownscript;
 mod ownstyle;
 mod ownviews;
+mod packed;
 mod pageblocks;
 mod paged;
 mod pagediscussions;

@@ -409,6 +409,18 @@ impl Journal {
         &self.inner.name
     }
 
+    /// The data folder of the factory this is a journal of: the folder its
+    /// own database is a file in. None for a factory in memory. What is
+    /// kept beside the journals as files of their own (`runs::archive`)
+    /// is found from it, whichever journal is asked.
+    pub fn data_folder(&self) -> Option<std::path::PathBuf> {
+        let factory = match &self.inner.measured_in {
+            Some(factory) => factory.upgrade()?,
+            None => self.inner.clone(),
+        };
+        factory.db.file()?.parent().map(std::path::Path::to_path_buf)
+    }
+
     /// Which factory it is a journal of, as a number that is the same for every journal of one factory and another for
     /// every other factory open in the same program (a test's): for what is said in memory of a write in flight, so
     /// that a write of a row of the same id in another factory never takes it.

@@ -159,6 +159,8 @@ const TAKES_VALUE: &[&str] = &[
     "received-kept",
     // How many times its usual time a step may take before it is said to be stuck (`logs --stuck-after`).
     "stuck-after",
+    // For how many days a run stays whole before its steps are packed into its project's archive (`logs --runs-whole`).
+    "runs-whole",
     "count",
     "prompt",
     "to",

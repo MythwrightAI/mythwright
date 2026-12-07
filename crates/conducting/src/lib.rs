@@ -141,5 +141,6 @@ impl Conducting {
 pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
+    actions::register_pack(registry, conducting);
     told::register(registry, conducting);
 }

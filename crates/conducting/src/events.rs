@@ -33,6 +33,19 @@ pub fn events() -> Vec<EventSpec> {
             .field("conductor", String, "the conductor that looks after it now")
             .maybe("was", String, "the conductor that looked after it before, no longer live; none where nothing did")
             .maybe("project", String, "the process's project; none for what is nobody's"),
+        EventSpec::new(runs::archive::PACKED, "A part of a project's archive of runs was written and named: the steps and the event's data of the runs in it are read from it from now.")
+            .field("project", String, "the project, by its id; `@` for the runs of no project")
+            .field("day", String, "the day its runs ended")
+            .field("part", String, "the part, as its file is named without `.gz`")
+            .field("runs", Number, "the runs packed")
+            .field("steps", Number, "their steps")
+            .field("before", Number, "the bytes of what was packed, as lines")
+            .field("after", Number, "the bytes of the part"),
+        EventSpec::new(runs::archive::UNREAD, "A part of a project's archive of runs that a row names could not be read: said once a day at most for each.")
+            .field("project", String, "the project, by its id; `@` for the runs of no project")
+            .field("part", String, "the part's file")
+            .maybe("run", String, "the run that was asked for, where one was")
+            .field("reason", String, "why, and what follows"),
         EventSpec::new(OFFER_TAKEN, "Somebody took what a conductor's message offers: what it began, or found begun by them already.")
             .field("message", String, "the conductor's message")
             .field("channel", String, "the channel it was said in")
@@ -42,5 +55,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("found", Bool, "whether it was begun by them already, and nothing more was")
             .field("by", String, "who took it, as an actor"),
     ];
-    behaviour::events::heard(all, &[("process", "blueprints:read"), ("message", "channels:read")])
+    behaviour::events::heard(
+        all,
+        &[("process", "blueprints:read"), ("runs", "blueprints:read"), ("message", "channels:read")],
+    )
 }

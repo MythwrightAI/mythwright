@@ -170,6 +170,8 @@ impl Trash {
         // project of its name made since has them, and they are left alone.
         if self.projects.dir_of(project).is_none() {
             let _ = std::fs::remove_dir_all(self.projects.place_of(project));
+            // Its archive of runs, kept until now as its journal was.
+            runs::archive::Archive::of(&self.factory).forget(project).await?;
             if let Some(also) = &self.also {
                 also(project.to_string()).await?;
             }

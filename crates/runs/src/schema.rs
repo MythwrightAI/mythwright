@@ -564,6 +564,34 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- process from before has only its blueprint's.
     ALTER TABLE instances ADD COLUMN labelled TEXT;
 ",
+    "
+    -- Where an ended run's steps and its event's data went, once they were
+    -- packed into its project's archive (`crate::archive`): the member of
+    -- a part that holds them, `<day>.<part>.<n>@<offset>+<length>`, and
+    -- nothing while they are here. And every number a packed run's event,
+    -- as it was, and its steps' outputs named (`\"seq\":N,`), with the run
+    -- that said what was numbered so where its copy says one (`said_by`):
+    -- what a removal of a comment's words finds a packed run by, its steps
+    -- being no longer here to be searched. Written in the write that packs
+    -- the run. A column and a table added, which rewrite nothing and read
+    -- no row.
+    ALTER TABLE runs ADD COLUMN archived TEXT;
+    CREATE TABLE run_named (
+        seq INTEGER NOT NULL,
+        run TEXT NOT NULL,
+        said_by TEXT,
+        PRIMARY KEY (seq, run)
+    ) WITHOUT ROWID;
+    CREATE INDEX run_named_run ON run_named (run);
+    CREATE INDEX run_named_said_by ON run_named (said_by) WHERE said_by IS NOT NULL;
+",
+    "
+    -- When each run ended, indexed: packing asks for the ended runs not
+    -- packed before a day, and a removal's walk for those that ended
+    -- since a comment was said, each in place of every row of a year.
+    -- Reads every row of the table once, as it is opened.
+    CREATE INDEX runs_finished ON runs (finished);
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

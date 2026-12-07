@@ -37,7 +37,8 @@ use serde_json::json;
 
 use crate::DATABASE_FILE;
 use crate::snapshot::{
-    self, ATTACHMENTS, DATABASE, EXTENSIONS, LeftOut, Manifest, OWN, Origin, PROJECTS, Removed, TRASH,
+    self, ARCHIVE, ATTACHMENTS, DATABASE, EXTENSIONS, LeftOut, Manifest, OWN, Origin, PROJECTS, Removed,
+    TRASH,
 };
 use crate::tree::{self, Copier, Tally};
 
@@ -329,6 +330,7 @@ impl Plan {
         copier.folder(&from.join(EXTENSIONS), &data.join(EXTENSIONS), EXTENSIONS, &mut tally)?;
         copier.folder(&from.join(TRASH), &data.join(TRASH), TRASH, &mut tally)?;
         copier.folder(&from.join(OWN), &data.join(OWN), OWN, &mut tally)?;
+        copier.folder(&from.join(ARCHIVE), &data.join(ARCHIVE), ARCHIVE, &mut tally)?;
 
         // What a scan will compare the projects' files with is what is
         // there now; and the factory is told what it was started from.
