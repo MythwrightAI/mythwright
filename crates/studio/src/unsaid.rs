@@ -21,7 +21,12 @@
 //! Only a row written about when the daemon last stopped can be one of
 //! these: a move is said in the moment after it is written. So a board is
 //! looked at once for a start of the daemon (asked again, it answers at
-//! once that there is nothing), and of its cards only those written since
+//! once that there is nothing), and again only where one of its cards has
+//! been written since with nothing said of it, or with what was to be
+//! said of it not kept ([`Owed`]): a stage looks at its column only once
+//! its board is settled (`board.list`), and a look that came after such a
+//! row would otherwise take the card up with its move never said, at that
+//! start or any after (card 1044). Of its cards only those written since
 //! a minute before the last thing the journal kept before this start are
 //! looked at closely, and where the board is kept here those are all
 //! that is read of it; on a board of thousands of cards said long ago
@@ -57,20 +62,54 @@ const OF_LATE: usize = 2000;
 /// milliseconds: far longer than the moment between the two.
 const ABOUT_THEN_MS: i64 = 60_000;
 
+/// The projects whose board has had a card written, since it was last
+/// looked at, with nothing said of it, or with what was to be said of it
+/// not kept (a board kept as files or by a store service, written and then
+/// said): each is owed a look again ([`Board::settle`]). A card's row and
+/// what is said of it are one write where the board is in the database,
+/// and nothing this program does writes a card's row saying nothing; so
+/// this is a row put in as it was found, or a saying refused after the
+/// row was written, and the look it is owed is rare.
+#[derive(Clone, Default)]
+pub(crate) struct Owed(std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>);
+
+impl Owed {
+    pub(crate) fn owe(&self, project: &str) {
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(project.to_string());
+    }
+
+    /// Whether `project`'s board was owed a look, which it no longer is.
+    fn take(&self, project: &str) -> bool {
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(project)
+    }
+}
+
 impl Board {
     /// Says, of each card of `project`'s board that was moved or added
     /// with nobody told, that it was: the cards it was said of, each with
     /// where it was last said to be (nowhere, of one never said to be
-    /// made) and where it is. Once for a start of the daemon: asked
-    /// again, it answers at once that there is nothing.
+    /// made) and where it is. Once for a start of the daemon, and again
+    /// where the board is [`Owed`] a look: asked again otherwise, it
+    /// answers at once that there is nothing.
     pub async fn settle(&self, project: &str) -> Result<Vec<Value>> {
         // Held for the whole of the look: whoever asks meanwhile waits,
-        // and is told there is nothing more.
+        // and is told there is nothing more. What is owed is taken under
+        // it, so a card written with nothing said after this look began
+        // is owed the next.
         let mut settled = self.settled.lock().await;
-        if settled.contains(project) {
+        let owed = self.collections.owed.take(project);
+        if settled.contains(project) && !owed {
             return Ok(Vec::new());
         }
-        let late = self.unsaid(project).await?;
+        let late = match self.unsaid(project).await {
+            Ok(late) => late,
+            Err(failed) => {
+                if owed {
+                    self.collections.owed.owe(project);
+                }
+                return Err(failed);
+            }
+        };
         settled.insert(project.to_string());
         Ok(late)
     }
