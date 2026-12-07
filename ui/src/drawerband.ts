@@ -37,3 +37,14 @@ export function bandFor(mark: HTMLElement | null, page: HTMLElement | null, slot
 export function useBanded(mark: HTMLElement | null): HTMLElement | null {
   return bandFor(mark, bandOf.value, bandSlot.value);
 }
+
+/**
+ * The place in the drawer's head where a document peeked at in it says where it is (the owner, 2026-12-07: "breadcrumb
+ * should be up a level, across from the collapse/open in new tab buttons"): its path is carried there by a portal, as
+ * a page's action row is to the band.
+ */
+export const whereSlot = signal<HTMLElement | null>(null);
+/** Said by the drawer's head as the slot is drawn and taken away. */
+export const holdWhere = (at: HTMLElement | null): void => {
+  if (whereSlot.peek() !== at) whereSlot.value = at;
+};

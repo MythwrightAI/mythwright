@@ -1,7 +1,8 @@
 // The door of a private channel, as the page offers it: the switch in
 // the dialog that makes a channel, the lines of a channel's menu that
 // make it private, open it again and leave it, what each asks first,
-// and adding to a channel from where its members are listed.
+// and the Add member under its members, which opens the same dialog as
+// the channel's head (`AddChannelMember`).
 //
 // A private channel is one kept to its members: read by whoever is in
 // it and nobody else, which is the daemon's to hold. Here a line is
@@ -11,16 +12,16 @@
 // it was asked.
 
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import type { Channel, Member } from '../api.ts';
-import { kindSaid } from '../external.ts';
+import type { Channel } from '../api.ts';
 import { calledOf, hashed, lastPerson, mayAdd, mayKeep, mayLeave, mayOpen } from '../kept.ts';
 import type { Asks } from '../kept.ts';
-import { agents, attempt, channels, me, toast } from '../store.ts';
+import { attempt, channels, me, toast } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { actorKind, classes, isBot } from '../util.ts';
+import { actorKind, isBot } from '../util.ts';
 import type { Offered } from './grouped.tsx';
+import { AddChannelMember } from './participants.tsx';
 import { signs } from './signs.tsx';
 
 /** What is being asked about a channel's door, if anything is. */
@@ -86,7 +87,7 @@ export function AskDoor() {
   const close = () => (asking.value = null);
   if (asked.kind === 'keep') return <Keep key={channel.id} channel={channel} onClose={close} />;
   if (asked.kind === 'open') return <OpenAgain key={channel.id} channel={channel} onClose={close} />;
-  return <AddTo key={channel.id} channel={channel} onClose={close} />;
+  return <AddChannelMember key={channel.id} channel={channel} onClose={close} />;
 }
 
 /** Asks whether an open channel is to be private, saying who then reads it. */
@@ -178,62 +179,6 @@ function OpenAgain({ channel, onClose }: { channel: Channel; onClose: () => void
           </button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-/**
- * Adds somebody who is there to a channel: the people with an account
- * here and the agents of this factory, but for those in it already. One
- * the daemon will not have in it is said why, in its own sentence, on
- * their line.
- */
-function AddTo({ channel, onClose }: { channel: Channel; onClose: () => void }) {
-  const [people, setPeople] = useState<Member[] | null>(null);
-  const [refused, setRefused] = useState<Record<string, string>>({});
-  useEffect(() => void attempt(() => api.people()).then((found) => setPeople(found ?? [])), []);
-  const here = new Set(channel.members.map((member) => member.actor));
-  const others: Member[] = [
-    ...(people ?? []),
-    ...agents.value.map((agent) => ({ actor: `agent:${agent.name}`, name: agent.name })),
-  ].filter((one) => !here.has(one.actor));
-  const add = async (one: Member) => {
-    try {
-      await api.addPerson(channel.id, one.actor);
-      const { [one.actor]: _was, ...rest } = refused;
-      setRefused(rest);
-    } catch (why) {
-      setRefused({ ...refused, [one.actor]: said(why) });
-    }
-  };
-  return (
-    <Modal onClose={onClose}>
-      <h2>Add to {hashed(channel)}</h2>
-      {channel.kept && <p class="muted">They will read everything said here so far.</p>}
-      {people === null ? (
-        <p class="faint">Looking up who is here</p>
-      ) : others.length === 0 ? (
-        <p>Everybody who is here is in this channel already.</p>
-      ) : (
-        <div class="stack kept-adding">
-          {others.map((one) => (
-            <div key={one.actor} class={classes('kept-add', refused[one.actor] && 'refused')}>
-              <span class="grow truncate">{one.name}</span>
-              <span class="faint">{kindSaid(one.actor, agents.value)}</span>
-              <button aria-label={`Add ${one.name}`} onClick={() => void add(one)}>
-                Add
-              </button>
-              {refused[one.actor] && <p role="alert">{refused[one.actor]}</p>}
-            </div>
-          ))}
-        </div>
-      )}
-      <p class="faint kept-note">Somebody new (an agent, a bot, a person with no account yet) is added from the channel's head.</p>
-      <div class="row" style="justify-content:flex-end">
-        <button type="button" onClick={onClose}>
-          Done
-        </button>
-      </div>
     </Modal>
   );
 }

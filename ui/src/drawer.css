@@ -6,7 +6,9 @@
    always was, never wider than the workbench less 20 px. */
 .drawer, .drawer-leaving {
   position: absolute; top: 37px; right: 0; bottom: 0; width: var(--drawer-room);
-  background: var(--bg1); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  background: var(--ground); border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none;
+  /* What is held at the top of a page in it (its path, the tools while it is written) is drawn on this ground too. */
+  --ground: var(--bg1);
   display: flex; flex-direction: column; overflow: hidden; z-index: 5;
 }
 .main { container: main / inline-size; --drawer-room: min(var(--drawer-width, 400px), calc(100% - 20px)); }
@@ -184,3 +186,7 @@
 /* The mark a row leaves where it stands in its page: no room, on the row's middle. */
 .acts-mark { flex: none; align-self: center; width: 0; height: 0; }
 
+/* A document peeked at says where it is in the drawer's head, across from its buttons (`whereSlot`, `drawerband.ts`). */
+.drawer-head .drawer-where { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }
+.drawer-head .drawer-where + .grow { display: none; }
+.drawer-head .drawer-where > .topic-path { flex: 1 1 auto; min-width: 0; padding: 0; flex-wrap: nowrap; }

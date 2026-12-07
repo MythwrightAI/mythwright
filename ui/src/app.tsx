@@ -51,7 +51,8 @@ import {
   turned,
   unread,
 } from './store.ts';
-import { holdBand } from './drawerband.ts';
+import { holdBand, holdWhere } from './drawerband.ts';
+import { peekOf } from './views/docpeek.tsx';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
 import { openedOut } from './views/drawerout.tsx';
@@ -217,6 +218,7 @@ export function App() {
                 Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881). */}
             <PanelHead
               class="drawer-head"
+              first={peekOf(drawer.value) && !phone.value ? <div class="drawer-where" ref={holdWhere} /> : undefined}
               title={(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? null : drawer.value.title}
               acts={
                 <>

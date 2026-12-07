@@ -34,17 +34,6 @@ export function isExternal(slot: { adapter: string } | null | undefined): boolea
   return slot?.adapter === EXTERNAL;
 }
 
-/**
- * What somebody offered to be added to a channel is, in a word or two: a
- * person, an agent, or an agent the factory does not start, which is said
- * so that nobody takes it for one the factory runs.
- */
-export function kindSaid(actor: string, slots: readonly { name: string; adapter: string }[]): string {
-  if (!actor.startsWith('agent:')) return 'person';
-  const name = actor.slice('agent:'.length);
-  return isExternal(slots.find((slot) => slot.name === name)) ? 'agent (external)' : 'agent';
-}
-
 /** As much of a card, and of its board, as this reads. */
 export interface Carded {
   id: string;
