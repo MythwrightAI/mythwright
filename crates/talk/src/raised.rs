@@ -9,11 +9,13 @@
 //! a card's wait told by `std/told` and by its chain's first rung, the
 //! first done again after a stop, and told a third time).
 //!
-//! A row goes with its line wherever the line goes for good; a line taken
-//! into the Trash with its channel keeps its rows, and has them again
-//! when it comes back.
+//! A row goes with its line: deleted with it where it goes for good, and
+//! taken into the Trash with it as its channel is ([`take_of`], kept in
+//! the channel's entry beside its lines), given back with it, and gone
+//! with that entry once the Trash is emptied.
 
 use rusqlite::{Connection, params};
+use serde_json::{Value, json};
 
 /// The step at the end of the inbox's tables that keeps them.
 pub(crate) const STEP: &str = "
@@ -59,4 +61,21 @@ pub(crate) fn forget(connection: &Connection, which: &str, value: &str) -> rusql
         &format!("DELETE FROM inbox_raised WHERE line IN (SELECT id FROM inbox WHERE {which})"),
         [value],
     )
+}
+
+/// Takes out what raised the lines that open `place`, for the Trash to
+/// keep with them: each row as `{ line, said_by }`, as they are written
+/// again when the lines are given back.
+pub(crate) fn take_of(connection: &Connection, place: &str) -> rusqlite::Result<Value> {
+    let rows: Vec<Value> = connection
+        .prepare(
+            "SELECT line, said_by FROM inbox_raised
+             WHERE line IN (SELECT id FROM inbox WHERE place = ?1) ORDER BY line, said_by",
+        )?
+        .query_map([place], |row| {
+            Ok(json!({ "line": row.get::<_, String>(0)?, "said_by": row.get::<_, String>(1)? }))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    forget(connection, "place = ?1", place)?;
+    Ok(Value::Array(rows))
 }
