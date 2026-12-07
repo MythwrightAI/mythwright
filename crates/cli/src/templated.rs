@@ -86,6 +86,7 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         "steps": steps,
         "on_stop": args.value("on-stop"),
         "order": args.value("order"),
+        "works": args.value("works"),
         "reads": shown("reads", "no-reads"),
         "changes": shown("changes", "no-changes"),
         "git": args.value("git"),

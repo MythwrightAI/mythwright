@@ -336,6 +336,15 @@ impl Agents {
                 None => self.last_of_name(&name).await?,
             },
             environment,
+            // A new one of no project works where it is asked (card 870, A3); one from before, and one of a
+            // project, in its own folder, as ever.
+            works: match (spec.works.as_deref(), &existing) {
+                (Some(said), _) => crate::placed::works(said)?,
+                (None, Some(slot)) => slot.works.clone(),
+                (None, None) if project.is_none() => crate::placed::ASKED.to_string(),
+                (None, None) => crate::placed::OWN.to_string(),
+            },
+            placed: false,
         };
         if let Some(into) = &into {
             self.may_be_in(into, &slot)?;
@@ -392,7 +401,7 @@ impl Agents {
                     params![crate::removed::SESSIONS, format!("{}/", row.name), format!("{}0", row.name), row.name, row.adapter],
                 )?;
                 within.execute(
-                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)"),
+                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)"),
                     params![
                         row.name,
                         row.adapter,
@@ -419,7 +428,8 @@ impl Agents {
                         row.environment,
                         row.steps,
                         row.on_stop,
-                        row.order
+                        row.order,
+                        row.works
                     ],
                 )?;
                 let now = row.project.as_deref().filter(|project| !project.is_empty());

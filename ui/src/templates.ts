@@ -16,6 +16,8 @@ export interface Template {
   says: string;
   /** Where its agents work: the project the door says, or none. */
   project: 'ask' | 'none';
+  /** Where its agents of no project work, where it says: the project of what each is asked about, or their own folder. */
+  works?: 'asked' | 'own' | null;
   offered: boolean;
   first: boolean;
   role?: string | null;

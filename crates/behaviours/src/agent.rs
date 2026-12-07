@@ -88,6 +88,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
             text(""),
             "The order it takes what waits in: `oldest`, `people_first` or `cards_first`. If empty, as it was; a new one's is the oldest first.",
         ),
+        (
+            "works",
+            "text",
+            text(""),
+            "Where it works being of no project: `own` (its own folder, whatever it is asked about) or `asked` (the project of what each turn is about). If empty, as it was; a new one of no project works where it is asked.",
+        ),
         ("joins", "text", text(""), "A channel it is brought into, to listen in; none, if empty."),
         (
             "reports",
@@ -109,6 +115,7 @@ pub fn behaviour() -> Stands {
     let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
     let settings = one_of(settings, "order", &["", "oldest", "people_first", "cards_first"]);
     let settings = one_of(settings, "usual", &["on", "off"]);
+    let settings = one_of(settings, "works", &["", "own", "asked"]);
     let mut meta = meta(NAME, VERSION, DESCRIPTION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
     // It holds its slot as long as it stands: kept as it goes, as its text.
     meta.keeps_nothing = false;
@@ -140,7 +147,7 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "usual": a("usual"),
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
-        "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "channel": a("joins"),
+        "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "works": a("works"), "channel": a("joins"),
         "reports": a("reports"),
     });
     steps.must("agent", "agent.ensure", with)?;
