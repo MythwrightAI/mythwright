@@ -54,6 +54,24 @@ pub(crate) struct Lined {
     pub(crate) finished: i64,
     pub(crate) line: String,
     pub(crate) steps: usize,
+    /// Its event as its row keeps it, and as it is to keep it once packed.
+    pub(crate) event: String,
+    packed_event: String,
+    /// The numbers it named, each with who said it (`run_named`).
+    named: Vec<(u64, Option<String>)>,
+}
+
+impl Lined {
+    /// What its naming writes, worked out off the journal's thread: the
+    /// write only checks that the run still reads so.
+    fn prepared(mut self) -> Lined {
+        let line: Value = serde_json::from_str(&self.line).unwrap_or_default();
+        let texts = searched(&line, &self.event);
+        self.named =
+            super::named::named(&texts.iter().map(String::as_str).collect::<Vec<_>>()).into_iter().collect();
+        self.packed_event = without_data(&self.event);
+        self
+    }
 }
 
 /// A run's line as it would be packed now: none where it is packed, has
@@ -64,8 +82,8 @@ pub(crate) fn line_of(connection: &Connection, id: &str) -> rusqlite::Result<Opt
         [id],
         |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
     ))?;
-    let Some((event, Some(finished), None)) = row else { return Ok(None) };
-    let event: Value = serde_json::from_str(&event).unwrap_or_default();
+    let Some((kept, Some(finished), None)) = row else { return Ok(None) };
+    let event: Value = serde_json::from_str(&kept).unwrap_or_default();
     let mut steps = Vec::new();
     let mut asked = connection
         .prepare_cached(&format!("SELECT * FROM steps WHERE run = ?1 ORDER BY {}", crate::runs::IN_ORDER))?;
@@ -81,7 +99,15 @@ pub(crate) fn line_of(connection: &Connection, id: &str) -> rusqlite::Result<Opt
     let count = steps.len();
     let line =
         json!({ "run": id, "data": event.get("data").cloned().unwrap_or(Value::Null), "steps": steps });
-    Ok(Some(Lined { id: id.to_string(), finished, line: line.to_string(), steps: count }))
+    Ok(Some(Lined {
+        id: id.to_string(),
+        finished,
+        line: line.to_string(),
+        steps: count,
+        event: kept,
+        packed_event: String::new(),
+        named: Vec::new(),
+    }))
 }
 
 /// A column as a line keeps it: as it is in the row.
@@ -238,6 +264,7 @@ impl Archive {
                 break;
             }
             for one in piece {
+                let one = one.prepared();
                 after = (one.finished, one.id.clone());
                 writer.add(&one.id, &one.line).map_err(Error::from)?;
                 lined.push(one);
@@ -274,7 +301,9 @@ impl Archive {
             let transaction = writing.transaction();
             // Every run reads as it was packed, or nothing is named.
             for (one, _) in &places {
-                if line_of(transaction, &one.id)?.is_none_or(|now| now.line != one.line) {
+                if line_of(transaction, &one.id)?
+                    .is_none_or(|now| now.line != one.line || now.event != one.event)
+                {
                     return Ok(false);
                 }
             }
@@ -385,19 +414,14 @@ fn next_part(folder: &std::path::Path, day: &str) -> u64 {
 
 /// What the write that names a part writes of one of its runs.
 fn name(connection: &Connection, one: &Lined, place: &Place) -> rusqlite::Result<()> {
-    let event: String =
-        connection.query_row("SELECT event FROM runs WHERE id = ?1", [&one.id], |row| row.get(0))?;
-    let line: Value = serde_json::from_str(&one.line).unwrap_or_default();
     let mut insert = connection
         .prepare_cached("INSERT OR IGNORE INTO run_named (seq, run, said_by) VALUES (?1, ?2, ?3)")?;
-    for (seq, said_by) in
-        super::named::named(&searched(&line, &event).iter().map(String::as_str).collect::<Vec<_>>())
-    {
-        insert.execute(params![seq as i64, one.id, said_by])?;
+    for (seq, said_by) in &one.named {
+        insert.execute(params![*seq as i64, one.id, said_by])?;
     }
     connection.execute(
         "UPDATE runs SET archived = ?2, event = ?3 WHERE id = ?1",
-        params![one.id, place.said(), without_data(&event)],
+        params![one.id, place.said(), one.packed_event],
     )?;
     connection.execute("DELETE FROM steps WHERE run = ?1", [&one.id])?;
     Ok(())
