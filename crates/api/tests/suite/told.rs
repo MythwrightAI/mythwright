@@ -535,11 +535,12 @@ pub(crate) fn held_to(
 /// and why each is no second answer to who may be told.
 const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/routes/bookmarked.rs",
-        "let source = Source::actor(\"system\").taking(event.source.takes.as_deref());",
+        "crates/api/src/fetched.rs",
+        "let takes = event.source.takes.clone();",
         1,
-        "what fetches a bookmarked page saying it kept it as taking what the page's revision took (card 967), so that \
-         the one question is asked of it as anybody is told: it hands nothing over itself",
+        "what fetches a bookmarked page saying it kept it as taking what the page's revision or the document's file \
+         took (cards 967, 1018), so that the one question is asked of it as anybody is told: it hands nothing over \
+         itself",
     ),
     (
         "crates/talk/src/followers.rs",

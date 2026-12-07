@@ -41,6 +41,7 @@ import { titled } from '../table.ts';
 import { hasDesign } from '../designheld.ts';
 import { tabTitle } from '../workbench.tsx';
 import { listed as listedIn } from '../workspaces.ts';
+import { kindSign } from './signs.tsx';
 
 export type Panel = 'resources' | 'channels' | 'topics' | 'inbox';
 
@@ -127,7 +128,9 @@ export function PanelSeek({ panel }: { panel: Panel }) {
       </div>
       {offered && (
         <button class="nav-item panel-everywhere" onClick={() => searchEverything(text.trim())}>
-          <span class="glyph" aria-hidden="true">⌕</span>
+          <span class="glyph" aria-hidden="true">
+            {kindSign('seek', 14)}
+          </span>
           {/* Wrapped, never cut: the words typed are what the line is about, and are shown whole however narrow the panel. */}
           <span class="panel-everywhere-says">
             Search everything for <span class="panel-everywhere-words">{offered.words}</span>

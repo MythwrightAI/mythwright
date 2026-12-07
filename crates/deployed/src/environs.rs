@@ -77,7 +77,7 @@ pub(crate) async fn seen(
     let page = page_seen(app, who, project).await?;
     let environment =
         app.engine.environment_of(project, name).await?.ok_or_else(|| missing(project, name))?;
-    match Looking::of(who).sees(&page, &environment) {
+    match Looking::of(who, project).sees(&page, &environment) {
         true => Ok(environment),
         false => Err(missing(project, name)),
     }
@@ -86,7 +86,7 @@ pub(crate) async fn seen(
 /// Who `project`'s environments are kept to, refused where `who` is not let in.
 pub(crate) async fn page_seen(app: &App, who: &Principal, project: &str) -> kernel::Result<Vec<String>> {
     let page = app.engine.environments_page(project).await?;
-    match Looking::of(who).sees_page(&page) {
+    match Looking::of(who, project).sees_page(&page) {
         true => Ok(page),
         false => Err(environments::members::page_kept_from(project)),
     }
@@ -113,7 +113,7 @@ async fn listed(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     who.require("projects:read")?;
     project(&app, &id).await?;
     let page = page_seen(&app, &who, &id).await?;
-    let looking = Looking::of(&who);
+    let looking = Looking::of(&who, &id);
     let environments = app.engine.environments_of(&id).await?;
     let under = crate::deploys::under(&app, &who, &id).await;
     let mut shown = Vec::new();

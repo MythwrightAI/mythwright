@@ -295,7 +295,7 @@ try {
 
   // Chevrons chosen in Settings: the icon is in the fold's square, and turns into the chevron while the line is pointed at.
   const folds = async (word) => {
-    await page.goto(`${url}/settings`);
+    await page.goto(`${url}/settings/appearance`);
     const chosen = page.locator('.appearance-setting').getByRole('radio', { name: word, exact: true });
     await chosen.click();
     await page.waitForFunction((word) => (document.documentElement.dataset.folds ?? 'boxes') === word.toLowerCase(), word);

@@ -3,7 +3,8 @@
 //! says it does so. One thing fetched is one key of a kind (`kind`, the folder it is kept in and the small state's
 //! namespace it is remembered in): asked once, whether it answered or not, and never again; what it gave kept as a
 //! file of the data folder and handed to pages from there. Nothing here fetches as a page is viewed: whoever calls
-//! [`Fetcher::once`] does so as something is written.
+//! [`Fetcher::once`] does so as something is written ([`WRITTEN`]: a page of a wiki or a document of a library, by
+//! whoever writes it).
 //!
 //! Over https as over http: the certificates are the system's (the platform verifier), the cryptography `ring`'s,
 //! installed as the process's provider where every client is built (`link::tls`).
@@ -12,8 +13,11 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use journal::Journal;
-use kernel::{Error, Result, Source};
+use kernel::{Error, Event, Principal, Result, Source};
 use serde_json::{Value, json};
+use studio::Store;
+
+use crate::state::App;
 
 /// How long a site is given to answer, and how many times it may send the asker on.
 const GIVEN: Duration = Duration::from_secs(5);
@@ -62,7 +66,7 @@ impl Fetcher {
         (most, fits): (usize, fn(&[u8]) -> bool),
         said: impl FnOnce(bool) -> (&'static str, Value) + Send + 'static,
     ) -> Result<bool> {
-        let made = move |bytes: Vec<u8>| fits(&bytes).then_some(bytes);
+        let made = move |got: Got| fits(&got.bytes).then_some(got.bytes);
         let said = move |kept: bool| {
             let (topic, data) = said(kept);
             (topic, data, Source::actor("system"))
@@ -78,7 +82,7 @@ impl Fetcher {
         (key, file): (&str, &str),
         url: &str,
         (most, read): (usize, Read),
-        make: impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send,
+        make: impl FnOnce(Got) -> Option<Vec<u8>> + Send,
         said: impl FnOnce(bool) -> (&'static str, Value, Source) + Send + 'static,
     ) -> Result<bool> {
         if let Some(kept) = self.tried(key).await? {
@@ -103,9 +107,16 @@ impl Fetcher {
     }
 
     /// What `url` answers, where it answers well: with no more than `most` bytes, or its first `most` where only its
-    /// head is wanted.
-    async fn fetch(&self, url: &str, most: usize, read: Read) -> Option<Vec<u8>> {
+    /// head is wanted; and whether it lets itself be framed, by what it answered with.
+    async fn fetch(&self, url: &str, most: usize, read: Read) -> Option<Got> {
         let answer = self.client.get(url).send().await.ok()?;
+        let said = |name| -> Vec<&str> {
+            answer.headers().get_all(name).iter().filter_map(|value| value.to_str().ok()).collect()
+        };
+        let framed = kernel::sites::framed(
+            &said(reqwest::header::X_FRAME_OPTIONS),
+            &said(reqwest::header::CONTENT_SECURITY_POLICY),
+        );
         let whole = read == Read::Whole;
         if !answer.status().is_success()
             || (whole && answer.content_length().is_some_and(|length| length as usize > most))
@@ -125,8 +136,45 @@ impl Fetcher {
                 break;
             }
         }
-        (!bytes.is_empty()).then_some(bytes)
+        (!bytes.is_empty()).then_some(Got { bytes, framed })
     }
+}
+
+/// What a site answered: its bytes, and whether its page lets itself be shown in a frame of another site's.
+pub struct Got {
+    pub bytes: Vec<u8>,
+    pub framed: bool,
+}
+
+/// What fetching follows: a page of a wiki written (its revision kept), and a file of a project written, which is how
+/// a library's document is written by whoever writes it: a person in the client, a blueprint through the runner's
+/// file action, an agent, or a program whose writing a look over the folder finds. Nothing is viewed by either.
+pub(crate) const WRITTEN: &str = "topic.revised,project.file.changed";
+
+/// What `event` says was written ([`WRITTEN`]): the body and summary of a page of a wiki, or the text of a document of
+/// a library; and what it takes to read it, which is who is told what was fetched for it. Nothing for anything else.
+pub(crate) async fn written(
+    app: &App,
+    pages: &topics::Topics,
+    event: &Event,
+) -> Option<(String, String, Option<String>)> {
+    let takes = event.source.takes.clone();
+    if event.topic != "project.file.changed" {
+        let page = pages.find(event.data["record"].as_str()?, &Principal::system()).await.ok()?;
+        let field = |name: &str| page.data.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
+        return Some((field("body"), field("summary"), takes));
+    }
+    let (project, path) = (event.data["project"].as_str()?, event.data["path"].as_str()?);
+    if event.data["change"] == "removed" || !path.ends_with(studio::documents::ENDING) {
+        return None;
+    }
+    let libraries = app.studio.collections.list(Some(project)).await.ok()?;
+    let shelved = libraries.iter().filter(|library| library.store == Store::Documents).any(|library| {
+        let folder = studio::documents::folder(library);
+        folder.is_empty() || path.strip_prefix(folder).is_some_and(|rest| rest.starts_with('/'))
+    });
+    let text = if shelved { app.studio.projects.read(project, path).await.ok()? } else { return None };
+    Some((text, String::new(), takes))
 }
 
 /// How much of what is fetched is read: all of it, refused where it is more than may be kept; or its head alone.

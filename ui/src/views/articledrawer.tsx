@@ -1,11 +1,17 @@
-// A link to somewhere outside read in the drawer (card 966): the article of the page it leads to as plain words, as
-// the factory read it out of the page it fetched once (`POST /api/articles`, `kernel::article`), with its headline
-// and its site at its head beside Open in browser. A page that keeps its article for subscribers, draws it with its
-// own scripts, says nothing, or did not answer is said to be so, and its head offers the browser all the same.
-// Nothing here asks the site anything: links in the article open in the browser, and no picture of it is drawn.
+// A link to somewhere outside opened beside the page it is on, in the drawer (cards 966 and 1019), with its site and
+// Open in browser at its head. Where the page lets itself be framed elsewhere, as the factory found when it fetched
+// it once (`framed`: its X-Frame-Options and frame-ancestors), the page itself, in a frame of the factory's own page
+// for it (`GET /api/bookmarks/framed`), sandboxed: the reader's browser asks the site for it, as a tab would. Where it
+// does not (most news sites refuse), the article as the factory read it out of the page it fetched once (`POST
+// /api/articles`, `kernel::article`): its headline, the picture its bookmark kept, and its words. A page that keeps its
+// article for subscribers, draws it with its own scripts, says nothing, or did not answer is said to be so, and its
+// head offers the browser all the same. Never a blank frame: a page is framed only where it said it may be. Nothing
+// here makes the factory ask the site anything but what `POST /api/articles` asks once; links in the article open in
+// the browser. Nothing of the page the link was on is asked but whether it says the link.
 
 import { useEffect, useState } from 'preact/hooks';
 import { call, shown } from '../api.ts';
+import { keptOf } from '../bookmarkskept.ts';
 import { iconsFetched, openOutside, siteOf, without } from '../siteicons.ts';
 import { drawer } from '../store.ts';
 
@@ -28,6 +34,8 @@ interface Article {
   title?: string | null;
   site?: string | null;
   blocks: Block[];
+  /** Whether the page lets itself be framed elsewhere, as it answered when it was fetched. */
+  framed?: boolean;
 }
 
 /** Why the drawer has little of a page, by what the page let be read. */
@@ -39,10 +47,13 @@ const SAID: Record<Article['said'], string | null> = {
   unreachable: 'The site did not answer when the factory asked for this page. Open it in the browser.',
 };
 
-/** Opens the drawer on the article of the page `url` leads to, from a link of the page `page`. */
-export function openArticle(url: string, page: string): void {
+/** Opens the page `url` leads to beside the page `page` it is a link of, in the drawer. */
+export function openBeside(url: string, page: string): void {
   drawer.value = { title: siteOf(url) ?? url, body: () => <ArticleRead key={url} url={url} page={page} /> };
 }
+
+/** What sandbox a framed page is held to: the same the factory's page for it says (`kernel::sites::FRAMED_MAY`). */
+const FRAMED_MAY = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms';
 
 function Spans({ spans }: { spans: Span[] }) {
   return (
@@ -127,11 +138,15 @@ function shownOf(read: Article): Block[] {
   return read.blocks.filter((block, at) => !(at === 0 && block.is === 'heading' && read.title && block.spans.map((span) => span.text).join('') === read.title));
 }
 
-/** The article, read once the drawer opens on it. */
+/** The page beside: framed where it may be, else its article, read once the drawer opens on it. */
 export function ArticleRead({ url, page }: { url: string; page: string }) {
   const [read, setRead] = useState<Article | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
+  // What its bookmark kept, where it is one: whether it may be framed, said before anything is read, and its picture.
+  const bookmark = keptOf(url).value;
+  const framed = Boolean(bookmark?.kept && bookmark.framed) || Boolean(read?.framed);
   useEffect(() => {
+    if (bookmark === null || (bookmark.kept && bookmark.framed)) return;
     let gone = false;
     call<Article>('POST', '/articles', { url, page })
       .then((article) => !gone && setRead(article))
@@ -139,31 +154,44 @@ export function ArticleRead({ url, page }: { url: string; page: string }) {
     return () => {
       gone = true;
     };
-  }, [url, page]);
+  }, [url, page, bookmark === null, Boolean(bookmark?.kept && bookmark.framed)]);
   const site = siteOf(url) ?? '';
   const icon = iconsFetched.value && site && !without.has(site) ? shown(`/api/icons/${encodeURIComponent(site)}`) : null;
-  const said = wrong ?? (read ? SAID[read.said] : null);
-  const blocks = read ? shownOf(read) : [];
+  const said = wrong ?? (read && !framed ? SAID[read.said] : null);
+  const blocks = read && !framed ? shownOf(read) : [];
   const numbers = numbered(blocks);
+  const picture = bookmark?.kept && bookmark.picture ? shown(`/api/bookmarks/picture?url=${encodeURIComponent(url)}`) : null;
+  const head = (
+    <header class="article-head">
+      <div class="article-site">
+        {icon ? <img class="article-icon" src={icon} alt="" width={14} height={14} onError={(event) => event.currentTarget.remove()} /> : null}
+        <span>{read?.site || bookmark?.site || site}</span>
+      </div>
+      <button type="button" class="article-outside" onClick={() => openOutside(url)}>
+        Open in browser
+      </button>
+    </header>
+  );
+  if (framed) {
+    return (
+      <article class="article-read beside-framed">
+        {head}
+        <iframe class="beside-frame" src={shown(`/api/bookmarks/framed?url=${encodeURIComponent(url)}`)} title={`${read?.title || bookmark?.title || site}, beside the page`} sandbox={FRAMED_MAY} referrerpolicy="no-referrer" />
+      </article>
+    );
+  }
   return (
     <article class="article-read" aria-busy={!read && !wrong}>
-      <header class="article-head">
-        <div class="article-site">
-          {icon ? <img class="article-icon" src={icon} alt="" width={14} height={14} onError={(event) => event.currentTarget.remove()} /> : null}
-          <span>{read?.site || site}</span>
-        </div>
-        <button type="button" class="article-outside" onClick={() => openOutside(url)}>
-          Open in browser
-        </button>
-      </header>
+      {head}
       {read?.title ? <h2 class="article-title">{read.title}</h2> : null}
+      {picture && read ? <img class="article-picture" src={picture} alt="" decoding="async" /> : null}
       {!read && !wrong ? <p class="faint article-waiting">Reading the page…</p> : null}
       {said ? (
         <p class="article-said" role="note">
           {said}
         </p>
       ) : null}
-      {read ? (
+      {read && !framed ? (
         <div class="article-words">
           {blocks.map((block, at) => (
             <BlockRead key={at} block={block} nth={numbers[at] ?? 0} />

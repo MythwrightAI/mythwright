@@ -660,7 +660,7 @@ async function walk(browser, url, width, whole, problems) {
   await sideSettled(page);
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
   await panel.waitFor({ state: 'detached' });
-  await page.getByRole('heading', { name: 'Plan' }).waitFor();
+  await page.locator('.settings-shown[data-section="theme"]').waitFor();
   await seen('settings');
   const crowdedTheme = await themeCrowded(page);
   expect(`nothing of the Theme panel over anything else of it, got ${JSON.stringify(crowdedTheme)}`, crowdedTheme.length === 0);
@@ -705,7 +705,7 @@ async function walk(browser, url, width, whole, problems) {
     // What is running, and one run of it, are read from there.
     // A process is opened by its name, as a row of any table nobody writes is.
     await page.locator('.processes-body tr[data-row]', { hasText: 'std/board' }).first().locator('td.grid-title .cell').tap();
-    await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
+    await page.locator('.tab[aria-selected="true"]', { has: page.locator('svg[data-sign="blueprint"]') }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');
     // The board is a blueprint: its page says what it says of itself and lists its runs first, with no text to have views of.

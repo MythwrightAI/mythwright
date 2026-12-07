@@ -33,16 +33,22 @@ test('Environments, Pipelines, Blueprints and Git fold what the project holds of
 test('each thing is drawn with the mark its tab is drawn with', () => {
   const marks = Object.fromEntries(['board', 'table:runs', 'library:docs', 'mockups:screens', 'environments', 'pipelines', 'blueprints', 'git', 'repo'].map((thing) => [thing, thingLine(thing).mark]));
   assert.deepEqual(marks, {
-    board: { glyph: '▦' },
-    'table:runs': { glyph: '▥' },
-    'library:docs': { glyph: '❏' },
-    'mockups:screens': { glyph: '◰' },
-    environments: { glyph: '◇' },
+    board: { sign: 'board' },
+    'table:runs': { sign: 'table' },
+    'library:docs': { sign: 'library' },
+    'mockups:screens': { sign: 'mockups' },
+    environments: { sign: 'environments' },
     pipelines: { sign: 'pipeline' },
-    blueprints: { glyph: '◈' },
-    git: { glyph: '⎇' },
-    repo: { glyph: '▤' },
+    blueprints: { sign: 'blueprint' },
+    git: { sign: 'git' },
+    repo: { sign: 'repo' },
   });
+});
+
+test('every mark of a line is a drawing, or a letter every font has: none is drawn as an empty box where a font lacks it', () => {
+  const things = ['board', 'table:runs', 'library:docs', 'mockups:screens', 'environments', 'insights', 'pipelines', 'design', 'blueprints', 'git', 'repo', 'entry:a.md', 'timeline:q3'];
+  const marks = [...Object.values(MARKS), ...things.map((thing) => thingLine(thing).mark), rowMark('documents'), rowMark('mockups'), rowMark(undefined), FILE.mark];
+  for (const mark of marks) assert.ok('sign' in mark || /^[\x20-\x7e]*$/.test(mark.glyph), JSON.stringify(mark));
 });
 
 test('a thing of a kind nobody knows yet is a page with nothing in it, never a line without a mark', () => {
@@ -60,15 +66,15 @@ test('every kind of folder folds and is drawn as a folder', () => {
 });
 
 test('a file holds nothing and has no toggle, only its room', () => {
-  assert.deepEqual(FILE, { folds: false, under: 'nothing', read: false, mark: { glyph: '≡' } });
+  assert.deepEqual(FILE, { folds: false, under: 'nothing', read: false, mark: { sign: 'page' } });
   assert.equal(thingLine('entry:README.md').folds, false);
 });
 
 test('a row is drawn as what its table keeps: a document as a file, mockups as mockups, anything else as a row', () => {
-  assert.deepEqual(rowMark('documents'), { glyph: '≡' });
-  assert.deepEqual(rowMark('mockups'), { glyph: '◰' });
-  assert.deepEqual(rowMark('local'), { glyph: '▭' });
-  assert.deepEqual(rowMark(undefined), { glyph: '▭' });
+  assert.deepEqual(rowMark('documents'), { sign: 'page' });
+  assert.deepEqual(rowMark('mockups'), { sign: 'mockups' });
+  assert.deepEqual(rowMark('local'), { sign: 'record' });
+  assert.deepEqual(rowMark(undefined), { sign: 'record' });
 });
 
 test('the table a thing reads its rows from is the board\'s own or the one it names', () => {

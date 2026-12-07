@@ -4,6 +4,7 @@
 // were lately opened, which are pinned) can be tested without one.
 
 import { isSlug } from './contents.ts';
+import { isSettingsSection } from './settingsparts.ts';
 
 export type Tab =
   /**
@@ -71,7 +72,8 @@ export type Tab =
   | { kind: 'design'; project: string }
   /** The blueprints a project runs, each with its version, what it is written in, its settings and its runs. */
   | { kind: 'blueprints'; project: string }
-  | { kind: 'settings' }
+  /** Settings, at the section the address says after `/settings/` (`settingsshown.ts`): no part of what the tab is known by. */
+  | { kind: 'settings'; at?: string }
   /** What was deleted, kept to be given back: the factory's page, under Resources. */
   | { kind: 'trash' }
   /** The factory's secrets: the owner's page, reached from Settings. */
@@ -114,7 +116,18 @@ export type Tab =
    * (`views/machinefile.tsx`). Its address is said as one before addresses were paths (`/#/machine/<path>`), so that no
    * word is kept from projects for it.
    */
-  | { kind: 'machine'; path: string };
+  | { kind: 'machine'; path: string }
+  /**
+   * A form to be filled in (card 926, F7), by its project, table and id: at `/form/<project>/<table>/<id>`, under no
+   * table, since whoever sends it may read no table of that name (`views/formpage.tsx`).
+   */
+  | { kind: 'form'; project: string; table: string; form: string }
+  /**
+   * A pin of the newest row of a table by one of its dates (card 1017): no page of its own, but whichever row of `name`
+   * says the latest in `by` as it is read now, drawn by that row's title and opened as that row opens (`newestread.ts`).
+   * Kept to hand as `/newest/<project>/<table>/<field>`, and moves to a later row as one is added, with nothing kept again.
+   */
+  | { kind: 'newest'; project: string; name: string; by: string };
 
 /**
  * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
@@ -210,6 +223,10 @@ function keyOf(tab: Tab): string {
       return `blueprints:${tab.project}`;
     case 'machine':
       return `machine:${tab.path}`;
+    case 'form':
+      return `form:${tab.project}:${tab.table}:${tab.form}`;
+    case 'newest':
+      return `newest:${tab.project}:${tab.name}:${tab.by}`;
     default:
       return tab.kind;
   }
@@ -263,6 +280,8 @@ export function keptAs(tab: Tab): string | null {
       return `/topic/${encodeURIComponent(tab.id)}`;
     case 'machine':
       return `/machine/${encodeURIComponent(tab.path)}`;
+    case 'newest':
+      return `/newest/${[tab.project, tab.name, tab.by].map(encodeURIComponent).join('/')}`;
     default:
       return null;
   }
@@ -317,6 +336,8 @@ export function fromKept(hash: string): Tab | null {
       return more ? { kind: 'livepage', project: first, path: more } : null;
     case 'machine':
       return more ? null : { kind, path: first };
+    case 'newest':
+      return rest.length === 2 ? { kind, project: first, name: rest[0]!, by: rest[1]! } : null;
     default:
       return null;
   }
@@ -339,7 +360,7 @@ export const RESERVED = {
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */
-  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page', 'resource'],
+  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page', 'resource', 'form'],
   /**
    * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`packages/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
@@ -466,6 +487,11 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/resource/type:${part(tab.name)}`;
     case 'machine':
       return `/#${keptAs(tab)}`;
+    case 'form':
+      return `/form/${part(tab.project)}/${part(tab.table)}/${part(tab.form)}`;
+    // Settings at a section: `/settings/secrets` (card 984).
+    case 'settings':
+      return tab.at ? `/settings/${part(tab.at)}` : '/settings';
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -544,6 +570,8 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
     const part = shown.part ?? tab.at;
     return part === 'agents' ? '/agents' : part === 'bots' ? '/#/members/bots' : '/#/members';
   }
+  // Settings at the section it shows, as a path and not after a `#`: `/settings/secrets` (card 984).
+  if (tab.kind === 'settings') return pathOf({ kind: 'settings', at: shown.part ?? tab.at }, known);
   const path = pathOf(tab, known);
   if (path === null) return null;
   if (path.startsWith('/#')) return path;
@@ -697,6 +725,9 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     }
     case 'channels':
       return second && !more ? named({ kind: 'channel', id: second }) : null;
+    // A form to fill in, by its project, table and id (F7).
+    case 'form':
+      return second && rest.length === 2 && rest[0] && rest[1] ? named({ kind: 'form', project: second, table: rest[0], form: rest[1] }) : null;
     case 'packages':
       return second && !more ? named({ kind: 'extension', name: second }) : null;
     // A type's page, at its address as a resource: any other resource's address is asked of the daemon (`address.ts`).
@@ -706,6 +737,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;
   const page = PAGES.find(([word]) => word === first);
+  // Settings at a section by its word, which the page shows (card 984).
+  if (first === 'settings' && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
   if (page) return second === undefined ? named({ kind: page[1] } as Tab) : null;
   if (isReserved(first)) return null;
   const project = first;

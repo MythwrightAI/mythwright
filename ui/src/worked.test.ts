@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filesOf, handedBack, partsOf, sideBySide, statSaid } from './worked.ts';
+import { filesOf, handedBack, headingsOf, isDocument, partsOf, sideBySide, statSaid } from './worked.ts';
 
 const PATCH = [
   'diff --git a/src/cart.ts b/src/cart.ts',
@@ -98,4 +98,18 @@ test('what was handed back is the last thing the round said on the card for its 
   const lines = [line(1, 'std/asks'), line(2, null, 'A person said this.'), line(3, 'std/asks', 'Again.'), line(4, 'std/told')];
   assert.equal(handedBack(lines)?.seq, 3);
   assert.equal(handedBack([line(1, null)]), null);
+});
+
+test('a document among the changes is a Markdown file there at the tip, and its outline is its headings outside code', () => {
+  const file = (path: string, more = {}) => ({ path, was: null, added: 1, removed: 0, made: true, gone: false, binary: false, lines: [], ...more });
+  assert.equal(isDocument(file('notes/research.md')), true);
+  assert.equal(isDocument(file('README.MARKDOWN')), true);
+  assert.equal(isDocument(file('src/cart.ts')), false);
+  assert.equal(isDocument(file('old.md', { gone: true })), false, 'a document taken away has nothing at the tip');
+  const text = '# Pricing\n\nWords.\n\n## Mugs ##\n\n```md\n# not a heading\n```\n\n### Blue\n#### too deep\n';
+  assert.deepEqual(headingsOf(text), [
+    { level: 1, words: 'Pricing' },
+    { level: 2, words: 'Mugs' },
+    { level: 3, words: 'Blue' },
+  ]);
 });

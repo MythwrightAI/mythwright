@@ -9,7 +9,7 @@
     "page": ["left", "centred", "full"],
     "rows": ["25", "50", "75", "100", "off"],
     "writing": ["fades", "stays"],
-    "links": ["drawer", "browser"]
+    "links": ["ask", "beside", "browser"]
   },
   "cases": [
     [{}, null],
@@ -27,7 +27,9 @@
     [{ "writing": "stays" }, null],
     [{ "writing": "fades", "rows": "25" }, null],
     [{ "links": "browser" }, null],
-    [{ "links": "drawer", "writing": "stays" }, null],
+    [{ "links": "beside", "writing": "stays" }, null],
+    [{ "links": "ask" }, null],
+    [{ "links": "drawer" }, "`links` is one of ask, beside, browser, and \"drawer\" is none of them."],
     [{ "text": "largest", "width": "standard", "colour": "light" }, null],
     [{ "text": null, "width": null, "colour": null, "contents": null, "typeface": null, "folds": null, "page": null, "rows": null, "writing": null, "links": null }, null],
     [{ "properties": "hidden" }, "`properties` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing` and `links`."],

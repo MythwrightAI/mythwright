@@ -51,7 +51,8 @@ const site = createServer((request, answer) => {
   asked += 1;
   const page = pages[request.url];
   if (!page) return answer.writeHead(404).end();
-  answer.writeHead(200, { 'content-type': 'text/html' }).end(page);
+  // Each refuses to be framed elsewhere, as most news sites do: beside, its article is read (card 1019).
+  answer.writeHead(200, { 'content-type': 'text/html', 'x-frame-options': 'DENY' }).end(page);
 });
 await new Promise((listening) => site.listen(0, '127.0.0.1', listening));
 const where = `http://127.0.0.1:${site.address().port}`;
@@ -97,9 +98,14 @@ try {
     await page.locator('.drawer .drawer-fold').click();
     await page.locator('.drawer').waitFor({ state: 'detached' });
   };
+  // A press offers both ways at the pointer until the reader says one (card 1019): Open beside is chosen.
+  const beside = async (link) => {
+    await link.click();
+    await page.getByRole('menu').getByRole('menuitem', { name: /^Open beside/ }).click();
+  };
 
   // ---- a click reads the article in the drawer: its headline, its site, its words, nothing of the page round it ------
-  await writer.locator(`a[href="${where}/story"]`).click();
+  await beside(writer.locator(`a[href="${where}/story"]`));
   await drawn.locator('.article-title', { hasText: 'How queues back up' }).waitFor();
   expect('the site named at its head', (await drawn.locator('.article-site').textContent()).includes('Example Journal'));
   const words = await drawn.locator('.article-words').textContent();
@@ -122,13 +128,13 @@ try {
   await close();
 
   // ---- a page kept for subscribers, and one drawn by its scripts, say so -------------------------------------------
-  await writer.locator(`a[href="${where}/kept"]`).click();
+  await beside(writer.locator(`a[href="${where}/kept"]`));
   await drawn.locator('.article-said', { hasText: 'for its subscribers' }).waitFor();
   expect('what anybody may read of it, read', (await drawn.locator('.article-words').textContent()).includes('The first lines'));
   const keptBox = await page.locator('.drawer').boundingBox();
   await page.screenshot({ path: `${out}/articles-2-kept.png`, clip: { x: keptBox.x, y: keptBox.y, width: keptBox.width, height: 260 } });
   await close();
-  await writer.locator(`a[href="${where}/app"]`).click();
+  await beside(writer.locator(`a[href="${where}/app"]`));
   await drawn.locator('.article-said', { hasText: 'its own scripts' }).waitFor();
   await close();
 

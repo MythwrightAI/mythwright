@@ -8,6 +8,8 @@ import { PagePick } from './designpages.tsx';
 import type { Page } from '../designscreen.ts';
 import { breakpointOfKey, componentOfKey } from '../designscreen.ts';
 import type { Node } from '../designtree.ts';
+import type { Drawn } from '../linemarks.ts';
+import { kindSign } from './signs.tsx';
 
 export interface LayersProps {
   pages: Page[];
@@ -26,15 +28,16 @@ export interface LayersProps {
   onNode: (screen: string, node: string, adding: boolean) => void;
 }
 
-/** What a node's line says of its kind. */
-const MARK: Record<Node['kind'], string> = { frame: '▢', text: 'T', image: '▨', instance: '◇', slot: '⬚', form: '▤', input: '⌨', select: '▾', checkbox: '☑', submit: '⏎' };
+/** What a node's line says of its kind: a drawing, but for text, which is its `T`, a letter every font has. */
+const MARK: Record<Node['kind'], Drawn | 'T'> = { frame: 'frame', text: 'T', image: 'picture', instance: 'diamond', slot: 'slot', form: 'record', input: 'keys', select: 'choice', checkbox: 'form', submit: 'enter' };
+const markOf = (kind: Node['kind']) => (MARK[kind] === 'T' ? 'T' : kindSign(MARK[kind], 12));
 
 function NodeLines({ node, screen, picked, onNode }: { node: Node; screen: string; picked: LayersProps['picked']; onNode: LayersProps['onNode'] }) {
   return (
     <li>
       <button type="button" class="canvas-layer" data-node-layer={node.id} aria-pressed={picked?.screen === screen && picked.nodes.includes(node.id)} onClick={(event) => onNode(screen, node.id, event.shiftKey)}>
         <span class="canvas-layer-mark" aria-hidden="true">
-          {MARK[node.kind]}
+          {markOf(node.kind)}
         </span>
         {node.name ?? node.id}
         {node.kind === 'instance' && <span class="faint"> {String(node.props.component ?? '')}</span>}
@@ -63,7 +66,7 @@ export function Layers({ pages, page, writes, onAddPage, onRenamePage, onRemoveP
             <li key={frame.screen}>
               <button type="button" class="canvas-layer canvas-layer-frame" data-frame-layer={frame.screen} aria-pressed={selected === frame.screen} onClick={() => onFrame(frame.screen)}>
                 <span class="canvas-layer-mark" aria-hidden="true">
-                  {componentOfKey(frame.screen) !== null ? '◆' : '#'}
+                  {componentOfKey(frame.screen) !== null ? kindSign('solidDiamond', 12) : '#'}
                 </span>
                 {read?.title ?? componentOfKey(frame.screen) ?? frame.screen}
                 {breakpointOfKey(frame.screen) !== null && <span class="faint"> · {breakpointOfKey(frame.screen)}</span>}

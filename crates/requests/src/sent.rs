@@ -202,7 +202,7 @@ impl Requests {
         };
         // One kept from whoever sends is filled for them as one that is not there.
         let page = self.engine.environments_page(project).await?;
-        if !environments::members::Looking::of(by).sees(&page, &environment) {
+        if !environments::members::Looking::of(by, project).sees(&page, &environment) {
             return Err(environments::kept::missing(project, chosen));
         }
         let agent = by.kind == PrincipalKind::Agent;

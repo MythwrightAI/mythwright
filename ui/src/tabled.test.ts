@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { LAYOUTS } from './table.ts';
-import { bareOf, fullOf, tabledBlock, tabledOf, TABLED_LAYOUTS } from './tabled.ts';
+import { bareOf, formBlock, fullOf, tabledBlock, tabledOf, TABLED_LAYOUTS } from './tabled.ts';
 
 const CASES = JSON.parse(readFileSync(new URL('./tabledcases.json', import.meta.url), 'utf8'));
 
@@ -25,5 +25,9 @@ test('the kinds a block names are the kinds of view a table has, and what the in
   assert.deepEqual([...TABLED_LAYOUTS].sort(), LAYOUTS.map((one) => one.kind).sort());
   const written = tabledBlock('@-topics-7');
   const read = tabledOf(written.split('\n').slice(1, -1).join('\n'));
-  assert.deepEqual(read, { page: '@-topics-7', layout: 'table', view: null, full: false });
+  assert.deepEqual(read, { page: '@-topics-7', layout: 'table', view: null, full: false, form: null, project: null });
+  for (const project of [undefined, 'yard']) {
+    const form = formBlock('form_01jz8k3m9qx4t7wb', project);
+    assert.deepEqual(tabledOf(form.split('\n').slice(1, -1).join('\n')), { page: null, layout: 'form', view: null, full: false, form: 'form_01jz8k3m9qx4t7wb', project: project ?? null });
+  }
 });

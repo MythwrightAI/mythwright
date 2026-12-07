@@ -1158,7 +1158,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
   environments, a channel, the notes of the releases; any other line as the inbox's, `openLine`); Mark all read reads the
   bell (`POST /api/notices/read`); Choose what rings shows Settings at Notifications
-  (`settingsPart` `notices`); Open the inbox shows the box in the side panel. It holds still
+  (`showSettings` `notifications`: `/settings/notifications`); Open the inbox shows the box in the side panel. It holds still
   while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
   bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
 - Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`; routes by `inbox.rs` and `notices.rs` (API
@@ -1289,7 +1289,7 @@ environment deployment)". Nothing is in both.
   the bell), `inbox.rs`, `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads both
   shelves for what every line shares); the CLI suite's `noticed.rs`; `ui/scripts/notices.mjs`.
 
-## Saved messages (card 707)
+## Saved messages and lines (cards 707, 992)
 
 - A person saves a message to come back to (Slack's Save): a row of `saved_messages` (`talk::saved`, a table step
   at the end of the channels' list: who, the message, its channel, when), the factory's own, kept with its channel:
@@ -1314,6 +1314,24 @@ environment deployment)". Nothing is in both.
   Checked by `ui/scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
   reader's own and said to them alone, a message no longer readable hidden and back, with its channel in the Trash)
   and the CLI suite's `savedpinned.rs`.
+- **Any line of the inbox is saved too** (card 992; the owner: a bookmark beside each line's ×). A line of something
+  said (`named`, `message`) is saved as its message (`inboxed::message_of`, the one it shows); any other (`told`, a
+  notice, `commented`, `followed`, `following`) as itself: a row of `saved_lines` (`talk::savedlines`, the sixth
+  step of the inbox's list: who, the line, when), pointing at the line there is, which put away is still there, so
+  Saved shows what the box would of it (its latest words where a telling raised it). `PUT`/`DELETE /api/saved/{id}`
+  take a message's id or a line's (`savedlines::target`), so `mw save <line>` does too; `GET /api/saved` lists both
+  kinds by when each was saved, a line as `{ line, added }` (the line as the box shows it, `shown_to`), and `ids`
+  holds every message's and line's id. The same rules as a message's: the asker's own (somebody else's line is no
+  line), `inbox:write` to save, `inbox:read` to list, a line passed over (`inbox::passed_over`: of a record or a
+  channel kept from them since) neither saved nor listed until it is shown again, `inbox:write` alone to unsave,
+  one write with `inbox.saved` saying `line` in place of `message` and `channel`. `saved::MOST` counts both kinds. A
+  line goes with what it opens and takes its row with it: a channel into the Trash keeps the rows of its lines with
+  it (`saved_lines` in its entry, given back with it), removed for good deletes them (`Channels::remove`), and so do
+  `forget_comment` and `forget_owner`. Client: `SaveLine` in `views/inbox.tsx`, beside Put away (filled while
+  saved, its tip, `s` where the keyboard is on the line: `inbox.save` of the `side` context, `inboxLineSaved` in
+  `messagekeys.ts`); Saved draws a line as the box does (`SavedOfInboxRow` in `views/savedside.tsx`) and opens it
+  as the box does (`openLine`); its count says items (`savedCalled`, `savedCount`). Read again on `inbox.told` of a
+  saved line. Checked by `ui/scripts/savedlines.mjs` and the API suite's `savedlines.rs`.
 
 ## Conversations
 
@@ -1792,8 +1810,13 @@ environment deployment)". Nothing is in both.
   `ui/src/toldread.ts`): untabbed parts go on the first, called Details where
   there are others; one tab draws no tab row. The page draws parts from what
   the daemon reports (`views/reviewed.tsx` over `ui/src/reviewed.ts`): Pass
-  and Fail only where allowed. Checked by `ui/scripts/reviewed.mjs`,
-  `toldtabs.mjs`.
+  and Fail only where allowed. The cards are a table where it has the room
+  its cells ask for and a card under its title where it has not, measured as
+  a table as it is drawn and as its part is resized (`useGivesWay`, card 991:
+  a fixed width was too little where ids or columns were long, and Pass was
+  cut off beside the drawer); the line's frame is a rule on the page's own
+  ground, so nothing of another ground stands between it and the drawer.
+  Checked by `ui/scripts/reviewed.mjs`, `toldtabs.mjs`.
 - A new part kind is a kind of `kernel::parts` with cases, a row of `INSIDE`,
   and an arm in `told::read` with the authority reading it otherwise takes; a
   new press action is a case of `press`.

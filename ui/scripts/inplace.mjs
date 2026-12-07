@@ -248,7 +248,7 @@ try {
     const box = (one) => one?.getBoundingClientRect();
     return { parts: [...(end?.children ?? [])].map((one) => one.className), right: box(end)?.right ?? 0, bar: box(held).right, width: window.innerWidth };
   });
-  expect(`Help and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 2 && corner.parts[0].includes('tabs-help') && corner.parts[1].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
+  expect(`the mark, Help and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 3 && corner.parts[0].includes('tabs-about') && corner.parts[1].includes('tabs-help') && corner.parts[2].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
   await page.screenshot({ path: `${out}/inplace-4-bar.png` });
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
   await sideSettled(page);

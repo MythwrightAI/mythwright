@@ -23,6 +23,7 @@ import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -145,6 +146,7 @@ try {
 
   // The folder added in Settings, confirmed as the owner.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'files');
   const panel = page.locator('.folders-setting');
   await panel.getByRole('heading', { name: 'Files of this machine', level: 2 }).waitFor();
   await panel.getByLabel('Folder whose files are read').fill(runs);

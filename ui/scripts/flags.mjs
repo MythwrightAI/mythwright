@@ -32,6 +32,7 @@ import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -193,6 +194,7 @@ try {
 
   // ---- Settings, Experiments: none listed in this version --------------------------------
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await settingsAt(page, 'experiments');
   const experiments = page.locator('.experiments-panel');
   await experiments.getByText('None is listed in this version.', { exact: false }).waitFor();
   await experiments.scrollIntoViewIfNeeded();

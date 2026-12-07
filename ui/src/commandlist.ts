@@ -23,7 +23,8 @@ import { readsRuns } from './blueprintlist.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { showSettings } from './settingsshown.ts';
+import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, shortcutsOpen, showSide, tabs } from './store.ts';
 import { foldRail } from './railshown.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
@@ -34,11 +35,13 @@ import { askTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
+import { actOnChart, CHART_COMMANDS } from './chartcommands.ts';
 import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
+import { openLinkAt } from './linksopen.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
-import { messageAct, messageMoved } from './messagekeys.ts';
+import { inboxLineAt, inboxLineSaved, messageAct, messageMoved } from './messagekeys.ts';
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
@@ -63,6 +66,11 @@ export interface Command extends CommandSpec {
   offered?(): boolean;
   /** The key that ran it goes on to whatever else hears it, as Escape goes on to close a dialog too. */
   lets?: boolean;
+  /**
+   * Whether it applies on `el`, for a command bound in a wide context that does something only on some of what is in it
+   * (s saves an inbox line, and is no key of the side panel's tree): where it does not, its keys are left to others.
+   */
+  appliesAt?(el: Element | null): boolean;
 }
 
 /** The palette of commands, open on what had the keyboard as it was asked for; `null` while it is closed. */
@@ -217,7 +225,7 @@ const colour = (word: string) => () => {
   return true;
 };
 
-const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
+const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt'>> = {
   // Asked for again while it is open, it closes, as Ctrl and K closes the search.
   'palette.show': { run: (on) => ((commandsOpen.value = commandsOpen.value ? null : on), true) },
   'search.everything': { run: () => ((paletteOpen.value = !paletteOpen.value), true) },
@@ -262,6 +270,9 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'drawer.close': {
     run: (on) => {
       if (!drawer.value || paletteOpen.value || shortcutsOpen.value || commandsOpen.value) return false;
+      // A dialog over the drawer (`Modal`: a file's viewer opened from its Attachments) is what Escape closes there, and
+      // only that: the drawer under it stays.
+      if (on.el?.closest('.scrim')) return false;
       drawer.value = null;
       // Closed from inside it, the keyboard goes back to the page it lay over, and not to nowhere.
       if (on.el?.closest('.main > .drawer')) requestAnimationFrame(() => paneFocus('page'));
@@ -295,6 +306,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'message.end': { run: (on) => messageMoved(on.el, 'end') },
   'message.thread': { run: (on) => messageAct(on.el, 'thread') },
   'message.save': { run: (on) => messageAct(on.el, 'save') },
+  'inbox.save': { run: (on) => inboxLineSaved(on.el), appliesAt: inboxLineAt },
   'message.pin': { run: (on) => messageAct(on.el, 'pin') },
   'board.down': { run: (on) => boardMoved(on.el, 'down') },
   'board.up': { run: (on) => boardMoved(on.el, 'up') },
@@ -325,11 +337,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'view.page-prev': { run: (on) => pageTurned(on, 'prev'), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
-    run: () => {
-      openTab({ kind: 'settings' });
-      settingsPart.value = 'keys';
-      return true;
-    },
+    run: () => (showSettings('keys'), true),
   },
   // Offered only while elevated (`views/elevated.tsx`).
   'elevation.end': {
@@ -396,12 +404,16 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   ...Object.fromEntries(CANVAS_COMMANDS.map((command) => [command.id, { run: (on: On) => actOn(on.el, command.id) }])),
   // Each done by the player the keyboard is in.
   ...Object.fromEntries(PLAYER_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnPlayer(on.el, command.id) }])),
+  'link.beside': { run: (on) => openLinkAt(on.el, 'beside') },
+  'link.browser': { run: (on) => openLinkAt(on.el, 'browser') },
   'visual.next': { run: (on) => goStop(on.el, 1) },
   'visual.prev': { run: (on) => goStop(on.el, -1) },
   // Each told to the frame the keyboard is on; Escape with no stop to go back to goes to the page.
   ...Object.fromEntries(SIM_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnSim(on.el, command.id) || (command.id === 'visual.leave' && Boolean(on.el?.closest('.visual-stage')) && paneFocus('page')) }])),
   // Each done by the graph the keyboard is on.
-  ...Object.fromEntries(GRAPH_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnGraph(on.el, command.id) }])),
+  // Zooming in, out and back are a chart's too, where the keyboard is on one (`chartcommands.ts`).
+  ...Object.fromEntries(GRAPH_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnGraph(on.el, command.id) || actOnChart(on.el, command.id) }])),
+  ...Object.fromEntries(CHART_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnChart(on.el, command.id) }])),
 };
 
 /** Presses Run under the block of code the cursor is in, in the editor that has the keyboard: whether there was one. */
@@ -430,6 +442,11 @@ export function madeCommands(): Command[] {
 
 /** A command by its id: the client's, one made of what there is, or one a package will add. */
 export const commandOf = (id: string): Command | undefined => byId.get(id) ?? (spaceOf(id) !== null ? madeCommands().find((one) => one.id === id) : undefined);
+
+/** Whether the command `id` applies on `el`: one that says nothing of where applies wherever its context does. */
+export function appliesAt(id: string, el: Element | null): boolean {
+  return commandOf(id)?.appliesAt?.(el) ?? true;
+}
 
 /** Runs a command on `on`: whether it did anything. Nobody signed in runs any. */
 export function runCommand(id: string, on: On): boolean {

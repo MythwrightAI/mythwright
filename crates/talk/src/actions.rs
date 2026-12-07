@@ -7,7 +7,7 @@
 //! ([`Channels::may_write`]): a channel kept to its members is not there
 //! for a behaviour whose applier is not one of them. They are added to a
 //! registry where they always were, among the studio's own
-//! (`studio::Studio::register`): the schema kept for editors lists the
+//! (`acting::register`): the schema kept for editors lists the
 //! actions in the order they are added.
 
 use behaviour::ActionSpec;

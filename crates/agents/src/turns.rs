@@ -307,6 +307,9 @@ impl Agents {
                 slot.name
             )));
         }
+        if let Some(asker) = request.asked_by.as_deref() {
+            self.may_be_asked(&slot, asker).await?;
+        }
         // No turn is queued that would answer in an archived channel:
         // nothing is said there. Asked of memory, and of nothing where
         // no channel is archived.
@@ -720,10 +723,10 @@ impl Agents {
         let most = self.could_draw(&slot);
         // What the channel it is asked in keeps to hand, as the agent may read it: titles and places, read once.
         let of = slot.project.as_deref();
-        let mut docs = self.docs_told(turn.channel.as_deref(), &slot.principal(), of).await;
+        let mut docs = self.docs_told(turn.channel.as_deref(), &self.principal_of(&slot), of).await;
         docs.push_str(&self.discussing_told(turn.channel.as_deref(), &slot.name, of));
         // And what is attached to the card it is about, by name and size, with what reads each.
-        docs.push_str(&self.attached_told(&turn.thread, &slot.principal(), of).await);
+        docs.push_str(&self.attached_told(&turn.thread, &self.principal_of(&slot), of).await);
         // On a card whose Members say a model for it, its turns there run on that.
         let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
         let (mut again, mut retried) = (0, false);
@@ -815,7 +818,7 @@ impl Agents {
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
             let request = Turn {
                 slot: slot.name.clone(),
-                principal: slot.principal(),
+                principal: self.principal_of(&slot),
                 system,
                 prompt: prompt.clone(),
                 kind: turn.kind.clone(),

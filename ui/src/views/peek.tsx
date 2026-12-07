@@ -43,7 +43,6 @@ async function readSome(one: Attachment, most: number, enough: (text: string) =>
 
 /** What a file waiting or posted shows of itself, in a dialog with its name, its size and Close; `saves` offers a copy of it to be saved. */
 export function Peek({ one, onClose, saves = false }: { one: Attachment; onClose: () => void; saves?: boolean }) {
-  const kind = peekKind(one.name, one.media);
   // On the page's body: what it is opened from may lie in a layer of its own (the strip over the composer does), under
   // the drawer and the panels.
   return createPortal(
@@ -65,24 +64,32 @@ export function Peek({ one, onClose, saves = false }: { one: Attachment; onClose
           Close
         </button>
       </div>
-      <div class={`peek-body peek-${kind}`}>
-        {kind === 'picture' && <img src={api.attachmentUrl(one.id)} alt={one.name} />}
-        {kind === 'pdf' && (
-          <>
-            <iframe src={api.attachmentUrl(one.id)} title={one.name} />
-            <p class="faint peek-note">Where the browser shows no PDF here, Save a copy opens it.</p>
-          </>
-        )}
-        {kind === 'table' && <PeekTable one={one} />}
-        {kind === 'text' && <PeekText one={one} />}
-        {kind === 'none' && (
-          <p class="peek-none">
-            {one.name} is {kindOf(one.name, one.media) === 'File' ? 'a file' : `a ${kindOf(one.name, one.media)} file`} of {fileSize(one.size)}, which cannot be shown here.
-          </p>
-        )}
-      </div>
+      <PeekBody one={one} />
     </Modal>,
     document.body,
+  );
+}
+
+/** What a file shows of itself, by its kind: also the body of the viewer of what is attached (`carousel.tsx`). */
+export function PeekBody({ one }: { one: Attachment }) {
+  const kind = peekKind(one.name, one.media);
+  return (
+    <div class={`peek-body peek-${kind}`}>
+      {kind === 'picture' && <img src={api.attachmentUrl(one.id)} alt={one.name} />}
+      {kind === 'pdf' && (
+        <>
+          <iframe src={api.attachmentUrl(one.id)} title={one.name} />
+          <p class="faint peek-note">Where the browser shows no PDF here, Save a copy opens it.</p>
+        </>
+      )}
+      {kind === 'table' && <PeekTable one={one} />}
+      {kind === 'text' && <PeekText one={one} />}
+      {kind === 'none' && (
+        <p class="peek-none">
+          {one.name} is {kindOf(one.name, one.media) === 'File' ? 'a file' : `a ${kindOf(one.name, one.media)} file`} of {fileSize(one.size)}, which cannot be shown here.
+        </p>
+      )}
+    </div>
   );
 }
 

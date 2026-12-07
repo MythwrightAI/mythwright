@@ -36,6 +36,7 @@ import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 import { confirmItsYou } from './confirming.mjs';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -354,6 +355,7 @@ try {
 
   // How long, in Settings, and the terminal saying the same.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'trash');
   const panel = page.locator('.trash-setting');
   await panel.getByRole('heading', { name: 'Trash', level: 2 }).waitFor();
   await panel.locator('.trash-how-long').getByText('kept in the Trash for 30 days').waitFor();

@@ -17,6 +17,8 @@ import { routeOf } from '../resourced.ts';
 import { arrange, readTree, trees } from '../tree.ts';
 import type { TreeNode } from '../tree.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
+import type { Mark } from '../linemarks.ts';
+import { MarkOf } from './navtree.tsx';
 
 /** What each address a tree draws resolved to, for its name and the page it opens; `false` where it is nothing to this reader. */
 const resolved = signal<Record<string, { name: string; open: string; type: string } | false>>({});
@@ -31,8 +33,19 @@ function ask(address: string): void {
   );
 }
 
-/** The mark a resource is drawn with, by its type. */
-const MARKS: Record<string, string> = { page: '▢', table: '▦', record: '▤', channel: '#', repository: '⎇', library: '❏', agent: '◉', process: '↻', project: '◇' };
+/** The mark a resource is drawn with, by its type, as the side panel's lines draw each; a channel by its `#`. A type this does not know is a page. */
+const MARKS: Record<string, Mark> = {
+  page: { sign: 'page' },
+  table: { sign: 'table' },
+  record: { sign: 'record' },
+  channel: { glyph: '#' },
+  repository: { sign: 'git' },
+  library: { sign: 'library' },
+  agent: { sign: 'robot' },
+  process: { sign: 'activity' },
+  project: { sign: 'mark' },
+  type: { sign: 'type' },
+};
 
 /** Where something dragged is put, by what it was dropped on: a folder's id, or none for the top. */
 function dropOn(workspace: string, into: string | null) {
@@ -93,7 +106,9 @@ function Folder({ workspace, id, name, items }: { workspace: string; id: string;
           <Twist open={open} />
         </button>
         <button class="nav-item tree-folder-name" onClick={() => turn(at)}>
-          <span class="glyph" aria-hidden="true">▸</span>
+          <span class="glyph" aria-hidden="true">
+            <MarkOf mark={{ sign: 'folder' }} />
+          </span>
           <span class="truncate">{name}</span>
         </button>
       </div>
@@ -113,7 +128,7 @@ function Line({ workspace, thing, may }: { workspace: string; thing: string; may
     <div class="nav-row tree-line" {...dragged(thing)} data-tree-link={link ? address : undefined}>
       <button class="nav-item" title={link ? `${found.name}: linked here, where it is not kept` : found.name} onClick={() => opens(`${location.origin}${found.open}`)}>
         <span class="glyph" aria-hidden="true">
-          {MARKS[found.type] ?? '•'}
+          <MarkOf mark={Object.hasOwn(MARKS, found.type) ? MARKS[found.type]! : MARKS.page!} />
         </span>
         <span class="truncate">{found.name}</span>
       </button>

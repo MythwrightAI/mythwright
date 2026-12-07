@@ -10,5 +10,3 @@
 .needs-keys-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .first-environment { width: min(460px, 100%); }
 /* Settings' sections, a link to each, at its top (`Sections` in `views/settings.tsx`, card 939). */
-.settings-sections { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0 2px; font-size: calc(13px * var(--size)); }
-.settings-sections .settings-section-link { height: auto; padding: 2px 0; }

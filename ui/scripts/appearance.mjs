@@ -334,7 +334,7 @@ try {
   await page.keyboard.press('Escape');
 
   // ── Settings ────────────────────────────────────────────────────────────
-  await page.goto(`${url}/settings`);
+  await page.goto(`${url}/settings/appearance`);
   const panel = page.locator('.appearance-setting');
   await panel.waitFor();
   const checked = (name) => panel.getByRole('radio', { name, exact: true }).getAttribute('aria-checked');

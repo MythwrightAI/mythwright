@@ -242,8 +242,12 @@ try {
   await selectedIs('root');
   await board.focus();
   await page.keyboard.press('Alt+KeyI');
-  await saved((_, screen) => order(screen, 'root') === 'intro form forgot image', 'with a picture put in at the end');
+  const put = await saved((_, screen) => order(screen, 'root') === 'intro form forgot image', 'with a picture put in at the end');
   await selectedIs('image');
+  // A new picture fills its parent (card 910, C10): made 120 pixels wide in the inspector first, to be resized.
+  expect('a new picture filling its parent', find(JSON.parse(put).root, 'image').style.width === '100%');
+  await page.locator('.inspect-field[data-property="width"] select').selectOption('fixed');
+  await saved((_, screen) => find(screen.root, 'image').style.width === '120px', 'with the picture 120px wide');
 
   // Resized by its handle onto a sibling's right edge, with a guide while it is dragged; the drag keeps to the screen's pace.
   await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-node="image"]'));
@@ -290,9 +294,16 @@ try {
   console.log(`a picture resized across 60 steps: ${costs.map((one) => `${one.frames} frames, the middle one ${one.middle} ms, the slowest ${one.slowest} ms`).join('; then ')}`);
   expect(`the resize to keep to the screen's pace, its middle frame ${cost.middle} ms (at most 25) and its slowest ${cost.slowest} ms (at most 150)`, cost.middle <= 25 && cost.slowest <= 150);
   const widthIn = Math.round(form.width / picture.scale);
-  const resized = await saved((_, screen) => /^[0-9]+px$/.test(find(screen.root, 'image').style.width ?? '') && find(screen.root, 'image').style.width !== '160px', 'with the picture wider');
+  const resized = await saved((_, screen) => find(screen.root, 'image').style.width !== '120px', 'with the picture wider');
   const width = find(JSON.parse(resized).root, 'image').style.width;
-  expect(`the picture's right edge brought onto the form's (${width} for ${widthIn}px)`, near(parseInt(width, 10), widthIn, 1));
+  // Onto the form's right edge, which is where its parent's room ends: that is Fill (card 910, C10); else its pixels.
+  const inner = await page.evaluate(() => {
+    const doc = document.querySelector('iframe[title="Sign in frame"]').contentDocument;
+    const root = doc.querySelector('[data-node="root"]');
+    const style = getComputedStyle(root);
+    return root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+  expect(`the picture's right edge brought onto the form's (${width} for ${widthIn}px of ${inner})`, width === '100%' ? near(widthIn, inner, 2) : near(parseInt(width, 10), widthIn, 1));
 
   // Written in place.
   const lost = middleOf(await drawnAt('forgot'));

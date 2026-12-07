@@ -206,6 +206,27 @@ fn a_request_makes_at_most_its_most_items_and_counts_what_would_have_been_kept_p
 }
 
 #[test]
+fn the_first_item_past_the_most_bytes_ends_the_request_and_a_later_small_one_is_over_too() {
+    let one = spans(
+        &request_pb("traces", &service("shop"), vec![root(1).pb()]),
+        Encoding::Protobuf,
+        &Limits::default(),
+    )
+    .unwrap();
+    let size = serde_json::to_string(&one.items[0]).unwrap().len();
+    // Room for two items and a little: the third passes it and is over, and so is the small fourth after it.
+    let limits = Limits { most_bytes: size * 2 + size / 2, ..Limits::default() };
+    let big = S { name: "a name long enough to be over what is left", ..root(4) };
+    let all = vec![root(1).pb(), root(2).pb(), big.pb(), S { name: "x", ..root(5) }.pb()];
+    let batch = spans(&request_pb("traces", &service("shop"), all), Encoding::Protobuf, &limits).unwrap();
+    assert_eq!(batch.items.len(), 2);
+    assert_eq!(batch.left.over, 2);
+    assert_eq!(batch.left.rejected(), 2, "reported to the sender as rejected");
+    let written: usize = batch.items.iter().map(|item| serde_json::to_string(item).unwrap().len()).sum();
+    assert!(written <= limits.most_bytes, "{written}");
+}
+
+#[test]
 fn four_mebibytes_of_empty_spans_make_nothing_and_are_counted() {
     // A span with nothing in it: `spans` (field 2 of ScopeSpans), 0 bytes long. Its ids are not valid.
     let empty = Pb::new().bytes(n("trace", "ScopeSpans", "spans"), &[]).0;
@@ -228,12 +249,15 @@ fn a_service_name_of_a_mebibyte_under_many_points_is_cut_in_each_and_the_items_a
         .collect();
     let body = request_pb("metrics", &under, vec![gauge(points).pb()]);
     let batch = metrics(&body, Encoding::Protobuf, &limits).unwrap();
-    assert_eq!((batch.items.len(), batch.left.over), (limits.most_items, 50));
+    // Each point carries the service's cut name, so the 4 MiB written ends the request before its most items do.
+    let kept = batch.items.len();
+    assert!(kept > 1_000 && kept < limits.most_items, "{kept}");
+    assert_eq!(batch.left.over, (limits.most_items + 50 - kept) as u64);
     let service = batch.items[0]["service"].as_str().unwrap();
     assert!(service.len() <= limits.most_text && service.ends_with(CUT), "{}", service.len());
-    assert_eq!(batch.left.cut, limits.most_items as u64);
+    assert_eq!(batch.left.cut, kept as u64);
     let bytes: usize = batch.items.iter().map(|item| item.to_string().len()).sum();
-    assert!(bytes < limits.most_items * (5 * limits.most_text + 2 * limits.most_long + 1_000), "{bytes}");
+    assert!(bytes <= limits.most_bytes, "{bytes}");
 }
 
 #[test]

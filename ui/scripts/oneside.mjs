@@ -8,8 +8,8 @@
 // stands at the right; a row opened then puts it away, and the row's drawer is all there is at the right. The gear
 // pressed again puts the drawer away and the panel is all there is, and another row opened puts the panel away again.
 // The panel's head and the drawer's are one head (`.panel-top`): the title in the one size and weight, the » the same
-// size and as far from the right edge; the panel's on the line of the page's own title, the drawer's, which runs from
-// the window's top beside the page (card 971), on the line of the row of tabs and as tall. Beside yard, its Tools panel
+// size and as far from the right edge, and as tall; the panel's on the line of the page's own title, the drawer's just
+// under the page's action row, which stays in sight beside it (card 995). Beside yard, its Tools panel
 // is opened and put away by the channel's button. (A drawer opened beside a channel puts its panel away the
 // same way, `views/oneside.ts`; what opens one there now opens it over its own table's tab.) The Pipelines page's
 // settings panel giving way to a drawer is `pipelinesettings.mjs`'s. Pictures of each, dark and (`SCHEME=light`) light. The environment variables are those of walkthrough.mjs.
@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
-import { DRAWER_AT_REST, TOOLS_AT_REST, sideSettled } from './drawer.mjs';
+import { BAND, DRAWER_AT_REST, TOOLS_AT_REST, actsOf, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -86,7 +86,8 @@ try {
   const tools = page.locator('.table-tools');
   const drawer = page.locator('.main > .drawer');
   // The button at the end of the head that opens the panel beside the page.
-  const gear = page.locator('.view:not([hidden]) .view-head .head-acts .head-tool');
+  // In the page's head, or over the drawer while the drawer is open beside it (card 1013).
+  const gear = actsOf(page, page.locator('.view:not([hidden]) .view-head .head-acts')).locator('.head-tool');
   const openRow = async (id) => {
     await rowOf(id).hover();
     await rowOf(id).locator('.grid-open').click();
@@ -125,15 +126,15 @@ try {
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/oneside-1-row-${scheme}.png` });
   const drawerHead = await headOf('.main > .drawer .panel-top');
-  const row = await page.locator('.panes > .tabs').first().evaluate((one) => {
+  const acts = await page.locator(`.view:not([data-away]) .view-head .head-acts, ${BAND} > .head-acts`).first().evaluate((one) => {
     const box = one.getBoundingClientRect();
-    return { top: box.top, height: box.height, middle: box.top + box.height / 2 };
+    return { top: box.top, bottom: box.bottom };
   });
-  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, row });
-  // The Tools panel is the page's, under its row of tabs, its head on the line of the page's own; the drawer runs from the
-  // window's top beside the page and its row, its head on the row's line and as tall (card 971).
+  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, acts });
+  // The Tools panel is the page's, under its row of tabs, its head on the line of the page's own; the drawer's head is just
+  // under the page's action row, which it leaves in sight (card 995), and as tall as the panel's.
   expect(`the Tools panel's head on the page's own title's line, got ${said}`, Math.abs(toolsHead.middle - pageTitle) <= 2);
-  expect(`the drawer's head as tall as the row of tabs, at the window's top, its » on the row's line, got ${said}`, Math.abs(drawerHead.height - row.height) < 0.5 && Math.abs(drawerHead.top - row.top) < 0.5 && Math.abs(drawerHead.away.middle - row.middle) <= 1.5);
+  expect(`the drawer's head just under the page's action row, and as tall as the panel's, got ${said}`, drawerHead.top >= acts.bottom - 0.5 && drawerHead.top - acts.bottom <= 12 && Math.abs(drawerHead.height - toolsHead.height) < 0.5);
   expect(`the two titles in one size and weight, got ${said}`, toolsHead.size === drawerHead.size && toolsHead.weight === drawerHead.weight);
   expect(`the » of each as big, as far from the right edge and on the title's line, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && Math.abs(toolsHead.away.fromRight - drawerHead.away.fromRight) < 0.5 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);
 

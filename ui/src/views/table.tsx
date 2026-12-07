@@ -33,6 +33,7 @@ import { opensFile } from '../machinefile.ts';
 import { tintClass, tintsSaid } from '../tinting.ts';
 import type { Tinted } from '../tinting.ts';
 import { declaredUnder, hueClass, hueOf } from '../hues.ts';
+import { optionLabel, optionTitle } from '../described.ts';
 import type { Hue } from '../hues.ts';
 import { dayWritten } from '../days.ts';
 import { DayPick } from './daypick.tsx';
@@ -194,6 +195,8 @@ export function Editing({ project, field, value, people, others, self, onHue, on
           hueOf={many ? undefined : (item) => hueOf(field, item)}
           declaredOf={many ? undefined : (item) => declaredUnder(field, item)}
           onHue={many || !onHue ? undefined : (item, hue) => onHue(String(item), hue)}
+          labelOf={many ? undefined : (item) => optionLabel(field, item)}
+          titleOf={many ? undefined : (item) => optionTitle(field, item)}
           onChange={(next) => {
             kept.current = many ? next.map(String) : (next[0] ?? null);
           }}

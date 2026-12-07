@@ -13,6 +13,7 @@ mod connects;
 mod contracts;
 mod counted;
 mod depends;
+mod described;
 mod documents;
 mod earlier;
 mod first;
@@ -21,6 +22,7 @@ mod hues;
 mod inside;
 mod laid;
 mod looked;
+mod members;
 mod models;
 mod ordered;
 mod pageparts;
@@ -97,6 +99,7 @@ pub fn ada() -> Principal {
         scopes: vec!["*".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 
@@ -108,6 +111,7 @@ pub fn agent(name: &str, scopes: &[&str]) -> Principal {
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

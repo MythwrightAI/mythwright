@@ -18,6 +18,7 @@ import { kindAdded, kindsDeclined, kindsOf, kindsTaken } from '../kindsapi.ts';
 import type { Kinds } from '../kindsapi.ts';
 import type { Row } from '../table.ts';
 import { useMenuKeys } from './menukeys.ts';
+import { signs } from './signs.tsx';
 
 /**
  * A board's types and what it is offered of those that ship, read where it keeps them (`kept`) and read again as any
@@ -140,7 +141,7 @@ function TypeMenu({ title, onEdit, onDelete }: { title: string; onEdit: () => vo
   return (
     <div class="menu-anchor" ref={box}>
       <button ref={from} type="button" class="ghost icon type-more" aria-label={`More for ${title}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        ⋯
+        {signs.dots()}
       </button>
       {open && (
         <div class="menu type-menu" role="menu" ref={menu}>

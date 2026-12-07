@@ -377,7 +377,7 @@ fn said_in_channels(file: &Path, project: &str) -> Vec<i64> {
     let connection = journal::copy::Connection::open(file).unwrap();
     let mut statement = connection
         .prepare(
-            "SELECT seq FROM events WHERE (topic LIKE 'channel.%' OR topic IN ('project.placed', 'project.created', 'project.removed'))
+            "SELECT seq FROM events WHERE (topic LIKE 'channel.%' OR topic LIKE 'identity.member.%' OR topic IN ('project.placed', 'project.created', 'project.removed'))
              AND json_extract(data, '$.project') = ?1 ORDER BY seq",
         )
         .unwrap();
@@ -428,7 +428,7 @@ async fn what_was_said_of_a_project_is_moved_with_it_heard_once_by_whoever_follo
     let in_channels = said_in_channels(&factory, "shop");
     assert!(
         in_channels.len() >= 3,
-        "that it was put in a workspace, a channel made and a thing said there: {in_channels:?}"
+        "that it was put in a workspace, who opens it, a channel made and a thing said there: {in_channels:?}"
     );
     let its_own: Vec<i64> = before.iter().copied().filter(|seq| !in_channels.contains(seq)).collect();
 
@@ -441,8 +441,9 @@ async fn what_was_said_of_a_project_is_moved_with_it_heard_once_by_whoever_follo
         moved[0].rows.iter().find(|counted| counted.table == "events").map(|counted| counted.moves),
         Some(rows(&own, "events") as u64)
     );
-    // What was said of its channels, that it was made and that it was
-    // put in a workspace, stay in the factory's journal, where their rows are.
+    // What was said of its channels, that it was made, that it was put
+    // in a workspace and who opens it, stay in the factory's journal,
+    // where their rows are.
     assert_eq!((said_of(&factory, "shop"), said_of(&own, "shop")), (in_channels.clone(), its_own.clone()));
     assert!(holed(&factory) && holed(&own));
     assert_eq!(listed(&data), [("shop".to_string(), "shop.db".to_string(), journal::keeps::MADE_AT, true)]);

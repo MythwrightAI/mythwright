@@ -44,7 +44,7 @@ const moved = (before, now) => {
 };
 
 /** Whether the head's buttons have no gear of its own lines and none for a board's tables or its layout, and one gear, Page settings, which opens the panel beside it. */
-const onlyThePanel = (buttons) => !buttons.some((one) => /^(Its tables|Layout|More for this page)/.test(one)) && buttons.filter((one) => /^Page settings/.test(one)).length === 1;
+const onlyThePanel = (buttons) => !buttons.some((one) => /^(Tables|Layout|More for this page)/.test(one)) && buttons.filter((one) => /^Page settings/.test(one)).length === 1;
 
 /** Each group as a line of words: its heading, and what its lines say. */
 const said = async (page) => (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
@@ -99,8 +99,8 @@ export async function boardDetails({ page, out, expect }) {
     at('View settings') === 0 &&
       at('View settings') < at('Board settings') &&
       at('Board settings') < at('Data') &&
-      at('Data') < at('Its tables') &&
-      at('Its tables') < at('Board') &&
+      at('Data') < at('Tables') &&
+      at('Tables') < at('Board') &&
       at('Board') < at('Activity') &&
       at('Activity') === groups.length - 2 &&
       groups[at('Board')] === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.' &&
@@ -208,7 +208,7 @@ export async function boardDetailsAt({ page, out, expect }, where, pictured = fa
   await page.locator('.column').first().waitFor();
   await openDetails(page);
   const groups = await said(page);
-  expect(`the board's Details to hold its tables and its tools ${where}, got ${groups.join(' || ')}`, groups.some((one) => one.startsWith('Its tables: ')) && groups.some((one) => one.startsWith('Board: Add a card to backlog')));
+  expect(`the board's Details to hold its tables and its tools ${where}, got ${groups.join(' || ')}`, groups.some((one) => one.startsWith('Tables: ')) && groups.some((one) => one.startsWith('Board: Add a card to backlog')));
   await framed(page, expect, `on the board ${where}`);
   if (pictured) await page.screenshot({ path: `${out}/head-10-narrow-board-details.png` });
 }
@@ -222,7 +222,7 @@ export async function boardDetailsOnPhone({ page, out, expect }) {
   const at = await toolsOf(page).boundingBox();
   expect(`the panel to have the screen on a phone: ${JSON.stringify(at)}`, at.x <= 0.5 && at.x + at.width >= room.width - 0.5);
   const groups = await said(page);
-  expect(`a phone's Details of the board to hold its tables and its tools, got ${groups.join(' || ')}`, groups.some((one) => one.startsWith('Its tables: Extras')) && groups.some((one) => one.startsWith('Board: Add a card')));
+  expect(`a phone's Details of the board to hold its tables and its tools, got ${groups.join(' || ')}`, groups.some((one) => one.startsWith('Tables: Extras')) && groups.some((one) => one.startsWith('Board: Add a card')));
   const cut = await detailsPart(page).locator('.truncate, .hint').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth + 0.5 || one.getBoundingClientRect().right > window.innerWidth + 0.5).map((one) => one.textContent));
   expect(`every line of the Details whole on a phone, got ${cut.join(' | ')} cut short`, cut.length === 0);
   await page.screenshot({ path: `${out}/head-11-phone-board-details.png` });

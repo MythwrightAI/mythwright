@@ -91,7 +91,10 @@ fn each_table_is_read_whole_and_says_a_sentence_for_every_key() {
 
 #[test]
 fn what_is_said_of_a_field_is_every_word_a_field_is_read_by_and_no_other() {
-    let read = asked(&source("../typed/src/fields.rs"), "pub fn read(", "\n}\n", &["about.get(", "flag("]);
+    let mut read =
+        asked(&source("../typed/src/fields.rs"), "pub fn read(", "\n}\n", &["about.get(", "flag("]);
+    // What a field and its options say of themselves is read beside it (`typed::described`, card 999).
+    read.extend(asked(&source("../typed/src/described.rs"), "pub fn declared(", "\n}\n", &["about.get("]));
     assert_eq!(keys(FIELDS), read, "the keys `kernel::inside::FIELDS` says, and those `fields::read` reads");
     assert_eq!(
         words(FIELDS, "*.type."),

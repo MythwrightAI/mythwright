@@ -1,17 +1,20 @@
 /* The parts of a told line on its page (`views/reviewed.tsx`): links, and a board's cards, a table of a row a card,
    its cells side by side and centred on the row (its id, its title on one line, whom it is assigned to, its column,
    the last thing said), Pass, Fail and its thread in the last, and what is unfolded of a card in a row of its own
-   under it; where the part is narrow (the drawer, a phone) a card's cells stand under its id and title, the buttons
-   under them. */
+   under it; where the table has not the room its cells ask for (the drawer, a phone, beside the drawer) a card's
+   cells stand under its id and title, the buttons under them. */
 .told-parts { display: flex; flex-direction: column; gap: 0; }
 .told-part { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
 .told-links ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .told-links li { overflow-wrap: anywhere; font-size: calc(13px * var(--size)); }
 .told-goes { margin: 0; font-size: calc(12px * var(--size)); }
-/* Its letters' size, so that where the table gives way is as much wider as text is larger (in the query's `em`). It
-   gives way where its cells would not have their room: an id, 5em of a title, the room `Assigned to` takes, a column,
-   5em of what was said last and three buttons come to some 50em, and less was drawn past the page's edge. */
-.told-cards { container-type: inline-size; font-size: calc(13px * var(--size)); }
+/* It gives way where its cells would not have their room (`data-narrow`, which `useGivesWay` in `views/reviewed.tsx`
+   measures): an id, 5em of a title, the room `Assigned to` takes, a column, 5em of what was said last and three
+   buttons, which a fixed width (52em) took as some 50em, and where an id or a column was longer, Pass and Fail were
+   drawn past the frame beside the drawer (card 991). */
+.told-cards { font-size: calc(13px * var(--size)); }
+/* What its room is measured by: as wide as it, and no height, so the table giving way never resizes it. */
+.told-room { height: 0; margin-bottom: -6px; }
 /* A grid of six tracks that every row lays its cells in (`subgrid`), so that each track is sized by what the table
    asks of it in order: an id, a column and the buttons as wide as their words; whom a card is assigned to as wide as
    its name (up to 20em) out of whatever room there is before anything else grows; then the title, which is given
@@ -40,7 +43,9 @@
 button.told-card-open { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; height: auto; min-height: 0; padding: 0; text-align: left; color: var(--text); font: inherit; }
 .told-card-line { display: grid; grid-template-columns: minmax(0, 1fr); }
 .told-card-title .told-card-words, .told-card-said { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.told-card-open:hover .told-card-words { text-decoration: underline; }
+/* Its underline a half pixel thicker than a link's, just enough to be seen beside the table's rules (the owner, 2026-12-05). */
+button.told-card-open { text-decoration-thickness: 1.5px; }
+.told-card-open:hover .told-card-words { text-decoration: underline 1.5px; }
 /* Whom it is assigned to, whole up to 20em with what kind of somebody it is, and cut, the kind whole and the tip
    saying both, only where the name is longer or the table has no more room: held in a grid of one track as wide as
    the name and no narrower than nothing, so that its cell asks for nothing it must have and the name's whole width
@@ -57,21 +62,19 @@ button.told-card-open { display: grid; grid-template-columns: minmax(0, 1fr); ma
 /* Where a card the part was told of is now, in the place of Pass and Fail: words, nothing to press. */
 .told-card-now { font-size: calc(13px * var(--size)); }
 .told-card-acts button { min-height: calc(28px * var(--tall)); padding: 0 8px; }
-@container (max-width: 52em) {
-  .told-table thead { display: none; }
-  .told-table, .told-table tbody, .told-table tr, .told-table td { display: block; width: auto; }
-  .told-table tbody.told-card { border-top: 1px solid var(--line); border-bottom: 0; padding: calc(8px * var(--density)) 0; }
-  .told-table tbody.told-card:first-of-type { border-top: 0; }
-  /* Its id and its title on the first line, the title wrapping beside the id, and each other cell under them. */
-  .told-table tr.told-card-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 0.5em; }
-  .told-table tr.told-card-row > td:nth-child(n + 3) { grid-column: 1 / -1; }
-  .told-table td { border: 0; padding: 0; white-space: normal; text-align: left; align-self: start; }
-  .told-table td.told-card-id { white-space: nowrap; }
-  .told-table td.told-card-title, .told-table td.told-card-last { width: auto; min-width: 0; white-space: normal; }
-  .told-card-title .told-card-words, .told-card-said { white-space: normal; overflow-wrap: break-word; }
-  .told-table td[data-label]::before { content: attr(data-label) ': '; color: var(--dim); }
-  .told-card-buttons { flex-wrap: wrap; }
-}
+[data-narrow] > .told-table thead { display: none; }
+[data-narrow] > .told-table, [data-narrow] > .told-table :is(tbody, tr, td) { display: block; width: auto; }
+[data-narrow] > .told-table tbody.told-card { border-top: 1px solid var(--line); border-bottom: 0; padding: calc(8px * var(--density)) 0; }
+[data-narrow] > .told-table tbody.told-card:first-of-type { border-top: 0; }
+/* Its id and its title on the first line, the title wrapping beside the id, and each other cell under them. */
+[data-narrow] > .told-table tr.told-card-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 0.5em; }
+[data-narrow] > .told-table tr.told-card-row > td:nth-child(n + 3) { grid-column: 1 / -1; }
+[data-narrow] > .told-table td { border: 0; padding: 0; white-space: normal; text-align: left; align-self: start; }
+[data-narrow] > .told-table td.told-card-id { white-space: nowrap; }
+[data-narrow] > .told-table :is(td.told-card-title, td.told-card-last) { width: auto; min-width: 0; white-space: normal; }
+[data-narrow] > .told-table :is(.told-card-title .told-card-words, .told-card-said) { white-space: normal; overflow-wrap: break-word; }
+[data-narrow] > .told-table td[data-label]::before { content: attr(data-label) ': '; color: var(--dim); }
+[data-narrow] > .told-table .told-card-buttons { flex-wrap: wrap; }
 .told-fail { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .told-fail-label { display: flex; flex-direction: column; gap: 4px; font-size: calc(12px * var(--size)); color: var(--dim); }
 .told-fail textarea, .told-say textarea { width: 100%; box-sizing: border-box; min-height: calc(48px * var(--tall)); font: inherit; font-size: calc(13px * var(--size)); }

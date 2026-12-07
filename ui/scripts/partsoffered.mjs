@@ -82,7 +82,7 @@ try {
   await page.locator('.rail').waitFor();
 
   // ---- Settings offers it, saying what it makes, the project of the kind chosen at first
-  await page.goto(`${url}/settings`);
+  await page.goto(`${url}/settings/workspace`);
   const panel = page.locator('.parts-panel');
   await panel.getByRole('heading', { name: `The ${product} workspace` }).waitFor();
   const chooser = panel.getByLabel(/^Internal project/);

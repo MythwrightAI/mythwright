@@ -91,6 +91,17 @@ checks in `client-checks.md`.
   are listed; more are kept, since the list is per workspace.
 - What is pinned is not also in Recents. Pin from a project's row menu or from a line of either
   list. Remove from Recents (`unlisted`) changes nothing else.
+- **A pin of the newest** (card 1017) is a thing of its own kind (`{ kind: 'newest', project, name,
+  by }`, kept as `/newest/<project>/<table>/<field>` among the account's pins, so the daemon checks
+  it as the text every pin is and arrangements of before read as they did). It is pinned from a
+  table's or library's Details, Pin part (`pinNewestLines` in `views/pagehead.tsx`, one line per
+  date field). Which row it is, is read and never kept (`ui/src/newestread.ts`): one row, sorted by
+  the date latest first (`?sort=<field>&down=1&limit=1`; rows with no date sort last), read once
+  it is pinned and again as `/api/events` says a row of that table was added, changed or removed
+  or the project's files were written (`touches` in `ui/src/newest.ts`). The line is that row's
+  title (`tabTitle`), pressing it opens the row as the row opens anywhere (`openTab` hands a
+  `newest` to `openNewest`), and one whose rows are refused (403/404) is passed over as gone
+  (`refused` of `Known`).
 - What is gone is not listed and is dropped from recents when a reading says so (a project
   forgotten, a table no longer declared, something running that names nothing). Pins are the
   account's and are skipped. One deleted from its own page is dropped at once (`forgot`,
@@ -212,6 +223,18 @@ checks in `client-checks.md`.
   a project… on a channel's menu (`grouped.tsx`) and a page's (`wikitree.tsx`), and *Linked here* on
   the project's page, each marked as a link. The panel's box finds a link by what it links to is
   called. `outlinelinks.mjs` checks it.
+- **A linked page folds the pages under it, and a leaf comes last** (card 1035, the owner, 2026-12-06:
+  a wiki linked into a project was drawn flat, and a line with no `+` between lines with one read as
+  confusing). A linked page that holds pages its reader may read (`pagesUnder` in `ui/src/wikis.ts`,
+  `linkedPages` in `linksheld.ts`) has a toggle whose fold is the project's thing's (`thingFold`), and
+  unfolds into `LinkedPages` (`wikitree.tsx`): the Pages panel's own `PageLine`s, each opening and
+  folding as there; Expand all unfolds it. A channel, and a page with none under it, is a leaf with
+  no toggle. In the usual order (`keysOf`) every line that unfolds comes first and the leaves last
+  (Listing's `leaves`). An outline that names links alone at its top, as `mw project outline
+  --link-to` or Link a page… at the top of a project nobody arranged leaves it (`linksAlone`), places
+  nothing by hand and is drawn in that usual order; any other change to it first puts its links at
+  the end in the order drawn, writing down what is drawn so that nothing moves (`sentAs`, used by
+  `changeOutline`). An outline placed by hand is drawn exactly as placed.
 - **A blueprint places a thing in a folder** with `outline.put` (as whoever applied it,
   `projects:write`): `things` into the folder `folder` names by path (`Insights/Runs`,
   case-insensitive), creating missing folders at the end (`kernel::outline::placed_in`); idempotent;
@@ -267,7 +290,7 @@ checks in `client-checks.md`.
   top table; what somebody named the line in the outline stands over both. Its name opens the
   top table; its arrow unfolds the top table's rows, and each row that a table hangs under folds
   into the rows of that table that name it (`naming`), down to rows nothing names. A row's name
-  opens it (a document as its file, any other row in its form). At the tree's end, **Its tables**
+  opens it (a document as its file, any other row in its form). At the tree's end, **Tables**
   folds the tree's tables themselves, each opened as its page.
 - Rows are read the first time their level is unfolded (`rowsOf`, shared with the table view)
   and again as they change; Expand all leaves the tree's folds as they are, since unfolding one
@@ -482,12 +505,12 @@ checks in `client-checks.md`.
   what existed when opened, so a check waits for a new workspace to be read before looking for it.
 - The menu reads top down (`offered` in `views/chosen.tsx`): the current workspace with its project
   count, who is signed in, the workspaces, New workspace (`forSpace` in `views/spaces.tsx`), then
-  set apart Settings (opens Settings at the workspace's part: `settingsPart`), Invite members only
+  set apart Settings (opens Settings at its Workspace section: `showSettings`, `/settings/workspace`), Invite members only
   for somebody who may invite (`can_invite`), and Log out (`signOut`).
-- Settings has a part for the panel's workspace (`views/spacesettings.tsx`, first after the
-  profile): its name is a field saved on Enter or blur, sent once and only if changed, with the
+- Settings has a Workspace section for the panel's workspace (`views/spacesettings.tsx`, first of the
+  Workspace group in Settings' list, card 984): its name is a field saved on Enter or blur, sent once and only if changed, with the
   daemon's refusal shown under it, following terminal renames while not being edited. Removal is at
-  the very foot of Settings (`SpaceRemoval`, Remove this workspace), only while another workspace
+  the foot of that section (`SpaceRemoval`, Remove this workspace), only while another workspace
   exists. Both need `projects:write`; others see the name as text. The removal question
   (`RemoveSpace`) asks where the contents go (other workspaces, the usual one first), always sends
   that, and keeps its button closed until the workspace's name is typed exactly (`removeClosed`,
@@ -711,6 +734,14 @@ checks in `client-checks.md`.
 - Drawings are a few strokes each in `views/signs.tsx`, never from the column icon set
   (`icons:set`), which is loaded only where a column icon is drawn. A workspace is drawn by its
   first letter (`Face`, `letter`); a picture would be everybody's and so the daemon's to keep.
+- **Every mark of a thing is a drawing** (card 1014): the side panel's lines, the tabs and the bar over
+  what shows, a workspace's tree, the lists of a page's Tools and menus, a library's files, a design's
+  layers and who is offered to be named. Each kind's is named (`Drawn` in `ui/src/linemarks.ts`) and
+  drawn by `kindSign` in `views/signs.tsx`, saying which it is (`data-sign`); a name it has no drawing
+  of is drawn as a page. They were letters from the corners of Unicode (▦ ▥ ❏ ▭ ◇ ⎇ ↻ ◔ …), which many
+  fonts lack: on Windows a table's rows and a library were drawn as empty boxes. A letter stays only
+  where every font has it: a channel's `#`, a design's text `T`. Something new with a mark of its own
+  is a name of `Drawn` and a drawing beside the others. `glyphless.mjs` checks it.
 - Something new in either menu that leads outside the daemon is an address from `brand.toml`, or it
   is not drawn. `foot.mjs` checks it, and `bell.mjs` Help's place beside the bell.
 
@@ -850,7 +881,7 @@ checks in `client-checks.md`.
   (client-tables.md); what the page has of its own (a board's A/B testing from `startDetails` in
   `views/starts.tsx`, under its own name with Off or On by its switch); the table's settings (Board
   settings, Library settings, Table settings: a board's Card types, a table's Rename…, Edit properties, Automations
-  (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
+  (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
   its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
@@ -868,7 +899,7 @@ checks in `client-checks.md`.
   `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear
   (Members, which opens its drawer, and Add an environment, its primary action as a table's New is): left as they are.
 - A gallery of mockups has no Tools panel, and keeps its gear (`GearActs` in `views/tablehead.tsx`):
-  its blueprint, and the tables beside it under a non-pressable heading (Its tables), from the same
+  its blueprint, and the tables beside it under a non-pressable heading (Tables), from the same
   `blueprintLine` and `besideOffered`.
 - Which lines exist and their words are plain functions with cases (`besideLines`, `boardLines` in
   `ui/src/gear.ts`): a line's explanation is its `hint` where it fits, else a `note` under it.

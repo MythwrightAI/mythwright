@@ -13,6 +13,10 @@ export interface Kept {
   summary?: string | null;
   site?: string | null;
   picture?: boolean;
+  /** The day the article was written, where its page says one (`2026-12-05`). */
+  published?: string | null;
+  /** Whether the page lets itself be shown in a frame here, as it answered when it was fetched. */
+  framed?: boolean;
 }
 
 const read_ = new Map<string, Signal<Kept | null>>();

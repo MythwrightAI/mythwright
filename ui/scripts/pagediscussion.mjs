@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { closePane, inPane, openPane, paneTab } from './topicdrawer.mjs';
+import { BAND } from './drawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -104,7 +105,8 @@ try {
   };
   const details = () => page.locator('.drawer .topic-details');
   const toggle = () => details().getByRole('switch', { name: 'Discussion', exact: true });
-  const follow = () => page.locator('.topic-page .head-follow');
+  // At its head, or over the drawer while the drawer is open beside the page (card 1013).
+  const follow = () => page.locator(`.topic-page .head-follow, ${BAND} .head-follow`);
 
   // ── New page: no discussion ─────────────────────────────────────────────
   await made('New page', 'Naming branches', true);

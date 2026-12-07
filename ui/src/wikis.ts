@@ -142,12 +142,28 @@ export interface Paged {
 export function listedWikis<T extends Paged>(lines: readonly T[], owner: (line: T) => string | null, held: (line: T) => boolean): { tree: Tree; listed: Drawn<T>[]; closed: Drawn<T>[] } {
   const byId = new Map(lines.map((line) => [line.id, line] as const));
   const tree = readTree(lines.map((line) => ({ id: line.id, parent: line.parent, position: line.position, owner: owner(line) })));
-  const drawn = (id: string): Drawn<T> => ({ line: byId.get(id)!, pages: besideOf(tree, id).map((one) => drawn(one.id)) });
+  const drawn = drawnIn(tree, byId);
   const wikis = besideOf(tree, null)
     .map((one) => byId.get(one.id)!)
     .filter(held)
     .map((line) => drawn(line.id));
   return { tree, listed: wikis.filter((one) => one.line.status !== 'closed'), closed: wikis.filter((one) => one.line.status === 'closed') };
+}
+
+const drawnIn =
+  <T>(tree: Tree, byId: Map<string, T>) =>
+  (id: string): Drawn<T> => ({ line: byId.get(id)!, pages: besideOf(tree, id).map((one) => drawnIn(tree, byId)(one.id)) });
+
+/**
+ * The pages directly under `id`, each with the pages under it, as the panel draws them: what a page linked into a
+ * project unfolds into there (`outlinelinks.tsx`). Only the pages read are among them, which are those their reader
+ * may read; none where `id` holds none, or is not read.
+ */
+export function pagesUnder<T extends Paged>(lines: readonly T[], id: string): Drawn<T>[] {
+  const byId = new Map(lines.map((line) => [line.id, line] as const));
+  if (!byId.has(id)) return [];
+  const tree = readTree(lines.map((line) => ({ id: line.id, parent: line.parent, position: line.position, owner: null })));
+  return besideOf(tree, id).map((one) => drawnIn(tree, byId)(one.id));
 }
 
 /** Every page of `wikis` and under them that holds pages, by id: what Expand all unfolds. */

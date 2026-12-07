@@ -91,12 +91,13 @@ try {
   const nav = page.locator('.nav');
   const project = nav.locator(':scope > .tree > [data-project]', { has: page.locator(':scope > .nav-row', { hasText: 'Life' }) });
 
-  // The five tables are one tree in the side panel (`notestree.mjs`), called by the folder they are kept in until a
-  // table of the database names the years too, and then by its top; each table is a line of the tree's own tables.
+  // The five tables are one tree in the side panel (`notestree.mjs`), called by the folder they are kept in; a table of
+  // the database that names the years beside the quarters is linked to it, which leaves its name as it is, and is said
+  // "(linked)" among the tree's own tables (card 1021).
   const table = async (name) => {
     const tree = project.locator('[data-related="years"]');
     await unfold(page, tree.locator(':scope > .nav-row > .nav-twist'));
-    await unfold(page, tree.getByRole('button', { name: 'Its tables', exact: true }));
+    await unfold(page, tree.getByRole('button', { name: 'Tables', exact: true }));
     await tree.getByRole('button', { name, exact: true }).click();
   };
 
@@ -165,7 +166,7 @@ try {
 
   // In its own table it says each it names, by what that is called, and one is removed in its picker.
   // A goal names the years, so its table is of their tree.
-  await table('Goals');
+  await table('Goals (linked)');
   await page.getByRole('heading', { name: 'Life goals', level: 1 }).waitFor();
   const spans = page.locator('tr[data-row="life-goals-1"] td').nth(1);
   await spans.locator('.cell-names').nth(1).waitFor();

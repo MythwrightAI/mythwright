@@ -11,6 +11,7 @@ import { fromOnly, sortsOf } from './viewfilter.ts';
 import type { Condition } from './viewfilter.ts';
 import type { Colouring } from './tinting.ts';
 import type { Button } from './buttons.ts';
+import type { FormSaid } from './formsapi.ts';
 
 /** A field as its collection declares it. */
 export interface Field {
@@ -49,6 +50,13 @@ export interface Field {
   /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
   colours?: Record<string, string>;
   colours_chosen?: Record<string, string>;
+  /** What it is for, as its table declared and as somebody chose, which stands over that; and of a choice what each option means and a longer name of it, by the option, the same two ways (`described.ts`). */
+  description?: string | null;
+  description_chosen?: string | null;
+  descriptions?: Record<string, string>;
+  descriptions_chosen?: Record<string, string>;
+  labels?: Record<string, string>;
+  labels_chosen?: Record<string, string>;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
@@ -141,7 +149,7 @@ export interface Row {
 }
 
 export interface Layout {
-  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study' | 'chart' | 'graph';
+  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study' | 'chart' | 'graph' | 'form';
   name: string;
   says: string;
 }
@@ -177,6 +185,7 @@ export const LAYOUTS: Layout[] = [
   { kind: 'graph', name: 'Graph', says: 'A thing a row, and a line for each row or thing it names.' },
   { kind: 'study', name: 'Study', says: 'The ones due, one at a time, as flashcards: asked, answered and graded.' },
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
+  { kind: 'form', name: 'Form', says: 'Questions others answer to add a row.' },
 ];
 
 /**
@@ -218,11 +227,13 @@ export function columns(fields: Field[]): Field[] {
  * names records, or a view laid out as one already. The rest can be drawn
  * of anything.
  */
-export function layouts(fields: Field[], views: { kind: string }[] = [], order: boolean = orderOffered()): Layout[] {
+export function layouts(fields: Field[], views: { kind: string }[] = [], order: boolean = orderOffered(), formable = false): Layout[] {
   const ordered = order && (views.some((view) => view.kind === 'order') || fields.some((field) => field.kind === 'records'));
   // A graph draws rows and what they name: offered where a row can name something, or where a view is one already.
   const linked = fields.some((field) => field.kind === 'record' || field.kind === 'records') || views.some((view) => view.kind === 'graph');
-  return LAYOUTS.filter((layout) => (layout.kind !== 'board' || fields.some((field) => field.kind === 'choice')) && (layout.kind !== 'order' || ordered) && (layout.kind !== 'graph' || linked));
+  // A form is offered on a table of this factory that the reader may change, or where a view is one already (card 926, F6).
+  const forms = formable || views.some((view) => view.kind === 'form');
+  return LAYOUTS.filter((layout) => (layout.kind !== 'board' || fields.some((field) => field.kind === 'choice')) && (layout.kind !== 'order' || ordered) && (layout.kind !== 'graph' || linked) && (layout.kind !== 'form' || forms));
 }
 
 /**
@@ -573,6 +584,8 @@ export interface View {
   visibility?: 'shared' | 'private';
   /** Who made it, as an actor, where somebody did. */
   owner?: string | null;
+  /** Laid out as a form: what it asks, and what the daemon keeps of who may send it (card 926, `formsapi.ts`). */
+  form?: FormSaid | null;
 }
 
 /**
@@ -708,7 +721,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by; and what colours
   // its rows, less the rules of a column that is gone.
   const colours = (view.colours ?? []).filter((rule) => there(rule.field) && (!rule.cell || there(rule.cell)));
-  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages !== null && view.pages !== undefined ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null, ...(unheaded.length > 0 ? { unheaded } : view.unheaded ? { unheaded: null } : {}) };
+  const shown = { ...(kind === 'form' && view.form ? { form: view.form } : {}), chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages !== null && view.pages !== undefined ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null, ...(unheaded.length > 0 ? { unheaded } : view.unheaded ? { unheaded: null } : {}) };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -737,6 +750,8 @@ export interface Carried {
   pages?: number | null;
   chart?: ChartSaid | null;
   colours?: Colouring[] | null;
+  /** What a form asks, carried while it is laid out as one: saved without it, the daemon refuses a form (`typed::forms`). */
+  form?: FormSaid | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -763,6 +778,7 @@ export interface Saved {
   pages?: number | null;
   chart?: ChartSaid | null;
   colours?: Colouring[] | null;
+  form?: FormSaid | null;
 }
 
 /**

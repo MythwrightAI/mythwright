@@ -336,6 +336,7 @@ fn mira() -> Principal {
         scopes,
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

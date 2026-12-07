@@ -2,7 +2,7 @@
 //
 // A table may say it sits beside another (`sits.ts`). It is then no line
 // of its own under its project: the page of the table it sits beside
-// lists what sits beside it under Its tables, each by what it is called
+// lists what sits beside it under Tables, each by what it is called
 // and how many rows it has, and each is opened in the drawer as the table
 // it is, beside the page. On a page that is a tab the list is lines of
 // the gear in its head (`tablehead.tsx`, `gear.ts`); a table shown in the
@@ -62,7 +62,7 @@ export function Beside({ project, name, what = 'table' }: { project: string; nam
   return (
     <div class="menu-anchor" ref={box}>
       <button aria-haspopup="menu" aria-expanded={open} title={`The tables kept beside this ${what}, each opened here beside it`} onClick={() => setOpen(!open)}>
-        Its tables <span class="faint">▾</span>
+        Tables <span class="faint">▾</span>
       </button>
       {open && (
         <div class="menu" role="menu" aria-label={`The tables beside this ${what}`}>

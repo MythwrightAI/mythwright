@@ -57,6 +57,9 @@ pub fn declared(contract: &Contract) -> Value {
             "record" | "records" => about["of"] = json!(field.of.first()),
             _ => {}
         }
+        if let Value::Object(about) = &mut about {
+            about.extend(field.said());
+        }
         fields.insert(field.to.clone(), about);
     }
     json!({
@@ -620,16 +623,25 @@ impl Fills {
         let rounds: Vec<_> =
             runs.iter().filter(|run| run.flow == round_of).map(|run| (run, reads && told(run))).collect();
         let today: Vec<_> = rounds.iter().filter(|(run, _)| once || run.started >= since).collect();
-        let whole = || today.iter().filter(|(_, whole)| *whole).map(|(run, _)| run);
+        // How many rows each round wrote and how many of its values were left out are counted to whoever may
+        // read the table those rows are in, though what set it off is not theirs to hear: a count says nothing
+        // of an event that the rows do not (card 1000: a key that reads the table read 0 written of 10).
+        let counted = || today.iter().filter(|_| reads).map(|(run, _)| run);
         let count = |name: &str| -> u64 {
-            whole().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
+            counted().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
         };
-        let refused: usize = whole().map(|run| crate::connected::refused(&run.outputs)).sum();
-        let none = whole()
+        let refused: usize = counted().map(|run| crate::connected::refused(&run.outputs)).sum();
+        let none = counted()
             .filter(|run| {
                 run.outputs.get("none").and_then(Value::as_str).is_some_and(|none| !none.is_empty())
             })
             .count();
+        let mut writes =
+            json!({ "added": count("added"), "changed": count("changed"), "removed": count("removed") });
+        // Those of a table that is not theirs to read are said as kept from them, never as nothing written.
+        if !reads && !today.is_empty() {
+            writes["kept"] = json!(today.len());
+        }
         let mut failed = Map::new();
         for (run, whole) in today.iter().filter(|(run, _)| run.status == RunStatus::Failed).take(MOST_FAILED)
         {
@@ -674,7 +686,7 @@ impl Fills {
                 "source": { "last": last, "today": today.len(), "from": from },
                 "reads": { "today": today.len(), "refused": refused, "none": none },
                 "shapes": { "version": version },
-                "writes": { "added": count("added"), "changed": count("changed"), "removed": count("removed") },
+                "writes": writes,
             },
             "failed": failed,
             "rounds": latest,

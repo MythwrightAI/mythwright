@@ -13,7 +13,7 @@ ceilings, one test binary per crate) are at the end.
   `brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
-  `comparisons`, `hosting`, `studio` → `forms`, `deciding`, `trash`, `places`,
+  `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
@@ -110,7 +110,7 @@ ceilings, one test binary per crate) are at the end.
   with their account for the client (themes, side-panel arrangement,
   clock, what they changed of a view and keep to themselves until saved:
   `drafted`), stored as text and never acted on. Knows no project, table or
-  channel but by its name as text. Its tables migrate under the name `identity` and are still
+  channel but by its name as text. Tables migrate under the name `identity` and are still
   listed with the studio's (`folders::studio_copy`, `studio::apart`). Offered as
   `studio::Identity`. New account, session or key logic goes here.
 - **`manual`**: what the program says of itself: command-line help, the
@@ -176,7 +176,7 @@ ceilings, one test binary per crate) are at the end.
   the bell read a window at a time (`talk::bell`), and the messages each
   person saved (`talk::saved`, card 707). What both ask of the
   node is `served::told`. Knows no project
-  table or file. Its actions are added from `Studio::register`; its
+  table or file. Its actions are added from `acting::register`; its
   events are listed among the studio's (`put_before` in `studio`'s
   `events.rs`). Something new of a conversation, a bot block, or what
   somebody is told goes here.
@@ -302,7 +302,16 @@ ceilings, one test binary per crate) are at the end.
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
   The board is a file for each thing it does (`board/adding.rs`,
-  `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`).
+  `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`). What a behaviour can do with
+  them as actions is `acting`'s.
+- **`acting`**: the studio's actions (`board.*`, `record.*`, `collection.*`,
+  `rows.*`, `fs.*`, `project.*`, `library.export`, `actor.holds`), added by
+  `acting::register` with the channels' and the search's, in the order the
+  kept schema lists them, and the studio's events said with them. Each asks
+  the studio as whoever applied the behaviour, and decides nothing the
+  studio does not. It came out of `studio` when that was at its ceiling
+  (card 998). A new action on what the studio keeps goes here; what it
+  does goes in `studio`.
 - **`forms`**: a form's send and who may send it (card 926, decisions 0001
   and 0002): `forms::send`, one row added through the add path past its gate
   (`studio::Records::added`) as a person in a session the form lets in,

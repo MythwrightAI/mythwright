@@ -17,6 +17,7 @@ test = false
 doctest = false
 
 [dependencies]
+received = { workspace = true }
 link = { workspace = true }
 resources = { workspace = true }
 channelled = { workspace = true }
@@ -33,6 +34,8 @@ blocks = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }
+acting = { workspace = true }
+typed = { workspace = true }
 projects = { workspace = true }
 talk = { workspace = true }
 pages = { workspace = true }
@@ -80,6 +83,8 @@ sha2 = { workspace = true }
 base64 = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
+# A body sent with gzip, and a bomb, as an exporter would send them (`otlp.rs`).
+flate2 = { workspace = true }
 
 # The stand-in for a program that the tests start: `hosting`'s, the one
 # source file, as a program of this crate, so that cargo builds it with

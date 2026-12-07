@@ -229,6 +229,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it (the words chosen still chosen) and runs the command there. It finds commands only; Search
   everything (Ctrl and K) finds things. Choose words for a check as the browser's selection with the
   editor focused, and wait for the bar over them: the editor knows of them then (`palette.mjs`).
+- **Settings** (`views/settings.tsx`, card 984) is laid out as Notion's: its sections listed down the left under
+  small headings (Account, Workspace, Security, This machine; a section only for who may use it), the chosen one alone
+  on the right. The chosen section is the address (`/settings/secrets`; `SETTINGS_SECTIONS` in `settingsparts.ts`, held
+  to the list by a test), so a link, a reload and the palette's commands land on it (`showSettings` in
+  `settingsshown.ts`). Up and Down move along the list and Enter shows; under 760 px the list is a menu at the top.
 - **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
   (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
   Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),
@@ -297,6 +302,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Messages** of a channel or a thread (`messagekeys.ts`, `message`): Tab comes to the newest; j, k and the arrows
   go between them, Home and End (`g g`, G) to either end; r replies in its thread, s saves it, p pins it for whoever
   manages the channel, each pressing the message's own action (`channels.md`, *A message's actions*).
+  A line of the inbox, and one of Saved, has s too where the keyboard is on it (`inbox.save`, of `side`:
+  `inboxLineSaved`), pressing its bookmark (card 992, `inbox.md`).
 - **Boards** (`views/boardkeys.tsx`, `board`): the arrows and h, j, k, l card by card, past a column's last card read to
   its Show more, which pressed by keys leaves the keyboard on the first card it read; `m` then a column's letter or
   place (each column shows its letter meanwhile, `takeNextKey`); `a` gives through a menu of whom the card's drawer
@@ -405,7 +412,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
   nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
-  folded away.
+  folded away. It says what shows as its tab would, but for a project's board, table, library,
+  mockups, repo and Git, whose page names them in its head: over those it says where they are, the
+  project with its mark (`placeOf` in `ui/src/placesaid.ts`, card 1015), so that a library's name is
+  not said twice.
 - **What a table's lines open is shown in the table's place** (card 799, `ui/src/views/sametab.tsx`;
   the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
   make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
@@ -1303,7 +1313,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   mark in the faint grey on the theme's ground, in `index.html` before anything of the client
   has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
   and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
-  could not start it goes at once, so that what is said of it is seen.
+  could not start it goes at once, so that what is said of it is seen. The mark is still (card
+  987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
+  `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
+  as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.
 - **The same over an open page while the daemon is away** (`views/restarting.tsx`): the events'
   stream lost (`standing`), after the same moment, saying "Waiting for the daemon", over the page
   and taking every press, until the events arrive again. A daemon that drained and stopped is not
@@ -1315,8 +1328,16 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
   (`ui/src/drawer.ts`, `views/draweredge.tsx`): the width is a CSS property of the workbench,
   never wider than it. Whatever opens a drawer says what is in it and nothing about width.
-- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from under the
-  first row of tabs to the foot, square, with no shadow and one rule at its left. The page beside it
+- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from just under
+  the action row of the page beside it to the foot, square, with no shadow and one rule at its left
+  (card 995; the owner, 2026-12-05: "make the drawer's top to be aligned below where the right hand
+  action bars are located, then those actions are also in view"). That row (a table's or a board's
+  `.head-acts`, a document's or a page's top row) stays in sight and pressed where it is drawn; the
+  row of tabs runs across the whole top over both, the window's buttons at its end. Its top is
+  `--drawer-top` on `.main`, measured by `ui/src/drawertop.ts` as the page, its head or the
+  workbench is resized, a drawer is opened or another page shown; a page with no action row has it
+  at the page's top. Card 971 had it from the window's top beside a row of tabs that ended at it,
+  which the owner found did not feel right. The page beside it
   narrows and is never under it: the workbench takes `--drawer-room` off whatever group of tabs
   reaches its right edge (`besideDrawer` in `workbench.tsx`), at once as it opens, given back at
   once as it is put away while its still copy goes out over the room, as the Tools panel beside a
@@ -1648,8 +1669,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `ui/src/slid.ts`), on the board and on any table laid out in columns (`ColumnsLayout`). What
   is drawn reduces to one word per arrangement (`arrangementOf`); boxes are noted before and
   read after, and each moved card slides by `transform` (`card-slid` in `drawer.css`). A card
-  whose start is outside its column's clipped list flies over the page as a still copy
-  (`card-flying`).
+  whose start is outside its column's clipped list flies as a still copy (`card-flying`) in a
+  frame held to what is in sight of the board (`card-flight`: the board's columns within the
+  window, left of a drawer lying over them), never over the page's head, the side panel or a
+  drawer. Its ends are put by `flight` in `slid.ts` (card 1034): an end in a part of its column
+  scrolled away is moved to that column's edge in sight, the copy faded there to as much of the
+  card as is in sight (`card-fading`); with neither end in sight, or a column out of sight
+  sideways, nothing flies.
 - A card moved again while its copy is on its way lands first and is then flown on from there
   (`goesOn`), waiting on nothing but the copy's animation. The board draws each word that a card
   went to another column as it comes, at the foot of that column (`cardsmoved.ts`), before it
@@ -1661,7 +1687,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   go had the fleet's move of it, a moment later, drawn as a flash). Nothing slides during a
   carry, for the card let go by hand (`byHand`, the one drawing that puts it where it was let
   go), for one out of sight, or with reduced motion. A card opts in with `data-slides`; new code
-  that draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` checks it.
+  that draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` and `flight.mjs` check it.
 
 ## The card form and record forms
 
@@ -1694,13 +1720,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   until the form hands it back, and only a value it never said is taken as written elsewhere.
   Pictures and files pasted or dropped are attached to the card (`attachingOf`), where there is
   one yet. `carddetails.mjs` checks it.
-- A card's Members tab stands right after Comments (`beside` of `RecordTabs`, kept as
-  `@members`): everyone on the card with their face, marks and role here, Add member, and each
-  one's settings for this card, each choice that leaves one unsaid saying what applies instead
-  (`ui/src/cardmembers.ts`, with cases). It reads `GET /api/board/items/{id}/members` once and
-  again on the card's history, moves and turns, and shows what a change answered at once. A
+- A card's Members are in its Details, under its fields (the owner, card 993; a tab of their own
+  after Comments until then): headed as a field is, with how many there are, everyone on the
+  card with their face, marks and role here, Add member, and each one's settings for this card,
+  each choice that leaves one unsaid saying what applies instead (`CardMembersField`,
+  `ui/src/cardmembers.ts`, with cases). They stand in the card's form but outside its
+  `fieldset`, since who may bring somebody onto a card is not who may change it, and Enter typed
+  in them is kept from saving the card. They read `GET /api/board/items/{id}/members` once and
+  again on the card's history, moves and turns, and show what a change answered at once. A
   name there, or in the "N members are here" list (`FacesMenu`'s `pick`), opens them with
-  `readAbout`, so the back line returns to the card's Members. `cardmembers.mjs` checks it.
+  `readAbout`, so the back line returns to the card's Details, scrolled where it was with the
+  Members in sight. `cardmembers.mjs` checks it.
 - A card's tab is known by a key and called by a label, which is only words (`Tab` in
   `ui/src/cardtabs.ts`). The client's own tabs are keyed by their word (`@process`); a table's
   by the table and the one view its blueprint declared (`contests:A/B testing`), or the table

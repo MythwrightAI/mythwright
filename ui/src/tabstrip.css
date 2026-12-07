@@ -81,6 +81,11 @@
    middle. */
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
   .tabs-new { z-index: 0; width: calc(30px * var(--tall)); margin: calc(-1 * var(--tabs-over)) 0 0 0; }
+  /* Scrolled so that a tab passes under it, the + is drawn over every tab and their words (card 1020, `workbench.tsx`). */
+  .tabs[data-under] .tabs-new { z-index: 2; }
+  /* Help and the bell after it stand over the whole row as the + does, so that the three are drawn on one line (the
+     owner, 2026-12-06, card 1011: under the room over the tabs, they sat 2.5px lower than the +). */
+  .tabs > .tabs-tail { margin-top: calc(-1 * var(--tabs-over)); }
 }
 @media (pointer: coarse), (max-width: 760px) {
   .tabs-new { width: 44px; }

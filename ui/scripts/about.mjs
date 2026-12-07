@@ -26,6 +26,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { settingsAt } from './settingsat.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -91,30 +92,25 @@ try {
   await signIn(page, 'ada@example.com');
   await page.locator('.rail').waitFor();
 
-  // ---- the rail: the mark at its foot, over who is signed in, as big as the rest ---------------------------------
-  const mark = page.locator('.rail').getByRole('button', { name: `About ${NAME}`, exact: true });
+  // ---- the row of tabs: the mark at its end, just before Help (card 1020), and no longer at the rail's foot -----------
+  const mark = page.locator('.tabs-tail').getByRole('button', { name: `About ${NAME}`, exact: true });
   await mark.waitFor();
   const rail = await page.evaluate(() => {
-    const strip = document.querySelector('.rail').getBoundingClientRect();
-    const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect().toJSON() }));
-    const drawn = document.querySelector('.rail .rail-about svg');
-    return { strip: strip.toJSON(), places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: drawn.getBoundingClientRect().toJSON(), colour: getComputedStyle(drawn).color, settingsColour: getComputedStyle(document.querySelector('.rail .rail-button[aria-label="Settings"]')).color };
+    const tail = document.querySelector('.tabs-tail');
+    const parts = [...tail.children].map((one) => one.getAttribute('aria-label') ?? one.className);
+    const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => one.getAttribute('aria-label'));
+    const drawn = tail.querySelector('.tabs-about svg');
+    const box = (one) => one.getBoundingClientRect().toJSON();
+    return { parts, places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: box(drawn), about: box(tail.querySelector('.tabs-about')), help: box(tail.querySelector('.tabs-help')), helpSign: box(tail.querySelector('.tabs-help svg')) };
   });
-  const names = rail.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
-  const at = names.indexOf(`About ${NAME}`);
-  expect(`the mark's place just over who is signed in and Settings at the rail's foot, got ${names.join(', ')}`, at === names.length - 3 && names[at + 1].startsWith('You:') && names[at + 2] === 'Settings');
-  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 6).join() === ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Packages'].join());
-  const [extensions, about, settings] = [rail.places[5].box, rail.places[at].box, rail.places.at(-1).box];
-  const told = JSON.stringify({ extensions, about, settings, strip: rail.strip });
-  expect(`the mark's place as big as the others, in line with them and inside the rail: ${told}`, Math.abs(about.width - settings.width) < 0.5 && Math.abs(about.height - settings.height) < 0.5 && Math.abs(about.left - settings.left) < 0.5 && about.left >= rail.strip.left - 0.5 && about.right <= rail.strip.right + 0.5);
-  expect(`the mark's place under the side panel's and over the foot's, none over another: ${told}`, about.top >= extensions.bottom - 0.5 && about.bottom <= rail.places[at + 1].box.top + 0.5);
-  // Filled where the other signs are lines, the mark is drawn a step clearer than they are (lighter, on this dark page), so as not to read dimmer.
-  const light = (colour) => colour.match(/[\d.]+/g).slice(0, 3).reduce((sum, one) => sum + Number(one), 0);
-  expect(`the mark drawn by its own two strokes, lighter than the rail's other places, got ${JSON.stringify(rail)}`, rail.paths === 2 && rail.fill === 'currentColor' && light(rail.colour) > light(rail.settingsColour));
-  expect(`the mark drawn at the rail's size, inside its place: ${JSON.stringify(rail.drawn)}`, rail.drawn.width >= 18 && rail.drawn.width <= 24 && rail.drawn.left >= about.left && rail.drawn.right <= about.right);
-  await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: 0, y: rail.strip.top, width: 220, height: rail.strip.height } });
+  expect(`the mark just before Help at the row's end, got ${rail.parts.join(', ')}`, rail.parts[0] === `About ${NAME}` && /tabs-help|^Help/.test(rail.parts[1]));
+  expect(`the mark no longer on the rail, got ${rail.places.join(', ')}`, !rail.places.includes(`About ${NAME}`));
+  const told = JSON.stringify(rail);
+  expect(`the mark as tall as Help, beside it and on its line: ${told}`, Math.abs(rail.about.height - rail.help.height) < 0.5 && rail.about.right <= rail.help.left + 0.5 && Math.abs((rail.drawn.top + rail.drawn.bottom) / 2 - (rail.helpSign.top + rail.helpSign.bottom) / 2) <= 1);
+  expect(`the mark drawn by its own two strokes, got ${told}`, rail.paths === 2 && rail.fill === 'currentColor' && rail.drawn.width >= 14 && rail.drawn.width <= 20);
+  await page.screenshot({ path: `${out}/about-1-rail.png`, clip: { x: Math.max(0, rail.about.left - 200), y: 0, width: 360, height: 60 } });
   await mark.hover();
-  await page.screenshot({ path: `${out}/about-1-rail-pointed.png`, clip: { x: 0, y: Math.max(0, about.top - 60), width: 260, height: 140 } });
+  await page.screenshot({ path: `${out}/about-1-rail-pointed.png`, clip: { x: Math.max(0, rail.about.left - 200), y: 0, width: 360, height: 60 } });
 
   // ---- pressed: one tab, on What is <name> ------------------------------------------------------------------------
   const aboutPage = page.locator('.about-page');
@@ -194,6 +190,7 @@ try {
 
   // ---- the tab shown again as it was left ---------------------------------------------------------------------------
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsAt(page, 'plan');
   await page.getByRole('heading', { name: 'Plan' }).waitFor();
   await page.locator('.tabs .tab', { hasText: `About ${NAME}` }).click();
   await technical.waitFor();

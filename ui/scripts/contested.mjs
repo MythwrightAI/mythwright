@@ -165,8 +165,8 @@ try {
   const drawer = drawerAtRest(page);
   const tab = drawer.getByRole('tab', { name: 'Testing' });
   await tab.waitFor({ timeout: 20000 });
-  const named = (await drawer.getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
-  expect(`Details, Stages, Comments, Members, History and Attachments first, then the tests (Testing), in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Stages|Comments|Members|History|Attachments|Testing');
+  const named = (await drawer.getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History) \(\d+\)$/, '$1'));
+  expect(`Details, Stages, Comments, History and Attachments first, then the tests (Testing), in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Stages|Comments|History|Attachments|Testing');
   await tab.click();
   await drawer.getByText('No test of this card yet.').waitFor();
   await page.screenshot({ path: `${out}/contested-1-empty.png` });

@@ -280,8 +280,8 @@ impl Agents {
     async fn holding_now(&self, slot: &Slot) -> Principal {
         let actor = format!("agent:{}", slot.name);
         match self.inner.studio.identity.holder(&actor).await {
-            Ok(Some(held)) => Principal { scopes: held.scopes, ..slot.principal() },
-            _ => slot.principal(),
+            Ok(Some(held)) => Principal { scopes: held.scopes, ..self.principal_of(slot) },
+            _ => self.principal_of(slot),
         }
     }
 
@@ -422,7 +422,7 @@ impl Agents {
             None if answer.reply.text.trim().is_empty() => format!("{name} gave no answer."),
             None => {
                 let agent = match self.slot(name).await {
-                    Ok(slot) => slot.principal(),
+                    Ok(slot) => self.principal_of(&slot),
                     Err(_) => Principal {
                         kind: PrincipalKind::Agent,
                         id: name.clone(),
@@ -430,6 +430,7 @@ impl Agents {
                         scopes: Vec::new(),
                         key: None,
                         held_back: Vec::new(),
+                        opens: kernel::Opens::nothing(),
                     },
                 };
                 // What its program said it was refused as it worked is

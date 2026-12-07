@@ -1,17 +1,18 @@
-// The row of tabs belongs to the page, never over the drawer (card 971; the owner, 2026-12-05: the chosen tab at the
-// row's right end stood over the open drawer and read as the drawer's tab).
+// The row of tabs across the window's top, and the drawer under the page's action row (card 995; the owner, 2026-12-05:
+// "make the drawer's top to be aligned below where the right hand action bars are located, then those actions are also
+// in view", in place of card 971's drawer from the window's top beside a row that ended at it).
 //
 //   DAEMON=../target/debug/factory node scripts/tabrow.mjs [out-dir]
 //
 // The desktop window where the client draws its own buttons (`frame: 'page'`), 1400 × 900. Ada has twelve pages open
 // as tabs and one's drawer open. Held by element boxes, in the usual density and in compact and roomy:
 //
-//   - the drawer runs from the window's top to its foot, with a rule at its left all the way;
-//   - its head is on the line of the row of tabs, its » clear of the window's own buttons;
-//   - the row ends where the page ends: no tab, nor Help and the bell, over the drawer;
+//   - the row of tabs at the right edge reaches the window's buttons over the drawer, Help and the bell above it;
+//   - the drawer runs from just under the page's action row to the window's foot, with a rule at its left all the way;
+//   - that row is whole in sight beside it, each thing in it pressed where it is drawn, nothing of the drawer over it;
 //   - the chosen tab joins its page: its ground the page's, and nothing between them;
-//   - split in two, each group's row is over its own column, the right one ending at the drawer;
-//   - put away, the row reaches the window's buttons again, as before.
+//   - split in two, the left row over its own column and the right one reaching the window's buttons;
+//   - put away, the row reaches the window's buttons as it did.
 //
 // Pictures are `tabrow-*.png`. The environment variables are those of walkthrough.mjs; several may run at once.
 import { execFile, spawn } from 'node:child_process';
@@ -100,6 +101,8 @@ try {
         clips: getComputedStyle(row).overflowX !== 'visible',
         tabs: [...row.querySelectorAll('.tab')].map(box).filter((one) => one.right > one.left),
         tail: box(row.querySelector('.tabs-tail')),
+        // The drawings of New tab, Help and the bell at the row's end, which are read as one line (card 1011).
+        signs: ['.tabs-new', '.tabs-about', '.tabs-help', '.bell'].map((at) => ({ at, ...box(row.querySelector(`${at} svg`)) })).filter((one) => one.right > one.left),
         chosen: (() => {
           const tab = row.querySelector('.tab[aria-selected="true"]');
           if (!tab) return null;
@@ -109,7 +112,24 @@ try {
         view: box(document.querySelector(`.view[data-group="${CSS.escape(row.dataset.group)}"]:not([data-away])`)),
       }));
       const head = drawer?.querySelector('.drawer-head');
+      // The action row of the page beside the drawer (a page's top row), and whether each thing in it is what is pressed
+      // where it is drawn.
+      const edge = [...document.querySelectorAll('.view:not([data-away])')].reduce((one, other) => (!one || other.getBoundingClientRect().right > one.getBoundingClientRect().right ? other : one), null);
+      // Its action row is carried over the drawer, at the window's end, while the drawer is beside it (card 1013).
+      const banded = document.querySelector('.main > .drawer-band');
+      const acts = banded?.childElementCount ? banded : edge?.querySelector('.page-top');
+      const pressed = acts ? [...acts.querySelectorAll('button')].filter((one) => one.getClientRects().length > 0).map((one) => {
+        const r = one.getBoundingClientRect();
+        return { said: one.getAttribute('aria-label') ?? one.textContent.trim(), there: one.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)) };
+      }) : [];
       return {
+        acts: box(acts),
+        banded: Boolean(banded?.childElementCount),
+        actsEnd: (() => {
+          const all = acts ? [...acts.querySelectorAll('button')].filter((one) => one.getClientRects().length > 0) : [];
+          return all.length ? Math.max(...all.map((one) => one.getBoundingClientRect().right)) : null;
+        })(),
+        pressed,
         width: window.innerWidth,
         height: window.innerHeight,
         drawer: box(drawer),
@@ -122,21 +142,29 @@ try {
       };
     });
 
+  /** Whether a row reaches the window's buttons (or its edge, where the client draws none), Help and the bell at its end. */
+  const reaches = (at, row) => (at.buttons ? Math.abs(row.right - at.buttons.left) <= 42 && row.right <= at.buttons.left + 0.5 : Math.abs(row.right - at.width) <= 0.5);
   const held = (what, at) => {
     const said = JSON.stringify(at);
     const { drawer } = at;
-    expect(`${what}: the drawer from the window's top to its foot, got ${said}`, Math.abs(drawer.top) <= 0.5 && Math.abs(drawer.bottom - at.height) <= 0.5);
+    expect(`${what}: the page's action row beside the drawer, got ${said}`, Boolean(at.acts) && at.pressed.length > 0);
+    expect(`${what}: the drawer from just under the page's action row to the window's foot, got ${said}`, drawer.top >= at.acts.bottom - 0.5 && drawer.top - at.acts.bottom <= 12 && Math.abs(drawer.bottom - at.height) <= 0.5);
     expect(`${what}: a rule at the drawer's left, got ${at.rule}`, parseFloat(at.rule) >= 1);
-    const top = at.rows.find((one) => one.row.top <= 0.5 && one.row.right > drawer.left - 50);
-    expect(`${what}: a row at the top beside the drawer, got ${said}`, Boolean(top));
-    expect(`${what}: the drawer's head on the row's line, got ${said}`, Math.abs(at.title.middle - top.row.middle) <= 2);
-    expect(`${what}: the drawer's » clear of the window's own buttons, got ${said}`, !at.buttons || at.away.right <= at.buttons.left + 0.5);
+    // The row over the drawer, ending at the window's end as the page's row does with no drawer (the owner, 2026-12-06).
+    expect(`${what}: the page's action row carried over the drawer, got ${said}`, at.banded && at.acts.left >= drawer.left - 0.5);
+    expect(`${what}: the page's action row ending at the window's end, got ${said}`, at.actsEnd !== null && at.width - at.actsEnd <= 24);
+    const hidden = at.pressed.filter((one) => !one.there).map((one) => one.said);
+    expect(`${what}: every thing of the action row pressed where it is drawn, nothing of the drawer over it, got ${hidden.join(', ')} under something`, hidden.length === 0);
+    const right = at.rows.reduce((one, other) => (other.row.right > one.row.right ? other : one));
     for (const one of at.rows) {
-      expect(`${what}: the row of ${one.group} ends where its page ends, got ${JSON.stringify(one.row)} and the page ${JSON.stringify(one.view)}`, one.view && one.row.right <= one.view.right + 0.5 && one.row.left >= one.view.left - 0.5);
-      // What of a tab is seen is what of it is within its row, which scrolls the rest out of sight.
-      const seen = one.tabs.filter((tab) => tab.left < one.row.right - 0.5).map((tab) => ({ ...tab, right: Math.min(tab.right, one.row.right) }));
-      expect(`${what}: no tab of ${one.group} seen over the drawer, got ${JSON.stringify(seen)}`, one.clips && seen.every((tab) => tab.right <= drawer.left + 0.5));
-      if (one.tail) expect(`${what}: Help and the bell not over the drawer, got ${JSON.stringify(one.tail)}`, one.tail.right <= drawer.left + 0.5);
+      if (one === right) {
+        expect(`${what}: the row of ${one.group} reaching the window's buttons, over the drawer, got ${JSON.stringify(one.row)} and ${JSON.stringify(at.buttons)}`, reaches(at, one.row) && one.row.bottom <= drawer.top + 0.5);
+        if (one.tail) expect(`${what}: Help and the bell above the drawer, got ${JSON.stringify(one.tail)}`, one.tail.bottom <= drawer.top + 0.5);
+        if (one.signs.length > 1) {
+          const middles = one.signs.map((sign) => sign.middle);
+          expect(`${what}: New tab, the mark, Help and the bell drawn on one line, got ${JSON.stringify(one.signs)}`, Math.max(...middles) - Math.min(...middles) <= 1);
+        }
+      } else expect(`${what}: the row of ${one.group} over its own column, got ${JSON.stringify(one.row)} and the page ${JSON.stringify(one.view)}`, one.view && one.row.right <= one.view.right + 0.5 && one.row.left >= one.view.left - 0.5);
       const chosen = one.chosen;
       if (chosen) {
         expect(`${what}: the chosen tab of ${one.group} on its page's ground, got ${JSON.stringify(chosen)}`, chosen.ground === chosen.page);
@@ -156,7 +184,7 @@ try {
   await page.evaluate(() => document.documentElement.style.removeProperty('--density'));
   await page.screenshot({ path: `${out}/tabrow-1-drawer-${scheme}.png` });
 
-  // ── Split in two: narrow, the drawer over the page under the row; wide, each row over its own column, the right one ending at the drawer ──
+  // ── Split in two: narrow, the drawer over the page under the row; wide, the left row over its own column, the drawer under the right page's action row ──
   // The tab showing put beside the others by its keys (Alt, Shift and S), the drawer put away for it.
   await page.locator('.main > .drawer .drawer-fold').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
@@ -175,9 +203,18 @@ try {
   const tabs = rightmost.tabs.filter((tab) => tab.left < rightmost.row.right - 0.5);
   expect(`a narrow split: a tab of the right row clear of Help and the bell, got ${said}`, tabs.some((tab) => tab.right <= rightmost.tail.left + 0.5 && tab.left >= rightmost.row.left - 0.5));
   await page.screenshot({ path: `${out}/tabrow-2-split-narrow-${scheme}.png` });
-  // Wide enough for both: each row over its own column, the right one ending at the drawer.
+  // Wide enough for both: the left row over its own column, the right one reaching the window's buttons, and the drawer under
+  // the right page's action row.
   await page.setViewportSize({ width: 1960, height: 900 });
   await page.waitForFunction(() => !document.querySelector('.panes[data-cramped]'));
+  // The row is carried over the drawer a frame after the drawer is beside the page again, and the drawer then begins under
+  // it: what is measured is what is drawn once it has (bounded, so that a row that never comes is said by what follows).
+  await page.waitForFunction(() => {
+    const band = document.querySelector('.main > .drawer-band');
+    const drawer = document.querySelector('.main > .drawer');
+    const under = drawer ? drawer.getBoundingClientRect().top - band?.getBoundingClientRect().bottom : NaN;
+    return band?.childElementCount > 0 && under >= 0 && under <= 12;
+  }, null, { timeout: 5_000 }).catch(() => undefined);
   const split = await boxes();
   held('split in two', split);
   await page.screenshot({ path: `${out}/tabrow-2-split-${scheme}.png` });
@@ -188,7 +225,7 @@ try {
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
   const away = await boxes();
   const right = away.rows.reduce((one, other) => (other.row.right > one.row.right ? other : one));
-  expect(`the drawer put away, the right row reaching the window's buttons, got ${JSON.stringify(right.row)} and ${JSON.stringify(away.buttons)}`, away.buttons ? Math.abs(right.row.right - away.buttons.left) <= 42 && right.row.right <= away.buttons.left + 0.5 : Math.abs(right.row.right - away.width) <= 0.5);
+  expect(`the drawer put away, the right row reaching the window's buttons, got ${JSON.stringify(right.row)} and ${JSON.stringify(away.buttons)}`, reaches(away, right.row));
   await page.screenshot({ path: `${out}/tabrow-3-away-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
@@ -204,4 +241,4 @@ if (failure) {
   console.error(failure);
   process.exit(1);
 }
-console.log(`the row of tabs over the page's column only, the drawer from the window's top with its head on the row's line, the chosen tab on its page's ground, split and in each density; pictures are in ${out}`);
+console.log(`the row of tabs across the top, the drawer under the page's action row with that row in sight, the chosen tab on its page's ground, split and in each density; pictures are in ${out}`);

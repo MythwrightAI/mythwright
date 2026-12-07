@@ -23,9 +23,6 @@ import type { ToolLine } from './tabledetails.tsx';
 /** What the daemon said, as a page says it: without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
 
-/** The mark a type is drawn with. */
-export const TYPE_MARK = '⊡';
-
 /** Whether whoever reads the page may keep a type: write the factory's groups, or hold it all. */
 export const mayKeepTypes = (): boolean => {
   const scopes = me.value?.principal.scopes ?? [];
@@ -55,20 +52,20 @@ export const updateTypeIn = (group: string, name: string) => (asking.value = { k
 export function typeLine(table: Collection): ToolLine | null {
   const name = typeOf(table.owner);
   if (!name) return null;
-  return { label: `Of the type ${name}`, mark: glyph(TYPE_MARK), act: () => openTab({ kind: 'type', name }) };
+  return { label: `Of the type ${name}`, mark: glyph('type'), act: () => openTab({ kind: 'type', name }) };
 }
 
 /** The line of a table's settings that saves it as a type: of a table of plain rows, for whoever may keep one. */
 export function saveLine(table: Collection): ToolLine | null {
   if (!mayKeepTypes() || table.name === 'board' || table.store !== 'local') return null;
-  return { label: 'Save as type…', mark: glyph(TYPE_MARK), act: () => saveAsType(table) };
+  return { label: 'Save as type…', mark: glyph('type'), act: () => saveAsType(table) };
 }
 
 /** The New… line of a group that uses a type there, chosen in the dialog, where any type is kept and whoever reads may make a table. */
 export function newTypeLines(group: string): Offered[] {
   const kept = typesOnce();
   if (!kept || kept.length === 0 || !covers(me.value?.principal.scopes ?? [], 'projects:write')) return [];
-  return [{ label: 'Table of a type…', mark: glyph(TYPE_MARK), act: () => useTypeIn(group) }];
+  return [{ label: 'Table of a type…', mark: glyph('type'), act: () => useTypeIn(group) }];
 }
 
 /**

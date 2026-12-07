@@ -56,6 +56,12 @@ try {
   await add('weeks', 'title=Week 47', 'path=2026-w47', 'month=life-months:2026-11');
   await add('weeks', 'title=Week 48', 'path=2026-w48', 'month=life-months:2026-11');
   await add('days', 'title=Sunday', 'path=2026-11-29', 'day=2026-11-29', 'week=life-weeks:2026-w48');
+  // Goals that name a month, beside the weeks that do (LifeOS's): a line of their own under each month, empty where a month
+  // has none, and said linked among the tree's tables (card 1021).
+  await add('months', 'title=December 2026', 'path=2026-12', 'quarter=life-quarters:2026-q4');
+  await cli('apply', 'std/table', '--project', 'life', '--key', 'table-goals', '--param', 'name=goals');
+  await cli('api', 'POST', '/api/collections/life/goals/fields', '--body', JSON.stringify({ label: 'Month', kind: 'record', of: ['months'] }));
+  await add('goals', 'title=Ship the tree', 'month=life-months:2026-11');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -100,6 +106,17 @@ try {
     await unfold(page, called);
     await row(called).locator(':scope > .tree').waitFor();
   }
+  const goalsOf = (month) => row(month).locator('.related-beside[data-related-table="goals"]').first();
+  await goalsOf('November 2026').waitFor();
+  const goalsLine = (await goalsOf('November 2026').locator(':scope > :is(.nav-row, .nav-line)').first().innerText()).trim();
+  expect(`the month's goals a line called Goals, got ${goalsLine}`, /(^|\s)Goals$/.test(goalsLine.split('\n')[0].trim()) || goalsLine.split('\n').some((one) => one.trim() === 'Goals'));
+  expect('nothing said of goals not there', (await tree.locator('.nav-note', { hasText: /goals/i }).count()) === 0);
+  await unfold(page, goalsOf('November 2026').locator('button.nav-twist').first());
+  await goalsOf('November 2026').locator('.related-node', { hasText: 'Ship the tree' }).waitFor();
+  await unfold(page, 'December 2026');
+  await goalsOf('December 2026').waitFor();
+  expect('an empty Goals line under a month with none, nothing to unfold', (await goalsOf('December 2026').locator('button.nav-twist').count()) === 0 && (await goalsOf('December 2026').locator('.related-node').count()) === 0);
+  await panel.screenshot({ path: `${out}/notestree-0-goals.png` }).catch(() => undefined);
   const sunday = row('Sunday');
   await sunday.waitFor();
   expect('the day to say the day it is of where it is pointed at', (await sunday.locator('.nav-item').getAttribute('title')) === 'Sunday · 2026-11-29');
@@ -163,7 +180,9 @@ try {
   await page.locator('.tab', { hasText: '2026-w47.md' }).first().waitFor();
 
   // The year opened in its table, from the tree's own tables.
-  await unfold(page, tree.getByRole('button', { name: 'Its tables', exact: true }));
+  await unfold(page, tree.getByRole('button', { name: 'Tables', exact: true }));
+  await tree.getByRole('button', { name: 'Goals (linked)' }).waitFor();
+  expect('the levels of the tree not said linked', (await tree.getByRole('button', { name: /^(Life )?(years|quarters|months|weeks|days) \(linked\)$/i }).count()) === 0);
   await tree.getByRole('button', { name: /Years$/ }).click();
   await page.getByRole('heading', { name: 'Life years', level: 1 }).waitFor();
   await page.getByRole('button', { name: 'Open what is in 2026', exact: true }).click();
@@ -179,7 +198,7 @@ try {
   };
   const [, tables] = await asked('/api/collections?project=life');
   const names = tables.collections.map((table) => table.name).sort().join();
-  expect(`the days not to be among the tables the tree is drawn from, got ${names}`, names === 'months,quarters,weeks,years');
+  expect(`the days not to be among the tables the tree is drawn from, got ${names}`, names === 'goals,months,quarters,weeks,years');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

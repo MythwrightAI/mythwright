@@ -25,7 +25,8 @@ import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
 import { TableViews } from './viewrows.tsx';
-import { LibraryPages } from './wikitree.tsx';
+import { LibraryPages, LinkedPages } from './wikitree.tsx';
+import { linkedBy } from '../outlinelinks.ts';
 import { Inside } from './inside.tsx';
 import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
@@ -99,7 +100,7 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
 function TablesUnread({ project }: { project: string }) {
   return (
     <span class="nav-note inside tables-unread" role="status" data-tables-unread={project}>
-      Its tables could not be read.{' '}
+      Tables could not be read.{' '}
       <button type="button" class="link" onClick={() => void refreshCollections(project)}>
         Try again
       </button>
@@ -144,7 +145,13 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
   // A channel or a page that belongs elsewhere, shown here too (`outlinelinks.tsx`): called what it is called there.
   if (isLink(thing)) {
     const called = linkCalled(project.id, thing);
-    return <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />} />;
+    const page = linkedBy(thing);
+    return (
+      <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />}>
+        {/* A linked page unfolds into the pages under it, as the Pages panel draws them (card 1035). */}
+        {page?.kind === 'page' && !found && <LinkedPages page={page.id} />}
+      </LinkLine>
+    );
   }
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);
@@ -285,7 +292,7 @@ function Repo({ project }: { project: Project }) {
       <Entries project={id} entries={trees.value[id] ?? []} under="" kept={bounded?.kept ?? null} />
       {/* A search that finds a great many files draws so many of them, and says how many more there are. */}
       {bounded && bounded.more > 0 && (
-        <Line mark={{ glyph: '…' }} label={moreSaid(bounded.more)} press={() => drawMore(id, text)} named={{ class: 'nav-item nav-more' }} />
+        <Line mark={{ sign: 'more' }} label={moreSaid(bounded.more)} press={() => drawMore(id, text)} named={{ class: 'nav-item nav-more' }} />
       )}
     </Line>
   );

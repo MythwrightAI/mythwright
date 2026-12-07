@@ -38,9 +38,9 @@ message where it was said. A message is pinned only in the channel it was
 said in, and is nobody's own tab: one saves it instead (`{cli} help saved`)."
         ),
         "saved" | "save" | "unsave" => format!(
-            "{cli} saved [--after <message>] [--limit N]
-{cli} save <message>
-{cli} unsave <message>
+            "{cli} saved [--after <id>] [--limit N]
+{cli} save <message> | <line>
+{cli} unsave <message> | <line>
 
 A message you want to come back to is saved to a list of your own, kept
 with your account: `save` puts it there, `unsave` takes it off, and
@@ -49,8 +49,17 @@ the message's id, where it was said (in a thread, where it was), who said
 it and its first line. Nobody else sees what you saved, and nobody is told.
 A message of a channel you no longer read (you left it, or it was kept to
 its members without you) is not listed, and is back if you come to read
-the channel again. In the client the list is Saved, at the head of your
-inbox and in the bell's log, and a message is saved from its bookmark."
+the channel again.
+
+A line of your inbox is saved the same way, by its id as `{cli} inbox`
+lists it: one of something said is saved as its message, and any other
+(what a blueprint or a conductor told you, a notice, a comment on a record,
+a page you follow) as itself, listed with who told it and its words, and
+still listed once you put it away. One you are no longer shown (of a
+record or a channel kept from you since) is not listed until you are.
+In the client the list is Saved, at the head of your inbox and in the
+bell's log; a message is saved from its bookmark, and a line of the inbox
+from the bookmark beside its Put away (or s, with the keyboard on it)."
         ),
         _ => return None,
     })

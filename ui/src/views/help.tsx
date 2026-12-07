@@ -105,6 +105,20 @@ function offered(): (Offered | Said)[] {
 /** How wide the menu is. */
 const WIDE = 288;
 
+/**
+ * The program's own mark at the end of the row of tabs, beside Help (the owner, 2026-12-06, card 1020: the mark moved
+ * to the top right, next to the question mark): it opens the page about the program as a tab, as
+ * it did from the rail's foot, where a phone keeps it (its rail is its menu).
+ */
+export function ProgramMark() {
+  const about = meta.value?.name ? `About ${meta.value.name}` : 'About';
+  return (
+    <button type="button" class="ghost icon tabs-about" aria-label={about} title={about} onClick={() => openTab({ kind: 'about' })}>
+      {signs.mark(17)}
+    </button>
+  );
+}
+
 /** The button at the top right, before the bell, with a dot on it while something is new. */
 export function Help() {
   const button = useRef<HTMLButtonElement>(null);

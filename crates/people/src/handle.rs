@@ -41,7 +41,22 @@ pub fn handle(name: &str) -> String {
 /// they are now, with what they hold: read where it is asked, so in a
 /// write that is under way as that write finds the accounts. Nobody,
 /// where no name is anybody's; everybody a name is shared by.
+///
+/// What each opens is by role alone here (the owner every project, anybody else none): [`Identity::naming`] says it
+/// as their rows do.
 pub fn named(connection: &rusqlite::Connection, names: &[String]) -> rusqlite::Result<Vec<Principal>> {
+    named_opening(connection, names, &|account| match account.role == "owner" {
+        true => kernel::Opens::Every,
+        false => kernel::Opens::nothing(),
+    })
+}
+
+/// [`named`], each opening what `opens` says of their account.
+fn named_opening(
+    connection: &rusqlite::Connection,
+    names: &[String],
+    opens: &dyn Fn(&crate::Account) -> kernel::Opens,
+) -> rusqlite::Result<Vec<Principal>> {
     if names.is_empty() {
         return Ok(Vec::new());
     }
@@ -53,7 +68,7 @@ pub fn named(connection: &rusqlite::Connection, names: &[String]) -> rusqlite::R
     };
     let principal = |account: &crate::Account| {
         let grouped = crate::groups::held_through(connection, &format!("user:{}", account.id))?;
-        Ok(account.principal_with(&grouped))
+        Ok(account.principal_with(&grouped, opens(account)))
     };
     all.iter().filter(is_named).map(principal).collect()
 }
@@ -136,6 +151,22 @@ pub fn assignee(word: &str, agents: &[String], accounts: &[crate::Account]) -> R
                 "`{word}` is no agent's name and no person's handle or email here, so the card is given to \
                  nobody; {could}"
             ))
+        }
+    }
+}
+
+impl crate::Identity {
+    /// [`named`], each opening what their rows say (decision 0012): what a message puts in the box of somebody it names
+    /// is held to what they open.
+    pub fn naming(
+        &self,
+    ) -> impl Fn(&rusqlite::Connection, &[String]) -> rusqlite::Result<Vec<Principal>> + Send + Sync + 'static
+    {
+        let identity = self.clone();
+        move |connection, names| {
+            named_opening(connection, names, &|account| {
+                identity.opens_of(&format!("user:{}", account.id), account.role == "owner")
+            })
         }
     }
 }

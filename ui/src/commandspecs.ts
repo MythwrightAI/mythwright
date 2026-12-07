@@ -13,6 +13,7 @@
 import { CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { Binding, CommandSpec, Context } from './commands.ts';
 import { SIM_COMMANDS } from './simcommands.ts';
+import { CHART_COMMANDS } from './chartcommands.ts';
 import { GRAPH_COMMANDS } from './graphcommands.ts';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 
@@ -110,6 +111,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'message.thread', name: 'Reply to the message in its thread', context: 'message' },
   { id: 'message.save', name: 'Save the message for later, or remove it from Saved', context: 'message' },
   { id: 'message.pin', name: 'Pin the message to the channel, or unpin it', context: 'message' },
+  // A line of the inbox, or of Saved, where it or one of its actions has the keyboard (card 992).
+  { id: 'inbox.save', name: 'Save the inbox line for later, or remove it from Saved', context: 'side' },
   { id: 'card.new', name: 'Add a card', context: 'board' },
   // A board (`views/boardkeys.tsx`): from card to card, and what is done to the cards.
   { id: 'board.down', name: 'The card below', context: 'board' },
@@ -167,9 +170,14 @@ export const COMMANDS: CommandSpec[] = [
   // played where the keyboard is on it, from its one list too (`simcommands.ts`).
   { id: 'visual.next', name: 'The next visual or simulation on the page', context: 'page' },
   { id: 'visual.prev', name: 'The visual or simulation on the page before', context: 'page' },
+  // The outside link that has the keyboard, or that the caret is in (card 1019, `linksopen.ts`).
+  { id: 'link.beside', name: 'Open the link beside the page', context: 'page' },
+  { id: 'link.browser', name: 'Open the link in a browser tab', context: 'page' },
   ...SIM_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'visual' })),
   // A workspace's graph, where the keyboard is on it (`graphcommands.ts`).
   ...GRAPH_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'graph' })),
+  // A chart's, where the keyboard is on its plot: the graph's context, whose zooms it shares (`chartcommands.ts`).
+  ...CHART_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'graph' })),
 ];
 
 const bind = (context: Context, keys: string, command: string, more: Partial<Binding> = {}): Binding => ({ keys, command, context, layer: 'client', ...more });
@@ -292,6 +300,7 @@ export const CLIENT_KEYS: Binding[] = [
   bind('message', 'r', 'message.thread'),
   bind('message', 's', 'message.save'),
   bind('message', 'p', 'message.pin'),
+  bind('side', 's', 'inbox.save'),
   bind('board', 'down', 'board.down'),
   bind('board', 'j', 'board.down'),
   bind('board', 'up', 'board.up'),
@@ -333,6 +342,8 @@ export const CLIENT_KEYS: Binding[] = [
   // The player's, heard where the keyboard is on it, after the prototype's own keys.
   ...PLAYER_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('player', keys, command.id))),
   // Vim's: outside a box and in one in Normal mode; with Vim off they are bound by whoever wants them (Settings › Keys).
+  bind('page', 'alt+enter', 'link.beside'),
+  bind('page', 'alt+shift+enter', 'link.browser'),
   bind('vim', '] v', 'visual.next'),
   bind('vim', '[ v', 'visual.prev'),
   bind('vim_normal', '] v', 'visual.next'),
@@ -341,6 +352,7 @@ export const CLIENT_KEYS: Binding[] = [
   ...SIM_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('visual', keys, command.id))),
   // A graph's, heard where the keyboard is on its stage (not in its filter or on its buttons).
   ...GRAPH_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('graph', keys, command.id))),
+  ...CHART_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('graph', keys, command.id))),
 ];
 
 /** Keys a box answers as it is typed in, which are no commands: listed by the shortcuts, and not rebound. */

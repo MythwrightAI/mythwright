@@ -4,7 +4,7 @@
 // part of the Details of its drawer (`envdrawer.tsx`). Each a list of people and
 // agents, a face and a name, with Remove for whoever manages them, and Add
 // member, which finds a person or an agent by typing part of their name,
-// as a card's Members tab does. What is worked out is `envmembers.ts`;
+// as a card's Members do. What is worked out is `envmembers.ts`;
 // what is sent is the one added or taken out, and the daemon's answer is
 // read back as anything said of environments is (`envsheld.ts`).
 

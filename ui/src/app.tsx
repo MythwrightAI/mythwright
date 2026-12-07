@@ -51,6 +51,7 @@ import {
   turned,
   unread,
 } from './store.ts';
+import { holdBand } from './drawerband.ts';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
 import { openedOut } from './views/drawerout.tsx';
@@ -73,7 +74,7 @@ import { AskDirect, MembersFold } from './views/direct.tsx';
 import { AgentAsked } from './views/agentacts.tsx';
 import { ColumnAsked } from './views/columnset.tsx';
 import { channelsWait } from './conversed.ts';
-import { signs } from './views/signs.tsx';
+import { kindSign, signs } from './views/signs.tsx';
 import { calledOf } from './kept.ts';
 import { SpaceFoot } from './views/chosen.tsx';
 import { readsInbox } from './inboxed.ts';
@@ -113,7 +114,6 @@ import { commandsOpen, turnTabs } from './commandlist.ts';
 import { hearKeys } from './keyed.ts';
 import { Commands } from './views/commands.tsx';
 import { Workbench } from './workbench.tsx';
-import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
 import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
 import { SlideMark } from './views/slidemark.tsx';
@@ -206,6 +206,8 @@ export function App() {
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}
       <div class="main" style={{ [DRAWER_WIDTH]: `${drawerWidth.value}px` }}>
         <Workbench />
+        {/* The band over a drawer beside the page, which holds that page's action row (`drawerband.ts`, card 1013). */}
+        {drawer.value && !phone.value && <div class="drawer-band" ref={holdBand} />}
         {/* One element for as long as a drawer is open, whatever it is handed meanwhile: it slides in when it opens, and not when its contents change. */}
         {drawer.value && (
           // Given back to its tab, it is simply there: it does not come in again.
@@ -371,11 +373,13 @@ function Rail() {
       {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
       {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
-      {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. At the
-          foot with what opens a page, and not among the places over it, which each show the side panel something. */}
-      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
-        {signs.mark(20)}
-      </button>
+      {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. On a phone, whose rail is
+          its menu, at the foot with what opens a page; elsewhere at the end of the row of tabs, beside Help (card 1020). */}
+      {phone.value && (
+        <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
+          {signs.mark(20)}
+        </button>
+      )}
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (
         <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={`${me.value.principal.name} · ${me.value.tier} plan`} onClick={() => openTab({ kind: 'profile' })}>
@@ -413,7 +417,7 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
       <Fold at={`${key}:${kind}`} label={label} unfolded>
         {members.map((member) => (
           <Who key={member.actor} member={member} class={classes('nav-who', kind)}>
-            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kind === 'bot' ? '◇' : kind === 'council' ? '⁂' : '·'}</span>}
+            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
             <span class="truncate">{member.name}</span>
             {member.actor === me.value?.actor && <span class="faint">you</span>}
           </Who>
@@ -601,7 +605,7 @@ function ResourcesSide() {
               {some(FACTORY.activity) && <ActivityLine />}
               {some(FACTORY.metrics) && <MetricsLine />}
               {/* Every route of the factory's own API, each tried from there: anybody signed in may read them. */}
-              {some(FACTORY.api) && <ApiLine glyph={API_GLYPH} />}
+              {some(FACTORY.api) && <ApiLine />}
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />

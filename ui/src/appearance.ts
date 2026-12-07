@@ -11,8 +11,8 @@
 // its pages (`rows`, `paging.ts`), and whether the row of tabs and the
 // rail fade away while somebody writes, as Notion's do (`writing`,
 // `quietwriting.ts`), and where a link to somewhere outside opens as it is
-// pressed: its article read in the drawer, or the browser (`links`,
-// `views/articledrawer.tsx`).
+// pressed: both offered at the pointer, the page beside it in the drawer, or
+// a browser tab (`links`, `linksopen.ts`).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -151,17 +151,18 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
     // Every page's links to somewhere outside: offered in Settings, and not from a reading page's head.
     setting: 'links',
     label: 'Links open in',
-    usual: 'drawer',
+    usual: 'ask',
     settingsOnly: true,
     words: [
-      { word: 'drawer', label: 'The drawer' },
-      { word: 'browser', label: 'The browser' },
+      { word: 'ask', label: 'Ask each time' },
+      { word: 'beside', label: 'Beside the page' },
+      { word: 'browser', label: 'A browser tab' },
     ],
   },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', writing: 'fades', links: 'drawer' };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', writing: 'fades', links: 'ask' };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

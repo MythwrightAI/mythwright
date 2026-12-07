@@ -258,14 +258,22 @@ async fn a_key_that_holds_less_makes_and_fills_no_workspace_and_says_what_no_cha
     assert_eq!(workspace(&rig, "front").await["projects"], json!(["shop"]));
     assert_eq!(workspace(&rig, USUAL).await["projects"], json!(["shed"]));
     assert_eq!(workspaces(&rig).await.len(), 3);
-    // And one that may add a project, and nothing more, does each of
-    // them: placing, adding and removing take what they always took.
+    // And one that may add a project, and nothing more, adds and
+    // removes as it always did; a project put in another workspace, and
+    // one removed into another with projects in it, take managing the
+    // factory too, since who opens each changes with it (decision 0012).
     let adder = key(&rig, &["projects"]).await;
-    let (status, placed) =
+    let (status, refused) =
         put(&rig, &adder, "/api/projects/shed/workspace", json!({ "workspace": "back" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let manager = key(&rig, &["projects", "admin"]).await;
+    let (status, placed) =
+        put(&rig, &manager, "/api/projects/shed/workspace", json!({ "workspace": "back" })).await;
     assert_eq!(status, StatusCode::OK, "{placed}");
     let to = Some(json!({ "to": USUAL }));
-    let (status, gone) = rig.call(Method::DELETE, "/api/workspaces/back", Some(&adder), to).await;
+    let (status, refused) = rig.call(Method::DELETE, "/api/workspaces/back", Some(&adder), to.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let (status, gone) = rig.call(Method::DELETE, "/api/workspaces/back", Some(&manager), to).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     assert_eq!(workspace(&rig, USUAL).await["projects"], json!(["depot", "shed"]));
     // Taking away one that holds a channel of its own would move the
@@ -283,8 +291,9 @@ async fn a_key_that_holds_less_makes_and_fills_no_workspace_and_says_what_no_cha
     let front = workspace(&rig, "front").await;
     assert_eq!((&front["projects"], front["channels"].as_array().unwrap().len()), (&json!(["shop"]), 1));
     assert_eq!(rig.count_of("workspace.removed").await, 1);
-    // One that may do both takes it away, with its channel.
-    let both = key(&rig, &["projects", "channels"]).await;
+    // One that may do both, and manages the factory, since a project goes
+    // with it (decision 0012), takes it away, with its channel.
+    let both = key(&rig, &["projects", "channels", "admin"]).await;
     let (status, gone) = rig.call(Method::DELETE, "/api/workspaces/front", Some(&both), to).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     assert_eq!(workspace(&rig, USUAL).await["channels"].as_array().unwrap().len(), 2);

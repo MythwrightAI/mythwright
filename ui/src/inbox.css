@@ -36,9 +36,13 @@ button.inbox-open { cursor: pointer; }
 .inbox-links { display: none; }
 .inbox-away { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin: 5px 4px 0 0; color: var(--faint); }
 .inbox-away:hover { color: var(--text); }
+/* Its bookmark beside Put away, the same size, and drawn as the text is while the line is saved. */
+.inbox-save { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin: 5px 0 0; color: var(--faint); }
+.inbox-save:hover, .inbox-save.on { color: var(--text); }
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .inbox-all { height: calc(36px * var(--tall)); }
-  .inbox-away { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); margin: 0; }
+  /* A finger's size, over the narrower width every icon button has (`button.icon`). */
+  .inbox-line button:is(.inbox-away, .inbox-save) { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); margin: 0; }
   .inbox-open { padding-top: 10px; padding-bottom: 10px; font-size: calc(14px * var(--size)); }
   .inbox-line.unread .inbox-open::before { top: 17px; }
 }
@@ -51,8 +55,10 @@ button.inbox-open { cursor: pointer; }
 /* A line a blueprint told, as a page of its own (`views/inboxpage.tsx`): a column a reader's width, its words whole. */
 .inbox-page { min-height: 0; overflow-y: auto; }
 .inbox-page-title { min-width: 0; overflow-wrap: anywhere; }
-/* As wide as a document is read (`--column`, which Wide in how what is read looks widens), its words at that width. */
-.inbox-page-message { box-sizing: border-box; max-width: calc(var(--column) + 38px); margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+/* As wide as a document is read (`--column`, which Wide in how what is read looks widens), its words at that width.
+   Drawn on the page's own ground, its rule round it: filled with another, the room at its right and the page's scroll
+   bar were a dark column between it and the drawer beside the page (card 991). */
+.inbox-page-message { box-sizing: border-box; max-width: calc(var(--column) + 38px); margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: none; }
 .inbox-page-message.unread { border-color: var(--text); }
 /* One that lists cards fills its tab, with the room at its sides at either side (as a page of tables fills its tab),
    its words still a reader's width: at a reader's width the table's title had a few letters' room and whom a card is

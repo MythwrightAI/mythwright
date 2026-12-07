@@ -72,7 +72,7 @@ try {
   await page.locator('.rail').waitFor();
 
   // ---- Settings lists dev1 with Start over…, and prod, where the page is, with none
-  await page.goto(`${prod.url}/settings`);
+  await page.goto(`${prod.url}/settings/profile`);
   const lines = page.locator('.where-list > li');
   await lines.nth(1).waitFor();
   const mine = page.locator('.where-list > li[aria-current="true"]');

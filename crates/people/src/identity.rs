@@ -109,6 +109,9 @@ pub(crate) const SCHEMA: &[&str] = &[
           AND NOT EXISTS (SELECT 1 FROM json_each(COALESCE(accounts.given, '[]')) WHERE value IN ('shell', '*'))
       );
 ",
+    // What an invitation gives whoever it lets in (decision 0012, M6): `{ workspace, reach, projects }`; nothing for
+    // one that says nothing, whose account is `whole` in every workspace.
+    "ALTER TABLE invites ADD COLUMN grants TEXT;",
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -176,14 +179,17 @@ pub struct Account {
 impl Account {
     /// What the account holds by its role and what it was given, and
     /// nothing by the groups it is in: [`Identity::principal_of`] adds
-    /// those.
+    /// those, and what it opens. Here the owner opens every project, by
+    /// role, and anybody else none (decision 0012): what they open is the
+    /// rows', which only `Identity` reads.
     pub fn principal(&self) -> Principal {
-        self.principal_with(&[])
+        let opens = if self.role == "owner" { kernel::Opens::Every } else { kernel::Opens::nothing() };
+        self.principal_with(&[], opens)
     }
 
     /// What the account holds with `grouped` besides, which is what the
-    /// groups it is in hold.
-    pub fn principal_with(&self, grouped: &[String]) -> Principal {
+    /// groups it is in hold, opening `opens`.
+    pub fn principal_with(&self, grouped: &[String], opens: kernel::Opens) -> Principal {
         let mut scopes: Vec<String> = MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
         // The owner holds what nobody is given without their saying so:
         // the installation's settings, what a table keeps private, and the
@@ -211,6 +217,7 @@ impl Account {
             scopes,
             key: None,
             held_back: Vec::new(),
+            opens,
         }
     }
 }
@@ -328,6 +335,8 @@ pub struct Identity {
     hashing: Arc<std::sync::OnceLock<Hashing>>,
     /// The sessions elevated now, in memory alone ([`crate::elevated`]).
     pub(crate) elevations: crate::elevated::Elevations,
+    /// Who opens which project and workspace, held in memory ([`crate::membered`]).
+    pub(crate) membered: crate::membered::Membered,
 }
 
 /// Whether two digests are the same, looked at to the end either way.
@@ -355,11 +364,21 @@ pub(crate) fn read_account(row: &rusqlite::Row<'_>) -> rusqlite::Result<Account>
 
 pub(crate) const ACCOUNT: &str = "id, email, name, role, tier, created, given";
 
+/// What one write of a registration came to.
+enum Registered {
+    Made,
+    /// There was an owner already, where the first account was asked for.
+    Taken,
+    /// The invitation is not good for them.
+    NotGood,
+}
+
 impl Identity {
     pub async fn open(journal: Journal) -> Result<Identity> {
         journal.db().migrate("identity", SCHEMA).await?;
         let groups = crate::groups::Groups::open(&journal).await?;
         let withdrawn = Arc::new(tokio::sync::watch::channel(0).0);
+        let membered = crate::membered::Membered::open(&journal, withdrawn.clone()).await?;
         let (attempts, links, hashing) = (Arc::default(), Default::default(), Arc::default());
         let elevations = Default::default();
         let identity = Identity {
@@ -371,6 +390,7 @@ impl Identity {
             links,
             hashing,
             elevations,
+            membered,
         };
         identity.close_left().await?;
         Ok(identity)
@@ -379,7 +399,8 @@ impl Identity {
     /// What `account` holds as things stand: its role, what it was given
     /// and what the groups it is in hold.
     pub fn principal_of(&self, account: &Account) -> Principal {
-        account.principal_with(&self.groups.held_by(&format!("user:{}", account.id)))
+        let actor = format!("user:{}", account.id);
+        account.principal_with(&self.groups.held_by(&actor), self.opens_of(&actor, account.role == "owner"))
     }
 
     /// Has passwords hashed as `hashing` says from here on, where nothing
@@ -457,10 +478,11 @@ impl Identity {
                  on: open it there, at its own address, and register",
             ));
         }
-        if !first {
-            let Some(code) = invite else { return Err(taken()) };
-            self.use_invite(code, &email).await?;
-        }
+        let code = match (first, invite) {
+            (true, _) => None,
+            (false, Some(code)) => Some(code.to_string()),
+            (false, None) => return Err(taken()),
+        };
         let hash = hash_password(password.to_string(), self.hashing()).await?;
         let account = Account {
             id: self.journal.new_id("acct"),
@@ -471,36 +493,56 @@ impl Identity {
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
-        let row = account.clone();
-        let written = self
-            .journal
-            .db()
-            .call(move |connection| {
-                // An owner is written only while there is no account at
-                // all, in the one statement: looked for first and written
-                // afterwards, two could each find none.
-                let only_first = if first { "WHERE NOT EXISTS (SELECT 1 FROM accounts)" } else { "" };
-                connection.execute(
-                    &format!(
-                        "INSERT INTO accounts (id, email, name, password, role, tier, created) \
-                         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 {only_first}"
-                    ),
-                    params![row.id, row.email, row.name, hash, row.role, row.tier.as_str(), row.created],
-                )
-            })
-            .await
-            .map_err(|err| match err.kind {
-                kernel::ErrorKind::Conflict => {
-                    Error::conflict(format!("there is already an account for {email}"))
+        let (row, membered) = (account.clone(), self.membered.clone());
+        let source = Source::actor(account.principal().actor());
+        // The invitation is used, the account written, and what it opens given, in one write (decision 0012, M6): a
+        // registration that fails leaves its invitation unused and nothing of it written.
+        let written = self.journal.write(move |writing| {
+            let mut grant = None;
+            if let Some(code) = &code {
+                match Identity::use_invite(writing.transaction(), code, &row.email, row.created)? {
+                    Some(given) => grant = given,
+                    None => return Ok(Registered::NotGood),
                 }
-                _ => err,
-            })?;
-        if written == 0 {
-            return Err(taken());
+            }
+            // An owner is written only while there is no account at
+            // all, in the one statement: looked for first and written
+            // afterwards, two could each find none.
+            let only_first = if first { "WHERE NOT EXISTS (SELECT 1 FROM accounts)" } else { "" };
+            let written = writing.transaction().execute(
+                &format!(
+                    "INSERT INTO accounts (id, email, name, password, role, tier, created) \
+                     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 {only_first}"
+                ),
+                params![row.id, row.email, row.name, hash, row.role, row.tier.as_str(), row.created],
+            )?;
+            if written == 0 {
+                return Ok(Registered::Taken);
+            }
+            writing.say(
+                "identity.registered",
+                source.clone(),
+                json!({ "account": row.id, "role": row.role }),
+            )?;
+            match first {
+                true => membered.owner_made(writing, &row.id),
+                false => {
+                    membered.made_account(writing, &format!("user:{}", row.id), grant.as_ref(), &source)?
+                }
+            }
+            Ok(Registered::Made)
+        });
+        let written = written.await.map_err(|err| match err.kind {
+            kernel::ErrorKind::Conflict => {
+                Error::conflict(format!("there is already an account for {email}"))
+            }
+            _ => err,
+        })?;
+        match written.0 {
+            Registered::Made => {}
+            Registered::Taken => return Err(taken()),
+            Registered::NotGood => return Err(crate::invited::not_good()),
         }
-        let actor = account.principal().actor();
-        let data = json!({ "account": account.id, "role": account.role });
-        let _ = self.journal.emit("identity.registered", Source::actor(actor), data).await;
         self.start_session(account).await
     }
 
@@ -796,6 +838,7 @@ impl Identity {
             // request, with its credential as it was.
             CredentialKind::Agent => {
                 let scopes = self.grouped_agent(&subject, scopes);
+                let opens = self.opens_of(&format!("agent:{subject}"), false);
                 let agent = Principal {
                     kind: PrincipalKind::Agent,
                     id: subject,
@@ -803,6 +846,7 @@ impl Identity {
                     scopes,
                     key: None,
                     held_back: Vec::new(),
+                    opens,
                 };
                 (agent.at_rest(), None)
             }
@@ -810,9 +854,11 @@ impl Identity {
             // nothing it can send: a credential made for one, before that
             // was so, is nobody's.
             CredentialKind::Device => return Err(refused()),
+            // A key opens what its maker opens, at each request.
             CredentialKind::Key => (
                 Principal {
                     kind: PrincipalKind::User,
+                    opens: self.opens_of_maker(&subject).await,
                     id: subject,
                     name,
                     scopes,
@@ -823,70 +869,6 @@ impl Identity {
                 Some(id),
             ),
         })
-    }
-
-    /// Who an event's actor is now, with what they hold now: an account
-    /// (`user:<id>`), a key somebody made (`key:<id>`, which holds what it
-    /// was given and nothing of its maker's besides) or an agent
-    /// (`agent:<slot>`). Nobody, for one that is gone or withdrawn, and for
-    /// anything else an actor can be: what a caller or the factory itself
-    /// did was done by nobody who holds anything.
-    pub async fn holder(&self, actor: &str) -> Result<Option<Principal>> {
-        let (kind, id) = actor.split_once(':').unwrap_or((actor, ""));
-        let wanted = match kind {
-            "user" => {
-                return Ok(self
-                    .account(id)
-                    .await
-                    .ok()
-                    .map(|account| self.principal_of(&account).for_later()));
-            }
-            "key" => ("id", CredentialKind::Key),
-            "agent" => ("subject", CredentialKind::Agent),
-            _ => return Ok(None),
-        };
-        let (by, id) = (wanted.0, id.to_string());
-        // A key says which key it is; an agent is its slot and no key.
-        let key = (wanted.1 == CredentialKind::Key).then(|| id.clone());
-        let found: Option<(String, String, String)> = self
-            .journal
-            .db()
-            .call(move |connection| {
-                optional(connection.query_row(
-                    &format!(
-                        "SELECT subject, name, scopes FROM credentials WHERE {by} = ?1 AND kind = ?2 AND revoked IS NULL"
-                    ),
-                    params![id, wanted.1.as_str()],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-                ))
-            })
-            .await?;
-        Ok(found.map(|(subject, name, scopes)| {
-            let scopes: Vec<String> = serde_json::from_str(&scopes).unwrap_or_default();
-            let agent = wanted.1 == CredentialKind::Agent;
-            Principal {
-                kind: if agent { PrincipalKind::Agent } else { PrincipalKind::User },
-                scopes: if agent { self.grouped_agent(&subject, scopes) } else { scopes },
-                id: subject,
-                name,
-                key,
-                held_back: Vec::new(),
-            }
-            // What a blueprint asks of an actor is never what is held
-            // only while elevated: that is a person's, done directly.
-            .at_rest()
-        }))
-    }
-
-    /// What the agent `name` holds by its credential, `scopes`, and by the
-    /// groups it is in.
-    fn grouped_agent(&self, name: &str, mut scopes: Vec<String>) -> Vec<String> {
-        for scope in self.groups.held_by(&format!("agent:{name}")) {
-            if !kernel::principal::covers(&scopes, &scope) {
-                scopes.push(scope);
-            }
-        }
-        scopes
     }
 
     pub async fn account(&self, id: &str) -> Result<Account> {

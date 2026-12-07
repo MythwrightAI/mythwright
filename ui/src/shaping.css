@@ -84,3 +84,8 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
   .headmenu input.options-word, .headmenu input.options-add { height: calc(36px * var(--tall)); }
   .grid-add { height: calc(39px * var(--tall)); }
 }
+/* What a column is for, under its name at the head of its menu, and an option's longer name and meaning over its colours (`describing.tsx`). */
+.headmenu-describe { padding: 0 8px 6px; font-size: calc(12px * var(--size)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.describe-box { width: 100%; box-sizing: border-box; font: inherit; font-size: calc(12.5px * var(--size)); resize: vertical; }
+.option-about { display: grid; gap: 4px; padding: 2px 8px 6px; }
+.option-about .hue-pick-head { padding: 2px 0 0; }

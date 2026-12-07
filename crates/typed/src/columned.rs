@@ -74,6 +74,9 @@ pub fn asked(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, Stri
             asked.push(json!({ "colours": each }));
         }
     }
+    if let Some(described) = described(values)? {
+        asked.push(described);
+    }
     if let Some(start) = value("blocked-start") {
         asked.push(json!({ "blocked_start": start }));
     }
@@ -85,8 +88,32 @@ pub fn asked(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, Stri
     match asked.len() {
         0 => Ok(None),
         1 => Ok(asked.pop()),
-        _ => Err("say one thing of the column at a time: `--label`, `--file`, `--show-on`, `--show-chart`, `--kind` (with `--of`), `--of`, `--rename` (with `--to`), `--colour`, `--blocked-start` or `--button`".to_string()),
+        _ => Err("say one thing of the column at a time: `--label`, `--file`, `--show-on`, `--show-chart`, `--kind` (with `--of`), `--of`, `--rename` (with `--to`), `--colour`, `--description` (with `--describe` and `--option-label`), `--blocked-start` or `--button`".to_string()),
     }
+}
+
+/// What `--description`, `--describe <option>=<words>` and `--option-label
+/// <option>=<words>` ask of a column (`typed::described`), together: each
+/// words, empty for none, or `declared` for as its table declares it.
+fn described(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, String> {
+    let said = |words: &str| if words.trim() == "declared" { Value::Null } else { json!(words.trim()) };
+    let mut asked = Map::new();
+    if let Some(description) = values("description").pop() {
+        asked.insert("description".into(), said(&description));
+    }
+    for (flag, key) in [("describe", "descriptions"), ("option-label", "labels")] {
+        let mut each = Map::new();
+        for one in values(flag) {
+            let (option, words) = one.split_once('=').ok_or_else(|| {
+                format!("`--{flag}` is an option and its words, as `c=processors 16-23`, and not `{one}`")
+            })?;
+            each.insert(option.trim().to_string(), said(words));
+        }
+        if !each.is_empty() {
+            asked.insert(key.into(), Value::Object(each));
+        }
+    }
+    Ok((!asked.is_empty()).then_some(Value::Object(asked)))
 }
 
 /// A column as it is said: its name, what it holds, and what somebody chose of it.
@@ -122,6 +149,18 @@ pub fn said(one: &Value) -> String {
             if y.is_empty() { "its first number".to_string() } else { y.join(", ") },
             chart.get("x").and_then(Value::as_str).unwrap_or("its first column")
         ));
+    }
+    let shown = |key: &str| one[key].as_str().filter(|said| !said.is_empty()).map(str::to_string);
+    if let Some(description) = shown("description_chosen").or_else(|| shown("description")) {
+        lines.push(format!("description: {description}"));
+    }
+    for option in &of {
+        let said = |key: &str| one[format!("{key}_chosen")][option].as_str().or(one[key][option].as_str());
+        let (label, means) = (said("labels").filter(|said| !said.is_empty()), said("descriptions"));
+        if label.is_some() || means.is_some_and(|said| !said.is_empty()) {
+            let label = label.map(|label| format!(" ({label})")).unwrap_or_default();
+            lines.push(format!("{option}{label}: {}", means.unwrap_or_default()));
+        }
     }
     if let Some(colours) = one["colours_chosen"].as_object().filter(|all| !all.is_empty()) {
         let each: Vec<String> = colours

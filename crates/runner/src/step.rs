@@ -910,7 +910,7 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             run: cx.run_id.clone(),
             step: call.step.to_string(),
             attempt: call.attempt,
-            principal: cx.principal.clone(),
+            principal: cx.engine.acting_now(&cx.principal, &cx.live.id, cx.live.meta().project.as_deref()),
             cancel: call.cancel,
             env,
             sink: call.sink,

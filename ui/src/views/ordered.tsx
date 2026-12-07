@@ -22,6 +22,7 @@ import { idsOf, knownBy, said, titleField } from '../table.ts';
 import { Twist, useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { Tag, worded } from './tag.tsx';
+import { optionLabel } from '../described.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -116,6 +117,8 @@ export function BandHead({ band, by, shut, onFold, count }: { band: Band; by: Fi
         <Twist open={!shut} />
       </span>
       {worded(by) && band.key !== '' ? <Tag of={band.name} field={by} /> : <strong class="truncate">{band.name}</strong>}
+      {/* An option's longer name beside its word, where its field says one (`described.ts`). */}
+      {by.kind === 'choice' && optionLabel(by, band.name) && <span class="faint truncate">{optionLabel(by, band.name)}</span>}
       {band.gone && <span class="faint">which is no longer there</span>}
       <span class="faint">{count ?? band.rows.length}</span>
     </button>
