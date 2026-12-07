@@ -27,7 +27,7 @@ export function saidDeleted(answer: { trash?: string | null; kept?: number | nul
 
 const projectName = (id: string) => projects.value.find((project) => project.id === id)?.name ?? id;
 
-export function TrashView() {
+export function TrashView({ came }: { came?: 'settings' } = {}) {
   // A kind asked for from the side panel (`pageparts.ts`): its part scrolled into view.
   usePartAsked('trash', (part) => scrollToPart(document.querySelector(SHOWN_VIEW), part));
   // As it was last read, while it is read again.
@@ -66,6 +66,17 @@ export function TrashView() {
   return (
     <div class="trash-page">
       <div class="view-head">
+        {came === 'settings' && (
+          // Reached from Settings, a way back to it (the owner, 2026-12-07, card 1059); from the side panel, none.
+          <nav class="trash-crumbs crumbs" aria-label="Where this is">
+            <button type="button" class="link" onClick={() => openTab({ kind: 'settings', at: 'trash' })}>
+              Settings
+            </button>
+            <span class="faint" aria-hidden="true">
+              ›
+            </span>
+          </nav>
+        )}
         <h1 class="grow">Trash</h1>
       </div>
       <div class="view-body stack" style="gap:20px">
@@ -193,7 +204,7 @@ export function TrashPanel() {
       <div class="panel-head">
         <h2>Trash</h2>
         <span class="muted grow">how long what is deleted is kept before it goes for good</span>
-        <button type="button" onClick={() => openTab({ kind: 'trash' })}>
+        <button type="button" onClick={() => openTab({ kind: 'trash', came: 'settings' })}>
           Open the Trash
         </button>
       </div>

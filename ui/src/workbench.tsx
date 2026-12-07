@@ -851,7 +851,7 @@ function View({ tab }: { tab: Tab }) {
     case 'secrets':
       return <Secrets />;
     case 'trash':
-      return <TrashView />;
+      return <TrashView came={tab.came} />;
     case 'profile':
       return <Profile />;
     case 'releases':
