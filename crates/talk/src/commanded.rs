@@ -163,9 +163,10 @@ pub fn elsewhere(within: &str, what: &str) -> String {
     )
 }
 
-/// What follows the bot's name in a message: what is said to it.
+/// What follows the bot's name in a message: what is said to it, from
+/// where it is named outside code and quotations (`channels::addressed`).
 pub fn after<'a>(body: &'a str, name: &str) -> &'a str {
-    let lower = body.to_lowercase();
+    let lower = kernel::spoken::spoken(body).to_lowercase();
     let named = format!("@{name}");
     // Lowercasing can change how long a letter is; then nothing is cut.
     match lower.find(&named).filter(|_| lower.len() == body.len()) {
@@ -330,14 +331,18 @@ pub enum Unread {
     /// They are near one of what it takes: answered with that one, and
     /// where the rest are.
     Near(String),
+    /// They are one of what it takes, and its words cannot be read: answered
+    /// with the one thing wrong with them, and where the rest are.
+    Wrong(String),
     /// They are one, about another project than the channel's: answered
     /// with that, and nothing more.
     Elsewhere(String),
 }
 
+// What refuses a command's words as it is read (`part`, a `--field` with no `=`) refuses those words.
 impl From<String> for Unread {
     fn from(why: String) -> Unread {
-        Unread::Unknown(why)
+        Unread::Wrong(why)
     }
 }
 
@@ -453,9 +458,17 @@ impl Command {
         if words.is_empty() {
             return Ok(Command::Help);
         }
+        // The marks of a block of code begun after the command are no word of it, and an answer that wrote them
+        // back would be drawn as a block of its own: said without them.
+        if words.iter().any(|word| word.contains("```")) {
+            return Err(Unread::Wrong(
+                "Three backticks mark a block of code, and are no word of a command: say it again without them."
+                    .into(),
+            ));
+        }
         match reading(&words, project) {
             Reading::Read(written, said) => Command::of(written, said, project),
-            Reading::Wrong(_, why) => Err(crate::nearly::shorter(&words, project, why)),
+            Reading::Wrong(written, why) => Err(crate::nearly::shorter(&words, project, written, why)),
             Reading::Nothing => Err(crate::nearly::near(&words, project)),
         }
     }

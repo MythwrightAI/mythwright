@@ -596,8 +596,10 @@ each as `{cli} help` writes it (`@conductor help` lists them whole), with or
 without `{cli}` before it, and in a project's channel with the project left
 out. Each is done as whoever said it, with what their key holds and never
 more than the bot may ask: nobody is let do by asking the bot what `{cli}`
-would refuse them. Anything else it answers once, with this list. To be understood in
-ordinary words, ask an agent in the channel by its name.
+would refuse them. A command it cannot read is answered with what is wrong,
+words near one with that one, anything else once with this list; a name in
+code or a quotation (a line that begins with `>`) is shown, not said, and
+not answered. To be understood in ordinary words, ask an agent by its name.
 
 In a project's channel the bot is that project's. What is running and who
 is up are that project's there; another project's board is not read, its

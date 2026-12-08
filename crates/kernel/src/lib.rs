@@ -59,6 +59,7 @@ pub mod rows;
 pub mod shared;
 pub mod sites;
 pub mod sought;
+pub mod spoken;
 pub mod stamped;
 pub mod talked;
 pub mod text;
