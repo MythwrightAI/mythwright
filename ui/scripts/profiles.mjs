@@ -291,7 +291,7 @@ async function onAPhone(browser, prod) {
   await page.locator('.nav-item', { hasText: 'general' }).tap();
   await page.getByRole('heading', { name: '# general' }).waitFor();
   await still('in a channel');
-  await page.getByRole('button', { name: 'Tools' }).tap();
+  await page.getByRole('button', { name: 'Expand the tools panel', exact: true }).tap();
   await toolsAtRest(page).waitFor();
   await page.locator('.context').waitFor();
   await still('with the tools panel over the page');
