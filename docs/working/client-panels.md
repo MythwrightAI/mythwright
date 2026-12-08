@@ -274,7 +274,8 @@ checks in `client-checks.md`.
   (`views/tablemade.tsx`, over `ui/src/tablemade.ts`), offered to whoever may write the project and
   holds `blueprints:run`. It applies `std/table` for the project as the caller under key
   `table-<name>` and puts the table in the folder asked; a stop between the two leaves it at the end
-  of the list.
+  of the list. Its dialog asks its name alone (and the environment, below): it is made as a table, and its
+  views, laid out any way, are chosen after, as Notion's are (card 1087).
 - A name the project already has a table of is refused before asking, by the daemon's slug rule
   (`slugOf`, `reader::expr::slug`), and again by the daemon: `std/table` passes `anew` to
   `collection.ensure`, which refuses a table something else declared. Something new that makes a
