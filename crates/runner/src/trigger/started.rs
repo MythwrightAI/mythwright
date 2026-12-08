@@ -34,7 +34,10 @@ pub(crate) fn leave(live: &Live, runs: Vec<RunInfo>) {
 /// The runs kept for an instance's handlers that none of them has taken
 /// up, kept no longer: whoever takes the instance down ends them.
 pub(crate) fn unclaimed(live: &Live) -> Vec<RunInfo> {
-    std::mem::take(&mut live.listening.lock().expect("live lock").left)
+    let mut listening = live.listening.lock().expect("live lock");
+    // Nor is any of its handlers coming to listen.
+    listening.coming.clear();
+    std::mem::take(&mut listening.left)
 }
 
 impl Listening {

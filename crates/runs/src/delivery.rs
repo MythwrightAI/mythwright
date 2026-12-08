@@ -47,8 +47,11 @@ use tokio::sync::Notify;
 
 use crate::Hands;
 
+mod coming;
 mod owes;
 
+use coming::Coming;
+pub use coming::Expected;
 pub use owes::Owes;
 use owes::Routed;
 
@@ -92,6 +95,8 @@ pub struct Delivery {
     journal: Journal,
     /// How far it has handed out ([`Owes`]).
     routed: Arc<Routed>,
+    /// The handlers that are to listen and are not on the index yet.
+    coming: Arc<Coming>,
 }
 
 /// What hands out the events of each journal, by what it is called.
@@ -104,7 +109,12 @@ impl Deliveries {
     /// What hands out the events of `journal`.
     pub fn of(&self, journal: &Journal) -> Delivery {
         let mut each = self.each.lock().expect("delivery lock");
-        let made = || Delivery { index: Arc::default(), journal: journal.clone(), routed: Arc::default() };
+        let made = || Delivery {
+            index: Arc::default(),
+            journal: journal.clone(),
+            routed: Arc::default(),
+            coming: Arc::default(),
+        };
         each.entry(journal.name().to_string()).or_insert_with(made).clone()
     }
 
@@ -286,20 +296,43 @@ impl Delivery {
     /// with it: its run for it has ended (been begun, for one that takes
     /// turns by a key), or it passed it over. One that stops listening
     /// first is not waited for; one that takes its place is. Never waits
-    /// for one whose place was already past it.
+    /// for one whose place was already past it. One that is coming to
+    /// listen and may hear it ([`Delivery::expect`]) is waited for until
+    /// it is listening, and then as any other is.
     pub async fn done_with(&self, event: &Event) {
         loop {
+            let mut changed = std::pin::pin!(self.coming.changed.notified());
+            changed.as_mut().enable();
             let owed = self.index.lock().expect("delivery lock").owing(event);
-            let Some(waiter) = owed.first() else { return };
-            waiter.past(event.seq).await;
+            if let Some(waiter) = owed.first() {
+                waiter.past(event.seq).await;
+                continue;
+            }
+            if self.coming.for_topic(&event.topic).is_empty() {
+                return;
+            }
+            changed.await;
         }
     }
 
     /// Which handlers have not yet done with `event`, each an instance and
-    /// a handler's name.
+    /// a handler's name: those listening, and those coming to listen.
     pub fn owing(&self, event: &Event) -> Vec<(String, String)> {
         let owed = self.index.lock().expect("delivery lock").owing(event);
-        owed.iter().map(|waiter| (waiter.process.clone(), waiter.handler.clone())).collect()
+        let mut owing: Vec<(String, String)> =
+            owed.iter().map(|waiter| (waiter.process.clone(), waiter.handler.clone())).collect();
+        owing.extend(self.coming.for_topic(&event.topic));
+        owing
+    }
+
+    /// Says that the handler `handler` of `process`, which hears `hears`
+    /// (a topic or a pattern; everything, where that is not known yet), is
+    /// to listen here, from before its instance is said to be listening
+    /// until what this gives back is dropped: once it is on the index, or
+    /// has ended without coming to it. Meanwhile it is waited for by
+    /// whoever waits for an event it may hear to be done with.
+    pub fn expect(&self, process: &str, handler: &str, hears: Option<&str>) -> Expected {
+        self.coming.expect(process, handler, hears)
     }
 
     fn forget(&self, pattern: &str, waiter: &Waiter) {
