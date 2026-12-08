@@ -46,6 +46,12 @@ pub async fn file(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("remove") => {
             let (project, path) = (args.need(2, "the project")?, args.need(3, "the file's path in it")?);
+            // Said first: the messages that attach it, which say it is in the Trash from then on (card 1067).
+            let asked = format!("/api/projects/{}/attached?path={}", encode(project), encode(path));
+            let attached = client.get(&asked).await.unwrap_or_default();
+            for line in attached["says"].as_array().into_iter().flatten().filter(|_| !client.json) {
+                println!("{}", line.as_str().unwrap_or_default());
+            }
             let gone = client.call(reqwest::Method::DELETE, &at(project, path, "file"), None).await?;
             show(client, &gone, || match (gone["trash"].as_str(), gone["kept"].as_u64()) {
                 (Some(trash), days) => format!(

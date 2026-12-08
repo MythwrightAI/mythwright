@@ -64,6 +64,7 @@ pub mod taken;
 pub mod telling;
 pub mod trashed;
 mod typing;
+pub mod unattached;
 
 use runner::Registry;
 

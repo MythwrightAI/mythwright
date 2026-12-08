@@ -198,7 +198,8 @@ impl Trash {
                 continue;
             }
             for entry in trash::rows(journal, None).await? {
-                let its = !matches!(entry.kind, Kind::Project | Kind::Channel) && entry.project == project;
+                let its = !matches!(entry.kind, Kind::Project | Kind::Channel | Kind::Posted)
+                    && entry.project == project;
                 if its {
                     Box::pin(self.gone(journal, &entry, &Principal::system(), "project")).await?;
                 }
@@ -238,6 +239,8 @@ impl Trash {
         match entry.kind {
             Kind::Project => by.can("projects:read"),
             Kind::Channel => self.channels.would_read(entry.reads.as_deref(), by),
+            // A copy taken off a message: whoever reads the channel it was said in.
+            Kind::Posted => self.channels.would_read(entry.reads.as_deref(), by),
             // What is of a project that is not there is not listed: it is
             // given back with the project.
             _ if !kernel::place::is_factory(&entry.project)
@@ -266,6 +269,8 @@ impl Trash {
             // As taking one away for good is, which this is.
             Kind::Channel => by.require("admin"),
             Kind::Runs => by.require(deleted::TAKES),
+            // Whoever may change the message it was taken off, as taking it off asked.
+            Kind::Posted => self.channels.may_put_back(entry, by).await,
             Kind::Record | Kind::Attachment if entry.table.as_deref() == Some(BOARD) => {
                 by.require("board:write")
             }
@@ -372,6 +377,15 @@ impl Trash {
                 said = Some(self.give_back(&journal, &entry, by).await?);
                 entry.thing.clone()
             }
+            Kind::Posted => {
+                let (row, actor) = (entry.clone(), by.actor());
+                let out = move |writing: &mut journal::Writing<'_>| {
+                    trash::take_out(writing, &row, "trash.restored", &actor, json!({}))
+                };
+                let folder = self.projects.trash_folder();
+                self.channels.put_back_posted(&entry, folder, by, out).await?;
+                entry.thing.clone()
+            }
             Kind::Channel => {
                 let project = entry.kept["channels"][0]["project"].as_str();
                 let there = match project {
@@ -412,7 +426,7 @@ impl Trash {
         // keeps of it, which a listing does not read.
         // And what went in with a record (the pages under a page), which go with it for good.
         let whole = match entry.kind {
-            Kind::Channel | Kind::Attachment | Kind::Record => {
+            Kind::Channel | Kind::Attachment | Kind::Record | Kind::Posted => {
                 trash::rows(journal, Some(entry.id.clone())).await?.pop()
             }
             _ => None,
@@ -475,6 +489,8 @@ impl Trash {
             Some(whole) if whole.kind == Kind::Channel => self.channels.forget_trashed(&whole).await?,
             // Its file where it was, by a stop before it was moved into the Trash.
             Some(whole) if whole.kind == Kind::Attachment => attached::forget_left(&self.collections, &whole),
+            // And a copy taken off a message, where a stop came before it was moved.
+            Some(whole) if whole.kind == Kind::Posted => self.channels.forget_posted(&whole),
             _ => {}
         }
         if entry.kind == Kind::Project {
@@ -570,7 +586,7 @@ impl Trash {
                 (Some((_, entry)), _) if entry.kind == Kind::Project => {}
                 // An attachment's is its file, moved there after its row was kept: given
                 // back or deleted for good with the row, from there or from where it was.
-                (Some((_, entry)), _) if entry.kind == Kind::Attachment => {}
+                (Some((_, entry)), _) if matches!(entry.kind, Kind::Attachment | Kind::Posted) => {}
                 // A table's holds its files, moved there after its row was kept, and given back before it goes.
                 (Some((_, entry)), _) if entry.kind == Kind::Table => {}
                 (Some((journal, entry)), _) => {

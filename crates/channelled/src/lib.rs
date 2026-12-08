@@ -21,6 +21,7 @@ pub mod kept;
 mod limits;
 mod renamed;
 pub mod trashed;
+mod unattached;
 
 use agents::Agents;
 use axum::Router;
@@ -68,6 +69,7 @@ pub type ApiResult<T> = Result<T, Refused>;
 pub fn routes() -> Router<App> {
     Router::new()
         .merge(channels::routes())
+        .merge(unattached::routes())
         .merge(channeldocs::routes())
         .merge(inbox::routes())
         .merge(follows::routes())

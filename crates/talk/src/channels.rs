@@ -163,6 +163,10 @@ pub struct Message {
     pub replies: u32,
     /// What is attached to it: pictures, documents, anything.
     pub attachments: Vec<Attachment>,
+    /// What was attached to it and taken off since, in the order it was
+    /// taken off (`crate::unattached`): the message goes on saying so.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<crate::unattached::Removed>,
     /// For one a behaviour's step said: which, and in which run. The name
     /// on it is the bot's it was said as; this is what was speaking.
     #[serde(skip_serializing_if = "Option::is_none")]

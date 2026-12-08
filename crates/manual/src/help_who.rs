@@ -441,6 +441,7 @@ what they held.",
 {cli} channel speaker [name]
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
 {cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss]
+{cli} attachment remove <message> <id>
 
 `{cli} post` says something in a channel, with whatever is attached to it
 (`--attach`, once for each file). `--thread <message>` says it under that
@@ -455,7 +456,11 @@ A file attached that is one of the channel's project's files, which you
 may read, is posted as that file and not as a copy: the message names
 it by its project and path, and whoever reads the message reads the file
 as it is then, as far as they may read that project's files. `--copy`
-posts a copy of it all the same.
+posts a copy of it all the same; a file moved to the Trash since is said
+to be there, with Restore for whoever may give it back.
+`{cli} attachment remove <message> <id>` takes something off a message,
+for whoever said it or manages the channel, which says what was taken off
+and by whom; a file of a project stays, a copy goes to the Trash.
 
 `--mark` says what the message is, where the channel's agents talk things
 over (`std/discuss`): `plan`, a plan or proposal of an agent's, which the

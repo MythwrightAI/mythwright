@@ -225,6 +225,8 @@ it is from its page. `read` writes the file to standard output as it is
 (`{cli} file read shop docs/logo.png > logo.png`), or with `--json` the
 daemon's answer for a file of text. `remove` moves it to the Trash, which
 says how long it is kept there; `{cli} trash restore <id>` gives it back.
+It says first which messages attach the file (or a file in the folder):
+each says it is in the Trash from then on.
 `mkdir` makes an empty folder, with the folders it is in, and is refused
 where anything is there under its name already.
 

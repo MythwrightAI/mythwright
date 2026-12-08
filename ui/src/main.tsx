@@ -91,6 +91,7 @@ import './agentspill.css';
 import './settingup.css';
 import './channeldocs.css';
 import './posted.css';
+import './unattached.css';
 import './peek.css';
 import './layoutblocks.css';
 import './kept.css';

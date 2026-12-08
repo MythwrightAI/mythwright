@@ -799,6 +799,29 @@ value said as `null` (`usual`) is said no more.
   bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
   `ui/scripts/posted.mjs`.
 
+### A file that went, and something taken off a message (card 1067)
+
+- A file of a project a message names that is gone says where it went, never a link that hands
+  over nothing: `file.state` `gone`, with `file.trash` (its row of the Trash, the file's or a
+  folder's it was in) where the reader may know of it (`Projects::in_trash`) and `file.restores`
+  where they may give it back. The client draws it gone in the message (`FileChip`) and in the
+  Tools panel's Files and Media (`views/channelattached.tsx`), with Restore, and reads it again as
+  files go into the Trash and come back (`filesMoved`, `useSeen` in `views/unattached.tsx`).
+- Whoever said a message, or manages its channel, takes something off it
+  (`Channels::unattach`, `DELETE /api/messages/{message}/attachments/{id}`,
+  `mw attachment remove <message> <id>`; Remove from this message in the message's More actions
+  menu and on each line of the panel's Media and Files). The row stays, marked, and the message
+  keeps saying what was taken off and by whom (`Message::removed`, `TakenOff`); the mark and
+  `channel.attachment.removed` are one write. A file of a project is never touched; a copy goes
+  to the Trash (`Kind::Posted`, data.md) and comes back to the message from there
+  (`channel.attachment.restored`). A message read hands out only what it carries
+  (`Attachments::of`, `get`: `removed IS NULL`).
+- Moving a project's file (or folder) to the Trash says first which messages attach it
+  (`Channels::attaching`, `GET /api/projects/{id}/attached?path=`): in the question the client
+  asks (`views/filehead.tsx`, `attachingSaid`) and in what `mw file remove` prints first (`says`).
+- Tests: `unattached.rs` (API), `filed.rs` (CLI), `ui/src/unattached.test.ts`,
+  `ui/scripts/unattached.mjs`.
+
 ### Attachments on records
 
 - An attachment is readable by whoever may read what it is attached to. A

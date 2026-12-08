@@ -112,6 +112,7 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/move` | `projects:write`; `admin` outside the factory's own place for projects | Moves the project's folder to `to`, a whole path that is not there or is an empty folder; refused while something works in it, naming what. Answers the project, `moved` (where it was, whether it was copied, its worktrees) and `said`. |
 | `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
 | `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
+| `GET /api/projects/{id}/attached` | `projects:read`; each message as its channel is read | The messages that attach the file at `path` (or a file in that folder), and how many more are in channels the reader may not read. |
 | `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |
 | `PUT /api/projects/{id}/file` | `projects:write`, and the table's own | Writes `content` at `path`; `new` refuses to write over a file. A design file written from what it was (`base`) is merged by node id with what was saved of it meanwhile, property by property, the later save's where both changed one; what it came to is `merged`. |
 | `DELETE /api/projects/{id}/file` | `projects:write`, and the table's own | Puts the file or folder at `path` in the Trash. |
@@ -478,6 +479,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/attachments/{id}/view` | as the file | An attached page, shown in a sandbox. |
 | `GET /api/attachments/{id}/seen` | `channels:read`, members | What an attachment is, and whether the project file it names is still there. |
 | `POST /api/attachments/{id}/project` | `channels:write`, members, `projects:write` | Keeps an attachment as a project's file: `project`, `path`. |
+| `DELETE /api/messages/{message}/attachments/{id}` | `channels:write`, whoever said the message or manages the channel | Takes an attachment off a message, which keeps saying so: a project's file stays, a copy goes to the Trash. |
 | `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. |
 | `POST /api/channels/{id}/managers` | `channels:write`, a manager of it or `admin` | Makes a member a manager of it, or not: `member`, `manages`. |
 | `POST /api/channels/{id}/leave` | `channels:write`, members; `agents:write` with `agent` | Takes whoever asks, or the `agent` named, out of the channel. |

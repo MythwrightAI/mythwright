@@ -163,6 +163,7 @@ impl Channels {
             thread: None,
             replies: 0,
             attachments: Vec::new(),
+            removed: Vec::new(),
             said_by: None,
             mark: None,
             about: None,
