@@ -91,6 +91,8 @@ export function Activity() {
     <div>
       <div class="view-head">
         <h1>Activity</h1>
+        {/* What narrows the page, on the title's line at its right; the tabs on a row of their own under it (card 1101). */}
+        <span class="grow" />
         <Narrow />
         {/* Running or all: of the processes, and shown with them. */}
         {showing === 'processes' && (

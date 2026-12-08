@@ -114,8 +114,8 @@ try {
   tabsUnder(desk, 'Activity');
   expect(`Activity: the workspace, Running and All on the title's line, after it, at its right, got ${JSON.stringify(desk)}`, desk.narrowing.length === 2 && desk.narrowing.every((one) => Math.abs(one.middle - desk.title.middle) <= 6 && one.left > desk.title.right) && Math.abs(Math.max(...desk.narrowing.map((one) => one.right)) - desk.inner) <= 2);
   await page.screenshot({ path: `${out}/activitypage-head-${scheme}.png`, clip: { x: 296, y: 37, width: 984, height: 260 } });
-  // Members' tabs under its title too.
-  await page.goto(`${url}/members`);
+  // Members' tabs under its title too, at its Agents, whose choice of whose agents is on the title's line.
+  await page.goto(`${url}/agents`);
   await view.locator('.members-tabs').waitFor();
   tabsUnder(await laidOut(page, '.members-tabs', '.members-panel'), 'Members');
   await page.screenshot({ path: `${out}/activitypage-members-${scheme}.png`, clip: { x: 296, y: 37, width: 984, height: 260 } });

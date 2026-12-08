@@ -1569,6 +1569,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the tab chosen has nothing behind it: not the pointer's grey left on it once it is pressed (the
   owner, card 811: "there shouldn't be this background effect on selected tabs").
 - `tabslide.mjs` checks it, frame by frame inside the page.
+- **A page's own parts are super tabs** (card 1052, `supertabs.css`: Activity, Members, Analytics, About, Git, a
+  process), a segmented control apart from a table's view tabs under them, **on a row of their own under the page's
+  title, at its left, above what they show** (card 1101, the owner: "put the Views/Members/etc under the title / make
+  the same way our other tabbed collections are setup"): `.view-head > .super-tabs` takes the head's whole width. What
+  narrows the page (Activity's workspace and Running/All, Members' whose agents, Analytics' time range) stays on the
+  title's line at its right, after a `grow`. `activitypage.mjs` checks Activity and Members.
 
 ## A workspace's graph
 

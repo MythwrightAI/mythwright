@@ -3,7 +3,11 @@
    underline (the owner, 2026-12-07: "a different design for the parent tabs ... mostly nice for when we have tabs
    within tabs"). The chosen one is only lighter, with no orange mark (the owner, 2026-12-07, card 1082: "remove the
    orange highlight and just the active one lighter"). */
+/* A row of their own under the page's title, at its left, above what they show; what narrows the page stays on the
+   title's line at its right (card 1101, the owner: "put the Views/Members/etc under the title / make the same way our
+   other tabbed collections are setup"). */
 .super-tabs { flex-basis: auto; margin-top: 4px; }
+.view-head > .super-tabs { flex: 1 0 100%; min-width: 0; margin-top: 2px; }
 .super-tabs > .view-tabs-list {
   display: inline-flex; gap: 2px; padding: 3px; max-width: 100%;
   border: 1px solid var(--line); border-radius: calc(9px * var(--round)); background: var(--bg1);
