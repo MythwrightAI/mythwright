@@ -104,6 +104,7 @@ export const FACTORY_FOLDS = {
   activity: 'factory:activity',
   metrics: 'factory:metrics',
   api: 'factory:api',
+  extensions: 'factory:extensions',
   trash: 'factory:trash',
 } as const;
 

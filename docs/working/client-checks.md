@@ -232,7 +232,7 @@ part of itself; that one is not run alone.
   moving as it goes; a count from the terminal widening Attachments, and one widening Comments
   before History, it follows; with reduced motion it is never between; the tab chosen draws no
   line of its own and the mark is the words' colour, never the accent (card 811); one mark to every row of tabs and to the
-  rail; on the rail it slides from Channels to Packages and rests beside it, goes with the panel
+  rail; on the rail it slides from Channels to Extensions and rests beside it, goes with the panel
   and is beside Topics from its first frame after; the drawer and the rail again at a phone's width.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
   removing, the page read again with its reading of the workspaces dropped once its stream is up
@@ -288,7 +288,7 @@ part of itself; that one is not run alone.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
   across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
   channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
-- `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Packages, its tip
+- `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Extensions, its tip
   saying the dialog's keys; pressed, the panel with the caret in its box; hits listed by kind and
   place inside the panel, the kinds wrapping; Cards narrowing them; Enter and Down and Enter opening
   two in tabs while the list and the caret stay; the head's icon opening the dialog with the words

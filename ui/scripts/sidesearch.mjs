@@ -5,7 +5,7 @@
 //
 // A shop's board with two cards that say "cart", and a channel, cart-talk,
 // with a message that says it too. On the rail Search stands directly
-// under the inbox and over Packages, as big as they are, and its tip says
+// under the inbox and over Extensions, as big as they are, and its tip says
 // the keys of the dialog. Pressed, it shows the Search panel with the
 // caret in its box; "cart" lists what is found, each with its kind and
 // where it is, every line inside the panel and none over another; the
@@ -131,12 +131,12 @@ try {
   const page = await signedIn({ width: 1360, height: 860 }, process.env.SCHEME ?? 'dark');
   const read = () => page.evaluate(HITS);
 
-  // The rail: Search directly under the inbox and over Packages, as big as they are; its tip says the keys of the dialog.
+  // The rail: Search directly under the inbox and over Extensions, as big as they are; its tip says the keys of the dialog.
   const placed = await page.evaluate(() => [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })));
   const names = placed.map((one) => one.name);
-  expect(`Search after the inbox and before Packages on the rail, got ${names.join(', ')}`, names.indexOf('Search') === names.indexOf('Inbox') + 1 && names.indexOf('Packages') === names.indexOf('Search') + 1);
-  const [inbox, search, packages] = ['Inbox', 'Search', 'Packages'].map((name) => placed[names.indexOf(name)].box);
-  expect(`Search to stand under the inbox and over Packages, as big as they are: ${JSON.stringify({ inbox, search, packages })}`, search.top >= inbox.bottom - 0.5 && packages.top >= search.bottom - 0.5 && Math.abs(search.width - inbox.width) < 0.5 && Math.abs(search.height - inbox.height) < 0.5 && Math.abs(search.left - inbox.left) < 0.5);
+  expect(`Search after the inbox and before Extensions on the rail, got ${names.join(', ')}`, names.indexOf('Search') === names.indexOf('Inbox') + 1 && names.indexOf('Extensions') === names.indexOf('Search') + 1);
+  const [inbox, search, packages] = ['Inbox', 'Search', 'Extensions'].map((name) => placed[names.indexOf(name)].box);
+  expect(`Search to stand under the inbox and over Extensions, as big as they are: ${JSON.stringify({ inbox, search, packages })}`, search.top >= inbox.bottom - 0.5 && packages.top >= search.bottom - 0.5 && Math.abs(search.width - inbox.width) < 0.5 && Math.abs(search.height - inbox.height) < 0.5 && Math.abs(search.left - inbox.left) < 0.5);
   const tip = await rail(page, 'Search').getAttribute('data-tip');
   expect(`the rail's Search to say both keys of the dialog, got ${tip}`, tip === 'Search (in a dialog: Ctrl K · Ctrl Shift F)');
 

@@ -173,7 +173,7 @@ function Technical({ told }: { told: Told | null }) {
       {packages !== null && (
         <section class="panel about-part" data-part="packages">
           <div class="panel-head">
-            <h2>Packages installed</h2>
+            <h2>Extensions installed</h2>
             <span class="muted">{packages.length === 0 ? 'none' : packages.length}</span>
           </div>
           {packages.length > 0 && (

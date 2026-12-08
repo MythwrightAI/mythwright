@@ -18,7 +18,7 @@ import { Badge, Empty, Prose, SideFold } from '../ui.tsx';
 import { askUpdate } from './came.tsx';
 import { Cardable } from './cardable.tsx';
 
-const installed = signal<Extension[]>([]);
+export const installed = signal<Extension[]>([]);
 const offered = signal<Extension[]>([]);
 let asked = false;
 
@@ -38,7 +38,7 @@ function reload(): void {
 stream.on(['package.added', 'package.removed'], reload);
 
 /** Reads the lists the first time anything shows them; after that the event stream keeps them current. */
-function useExtensions(): void {
+export function useExtensions(): void {
   useEffect(() => {
     if (!asked) {
       asked = true;
@@ -113,9 +113,9 @@ export function ExtensionsSide() {
     if (chosen) await install({ source: await chosen.text() });
   };
   return (
-    <nav class="sidebar" aria-label="Packages">
+    <nav class="sidebar" aria-label="Extensions">
       <div class="brand" onMouseDown={grab}>
-        <span>Packages</span>
+        <span>Extensions</span>
         <span class="brand-acts">
           {admin && (
             <>

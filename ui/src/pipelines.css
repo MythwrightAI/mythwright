@@ -131,3 +131,6 @@ textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-
 .insights-switch[aria-checked="true"] .switch { background: var(--text); }
 .insights-switch[aria-checked="true"] .switch::after { left: 13px; }
 @media (max-width: 640px) { .insights-switch { font-size: 0; gap: 0; } }
+/* What a step received reaches nearly to the foot of what shows it, not 260 px (the owner, 2026-12-07, card 1083: "extend
+   further down … maybe just a little bit above" the bottom), raw or as a tree. */
+.step-part-received .code-box, .step-part-received .jv-tree { max-height: max(260px, calc(100dvh - 220px)); }

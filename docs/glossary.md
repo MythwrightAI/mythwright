@@ -40,7 +40,7 @@ rename like any other.
 | row | `Record`, `records` (table), `/api/records` (route) | `crates/windowed/src/lib.rs`, `crates/studio/src/records.rs`, `ui/src/views/records.tsx` | One of a table's: what each of its fields holds. | |
 | library | `Documents` (`Store`), `documents` | `crates/typed/src/collection.rs`, `crates/studio/src/documents.rs`, `ui/src/views/library.tsx` | A table whose rows are documents, a file each in a folder of the project. | |
 | agent | `Slot`, `slots` | `crates/agents/src/lib.rs`, `ui/src/views/agents.tsx` | A command-line program the factory runs as somebody's, with what it may do and the turns it takes. | |
-| package | `extensions` (crate), `Extension` | `crates/extensions`, `extensions`, `ui/src/views/extensions.tsx` | What brings an agent's program, or blueprints, into a factory. | |
+| extension | `extensions` (crate), `Extension` | `crates/extensions`, `extensions`, `ui/src/views/extensions.tsx` | What brings an agent's program, or blueprints, into a factory. The client says Extensions (card 1080); `mw package` and its help still say package until the renames reach it (card 1026). | |
 | key | `credentials`, `/api/credentials` (route) | `crates/people`, `crates/api/src/routes/fleet.rs`, `ui/src/views/keys.tsx` | What a script or another program signs in with, holding what it was given. | |
 | inbox | `told` (crate), `inbox` | `crates/told`, `crates/talk/src/inbox.rs`, `ui/src/views/inbox.tsx` | What was addressed to somebody: a line each, done or put away. | |
 | project | same | `crates/projects`, `ui/src/views/project.tsx` | A folder of work with its board, tables, library, pipelines and environments. | |

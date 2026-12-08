@@ -1,10 +1,20 @@
 // The Factory lines of the side panel that have parts of their own, each
 // unfolding to them as Members unfolds to who is in it: Activity to its
 // tabs (Processes, Recent runs, Log and History), Measurements to its charts and tables, the API page to its saved
-// requests and areas, the Trash to its kinds. A part pressed opens the page
+// requests and areas, Extensions to those the workspace uses, the Trash to its kinds. A part pressed opens the page
 // there (`pageparts.ts`); the name pressed opens the page as it was.
 
 import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
+import { api } from '../api.ts';
+import { held as chosen } from '../chosen.ts';
+import { usedBy, usedHere } from '../extused.ts';
+import { showSide } from '../sidepanel.ts';
+import { stream } from '../events.ts';
+import { agents, projects } from '../store.ts';
+import { workspaces } from '../spaces.ts';
+import { listed } from '../workspaces.ts';
+import { installed, useExtensions } from './extensions.tsx';
 import { FACTORY_FOLDS } from '../folds.ts';
 import { openPart } from '../pageparts.ts';
 import type { Tab } from '../tab.ts';
@@ -76,5 +86,57 @@ export function TrashLine({ held }: { held?: boolean }) {
         <Part key={kind.kind} tab={tab} part={kind.kind} label={kind.heading} />
       ))}
     </Parted>
+  );
+}
+
+/** The live processes of the workspace's projects, read as the Extensions line is unfolded and kept up as processes begin and end. */
+const running = signal<{ blueprint: string; project: string | null }[]>([]);
+let runningOf = '';
+function readRunning(ids: string[]): void {
+  runningOf = ids.join(',');
+  if (ids.length === 0) return void (running.value = []);
+  void api
+    .instances({ live: true, project: ids })
+    .then((list) => {
+      if (runningOf === ids.join(',')) running.value = list.map((one) => ({ blueprint: one.blueprint, project: one.project }));
+    })
+    .catch(() => {});
+}
+stream.on(['instance.started', 'instance.finished'], () => {
+  if (runningOf) readRunning(runningOf.split(','));
+});
+
+/**
+ * The extensions the workspace the panel is of uses (card 1080): each by its title, pressed for its page, with what
+ * uses it; then how many more are installed and not used here. Its name pressed shows the Extensions panel.
+ */
+export function ExtensionsLine({ held }: { held?: boolean }) {
+  useExtensions();
+  const here = listed(projects.value, workspaces.value, chosen.value).map((project) => project.id);
+  const { used, unused } = usedHere(installed.value, agents.value, running.value, new Set(here));
+  return (
+    <Line
+      at={FACTORY_FOLDS.extensions}
+      mark={{ sign: 'package' }}
+      label="Extensions"
+      held={held}
+      press={() => showSide('extensions', false)}
+      title="Show the Extensions panel"
+      onOpen={() => readRunning(here)}
+    >
+      {used.map((one) => (
+        <Line
+          key={one.extension.name}
+          mark={{ sign: 'package' }}
+          label={one.extension.title}
+          tab={{ kind: 'extension', name: one.extension.name }}
+          title={`${one.extension.title}: used here by ${usedBy(one)}`}
+        />
+      ))}
+      {used.length === 0 && <span class="nav-who faint">none used in this workspace</span>}
+      {unused.length > 0 && (
+        <Line mark={{ sign: 'dot' }} label={`${unused.length} more installed, not used here`} press={() => showSide('extensions', false)} title="Show every installed extension" />
+      )}
+    </Line>
   );
 }

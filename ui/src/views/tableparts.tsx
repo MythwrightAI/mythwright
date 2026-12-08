@@ -27,6 +27,8 @@ import { mayChoose } from '../icons.ts';
 import { folderOf } from '../library.ts';
 import { titled as columnCalled } from '../rules.ts';
 import { attempt, me, openTab, toast } from '../store.ts';
+import { tabKey } from '../tab.ts';
+import { placeFrom } from './sametab.tsx';
 import { columns as columnsOf, heading, titleField } from '../table.ts';
 import type { Row, View } from '../table.ts';
 import { restore, trashed } from '../trash.ts';
@@ -173,7 +175,9 @@ function RulesPart({ table, board }: { table: Collection; board: boolean }) {
   useEffect(read, [project]);
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === 'triggers' && read(), [project]);
   if (!board) return null;
-  const pipelines = <Line mark={signs.play()} label="Pipelines and their triggers" hint={triggers ? `${triggers.length} ${triggers.length === 1 ? 'trigger' : 'triggers'}` : undefined} onPress={() => openTab({ kind: 'pipelines', project })} />;
+  // Opened in the board's place, under a path back to it (card 1081), as what else its tools open about it is.
+  const pipelinesFrom = tabKey({ kind: 'board', project });
+  const pipelines = <Line mark={signs.play()} label="Pipelines and their triggers" hint={triggers ? `${triggers.length} ${triggers.length === 1 ? 'trigger' : 'triggers'}` : undefined} onPress={() => placeFrom({ kind: 'pipelines', project }, pipelinesFrom)} />;
   const ruled = rules.columns.filter((column) => column.rules.length > 0 || column.brings.length > 0);
   const columned = (triggers ?? []).filter((row) => row.data.on === 'column');
   return (
@@ -211,7 +215,7 @@ function RulesPart({ table, board }: { table: Collection; board: boolean }) {
           </div>
           <div class="table-details-lines">
             {columned.map((row) => (
-              <Line key={row.id} mark={signs.play()} label={`${String(row.data.pipeline ?? '')} when a card comes to ${columnCalled(String(row.data.column ?? ''))}`} onPress={() => openTab({ kind: 'pipelines', project })} />
+              <Line key={row.id} mark={signs.play()} label={`${String(row.data.pipeline ?? '')} when a card comes to ${columnCalled(String(row.data.column ?? ''))}`} onPress={() => placeFrom({ kind: 'pipelines', project }, pipelinesFrom)} />
             ))}
           </div>
         </div>

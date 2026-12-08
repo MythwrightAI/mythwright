@@ -133,7 +133,7 @@ try {
     const at = (name) => found.places[names.indexOf(name)];
     expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
     // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
-    const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Packages'];
+    const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Extensions'];
     expect(`${what}: the rail's places to be ${order.join(', ')}, got ${JSON.stringify(names)}`, JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
@@ -243,8 +243,8 @@ try {
   await rail(page, 'Resources').click();
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
   await waits(page, 3, 'with Resources showing as with Channels');
-  await rail(page, 'Packages').click();
-  await page.getByRole('navigation', { name: 'Packages' }).waitFor();
+  await rail(page, 'Extensions').click();
+  await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
   await waits(page, 3, 'with Extensions showing');
   await rail(page, 'Channels').click();
   await channels.waitFor();
