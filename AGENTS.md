@@ -262,7 +262,7 @@ list, never those after it (the `layers` gate):
 
 `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
-`blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
+`blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
@@ -292,6 +292,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `workspaces`: what groups projects and channels.
 - `search`: the search index, in its own database.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
+- `stored`: records kept by a store service: the client of the protocol a store speaks; `studio` offers it under its old name.
 - `comparisons`: one behaviour started several ways and counted.
 - `hosting`: programs, services, ports, the wrapper, walls, file watching, secrets on disk.
 - `studio`: a project's tables, records, board and files.

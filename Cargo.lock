@@ -4448,6 +4448,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "stored"
+version = "0.4.0"
+dependencies = [
+ "brand",
+ "journal",
+ "kernel",
+ "link",
+ "reqwest",
+ "serde",
+ "typed",
+ "windowed",
+]
+
+[[package]]
 name = "string_cache"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4491,6 +4505,7 @@ dependencies = [
  "search",
  "serde",
  "serde_json",
+ "stored",
  "talk",
  "tokio",
  "typed",
@@ -5024,6 +5039,7 @@ dependencies = [
  "brand",
  "kernel",
  "pages",
+ "runs",
  "serde",
  "serde_json",
  "toml",

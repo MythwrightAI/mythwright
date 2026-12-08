@@ -12,7 +12,7 @@ ceilings, one test binary per crate) are at the end.
   never those after it:
   `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
-  `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
+  `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
@@ -165,6 +165,10 @@ ceilings, one test binary per crate) are at the end.
   Planning a window of a studio table, managing its indexes and asking
   who may read it stay in `studio::window` and `studio::indexes`.
   Something new a window reads over a connection goes here.
+  How many rows a table has as the daemon keeps it in memory
+  (`counted`) and the rows of what is attached to a record (`attached`)
+  came here from the studio when it was at its ceiling (card 1134), and
+  are offered there as `studio::counted` and `studio::attaching`.
 - **`environments`**: the factory profile's variables
   (`environments::factory::Held`, the turn `Held::changing`) and a
   project's environments as plain values (`environments::project`),
@@ -312,7 +316,16 @@ ceilings, one test binary per crate) are at the end.
   what is said of a record in the write that keeps it (`fieldsaid::Say`)
   and who is told of a record by what it holds (`models::notified`,
   `followers`) came here when the studio was over its ceiling, and are
-  offered there under the names they had.
+  offered there under the names they had; so did a table as
+  `collection.ensure` is asked to declare it (`declared::declared`) and
+  what answers whether a row is an agent's own (`declared::OwnRow`), and
+  a table read as what its rows come to (`rows`, offered as
+  `studio::rows`), by card 1134.
+- **`stored`** (card 1134): records kept by a store service: the
+  application's half of the protocol a store speaks (`StoreService`) and
+  a store's address as it is kept (`address`). Out of `studio` when that
+  was at its ceiling, which offers each under the name it had
+  (`studio::service`) and keeps where a table is kept (`service::place`).
 - **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `runner` and answers the
   four questions the runner asks through `runner::Compared`. The
