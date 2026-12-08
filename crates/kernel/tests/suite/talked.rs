@@ -93,14 +93,58 @@ fn an_agent_naming_itself_or_nobody_asks_nobody_and_the_factory_asks_nobody() {
 }
 
 #[test]
-fn who_said_something_is_told_by_their_actor_and_a_behaviours_step_is_the_factory() {
+fn who_said_something_is_told_by_their_actor_and_a_behaviours_step_on_somebodys_leave_is_the_conductor() {
     assert_eq!(Speaker::of("user:ada", false), Speaker::Person);
     assert_eq!(Speaker::of("key:k1", false), Speaker::Person);
     assert_eq!(Speaker::of("agent:helper", false), Speaker::Agent("helper".into()));
+    assert_eq!(Speaker::of("user:ada", true), Speaker::Conductor);
+    assert_eq!(Speaker::of("key:k1", true), Speaker::Conductor);
+    assert_eq!(Speaker::of("conductor:shop", true), Speaker::Conductor);
+    // Run as an agent, or as the factory itself, a step's words ask nobody.
     assert_eq!(Speaker::of("agent:helper", true), Speaker::Factory);
-    assert_eq!(Speaker::of("user:ada", true), Speaker::Factory);
+    assert_eq!(Speaker::of("system", true), Speaker::Factory);
+    assert_eq!(Speaker::of("bot:mythbot", true), Speaker::Factory);
     assert_eq!(Speaker::of("system", false), Speaker::Factory);
     assert_eq!(Speaker::of("bot:Mythbot", false), Speaker::Factory);
+    assert_eq!(Speaker::of("conductor:shop", false), Speaker::Factory);
+}
+
+fn conductor(named: &[&str]) -> Said {
+    Said { by: Speaker::Conductor, ..person(named) }
+}
+
+#[test]
+fn the_conductor_naming_an_agent_asks_it_however_lately_it_answered_and_hands_it_the_card() {
+    // The worker answered since the last person's comment, and is asked all the same.
+    let said = [person(&["helper"]), agent("worker", &[]), conductor(&["worker"])];
+    assert_eq!(
+        talk(&said, true, false),
+        came(&["worker"], &["worker"]),
+        "handed it as a person's naming hands it"
+    );
+    assert_eq!(talk(&[conductor(&[])], true, false), came(&[], &[]), "naming nobody, it asks nobody");
+    let said = [person(&["helper"]), conductor(&[])];
+    assert_eq!(talk(&said, true, false), came(&[], &["helper"]), "and the follower stays");
+}
+
+#[test]
+fn the_conductor_asks_an_agent_once_between_two_comments_by_people_so_nothing_goes_back_and_forth() {
+    let mut said = vec![conductor(&["worker"]), agent("worker", &[])];
+    // The worker's acts set the conductor off again: it is not asked a second time.
+    said.push(conductor(&["worker"]));
+    assert_eq!(talk(&said, true, false).asked, names(&[]));
+    // Nor does what the conductor says let agents ask each other in a ring.
+    said.push(agent("worker", &["helper"]));
+    assert_eq!(talk(&said, true, false).asked, names(&["helper"]));
+    said.push(agent("helper", &["worker"]));
+    assert_eq!(talk(&said, true, false).asked, names(&[]), "worker was asked already");
+    // A person speaks: the conductor may ask it again.
+    said.push(person(&[]));
+    said.push(conductor(&["worker"]));
+    assert_eq!(talk(&said, true, false).asked, names(&["worker"]));
+    // Told to stop by the conductor's words, it asks nobody and they follow no more.
+    let said = [person(&["worker"]), Said { stop: true, ..conductor(&["worker"]) }];
+    assert_eq!(talk(&said, true, false), came(&[], &[]));
 }
 
 #[test]

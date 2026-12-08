@@ -174,7 +174,9 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             let asker = text(&args, "asker").unwrap_or_default();
             let decided = asker_of(&studio, &asker).await;
             let through = Through { decided, ..through(&cx) };
-            // Named for nobody's words, an agent is not asked by it.
+            // Named for nobody's words, an agent is not asked by it as a
+            // worker asks its lead: its name said with @ is the conductor's
+            // naming, which asks it on the step's leave (`kernel::talked`).
             let naming = if through.decided.is_some() { naming } else { Vec::new() };
             let mut at = match looks {
                 true => studio.records.once_at(&id, &once).await?,
