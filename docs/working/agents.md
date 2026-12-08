@@ -899,6 +899,27 @@ external agent is in a kept channel as a person is.
   given `board:read`. Gaining the scope says no `inbox.told`, so a watcher
   already following prints it at its next start. Give an external agent that
   is to be given cards `board:read` (the `helper` template has `board`).
+- **Which kinds of line it is delivered** (`hears`, card 1155, E3 of
+  `docs/design/external-agents.md`): a column of its slot (`slots.hears`, the
+  `agents` step 28), a JSON list of the inbox's kinds an agent can be told
+  (`slotted::hears::KINDS`: `named`, `message`, `commented`, `told`, `given`,
+  `followed`, `following`; not `notice`), none being every kind, which is what
+  a slot from before reads. It is the row's alone: set by `PATCH
+  /api/agents/<name>` with `hears` (`Agents::hear`, `mw agent hears <name>
+  named,given|every`) by whoever holds `agents:write`, never the agent itself
+  (`not_its_own`), of an external agent alone (409 for one the factory
+  starts), a kind that is none refused with the kinds there are; the row and
+  `agent.slot.updated` (with `hears`) are one `Journal::write`. No text and
+  no invitation says it: `SlotSpec` has no `hears`, every write of a slot
+  carries the row's (`ensure`, `invite`, `said_of_external`, a move), and an
+  agent invited again hears what it heard. It changes nothing told and
+  nothing kept: the box keeps every line and `GET /api/inbox` lists every
+  line. What hands a box on asks it of each line as it does
+  (`Slot::delivered`, `slotted::hears::heard`): today `GET
+  /api/inbox?heard=true`, which `inbox --follow` asks (`channelled::inbox::heard`),
+  so a change holds from the next line told, and a kind newly heard is
+  printed with the next line told. `agent list` says `delivered only …
+  lines` where it is not every kind.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`
