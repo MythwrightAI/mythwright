@@ -1,10 +1,11 @@
 //! A card a board's rule takes, given to an agent by the factory's bot:
 //! the card's assignee set to whom the rule says (`deciding::rules`),
 //! said in its history as the bot's, by the rule (`assigned it to
-//! shop-worker-1 · by the rule for Ready`), and the agent told where it has
-//! a box to be told in (an agent the factory does not start). The agent
-//! the factory starts is told by the turn on the card it is then given,
-//! which goes to whoever the card names.
+//! shop-worker-1 · by the rule for Ready`). The agent the factory starts
+//! is told by the turn on the card it is then given, which goes to whoever
+//! the card names; an agent it does not start, by the line of a card given
+//! that its giving puts in its box, in those words (`crate::given`), as by
+//! whoever else gives it a card.
 //!
 //! Who is chosen is chosen and kept as one thing, under the lock work is
 //! chosen under (`Agents::choosing`): two cards taken at once would both
@@ -65,7 +66,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         ActionSpec::new(
             "agent.assign",
             "Give a card a board's rule takes to the agent the rule says, as its assignee: said in the card's \
-             history as the factory's bot's doing, by the rule, and told to the agent where it has a box.",
+             history as the factory's bot's doing, by the rule.",
         )
         .required("id", T::String, "the card")
         .required("column", T::String, "the column whose rule takes it, for the words its history says it in")
@@ -168,7 +169,6 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
         ..Default::default()
     };
     agents.inner.studio.board.update_through(&id, changes, cx.principal(), Some(&through)).await?;
-    tell(&agents, &cx, &slot, &card, &column).await;
     Ok(
         json!({ "came": came.word(), "agent": slot.name, "given": true, "meant": meant(&slot), "role": slot.role }),
     )
@@ -229,31 +229,4 @@ async fn of_role(
     asked.insert("pick".into(), json!(picks));
     asked.insert("about".into(), about.clone());
     Ok(crate::chosen::dispatched(cx, &asked, Some(role), could).await)
-}
-
-/// Tells the agent it was given the card, where it has a box: an agent the
-/// factory starts has none, and is told by its turn on the card.
-async fn tell(agents: &Agents, cx: &ActionCx, slot: &Slot, card: &studio::board::Item, column: &str) {
-    if !slot.external() {
-        return;
-    }
-    let asked = studio::telling::Telling {
-        to: vec![format!("agent:{}", slot.name)],
-        says: format!(
-            "{} was given to you by the rule for {}: {}",
-            card.id,
-            deciding::rules::called(column),
-            card.title
-        ),
-        why: "assigned".into(),
-        about: card.id.clone(),
-        place: String::new(),
-        said_by: format!("{} {} {}", cx.run(), cx.step(), cx.doing()),
-        parts: Vec::new(),
-        agent: String::new(),
-        bell: None,
-    };
-    if let Err(why) = agents.inner.studio.channels.tell(cx.principal(), asked).await {
-        cx.log('e', &format!("{} could not be told it was given {}: {why}", slot.name, card.id));
-    }
 }

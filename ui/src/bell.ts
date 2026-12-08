@@ -64,6 +64,8 @@ export function happened(line: Line): string {
       return line.why === 'digest' ? 'what you follow changed' : 'something you follow changed';
     case 'told':
       return 'told you';
+    case 'given':
+      return 'gave you a card';
     case 'notice':
       // A notice says who did what in its own words.
       return line.says ?? '';

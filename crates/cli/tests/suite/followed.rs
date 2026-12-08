@@ -2,7 +2,8 @@
 //! (`inbox --follow`), with the real program: an agent the factory does
 //! not start, joined from a home of its own, told each line once as it
 //! comes and a line told again once more; a person following theirs in
-//! words; nothing of anybody else's; a key that holds no box refused;
+//! words; nothing of anybody else's; a card given to it printed once
+//! (card 1152); a key that holds no box refused;
 //! and, with the daemon a process of its own, what was told while it was
 //! stopped and started again printed once it is back, and nothing twice.
 
@@ -174,6 +175,49 @@ async fn an_inbox_followed_prints_each_line_as_it_is_told_once_and_nothing_of_an
     for following in [&mut walls, &mut ada] {
         following.child.kill().await.unwrap();
     }
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_inbox_followed_by_an_external_agent_prints_a_card_given_to_it_once() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    // Joined from a home of its own, reading the board.
+    let home = scratch("walls-given");
+    let invite = ["agent", "invite", "walls", "--project", "shop", "--template", "helper"];
+    let invited = invitation(&rig.run(&invite).await.ok());
+    handed(&home, &rig.url, &["agent", "join"], &invited).await.ok();
+    rig.run(&["board", "add", "shop", "Hang", "the", "gate"]).await.ok();
+    rig.run(&["board", "add", "shop", "Oil", "the", "latch"]).await.ok();
+    let mut walls = Following::start(&home, &rig.url, &["--as", "walls", "inbox", "--follow", "--json"]);
+
+    // Given a card, it is printed the line saying who gave it, once.
+    rig.run(&["board", "give", "shop-1", "walls"]).await.ok();
+    let given = walls.next_json().await;
+    assert_eq!(
+        (&given["kind"], &given["about"], &given["words"], &given["count"]),
+        (&"given".into(), &"shop-1".into(), &"Ada gave you shop-1".into(), &1.into()),
+        "{given}"
+    );
+    assert!(given["from"].as_str().is_some_and(|from| from.starts_with("user:")), "{given}");
+    // The next line printed is the next card given, and nothing of the first again.
+    rig.run(&["board", "give", "shop-2", "walls"]).await.ok();
+    let next = walls.next_json().await;
+    assert_eq!((&next["about"], &next["count"]), (&"shop-2".into(), &1.into()), "{next}");
+
+    // And its inbox says it in its own words.
+    let listed = run_in(&home, &rig.url, &[], &["--as", "walls", "inbox"]).await.ok();
+    let line = listed.lines().find(|line| line.contains("shop-1")).unwrap_or_else(|| panic!("{listed}"));
+    assert!(line.contains("unread  Ada gave you shop-1"), "{listed}");
+
+    #[cfg(unix)]
+    {
+        crate::daemon::signal(walls.child.id().unwrap(), "-TERM");
+        let ended = soon("the inbox followed to end", walls.child.wait()).await.unwrap();
+        assert_eq!(ended.code(), Some(0));
+    }
+    #[cfg(not(unix))]
+    walls.child.kill().await.unwrap();
     let _ = std::fs::remove_dir_all(&home);
 }
 

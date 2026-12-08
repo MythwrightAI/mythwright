@@ -44,6 +44,8 @@ test('a line says what happened in a few words after who it is from', () => {
   assert.equal(happened(conversation), 'wrote to you in Lunch');
   const told = line('t', { kind: 'told', from: 'bot:conductor', says: 'The build is green', said: undefined });
   assert.equal(happened(told), 'told you');
+  const given = line('g', { kind: 'given', from: 'user:acct_ada', says: 'Ada gave you shop-12', said: undefined });
+  assert.equal(happened(given), 'gave you a card');
   const record = { record: 'rec_1', project: 'shop', table: 'board', title: 'Fix the till', who: 'Mira', body: '@nell see', seq: 4, created: 10 };
   assert.equal(happened(line('d', { kind: 'commented', said: undefined, on_record: record })), 'named you on Fix the till');
   const page = { ...record, project: '@', table: 'topics', title: 'Roadmap', path: ['Plans'] };

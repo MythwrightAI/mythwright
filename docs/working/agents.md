@@ -878,6 +878,27 @@ external agent is in a kept channel as a person is.
   connected` or `away, last connected …`. Removing forgets the in-memory count
   before the credential goes (so its stream closing writes nothing) and the
   `kv` row in its write; a copy forgets the namespace.
+- **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
+  of `docs/design/external-agents.md`): a `given` line in its box, one a card
+  (about and opening the card, from whoever gave it, said by the event's
+  number), by whoever gives it one by any door (`board give`, making it the
+  card's worker, a board's rule through `agent.assign`), never itself. Its
+  words are `Ada gave you shop-12`, or where a blueprint's step gave it the
+  card's history words (`shop-12: assigned it to walls · by the rule for
+  Ready`). A follower of its own, started before anything resumes
+  (`Agents::follow_given`, from `take_up` in `crates/api/src/lib.rs`), hears
+  `board.item.updated` with `assignee` among what changed in every journal
+  and asks whether the assignee is an external agent of the keeper's set in
+  memory (`Hand::outside`); only one it names is read, to see that it is in.
+  The line, `inbox.told` and where it has heard to (`kv` `agents`/`given`) are
+  one write; where nothing was kept, where the journals were is kept before
+  anything resumes, so a stop before the telling loses nothing. **An agent
+  that may not read the board is shown none of these lines** (they are passed
+  over as a line of a record it may not read): one invited with `inbox` alone
+  is told a card given, a rule's giving among them, and sees it once it is
+  given `board:read`. Gaining the scope says no `inbox.told`, so a watcher
+  already following prints it at its next start. Give an external agent that
+  is to be given cards `board:read` (the `helper` template has `board`).
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`

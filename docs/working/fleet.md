@@ -244,6 +244,14 @@ the simulation, stopped at each point and restarted.
   turn on it (`promised`, cleared in `enqueue_chosen`, or after two
   minutes), so two cards taken at once go to two free agents. Something
   new that gives a card to an agent for a rule calls the same action.
+  The action tells nobody itself: an agent the factory starts is told by
+  its turn on the card, and an external agent by the `given` line its
+  giving puts in its box, in the card's history words (`agents::given`,
+  card 1152), once, as any giving of a card to it is. That line is shown
+  only while the agent may read the board: one invited with `inbox` alone
+  sees no rule's giving until it is given `board:read`. A rule that takes
+  a card the agent holds already gives nothing (`came: had`), and so tells
+  nothing: it was told when it was given the card.
 - **Whether a rule takes a card now** is `deciding::rules::takes`
   (`rules.takes`): not while it is `paused`, not where its cards are moved
   on by hand (`driven`), not one given to a person, not one given to
