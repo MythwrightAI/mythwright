@@ -617,22 +617,9 @@ fn several(ids: impl Iterator<Item = String>) -> Value {
     if kept.is_empty() { Value::Null } else { serde_json::json!(kept) }
 }
 
-/// Whether text is a day as a date field keeps one: `2026-11-30`.
+/// Whether text is a day as a date field keeps one: `2026-11-30` ([`crate::dated`]).
 pub(crate) fn is_day(text: &str) -> bool {
-    let parts: Vec<&str> = text.split('-').collect();
-    let number = |part: &str, digits: usize| {
-        (part.len() == digits && part.bytes().all(|byte| byte.is_ascii_digit()))
-            .then(|| part.parse::<u32>().ok())
-            .flatten()
-    };
-    match parts.as_slice() {
-        [year, month, day] => {
-            number(year, 4).is_some()
-                && number(month, 2).is_some_and(|month| (1..=12).contains(&month))
-                && number(day, 2).is_some_and(|day| (1..=31).contains(&day))
-        }
-        _ => false,
-    }
+    crate::dated::is_day(text)
 }
 
 /// Makes `data` fit a collection's fields, or says why it does not. What
@@ -923,8 +910,12 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
             Value::Number(number)
         }
         ("number", _) => return Err(wrong("a number")),
-        ("date", Value::String(day)) if is_day(&day) => Value::String(day),
-        ("date", _) => return Err(wrong("a day written year-month-day, like 2026-11-30")),
+        ("date", Value::String(day)) if crate::dated::is_date(&day) => Value::String(day),
+        ("date", _) => {
+            return Err(wrong(
+                "a day written year-month-day, like 2026-11-30, or with its time, like 2026-11-30T18:17+01:00",
+            ));
+        }
         ("record", Value::String(id)) => Value::String(id.trim().to_string()),
         // Several: a list of ids, or one line of them with commas between,
         // as they are written on a command line. Each is named once.

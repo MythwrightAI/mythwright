@@ -9,14 +9,18 @@
 //   where that card is on the board (one that is not is left out, so a
 //   row is never refused for it); and the days since `epoch`, where one
 //   is given.
-// - `deployment`: an install's title (when it was), and what was built
-//   and why in words.
+// - `deployment`: an install's title (when it was, in words), and what was
+//   built and why in words.
 // - `install`: the train an install marks installed, found by its release
 //   (the first eight of the commit); nothing where no train of it is kept.
 // - `train`: a train's release (its first eight), its title, its cards
 //   added to those its row has (on the board), how long it has waited for
 //   main (or that it is not there yet), and when it was installed where the
 //   Deployments table says.
+//
+// A time is said as a date with its time (`2026-12-07T18:17:00+01:00`),
+// which a date column keeps and sorts by; a title says it in words
+// (`Dec 7, 6:17 PM`), as it was said.
 //
 //   mw blueprint load examples/insights/shaping.js
 
@@ -48,20 +52,28 @@ var meta = {
     },
     {
       name: "an install is titled when it was, and says what was built and why",
-      view: { about: given("deployment", { commit: "abcdef0123", before: "99887766aa", subject: "Train 40", commits: ["abcdef0", "1234567"], at: "Dec 1, 6:17 PM CET" }), done: [] },
+      view: { about: given("deployment", { commit: "abcdef0123", before: "99887766aa", subject: "Train 40", commits: ["abcdef0", "1234567"], at: "2026-12-01T18:17:00+01:00" }), done: [] },
       answer: { end: "shaped", said: { data: {
-        commit: "abcdef0123", before: "99887766aa", subject: "Train 40", commits: ["abcdef0", "1234567"], at: "Dec 1, 6:17 PM CET",
-        title: "Dec 1, 6:17 PM CET", branch: "release", built: "built from abcdef01 of release: Train 40",
+        commit: "abcdef0123", before: "99887766aa", subject: "Train 40", commits: ["abcdef0", "1234567"], at: "2026-12-01T18:17:00+01:00",
+        title: "Dec 1, 6:17 PM", branch: "release", built: "built from abcdef01 of release: Train 40",
         why: "2 commits since 99887766: abcdef0 1234567",
       } } },
     },
     {
       name: "an install whose train is not kept marks nothing",
       view: {
-        about: given("install", { commit: "abcdef0123", at: "Dec 1" }),
+        about: given("install", { commit: "abcdef0123", at: "2026-12-01T18:17:00+01:00" }),
         done: [{ key: "train", do: "rows.read", status: "ended", output: { chosen: [] } }],
       },
       answer: { end: "shaped", said: { none: "no train of abcdef01 is kept" } },
+    },
+    {
+      name: "an install of a train kept marks it installed when it was",
+      view: {
+        about: given("install", { commit: "abcdef0123", at: "2026-12-01T18:17:00+01:00" }),
+        done: [{ key: "train", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-merge-trains-9", release: "abcdef01" }] } }],
+      },
+      answer: { end: "shaped", said: { data: { release: "abcdef01", installed: "2026-12-01T18:17:00+01:00" } } },
     },
     {
       name: "a train kept already has its cards added to, and its install found",
@@ -69,13 +81,26 @@ var meta = {
         about: given("train", { release: "abcdef0123", cards: ["shop-2", "shop-9"], on_main: "yes", to_main_seconds: 90000 }),
         done: [
           { key: "train", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-merge-trains-9", release: "abcdef01", cards: ["shop-1"] }] } },
-          { key: "installs", do: "rows.read", status: "ended", output: { rows: [{ title: "Dec 1, 6:17 PM", built: "built from abcdef01 of release" }] } },
+          { key: "installs", do: "rows.read", status: "ended", output: { rows: [{ title: "Dec 1, 6:17 PM", at: "2026-12-01T18:17:00+01:00", built: "built from abcdef01 of release" }] } },
           { key: "cards", do: "board.list", status: "ended", output: { ids: ["shop-2"] } },
         ],
       },
       answer: { end: "shaped", said: { data: {
         release: "abcdef01", cards: ["shop-1", "shop-2"], on_main: "yes", to_main_seconds: 90000, to_main: "1 d 1 h",
-        installed: "Dec 1, 6:17 PM",
+        installed: "2026-12-01T18:17:00+01:00",
+      } } },
+    },
+    {
+      name: "a train that landed is titled when, in words, and keeps its times as dates",
+      view: {
+        about: given("train", { release: "abcdef0123", landed: "2026-12-07T09:05:00+01:00", first_commit: "2026-12-06T23:40:12+01:00" }),
+        done: [
+          { key: "train", do: "rows.read", status: "ended", output: { chosen: [] } },
+          { key: "installs", do: "rows.read", status: "ended", output: { rows: [] } },
+        ],
+      },
+      answer: { end: "shaped", said: { data: {
+        release: "abcdef01", landed: "2026-12-07T09:05:00+01:00", first_commit: "2026-12-06T23:40:12+01:00", title: "Train landed Dec 7, 9:05 AM",
       } } },
     },
     {
@@ -149,10 +174,23 @@ function onBoard(s, about, key, ids) {
   return s.need(key, "board.list", { ids: ids }).ids || [];
 }
 
-// The days from `epoch` to when a build began, to three places.
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// A date with its time (`2026-12-07T18:17:00+01:00`) in words, as it was
+// said there: `Dec 7, 6:17 PM`. Anything else is said as it is.
+function when(value) {
+  var at = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(words(value));
+  if (!at) return words(value);
+  var hour = Number(at[4]);
+  return MONTHS[Number(at[2]) - 1] + " " + Number(at[3]) + ", " + (hour % 12 || 12) + ":" + at[5] + (hour < 12 ? " AM" : " PM");
+}
+
+// The days from `epoch` to when a build began, to three places: from its
+// date's own time where it says one, else from `began`.
 function days(epoch, date, began) {
-  var day = /^(\d{4})-(\d{2})-(\d{2})$/;
+  var day = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}(?::\d{2})?))?/;
   var from = day.exec(epoch || ""), on = day.exec(date || "");
+  if (on && on[4]) began = on[4];
   var clock = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(began || "");
   if (!from || !on || !clock) return "";
   var hour = Number(clock[1]) % (clock[4] ? 12 : 24) + (clock[4] && /p/i.test(clock[4]) ? 12 : 0);
@@ -186,7 +224,7 @@ function deployment(data) {
   var commit = words(data.commit), before = words(data.before);
   var commits = list(data.commits);
   out.branch = words(data.branch) || "release";
-  out.title = words(data.at) || "Installed " + commit.slice(0, 8);
+  out.title = when(data.at) || "Installed " + commit.slice(0, 8);
   if (commit) out.built = "built from " + commit.slice(0, 8) + " of " + out.branch + (said(data.subject) ? ": " + data.subject : "");
   var why = before ? commits.length + " commits since " + before.slice(0, 8) + ": " : "";
   out.why = commits.length ? why + commits.join(" ") : commit;
@@ -198,7 +236,9 @@ function install(s, about, data) {
   if (!release) return { none: "it says no commit" };
   var train = (s.need("train", "rows.read", { collection: about.trains, saying: { release: release } }).chosen || [])[0];
   if (!train) return { none: "no train of " + release + " is kept" };
-  return { data: { release: release, installed: words(data.at) || "Installed " + release } };
+  // When, as a date: an install that says no time marks nothing a date column could keep.
+  if (!said(data.at)) return { none: "the install of " + release + " says no time (`at`)" };
+  return { data: { release: release, installed: words(data.at) } };
 }
 
 function train(s, about, data) {
@@ -217,12 +257,14 @@ function train(s, about, data) {
   var onMain = data.on_main === true || data.on_main === "yes" ? "yes" : data.on_main === false || data.on_main === "no" ? "no" : "";
   if (onMain) out.on_main = onMain;
   else delete out.on_main;
-  var title = said(data.landed) ? "Train landed " + data.landed : had ? "" : "Train " + release;
+  var title = said(data.landed) ? "Train landed " + when(data.landed) : had ? "" : "Train " + release;
   if (title) out.title = title;
   if (said(data.to_main_seconds)) out.to_main = waited(data.to_main_seconds);
   else if (onMain === "no") out.to_main = "not yet on main";
   var install = installs.filter(function (row) { return words(row.built).indexOf("built from " + release + " ") === 0; }).pop();
-  if (!said(data.installed) && install && said(install.title)) out.installed = words(install.title);
+  // Its install's time, as the Deployments table keeps it (`at`), or its title where it keeps none.
+  var at = install && (said(install.at) ? install.at : install.title);
+  if (!said(data.installed) && said(at)) out.installed = words(at);
   return { data: out };
 }
 

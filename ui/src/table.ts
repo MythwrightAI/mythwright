@@ -7,6 +7,7 @@
 // is the part of that with no page in it: which columns there are and in
 // what order, which layouts a table can be given, and the order of rows.
 
+import { isMoment } from './days.ts';
 import { fromOnly, sortsOf } from './viewfilter.ts';
 import type { Condition } from './viewfilter.ts';
 import type { Colouring } from './tinting.ts';
@@ -506,6 +507,8 @@ function sortKey(row: Row, field: Field): [number, number | string] {
   if (words === '') return [1, ''];
   if (field.kind === 'choice') return [0, field.of.indexOf(words)];
   if (field.kind === 'number' || field.kind === 'time' || field.kind === 'duration') return [0, Number(value)];
+  // A date by when it is, a day at its start and one with its time at that time, whatever zone it was said in (card 1093).
+  if (field.kind === 'date' && !Number.isNaN(Date.parse(words))) return [0, Date.parse(words)];
   return [0, words.toLowerCase()];
 }
 
@@ -815,6 +818,8 @@ export function dayString(date: Date): string {
 export function dayOf(row: Row, by: string): string | null {
   if (by === 'created' || by === 'updated') return row[by] > 0 ? dayString(new Date(row[by])) : null;
   const day = row.data[by];
+  // A day with its time is on the day it is where the reader is (card 1093).
+  if (isMoment(day)) return dayString(new Date(Date.parse(day)));
   return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
 }
 

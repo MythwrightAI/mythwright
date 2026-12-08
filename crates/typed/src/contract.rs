@@ -602,6 +602,9 @@ fn unkept(named: &str, of: &[String]) -> Vec<String> {
 
 /// Why `contract` does not fit the table it fills as that table is (its
 /// fields, each a name and a kind), a sentence each; nothing where it does.
+/// Words take what names a record and a date, written as words: a table
+/// kept before its contract said a date (card 1093) is filled with dates
+/// as words until its column is made a date (`studio::grown`).
 pub fn fits_table(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
     contract
         .fields
@@ -611,7 +614,10 @@ pub fn fits_table(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
                 "`{}` has no field `{}`: add it to the table, or write to another",
                 contract.fills, field.to
             )),
-            Some(one) if one.kind != field.kind && !(one.kind == "text" && field.kind == "record") => {
+            Some(one)
+                if one.kind != field.kind
+                    && !(one.kind == "text" && ["record", "date"].contains(&field.kind.as_str())) =>
+            {
                 Some(format!(
                     "`{}` of `{}` is a {}, and the contract says {}",
                     field.to, contract.fills, one.kind, field.kind

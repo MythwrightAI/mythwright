@@ -243,9 +243,15 @@ fn fitted(field: &Filled, value: Value) -> Result<Option<Value>, String> {
             Value::Number(n) => Some(Value::Bool(n.as_f64() != Some(0.0))),
             _ => return Err(format!("`{}` is neither true nor false", shown())),
         },
-        "date" => match crate::fields::is_day(plain(&value).trim()) {
+        "date" => match crate::dated::is_date(plain(&value).trim()) {
             true => Some(Value::String(plain(&value).trim().to_string())),
-            false => return Err(format!("`{}` is no day written year-month-day, as 2026-11-30", shown())),
+            false => {
+                return Err(format!(
+                    "`{}` is no day written year-month-day, as 2026-11-30, nor one with its time, as \
+                     2026-11-30T18:17+01:00",
+                    shown()
+                ));
+            }
         },
         // A table keeps each choice as lowercase words joined by dashes (`fields::read`): what came is
         // the option it says however it is written, kept as the table keeps it (card 996).

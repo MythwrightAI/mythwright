@@ -12,7 +12,7 @@
 // changed. The days are in `days.ts`.
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { dayRead, dayWritten, daysAfter, isDay, monthGrid, monthsAfter, monthWritten, partsOf, todayAt, weekOf } from '../days.ts';
+import { dayRead, dayWritten, daysAfter, isDay, isMoment, monthGrid, monthsAfter, monthWritten, partsOf, todayAt, weekOf } from '../days.ts';
 import { classes } from '../util.ts';
 import { Popover } from './popover.tsx';
 import { signs } from './signs.tsx';
@@ -40,7 +40,9 @@ export interface DayPickProps {
 export function DayPick({ value, onChange, label, empty = 'Empty', class: more, opened = false, onClose, closed = null }: DayPickProps) {
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(opened);
-  const day = isDay(value) ? value : null;
+  // A day with its time is chosen as its day, and keeps its time (card 1093).
+  const day = isMoment(value) ? value.slice(0, 10) : isDay(value) ? value : null;
+  const time = isMoment(value) ? value.slice(10) : '';
   const close = () => {
     setOpen(false);
     onClose?.();
@@ -48,7 +50,7 @@ export function DayPick({ value, onChange, label, empty = 'Empty', class: more, 
   const chosen = (next: string | null) => {
     setOpen(false);
     opener.current?.focus({ preventScroll: true });
-    onChange(next);
+    onChange(next && time ? next + time : next);
   };
   return (
     <>
@@ -56,7 +58,7 @@ export function DayPick({ value, onChange, label, empty = 'Empty', class: more, 
         ref={opener}
         type="button"
         class={classes('ghost', 'day-pick', more, !day && 'is-empty', closed !== null && 'closed')}
-        aria-label={`${label}: ${day ? dayWritten(day) : empty}`}
+        aria-label={`${label}: ${day ? dayWritten(value!) : empty}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-disabled={closed !== null}
@@ -64,7 +66,7 @@ export function DayPick({ value, onChange, label, empty = 'Empty', class: more, 
         onClick={() => closed === null && setOpen(!open)}
       >
         {signs.calendar()}
-        <span class="day-pick-said">{day ? dayWritten(day) : typeof value === 'string' && value ? value : empty}</span>
+        <span class="day-pick-said">{day ? dayWritten(value!) : typeof value === 'string' && value ? value : empty}</span>
       </button>
       {open && closed === null && (
         <Popover opener={opener} label={`Choose ${label}`} class="day-pop" width={268} first=".day-cell[tabindex='0']" onClose={close}>

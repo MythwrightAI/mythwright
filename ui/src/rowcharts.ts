@@ -13,7 +13,8 @@
 
 import { columnOf, numberOf } from './charts.ts';
 import type { Column } from './charts.ts';
-import { dayAt } from './charttime.ts';
+import { dayAt, wallOf } from './charttime.ts';
+import { isMoment } from './days.ts';
 import { hueOf } from './hues.ts';
 import { optionLabel, optionTitle } from './described.ts';
 import { heading, said, titleField } from './table.ts';
@@ -76,6 +77,11 @@ function columnFor(field: Field, rows: Row[], say?: Say): Column {
     const about = Object.fromEntries(field.of.map((option) => [option, optionTitle(field, option)]).filter(([, title]) => title !== undefined));
     const labels = Object.fromEntries(field.of.map((option) => [option, optionLabel(field, option)]).filter(([, label]) => label !== null));
     return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'choice', order: field.of, ...(Object.keys(hues).length > 0 ? { hues } : {}), ...(Object.keys(about).length > 0 ? { about } : {}), ...(Object.keys(labels).length > 0 ? { labels } : {}) };
+  }
+  if (field.kind === 'date' && values.some(isMoment)) {
+    // A day with its time is placed at its time, as the reader's clock says it (card 1093), and counted by its day.
+    const times = values.map((value, at) => (isMoment(value) ? wallOf(Date.parse(value)) : dayAt(texts[at]!)));
+    return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'date', times, clocked: true };
   }
   if (field.kind === 'date') return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'date', times: texts.map(dayAt) };
   // Words may still be numbers as people write them (`958 ms`): a text column is read as a written table's is.

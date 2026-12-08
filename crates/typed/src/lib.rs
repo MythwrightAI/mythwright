@@ -38,6 +38,7 @@ mod collection;
 pub mod coloured;
 pub mod columned;
 pub mod contract;
+pub mod dated;
 pub mod declared;
 pub mod depends;
 pub mod described;

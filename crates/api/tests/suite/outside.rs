@@ -25,7 +25,7 @@ on:
     with: { paid: ${ state.paid + 1 }, last: \"${ event.data.order }\" }
 ";
 
-async fn key(rig: &Rig, scopes: &[&str]) -> String {
+pub(crate) async fn key(rig: &Rig, scopes: &[&str]) -> String {
     let made = rig.send("/api/credentials", json!({ "name": "outside", "scopes": scopes })).await;
     made["token"].as_str().unwrap().to_string()
 }
@@ -411,7 +411,7 @@ async fn a_description_of_a_caller_that_would_prove_nothing_is_refused_when_it_i
 }
 
 /// The rows of a table of the shop's, each its id and what it holds.
-async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
+pub(crate) async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
     let read = rig.read(&format!("/api/collections/shop/{table}/records")).await;
     read["records"]
         .as_array()
@@ -422,7 +422,7 @@ async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
 }
 
 /// Says `topic` with `token`, and waits for the `rounds` it begins (one for each pipeline that hears it) to end well.
-async fn told(rig: &Rig, token: &str, topic: &str, data: Value, rounds: usize) {
+pub(crate) async fn told(rig: &Rig, token: &str, topic: &str, data: Value, rounds: usize) {
     let mark = rig.mark();
     let mut ended = rig.follow("run.finished");
     let (status, answer) =
@@ -478,10 +478,12 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
     let built = json!({ "kind": "build", "built": "cli", "seconds": 201, "result": "passed", "worktree": "main", "card": card });
     told(&rig, &token, "build.ran", built, 1).await;
     let train = json!({
-        "release": "abcdef01", "landed": "Dec 1, 5:00 PM", "cards": [card, "shop-99"], "to_release_seconds": 5400, "on_main": "no",
+        "release": "abcdef01", "landed": "2026-12-01T17:00:00+01:00", "cards": [card, "shop-99"], "to_release_seconds": 5400, "on_main": "no",
     });
     told(&rig, &token, "train.landed", train, 1).await;
-    let installed = json!({ "commit": "abcdef0123", "result": "up", "seconds": 70, "at": "Dec 1, 6:17 PM", "branch": "release" });
+    let at = "2026-12-01T18:17:00+01:00";
+    let installed =
+        json!({ "commit": "abcdef0123", "result": "up", "seconds": 70, "at": at, "branch": "release" });
     told(&rig, &token, "release.installed", installed, 2).await;
     let reached = json!({ "release": "abcdef01", "on_main": "yes", "to_main_seconds": 90000 });
     told(&rig, &token, "train.landed", reached, 1).await;
@@ -499,10 +501,14 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
     let train = &trains[0]["data"];
     assert_eq!(
         (&train["cards"], &train["to_release"], &train["on_main"], &train["to_main"], &train["installed"]),
-        (&json!([card]), &json!("1 h 30 min"), &json!("yes"), &json!("1 d 1 h"), &json!("Dec 1, 6:17 PM"))
+        (&json!([card]), &json!("1 h 30 min"), &json!("yes"), &json!("1 d 1 h"), &json!(at))
     );
     let deployments = rows(&rig, "deployments").await;
     assert_eq!(deployments[0]["data"]["built"], "built from abcdef01 of release", "{deployments:?}");
+    assert_eq!(
+        (&deployments[0]["data"]["title"], &deployments[0]["data"]["at"]),
+        (&json!("Dec 1, 6:17 PM"), &json!(at))
+    );
     // A row is the factory's own doing for the pipeline, and not whoever applied it (card 824).
     let id = deployments[0]["id"].as_str().unwrap();
     // Its line is written by the keeper of histories as it reads the journal, after the row.

@@ -225,7 +225,7 @@ pub fn said(around: &Around, ran: &Ran) -> serde_json::Value {
         "seconds": (ran.seconds * 1000.0).round() / 1000.0,
         "result": if ran.passed() { "passed" } else { "failed" },
         "code": ran.exit(),
-        "date": kernel::flags::day_of(around.began),
+        "date": kernel::flags::moment_of(around.began),
         "began": around.began,
         "cpus": around.cpus,
         "worktree": around.worktree,

@@ -31,7 +31,7 @@ pub const FIELDS: &[Row] = &[
     ("*.type.list", "word", "several words"),
     ("*.type.number", "word", "a number"),
     ("*.type.flag", "word", "true or false"),
-    ("*.type.date", "word", "a day, written `2026-11-30`"),
+    ("*.type.date", "word", "a day, written `2026-11-30`, or with its time, `2026-11-30T18:17+01:00`"),
     ("*.type.record", "word", "a record of the collection `of` names, by its id"),
     ("*.type.records", "word", "several records of the one collection `of` names, by their ids"),
     ("*.type.document", "word", "a document: its Markdown, kept in the row, as a topic's body is"),

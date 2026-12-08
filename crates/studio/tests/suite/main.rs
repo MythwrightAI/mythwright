@@ -12,6 +12,7 @@ mod collab;
 mod connects;
 mod contracts;
 mod counted;
+mod dated;
 mod depends;
 mod described;
 mod documents;

@@ -375,6 +375,20 @@ record, or anything that deletes.
   made before a view could say and is offered them; `[]`, it said no.
   API suite `stamped.rs`, studio suite `stamped.rs`.
 
+## A date, with its time
+
+- A `date` field keeps a day (`2026-11-30`) or a day with its time as ISO
+  8601 writes one (`2026-12-07T18:17`, seconds, a fraction and a zone where
+  said; `typed::dated`, card 1093). The words are kept as they came: a
+  table's window sorts them as words (a day before its times, one zone's
+  times in order; two zones a DST hour apart may sort that hour out of
+  order there), a filter and a calendar go by the first ten letters, the
+  day where it was said. The client sorts loaded rows by the time itself,
+  says the time in the reader's zone (`days.ts` `dayWritten`), places it on
+  a chart at that time (`rowcharts.ts`) and on a calendar on the reader's
+  day, and its day picker changes the day and keeps the time. `mw measure`
+  says its `date` as UTC to the second (`kernel::flags::moment_of`).
+
 ## Fields that name records
 
 - A field names one record (`record`) or several of one collection
@@ -558,7 +572,9 @@ record, or anything that deletes.
   `part_of`) is made one where every word its rows hold is written as an
   id of what it names, keeping every value and taking what the
   declaration says of being `quiet` (`retyped` of `collection.grown`);
-  otherwise it stays as it was and that is said once. The fields, `collection.grown` and a note owed
+  otherwise it stays as it was and that is said once. Words now declared a `date` are made one
+  the same way where every row's words are a date (card 1093; asked by a pipeline set again,
+  `Collections::grow_told`, which owes no note). The fields, `collection.grown` and a note owed
   to the project (`studio::grown::OWED`) are one write; the note is said
   in the project's channel and taken away, and a start stopped between the
   two says it at the next. A field newly needed over rows that have none,

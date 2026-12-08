@@ -496,6 +496,11 @@ environment holds.
   field, `contract::unwritten` (a shape blueprint is not asked: what it
   gives back is read only through the fields), refused naming them, the
   table never changed for it, while a column changed after is held to value by value as below;
+  but a table only pipelines write (`by_hand: false`) is first grown by the contract's fields
+  where the setter holds `columns` (`Collections::grow_told`, card 1093): a column it lacks is
+  added, and words the contract now says are a `date` are made one where every row's words are
+  a date, else stay words (a `date` field writes into words, as a `record` one does), each said
+  in the set's answer (`said`) and nothing owed to the next start;
   and the table declared with `by_hand: false` where the project has none), the
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made

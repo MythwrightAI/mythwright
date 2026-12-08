@@ -37,7 +37,7 @@ async fn show(State(app): State<App>, Auth(who): Auth, at: Path<(String, String)
     Ok(Json(door(&app).show(&at.0.0, &at.0.1, &who, &|run| app.told_of(&who, run)).await?))
 }
 
-/// `{ "contract": "<TOML>" }`.
+/// `{ "contract": "<TOML>" }`: the pipeline, and what its table was given (`said`).
 async fn set(
     State(app): State<App>,
     Auth(who): Auth,
@@ -45,7 +45,8 @@ async fn set(
     body: Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let text = body.get("contract").and_then(Value::as_str).unwrap_or_default();
-    Ok(Json(json!({ "pipeline": door(&app).set(&at, text, &who).await? })))
+    let (pipeline, said) = door(&app).set_told(&at, text, &who).await?;
+    Ok(Json(json!({ "pipeline": pipeline, "said": said })))
 }
 
 /// `{ "on": true }` to switch it on, `false` to pause it.
