@@ -118,12 +118,14 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project.as_str())) else {
                     return Ok(json!({ "stopped": false }));
                 };
-                // What keeps the project's runs goes with it: it looks after nothing else.
+                cx.engine().stop(&one.id).await.map_err(failed)?;
+                it.answer.ended(&one.id);
+                // What keeps the project's runs goes with it: it looks after nothing else. Looked for once the
+                // conductor is stopped, so that one a run of it under way applies after this is stopped by that
+                // apply (`kept::keep`), and one applied before is found here.
                 if let Some(kept) = crate::kept::of(cx.engine(), Some(&project)).await.map_err(failed)? {
                     cx.engine().stop(&kept.id).await.map_err(failed)?;
                 }
-                cx.engine().stop(&one.id).await.map_err(failed)?;
-                it.answer.ended(&one.id);
                 Ok(json!({ "stopped": true }))
             })
         },

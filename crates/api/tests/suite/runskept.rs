@@ -391,3 +391,25 @@ async fn the_first_night_with_runs_due_tells_the_owner_and_deletes_none_for_four
     );
     assert_eq!(told(&rig.read("/api/inbox?all=true").await).len(), 2);
 }
+
+#[tokio::test]
+async fn what_keeps_a_projects_runs_applied_for_a_conductor_stopped_as_it_asked_is_stopped_again() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let kept = keeper(&rig, "shop").await;
+    let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
+    // Its conductor at rest, which keeps its runs once more as it listens.
+    let listened = conductor.clone();
+    rig.event("run.finished", move |event| {
+        event.source.instance.as_deref() == Some(listened.as_str()) && event.data["flow"] == "on.listening"
+    })
+    .await;
+    let (engine, conducting) = (&rig.node().app.engine, &rig.node().app.conducting);
+    // As its project goes to the Trash: what keeps its runs is stopped, and its conductor, with a run of it that was
+    // keeping them under way and done to its end after both.
+    engine.stop(kept["id"].as_str().unwrap()).await.unwrap();
+    engine.stop(&conductor).await.unwrap();
+    let refused = conducting::kept::keep(engine, conducting, Some("shop"), &conductor).await.unwrap_err();
+    assert!(refused.message.contains("are kept by nothing"), "{}", refused.message);
+    assert!(conducting::kept::of(engine, Some("shop")).await.unwrap().is_none());
+}
