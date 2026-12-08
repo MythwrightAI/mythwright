@@ -909,7 +909,8 @@ part of itself; that one is not run alone.
   row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
   buttons added to, moved, removed and saved; its heading hidden and shown; one pressed from `mw record press`; the
   Pipelines page's Actions two icons under a whole heading, Pause pressed on a row showing Resume with a play icon
-  there, and Pause again pressed (`buttoncols-*-<scheme>.png`).
+  there, and Pause again pressed; every icon alone quiet (card 1098: the theme's muted ink, no border and no ground at
+  rest, a ground pointed at, the keyboard's ring reached by Tab) (`buttoncols-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
