@@ -666,7 +666,8 @@ try {
     ['Who they are', 'Role Count Rank'],
     ['What they are told', 'Prompt Told Listens Plans'],
     ['What they may ask', 'Holds'],
-    ['How their program works', 'Permission Adapter Model Outlives Web Steps'],
+    // Commands beside Permission (card 483): the commands its program may run unasked are a part of its mode, `edit`.
+    ['How their program works', 'Permission Commands Adapter Model Outlives Web Steps'],
     ['How their work waits', 'Order On stop'],
     ['What their program can reach', 'Wall Reads Changes Git Secrets'],
   ];
