@@ -902,7 +902,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
   words are the section to the next heading as great (`kernel::topics::visual::section`, as the client's
   `partOf` hands them; a heading the page has not is refused, naming those it has), or `on` for words as a
   comment keeps them; each then goes through `Topics::visualise` as a person's asking does. A person asks the
-  same of a page by `mw page visualise <page> --pick` (`POST /api/pages/<id>/visuals/pick`). A passage
+  same of a page by `mw page visualise <page> --pick` (`POST /api/pages/<id>/visuals/pick`). In a project
+  with environments every one of these runs under one (card 1162): the one named (`--environment`,
+  `environment` in the body), else the project's only one, else refused naming them
+  (`environments::held::taken`, `Engine::environment_taken`), before anything is kept; `topic.visualise`
+  asks under the environment of the instance that calls it. Picked as a page is written, where the project
+  has several, nothing is asked and the page says so once among its visuals, as a failed one of kind
+  `pick` (`kernel::topics::visual::unpicked`), never made again. A passage
   with a visual made has a play mark after its words in the editor (words asked for with no place, as
   `mw page visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
   and is a stop of `] v`. Put in page stays the person's choice. A heading's or a diagram's menu asks

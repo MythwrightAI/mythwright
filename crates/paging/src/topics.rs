@@ -349,7 +349,9 @@ async fn graph(
 
 /// `{ "kind": "passage" | "simulation", "on"?, "passage"?, "heading"?, "around"?, "agent"? }`: asks one of the page's
 /// project's agents for a visual of it (its tutor where `agent` names none); or `{ "again": "v2", "asked"?, "agent"? }`:
-/// one of its visuals made again, with the changes asked. What the page's visual is now, being made.
+/// one of its visuals made again, with the changes asked. Either with `"environment"?`, the one of the project's it is
+/// made under: its only one where none is named, and refused naming them where it has several. What the page's visual
+/// is now, being made.
 async fn visualise(
     State(app): State<App>,
     Auth(who): Auth,
@@ -373,6 +375,7 @@ async fn visualise(
         again,
         asked: said("asked"),
         shows: said("shows"),
+        environment: Some(said("environment")).filter(|under| !under.is_empty()),
         // An agent asking while it answers on a page: where it is that page, the visual is the reply's (`topics::asked`).
         answering: if who.kind == PrincipalKind::Agent {
             app.agents.page_in_hand(&who.id).await
@@ -392,9 +395,9 @@ async fn stop_visual(
     Ok(Json(keeper(&app).stop(&id, &visual, &who).await?))
 }
 
-/// `{ "agent"? }`: the agent named (the project's tutor where none is) asked to name the passages of a page a moving
-/// picture would help most, as many as the page lacks of the most its project gives one, and a visual asked for of
-/// each it names: `{ "most" }`, how many at most.
+/// `{ "agent"?, "environment"? }`: the agent named (the project's tutor where none is) asked to name the passages of a
+/// page a moving picture would help most, as many as the page lacks of the most its project gives one, and a visual
+/// asked for of each it names, under the environment named (as a visual is): `{ "most" }`, how many at most.
 async fn pick_visuals(
     State(app): State<App>,
     Auth(who): Auth,
@@ -402,7 +405,8 @@ async fn pick_visuals(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let agent = body.get("agent").and_then(Value::as_str).unwrap_or_default();
-    Ok(Json(json!({ "most": keeper(&app).pick(&id, agent, &who).await? })))
+    let under = body.get("environment").and_then(Value::as_str);
+    Ok(Json(json!({ "most": keeper(&app).pick(&id, agent, under, &who).await? })))
 }
 
 /// `{ "on", "most" }`: whether a project's pages are given visuals as they are written, and how many at most a page.

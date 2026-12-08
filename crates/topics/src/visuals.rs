@@ -60,6 +60,9 @@ pub struct Asking {
     /// this page, how the visual came out is said under that reply, and the agent is let ask for it
     /// (`crate::asked::GRANTED`).
     pub answering: Option<(String, u64)>,
+    /// The environment of the page's project it is made under, where it is named: else the project's only one, or
+    /// none where it has none (`runner::Engine::environment_taken`).
+    pub environment: Option<String>,
 }
 
 impl Topics {
@@ -100,6 +103,8 @@ impl Topics {
                 "this factory runs no blueprints, and no agent can be asked for a visual",
             ));
         };
+        // Refused before anything is kept, where the project has several environments and none is named.
+        let under = engine.environment_taken(project.as_deref(), asking.environment.as_deref()).await?;
         let at = self.journal.clock().now_ms();
         let title = Topic::read(&found.data).title;
         let made_of = asking.clone();
@@ -112,6 +117,13 @@ impl Topics {
             let visuals = visual::visuals_of(data.get(VISUALS));
             let (now, one) = match &made_of.again {
                 Some(id) => {
+                    if visuals.iter().any(|one| one.id == *id && one.kind == visual::PICK) {
+                        return Err(Error::invalid(format!(
+                            "`{id}` says why no visuals were picked as this page was written, and is no visual to \
+                             make again: ask for them with `{} page visualise <page> --pick`",
+                            brand::CLI
+                        )));
+                    }
                     let named = (!agent.is_empty()).then_some(agent.as_str());
                     let now =
                         visual::again(&visuals, id, &made_of.asked, named, &actor, at).ok_or_else(|| {
@@ -166,6 +178,7 @@ impl Topics {
         let mut apply = Apply::new(BEHAVIOUR, asker);
         apply.project = project.clone();
         apply.key = Some(visual::key_of(&found.id, &one));
+        apply.environment = under;
         let mut params = Map::new();
         for (key, value) in [
             ("project", json!(project.clone().unwrap_or_default())),

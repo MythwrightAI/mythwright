@@ -3,10 +3,10 @@
 //! again come to.
 
 use kernel::topics::visual::{
-    FAILED, MADE, MAKING, MOST_WRITTEN, Maker, Outcome, ROW, STOPPED, TABLE, Visual, Written, again,
+    FAILED, MADE, MAKING, MOST_WRITTEN, Maker, Outcome, PICK, ROW, STOPPED, TABLE, Visual, Written, again,
     anchor_of, asked, attached_before, attached_name, came_out, file_of, first_row, fits, headings, kept,
-    key_of, left, next_id, passage_kept, placed, read_as_shown, section, slug, table, to_pick, visuals_of,
-    why_of, written_of, written_of_row, written_set,
+    key_of, left, next_id, passage_kept, placed, read_as_shown, section, slug, table, to_pick, unpicked,
+    unpicked_why, visuals_of, why_of, written_of, written_of_row, written_set,
 };
 use serde_json::json;
 
@@ -321,4 +321,29 @@ fn a_section_is_the_words_under_its_heading_to_the_next_as_great_and_a_line_of_c
         let found = found.map(|(said, words)| (said.to_string(), words.to_string()));
         assert_eq!(section(body, asked), found, "{asked}");
     }
+}
+
+#[test]
+fn a_page_whose_visuals_could_not_be_picked_as_it_was_written_says_why_once() {
+    let names = vec!["dev".to_string(), "prod".to_string()];
+    let why = unpicked_why("shop", &names, "@-topics-3", "mw");
+    assert_eq!(
+        why,
+        "No visuals were picked as this page was written: shop runs everything under one of its environments (dev, \
+         prod), and none could be chosen by itself. Ask for them under one with `mw page visualise @-topics-3 --pick \
+         --environment dev`, or turn picking off with `mw page visuals shop off`"
+    );
+    let said = unpicked(&[one("v1", MADE)], &why, ("system", "writer"), "shop", 7).unwrap();
+    let last = said.last().unwrap();
+    assert_eq!(
+        (
+            last.id.as_str(),
+            last.kind.as_str(),
+            last.status.as_str(),
+            last.heading.as_str(),
+            last.why.as_str()
+        ),
+        ("v2", PICK, FAILED, ROW, why.as_str())
+    );
+    assert_eq!(unpicked(&said, &why, ("system", "writer"), "shop", 8), None, "said once");
 }
