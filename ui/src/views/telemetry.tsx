@@ -20,6 +20,7 @@ import { Field, Modal, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
+import { RedactionPart } from './telemetryredaction.tsx';
 import { ServiceKeysPart } from './telemetrykeys.tsx';
 
 /** What makes the project's telemetry read again: its key withdrawn, its setting set, its pipelines' rows changed. */
@@ -139,6 +140,7 @@ export function TelemetryPart({ project }: { project: string }) {
       )}
       {said.on && <ServiceKeysPart project={project} said={said} onSaid={setSaid} />}
       {said.on && <SettingPart project={project} />}
+      {said.on && <RedactionPart project={project} />}
     </section>
   );
 }

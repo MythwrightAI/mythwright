@@ -120,12 +120,28 @@ the project and set by whoever may change it, said as `otlp.set`:
   {cli} api PUT /api/otlp/shop --body '{{\"written_per_minute\": 1048576, \"level\": \"info\"}}'
   {cli} api PUT /api/otlp/shop --body '{{\"events_per_minute\": 600}}'
 
+Everything a request says is redacted as it is read, before an item, an event
+or a row is made of it. Each of the project's own secrets (those its
+environments keep, `{cli} help secret`) is `‹secret›` wherever it appears in a
+value, but one shorter than 6 characters. And, each on unless the project
+turns it off: bearer tokens (`‹bearer›`), the values of `Authorization` and
+`Cookie` headers, known by their keys (`‹header›`), private key blocks
+(`‹private key›`), card numbers that pass Luhn's check (`‹card›`) and emails
+(`‹email›`). A project may keep only the attribute keys it names, the rest
+dropped (`service.name`, `service.instance.id` and `http.route` are always
+kept), and keep the values of keys it groups by as a hash made with a key of
+the project's (`hash:` and 16 hex digits), never the value. A request's first
+event says how many values each rule masked, dropped and hashed, never what,
+and the setting's `redacted` says the last of each signal:
+
+  {cli} api PUT /api/otlp/shop --body '{{\"redaction\": {{\"patterns\": {{\"emails\": false}}, \"allowed\": [\"user.id\", \"region\"], \"hashed\": [\"user.id\"]}}}}'
+
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say
 the signal or a service key sending as another service, 404 for a project there is not, 415 for another encoding, 400 for
 a body that cannot be read. An event on an `otel.` topic said through
-`{cli} emit` is told to the same readers, and is not decoded, split or
-counted."
+`{cli} emit` is told to the same readers, has its texts masked the same way,
+and is not decoded, split or counted."
         ),
         "insights" | "insight" => format!(
             "{cli} insights <project>

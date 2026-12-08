@@ -36,11 +36,13 @@ mod items;
 mod json;
 mod model;
 mod proto;
+pub mod redact;
 mod value;
 pub mod way;
 mod wire;
 
 pub use items::{kind_of, severity_name, severity_of_text, status_of};
+pub use redact::Redaction;
 pub use value::{CUT, DEEPEST, double, hex};
 
 use serde_json::Value;
@@ -157,17 +159,35 @@ impl std::fmt::Display for Refused {
 /// The spans of an `ExportTraceServiceRequest`: those with no parent, a server's or a consumer's, and those that
 /// failed.
 pub fn spans(body: &[u8], encoding: Encoding, limits: &Limits) -> Result<Batch, Refused> {
-    made(body, encoding, model::Signal::Traces, limits, 0)
+    made(body, encoding, model::Signal::Traces, limits, 0, &mut Redaction::none())
 }
 
 /// The points of an `ExportMetricsServiceRequest`: of gauges, sums and histograms (without their buckets).
 pub fn metrics(body: &[u8], encoding: Encoding, limits: &Limits) -> Result<Batch, Refused> {
-    made(body, encoding, model::Signal::Metrics, limits, 0)
+    made(body, encoding, model::Signal::Metrics, limits, 0, &mut Redaction::none())
 }
 
 /// The records of an `ExportLogsServiceRequest` at `level` or above, a severity number (`WARN` is 13).
 pub fn logs(body: &[u8], encoding: Encoding, limits: &Limits, level: i64) -> Result<Batch, Refused> {
-    made(body, encoding, model::Signal::Logs, limits, level)
+    made(body, encoding, model::Signal::Logs, limits, level, &mut Redaction::none())
+}
+
+/// What a request of `signal` is made into once `redaction` has redacted everything of it a decoder reads, before any
+/// item is made of it (O8): what a project's route receives. Logs are kept at `level` or above; what was redacted is
+/// counted in `redaction.counts`.
+pub fn redacted(
+    body: &[u8],
+    encoding: Encoding,
+    signal: way::Signal,
+    (limits, level): (&Limits, i64),
+    redaction: &mut Redaction,
+) -> Result<Batch, Refused> {
+    let signal = match signal {
+        way::Signal::Spans => model::Signal::Traces,
+        way::Signal::Metrics => model::Signal::Metrics,
+        way::Signal::Logs => model::Signal::Logs,
+    };
+    made(body, encoding, signal, limits, level, redaction)
 }
 
 /// The severity number a log record is kept at or above where nothing else is said: `WARN`.
@@ -182,11 +202,13 @@ fn made(
     signal: model::Signal,
     limits: &Limits,
     level: i64,
+    redaction: &mut Redaction,
 ) -> Result<Batch, Refused> {
     let mut builder = items::Builder::new(limits, level);
+    let mut sink = redact::Redacting { redaction, inner: &mut builder };
     match encoding {
-        Encoding::Protobuf => proto::read(body, signal, &mut builder)?,
-        Encoding::Json => json::read(body, signal, &mut builder)?,
+        Encoding::Protobuf => proto::read(body, signal, &mut sink)?,
+        Encoding::Json => json::read(body, signal, &mut sink)?,
     }
     Ok(Batch { items: builder.items, left: builder.left })
 }

@@ -495,7 +495,15 @@ async fn a_requests_events_are_kept_in_one_write_of_the_journal_that_keeps_the_p
 async fn a_projects_setting_is_read_by_its_readers_set_by_its_writers_and_said() {
     let (rig, token) = shop(Rig::new().await).await;
     let setting = rig.read("/api/otlp/shop").await;
-    let defaults = json!({ "written_per_minute": 262_144, "received_per_minute": 8_388_608, "events_per_minute": 60, "level": "WARN" });
+    // And what is redacted unless said (card 1122): every pattern on, every key kept, none hashed.
+    let redaction = json!({
+        "patterns": { "bearer": true, "headers": true, "private_keys": true, "cards": true, "emails": true },
+        "allowed": null, "hashed": [],
+    });
+    let defaults = json!({
+        "written_per_minute": 262_144, "received_per_minute": 8_388_608, "events_per_minute": 60, "level": "WARN",
+        "redaction": redaction,
+    });
     assert_eq!(setting["setting"], defaults, "{setting}");
     let (status, _) =
         rig.call(Method::PUT, "/api/otlp/shop", Some(&token), Some(json!({ "level": "info" }))).await;

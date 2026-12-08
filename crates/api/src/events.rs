@@ -128,11 +128,11 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "otlp.set",
             "A project's setting for the OpenTelemetry it receives was set (`PUT /api/otlp/{project}`): the bytes a \
-             minute each signal may write and may send, the events a minute it may say, and the least severity a log \
-             is kept at.",
+             minute each signal may write and may send, the events a minute it may say, the least severity a log \
+             is kept at, and what is redacted of what they send: the patterns on, the keys kept and those hashed.",
         )
         .field("project", String, "the project")
-        .field("setting", Object, "the setting now: `written_per_minute`, `received_per_minute`, `events_per_minute` and `level`")
+        .field("setting", Object, "the setting now: `written_per_minute`, `received_per_minute`, `events_per_minute`, `level` and `redaction`")
         .field("was", Object, "the setting before, in the same form")
         .field("by", String, "who set it, as an actor"),
         EventSpec::new("caller.removed", "A caller was taken away, and its address answers nobody.")

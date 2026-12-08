@@ -13,8 +13,17 @@
 .telemetry-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .telemetry-sure p { flex: 1 1 100%; }
 .telemetry-setting input, .telemetry-setting select { max-width: 220px; }
-.telemetry-withdraw, .telemetry-on, .telemetry-save { align-self: flex-start; justify-self: start; }
+.telemetry-withdraw, .telemetry-on, .telemetry-save, .telemetry-redaction-save { align-self: flex-start; justify-self: start; }
 .telemetry-service-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .telemetry-service { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .telemetry-service-new, .telemetry-service-done { align-self: flex-start; }
 .telemetry-service-ask input { max-width: 260px; }
+/* What a project redacts (card 1122): each pattern a line, the lists as text, and each signal's last request. */
+.telemetry-patterns { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.telemetry-patterns legend { margin-bottom: 4px; padding: 0; color: var(--faint); }
+.telemetry-check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.telemetry-redaction textarea { width: 100%; max-width: 420px; }
+.telemetry-redacted { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.telemetry-redacted div { display: contents; }
+.telemetry-redacted dt { color: var(--faint); }
+.telemetry-redacted dd { margin: 0; overflow-wrap: anywhere; }

@@ -21,6 +21,7 @@ behaviour = { workspace = true }
 brand = { workspace = true }
 environments = { workspace = true }
 kernel = { workspace = true }
+received = { workspace = true }
 link = { workspace = true }
 journal = { workspace = true }
 runner = { workspace = true }

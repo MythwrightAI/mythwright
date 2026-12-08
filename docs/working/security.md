@@ -1110,6 +1110,22 @@ session. So whoever could have a command run could be the owner.
   every file. Where this program cannot say where it is, a program handed
   a secret is not started. A step handed a secret that leaves something
   holding its output is over only when that is.
+- What a project's telemetry receives (card 1122, O8) is redacted as it
+  is decoded, before any of it is an item, an event, a run or a row
+  (`received::redact`): every value its environments keep is masked as
+  `‹secret›` wherever it appears in a text (one shorter than 6 bytes is
+  not sought), and bearer tokens, `Authorization` and `Cookie` headers by
+  their keys, private key blocks, Luhn-checked card numbers and emails
+  each as its mark unless the project turns that pattern off. A project
+  may keep only the attribute keys it names, and keep those it groups by
+  as an HMAC-SHA-256 with a key of its own, sealed beside the secrets and
+  carried by no copy, never the value. What is counted is how many values
+  each rule met, never what. The values are read for each request and
+  held only while it is read; nothing of them is kept or said. A test
+  plants each kind, sends it, and searches every file of the data folder,
+  what the daemon printed and what it said on its error stream
+  (`redacted.rs`, `unredacted.rs`); something new that keeps what is
+  received does so through `Redacting`.
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and

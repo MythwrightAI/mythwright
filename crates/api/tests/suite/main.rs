@@ -308,6 +308,7 @@ mod received;
 mod recorded;
 mod recordfiles;
 mod records;
+mod redacted;
 mod redeclared;
 mod references;
 mod refused;
