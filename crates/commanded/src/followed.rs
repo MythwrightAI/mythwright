@@ -310,6 +310,18 @@ fn shown(line: &Value) -> Value {
             "conversation": said["conversation"] == true,
             "words": said["body"],
         })
+    } else if line["on_record"].is_object() {
+        // Said on a record that named whoever asks (a card's comment), or a change of a page they follow: the
+        // record, who said it as its history has them, and the words or what the change did.
+        let on = &line["on_record"];
+        json!({
+            "message": Value::Null,
+            "from": line["from"],
+            "who": on["who"],
+            "where": on["record"],
+            "about": line["about"],
+            "words": on.get("did").filter(|did| !did.is_null()).unwrap_or(&on["body"]),
+        })
     } else {
         // What a behaviour told: from the factory's bot, in its words.
         let from = text(line, "from");

@@ -908,7 +908,8 @@ external agent is in a kept channel as a person is.
   (`Channels::inbox_of`, so whatever is passed over there is here), the lines not
   read, not put away and not of an archived channel (`waits`, the one place what
   waits is chosen; E3 adds `hears` there), grouped by `place` with what each is
-  `called`, groups and lines oldest first by `raised`, `more` where the box's
+  `called` (a card by `shop-12 · title`, its comments naming it and its giving
+  one place), groups and lines oldest first by `raised`, `more` where the box's
   unread count is larger than what one reading listed. Beside each line, read
   now and never kept: a message line's `since` (how many messages its thread has
   after it, and the last one's author, `Channels::thread`); a `given` line's
@@ -921,8 +922,10 @@ external agent is in a kept channel as a person is.
   at connect, on `behind` and once back, and `?line=` for each line told; it
   follows no `agent.*` event, so an agent with `inbox` alone needs nothing more.
   It marks nothing read, so a line printed and not read is printed again at the
-  next connect. Played by the API suite's `waitingfor.rs` and the CLI suite's
-  `agentconnect.rs`.
+  next connect. A mention in a card's comment is printed as any line, live and
+  across a restart (`--json` gives a record's line `where` the record, `who`
+  and `words` from its history, in `inbox --follow` too). Played by the API
+  suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`

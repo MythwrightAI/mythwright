@@ -251,3 +251,70 @@ async fn an_agent_connected_across_a_restart_is_printed_what_was_told_meanwhile_
     assert_eq!(ended.code(), Some(0));
     let _ = std::fs::remove_dir_all(&home);
 }
+
+/// Unix's, as the restart above. Seen live (card bigleagues-41): a mention in a card's comment put a line in an
+/// external agent's box, and a watcher started around a restart printed nothing of it. Each watcher prints it as it
+/// is told, across a restart of the daemon in between; and connected again it is in what waited, once.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mention_on_a_card_is_printed_once_to_a_connected_agent_and_across_a_restart_once_in_what_waited() {
+    use crate::daemon::Daemon;
+
+    let mut daemon = Daemon::start("serve").await;
+    daemon
+        .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
+        .await
+        .ok();
+    daemon.run(&["project", "create", "shop"]).await.ok();
+    daemon.run(&["board", "add", "shop", "Hang", "the", "gate"]).await.ok();
+    let home = scratch("walls-card");
+    let invite = ["agent", "invite", "walls", "--project", "shop", "--template", "helper"];
+    let invited = invitation(&daemon.run(&invite).await.ok());
+    handed(&home, &daemon.url, &["agent", "join"], &invited).await.ok();
+    let mut walls = Following::start(&home, &daemon.url, &["--as", "walls", "agent", "connect", "--json"]);
+    let mut inbox = Following::start(&home, &daemon.url, &["--as", "walls", "inbox", "--follow", "--json"]);
+    walls.says("nothing waited").await;
+
+    // Live: one line to each, with the card, who said it and the words.
+    daemon.run(&["record", "comment", "shop-1", "@walls", "agreed,", "do", "it"]).await.ok();
+    for following in [&mut walls, &mut inbox] {
+        let said = following.next_json().await;
+        assert_eq!(
+            (&said["kind"], &said["where"], &said["who"], &said["words"]),
+            (&"commented".into(), &"shop-1".into(), &"Ada".into(), &"@walls agreed, do it".into()),
+            "{said}"
+        );
+    }
+
+    // Across a restart in between, each is back and prints the next said on the card, once.
+    daemon.stop().await;
+    walls.says("lost the daemon").await;
+    inbox.says("lost the daemon").await;
+    daemon.begin("serve");
+    daemon.until("is running at").await;
+    walls.says("connected again").await;
+    inbox.says("following your inbox again").await;
+    daemon.run(&["record", "comment", "shop-1", "@walls", "and", "the", "latch"]).await.ok();
+    for following in [&mut walls, &mut inbox] {
+        let said = following.next_json().await;
+        assert_eq!(
+            (&said["kind"], &said["words"]),
+            (&"commented".into(), &"@walls and the latch".into()),
+            "{said}"
+        );
+    }
+    walls.child.kill().await.unwrap();
+
+    // Connected again, both wait, each once, under the card.
+    let mut again = Following::start(&home, &daemon.url, &["--as", "walls", "agent", "connect"]);
+    assert_eq!(again.next().await, "shop-1 · Hang the gate");
+    let first = again.next().await;
+    assert!(first.contains("unread  on shop-1  [Ada] @walls agreed, do it"), "{first}");
+    let second = again.next().await;
+    assert!(second.contains("unread  on shop-1  [Ada] @walls and the latch"), "{second}");
+    again.says("2 lines waited").await;
+    for following in [again, inbox] {
+        crate::daemon::signal(following.child.id().unwrap(), "-TERM");
+    }
+    let _ = std::fs::remove_dir_all(&home);
+}

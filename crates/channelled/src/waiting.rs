@@ -134,8 +134,8 @@ async fn external(agents: &Agents, who: &Principal) -> Result<()> {
     )))
 }
 
-/// What a place is called, from a line of it: a channel by its name or title, a card by its id and title, a record
-/// by its title, and anything else by its id.
+/// What a place is called, from a line of it: a channel by its name or title, a card or another record by its id and
+/// title (the same whichever kind of line comes first), and anything else by its id.
 fn called(line: &Waits) -> String {
     let shown = &line.shown;
     if let Some(said) = &shown.said {
@@ -149,7 +149,10 @@ fn called(line: &Waits) -> String {
         return format!("{} · {}", shown.line.place, card.title);
     }
     if let Some(on) = &shown.on_record {
-        return on.title.clone().unwrap_or_else(|| on.record.clone());
+        return match &on.title {
+            Some(title) => format!("{} · {title}", on.record),
+            None => on.record.clone(),
+        };
     }
     match shown.line.place.as_str() {
         "" => "the factory".to_string(),
