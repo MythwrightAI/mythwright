@@ -614,7 +614,7 @@ async fn coming_up(name: &str, store: &str) {
         _ = rig.send("/api/apply", apply) => {}
         _ = journal.shut() => {}
     }
-    journal.shut().await;
+    rig.shut("as the cards' blueprint is applied").await;
 
     // Back, it comes up, and that is when it looks: it was not listening
     // when the daemon said it had started.

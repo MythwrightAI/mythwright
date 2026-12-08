@@ -630,9 +630,12 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   place.
 - A test that set a place asks that node nothing more until it is stopped
   and started; a request in flight may never be answered. It learns the
-  journal reached its place from `Journal::shut()`, not from inside the
-  place's own check. The rig's stop, start and every request it makes have
-  time limits (`crates/api/tests/suite/rig.rs`: `in_time`, `Rig::call`).
+  journal reached its place from `Rig::shut(place)`, which waits for
+  `Journal::shut()` as long as any event is waited for and fails naming the
+  place where it never comes (a bare `shut().await` once hung a gate for 51
+  minutes), not from inside the place's own check. The rig's stop, start and
+  every request it makes have time limits (`crates/api/tests/suite/rig.rs`:
+  `in_time`, `Rig::call`).
 - Whatever goes on after a journal may have shut asks it through
   `Journal::unless_shut`, which gives up when it shuts. Checked by
   `crates/api/tests/suite/shutting.rs`.

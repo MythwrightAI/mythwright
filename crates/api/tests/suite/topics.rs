@@ -226,7 +226,7 @@ async fn an_agents_answer_in_a_topic_said_as_the_daemon_went_is_said_once_when_i
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "record.commented" && event.data["by"] == "agent:scout");
     rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
-    journal.shut().await;
+    rig.shut("as the agent's answer is commented").await;
     rig.stop().await;
     rig.start().await;
     rig.event("agent.turn.finished", |event| event.data["slot"] == "scout").await;
@@ -324,7 +324,7 @@ async fn that_an_agent_gave_no_answer_in_a_topic_said_as_the_daemon_went_is_said
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "record.commented" && event.data["by"] == "system");
     rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
-    journal.shut().await;
+    rig.shut("as the system comments").await;
     rig.stop().await;
     rig.start().await;
     rig.event("agent.turn.finished", |event| event.data["slot"] == "scout").await;

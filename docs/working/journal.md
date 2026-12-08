@@ -397,7 +397,15 @@ each point and restarted, then compared with a run never stopped.
   with how a row says whose it is (`runs::moved::tables`,
   `folders::studio_moved::tables`, `agents::moved::tables`) and say what blocks a
   move (`runs::moved::under_way`, `agents::moved::in_hand`; `answered`
-  counts as in hand). Anything new that can be mid-way with no run or turn is
+  counts as in hand). A conductor's own runs count as any run does: as a
+  project's conductor is applied, listens and hears `system.started`, each
+  run of it keeps the project's runs (`runs.keep`, applying `std/runs-kept`,
+  whose first steps run too), and ensures and adopts what it looks after,
+  which is work across journals a move does not cut. A factory stopped just
+  after it started may have one under way, and the move says so; started
+  again and let be a moment, it is at rest. A test that stops a factory to
+  move a project waits for those runs first (`settled` and
+  `conductor_at_rest` in the API suite's `moved.rs`). Anything new that can be mid-way with no run or turn is
   added where blockers are gathered (`looked` in
   `crates/folders/src/moved.rs`).
 - Conductor `kv` keys move in the same writes by their line

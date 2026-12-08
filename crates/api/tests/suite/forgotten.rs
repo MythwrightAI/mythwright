@@ -63,8 +63,11 @@ async fn running_for_shop(rig: &Rig) -> Vec<String> {
         ..runner::ProcessFilter::default()
     };
     let live = rig.node().app.engine.processes(filter).await.unwrap();
-    // But its conductor, which comes as the project does and is the factory's to stop.
-    live.into_iter().map(|one| one.key).filter(|key| key != "conductor").collect()
+    // But its conductor and what keeps its runs, which it applies as it first runs: they come as the project does,
+    // and go as its conductor is stopped by the factory's once the project is in the Trash (`conductor.stop`), each
+    // at a moment of its own.
+    let conductors = ["conductor", "runs-kept"];
+    live.into_iter().map(|one| one.key).filter(|key| !conductors.contains(&key.as_str())).collect()
 }
 
 #[tokio::test]
