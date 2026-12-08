@@ -618,6 +618,7 @@ How to read the table:
 | `rows.read` | `saying.*` | each | a cell, with what a row is to say in it: a value for exactly that, or a form |
 | `rows.read` | `saying.*.not` | any | anything but this value |
 | `rows.read` | `saying.*.in` | list | any one of these values |
+| `rows.read` | `saying.*.starts` | string | text that begins with this |
 | `rows.read` | `saying.*.said` | bool | `true` for something, `false` for nothing |
 | `collection.ensure` | `fields.*` | each | a field of the collection, by its name |
 | `collection.ensure` | `fields.*.type` | string | what it holds: `text` where it is not said |

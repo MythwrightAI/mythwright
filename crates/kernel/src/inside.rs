@@ -415,5 +415,6 @@ pub const SAYING: &[Row] = &[
     ("*", "each", "a cell, with what a row is to say in it: a value for exactly that, or a form"),
     ("*.not", "any", "anything but this value"),
     ("*.in", "list", "any one of these values"),
+    ("*.starts", "string", "text that begins with this"),
     ("*.said", "bool", "`true` for something, `false` for nothing"),
 ];

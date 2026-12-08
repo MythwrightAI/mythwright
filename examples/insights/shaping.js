@@ -22,6 +22,12 @@
 // which a date column keeps and sorts by; a title says it in words
 // (`Dec 7, 6:17 PM`), as it was said.
 //
+// A step's output is kept with its run for as long as the run is, so each
+// read keeps only the rows it decides on: the train its release names
+// (`rows.keyed`, at most two rows), and the installs of that release
+// (`rows.read` with `only`). Reading the tables whole kept the whole
+// Merge-trains table in every round's step (card 1130).
+//
 //   mw blueprint load examples/insights/shaping.js
 
 var meta = {
@@ -36,7 +42,7 @@ var meta = {
     { name: "deployments", kind: "text", default: "deployments", sentence: "The table of installs." },
     { name: "epoch", kind: "text", default: "", sentence: "A day (`2026-11-22`) a build's `days` counts from; nothing for none." },
   ],
-  does: ["rows.read", "board.list"],
+  does: ["rows.keyed", "rows.read", "board.list"],
   ends: ["shaped"],
   cases: [
     {
@@ -63,7 +69,7 @@ var meta = {
       name: "an install whose train is not kept marks nothing",
       view: {
         about: given("install", { commit: "abcdef0123", at: "2026-12-01T18:17:00+01:00" }),
-        done: [{ key: "train", do: "rows.read", status: "ended", output: { chosen: [] } }],
+        done: [{ key: "train", do: "rows.keyed", status: "ended", output: { row: null, rows: [], count: 0 } }],
       },
       answer: { end: "shaped", said: { none: "no train of abcdef01 is kept" } },
     },
@@ -71,17 +77,35 @@ var meta = {
       name: "an install of a train kept marks it installed when it was",
       view: {
         about: given("install", { commit: "abcdef0123", at: "2026-12-01T18:17:00+01:00" }),
-        done: [{ key: "train", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-merge-trains-9", release: "abcdef01" }] } }],
+        done: [{ key: "train", do: "rows.keyed", status: "ended", output: { row: { id: "shop-merge-trains-9", release: "abcdef01" } } }],
       },
       answer: { end: "shaped", said: { data: { release: "abcdef01", installed: "2026-12-01T18:17:00+01:00" } } },
+    },
+    {
+      name: "an install finds its train by its release alone, and never reads the table of trains whole",
+      view: { about: given("install", { commit: "abcdef0123", at: "2026-12-01T18:17:00+01:00" }), done: [] },
+      answer: { do: [{ key: "train", must: true, do: "rows.keyed", with: { collection: "merge-trains", cell: "release", says: "abcdef01" } }] },
+    },
+    {
+      name: "a train reads only the installs of its release, and keeps only those",
+      view: {
+        about: given("train", { release: "abcdef0123" }),
+        done: [{ key: "train", do: "rows.keyed", status: "ended", output: { row: null, rows: [], count: 0 } }],
+      },
+      answer: { do: [
+        { key: "train", must: true, do: "rows.keyed", with: { collection: "merge-trains", cell: "release", says: "abcdef01" } },
+        { key: "installs", do: "rows.read", with: {
+          collection: "deployments", saying: { built: { starts: "built from abcdef01 " } }, only: ["chosen"],
+        } },
+      ] },
     },
     {
       name: "a train kept already has its cards added to, and its install found",
       view: {
         about: given("train", { release: "abcdef0123", cards: ["shop-2", "shop-9"], on_main: "yes", to_main_seconds: 90000 }),
         done: [
-          { key: "train", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-merge-trains-9", release: "abcdef01", cards: ["shop-1"] }] } },
-          { key: "installs", do: "rows.read", status: "ended", output: { rows: [{ title: "Dec 1, 6:17 PM", at: "2026-12-01T18:17:00+01:00", built: "built from abcdef01 of release" }] } },
+          { key: "train", do: "rows.keyed", status: "ended", output: { row: { id: "shop-merge-trains-9", release: "abcdef01", cards: ["shop-1"] } } },
+          { key: "installs", do: "rows.read", status: "ended", output: { chosen: [{ title: "Dec 1, 6:17 PM", at: "2026-12-01T18:17:00+01:00", built: "built from abcdef01 of release" }] } },
           { key: "cards", do: "board.list", status: "ended", output: { ids: ["shop-2"] } },
         ],
       },
@@ -95,8 +119,8 @@ var meta = {
       view: {
         about: given("train", { release: "abcdef0123", landed: "2026-12-07T09:05:00+01:00", first_commit: "2026-12-06T23:40:12+01:00" }),
         done: [
-          { key: "train", do: "rows.read", status: "ended", output: { chosen: [] } },
-          { key: "installs", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "train", do: "rows.keyed", status: "ended", output: { row: null, rows: [], count: 0 } },
+          { key: "installs", do: "rows.read", status: "ended", output: { chosen: [] } },
         ],
       },
       answer: { end: "shaped", said: { data: {
@@ -108,7 +132,7 @@ var meta = {
       view: {
         about: given("train", { release: "abcdef01", commits: 3, on_main: "no" }),
         done: [
-          { key: "train", do: "rows.read", status: "ended", output: { chosen: [] } },
+          { key: "train", do: "rows.keyed", status: "ended", output: { row: null, rows: [], count: 0 } },
           { key: "installs", do: "rows.read", status: "failed", why: "the project `shop` has no collection called `deployments`" },
         ],
       },
@@ -231,10 +255,17 @@ function deployment(data) {
   return out;
 }
 
+// The train a release names: the one row of the table of trains its key
+// names (a run of an earlier text taken up mid-way read it as `chosen`).
+function trainOf(s, about, release) {
+  var found = s.need("train", "rows.keyed", { collection: about.trains, cell: "release", says: release });
+  return found.row || (found.chosen || [])[0] || null;
+}
+
 function install(s, about, data) {
   var release = words(data.commit).slice(0, 8);
   if (!release) return { none: "it says no commit" };
-  var train = (s.need("train", "rows.read", { collection: about.trains, saying: { release: release } }).chosen || [])[0];
+  var train = trainOf(s, about, release);
   if (!train) return { none: "no train of " + release + " is kept" };
   // When, as a date: an install that says no time marks nothing a date column could keep.
   if (!said(data.at)) return { none: "the install of " + release + " says no time (`at`)" };
@@ -246,9 +277,11 @@ function train(s, about, data) {
   var release = words(data.release).slice(0, 8);
   if (!release) return { none: "it says no release" };
   out.release = release;
-  var had = (s.need("train", "rows.read", { collection: about.trains, saying: { release: release } }).chosen || [])[0];
-  // A project with no table of installs has none to find.
-  var installs = s.may("installs", "rows.read", { collection: about.deployments }).rows || [];
+  var had = trainOf(s, about, release);
+  // A project with no table of installs has none to find. Only the installs of this release are kept (`only`).
+  var built = "built from " + release + " ";
+  var read = s.may("installs", "rows.read", { collection: about.deployments, saying: { built: { starts: built } }, only: ["chosen"] });
+  var installs = read.chosen || read.rows || [];
   var named = onBoard(s, about, "cards", list(data.cards));
   var cards = list(had && had.cards);
   named.forEach(function (card) { if (cards.indexOf(card) < 0) cards.push(card); });
@@ -261,7 +294,7 @@ function train(s, about, data) {
   if (title) out.title = title;
   if (said(data.to_main_seconds)) out.to_main = waited(data.to_main_seconds);
   else if (onMain === "no") out.to_main = "not yet on main";
-  var install = installs.filter(function (row) { return words(row.built).indexOf("built from " + release + " ") === 0; }).pop();
+  var install = installs.filter(function (row) { return words(row.built).indexOf(built) === 0; }).pop();
   // Its install's time, as the Deployments table keeps it (`at`), or its title where it keeps none.
   var at = install && (said(install.at) ? install.at : install.title);
   if (!said(data.installed) && said(at)) out.installed = words(at);

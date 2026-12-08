@@ -3497,6 +3497,23 @@ it: it is now four contracts and a shape blueprint, making the same rows
 to). A factory running `insights` keeps it until moved by hand
 (`examples/insights/README.md`).
 
+**What a round keeps (card 1130).** A step's output is kept with its run
+(runner.md, *Step and run records*): a round keeps what it decided, never
+a table it read. `std/fill` finds its row by `rows.keyed` since version 3
+(card 843), two rows at most; the insights example's shaping
+(`examples/insights/shaping.js`) found its train with `rows.read`, which
+gave every row of the table as the step's output, and read every install
+to pick one. It now finds the train by `rows.keyed` and the installs of
+its release by `rows.read` with `saying: { built: { starts: ... } }` and
+`only: ["chosen"]`. The shaping is a loaded blueprint whose version is
+its text's hash, so a factory has the new text when it is loaded again
+(`mw blueprint load examples/insights/shaping.js`); a call begun under
+the old text finishes on it, and the new one reads a train found by
+either (`row`, or `chosen` of a run taken up). **Not raced**: it decides
+the same rows and writes the same fields; what changed is what its steps
+keep (the API suite's `outside.rs` and `trainsdated.rs` hold it to the
+rows they held before).
+
 ## As built: smart connect, a file once (`std/connect`, card 808)
 
 A file of a project made a table from a contract an agent proposes and
