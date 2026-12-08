@@ -365,6 +365,14 @@ the test program in `crates/hosting/standin`.
   seconds among it (card 1002); one that is stuck says nothing, and is
   found as soon. One given up on says how long after it began, and after
   the daemon last said something of it.
+- A scenario that holds a stand-in's program once the daemon is back
+  (`Holds`) says a short pace of its own, so that the tests of that rule
+  take a second. It is the pace only while the harness holds something,
+  or has not yet waited with it held (`simulation/paced.rs`): once it has
+  let what it held go, the daemon's work is judged at the usual pace.
+  Judged at the short one still, a step only slow on a busy machine was
+  called unrested (card 1135: 17 plays in 84, twelve at once on two
+  processors).
 - What a play came to (`Scenario::came_to`) is evaluated at every quiet
   moment, so it waits for nothing that cannot have happened yet; a rule a
   scenario waits for is waited for only once what it reads is there
