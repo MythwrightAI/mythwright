@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -70,8 +70,17 @@ ceilings, one test binary per crate) are at the end.
   a request written again as OTLP's JSON once redacted (`captured`), and the day files
   of the data folder's `archive/otlp/` they are kept in (`archived`), its one place on
   disk; the routes and the night that ask them are `api`'s, `resources`' and `conducting`'s.
+- **`paged`**: a page (the code's topic) as plain values: what it says of
+  itself, its title, status and icon, what a change of it comes to, where a
+  reply goes, its tree (`topics::tree`), its cover, settings and links,
+  and its tables (`tabled`, `held`). Stands on nothing else here; split out
+  of `kernel` when that was at its ceiling (card 1134), which offers it as
+  `kernel::topics` and keeps a page's visuals beside it
+  (`kernel::topics::visual`, said in `why`'s and `anchor`'s words). Its
+  cases stay in the kernel's suite. A new function of a page that needs
+  nothing of `kernel` goes here.
 - **`kernel`**: plain values and functions of plain values, standing on
-  nothing in the workspace but `work`, each with a table of cases in its suite:
+  nothing in the workspace but `work` and `paged`, each with a table of cases in its suite:
   `Clock`, `principal`, `why`, `git`, `sides`, `rows`,
   `first`, `addressed`, `given`, `walked`,
   `outline`, `go`, `flags`, durations (`duration`), what a value

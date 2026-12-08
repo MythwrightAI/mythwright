@@ -2489,6 +2489,7 @@ name = "kernel"
 version = "0.4.0"
 dependencies = [
  "getrandom 0.4.3",
+ "paged",
  "serde",
  "serde_json",
  "tokio",
@@ -3097,6 +3098,13 @@ dependencies = [
  "serde_json",
  "studio",
  "tokio",
+]
+
+[[package]]
+name = "paged"
+version = "0.4.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
