@@ -36,6 +36,7 @@ import { Empty, useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useJourney } from './journey.tsx';
 import { RecordTabs } from './recordtabs.tsx';
+import type { Tab } from '../tab.ts';
 import { TagBox } from './tagbox.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableActs } from './tablehead.tsx';
@@ -99,10 +100,10 @@ function pageOfRow(project: string, table: Collection | undefined, row: string):
  * that names it asks (`address.ts`). One that is not there, or is not the
  * reader's to read, is said so in the drawer, in the same words.
  */
-export function showRow(project: string, name: string, id: string): void {
+export function showRow(project: string, name: string, id: string, open: (tab: Tab) => void = (tab) => openTab(tab)): void {
   // Asked for by where it is: its table is brought to it as it shows (card 976).
   bringing.value = id;
-  openTab({ kind: 'table', project, name });
+  open({ kind: 'table', project, name });
   const none = () => {
     drawer.value = {
       title: id,

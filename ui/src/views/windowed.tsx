@@ -28,7 +28,7 @@ import { bandCalled, drawnBands } from '../ordered.ts';
 import type { Band } from '../ordered.ts';
 import type { Placed, Reading } from '../rowsread.ts';
 import { isScopes } from '../scopes.ts';
-import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
+import { heading, knownBy, named, namedAll, said, sorted, titleField } from '../table.ts';
 import type { Field, Named, Row, Sort } from '../table.ts';
 import { openNamed } from './relation.tsx';
 import { signs } from './signs.tsx';
@@ -305,26 +305,33 @@ export function TableLayout(props: TableProps) {
                     aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`}
                     onClick={(event) => {
                       // A relation's words are a link to what they name; the rest of the cell is how its value is chosen.
-                      const linked = field.kind === 'record' && props.of && (event.target as Element).closest('.cell-linked') ? named(field, value, props.named ?? {}) : null;
-                      if (linked && !linked.gone && !linked.hidden && props.of) return openNamed(props.of.project, field.of[0] ?? '', linked.id, props.named?.[field.of[0] ?? '']?.rows);
+                      if (props.of && openedFrom(event, field, props.of.project, props.named ?? {})) return;
                       setEditing({ row: row.id, field: field.name, band });
                     }}
                   >
-                    <span class={classes('cell-words', field.kind === 'record' && props.of && 'cell-linked')}>
+                    <span class={classes('cell-words', relation(field) && props.of && 'cell-linked')}>
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
                   </button>
                 ) : (
                   // A row nobody writes by hand is opened by its title, as its Open is pressed: there is nothing to change in it.
-                  <div class={classes('cell read', field === title && !hand && 'cell-opens')} tabIndex={-1} onClick={field === title && !hand ? () => props.onOpen(row) : undefined}>
-                    <span class="cell-words">
+                  <div
+                    class={classes('cell read', field === title && !hand && 'cell-opens')}
+                    tabIndex={-1}
+                    onClick={(event) => {
+                      // What a relation names is opened by a press on it, here as in a cell that is written (card 1096).
+                      if (props.of && openedFrom(event, field, props.of.project, props.named ?? {})) return;
+                      if (field === title && !hand) props.onOpen(row);
+                    }}
+                  >
+                    <span class={classes('cell-words', relation(field) && props.of && 'cell-linked')}>
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
                   </div>
                 )}
                 {field === title && mark && <span class="grid-live-said faint">{markSaid(mark)}</span>}
                 {/* What a relation names is opened from its cell, as a row is from its title's (`relation.tsx`). */}
-                {field.kind === 'record' && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
+                {relation(field) && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
                 {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
                 {!here && typeof value === 'string' && opensFile(field) && <OpenFile class="grid-open-file" path={value} project={props.of?.project} label={heading(field)} />}
                 {field === title && !here && (
@@ -895,9 +902,25 @@ function bandOf(key: string): string | null {
   return key.startsWith('=') ? key.slice(1) : null;
 }
 
-/** The way from a relation's cell to what it names, where it names a record that is there. */
+/** Whether a field names records: one (`record`) or several (`records`). */
+const relation = (field: Field): boolean => field.kind === 'record' || field.kind === 'records';
+
+/**
+ * Opens what a relation's cell names where the press was on one of them (`data-id` of its words, `table.tsx`): true
+ * where it opened one, so that the press does nothing else.
+ */
+function openedFrom(event: MouseEvent, field: Field, project: string, others: Named): boolean {
+  if (!relation(field)) return false;
+  const id = (event.target as Element).closest<HTMLElement>('.cell-linked .cell-names[data-id]')?.dataset.id;
+  if (!id) return false;
+  openNamed(project, field.of[0] ?? '', id, others[field.of[0] ?? '']?.rows);
+  return true;
+}
+
+/** The way from a relation's cell to what it names, where it names one record that is there: of several, each is pressed. */
 function OpensNamed({ project, field, value, named: others }: { project: string; field: Field; value: unknown; named: Named }) {
-  const one = named(field, value, others);
+  const all = field.kind === 'records' ? namedAll(field, value, others) : [];
+  const one = field.kind === 'records' ? (all.length === 1 ? all[0] : undefined) : named(field, value, others);
   // A page that whoever looks may not read is no link: what it is is not theirs to open.
   if (!one || one.gone || one.hidden) return null;
   const of = field.of[0] ?? '';

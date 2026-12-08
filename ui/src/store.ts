@@ -308,7 +308,7 @@ export const active = computed(() => groups(layout.value).find((entry) => entry.
 /** The tabs that can be seen: the one showing in each group. */
 export const showing = computed(() => new Set(groups(layout.value).map((entry) => entry.active)));
 /** Something a view should do when it is next shown, e.g. go to a line. */
-type Hint = { line?: number; item?: string; message?: string; comments?: boolean; at?: number; column?: string };
+export type Hint = { line?: number; item?: string; message?: string; comments?: boolean; at?: number; column?: string };
 export const hints = signal<Record<string, Hint>>({});
 
 export type { Drawer } from './drawershape.ts';

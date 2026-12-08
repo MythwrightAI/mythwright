@@ -198,6 +198,16 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table, a relation's cell is a link too: its
   words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
+- **At its Details, in the table's place** (card 1096): a card opens on its board, and any other
+  row over its table, at its Details whatever tab was last showing there (`atDetails` in
+  `relation.tsx` sets the drawer's kept tab), through `placeFrom` with the card as its `hint`
+  (`sametab.tsx`): in the window in the tab of the table it was pressed in, in a browser in place,
+  with Ctrl or ⌘ in a tab of its own; a card pressed in a channel opens beside it as before. Of
+  several (`records`, a train's Cards) each item in the cell is pressed alone (`data-id` of its
+  chip, `openedFrom` in `windowed.tsx`), in a cell people write and one they only read alike, and
+  the boxed arrow is there where it names one; among a row's Details that are only read
+  (`ReadField`) and a document's properties each is a link (`RelationLinks`) with the arrow a link
+  that opens a page has (`relation-link-arrow`). `relationopen.mjs` checks it.
 - A link read beside its page (cards 966, 1019) that is word for word a text of a row of a table of
   the page's project shows that row at the top of the drawer, as Notion's side peek shows a database
   page's properties (card 1048, `views/linkedrow.tsx`, decided in `ui/src/linkedrows.ts` with cases):
