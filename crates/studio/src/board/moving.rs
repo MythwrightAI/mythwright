@@ -244,7 +244,7 @@ impl Board {
                 if let Ok((theirs, other)) = self.card(id).await
                     && columns_of(&theirs).last() != Some(&item(other).status)
                 {
-                    blockers.push((String::new(), "a card of another board".to_string()));
+                    blockers.push((String::new(), typed::depends::ELSEWHERE.to_string()));
                 }
                 continue;
             };

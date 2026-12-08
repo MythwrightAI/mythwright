@@ -171,7 +171,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .arg("asked", T::Bool, "whether something that would begin the card asked, and is owed its answer (default: no, the card is only looked at again)")
         .capability("board:read")
         .output("came", &format!("{}: nothing it waits on is left; or some are not done", Awaited::words()))
-        .output("left", "the cards it waits on that are not done, by id: one of another board is done in that board's last column; one that is done, or that names no card any more, is not waited for")
+        .output("left", "the cards of its own board it waits on that are not done, by id; one that is done, or that names no card any more, is not waited for. One of another board is not named here, and is waited for until it is in that board's last column")
         .output("says", "what it is to say it waits for, where it waits")
         .output("lifts", "whether it said it waited on cards and none is left")
         .output("news", "whether its row is to say `says` and does not say it now")
@@ -193,15 +193,20 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                 Err(other) => return Err(other.into()),
             };
             let kept = kept_of(&card);
-            let mut left = Vec::new();
+            // What is left, as it is said: one of another board only as that, which whoever reads this card may
+            // not read, and not among the ids the step returns, which are kept with its run (card 1119).
+            let (mut left, mut said) = (Vec::new(), Vec::new());
             for id in &kept.after {
                 match studio.board.get(id).await {
-                    Ok(other) if other.project == card.project && other.status != done => left.push(id.clone()),
+                    Ok(other) if other.project == card.project && other.status != done => {
+                        left.push(id.clone());
+                        said.push(id.clone());
+                    }
                     // Of another board, done in that board's last column (card 1079).
                     Ok(other) if other.project != card.project => {
                         let theirs = studio.board.columns(&other.project).await?;
                         if theirs.last() != Some(&other.status) {
-                            left.push(id.clone());
+                            said.push(typed::depends::ELSEWHERE.to_string());
                         }
                     }
                     // Done, or naming no card any more.
@@ -211,7 +216,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                 }
             }
             let keeps = keeps_waiting(&studio, &card.project).await;
-            let after = after(asked, &left, &kept, keeps);
+            let after = after(asked, &said, &kept, keeps);
             Ok(json!({
                 "came": after.came.word(),
                 "left": left,

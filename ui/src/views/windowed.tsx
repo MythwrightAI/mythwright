@@ -181,7 +181,7 @@ export function TableLayout(props: TableProps) {
   const calledBy = heads?.fields ?? props.fields;
   const calls = title?.name === 'title' && calledBy.some((field) => (field.calls ?? 0) > 0);
   const shownIn = (row: Row, field: Field, value: unknown) =>
-    props.drawnBy?.[field.name] ? props.drawnBy[field.name]!(row) : field === title && calls ? <span class="cell-called">{knownBy(row, calledBy)}</span> : <Shown field={field} value={value} people={people} others={props.named} />;
+    props.drawnBy?.[field.name] ? props.drawnBy[field.name]!(row) : field === title && calls ? <span class="cell-called">{knownBy(row, calledBy)}</span> : <Shown field={field} value={value} people={people} others={props.named} withheld={row.withheld?.[field.name]} />;
   // A table whose rows are written only by what keeps it is read here: its cells are words, and nothing adds a row.
   const hand = props.byHand !== false;
   const adding = hand && (props.adding || writing);
@@ -297,7 +297,7 @@ export function TableLayout(props: TableProps) {
                   // A list of scopes is filled a line at a time, each written as it is changed, in a panel that stays.
                   <ScopesEdit field={field} value={value} called={called} onChange={(next) => props.onChange(row, field, next)} onClose={() => setEditing(null)} />
                 ) : here ? (
-                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} onHue={hues && ((option, hue) => hues(field.name, option, hue))} onDone={(next) => change(row, field, next)} />
+                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} withheld={row.withheld?.[field.name]} onHue={hues && ((option, hue) => hues(field.name, option, hue))} onDone={(next) => change(row, field, next)} />
                 ) : writes ? (
                   <button
                     class="cell"

@@ -148,6 +148,8 @@ export interface Row {
   created_by?: string | null;
   edited?: number | null;
   edited_by?: string | null;
+  /** How many cards of other boards each field names that whoever reads may not read: kept from them (card 1119). */
+  withheld?: Record<string, number>;
 }
 
 export interface Layout {

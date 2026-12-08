@@ -198,6 +198,7 @@ export interface Item {
   decides?: string | null;
   /** What else its board keeps of it: the fields its blueprint declared beyond a card's own, where the card has one. */
   more?: Record<string, unknown>;
+  /** How many cards of other boards each field names that whoever reads may not read, kept from them (card 1119). */ withheld?: Record<string, number>;
   position: number;
   created_by: string;
   created: number;

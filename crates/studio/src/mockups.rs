@@ -156,6 +156,7 @@ impl Collections {
             updated: 0,
             edited: 0,
             edited_by: None,
+            withheld: Default::default(),
         };
         self.save_mockup(&about, &record).await?;
         // What was put there is found, and said, as files are.

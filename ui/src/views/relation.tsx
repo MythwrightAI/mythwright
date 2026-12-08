@@ -36,7 +36,7 @@ import type { Field, Named, Row } from '../table.ts';
 import { classes } from '../util.ts';
 import { showRow } from './records.tsx';
 import { NamedWords, hiddenSaid } from './pagenamed.tsx';
-import { HIDDEN_CARD, acrossSaid, cardsElsewhere, readAcross } from '../crossboard.ts';
+import { HIDDEN_CARD, WITHHELD_WHY, acrossSaid, cardsElsewhere, readAcross } from '../crossboard.ts';
 import type { Across } from '../crossboard.ts';
 import { offer } from './rowmenu.tsx';
 
@@ -177,7 +177,7 @@ function useLinked(project: string, of: string, ids: string[], others: Named, se
  * Escape closes, and Backspace in the empty box removes the last. It says
  * each change as ids, or nothing for none.
  */
-export function RelationPick({ project, field, value, others, self, label, focused, placeholder, onChange }: { project: string; field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
+export function RelationPick({ project, field, value, others, self, withheld = 0, label, focused, placeholder, onChange }: { project: string; field: Field; value: unknown; others: Named; self?: string; withheld?: number; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
   const many = field.kind === 'records';
   const of = field.of[0] ?? '';
   // A relation of pages is picked from the pages the client has whole already (`pagerelation.ts`), by title.
@@ -313,7 +313,7 @@ export function RelationPick({ project, field, value, others, self, label, focus
         turn.current += 1;
       }}
     >
-      {held.length > 0 && (
+      {held.length + withheld > 0 && (
         <ul class="link-pick-linked" aria-label={`Linked in ${label}`}>
           {held.map((id) => {
             const row = linked.get(id);
@@ -343,6 +343,13 @@ export function RelationPick({ project, field, value, others, self, label, focus
               </li>
             );
           })}
+          {/* Cards of other boards it names that the person may not read: only how many, nothing to press or remove, and
+              kept by whatever they save (card 1119). */}
+          {Array.from({ length: withheld }, (_, at) => (
+            <li key={`withheld-${at}`} class="link-pick-one link-pick-across link-pick-withheld" title={WITHHELD_WHY}>
+              <span class="link-pick-name truncate faint">{HIDDEN_CARD}</span>
+            </li>
+          ))}
         </ul>
       )}
       {
@@ -430,7 +437,7 @@ export function RelationPick({ project, field, value, others, self, label, focus
 function CrossLinked({ one, id, onRemove }: { one: Across; id: string; onRemove: () => void }) {
   const { words, beside } = acrossSaid(one);
   return (
-    <li class="link-pick-one link-pick-across" title={one.hidden ? `${HIDDEN_CARD} (${id})` : `${id}, of ${beside}`}>
+    <li class="link-pick-one link-pick-across" title={one.hidden ? WITHHELD_WHY : `${id}, of ${beside}`}>
       {one.hidden ? (
         <span class="link-pick-name truncate faint">{words}</span>
       ) : (

@@ -160,6 +160,7 @@ impl Collections {
             updated: now,
             edited: now,
             edited_by: Some(by.actor()),
+            withheld: Default::default(),
         };
         let text = text_of(collection, &record, &path, None);
         self.projects().write(&collection.project, &file, &text, &Principal::system()).await?;
