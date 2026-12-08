@@ -340,6 +340,22 @@ fn the_boards_file_says_what_moving_a_blocked_card_does_where_it_is_not_the_usua
 }
 
 #[test]
+fn the_boards_file_says_a_card_freed_goes_to_ready_where_it_is_not_the_usual_and_refuses_another_word() {
+    let board = file::kind("board").unwrap();
+    let rows = Rows { freed: Some("ready".into()), ..rows_of(Vec::new()) };
+    let text = file::render(board, "shop", 2, &rows);
+    assert!(text.contains("freed = \"ready\"\n"), "{text}");
+    assert_eq!(file::read(board, &text, &[]).unwrap().rows.freed.as_deref(), Some("ready"));
+    // The usual is what saying nothing says, and is read as nothing.
+    assert_eq!(file::read(board, "freed = \"stays\"\n", &[]).unwrap().rows.freed, None);
+    assert!(!file::render(board, "shop", 2, &rows_of(Vec::new())).contains("freed"));
+    let wrong = file::read(board, "freed = \"done\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: `freed` is what becomes of a card"), "{wrong:?}");
+    let wrong = file::read(team(), "freed = \"ready\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: a team file has no `freed`"), "{wrong:?}");
+}
+
+#[test]
 fn a_teams_file_says_the_channel_its_fleet_reports_in_where_it_is_not_its_own_and_a_board_file_has_none() {
     let rows = Rows { channel: Some("self-education".into()), ..rows_of(Vec::new()) };
     let text = file::render(team(), "shop", 4, &rows);
