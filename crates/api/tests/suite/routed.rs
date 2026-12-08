@@ -7,7 +7,10 @@
 //! what it holds. A route is a `.route(` call in `crates/api/src`, or in a
 //! crate `api` merges whole (`MERGED`), served under `/api` unless its
 //! `Router` is merged beside that nest in `routes/mod.rs` (a library's
-//! pages, a mockup's way in, `/in/...`).
+//! pages, a mockup's way in, `/in/...`); or one in `resources`, served
+//! where `routes/mod.rs` mounts the router it is made in (`/api/types`,
+//! `/api/resources`, or a path handed to it whole, as a project's
+//! telemetry).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -91,6 +94,98 @@ fn beside_api(mod_rs: &str) -> BTreeSet<(String, String)> {
         .collect()
 }
 
+/// Each route a file's `.route(` calls write: the function it is written in, its path as written (a literal's text, or
+/// the path `NAMED` says it comes to, with `true` for a literal) and the methods its handlers answer.
+fn written_routes(path: &Path, text: &str) -> Vec<(String, String, bool, Vec<String>)> {
+    let mut found = Vec::new();
+    for (at, _) in text.match_indices(".route(") {
+        let call = inside(&text[at + ".route(".len()..]);
+        let (first, handlers) =
+            call.split_once(',').unwrap_or_else(|| panic!("a route with no handler: {call}"));
+        let written = first.trim();
+        let function = text[..at].rsplit("fn ").next().unwrap();
+        let function: String = function.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        let (route, literal) = match written.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')) {
+            Some(literal) => (literal.to_string(), true),
+            None => match NAMED.iter().find(|(said, _)| *said == written) {
+                Some((_, served)) => (served.to_string(), false),
+                None => panic!(
+                    "the route at `{written}` in {} is not a written path; add what it is to NAMED in this test",
+                    path.display()
+                ),
+            },
+        };
+        let methods = methods(handlers);
+        assert!(!methods.is_empty(), "no method is read of the route {route} in {}", path.display());
+        found.push((function, route, literal, methods));
+    }
+    found
+}
+
+/// How `routes/mod.rs` serves a router of `resources` (through `routes/resourced.rs`): nested under a path
+/// (`.nest_service("/types", resourced::types(&app))`), or each of the paths handed to it whole
+/// (`.route_service("/workspaces/{id}/tree", resourced::trees(&app))`), by the function of `resourced` that makes it.
+#[derive(Default)]
+struct Mounted {
+    nested: Vec<(String, String)>,
+    whole: BTreeSet<(String, String)>,
+}
+
+fn mounted(mod_rs: &str) -> Mounted {
+    let mut mounted = Mounted::default();
+    for (call, whole) in [(".nest_service(", false), (".route_service(", true)] {
+        for (at, _) in mod_rs.match_indices(call) {
+            let inner = inside(&mod_rs[at + call.len()..]);
+            let (path, router) = inner.split_once(',').expect("a router mounted at a path");
+            let path = path.trim().trim_matches('"').to_string();
+            let function = router
+                .trim()
+                .strip_prefix("resourced::")
+                .unwrap_or_else(|| panic!("a router mounted by a crate this test does not read: {inner}"))
+                .split('(')
+                .next()
+                .unwrap()
+                .to_string();
+            if whole {
+                mounted.whole.insert((function, path));
+            } else {
+                mounted.nested.push((function, path));
+            }
+        }
+    }
+    mounted
+}
+
+/// Each function of `resources` that makes a router, by the function of `api`'s `resourced` that serves it, as
+/// `(file's stem, function)`: `resourced::types` calls `resources::type_routes()`, which `resources`' lib.rs says is
+/// `typeroutes::types`.
+fn resourced(resourced_rs: &str, lib_rs: &str) -> Vec<(String, (String, String))> {
+    let mut exported = Vec::new();
+    for line in lib_rs.lines() {
+        let Some(used) = line.trim().strip_prefix("pub use ").and_then(|rest| rest.strip_suffix(';')) else {
+            continue;
+        };
+        let Some((module, names)) = used.split_once("::") else { continue };
+        let names = names.trim_start_matches('{').trim_end_matches('}');
+        for name in names.split(',') {
+            let name = name.trim();
+            let (function, as_) = name.split_once(" as ").unwrap_or((name, name));
+            exported.push((as_.trim().to_string(), (module.to_string(), function.trim().to_string())));
+        }
+    }
+    let mut found = Vec::new();
+    for function in resourced_rs.split("pub fn ").skip(1) {
+        let name: String = function.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        let body = function.split("\n}").next().unwrap();
+        let Some(called) = body.split("resources::").nth(1) else { continue };
+        let called: String = called.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        if let Some((_, made)) = exported.iter().find(|(as_, _)| *as_ == called) {
+            found.push((name, made.clone()));
+        }
+    }
+    found
+}
+
 /// Every route served, as `METHOD /path`.
 pub(crate) fn served() -> BTreeSet<String> {
     let mut files = Vec::new();
@@ -99,37 +194,66 @@ pub(crate) fn served() -> BTreeSet<String> {
     }
     let mod_rs = files.iter().find(|(path, _)| path.ends_with("routes/mod.rs")).unwrap();
     let beside = beside_api(&mod_rs.1);
+    let mounts = mounted(&mod_rs.1);
     let mut served = BTreeSet::new();
     for (path, text) in &files {
         let stem = path.file_stem().unwrap().to_string_lossy().to_string();
-        for (at, _) in text.match_indices(".route(") {
-            let call = inside(&text[at + ".route(".len()..]);
-            let (first, handlers) =
-                call.split_once(',').unwrap_or_else(|| panic!("a route with no handler: {call}"));
-            let written = first.trim();
-            let route = match written.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')) {
-                Some(literal) => {
-                    let function = text[..at].rsplit("fn ").next().unwrap();
-                    let function: String =
-                        function.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
-                    if beside.contains(&(stem.clone(), function)) {
-                        literal.to_string()
-                    } else {
-                        format!("/api{literal}")
-                    }
-                }
-                None => match NAMED.iter().find(|(said, _)| *said == written) {
-                    Some((_, served)) => served.to_string(),
-                    None => panic!(
-                        "the route at `{written}` in {} is not a written path; add what it is to NAMED in this test",
-                        path.display()
-                    ),
-                },
+        for (function, route, literal, methods) in written_routes(path, text) {
+            let route = if !literal || beside.contains(&(stem.clone(), function)) {
+                route
+            } else {
+                format!("/api{route}")
             };
-            let methods = methods(handlers);
-            assert!(!methods.is_empty(), "no method is read of the route {route} in {}", path.display());
             served.extend(methods.into_iter().map(|method| format!("{method} {route}")));
         }
+    }
+    // The routers of `resources`, which `api` serves through `routes/resourced.rs` at the paths `routes/mod.rs`
+    // mounts them at.
+    let read = |path: &str| std::fs::read_to_string(repo().join(path)).unwrap();
+    let makers = resourced(&read("crates/api/src/routes/resourced.rs"), &read("crates/resources/src/lib.rs"));
+    let mut resources = Vec::new();
+    sources(&repo().join("crates/resources/src"), &mut resources);
+    let mut mounted_and_routed = BTreeSet::new();
+    for (path, text) in &resources {
+        let stem = path.file_stem().unwrap().to_string_lossy().to_string();
+        for (function, route, _, methods) in written_routes(path, text) {
+            let Some((maker, _)) = makers.iter().find(|(_, made)| *made == (stem.clone(), function.clone()))
+            else {
+                continue;
+            };
+            mounted_and_routed.insert(maker.clone());
+            let mut at = Vec::new();
+            for (nested, under) in &mounts.nested {
+                if nested == maker {
+                    at.push(format!("/api{under}{}", if route == "/" { "" } else { &route }));
+                }
+            }
+            if mounts.whole.contains(&(maker.clone(), route.clone())) {
+                at.push(format!("/api{route}"));
+            }
+            for route in at {
+                served.extend(methods.iter().map(|method| format!("{method} {route}")));
+            }
+        }
+    }
+    let mounted_makers: BTreeSet<&String> = mounts
+        .nested
+        .iter()
+        .map(|(maker, _)| maker)
+        .chain(mounts.whole.iter().map(|(maker, _)| maker))
+        .collect();
+    for maker in mounted_makers {
+        assert!(
+            mounted_and_routed.contains(maker),
+            "routes/mod.rs serves `resourced::{maker}`, and no route of `resources` is read as its: say how this test \
+             finds it"
+        );
+    }
+    for (maker, route) in &mounts.whole {
+        assert!(
+            served.iter().any(|served| served.ends_with(&format!(" /api{route}"))),
+            "routes/mod.rs hands `/api{route}` to `resourced::{maker}`, whose router has no such route"
+        );
     }
     served
 }
