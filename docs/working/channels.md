@@ -34,7 +34,15 @@ the bot, or the client's channel views. How agents behave in channels is in
   not read it (`Workspaces::shown_to`); that is the channel's rule.
 - The side panel's two lists are pure functions of what was read and of the
   panel's workspace (`listed` and `gathered` in `ui/src/workspaces.ts`;
-  reading and following is `ui/src/spaces.ts`).
+  reading and following is `ui/src/spaces.ts`). Choosing another workspace
+  switches what shows beside the panel too: its set of tabs in the desktop
+  window (`tabsof.ts`), its last place in a browser (`placeskept.ts`, card
+  1136), never the channel of the one left.
+- A channel's list never stands empty under its head while its messages are
+  not held: being read it says so once the reading is slow enough to be
+  seen, and a reading that failed says what the daemon said with Try again
+  (`reading` in `ui/src/said.ts`, drawn by `views/channelsaid.tsx`, which
+  also says nothing has been said yet).
 
 ### Settings list the workspace's (card 1058, decision 0019)
 
