@@ -64,9 +64,10 @@ async fn a_turn_in_hand_is_called_off_from_the_terminal_and_its_agent_takes_what
 
     let said = daemon.run(&["agent", "turn", "stop", &first]).await.ok();
     assert!(said.contains(&format!("{first} was called off")) && said.contains("builder goes on"), "{said}");
-    drop(held);
-    // The next is begun, as after any turn, and let through it answers.
+    // The next is begun, as after any turn, and let through it answers. The first's program is let go only once
+    // its turn has ended: let go sooner, it could answer in the moment it was being stopped.
     let next = hold.came().await;
+    drop(held);
     next.go().await;
     soon("the turn that waited to be done", async {
         loop {

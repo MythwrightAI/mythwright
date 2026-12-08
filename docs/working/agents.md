@@ -378,7 +378,9 @@ the stand-in program (`crates/hosting/standin`).
   giving it the row's words), said where it was asked as any failed message
   turn is (`<agent> could not answer: Ada called it off`), and its worker
   takes the next. One waiting is ended where it waits
-  (`call_off_unbegun`). One that has ended is refused, 409.
+  (`call_off_unbegun`). One that has ended is refused, 409. One whose
+  program answered in the instant it was called off ends with that answer:
+  the answer is kept over the calling off, which came too late for it.
 - Who may: whoever may stop its agent (`agents:write`, as `DELETE
   /api/agents/{name}` takes), or whoever wrote the channel message the turn
   answers and still reads that channel, who needs `agents:read` and nothing
