@@ -1165,6 +1165,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **A table's line says where its row's page says something** (card 1131): a quiet page mark at the end of its title
   cell (`.grid-paged`, its tip *Its page has something written in it*, `PAGED_SAID`), from the window's `paged`, put
   away as the line is pointed at and its Open shows there. Client check `rowprops.mjs`.
+- A row whose drawer says its own page (`{ kind: 'row' }`) is still the row its table marks while the drawer is open
+  (`openedRow` in `rowfound.ts`, with cases; `rowfound.mjs`, `rowshade.mjs`).
 
 ## A row's properties, changed in place
 
