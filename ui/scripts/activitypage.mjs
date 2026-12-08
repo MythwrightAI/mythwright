@@ -15,6 +15,10 @@
 //     no line of the page's darker ground at its left edge (nor at its right) where its table begins;
 //   - card 1104: in a window 1,100 tall the card reaches the window's foot, and its count and page controls are held at
 //     its bottom, in sight with the table at its top;
+//   - card 1103: a process's Open opens its page in the drawer, Activity staying the tab, the drawer's head offering
+//     Open in new tab; Down and Up take the drawer to the row after and back; Ctrl and the Open, and the middle
+//     button, open it in a tab at once; Open in new tab opens it in a tab, the drawer put away; a run of Recent runs
+//     pressed is peeked at in the drawer too; and on a phone a process's Open opens its page.
 //
 // Run with SCHEME=light too (`activitypage-*.png`).
 import { execFile, spawn } from 'node:child_process';
@@ -170,6 +174,56 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.waitForFunction(() => innerHeight === 860);
 
+  // ── Card 1103: a process's Open peeks at its page in the drawer ──
+  const tabCount = () => page.locator('.panes > .tabs [role="tab"]').count();
+  const tabsBefore = await tabCount();
+  const drawer = drawerAtRest(page);
+  const rowOf = (key) => rows.filter({ hasText: key }).first();
+  const peeked = async (key, what) => {
+    await drawer.locator('.process-peek').waitFor({ timeout: 15_000 }).catch(() => expect(`${what}: the process's page in the drawer`, false));
+    await page.waitForFunction((key) => document.querySelector('.drawer[data-rest] .process-peek')?.textContent.includes(key), key, { timeout: 15_000 }).catch(async () => expect(`${what}: the drawer on ${key}, got ${(await drawer.innerText()).slice(0, 200)}`, false));
+  };
+  await rowOf('kept-58').hover();
+  await rowOf('kept-58').locator('.cell-opens').first().click();
+  await peeked('kept-58', 'Open');
+  expect('Activity still the tab, and no tab more', (await tabCount()) === tabsBefore && (await view.locator('.activity-tabs').count()) === 1);
+  expect("the drawer's head offering Open in new tab", (await drawer.getByRole('button', { name: 'Open in new tab', exact: true }).count()) === 1);
+  await page.screenshot({ path: `${out}/activitypage-peek-${scheme}.png` });
+  // Down and Up go to the row after and back, in the order the table shows them.
+  const order = await rows.evaluateAll((all) => all.map((one) => one.textContent));
+  const at = order.findIndex((one) => one.includes('kept-58'));
+  const after = order[at + 1].match(/kept-\d\d/)?.[0];
+  await page.locator('body').press('ArrowDown');
+  await peeked(after, 'Down');
+  await page.locator('body').press('ArrowUp');
+  await peeked('kept-58', 'Up');
+  // Open in new tab opens the page in a tab, the drawer put away.
+  await drawer.getByRole('button', { name: 'Open in new tab', exact: true }).click();
+  await drawer.waitFor({ state: 'detached' });
+  await page.locator('.panes > .tabs [role="tab"][aria-selected="true"]', { hasText: 'kept' }).waitFor();
+  expect('a tab more for the process', (await tabCount()) === tabsBefore + 1);
+  // Ctrl and the Open, and the middle button, open it in a tab at once.
+  await activity();
+  const before = await tabCount();
+  await rowOf('kept-55').hover();
+  await rowOf('kept-55').locator('.cell-opens').first().click({ modifiers: ['Control'] });
+  await page.waitForFunction((n) => document.querySelectorAll('.panes > .tabs [role="tab"]').length === n, before + 1, { timeout: 15_000 }).catch(() => expect('Ctrl and Open to open a tab at once', false));
+  expect('no drawer for Ctrl and Open', (await page.locator('.drawer').count()) === 0);
+  await activity();
+  const middle = await tabCount();
+  await rowOf('kept-54').hover();
+  await rowOf('kept-54').locator('.cell-opens').first().click({ button: 'middle' });
+  await page.waitForFunction((n) => document.querySelectorAll('.panes > .tabs [role="tab"]').length === n, middle + 1, { timeout: 15_000 }).catch(() => expect('the middle button on Open to open a tab at once', false));
+  // A run of Recent runs is peeked at in the drawer too.
+  await activity();
+  await view.locator('.activity-tabs').getByRole('tab', { name: 'Recent runs', exact: true }).click();
+  const runRow = view.locator('tr[data-run]').first();
+  await runRow.click();
+  await drawer.locator('.run-peek').waitFor({ timeout: 15_000 }).catch(() => expect('a run pressed peeked at in the drawer', false));
+  expect('Activity still on Recent runs under the drawer', (await view.locator('.activity-tabs [aria-selected="true"]').innerText()).trim() === 'Recent runs');
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
+
   // ── At a phone's width ──
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
   small.on('pageerror', (err) => problems.push(err.message));
@@ -178,6 +232,12 @@ try {
   tabsUnder(phone, 'Activity at 390');
   expect(`at 390 the tabs inside the screen, got ${JSON.stringify(phone)}`, phone.row.left >= 0 && phone.row.right <= phone.room + 0.5);
   await small.screenshot({ path: `${out}/activitypage-phone-${scheme}.png` });
+  // A process's Open there opens its page, as the drawer would have the whole screen.
+  const smallRow = small.locator('.view:not([data-away]) .processes-panel table.grid tbody tr[data-row]').filter({ hasText: 'kept-56' }).first();
+  await smallRow.locator('.cell-opens').first().tap();
+  await small.locator('.view:not([data-away]) .blueprint-page, .view:not([data-away]) [data-process]').first().waitFor({ timeout: 15_000 }).catch(() => expect('on a phone, the process opened as its page', false));
+  expect('no drawer on a phone', (await small.locator('.drawer').count()) === 0);
+  await small.screenshot({ path: `${out}/activitypage-phone-opened-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
