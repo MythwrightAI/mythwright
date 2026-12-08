@@ -323,7 +323,7 @@ pub fn ring_said(ring: &[String], called: impl Fn(&str) -> String) -> String {
 /// Why a card that waits on `blockers` (each its id and what it is called)
 /// is not begun, where the board refuses it.
 pub fn refused(card: &str, blockers: &[(String, String)]) -> String {
-    let named: Vec<String> = blockers.iter().map(|(id, title)| format!("{id} ({title})")).collect();
+    let named: Vec<String> = blockers.iter().map(said).collect();
     format!(
         "{card} waits on {}, not done yet, and this board does not begin a card that is blocked: finish {} first, \
          or take {} out of what {card} waits on",
@@ -333,7 +333,13 @@ pub fn refused(card: &str, blockers: &[(String, String)]) -> String {
     )
 }
 
+/// A blocker as it is said: `id (title)`, or its words alone where it has no id to say (a card of another
+/// board, which whoever reads this may not read: card 1119).
+fn said((id, title): &(String, String)) -> String {
+    if id.is_empty() { title.clone() } else { format!("{id} ({title})") }
+}
+
 /// What an allowed move of a blocked card says it waits on, in its history.
 pub fn waits_said(blockers: &[(String, String)]) -> String {
-    blockers.iter().map(|(id, title)| format!("{id} ({title})")).collect::<Vec<_>>().join(", ")
+    blockers.iter().map(said).collect::<Vec<_>>().join(", ")
 }

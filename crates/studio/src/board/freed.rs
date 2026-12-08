@@ -159,7 +159,8 @@ impl Board {
         for other in named(card.more.get(&pair.by)) {
             if self.collections.record_of(&board, &other).await?.is_none() {
                 waits_on.push(
-                    self.seen(&other, by).await?.unwrap_or_else(|| json!({ "id": other, "hidden": true })),
+                    // Nothing of one they may not read, not even its id (card 1119).
+                    self.seen(&other, by).await?.unwrap_or_else(|| json!({ "hidden": true })),
                 );
             }
         }

@@ -239,12 +239,12 @@ impl Board {
         for id in named.iter().filter_map(Value::as_str) {
             // One taken away blocks nothing, as the fleet reads it.
             let Some(other) = self.collections.record_of(board, id).await? else {
-                // One of another board blocks it until it is in that board's last column; its title is that
-                // board's, and whoever reads this card's history may not read it (card 1079).
+                // One of another board blocks it until it is in that board's last column; nothing of it is said, not
+                // its id, project or title: whoever reads this card's history may not read it (cards 1079, 1119).
                 if let Ok((theirs, other)) = self.card(id).await
                     && columns_of(&theirs).last() != Some(&item(other).status)
                 {
-                    blockers.push((id.to_string(), format!("a card of {}'s board", theirs.project)));
+                    blockers.push((String::new(), "a card of another board".to_string()));
                 }
                 continue;
             };
