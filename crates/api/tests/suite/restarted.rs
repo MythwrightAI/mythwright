@@ -54,6 +54,12 @@ impl Held {
         crate::pass(&self.work, 8);
     }
 
+    /// Lets go whoever works, once: the one there now, or else the next
+    /// to come, and nobody after.
+    pub(crate) fn work_once(&mut self) {
+        crate::pass(&self.work, 1);
+    }
+
     /// And whoever reviews.
     pub(crate) fn look(&mut self) {
         crate::pass(&self.look, 8);

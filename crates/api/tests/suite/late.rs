@@ -475,7 +475,11 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let (id, _) = in_hand(&rig, &mut held).await;
-    held.work();
+    // That turn alone, and not the next: let go as it came, the worker's
+    // next turn ended before the daemon stopped, the card moved on to
+    // review and that was said, and there was no move left to say late
+    // (card 1150).
+    held.work_once();
     let handed_on = moved(&rig, &id, "review", 0).await;
     rig.event("run.finished", move |event| event.seq > handed_on && event.data["flow"] == "on.go").await;
 
@@ -498,12 +502,10 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
         let thread = thread.clone();
         move |event: &kernel::Event| event.seq > after && event.data["thread"] == thread.as_str()
     };
-    let second = rig.event("agent.turn.started", asked(handed_on)).await.seq;
-    // The order a loaded machine came to (card 1150), made to happen: the
-    // worker's program is let go as it comes, by what was let through for
-    // the first turn, and its turn ends before the daemon stops.
+    rig.event("agent.turn.started", asked(handed_on)).await;
+    // Its program is there and held: a turn is said to have begun a moment
+    // before that.
     held.until_asked("work", 2).await;
-    moved(&rig, &id, "review", second).await;
 
     // The daemon is stopped and started with the card in its worker's
     // hands, and the move is said then, late: what hears it asks for the
