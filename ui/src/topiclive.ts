@@ -110,7 +110,7 @@ export interface Face {
 }
 
 /** What somebody's cursor in a document comes to in words. */
-const whereSaid = (field: string | null) => (field === 'summary' ? 'the summary' : field === 'body' ? 'the article' : null);
+const whereSaid = (field: string | null) => (field === 'summary' ? 'the summary' : field === 'body' ? 'the article' : field === 'page' ? 'the page' : null);
 
 /** The faces of everybody else here, in the order they came, one each: editing where one of their pages has its cursor in a document. */
 export function facesOf(all: Present[], me: string, myBy: string): Face[] {

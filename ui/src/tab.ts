@@ -130,7 +130,13 @@ export type Tab =
    * says the latest in `by` as it is read now, drawn by that row's title and opened as that row opens (`newestread.ts`).
    * Kept to hand as `/newest/<project>/<table>/<field>`, and moves to a later row as one is added, with nothing kept again.
    */
-  | { kind: 'newest'; project: string; name: string; by: string };
+  | { kind: 'newest'; project: string; name: string; by: string }
+  /**
+   * A row of a table as a page of its own (card 1114): its properties at the top and its page under them, as Notion
+   * opens a database's row as a full page (`views/rowpage.tsx`). At `/<project>/<table>/<id>`; `title` is what it was
+   * called as it was opened.
+   */
+  | { kind: 'row'; project: string; name: string; id: string; title?: string };
 
 /**
  * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
@@ -230,6 +236,8 @@ function keyOf(tab: Tab): string {
       return `form:${tab.project}:${tab.table}:${tab.form}`;
     case 'newest':
       return `newest:${tab.project}:${tab.name}:${tab.by}`;
+    case 'row':
+      return `row:${tab.project}:${tab.name}:${tab.id}`;
     default:
       return tab.kind;
   }
@@ -285,6 +293,8 @@ export function keptAs(tab: Tab): string | null {
       return `/machine/${encodeURIComponent(tab.path)}`;
     case 'newest':
       return `/newest/${[tab.project, tab.name, tab.by].map(encodeURIComponent).join('/')}`;
+    case 'row':
+      return `/row/${[tab.project, tab.name, tab.id].map(encodeURIComponent).join('/')}`;
     default:
       return null;
   }
@@ -341,6 +351,8 @@ export function fromKept(hash: string): Tab | null {
       return more ? null : { kind, path: first };
     case 'newest':
       return rest.length === 2 ? { kind, project: first, name: rest[0]!, by: rest[1]! } : null;
+    case 'row':
+      return rest.length === 2 ? { kind, project: first, name: rest[0]!, id: rest[1]! } : null;
     default:
       return null;
   }
@@ -460,6 +472,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       return at(UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? `/tables/${part(tab.name)}` : `/${part(tab.name)}`);
     case 'analytics':
       return at(`/analytics/${part(tab.name)}`);
+    case 'row':
+      return at(`${UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? '/tables' : ''}/${part(tab.name)}/${part(tab.id)}`);
     case 'file': {
       // A document is named by its library and where it is in it; any other file by where it is in the project.
       for (const library of (known(tab.project) ?? []).filter((one) => one.store === 'documents')) {
@@ -771,6 +785,10 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     const kind = table?.store === 'documents' ? 'library' : table?.store === 'mockups' ? 'mockups' : 'table';
     return named({ kind, project, name: name! });
   }
+  // A row of a table, as a page of its own (card 1114): by its table and its id.
+  const rowOf = second === 'tables' ? (rest.length === 2 ? rest : null) : rest.length === 1 ? [second, rest[0]!] : null;
+  const rowTable = rowOf && tables?.find((one) => one.name === rowOf[0] && one.store !== 'documents' && one.store !== 'mockups' && one.name !== 'board');
+  if (rowOf && rowTable) return named({ kind: 'row', project, name: rowOf[0]!, id: rowOf[1]! });
   if (second === 'tables') return null;
   // A document, by its library and where it is in it: where the library is not known, its folder is its name, as a library's is unless it says.
   if (!tables) return { reads: project };

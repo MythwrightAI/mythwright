@@ -103,14 +103,25 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
 /// A row as a window hands it: the fields its table declares (those
 /// asked, where some are), and how many things were said on it.
 fn handed(table: &Collection, mut record: Record, fields: Option<&[String]>, commented: u64) -> Value {
+    // Whether its page says anything (card 1114): its words are read with the row alone, never in a window.
+    let paged = table.page_field().is_some()
+        && record
+            .data
+            .get(typed::paged::PAGE)
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.trim().is_empty());
     record.data.retain(|name, _| {
         table.field(name).is_some() && fields.is_none_or(|fields| fields.iter().any(|one| one == name))
     });
-    json!({
+    let mut handed = json!({
         "id": record.id, "number": record.number, "data": record.data, "position": record.position,
         "created_by": record.created_by, "created": record.created, "updated": record.updated,
         "edited": record.edited, "edited_by": record.edited_by, "commented": commented,
-    })
+    });
+    if paged {
+        handed["paged"] = json!(true);
+    }
+    handed
 }
 
 impl Collections {

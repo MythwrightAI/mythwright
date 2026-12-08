@@ -55,7 +55,9 @@ fn title_of(table: &Collection, record: &Record) -> String {
 
 /// What a row's fields of words say, but what it is called.
 fn text_of(table: &Collection, record: &Record, title: &str) -> String {
-    let words = table.fields.iter().filter(|field| matches!(field.kind.as_str(), "text" | "document"));
+    // A row's page among them (card 1114): it is found by what its page says.
+    let fields = table.fields_and_page();
+    let words = fields.iter().filter(|field| matches!(field.kind.as_str(), "text" | "document"));
     words
         .map(|field| said(&record.data, &field.name))
         .filter(|text| !text.is_empty() && *text != title)

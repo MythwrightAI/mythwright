@@ -917,6 +917,11 @@ part of itself; that one is not run alone.
   middle button on a line opening the tab at once; laid out as a table, Open in the row's own words (not in capitals)
   opening the drawer, the row marked; a row of a table that is no page keeping its form
   (`docpeek-*-<scheme>.png`).
+- `rowpage.mjs` (card 1114): a row's page: a row of a table people write opened from its Open in the drawer beside
+  its table, its properties over its page and the table never under the drawer; words typed in its page saved as the
+  row's `page` and kept in it; Open in new tab opening the row as a page of its own, more typed there and saved, its
+  address `/shop/nephilim/<id>`; read again (a reload), the tab showing both; the row's address opened at 390 wide with
+  the page within the screen, and once in the light (`rowpage-*-<width>-<scheme>.png`).
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the

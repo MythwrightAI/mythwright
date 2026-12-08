@@ -1411,7 +1411,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and offers Open in new tab; Ctrl or Cmd, or the middle button, on a line or its Open opens the tab
   at once. While it is open, another line pressed or the arrows up and down (where nothing written
   in has the keyboard; in a table, the keyboard's row) take it to that row. On a phone the page is
-  opened, the drawer having the whole screen there. A row of any other table keeps its form.
+  opened, the drawer having the whole screen there. A row of any other table keeps its form, with its own page
+  under it (card 1114, `views/rowpage.tsx`; client-tables.md, *A row's page*), and opens as a page of its own in a tab.
 - **A channel's Tools panel folds away from its own row** (card 873, `views/context.tsx`): a »
   at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
   the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way

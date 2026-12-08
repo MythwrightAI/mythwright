@@ -30,8 +30,9 @@ pub(crate) fn said(
     before: Option<&Map<String, Value>>,
     say: Vec<Say>,
 ) -> rusqlite::Result<()> {
+    let fields = collection.fields_and_page();
     for Say { topic, source, mut data } in say {
-        let earlier = kept(&collection.fields, &changed(&data), before, &row.data);
+        let earlier = kept(&fields, &changed(&data), before, &row.data);
         if !earlier.is_empty() {
             data[KEY] = json!(earlier.iter().map(|(name, _)| name).collect::<Vec<_>>());
         }

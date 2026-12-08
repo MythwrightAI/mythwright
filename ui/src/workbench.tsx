@@ -114,6 +114,7 @@ import { TopicPage } from './views/topicpage.tsx';
 import { GraphView } from './views/graph.tsx';
 import { MachineFile } from './views/machinefile.tsx';
 import { FormPage } from './views/formfill.tsx';
+import { RowTab, rowTabTitle } from './views/rowpage.tsx';
 import { fileName } from './machinefile.ts';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
@@ -870,6 +871,8 @@ function View({ tab }: { tab: Tab }) {
       return <MachineFile path={tab.path} />;
     case 'form':
       return <FormPage project={tab.project} table={tab.table} form={tab.form} />;
+    case 'row':
+      return <RowTab project={tab.project} name={tab.name} id={tab.id} />;
     default:
       return <Home at={tabKey(tab)} />;
   }
@@ -975,6 +978,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: kindSign('page', 12), title: fileName(tab.path) };
     case 'form':
       return { glyph: kindSign('form', 12), title: 'Form' };
+    case 'row':
+      return { glyph: kindSign('page', 12), title: rowTabTitle(tab) };
     case 'newest':
       // By the newest row's title as it was last read: the pin itself names only the table and the date. Drawn as the
       // page it opens (card 1014: never a letter a font may lack).

@@ -257,7 +257,7 @@ impl Collections {
             }
         }
         for one in std::iter::once(&mut record).chain(&mut with) {
-            one.data.retain(|name, _| collection.field(name).is_some());
+            one.data.retain(|name, _| collection.field_or_page(name).is_some());
         }
         // Back in its place, or after the last of what it is shown with.
         let column = record.data.get(crate::board::COLUMN).and_then(Value::as_str).map(str::to_string);

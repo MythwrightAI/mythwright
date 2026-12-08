@@ -48,6 +48,8 @@ pub const RESERVED: &[&str] = &[
     "edited_by",
     "title",
     "body",
+    // A row's page (card 1114, `typed::paged`), which every row of a table has without declaring it.
+    "page",
 ];
 
 /// The most letters a column is called by, and the most a name has.
