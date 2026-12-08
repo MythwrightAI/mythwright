@@ -213,16 +213,17 @@ try {
   );
   expect('the list to be at its end', await page.locator('.messages').evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight < 2));
   await page.screenshot({ path: `${out}/carried-5-typing.png` });
-  // A picture pasted while somebody is writing waits over the box and over the line that says so, flush with the
-  // box and outside it, and moves nothing: not the line, not the box, not the list.
+  // A picture pasted while somebody is writing waits in the box, under what is written (card 1128): the line that
+  // says who is writing stays at the box's top, and the list at its newest message, whole above the box.
   await paste(box, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
-  await page.locator('.composer-over .attaching-picture').waitFor();
+  await page.locator('.composer-box .attaching-picture').waitFor();
   await standOneOverAnother(page, expect, 'while somebody is writing');
   const waited = await placed();
   expect(
-    `nothing to move as a picture came to wait: the box was at ${busy.written.y} and is at ${waited.written.y}, the line at ${busy.said.y} and ${waited.said.y}, the list ${busy.list.height} and ${waited.list.height} tall`,
-    waited.written.y === busy.written.y && waited.written.height === busy.written.height && waited.said.y === busy.said.y && waited.list.height === busy.list.height,
+    `the last thing said to stay whole above where one writes as a picture came to wait: it ends at ${waited.last.y + waited.last.height}, the list at ${waited.list.y + waited.list.height}`,
+    waited.last.y + waited.last.height <= waited.list.y + waited.list.height + 0.5 && waited.written.height === busy.written.height,
   );
+  expect('the list to stay at its end', await page.locator('.messages').evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight < 2));
   {
     const near = await page.locator('.composer').boundingBox();
     await page.screenshot({ path: `${out}/carried-5-typing-attaching.png`, clip: { x: busy.list.x, y: near.y - 140, width: near.x + near.width - busy.list.x, height: near.height + 140 } });
