@@ -13,6 +13,8 @@
 //     at its right; Members' tabs under its title too; at 390 the tabs under the title and inside the screen;
 //   - card 1102: the Processes card's edges, left and right, are its own ground from the row of its tools to its foot:
 //     no line of the page's darker ground at its left edge (nor at its right) where its table begins;
+//   - card 1104: in a window 1,100 tall the card reaches the window's foot, and its count and page controls are held at
+//     its bottom, in sight with the table at its top;
 //
 // Run with SCHEME=light too (`activitypage-*.png`).
 import { execFile, spawn } from 'node:child_process';
@@ -149,6 +151,23 @@ try {
   expect(`the card's ground at its left and right edges from its tools to its foot, nothing darker, got ${JSON.stringify(painted)}`, painted.count === 0);
   const card = await panel.boundingBox();
   await page.screenshot({ path: `${out}/activitypage-edge-${scheme}.png`, clip: { x: card.x - 4, y: card.y + 60, width: 220, height: 160 } });
+
+  // ── Card 1104: the card reaches the window's foot, its count and pages held at its bottom ──
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.waitForFunction(() => innerHeight === 1100);
+  const footed = await page.evaluate(() => {
+    const view = document.querySelector('.view:not([data-away])');
+    const card = view.querySelector('.processes-panel').getBoundingClientRect();
+    const pager = view.querySelector('.processes-panel .pager');
+    const count = view.querySelector('.processes-panel .grid-count');
+    const box = (el) => el && { top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom };
+    return { foot: view.getBoundingClientRect().bottom, card: { top: card.top, bottom: card.bottom }, pager: box(pager), count: box(count), scrolled: view.querySelector('.processes-panel .grid-scroll').scrollTop };
+  });
+  expect(`the card within 32px of the window's foot, got ${JSON.stringify(footed)}`, footed.foot - footed.card.bottom <= 32 && footed.card.bottom <= footed.foot);
+  expect(`its count and pages held in sight at its bottom with the table at its top, got ${JSON.stringify(footed)}`, footed.pager && footed.count && footed.scrolled === 0 && footed.pager.bottom <= footed.card.bottom && footed.pager.top >= footed.card.bottom - 64 && footed.count.top >= footed.card.bottom - 64);
+  await page.screenshot({ path: `${out}/activitypage-foot-${scheme}.png` });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.waitForFunction(() => innerHeight === 860);
 
   // ── At a phone's width ──
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
