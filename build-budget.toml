@@ -614,6 +614,16 @@ behaved_decided = 28810
 # found by `PERIOD=1` (when, a tenth of a second at a time) and the
 # threads it names, not a figure to raise.
 [rest]
+# Held by `ui/scripts/restrate.mjs` and `restrate-tabs.mjs`. A wake is a
+# thread giving up its processor to wait and woken again (its voluntary
+# switches); the times the machine takes one off a processor are said apart
+# and are not wakes. Wakes and frames are held always: they are the
+# factory's and the page's whatever runs beside them. Processor time a
+# minute (each `_ms`) is held only where its minutes were quiet
+# (`ui/scripts/machine.mjs`), and said otherwise: on a busy machine the same
+# work takes more of it (card 986: the page read 63 and 70 against 60
+# beside a train, its client the release's byte for byte, and 67 on
+# 2026-12-08 at a load of 21), so a ceiling met there says nothing.
 # The daemon's processor time a minute, no page open, in ms (3 measured).
 daemon_ms = 10
 # The daemon's threads woken a minute, no page open (38 measured).
@@ -626,6 +636,11 @@ daemon_page_wakes = 80
 # measured, about one wake of its main thread a second: the client's own
 # timers, which card 960 will name).
 page_ms = 60
+# The page's renderer's wakes a minute at rest (card 986): its main thread
+# about once a second and the browser's own pool of threads (135 to 196
+# measured, a board's table and a topic's page with four tabs kept drawn).
+# A timer of the client's own a tenth of a second would add 600.
+page_wakes = 400
 # Frames the page draws in ten seconds at rest: none, as nothing on it
 # moves (0 measured; a mark that breathed for ever drew 606 in five, card
 # 955). A few are let by for a cursor's blink in a field that has the focus.
@@ -638,6 +653,9 @@ page_frames = 5
 # drew 20 with it: the browser's blink, not the page's).
 other_pages_ms = 200
 other_pages_frames = 5
+# The most wakes a minute any of those pages' renderers takes (card 986; 268
+# to 304 measured, the start page the most).
+other_pages_wakes = 600
 
 # A start of a factory of the size of one in use (card 862): the daemon
 # stopped and started again by `cargo xtask reinstall`, whose factory has
