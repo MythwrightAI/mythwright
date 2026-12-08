@@ -7,6 +7,7 @@ use behaviour::{EventSpec, ValueType::*};
 /// history tells it.
 pub const HELD: &str = "held";
 const HELD_IS: &str = "that the keeper of its model made or took away a row it holds, which no history tells";
+const BATCH_IS: &str = "how many rows of its table were done to together with it, in the one write, as somebody chose them (card 1091)";
 
 pub fn events() -> Vec<EventSpec> {
     let carried = "what the record holds of each field its table says is `said` with it, by the field's name: a text \
@@ -243,14 +244,16 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(typed::earlier::KEY, List, earlier)
             .maybe(typed::automations::CHAIN, List, chain)
             .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change")
-            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
+            .maybe(crate::batch::BATCH, Number, BATCH_IS),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
-            .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
+            .maybe("trash", String, "what the record it went with is in the Trash, or what it and the rows chosen with it are (`batch`), which gives it back with them; left out where it went at once")
             .maybe("into", String, "where it was moved, `the Trash`, for its history to say; left out where it went at once")
             .maybe("carried", String, "the record it is now, of the table it was carried into, by its id")
             .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
-            .maybe(HELD, Bool, HELD_IS),
+            .maybe(HELD, Bool, HELD_IS)
+            .maybe(crate::batch::BATCH, Number, BATCH_IS),
         record("record.reworded", "A number a record held came to a word, as its field was declared a choice that says what nothing stands for: once, as the table is declared so.")
             .field("field", String, "the field, which was a number and is a choice")
             .field("was", Number, "the number it held")

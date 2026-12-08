@@ -23,6 +23,7 @@ mod appearance;
 mod arranged;
 mod articled;
 mod automated;
+mod batched;
 mod begun;
 pub(crate) mod behaved;
 pub(crate) mod bookmarked;
@@ -125,6 +126,7 @@ pub fn router(app: App) -> Router {
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())
+        .merge(batched::routes())
         .merge(byhand::routes())
         .merge(routed::routes())
         .merge(talked::routes())

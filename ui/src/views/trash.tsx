@@ -16,13 +16,13 @@ import { SHOWN_VIEW } from '../away.ts';
 import { spaceAsked } from '../spaced.ts';
 
 /** What every page that deletes says once the daemon has answered: moved to the Trash, with Undo, or deleted at once. */
-export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string): void {
+export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string, several = false): void {
   if (!answer) return;
   if (!answer.trash) return toast(`${called}: ${movedSaid(0, answer.with)}`);
   const id = answer.trash;
   toast(`${called}: ${movedSaid(answer.kept ?? null, answer.with)}`, false, () => {
     // Where it came back is said where it is not where it was: a page whose page above it is gone.
-    void attempt(() => restore(id)).then((back) => back && toast(back.said ?? `${called} is back.`));
+    void attempt(() => restore(id)).then((back) => back && toast(back.said ?? `${called} ${several ? 'are' : 'is'} back.`));
   });
 }
 

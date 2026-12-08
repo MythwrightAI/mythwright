@@ -28,7 +28,7 @@ import { closedWhy, keptSaid, offered } from '../byhand.ts';
 import { coalesce } from '../events.ts';
 import { banded } from '../groups.ts';
 import { rowWords } from '../sits.ts';
-import { agents, attempt, collections, draftOf, drawer, keepDraft, openTab, projectName } from '../store.ts';
+import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
@@ -66,6 +66,11 @@ import { DesignReview } from './designagent.tsx';
 import { releasesOf } from '../releasing.ts';
 import { ReleaseCards } from './releasecards.tsx';
 import { thingCalled } from './viewfind.tsx';
+import { ChosenBar, RowSteps } from './chosenbar.tsx';
+import { count as chosenCount, NONE, without } from '../rowschosen.ts';
+import type { Chosen } from '../rowschosen.ts';
+import { rowsApi } from '../rowsapi.ts';
+import { mayChoose } from '../icons.ts';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -256,6 +261,46 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   // What its records name, where a field names records of another table.
   const others = useNamed(project, table?.fields ?? [], name);
 
+  // Rows chosen to be acted on together (card 1091), of the view as it stands: another view, filter, sort or search lets
+  // go of them, and a row taken away by anyone is let go of.
+  const [chosen, setChosen] = useState<Chosen>(NONE);
+  const choosingOf = JSON.stringify([views.at, find, views.filter, sort]);
+  useEffect(() => setChosen(NONE), [choosingOf]);
+  useEvents(['record.removed'], (event) => event.data?.project === project && event.data?.collection === name && setChosen((was) => without(was, [String(event.data?.id)])), [project, name]);
+  // Rows given back from the Trash come back where they stood, among rows read already: the view is read again around
+  // where the reader is, once for all that came back together.
+  const readNow = useRef(reading);
+  readNow.current = reading;
+  const restored = useMemo(() => coalesce(() => readNow.current.again(), 120), []);
+  useEvents(['record.created'], (event) => event.data?.restored === true && event.data?.project === project && event.data?.collection === name && restored(), [project, name, restored]);
+  const asking = { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, find };
+  const anyChosen = chosenCount(chosen, counted?.count ?? 0) > 0;
+  // Escape lets go of them, where nothing in the table is open and, on the table's own page, no row's form is over it.
+  // Listened for all along and asked of what is chosen as the key comes: listened for only once something was chosen, an
+  // Escape pressed as the first row was chosen came before the listening did.
+  const choosingNow = useRef(anyChosen);
+  choosingNow.current = anyChosen;
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !choosingNow.current || (!aside && document.querySelector('.drawer')) || document.querySelector(`${OPEN}, .iconpick, .headmenu, .dropdown`)) return;
+      event.stopPropagation();
+      choosingNow.current = false;
+      setChosen(NONE);
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [aside]);
+  // The ids of a run's rows not in hand, read where they stand in the view.
+  const readIds = async (band: string | null, from: number, many: number) => {
+    const ids: string[] = [];
+    while (ids.length < many) {
+      const read = await rowsApi.window(project, name, { ...asking, band, from: { at: from + ids.length }, limit: Math.min(200, many - ids.length) });
+      if (read.rows.length === 0) break;
+      ids.push(...read.rows.map((row) => row.id));
+    }
+    return ids;
+  };
+
   // In the drawer, Escape is first for what is open in the table (`opens`).
   const shown = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -338,7 +383,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const called = titleField(table.fields);
   // A field that names a record of this table is chosen from its own rows.
   const named: Named = { ...others, [name]: { fields: table.fields, rows: rows ?? [] } };
-  const open = (row: Row) => {
+  // Several opened one after another (the chosen rows' Open each), each form has the way to the next and back at its head.
+  const open = (row: Row, _apart?: boolean, steps?: { rows: Row[]; at: number }) => {
     // From the drawer, its form takes the table's place there, and gives it back.
     if (aside) return openRow(project, name, row, () => openAside(project, name));
     drawer.value = {
@@ -349,7 +395,12 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           <Whole
             key={row.id}
             // On the line of its tabs, at their right (card 880).
-            acts={<RowLink project={project} name={name} id={row.id} />}
+            acts={
+              <>
+                {steps && <RowSteps at={steps.at} of={steps.rows.length} go={(at) => open(steps.rows[at]!, false, { rows: steps.rows, at })} />}
+                <RowLink project={project} name={name} id={row.id} />
+              </>
+            }
             project={project}
             name={name}
             row={row}
@@ -449,6 +500,26 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         />
       </div>
       <div class="table-body">
+      {views.layout === 'table' && counted && (
+        <ChosenBar
+          project={project}
+          name={name}
+          table={table}
+          words={words}
+          chosen={chosen}
+          shown={counted.count}
+          asked={asking}
+          writes={hand.changes && hand.removes && table.store === 'local' && name !== 'board' && mayChoose(me.value?.principal.scopes ?? [], table)}
+          people={people}
+          named={named}
+          onChoose={setChosen}
+          onDone={() => {
+            if (whole) reload();
+            reading.again();
+          }}
+          onOpenEach={(rows) => open(rows[0]!, false, { rows, at: 0 })}
+        />
+      )}
       {views.layout !== 'table' && views.layout !== 'chart' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">
@@ -466,6 +537,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           brings={false}
           rows={rows ?? []}
           reads={{ reading, sort, setSort, large: (counted?.of ?? 0) > SMALL }}
+          choose={views.layout === 'table' && counted ? { chosen, onChoose: setChosen, shown: counted.count, read: readIds } : undefined}
           // Too large to be read whole, a chart of it reads its own rows, at most so many (`chartlayout.tsx`).
           unheld={counted !== null && !whole ? counted.of : null}
           people={people}

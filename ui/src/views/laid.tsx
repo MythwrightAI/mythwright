@@ -43,6 +43,7 @@ import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { Tag } from './tag.tsx';
 import { TableLayout } from './windowed.tsx';
 import type { Reads } from './windowed.tsx';
+import type { RowsChoosing } from './rowschoose.tsx';
 import type { Rows } from './table.tsx';
 import { showView, viewShown } from '../viewshown.ts';
 import { copyName } from '../viewmenu.ts';
@@ -432,6 +433,8 @@ interface LaidProps extends Rows {
   byHand?: boolean;
   /** Where the page reads the table a window at a time, laid out as a table (`rowsread.ts`). */
   reads?: Reads;
+  /** Where its rows may be chosen to be acted on together, laid out as a table (`rowschoose.tsx`). */
+  choose?: RowsChoosing;
   /** How many rows the table has, where the page counted them and holds none of them (too many to read whole): a chart reads its own. */
   unheld?: number | null;
   /** The row marked as the one asked for, by its id: in a table and a graph. */
@@ -449,7 +452,7 @@ interface LaidProps extends Rows {
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, brings, onBeside, called, under, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, brings, onBeside, called, under, choose, ...all }: LaidProps) {
   const { layout, by } = views;
   // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
   const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
@@ -505,7 +508,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // Rows that make a tree are set in under what they are under where the table is in the tree's order: neither sorted nor gathered.
   if (layout === 'table' && under && views.sorts.length === 0 && !views.group) shown.depth = depthsOf(shown.rows, all.rows, under);
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} brings={brings} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} brings={brings} choose={choose} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);

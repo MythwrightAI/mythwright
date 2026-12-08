@@ -98,6 +98,8 @@ export function whereSaid(one: Pick<Trashed, 'kind' | 'project' | 'table' | 'thi
   const project = projectName(one.project);
   switch (one.kind) {
     case 'record':
+      // Rows chosen and deleted together are one thing here, given back together (card 1091).
+      if (one.with) return `${one.with + 1} rows of ${project}'s ${one.table ?? 'table'}, given back together`;
       return one.table === 'board' ? `a card of ${project}'s board` : `a row of ${project}'s ${one.table ?? 'table'}`;
     case 'file':
       return `${one.thing} in ${project}`;

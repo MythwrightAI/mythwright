@@ -104,7 +104,7 @@ export function besideOffered(project: string, sat: Sat<Collection>[]): Offered[
 }
 
 /** Hands the browser a text to save as a file. */
-function saveAs(name: string, text: string): void {
+export function saveAs(name: string, text: string): void {
   const address = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = address;

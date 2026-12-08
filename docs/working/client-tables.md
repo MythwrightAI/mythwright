@@ -5,7 +5,7 @@ sit beside another, tables not written by hand, column groups, scope-list cells,
 views, windowed reading of large tables and live updates, column icons, column heads and their
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
-Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
+Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `rowschoose.tsx`, `chosenbar.tsx`,
 `headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`, `colourpart.tsx`,
 `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
@@ -1063,6 +1063,40 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   cards.
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
+
+## Rows chosen and acted on together
+
+- **A table's rows are chosen as Notion chooses them** (card 1091; `ui/src/rowschosen.ts`, plain values with cases;
+  `views/rowschoose.tsx` in the table; `views/chosenbar.tsx`, the bar). A table's own page (`records.tsx`) lets them be
+  chosen where it is laid out as a table; another page that draws a table (a library, a board) hands it no `choose`, and
+  nothing is chosen there.
+- A box stands at the start of each row's first cell, laid out always and shown (`visibility`) where the row is pointed
+  at or has the keyboard, and on every row once any is chosen (`grid-choosing`); the head's first column has the box that
+  chooses every row. Pressed, a box chooses its row or lets it go, and the run begins there; Shift with a press on a box
+  chooses the run from there to it (in one band; rows of it not read are read where they stand, `read`); Ctrl or Cmd with
+  a press anywhere on a row adds or takes it, and the cell is not opened; Shift with a press on a row, once something is
+  chosen, chooses the run. On a phone a finger resting on a row (`LONG_PRESS`) chooses it, and while any is chosen a tap
+  chooses. By the keys: Shift and Space chooses the row the keyboard is on, Shift and Up or Down goes on a row and carries
+  the run to it, Ctrl or Cmd and A chooses every row, and Escape lets go where nothing in the table is open and no row's
+  form is over the table. A row chosen says so (`aria-selected`, on the lit row's ground).
+- **The head's box chooses every row the view shows, not the window drawn** (`EVERY`): it is kept as every row but those
+  let go of since, counted from the daemon's count, and only read, a window of 200 at a time, once something is done to
+  them (`chosenIds`, `chosenRows`). Rows chosen one by one are read by their ids, 100 at a time, where their words are
+  wanted. Another view, filter, sort or search lets go of all of them, and a row taken away by anyone is let go of.
+- A row is drawn again only where it is chosen or let go of: whether it is chosen is among what its `Kept` is drawn from,
+  and what its box does is read from a ref as it is pressed, never from what it was drawn with.
+- **The bar** stands over the foot of the table, in its middle (across the foot on a phone), so that nothing of the table
+  moves as the first row is chosen. It says how many are chosen and offers, each where the reader may do it to every row
+  (a table of the factory's own database, written by hand, that is no board, and whose records they may write):
+  **Set…** (a column, its value as a form takes it, and Set on N), **Delete** (into the Trash as one thing, with Undo,
+  which gives them all back), **Copy** (a line of the columns' heads and a line a row, a tab between cells, `asText`),
+  **Export CSV** (the chosen rows as a table's CSV is written), **Open each** (the first chosen row's form, with the way to
+  the next and back at the drawer's head, `RowSteps`) and × to let go. A table kept outside the factory, or whose rows
+  what keeps it writes, offers Copy and Export CSV alone.
+- What deletes or sets is one request for every row (`POST …/records/batch`, `rowsApi.batch`), which the daemon checks row
+  by row and refuses whole, never a request a row. `rowschosen.mjs` checks all of it.
+- A board's cards are not chosen yet: moving a card is the board's own event, with what each column's rules ask of it,
+  and a batch of moves and deletions of cards checked together is a route of the board's of its own to come.
 
 ## The scrollbar beside the rows
 

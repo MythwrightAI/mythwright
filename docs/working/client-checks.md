@@ -705,6 +705,15 @@ part of itself; that one is not run alone.
   (`rowfound-sweep-*.png`), then held over the frozen cells too with nothing moving; another row opened taking the
   mark; a search that leaves it out said at the top of its form, Show it clearing it and the box; with less motion,
   marked at once and no sweep.
+- `rowschosen.mjs` (card 1091): a table of 450 notes, more than the window drawn. At 1280: a row's box shown where the
+  row is pointed at and on no other; pressed, its row chosen and every box shown; Shift with a press on a box chooses the
+  run, Ctrl with a press on a row's cell adds and takes a row, never opening the cell; Escape lets go. By the keys:
+  Shift and Space, Shift and Down twice, Ctrl and A, Escape. The head's box chooses all 450; Copy puts a line of heads and
+  450 lines on the clipboard; Export CSV writes 451 lines; Set… gives every row a column's value in one request to the
+  daemon and none a row; two rows deleted in one request, into the Trash, both back by Undo; Open each opens the first
+  chosen row's form with `1 of 2` and Next to the second. At 390 by touch: a finger resting on a row chooses it (held by
+  the protocol's touches until the bar says so), a tap chooses another, the head's box all, × lets go, and the bar is
+  inside the window (`rowschosen-*.png`).
 - `rowshade.mjs` (card 1024): a table of five interests, in dark and light, at 1280 and at a phone's 390: a row opened
   from its own table, and one pressed where the table is unfolded in the side panel (wide, a second one pressed with
   the table showing), each marks that row alone: the mark drawn by each of its cells, never the row's own (a table's

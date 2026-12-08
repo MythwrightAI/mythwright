@@ -65,6 +65,9 @@ import { actorNamed } from '../actornamed.ts';
 import { PLAIN, tintClass } from '../tinting.ts';
 import { sweepFrom } from '../rowfound.ts';
 import type { PagedDrawing } from './pagedrows.tsx';
+import { usePicks } from './rowschoose.tsx';
+import type { RowsChoosing } from './rowschoose.tsx';
+import { count as chosenCount, has as isChosen } from '../rowschosen.ts';
 
 /** How the page reads the table a window at a time: what it has read, and what the view is sorted by, which it reads by. */
 export interface Reads {
@@ -100,6 +103,8 @@ interface TableProps extends Rows {
   /** Whether the table is brought to `current` as it is asked (the default), or `current` is only marked: a row's drawer
    *  opened over a table already showing leaves the table where it is (card 976, `records.tsx`). */
   brings?: boolean;
+  /** Where rows may be chosen to be acted on together (`rowschoose.tsx`): what is chosen and what chooses. */
+  choose?: RowsChoosing;
 }
 
 /** A choice of the reader's that is kept in this browser. */
@@ -228,6 +233,9 @@ export function TableLayout(props: TableProps) {
   const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null, props.sought?.trim() ?? '']));
   const counted = reads?.reading.counted ?? null;
   const drawing = size ? pagedDrawing(all, size, pages, counted?.whole ?? true, sizes) : all;
+  // Rows chosen to be acted on together, where the page lets them be: a box at each row's start and in the head.
+  const picks = usePicks(props.choose, drawing);
+  const anyChosen = props.choose && chosenCount(props.choose.chosen, props.choose.shown) > 0;
   // The figures at the feet of the columns, where the view says any of a column that is drawn.
   const figures = fields.map((field) => ({ field, which: view?.figures?.[field.name] })).filter((one) => one.which && fits(one.field.kind, one.which));
 
@@ -242,15 +250,16 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth, !!picks];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
-  const line = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => (
-    <Kept key={`${band} ${row.id}`} same={[turn, row, band, rank, kept, mark, marked]} draw={() => drawLine(row, band, rank, kept, mark, marked)} />
-  );
+  const line = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
+    const chosen = props.choose ? isChosen(props.choose.chosen, row.id) : false;
+    return <Kept key={`${band} ${row.id}`} same={[turn, row, band, rank, kept, mark, marked, chosen]} draw={() => drawLine(row, band, rank, kept, mark, marked, chosen)} />;
+  };
   /** One row. A record that holds several of what the rows are gathered by is drawn under each, and is one record all the same. */
-  const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
+  const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean, chosen = false) => {
     // Counted for the checks, which hold a change of one row to drawing that row alone (`hovering.mjs`).
     countDrawn('row');
     // A row opens into what is under it where there is something: every row, unless the table says which (`opens`).
@@ -262,7 +271,7 @@ export function TableLayout(props: TableProps) {
     return (
       <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
-        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} ref={props.current === row.id ? sweepFrom : undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
+        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} ref={props.current === row.id ? sweepFrom : undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', chosen && 'grid-chosen', tintClass(tinted.row, 'row'))} aria-selected={picks ? chosen : undefined} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
           {fields.map((field, nth) => {
             // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
             const value = valueOf(row, field);
@@ -274,10 +283,11 @@ export function TableLayout(props: TableProps) {
               <td
                 key={field.name}
                 style={deep > 0 ? [put(nth), `--depth:${deep}`].filter(Boolean).join(';') : put(nth)}
-                class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', deep > 0 && 'grid-nested', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))}
+                class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', field === title && props.within && 'grid-turns', deep > 0 && 'grid-nested', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))}
                 aria-description={tinted.cells[field.name]?.said}
                 data-depth={deep > 0 ? deep : undefined}
               >
+                {picks && nth === 0 && picks.box(row.id, kept ?? keyOf(null), rank ?? 0, called, chosen)}
                 {field === title && turns && (
                   <button
                     class="grid-turn"
@@ -398,10 +408,11 @@ export function TableLayout(props: TableProps) {
       // It is the one stop of Tab in the table: the arrows go into its cells from it, each cell tabbed past (`gridkeys.ts`).
       tabIndex={0}
       onFocusIn={windowed.focused}
+      onKeyDown={picks?.keyed}
       data-scrolls-itself={windowed.paging ? '' : undefined}
     >
       {windowed.live}
-      <table ref={table} role="grid" class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded')} data-windowed={reads ? '' : undefined}>
+      <table ref={table} role="grid" class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded', picks && 'grid-choosable', anyChosen && 'grid-choosing')} aria-multiselectable={picks ? true : undefined} data-windowed={reads ? '' : undefined}>
         <thead>
           {headed(bands) && (
             <tr class="grid-bands">
@@ -417,7 +428,8 @@ export function TableLayout(props: TableProps) {
           )}
           <tr>
             {fields.map((field, nth) => (
-              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
+              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
+                {picks && nth === 0 && picks.head()}
                 <ColumnHead
                   field={field}
                   known={field === title}
@@ -443,7 +455,7 @@ export function TableLayout(props: TableProps) {
             ))}
           </tr>
         </thead>
-        <tbody ref={windowed.body}>
+        <tbody ref={windowed.body} onClickCapture={picks?.clicked} onPointerDown={picks?.pressed}>
           {windowed.drawn}
           {adding && (
             <tr>
