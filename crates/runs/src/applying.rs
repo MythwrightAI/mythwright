@@ -1,10 +1,9 @@
 //! What is asked of the conductor when a behaviour is applied, and what it
-//! answers.
+//! answers, with how an instance came to what was applied over it (`Took`).
+//! Out of `runner`, which offers each under the name it had.
 
 use behaviour::Labels;
 use kernel::{Fields, Principal};
-
-use crate::update::Took;
 
 /// A request to start, or apply again, an instance of a behaviour.
 #[derive(Clone, Debug)]
@@ -30,10 +29,10 @@ pub struct Apply {
     /// The environment of its project's the instance is to run under,
     /// where somebody asks for one: what a step starts, and what an
     /// instance applies for itself, run under that instance's
-    /// ([`crate::environs`]).
+    /// (`runner::environs`).
     pub environment: Option<String>,
     /// What looks after it, where it is applied at the top and whoever
-    /// applies it says: the installed answer ([`crate::Supervisors`]) is
+    /// applies it says: the installed answer (`runner::Supervisors`) is
     /// not asked then. Nothing for what is applied under a parent.
     pub supervisor: Option<String>,
 }
@@ -72,4 +71,17 @@ pub struct Applied {
     /// came to it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub took: Option<Took>,
+}
+
+/// How an instance came to what was applied over it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Took {
+    /// Its steps ran again.
+    Again,
+    /// It was carried over: what the text says under `on_update` was done
+    /// in place of its steps.
+    Carried,
+    /// It took the text where it was, and nothing was run again.
+    InPlace,
 }
