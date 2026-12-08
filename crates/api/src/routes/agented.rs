@@ -286,8 +286,8 @@ async fn agent_give(
     if (scopes.is_none() && project.is_none() && hears.is_none()) || beside {
         return Err(Error::invalid(
             "an agent is changed here by `scopes`, what it is to hold, all of it, as a list; by `project`, the \
-             project it is to work in, or `null` for none; of an external agent, by `hears`, the kinds of line \
-             of its inbox it is delivered; or by more than one; nothing else of it is changed",
+             project it is to work in, or `null` for none; or by both; and an external agent by `hears` too, the \
+             kinds of line of its inbox it is delivered; nothing else of it is changed",
         )
         .into());
     }
