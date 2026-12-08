@@ -414,7 +414,11 @@ try {
   await open(page, 'Zone');
   const edge = await laidOut(page, 'at the right edge');
   const last = await boxOf(pressed(page, 'Zone'));
-  expect(`the menu at the right edge to be under its head still, got ${JSON.stringify(edge.panel)} under ${JSON.stringify(last)}`, edge.panel.top >= last.y + last.height && edge.panel.left < last.x + last.width);
+  // Under its head where there is room for it there, and else wholly in the window (`placed`): a text's menu, which
+  // offers Group too (card 1094), is taller than the room under a head this far down.
+  const room = page.viewportSize();
+  const inWindow = edge.panel.top >= 8 && edge.panel.bottom <= room.height - 7 && edge.panel.right <= room.width - 7;
+  expect(`the menu at the right edge to be under its head still, or wholly in the window, got ${JSON.stringify(edge.panel)} under ${JSON.stringify(last)}`, (edge.panel.top >= last.y + last.height || inWindow) && edge.panel.left < last.x + last.width);
   await page.screenshot({ path: `${out}/headed-02-at-the-right-edge.png` });
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });

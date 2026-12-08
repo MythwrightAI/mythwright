@@ -499,6 +499,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   again on `board.item.*`, and **Mark released** (the day, today unless changed, and an optional git
   tag, written as one change). The row is followed on `record.updated`, since the form is of the
   row as it was opened. `cardreleases.mjs` checks it.
+- **By a text column** (card 1094, as Notion has it): every text but the one a record is called by
+  is offered in Group whether or not rows are in hand (`groupable`; a table read a window at a time
+  has none), each of its words a band in order of the words, and the rows that say nothing last under
+  `No <column>` (`noneCalled`; any other kind keeps `Ungrouped`). The title, and a list, are offered
+  where two rows in hand share a thing of it, as before. A table draws at most `MOST_BANDS` (100)
+  bands that hold something, and the band of none, and counts the rest at its foot, `and 5 more
+  groups` (`drawnBands`, with the daemon's `more_bands` past its own 500). A number or a date is not
+  offered: each value its own band is no use, and bucketing them as Notion does (ranges, days, weeks)
+  needs the daemon to band by a bucket, which it does not yet. `groupedtext.mjs` checks it.
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across

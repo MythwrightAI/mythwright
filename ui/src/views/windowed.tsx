@@ -24,7 +24,7 @@ import { frozen } from '../columns.ts';
 import { countDrawn } from '../drawn.ts';
 import { called as figureCalled, figure, fits, meaning, written } from '../figures.ts';
 import { banded, headed, headings } from '../groups.ts';
-import { bandCalled } from '../ordered.ts';
+import { bandCalled, drawnBands } from '../ordered.ts';
 import type { Band } from '../ordered.ts';
 import type { Placed, Reading } from '../rowsread.ts';
 import { isScopes } from '../scopes.ts';
@@ -474,6 +474,11 @@ export function TableLayout(props: TableProps) {
                 {counted && !counted.whole ? 'at least ' : ''}
                 {count.toLocaleString()} {count === 1 ? what : many(what)}
               </span>
+              {(drawing.more ?? 0) > 0 && (
+                <span class="grid-count faint grid-more-bands">
+                  and {drawing.more} more {drawing.more === 1 ? 'group' : 'groups'}
+                </span>
+              )}
               {reads?.reading.error && <span class="grid-count faint grid-unread">{reads.reading.error}</span>}
               {/* Read a page at a time and gathered by no column, the pager stands at the table's foot, where it has more than one page; a band's beside its head. */}
               {size && pagesOf(count, size) > 1 && !drawing.bands.some((band) => band.headed) && (
@@ -535,11 +540,12 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
   const inHand = useMemo(() => {
     if (reads) return new Map<string, { band: Band | null; rows: Row[] }>();
     const inOrder = (rows: Row[]) => (sort.length > 0 || !props.ordered ? sorted(rows, fields, sort) : rows);
-    if (gathered.all && by) return new Map(gathered.all.map((band) => [keyOf(band.key), { band, rows: inOrder(band.rows) }]));
+    if (gathered.all && by) return new Map(drawnBands(gathered.all).drawn.map((band) => [keyOf(band.key), { band, rows: inOrder(band.rows) }]));
     return new Map([[keyOf(null), { band: null, rows: inOrder(props.rows) }]]);
   }, [!!reads, props.rows, gathered.all, by, JSON.stringify(sort), order, props.ordered]);
   if (!reads) {
     return {
+      more: gathered.all && by ? drawnBands(gathered.all).more : 0,
       bands: [...inHand.entries()].map(([key, { band, rows }]) => ({ key, count: rows.length, open: !band || !gathered.folded.includes(band.key), headed: band !== null })),
       head: (key) => {
         const band = inHand.get(key)?.band;
@@ -553,9 +559,12 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
       },
     };
   }
+  // At most so many bands drawn, the rest counted at the foot with those the daemon did not say (card 1094).
+  const drawnSaid = bandsSaid ? drawnBands(bandsSaid) : null;
   return {
-    bands: bandsSaid
-      ? bandsSaid.map((band) => ({ key: keyOf(band.key), count: band.count, open: !folds.shut(band.key), headed: true }))
+    more: (drawnSaid?.more ?? 0) + (bandsSaid ? (counted?.more_bands ?? 0) : 0),
+    bands: drawnSaid
+      ? drawnSaid.drawn.map((band) => ({ key: keyOf(band.key), count: band.count, open: !folds.shut(band.key), headed: true }))
       : [{ key: keyOf(null), count: counted?.count ?? 0, open: true, headed: false }],
     head: (key) => {
       const said = bandsSaid?.find((one) => keyOf(one.key) === key);
