@@ -151,6 +151,7 @@ mod envrules;
 mod erased;
 mod examples;
 mod experiments;
+mod extending;
 mod extensions;
 mod external;
 mod factoryvisuals;
