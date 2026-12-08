@@ -363,9 +363,9 @@ export function BoardView({ project }: { project: string }) {
   // A board laid out as a table has no Release column until somebody makes a release (`releasing.ts`), and keeps it
   // while a card still names one, as a card's form does: a release taken away is then said to be gone on its card.
   const naming = board.items.map((item) => item.more?.[RELEASE]).find((id) => typeof id === 'string' && id !== '');
-  const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name) && !releaseUnmade(field, releaseRows, naming));
+  const fields = columnsOf(table.fields, table.order_chosen).filter((field) => !hides.includes(field.name) && !releaseUnmade(field, releaseRows, naming));
   // What every row has that the view shows: columns of its table, lines on its cards (`stamps.ts`).
-  const stamped = workedOut(keptStamped, [table.fields], () => [...columnsOf(table.fields), ...stampsOf(table.fields)]);
+  const stamped = workedOut(keptStamped, [table.fields], () => [...columnsOf(table.fields, table.order_chosen), ...stampsOf(table.fields)]);
   const stamps = stampsShown(view, table.fields);
   // A list and a gallery say a card's fields side by side in the order the view's columns stand in; a table works its own out.
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
@@ -530,7 +530,7 @@ export function BoardView({ project }: { project: string }) {
       ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
     ],
     columns: listed({ fields: stamped, groups: table.groups, order: view.columns }, leftOut(view, stamped)),
-    onMove: (name, by) => save(steps(table.groups, name, by, true)),
+    onMove: (name, by) => save(steps(table.groups, name, by, true, table.order_chosen)),
     onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
     properties: stampsOf(table.fields).map((field) => ({ field, shown: stamps.includes(field) })),
     onProperty: (name, shown) => save((view) => ({ name: view.name, kind: view.kind, stamps: turned(view, name, shown) })),
@@ -759,7 +759,7 @@ export function BoardView({ project }: { project: string }) {
           {...laid}
           of={of}
           fields={[...laid.fields, ...stamps]}
-          heads={{ view, fields: stamped, groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
+          heads={{ view, fields: stamped, groups: table.groups, order_chosen: table.order_chosen, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
           lines={lines}
           wrap={wrap}
           ordered={sorts.length > 0}

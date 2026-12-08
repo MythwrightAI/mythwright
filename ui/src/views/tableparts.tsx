@@ -46,6 +46,7 @@ import { AutomationEditor, AutomationShown, AutomationsListed } from './automati
 import { RowSourceLines } from './rowsource.tsx';
 import { signs } from './signs.tsx';
 import { useBeside } from './sits.tsx';
+import { useCarrying } from './carrylines.tsx';
 import type { Tuned } from './viewtune.tsx';
 
 /** A line of a part that opens another part, or does something, drawn as the list's lines are. */
@@ -87,6 +88,12 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
   const may = !files && mayChoose(me.value?.principal.scopes ?? [], table);
   const adding = useRef<HTMLButtonElement>(null);
   const [add, setAdd] = useState(false);
+  // Each line carried by its grip to another place puts its column there for everybody (card 1138); what a record is
+  // known by stays first. A hook, so asked before what is drawn is chosen.
+  const listed = columnsOf(table.fields, table.order_chosen).filter((one) => !one.stamp);
+  const known = titleField(table.fields)?.name;
+  const movable = listed.filter((one) => one.name !== known).map((one) => one.name);
+  const carrying = useCarrying(table, movable, listed.map((one) => one.name), mayChoose(me.value?.principal.scopes ?? [], table));
   const [, name, step] = at.split('/');
   const field = name ? table.fields.find((one) => one.name === name && !one.stamp) : undefined;
   if (field) {
@@ -129,12 +136,13 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
         ? 'A property added here is for everybody who opens the table, and stands at the end of this view.'
         : 'Adding, changing the type of and deleting a property take the scope columns.';
   return (
-    <div class="tools-part-lines">
-      {columnsOf(table.fields)
-        .filter((one) => !one.stamp)
-        .map((one) => (
-          <Line key={one.name} mark={<FieldMark field={one} />} label={heading(one)} hint={kindCalled(one.kind)} opens={`edit/${one.name}`} onPress={() => open(`edit/${one.name}`)} />
-        ))}
+    <div class="tools-part-lines" data-carry-list>
+      {[...listed.filter((one) => one.name === known), ...carrying.order.map((name) => listed.find((one) => one.name === name)!)].map((one) => (
+        <div key={one.name} class={carrying.carried === one.name ? 'tools-carry carried' : 'tools-carry'} data-carry={one.name === known ? undefined : one.name}>
+          {one.name !== known && carrying.grip(one.name, heading(one))}
+          <Line mark={<FieldMark field={one} />} label={heading(one)} hint={kindCalled(one.kind)} opens={`edit/${one.name}`} onPress={() => open(`edit/${one.name}`)} />
+        </div>
+      ))}
       {shaping && (
         <button ref={adding} type="button" class="ghost table-detail" aria-haspopup="dialog" aria-expanded={add} onClick={() => setAdd(!add)}>
           <span class="table-detail-mark" aria-hidden="true">
@@ -143,7 +151,7 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
           <span class="truncate">Add a property</span>
         </button>
       )}
-      {add && <AddColumn of={of} fields={table.fields} groups={table.groups} view={view} beside={null} side={1} opener={adding} onClose={() => setAdd(false)} />}
+      {add && <AddColumn of={of} fields={table.fields} groups={table.groups} chosen={table.order_chosen} view={view} beside={null} side={1} opener={adding} onClose={() => setAdd(false)} />}
       <p class="faint tools-said">{why}</p>
     </div>
   );

@@ -182,7 +182,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
       <Whole
         // On the line of its tabs, at their right (card 880). A document and a mockup have addresses of their own, as files; a card is its board's.
         acts={table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
-        project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table, [project, projectName(project)]).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
+        project={project} name={name} row={row} fields={columnsOf(table.fields, table.order_chosen)} groups={table.groups} people={people} named={named} what={rowWords(table, [project, projectName(project)]).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }
@@ -351,7 +351,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
           if (out.includes('find')) views.seek('');
           else if (out[0]) askFilter(views.at, out[0]);
         };
-        notInView.value = { id: opened, said: outSaid(out, columnsOf(table.fields)), show };
+        notInView.value = { id: opened, said: outSaid(out, columnsOf(table.fields, table.order_chosen)), show };
         return;
       }
       if (notInView.peek()?.id === opened) notInView.value = null;
@@ -369,7 +369,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
       </Empty>
     );
   }
-  const fields = columnsOf(table.fields);
+  const fields = columnsOf(table.fields, table.order_chosen);
   const people: Person[] = agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name }));
   // What one of its rows is called and what several are: in the words it is called for people where it is (`A/B attempts`).
   // A word that would only repeat its project's name says nothing of a row (card 1112).

@@ -373,12 +373,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who said so, as an actor"),
         EventSpec::new(
             "collection.fields",
-            "Somebody who looks at a collection changed its columns: added one, called one something else, changed what one holds or offers, or took one away.",
+            "Somebody who looks at a collection changed its columns: added one, called one something else, changed what one holds or offers, put one somewhere else among them, or took one away.",
         )
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `started` (what moving a blocked card does), `freed` (what becomes of a card whose last blocker is done), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `started` (what moving a blocked card does), `freed` (what becomes of a card whose last blocker is done), `placed` (where it stands among the table's columns, the table's order then chosen: card 1138), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
         .maybe("was", String, "for `renamed`: the name it was kept under before")
         .of_table(),
         EventSpec::new(

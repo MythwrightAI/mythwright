@@ -35,7 +35,9 @@ import { banded } from '../groups.ts';
 import { opensFile } from '../machinefile.ts';
 import { isScopes } from '../scopes.ts';
 import { agents, attempt, collections, me } from '../store.ts';
-import { RENAMING, heading, knownBy, names, renames, said } from '../table.ts';
+import { RENAMING, columns, heading, knownBy, names, renames, said, titleField } from '../table.ts';
+import { mayChoose } from '../icons.ts';
+import { useCarrying } from './carrylines.tsx';
 import type { Field, Group, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
@@ -117,6 +119,9 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
     <PropLines
       project={project}
       library={library}
+      // Every column as the reader sees them stand, which where a property is put is said of: a row's in its table's
+      // order (`columns`), a document's and a link's row as its table keeps them.
+      standing={mayChoose(me.value?.principal.scopes ?? [], library) ? (of ? columns(library.fields, library.order_chosen) : library.fields).map((field) => field.name) : undefined}
       fields={shown}
       groups={of?.groups}
       row={row}
@@ -136,9 +141,15 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
  * The lines themselves, of a row that is or of one being made (`row` null, `rowmaking.tsx`): each field's name, and its
  * value changed in place. `what` is said of a required field that says nothing, where whoever draws them says it.
  */
-export function PropLines(props: { project: string; library: Collection; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; onChange: (field: Field, next: unknown) => void }) {
+export function PropLines(props: { project: string; library: Collection; standing?: string[]; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; onChange: (field: Field, next: unknown) => void }) {
   const { project, library, fields, row, data, closed, kept, noun } = props;
   const people = peopleHere();
+  // Carried to another line by its grip, a property is put there among its table's columns for everybody (card 1138):
+  // where its table says no groups, which are its declaration's; what a record is known by stays first.
+  const known = titleField(library.fields)?.name;
+  const carried = fields.filter((field) => field.name !== known);
+  const carrying = useCarrying(library, carried.map((field) => field.name), props.standing ?? [], props.standing !== undefined && !props.groups?.length);
+  const drawn = carrying.carried ? [...fields.filter((field) => field.name === known), ...carrying.order.map((name) => carried.find((field) => field.name === name)!)] : fields;
   const line = (field: Field) => {
     const why = closed ?? props.closedFor?.(field) ?? null;
     const value = data[field.name];
@@ -146,8 +157,9 @@ export function PropLines(props: { project: string; library: Collection; fields:
     const reads = kept !== null && closed === null;
     const unsaid = props.what !== null && field.required && isEmpty(value) && !why && !reads;
     return (
-      <div key={field.name} class="doc-prop" data-prop={field.name}>
+      <div key={field.name} class={carrying.carried === field.name ? 'doc-prop carried' : 'doc-prop'} data-prop={field.name} data-carry={field.name === known ? undefined : field.name}>
         <dt class="faint" title={noun === 'row' ? (fieldDescription(field) ?? heading(field)) : `${heading(field)}. ${keptWhere(field, library)}`}>
+          {field.name !== known && carrying.grip(field.name, heading(field))}
           {heading(field)}
         </dt>
         <dd>
@@ -172,7 +184,7 @@ export function PropLines(props: { project: string; library: Collection; fields:
       </div>
     );
   };
-  if (!props.groups?.length) return <>{fields.map(line)}</>;
+  if (!props.groups?.length) return <>{drawn.map(line)}</>;
   // Where its table says its columns in groups, a heading over each group's, in the same order as its table's.
   return (
     <>

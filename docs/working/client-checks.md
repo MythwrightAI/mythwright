@@ -974,6 +974,12 @@ part of itself; that one is not run alone.
   a row of a table that asks somebody of every row made from `+ New` without Save, held in the drawer saying what it
   still has to say and made the moment somebody is chosen, the drawer then the row with its page; the row's tab at 390
   wide with every value within the screen, and once in the light (`rowprops-*-<width>-<scheme>.png`).
+- `propsorder.mjs` (card 1138): a table's properties in an order people choose: a row of Shop's articles opened in its
+  tab, title first and the rest by kind; Rating's grip shown as its line is pointed at, carried by it below Url and
+  drawn last once let go; read again (a reload), still last; the table's grid (a view that says no order of its own)
+  with Rating after Url too; `mw table column … --after` saying the order it then stands in; Url one line up from the
+  keyboard (Alt and an arrow on its grip); at 390 wide the same order, a grip on each property but the title within
+  the screen (`propsorder-*-<width>-<scheme>.png`).
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the

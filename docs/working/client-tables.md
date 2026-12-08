@@ -1246,6 +1246,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   client asks for what the table asks before the row exists, as a cell's refusal would have said after.
 - A board's card keeps its own form and its Save for now (`cardform.tsx`, `cardinputs.tsx`): its fields changed in place
   as a row's are is a piece of its own, after this one.
+- **A table's properties in an order people choose** (card 1138), as Notion's: each property of a row (its drawer, its
+  tab), of a document and of a link's row has a grip at the left of its name (`.carry-grip`, drawn on hovering its line
+  or with the caret on it, always on a phone), and so has each line of Edit properties (`EditPart`). Held and moved up
+  or down, the lines stand as they would while it is carried (`useCarrying` in `views/carrylines.tsx`); let go, the
+  column is put there for everybody (`placeColumn` in `shaped.ts`, `PATCH …/fields/{field}` with `after` or `first`,
+  worked out by `spotOf` in `placed.ts` with cases), said of the order the reader sees (`standing`). Alt and an arrow
+  on a grip moves it a line. What a record is known by stays first and has no grip; where the table says groups, which
+  are its declaration's, a row's properties have none (Edit properties still has). There is one order for the table,
+  kept by the daemon (`typed::placed`, the table's `order_chosen`, its fields handed out in it): `columns` in
+  `table.ts` keeps it, where one is chosen, in place of its order by kind, so a row's properties, its form, a new
+  row's, Edit properties, a library's and a board's cards and every view that says no order of its own (a new one)
+  stand in it; a view that says its own keeps it. The table comes back in the new order as `collection.fields` says
+  it changed; nothing is polled. `mw table column <project> <table> <field> --after <column> | --first | --last` does
+  the same. Client check `propsorder.mjs`.
 
 ## A view read a page at a time
 

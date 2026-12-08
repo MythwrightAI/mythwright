@@ -371,6 +371,7 @@ async fn column_change(
     use studio::added::Change;
     let of = || strings(&body, "of").unwrap_or_default();
     let change = match (body.get("label"), text(&body, "kind"), body.get("rename")) {
+        _ if typed::placed::asks(&body) => Change::Placed(typed::placed::read(&body)?),
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
         _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
         _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
@@ -397,8 +398,9 @@ async fn column_change(
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
                  thing it offers called something else: `from` and `to`), `file` (whether its words name a file), `button` (what \
                  a press of a button does), `colours` (the colour of each option of a choice), `shown_on` (whether \
-                 the rows a relation names show the rows that name them) or `shown_chart` (the chart they are drawn as \
-                 there, or null to list them)",
+                 the rows a relation names show the rows that name them), `shown_chart` (the chart they are drawn as \
+                 there, or null to list them) or where it stands among the table's columns (`after` a column, \
+                 `first: true` or `last: true`)",
             )
             .into());
         }

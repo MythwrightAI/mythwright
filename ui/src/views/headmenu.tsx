@@ -62,6 +62,8 @@ export interface Heads {
   /** Every field of the table as columns stand when nothing says otherwise, whatever the view leaves out. */
   fields: Field[];
   groups?: Group[] | null;
+  /** The order somebody put the table's columns in, which `fields` stand in (card 1138). */
+  order_chosen?: readonly string[] | null;
   /** Which table it is, and the instance whose blueprint declared it. */
   name: string;
   owner?: string | null;
@@ -168,7 +170,7 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
       carrying = null;
       carriedNow.current = true;
       // Nobody is told until it is let go; back where it began, nothing is told at all.
-      if (to && to.before !== field.name) heads.change(carries(heads.groups, field.name, to.before));
+      if (to && to.before !== field.name) heads.change(carries(heads.groups, field.name, to.before, heads.order_chosen));
     };
     const move = (moved: PointerEvent) => {
       if (!carrying) {
@@ -242,7 +244,7 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
         />
       )}
       {picking && choosing && <IconPick of={choosing} field={field} opener={button} onClose={() => setPicking(false)} />}
-      {inserting !== null && choosing && heads && <AddColumn of={choosing} fields={heads.fields} groups={heads.groups} view={heads.view} beside={field.name} side={inserting} opener={button} onClose={() => setInserting(null)} />}
+      {inserting !== null && choosing && heads && <AddColumn of={choosing} fields={heads.fields} groups={heads.groups} chosen={heads.order_chosen} view={heads.view} beside={field.name} side={inserting} opener={button} onClose={() => setInserting(null)} />}
     </>
   );
 }
@@ -452,8 +454,8 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       freeze: () => change((now) => ({ ...same(now), freezes: now.freezes === field.name ? null : field.name })),
       hide: () => change((now, fields) => (field.stamp ? { ...same(now), stamps: turned(now, field.name, false) } : { ...same(now), hides: leavingOut(now, fields, field.name, false) })),
       heading: () => change((now) => ({ ...same(now), unheaded: unheading(now.unheaded, field.name, (now.unheaded ?? []).includes(field.name)) })),
-      left: () => change(steps(heads?.groups, field.name, -1), true),
-      right: () => change(steps(heads?.groups, field.name, 1), true),
+      left: () => change(steps(heads?.groups, field.name, -1, false, heads?.order_chosen), true),
+      right: () => change(steps(heads?.groups, field.name, 1, false, heads?.order_chosen), true),
     }[which];
     const opens = which === 'figure';
     const now = which === 'filter' ? (held.length > 0 ? `${held.length} on` : '') : which === 'figure' ? (figure ? called(figure) : '') : '';
@@ -542,7 +544,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           {all.filter((one) => one === 'left' || one === 'right').map(line)}
           {shaped.includes('insert-left') && shape('insert-left', 'Insert left', 'Add a column before this one, for everybody who opens this table', () => onInsert(-1))}
           {shaped.includes('insert-right') && shape('insert-right', 'Insert right', 'Add a column after this one, for everybody who opens this table', () => onInsert(1))}
-          {shaped.includes('duplicate') && choosing && heads && shape('duplicate', 'Duplicate column', 'Add a column beside this one that holds the same kind of thing and offers the same; none of what the rows say here is copied', () => (duplicate(choosing, field, placing({ fields: heads.fields, groups: heads.groups }, heads.view, field.name, 1)), onClose(true)))}
+          {shaped.includes('duplicate') && choosing && heads && shape('duplicate', 'Duplicate column', 'Add a column beside this one that holds the same kind of thing and offers the same; none of what the rows say here is copied', () => (duplicate(choosing, field, placing({ fields: heads.fields, groups: heads.groups, order_chosen: heads.order_chosen }, heads.view, field.name, 1)), onClose(true)))}
           {shaped.includes('delete') && (
             <>
               <div class="headmenu-rule" role="separator" />

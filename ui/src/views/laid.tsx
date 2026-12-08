@@ -183,7 +183,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
   // What the view being looked at leaves out goes with it when it is laid out another way or called something else.
   const hides = leftOut(view, now.fields);
   // Its columns, with what every row has and nobody writes after the table's own (`stamps.ts`).
-  const stamped = door ? columnsOf(now.fields) : [...columnsOf(now.fields), ...stampsOf(now.fields)];
+  const stamped = door ? columnsOf(now.fields, now.order_chosen) : [...columnsOf(now.fields, now.order_chosen), ...stampsOf(now.fields)];
   // Each change is made in its turn, from the views as the change before
   // it left them and not as they are drawn here: two columns switched in
   // the time one save takes were each sent without the other.
@@ -245,7 +245,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
     stamps: door ? [] : stampsShown(view, now.fields),
     lines,
     wrap,
-    heads: { view, fields: stamped, groups: now.groups, name: now.name, owner: now.owner, at: `${project}.${now.name}.${view.name}`, change: save },
+    heads: { view, fields: stamped, groups: now.groups, order_chosen: now.order_chosen, name: now.name, owner: now.owner, at: `${project}.${now.name}.${view.name}`, change: save },
     look,
     // A new view leaves out what its table says is left out to begin with, whatever the one being looked at shows.
     // And shows when its rows were made and last edited, which a view made before it could say is only offered (`stamps.ts`).
@@ -270,7 +270,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
         ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
       ],
       columns: listed({ fields: stamped, groups: now.groups, order: view.columns }, leftOut(view, stamped)),
-      onMove: (name, by) => save(steps(now.groups, name, by, true)),
+      onMove: (name, by) => save(steps(now.groups, name, by, true, now.order_chosen)),
       onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
