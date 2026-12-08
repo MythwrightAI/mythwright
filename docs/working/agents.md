@@ -364,6 +364,31 @@ the stand-in program (`crates/hosting/standin`).
   slot is written), so choosing asks no database more than it did.
 - Kept turns are rows of `turns`, so a daemon started meanwhile finds
   them waiting still. Played by the API suite's `stopping.rs`.
+- **One turn called off** (card 715, `crate::calledoff`): `POST
+  /api/turns/{id}/stop` (`api`'s `routes/calledoff.rs`), `mw agent turn
+  stop <turn>` (`mw agent turns <name>` lists the ids), and Stop on an
+  agent's line among those at work and Stop turn… in its menu, asked first
+  (`ui/src/views/turnstop.tsx`, who is offered it in `ui/src/turnstop.ts`).
+  The agent, its slot and the rest of its queue are kept. One in hand: its
+  row is given why it ends (`<name> called it off`) in the write that says
+  `agent.turn.called_off` (`by`, the actor), then its `Cancel` is called, so
+  its program is stopped where it is, behind its wall, as `agent stop` stops
+  one; it ends `failed` as a turn called off (`called_off` on
+  `agent.turn.finished`, counted as not failing, `Agents::as_called_off`
+  giving it the row's words), said where it was asked as any failed message
+  turn is (`<agent> could not answer: Ada called it off`), and its worker
+  takes the next. One waiting is ended where it waits
+  (`call_off_unbegun`). One that has ended is refused, 409.
+- Who may: whoever may stop its agent (`agents:write`, as `DELETE
+  /api/agents/{name}` takes), or whoever wrote the channel message the turn
+  answers and still reads that channel, who needs `agents:read` and nothing
+  more; nobody else (403, saying who may). An agent not shown to whoever
+  asks (decision 0012) has no turn there for them (404). An agent holds no
+  `agents:write` by default, so calls off only what it asked. A card's or a
+  page's comment asking an agent is not read for who asked: there it is
+  whoever may stop the agent. The client offers it on the same terms, for a
+  message it holds. Played by the API suite's `calledoff.rs`, the CLI
+  suite's `calledoff.rs` and the client's `turnstop.mjs`.
 
 ### A turn that met a file of its own being written
 

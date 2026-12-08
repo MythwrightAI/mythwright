@@ -207,6 +207,12 @@ part of itself; that one is not run alone.
   and its time, in the margin and the drawer, gone once let go and answered; one that fails says why
   with Try again, which asks again; a stopped one said at once to answer nobody; a card's Comments; a
   phone's width (`STANDIN`).
+- `turnstop.mjs` (card 715): Stop on an agent's turn in hand: on its line in a channel's list of agents at
+  work, beside Ask, asked first in a dialog that says what it does ("Stop maker's turn?"), Cancel
+  leaving the turn in hand; Stop turn calling it off, the channel saying "maker could not answer: Ada
+  called it off", the agent kept and the turn that waited begun; at 390 the line's Stop big enough to
+  touch and the dialog whole on the screen; Stop turn… in the agent's menu on the Agents page while it
+  works, and not once it does not (`STANDIN`).
 - `threadfold.mjs`: a thread of four folded in its margin card (its first, "1 more", the one naming
   her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
   of each other and the second moved down; kept after a reload; folded again by the command from the
