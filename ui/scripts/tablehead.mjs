@@ -9,6 +9,8 @@
 //   - card 1112: a table's head says its name alone, as Notion's database title does, never its project's before it;
 //     the project is the path above it. A table named as its project, or called only what its project is called,
 //     counts and adds its rows as rows (`1 row`, `+ New row`), and its tab says the name once.
+//   - card 1088: the + that adds a column stays in sight at the table's right edge while it is scrolled across,
+//     nothing over it, at 1280 and 390;
 //   - card 1111: the name is renamed in place, as a page's title is: pressed, or Enter on it, a field as wide as what is
 //     written; Enter or leaving keeps, Escape leaves it; emptied it is its name again; the side panel and the tab
 //     follow; whoever may not rename it reads it with nothing to press.
@@ -188,6 +190,31 @@ try {
   expect('no name to press for whoever may not rename the table', (await reader.locator('.view:not([data-away]) .split .view-head h1 button, .split .view-head h1 input').count()) === 0);
   await reader.context().close();
 
+  // ── Card 1088: a table's + (add a column) in sight at its right edge, wherever the table is scrolled across ──
+  /** Where the + stands against what shows of the table, scrolled across to `share` of the way (0 to 1). */
+  const plusAt = (where, share) =>
+    where.evaluate((page, share) => {
+      const grid = document.querySelector('.view:not([data-away]) .split table.grid');
+      let scroller = grid.parentElement;
+      while (scroller && !(scroller.scrollWidth > scroller.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowX))) scroller = scroller.parentElement;
+      if (!scroller) return { scrolls: false };
+      scroller.scrollLeft = share * (scroller.scrollWidth - scroller.clientWidth);
+      const plus = grid.querySelector('.grid-add').getBoundingClientRect();
+      const seen = scroller.getBoundingClientRect();
+      const top = document.elementFromPoint((plus.left + plus.right) / 2, (plus.top + plus.bottom) / 2);
+      return { scrolls: true, plus: { left: plus.left, right: plus.right }, seen: { left: seen.left, right: seen.right }, inSight: plus.left >= seen.left - 0.5 && plus.right <= seen.right + 0.5, onTop: !!top?.closest('.grid-add') };
+    }, share);
+  await opened('builds');
+  for (const share of [0, 0.5, 1]) {
+    const at = await plusAt(page, share);
+    expect(`the + in sight at the table's right edge scrolled ${share * 100}% across, nothing over it, got ${JSON.stringify(at)}`, at.scrolls && at.inSight && at.onTop && Math.abs(at.plus.right - at.seen.right) <= 24);
+  }
+  await page.locator('.view:not([data-away]) .split .grid-add').click();
+  await page.getByRole('dialog', { name: 'Add a column' }).waitFor();
+  await page.keyboard.press('Escape');
+  await plusAt(page, 0.5);
+  await shot('plus');
+
   // At a phone's width (a page of its own, by touch) the path and the head are inside the screen, the name whole.
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
   small.on('pageerror', (err) => problems.push(err.message));
@@ -200,6 +227,14 @@ try {
   });
   expect(`the path and the head inside the screen at 390px, the head Nephilim, got ${JSON.stringify(narrow)}`, narrow.path.left >= 0 && narrow.path.right <= narrow.room && narrow.title.left >= 0 && narrow.title.right <= narrow.room && narrow.title.whole && narrow.title.said === 'Nephilim');
   await small.screenshot({ path: `${out}/tablehead-phone-${scheme}.png` });
+  // The + in sight at its right edge there too (card 1088).
+  await small.goto(`${url}/nephilim/builds`);
+  await small.locator('.view:not([data-away]) .split table.grid tbody tr[data-row]').first().waitFor();
+  for (const share of [0, 1]) {
+    const at = await plusAt(small, share);
+    expect(`at 390px the + in sight scrolled ${share * 100}% across, got ${JSON.stringify(at)}`, at.scrolls && at.inSight && at.onTop);
+  }
+  await small.screenshot({ path: `${out}/tablehead-phone-plus-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
