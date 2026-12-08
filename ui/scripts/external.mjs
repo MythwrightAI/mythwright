@@ -1,7 +1,9 @@
 // An agent the factory does not start: invited from the Agents tab, by
 // the one button and dialog that add or invite one, chosen as from
 // outside by the keyboard on the cards at its head; joined
-// from a terminal with a home of its own, listed as external, given a
+// from a terminal with a home of its own, listed as external, said to
+// be connected while it follows as itself and away, with when it last
+// was, the moment that program is killed (card 1153), given a
 // card from the page and taking one itself (the card's face saying it is
 // assigned to it, and that it is external), what it may ask changed
 // beside its channel and held to at its next command, stopped; and
@@ -296,7 +298,23 @@ try {
   const who = await asWalls('whoami');
   expect(`a command asked as it to be the agent's, got "${who.said}"`, who.ok && who.said.startsWith('walls (agent:walls)'));
   // The page says so with nothing read again.
-  await until('the list to say that it has joined', async () => (await doing(page, 'walls')) === 'joined' || (await doing(page, 'walls')));
+  await until('the list to say that it has joined and is away, never having connected', async () => (await doing(page, 'walls')) === 'joined · away, never connected' || (await doing(page, 'walls')));
+
+  // ---- connected while it follows as itself, and away the moment that program is killed ----
+  const follows = spawn(binary, ['--as', 'walls', 'inbox', '--follow', '--url', url], { cwd: repo, env: theirs, stdio: ['ignore', 'ignore', 'ignore'] });
+  endsWithThis(follows);
+  await until('the list to say that it is connected while it follows', async () => (await doing(page, 'walls')) === 'joined · connected' || (await doing(page, 'walls')));
+  const pictured = async (called) => {
+    await page.screenshot({ path: `${out}/external-3-${called}-1280.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await line(page, 'walls').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/external-3-${called}-390.png` });
+    await page.setViewportSize({ width: 1280, height: 860 });
+  };
+  await pictured('connected');
+  follows.kill('SIGKILL');
+  await until('the list to say that it is away, last connected a moment ago, with the page not read again', async () => /^joined · away, last connected (just now|\dm ago)$/.test(await doing(page, 'walls')) || (await doing(page, 'walls')));
+  await pictured('away');
   const again = await handed(invitation, 'agent', 'join');
   expect(`an invitation that was used to let nobody in, got "${again.said}"`, !again.ok && again.said.includes('that invitation lets no agent in'));
 
@@ -438,6 +456,8 @@ try {
   await row.click();
   const about = panel.locator('.external-about');
   await about.waitFor();
+  const away = await about.locator('.external-presence').innerText();
+  expect(`its card to say it is away and what that means, got "${away}"`, /^Away, last connected .+: nothing answers what is said to it until it connects again$/.test(away));
   const facts = await about.locator('.context-facts').innerText();
   expect(`it to be said to run outside, with nothing of a wall or a model, got "${facts}"`, facts.includes('this factory starts no program for it') && !/wall|model|May do|Approval mode/i.test(facts));
   expect(`the cards given to it to be listed, got "${await about.locator('.external-cards').innerText()}"`, (await about.locator('.external-cards').innerText()).includes(first) && (await about.locator('.external-cards').innerText()).includes(second));
@@ -533,7 +553,7 @@ try {
   await offeredUnder(page, { out, expect, inChannel, widths: WIDTHS });
   await nameHere('walls');
   const thereWords = await inChannel.locator('.add-agent-there').innerText();
-  expect(`one from outside that is there to be said as that, got "${thereWords}"`, thereWords === 'walls is an agent from outside (joined). Adding it brings it into this channel, and nothing else of it changes.');
+  expect(`one from outside that is there to be said as that, got "${thereWords}"`, /^walls is an agent from outside \(joined · away, last connected [^)]+\)\. Adding it brings it into this channel, and nothing else of it changes\.$/.test(thereWords));
   for (const asked of ['Runs on', 'Model', 'Approval mode', 'Standing instructions (optional)', 'Project', 'The invitation works for'])
     expect(`nothing else to be asked of it, and "${asked}" is`, (await inChannel.locator('label, .field', { hasText: new RegExp(`^${asked.replace(/[()]/g, '\\$&')}`) }).count()) === 0);
   await atWidths(page, 'the channel’s dialog adding one from outside that is there', '11-channel-there');

@@ -700,9 +700,12 @@ there. An agent has one too. One this factory does not start
 a conversation written to it: each is put in its box, which it reads as
 itself, `{cli} inbox --as <name>`, and it reads and answers a
 conversation it is in, and writes one, the same way (`{cli} read <id> --as
-<name>`, `{cli} to <who> <words...> --as <name>`). An agent the factory
-starts is given a turn by what names it, and no line: it holds no inbox
-yet.
+<name>`, `{cli} to <who> <words...> --as <name>`). A card given to it is
+put in its box too, once, saying who gave it (or the card's history, where
+a board's rule did), and is shown only while it may read the board: one
+that holds its inbox alone is shown it once it is given `board:read`. An
+agent the factory starts is given a turn by what names it, and no line: it
+holds no inbox yet.
 
 Who a word after `@` names is every account called so and every agent
 called so: an account that is called what an agent, or the factory's bot,

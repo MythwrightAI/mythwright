@@ -190,7 +190,7 @@ pub(crate) fn message_of(line: &Line) -> Option<&str> {
     match line.kind {
         Kind::Named => Some(&line.about),
         Kind::Message => line.said_by.as_deref(),
-        Kind::Told | Kind::Commented | Kind::Followed | Kind::Following | Kind::Notice => None,
+        Kind::Told | Kind::Commented | Kind::Followed | Kind::Following | Kind::Notice | Kind::Given => None,
     }
 }
 

@@ -854,11 +854,59 @@ external agent is in a kept channel as a person is.
   `blueprint load`, `design publish --to`) or say who and where (`--as`,
   `--url`, `--token`, `--profile`). A new command is not offered until it is
   listed there. Played by the CLI suite's `mcp.rs`.
+- **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
+  `docs/design/external-agents.md`): connected while at least one
+  `/api/events` stream is open under its own credential (its slot external and
+  in; a person, a key, the bot and a started agent never are). The events route
+  holds what `Agents::connected` answers for as long as the stream lives, so
+  it goes however the stream ends: the agent's program closing or killed (found
+  at once, by hyper reading the connection), its credential withdrawn (the
+  stream ends itself), the daemon stopping. A machine that goes silent without
+  closing reads connected until its system gives the connection up; nothing
+  is delivered by presence. The first stream opening and the last closing are
+  each one write of the factory's journal through one ordered queue (a guard
+  drops where nothing may wait): `kv` `agent.connected`/`<name>` and
+  `agent.slot.connected` or `agent.slot.away` (both in `journal::HERE`); the
+  away write writes nothing where the slot is gone or not external. A stop in
+  order (`Agents::away_as_it_stops`, right after serving stops in
+  `Node::stop_telling`) sends one write of every agent still counted through
+  the same queue, after what was queued, with `stopping: true`, before
+  `system.stopped`; from then on nothing opens or closes. A crash leaves
+  `{ since }` with no `left`: read as away, connected until the factory
+  stopped (`until_stopped`). `Standing` says `connected`, `last_connected`,
+  `until_stopped`; `mw agent list` and the client's line say `joined,
+  connected` or `away, last connected …`. Removing forgets the in-memory count
+  before the credential goes (so its stream closing writes nothing) and the
+  `kv` row in its write; a copy forgets the namespace.
+- **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
+  of `docs/design/external-agents.md`): a `given` line in its box, one a card
+  (about and opening the card, from whoever gave it, said by the event's
+  number), by whoever gives it one by any door (`board give`, making it the
+  card's worker, a board's rule through `agent.assign`), never itself. Its
+  words are `Ada gave you shop-12`, or where a blueprint's step gave it the
+  card's history words (`shop-12: assigned it to walls · by the rule for
+  Ready`). A follower of its own, started before anything resumes
+  (`Agents::follow_given`, from `take_up` in `crates/api/src/lib.rs`), hears
+  `board.item.updated` with `assignee` among what changed in every journal
+  and asks whether the assignee is an external agent of the keeper's set in
+  memory (`Hand::outside`); only one it names is read, to see that it is in.
+  The line, `inbox.told` and where it has heard to (`kv` `agents`/`given`) are
+  one write; where nothing was kept, where the journals were is kept before
+  anything resumes, so a stop before the telling loses nothing. **An agent
+  that may not read the board is shown none of these lines** (they are passed
+  over as a line of a record it may not read): one invited with `inbox` alone
+  is told a card given, a rule's giving among them, and sees it once it is
+  given `board:read`. Gaining the scope says no `inbox.told`, so a watcher
+  already following prints it at its next start. Give an external agent that
+  is to be given cards `board:read` (the `helper` template has `board`).
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
-  `external`; what it is doing is the cards given to it that are in hand
+  `external` and, joined, `connected` or `away, last connected …`
+  (`standingOf`, `presenceOf`); its card says what that means
+  (`presenceSaid`); a channel's members say `agent (external) · away`
+  (`isAway`); what it is doing is the cards given to it that are in hand
   (`inHand`); nothing about a program is shown. Checked by
-  `ui/scripts/external.mjs`. Not built: messages naming it waiting unread.
+  `ui/scripts/external.mjs`.
 
 ## Removing an agent
 

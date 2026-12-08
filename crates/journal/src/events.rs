@@ -168,6 +168,9 @@ pub const HERE: &[&str] = &[
     "identity.member.",
     "topic.",
     "code.",
+    // Whether an external agent is connected is kept with its slot, which is the factory's (`agents::connected`).
+    "agent.slot.connected",
+    "agent.slot.away",
 ];
 
 /// Whether an event on `topic` is the factory's for good ([`HERE`]).

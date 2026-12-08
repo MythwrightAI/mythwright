@@ -129,9 +129,11 @@ command. It has a slot like any agent: a name, listed with the others, a
 project, what it may ask. So what it does says `agent:<name>` did it, and a
 card can be given to it. The factory starts nothing for it and gives it no
 work: nothing is asked of it by a blueprint, a role or a message that names
-it. What names it, and a conversation written to it, is put in its inbox
-(`{cli} help inbox`), and in a channel kept to its members it is as a
-person is: it reads what it is in. It takes work up itself:
+it. What names it, a conversation written to it, and a card given to it
+are put in its inbox (`{cli} help inbox`); a card given is shown there only
+while it may read the board, so give one that is to be given cards
+`board:read`. In a channel kept to its members it is as a person is: it
+reads what it is in. It takes work up itself:
 
   {cli} --as walls board give shop-4 walls     the card is its own
   {cli} --as walls board move shop-4 doing     and in hand, saying who moved it
@@ -168,7 +170,19 @@ again, and joining replaces the credential it had, which is how a lost one
 is replaced. `agent leave`, asked as the agent, gives its credential up and
 forgets it here. `{cli} agent remove <name>` takes it away for good.
 
-A message that names it waits unread: nothing here hands it messages yet.
+It is connected while an event stream is open under its own credential
+(`{cli} --as <name> inbox --follow`, or any `--follow` asked as it), and
+away when the last one closes: `{cli} agent list` says which, and when it
+was last connected. Connected says that a stream is open and no more: a
+program that ends, or is killed, is away at once, but a machine that goes
+silent without closing its stream (asleep, off the network) reads as
+connected until its system gives the connection up, a quarter of an hour
+or so. A factory that stops says every connected agent away first; one
+that stopped without a word says it was connected until it stopped.
+Nothing is delivered by being connected: what names it is in its inbox
+either way. A person, a key and an agent this factory starts are never
+said to be connected.
+
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a
 person to register.)",

@@ -737,6 +737,10 @@ impl Node {
             serving.abort();
             let _ = serving.await;
         }
+        // Every external agent still connected is said away, once, before
+        // anything else of the stop: what serving dropped as it stopped is
+        // written first, and a stream that ends after writes nothing.
+        self.app.agents.away_as_it_stops().await;
         // What git is in the middle of is let come to its end first, and
         // nothing more is asked of it: stopped half way it leaves a
         // worktree half made or a lock that the next daemon meets.
@@ -825,6 +829,8 @@ async fn take_up(app: &App) -> Result<usize> {
     let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let _ = topics.left_making().await;
     app.resuming.mark("visuals");
+    // A card given to an external agent is told in its box (`agents::given`), from before anything resumed gives one.
+    app.agents.follow_given().await;
     let resumed = app.engine.resume().await?;
     app.resuming.mark("instances");
     // A turn left in hand whose asker was over before the daemon stopped

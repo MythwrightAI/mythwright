@@ -59,6 +59,10 @@ test('whoever reads this is listed though the people could not be read, and nobo
 test('what an agent is, as the list of who is in a channel says it', () => {
   assert.equal(agentSaid(agent('a')), 'agent');
   assert.equal(agentSaid(agent('a', { adapter: 'external' })), 'agent (external)');
+  // One that joined is away while it follows nothing, and only then; one invited and not joined is not.
+  assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: true, connected: null } })), 'agent (external) · away');
+  assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: true, connected: 1 } })), 'agent (external)');
+  assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: false } })), 'agent (external)');
   assert.equal(agentSaid(agent('a', { active: false })), 'stopped');
   assert.equal(agentSaid(agent('a', { adapter: 'external', active: false })), 'stopped');
 });

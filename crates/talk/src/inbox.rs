@@ -155,6 +155,9 @@ pub enum Kind {
     /// News said from an event, on the bell (`crate::noticing`): about
     /// what it opens (`card:<id>`), `why` its kind, in words of its own.
     Notice,
+    /// A card was given to its owner, an external agent (`agents::given`):
+    /// about the card and opening it, from whoever gave it, in words of its own.
+    Given,
 }
 
 impl Kind {
@@ -167,6 +170,7 @@ impl Kind {
             Kind::Followed => "followed",
             Kind::Following => "following",
             Kind::Notice => "notice",
+            Kind::Given => "given",
         }
     }
 
@@ -178,6 +182,7 @@ impl Kind {
             "followed" => Kind::Followed,
             "following" => Kind::Following,
             "notice" => Kind::Notice,
+            "given" => Kind::Given,
             _ => Kind::Named,
         }
     }
@@ -370,13 +375,14 @@ pub(crate) fn passed_over(
     let mut over = crate::noticing::passed_over(connection, memory, owner, held, lines)?;
     // A line of something said on a record its owner may no longer read
     // as things stand, or that no table there is owns, is passed over the
-    // same way, and so is one of a page they follow (a record too):
-    // asked of what keeps records, which knows what reading
+    // same way, and so is one of a page they follow (a record too), and
+    // one of a card given to them: asked of what keeps records, which knows what reading
     // each takes now ([`crate::commented`]). With nothing said of that,
     // none is.
     if let Some(records) = memory.records.get() {
-        let mut of_record = connection
-            .prepare("SELECT place FROM inbox WHERE id = ?1 AND kind IN ('commented', 'followed')")?;
+        let mut of_record = connection.prepare(
+            "SELECT place FROM inbox WHERE id = ?1 AND kind IN ('commented', 'followed', 'given')",
+        )?;
         for id in lines {
             let Some(record) = optional(of_record.query_row([id], |row| row.get::<_, String>(0)))? else {
                 continue;

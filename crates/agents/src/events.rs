@@ -38,6 +38,22 @@ pub fn events() -> Vec<EventSpec> {
         slot("agent.slot.unjoined", "An agent this factory does not start gave its credential up: it is let in again by an invitation.")
             .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot(
+            "agent.slot.connected",
+            "An agent this factory does not start is connected: the first event stream under its own credential was \
+             opened. Said once, however many it opens.",
+        )
+        .field("since", Int, "when it connected, in milliseconds since 1970")
+        .maybe("project", String, "the project the agent is listed with, where it is with one"),
+        slot(
+            "agent.slot.away",
+            "An agent this factory does not start is away: the last event stream under its own credential closed, or \
+             the daemon stopped in order with one open.",
+        )
+        .field("since", Int, "when it connected, in milliseconds since 1970")
+        .field("left", Int, "when it left, in milliseconds since 1970")
+        .maybe("project", String, "the project the agent is listed with, where it is with one")
+        .maybe("stopping", Bool, "true where the daemon said it as it stopped, with the stream still open"),
+        slot(
             "agent.slot.leaving",
             "An agent is given no more work, and is stopped when it has finished what it has.",
         )

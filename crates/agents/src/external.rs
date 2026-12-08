@@ -204,14 +204,18 @@ impl Agents {
         Ok(())
     }
 
-    /// How an external agent stands: whether it has joined, and whether
-    /// an invitation waits for it.
+    /// How an external agent stands: whether it has joined, whether
+    /// an invitation waits for it, and whether it is connected or when
+    /// it last was (`crate::connected`).
     pub async fn standing(&self, slot: &Slot) -> Result<Standing> {
         let identity = &self.inner.studio.identity;
-        Ok(Standing {
+        let mut standing = Standing {
             joined: identity.has_credential(CredentialKind::Agent, &slot.name).await?,
             invited_until: identity.invited_until(CredentialKind::Agent, &slot.name).await?,
-        })
+            ..Standing::default()
+        };
+        self.presence_of(&slot.name, &mut standing).await?;
+        Ok(standing)
     }
 
     /// What is said again of an external agent by the way any agent is

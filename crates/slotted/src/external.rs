@@ -58,6 +58,10 @@ pub struct Joined {
     pub project: Option<String>,
 }
 
+/// Where the factory keeps, for each external agent by its name, when it last connected and when it left: a name in
+/// its small durable state (`kv`), which a copy forgets and removing the agent takes away with its slot.
+pub const CONNECTED: &str = "agent.connected";
+
 /// How an external agent stands with the factory.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Standing {
@@ -65,6 +69,14 @@ pub struct Standing {
     pub joined: bool,
     /// When the invitation that waits for it stops working, where one waits.
     pub invited_until: Option<i64>,
+    /// Since when it is connected, where it is now: an event stream is open under its own credential. A machine that
+    /// went silent without closing it reads as connected until the system gives the connection up.
+    pub connected: Option<i64>,
+    /// When it was last connected, where it is away and ever was: when its last stream closed, or, where the factory
+    /// stopped without a word while it was connected, when it connected (`until_stopped`).
+    pub last_connected: Option<i64>,
+    /// Whether it was connected until the factory stopped without a word, which is all that is known of when it left.
+    pub until_stopped: bool,
 }
 
 /// Why an agent this factory starts is not invited from outside.
