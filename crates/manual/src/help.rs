@@ -403,22 +403,21 @@ remembers and pages already open may still show it, and so may what a
 blueprint, a channel or a question on a card passed it on to, and a file
 attached with it. No agent does any of the three, whatever it holds.
 
-Naming an agent the factory starts in a comment on a card (`@assistant
-what is left here?`) asks it there: it is given the card, what happened
-to it, what was said on it and what its work changed on its branch, and
-its answer is said on the card under the comment that asked it, or in its
-thread where that is a reply. From then it follows what
-people say on the card without being named again, until the card is
-finished, somebody says `@<agent> stop`, or another agent is named there
-(`follows` of the board's `std/cards`: `on`, or `off` for agents that
-answer only where named). Each thread is a conversation of its own: one
-named, told to stop or handed on in a reply is so in that thread, which
-whoever followed the card as it began follows too. It changes the card with this command as
-itself, as far as it may, and says what it may not: each change is its
-own in the card's history. It is asked only where it may read the card,
-and only by whoever holds what it holds. `{cli} board talking <card>`
-says which agents follow a card; `{cli} board diff <card> [--whole]` shows
-what its work changed on its branch.
+Naming an agent the factory starts in a comment on a card (`@assistant what is left here?`)
+asks it there: it is given the card, what happened to it, what was said on it and what its
+work changed on its branch, and its answer is said on the card under the comment that asked
+it, or in its thread where that is a reply. From then it follows what people say on the card
+without being named again, until the card is finished, somebody says `@<agent> stop`, or
+another agent is named there (`follows` of the board's `std/cards`: `on`, or `off` for
+agents that answer only where named). Each thread is a conversation of its own: one named,
+told to stop or handed on in a reply is so in that thread, which whoever followed the card
+as it began follows too. It changes the card with this command as itself, as far as it may,
+and says what it may not: each change is its own in the card's history. It is asked only
+where it may read the card, and only by whoever holds what it holds. A blueprint that names
+it in what it says on a card with nobody asking (a gate sending the card back) asks it as
+the project's conductor, on the leave the blueprint runs on and no further than it holds,
+once between two comments by people. `{cli} board talking <card>` says which agents follow a
+card; `{cli} board diff <card> [--whole]` shows what its work changed on its branch.
 
 `{cli} board members <card>` lists everyone on a card: whom it is given
 to, whoever the fleet has given it to now, its reviewers and the seats of

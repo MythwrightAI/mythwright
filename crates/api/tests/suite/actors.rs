@@ -89,7 +89,8 @@ const READERS: &[(&str, usize, &str)] = &[
         "crates/agents/src/carded.rs",
         2,
         "an agent's word is its asking; anybody else is read by `talked::Speaker::of` (a conductor: \
-         the factory), and named by the tail where nobody holds it",
+         the factory where it says something itself, and the conductor asking on its own leave where a \
+         blueprint it applied says it), and named by the tail where nobody holds it",
     ),
     (
         "crates/agents/src/discussing.rs",
@@ -174,7 +175,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/kernel/src/parts.rs", 1, AS_THE_FACTORY),
     ("crates/kernel/src/pinned.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/principal.rs", 6, NOT_AN_ACTOR),
-    ("crates/kernel/src/talked.rs", 1, AS_THE_FACTORY),
+    (
+        "crates/kernel/src/talked.rs",
+        1,
+        "a person, a key or a conductor running a blueprint's step is the conductor asking, any other \
+         kind as the factory's own doing, as `system` is; a conductor saying something itself is the factory",
+    ),
     ("crates/paged/src/topics.rs", 1, NOT_AN_ACTOR),
     ("crates/paged/src/topics/cover.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/worded.rs", 2, NO_AGENT),
