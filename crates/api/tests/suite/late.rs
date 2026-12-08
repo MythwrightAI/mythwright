@@ -498,7 +498,12 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
         let thread = thread.clone();
         move |event: &kernel::Event| event.seq > after && event.data["thread"] == thread.as_str()
     };
-    rig.event("agent.turn.started", asked(handed_on)).await;
+    let second = rig.event("agent.turn.started", asked(handed_on)).await.seq;
+    // The order a loaded machine came to (card 1150), made to happen: the
+    // worker's program is let go as it comes, by what was let through for
+    // the first turn, and its turn ends before the daemon stops.
+    held.until_asked("work", 2).await;
+    moved(&rig, &id, "review", second).await;
 
     // The daemon is stopped and started with the card in its worker's
     // hands, and the move is said then, late: what hears it asks for the
