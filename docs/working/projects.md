@@ -397,6 +397,13 @@ environment holds.
   emitted from outside as whoever asks), as a branch moves
   (`project.branch.moved`), as a card comes to a column, a set time after it
   last ran (`every`), and at a time of day with its zone (`at`).
+- Its fields read plainly (`std/pipeline` 7, card 1092): each declares a `label` and a
+  `description` (`on` is headed Runs, its options By hand, As a branch moves, As a card comes to a
+  column, Every…, At a time of day; `with` is Handed to it, each `name=value`), `branch`, `column`,
+  `every` and `at` are shown in a row's form only where `on` says their way (`shown_if`), the
+  fields are grouped How it runs and What it runs, and `pipeline` offers the project's blueprints
+  (`offers`). The table is declared again as the instance comes up (`instance.active`), so a
+  project's triggers from before read so too; an instance on 6 is answered by 7 (`behaviours::WAS`).
 - They are rows and not handlers each pipeline writes, because a pipeline run
   again is applied over, which ends its own handlers.
 - Which rows fire, under which key and handed what, and which go by the clock,

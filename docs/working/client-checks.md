@@ -1569,6 +1569,11 @@ part of itself; that one is not run alone.
 - `zonelist.mjs` (card 1117): System › Time's list of zones: the zone chosen marked by its ground alone, no border or
   rule down its left; Tab from the box puts the keyboard on the first zone, its mark square and inside its line and the
   list; at 1280 and 390 (`zonelist-*.png`).
+- `triggersform.mjs` (card 1092): a pipeline's triggers read plainly: Shop's row Nightly release (every hour) opened in
+  the drawer heads its fields Name, Pipeline, Runs, Every, Handed to it, with no Branch, Column or At and no On or
+  With; Runs says Every… and offers By hand, As a branch moves, As a card comes to a column, Every…, At a time of day,
+  its tip what sets the pipeline off; changed to At a time of day, At shown with its tip saying the project's zone; at
+  390 the same inside the screen, nothing over anything (`triggersform-*.png`).
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over

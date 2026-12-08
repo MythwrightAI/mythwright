@@ -1497,6 +1497,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   where the declaration says one; `null` lets it go. All are left out where empty, so a field kept
   before reads unchanged and needed no table step. The row keeps the option's word: filters,
   pipelines and rows are unchanged.
+- A column may also say, as declared only (card 1092, kept the same way and left out where empty):
+  `label`, the heading it is called by where its name is a word a person does not say (`heading` of
+  `ui/src/table.ts`: what somebody called it, else this, else its name), at most 80 letters;
+  `shown_if: { on: [every] }`, that a row's form shows it only where each field named holds one of
+  the words given (`ui/src/shownif.ts`; a field whose value is said is shown still, every column is
+  a column of the table still, and nothing is held to it); and `offers: blueprints`, that whoever
+  fills it is offered the project's own blueprints beside the words it suggests (`useOffered` in
+  `views/table.tsx`, from `blueprintsheld.ts`). A form's field has its description as its tip, and a
+  choice's options their labels. A type saved from the table keeps all three (`described::written`).
 - Chosen through the column route (`PATCH …/fields/<field>` with any of `description`,
   `descriptions`, `labels`; `Change::Described`, `collection.fields` with `did: described`) by
   whoever holds `columns`, of a declared and a kept table too, as a colour is: it gives nothing.

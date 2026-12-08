@@ -58,6 +58,12 @@ export interface Field {
   descriptions_chosen?: Record<string, string>;
   labels?: Record<string, string>;
   labels_chosen?: Record<string, string>;
+  /** What its column is headed by, as its table declared (card 1092): what somebody called it stands over it. */
+  label?: string | null;
+  /** Where it is shown in a row's form, as its table declared: only where each field named holds one of the words (`shownif.ts`). */
+  shown_if?: Record<string, string[]>;
+  /** What whoever fills it is offered beside the words it suggests, as its table declared: `blueprints`, the project's (`offered.ts`). */
+  offers?: string | null;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
@@ -353,9 +359,9 @@ export function asks(more: Record<string, unknown> | undefined): string {
   return typeof asked === 'string' ? asked : '';
 }
 
-/** What a column is headed by: what somebody called it, else its field's name as it reads. */
+/** What a column is headed by: what somebody called it, else what its table declared, else its field's name as it reads. */
 export function heading(field: Partial<Field> & { name: string }): string {
-  return field.label_chosen || field.name.charAt(0).toUpperCase() + field.name.slice(1).replace(/[-_]/g, ' ');
+  return field.label_chosen || field.label || field.name.charAt(0).toUpperCase() + field.name.slice(1).replace(/[-_]/g, ' ');
 }
 
 /** The widest a form's column of flag names is, in letters: a name longer than that wraps in it, and the switches stay near what they name. */
