@@ -381,7 +381,8 @@ the stand-in program (`crates/hosting/standin`).
   (`call_off_unbegun`). One that has ended is refused, 409. One whose
   program answered in the instant it was called off ends with that answer:
   the answer is kept over the calling off, which came too late for it.
-- Who may: whoever may stop its agent (`agents:write`, as `DELETE
+- Who may, asked in `Agents::call_off` (the route says whether whoever asks
+  holds `agents:write`): whoever may stop its agent (`agents:write`, as `DELETE
   /api/agents/{name}` takes), or whoever wrote the channel message the turn
   answers and still reads that channel, who needs `agents:read` and nothing
   more; nobody else (403, saying who may). An agent not shown to whoever
