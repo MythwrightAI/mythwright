@@ -65,6 +65,11 @@ ceilings, one test binary per crate) are at the end.
   wire types, a malformed body refused whole) and bounds what a request makes
   (`Limits`). Stands on nothing else here; the routes that receive (O2) are `api`'s.
   Its cases encode every request by the numbers the pinned files give (`pinned.rs`).
+  Also a project's telemetry setting as it is kept (`setting`, read the one way by the
+  route, the captured routes and the night), and its captured exports (card 1120, O6):
+  a request written again as OTLP's JSON once redacted (`captured`), and the day files
+  of the data folder's `archive/otlp/` they are kept in (`archived`), its one place on
+  disk; the routes and the night that ask them are `api`'s, `resources`' and `conducting`'s.
 - **`kernel`**: plain values and functions of plain values, standing on
   nothing in the workspace but `work`, each with a table of cases in its suite:
   `Clock`, `principal`, `why`, `git`, `sides`, `rows`,
