@@ -73,7 +73,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .grid th.grid-adds { z-index: 5; }
 .grid tbody tr:hover td.grid-adds { background: var(--bg1); }
 /* The last stands at the scroller's edge, inside its room at the right (`--side`), which it paints in its own ground. */
-.grid tr > .grid-adds:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--bg0); }
+.grid tr > .grid-adds:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--grid-ground, var(--bg0)); }
 .grid.banded .grid-bands td.grid-adds { position: sticky; top: 0; z-index: 6; height: calc(24px * var(--tall)); border-bottom: 0; background: var(--bg0); }
 .grid-add { display: block; width: 100%; height: calc(33px * var(--tall)); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--faint); font-size: calc(17px * var(--size)); line-height: 1; }
 .grid-add:hover, .grid-add[aria-expanded="true"] { background: var(--bg2); color: var(--text); }

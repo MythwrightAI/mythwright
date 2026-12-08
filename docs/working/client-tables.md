@@ -30,6 +30,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   written, Escape leaves it as it was. It goes by Rename…'s route (`PUT`/`DELETE …/title`), emptied it is called its
   name again, and the side panel, the tab and the drawer follow as they do a rename there. Whoever may not rename it
   (`mayArrange`) reads it with nothing to press.
+- **On a card** (`.panel`, as Activity's Processes is) the line drawn over a table's head where what scrolls begins and
+  the room at its right edge are the card's ground (`--grid-ground`, card 1102), never the page's darker one: that
+  ground once showed as a stray dark line at the card's left edge where its table began.
 - What a table is for, as its blueprint says (its description), is the tip of its name, and takes
   no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
