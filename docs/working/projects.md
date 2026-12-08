@@ -587,7 +587,13 @@ environment holds.
   counted to whoever may read the table, though the events are not theirs
   to hear, card 1000, and where the table is not theirs the rounds are
   `writes.kept`, said as kept from them, never as nothing written), `/api/fills/{project}` (PUT a contract),
-  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
+  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT),
+  `/{name}/rounds` (`?limit=&after=<run>`: a window of its rounds, the
+  latest first, each as the list says it with who said what began it and
+  `wrote`, the rows it wrote: added with their values, changed with their
+  values now and `before`, removed with their key; said whole only where
+  the reader reads the table and hears what set it off, card 1099,
+  `settings::fills::rounds`);
   `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
   (printed by `settings::printed`). What each pipeline that runs came
   to (when it last began, how often and how many failed since a moment,
@@ -597,7 +603,11 @@ environment holds.
   (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
   no table* in client-tables.md), each row opening the pipeline in the
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
-  Runs, Run), its Actions Sync now, Pause or Resume and a gear for its
+  Runs, Run; its Runs one table of what each round wrote, a row for each
+  row with the filled table's own values, a round of several rows a line
+  with them under it folded past three, Diff and Run its actions, read a
+  window at a time and again as the page reads the pipeline again, card
+  1099, `fillruns.ts`, `views/fillruns.tsx`), its Actions Sync now, Pause or Resume and a gear for its
   details, its settings a line each and its contract as kept (card 1100,
   `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,
   by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`

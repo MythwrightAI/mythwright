@@ -4,8 +4,8 @@
 // be done with it. One that fills a table has its four steps (Source,
 // Reads, Shapes, Writes: what each came to today, a step that failed in
 // red with why, a round's Diff ›), Pause or Resume, Sync now where its
-// source is pulled from, Edit (its contract, `fills.tsx`) and Runs (its
-// rounds, each with its Diff › and its run). One that runs has what starts
+// source is pulled from, Edit (its contract, `fills.tsx`) and Runs (a table
+// of what each round wrote, each round's Diff and Run, `fillruns.tsx`). One that runs has what starts
 // it and its latest runs, each opening its page, and Run.
 //
 // It is drawn from what the page last read (`pipelinesNow`), which the page
@@ -46,7 +46,8 @@ import { ago, classes, when as whenAt } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { pressedIn } from './backline.tsx';
 import { showConnect } from './connect.tsx';
-import { editContract, Rounds, showDiff } from './fills.tsx';
+import { editContract, showDiff } from './fills.tsx';
+import { RunsOf } from './fillruns.tsx';
 import { tableTab } from './relation.tsx';
 import { signs } from './signs.tsx';
 import { whenForm } from './syncwhen.tsx';
@@ -159,7 +160,7 @@ function FillAbout({ project, fill, called, within, waiting }: { project: string
             Edit
           </button>
         )}
-        <button type="button" class="ghost" onClick={() => void (drawer.value = { title: `Runs of ${fill.name}`, body: () => <Rounds fill={fill} within={within} /> })}>
+        <button type="button" class="ghost" onClick={() => void (drawer.value = { title: `Runs of ${fill.name}`, body: () => <RunsOf project={project} name={fill.name} within={within} /> })}>
           Runs
         </button>
       </div>

@@ -142,3 +142,11 @@ textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-
 /* What a step received reaches nearly to the foot of what shows it, not 260 px (the owner, 2026-12-07, card 1083: "extend
    further down … maybe just a little bit above" the bottom), raw or as a tree. */
 .step-part-received .code-box, .step-part-received .jv-tree { max-height: max(260px, calc(100dvh - 220px)); }
+
+/* A pipeline's Runs in its drawer (`views/fillruns.tsx`, card 1099): one table of what each round wrote, under its
+   views' row; a value a round changed is underlined faintly, what it was said on pointing at it. */
+.pipeline-runs { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.pipeline-runs > .view-head { flex-wrap: wrap; padding: 0; }
+.pipeline-runs > .table-body { min-height: 0; }
+.run-changed { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; cursor: help; }
+.pipeline-runs-more { margin: 0; }

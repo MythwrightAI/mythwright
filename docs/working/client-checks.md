@@ -570,6 +570,12 @@ part of itself; that one is not run alone.
   call opened into its child's steps, rows open as left when the tab is shown again), and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
+- `fillruns.mjs` (card 1099): a pipeline's Runs in its drawer one table of what each round wrote, the filled table's
+  own columns first and then When, Wrote, Source and Actions; the latest round, which changed nothing, one quiet line;
+  the build said again Changed, its Seconds saying what it was before to whoever points at it, and its source; six
+  builds of one event a line with three under it and a line of three more, which opened shows all six; a round's Diff
+  opening what it wrote; a build said while it is open coming in first; at 1280 and 390 wide nothing over anything
+  else (`fillruns-*-<width>-<scheme>.png`).
 - `measured.mjs` (cards 948, 949, 1100): neither a project's Pipelines page's head nor its Insights page's holds a switch; the Pipelines table's New offers Builds, tests and deploys, and chosen, the table lists Builds, Test runs and Deploys and New offers them no more; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; the gear of Builds' row opens its details (its settings and contract), whose Take them away… asks first saying their rows stay, and taken away the rows are Paused, the row of Builds stays and New offers them again; at 390 px New's line for them is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
