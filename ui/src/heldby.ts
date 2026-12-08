@@ -26,10 +26,19 @@ export interface Whence {
 export const groupsKnown = signal<PeopleGroup[] | null>(null);
 
 let reading: Promise<void> | null = null;
+/** Whether the groups were asked for again while a reading was under way, which may have begun before the change. */
+let again = false;
 
-/** Reads the groups, once at a time: a second ask while one is under way is that one. */
+/**
+ * Reads the groups, once at a time: asked again while a reading is under way, they are read once more after it, since
+ * that reading may have been answered before what was said of them was so.
+ */
 export function readGroups(): Promise<void> {
-  reading ??= call<{ groups: PeopleGroup[] }>('GET', '/groups')
+  if (reading) {
+    again = true;
+    return reading;
+  }
+  reading = call<{ groups: PeopleGroup[] }>('GET', '/groups')
     .then(
       (answer) => {
         groupsKnown.value = answer.groups;
@@ -38,6 +47,10 @@ export function readGroups(): Promise<void> {
     )
     .finally(() => {
       reading = null;
+      if (again) {
+        again = false;
+        void readGroups();
+      }
     });
   return reading;
 }

@@ -165,7 +165,10 @@ with more authority than whoever asked for it.
   (`not_its_own`). Groups are held in memory for synchronous checks
   (`Groups`, `Identity::grouped`), changed one at a time and set before
   each write to the union of before and after, and after it to the new
-  value (`change_or`), so memory never says more than the rows. Events
+  value (`change_or`), so memory never says more than the rows. Since
+  what is said of a change is heard a moment before the memory follows,
+  `GET /api/groups` is answered from the rows (`groups_written`), so a page
+  that reads on hearing it is never told the group as it was. Events
   are `identity.group.*`; membership is heard as `/people` is read
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from

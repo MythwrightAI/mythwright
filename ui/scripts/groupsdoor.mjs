@@ -52,6 +52,8 @@ const expect = (what, ok) => {
 };
 
 let failed = null;
+/** The owner's page, pictured as it stood where the check failed. */
+let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('tier', 'premium');
@@ -68,7 +70,7 @@ try {
   });
   const problems = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
-  const page = await context.newPage();
+  page = await context.newPage();
   page.on('pageerror', (err) => problems.push(err.message));
   await page.goto(url);
   await page.getByLabel('Email').fill('ada@example.com');
@@ -216,6 +218,7 @@ try {
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
   failed = err;
+  await page?.screenshot({ path: `${out}/groupsdoor-failed.png` }).catch(() => undefined);
 } finally {
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));

@@ -47,7 +47,9 @@ fn scopes(body: &Value, key: &str) -> Option<Vec<String>> {
 async fn list(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("channels:read")?;
     let admin = who.can("admin");
-    let groups: Vec<Value> = app.studio.identity.groups().iter().map(|group| shown(group, admin)).collect();
+    // From the rows: whoever heard a group changed and asks at once is not answered from a memory a moment behind.
+    let listed = app.studio.identity.groups_written().await?;
+    let groups: Vec<Value> = listed.iter().map(|group| shown(group, admin)).collect();
     Ok(Json(json!({ "groups": groups })))
 }
 

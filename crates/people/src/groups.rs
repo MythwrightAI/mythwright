@@ -104,35 +104,7 @@ pub struct Groups {
 impl Groups {
     pub(crate) async fn open(journal: &Journal) -> Result<Groups> {
         journal.db().migrate("groups", SCHEMA).await?;
-        let rows: Vec<Group> = journal
-            .db()
-            .call(|connection| {
-                let mut groups = connection.prepare("SELECT id, name, holds, created FROM groups")?;
-                let mut all: Vec<Group> = groups
-                    .query_map([], |row| {
-                        Ok(Group {
-                            id: row.get(0)?,
-                            name: row.get(1)?,
-                            holds: serde_json::from_str(&row.get::<_, String>(2)?).unwrap_or_default(),
-                            members: Vec::new(),
-                            created: row.get(3)?,
-                        })
-                    })?
-                    .collect::<rusqlite::Result<_>>()?;
-                let mut members =
-                    connection.prepare("SELECT group_id, actor FROM group_members ORDER BY actor")?;
-                let pairs: Vec<(String, String)> = members
-                    .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-                    .collect::<rusqlite::Result<_>>()?;
-                for (group, actor) in pairs {
-                    if let Some(one) = all.iter_mut().find(|one| one.id == group) {
-                        one.members.push(actor);
-                    }
-                }
-                Ok(all)
-            })
-            .await?;
-        let kept = rows.into_iter().map(|group| (group.id.clone(), group)).collect();
+        let kept = rows(journal).await?.into_iter().map(|group| (group.id.clone(), group)).collect();
         Ok(Groups { kept: Arc::new(Mutex::new(kept)), turn: Arc::default() })
     }
 
@@ -218,6 +190,38 @@ impl Groups {
             self.put(&group.id.clone(), Some(group));
         }
     }
+}
+
+/// Every group as its rows say it, with its members in order.
+async fn rows(journal: &Journal) -> Result<Vec<Group>> {
+    journal
+        .db()
+        .call(|connection| {
+            let mut groups = connection.prepare("SELECT id, name, holds, created FROM groups")?;
+            let mut all: Vec<Group> = groups
+                .query_map([], |row| {
+                    Ok(Group {
+                        id: row.get(0)?,
+                        name: row.get(1)?,
+                        holds: serde_json::from_str(&row.get::<_, String>(2)?).unwrap_or_default(),
+                        members: Vec::new(),
+                        created: row.get(3)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            let mut members =
+                connection.prepare("SELECT group_id, actor FROM group_members ORDER BY actor")?;
+            let pairs: Vec<(String, String)> = members
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            for (group, actor) in pairs {
+                if let Some(one) = all.iter_mut().find(|one| one.id == group) {
+                    one.members.push(actor);
+                }
+            }
+            Ok(all)
+        })
+        .await
 }
 
 /// Adds to `held` each of `more` that it does not cover already.
@@ -414,6 +418,15 @@ impl Identity {
     /// Every group there is, by name.
     pub fn groups(&self) -> Vec<Group> {
         self.groups.all()
+    }
+
+    /// Every group there is, by name, as its rows say it: what is handed to whoever asks after hearing a group
+    /// changed, since the memory follows the rows a moment after what is said of a change is heard
+    /// ([`Groups`] says why it is never ahead of them).
+    pub async fn groups_written(&self) -> Result<Vec<Group>> {
+        let mut all = rows(&self.journal).await?;
+        all.sort_by_key(|group| group.name.to_lowercase());
+        Ok(all)
     }
 
     /// The group `word` names, by its id or its name.

@@ -20,7 +20,7 @@ export function useGroups() {
   useEffect(() => {
     if (groupsKnown.peek() === null) void readGroups();
   }, []);
-  useEvents('identity.group.*', () => void readGroups());
+  useEvents('identity.group.*', () => void readGroups(), [], () => void readGroups());
   return groupsKnown.value ?? [];
 }
 
