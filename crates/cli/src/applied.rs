@@ -10,6 +10,10 @@ use crate::work::{list, show, step_rows, text};
 pub fn applied_as(client: &Client, applied: &Value) -> Result<(), String> {
     let finished = &applied["finished"];
     show(client, applied, || {
+        // An agent's take of what somebody else applied, asked of them (`told::taken`).
+        if applied["asked"].is_array() {
+            return told::printed::took(text(applied, "name"), text(applied, "project"), applied);
+        }
         let instance = text(applied, "instance");
         // Asked for what it is in the middle of: its steps were not started
         // over, and the run it is given is the one that was going.

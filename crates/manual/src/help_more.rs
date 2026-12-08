@@ -532,7 +532,10 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             the project (a stage, a pool, the fleet) and runs another version
             than the name finds there now, so each takes it. Nothing else
             moves what stands onto or off a project's own: whatever started
-            it, starting it again, keeps what it runs
+            it, starting it again, keeps what it runs. An agent takes at
+            once only what it applied itself: what somebody else applied is
+            asked of them (`help asked`), and approved, takes the version
+            asked for and still runs as them
   remove    takes the project's own (or the factory's) away: what begins
             there finds what ships again; what runs the version goes on with
             it, and what stands takes what ships once taken (`take`)

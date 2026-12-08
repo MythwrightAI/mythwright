@@ -40,7 +40,16 @@ the run go on and `decline` fails its step with why. It is decided by a
 person who holds `blueprints:run` and did not start the run, or, where it
 names an environment that says who approves, by one of them, whoever
 started it among them only where they are named (`help environments`). It
-waits as long as its step is given, and seven days where it says nothing."
+waits as long as its step is given, and seven days where it says nothing.
+
+An agent's take (`blueprint take`, `apply --process <id> --take`) of what
+somebody else applied is an ask too, one for each whom it runs as: never
+made on the agent's say, it is told to whoever applied it (or, for what the
+factory, a conductor or another agent applied, to whoever holds all that
+holds). `approve` moves each onto the version asked for, applied again as
+whoever applied it, holding what they hold now, never as the agent or as
+you; `decline` moves nothing, and the agent is told why. One whose blueprint
+finds another version since is stale."
         ),
         "names" | "name" => format!(
             "{cli} names | names add <name> | names remove <name>

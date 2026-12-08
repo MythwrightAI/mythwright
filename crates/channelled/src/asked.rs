@@ -23,7 +23,7 @@ pub(crate) fn routes() -> Router<App> {
         .route("/asked/{id}/withdraw", post(withdraw))
 }
 
-fn asks(app: &App) -> Asks {
+pub(crate) fn asks(app: &App) -> Asks {
     Asks::new(&app.journal, &app.studio).reading(&app.engine)
 }
 
@@ -61,15 +61,32 @@ async fn ask(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
         Some(Value::Object(set)) if !set.is_empty() => set.clone(),
         _ => return Err(Error::invalid("say what is to be set, as `set`: a field and its value each").into()),
     };
-    let channel = match (text(&body, "channel"), &who.kind) {
+    let place = place_of(&app, &who, &body).await?;
+    let why = text(&body, "why").unwrap_or_default();
+    let came = asks(&app).ask(&who, record, set, why, text(&body, "to"), place).await?;
+    Ok(Json(match came {
+        Came::Nothing(record) => json!({ "came": "nothing", "record": record }),
+        Came::Made(record) => json!({ "came": "made", "record": record }),
+        Came::Asked(ask) => {
+            json!({ "came": "asked", "ask": asks(&app).shown(&who, &ask.id).await?, "to": ask.named })
+        }
+    }))
+}
+
+/// Where something was asked from, for telling whoever asked what came of
+/// it: the channel (and thread) said, or, for an agent that says none, the
+/// one its turn in hand is in and the thread it was asked under there, or
+/// the card it answers on.
+pub(crate) async fn place_of(app: &App, who: &Principal, body: &Value) -> ApiResult<Value> {
+    let channel = match (text(body, "channel"), &who.kind) {
         (Some(channel), _) => Some(channel.to_string()),
         (None, PrincipalKind::Agent) => app.agents.asking_in(&who.id).await,
         (None, _) => None,
     };
     let mut place = json!({});
     if let Some(channel) = channel {
-        let reader = app.studio.channels.may_write(&channel, &who).await?;
-        let thread = match (text(&body, "thread"), &who.kind) {
+        let reader = app.studio.channels.may_write(&channel, who).await?;
+        let thread = match (text(body, "thread"), &who.kind) {
             (Some(thread), _) => Some(thread.to_string()),
             (None, PrincipalKind::Agent) => app.agents.asked_under(&reader, &who.id, &channel).await,
             (None, _) => None,
@@ -82,15 +99,7 @@ async fn ask(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
         // Asked while it answers on a card: what comes of it is said on that card.
         place = json!({ "card": card });
     }
-    let why = text(&body, "why").unwrap_or_default();
-    let came = asks(&app).ask(&who, record, set, why, text(&body, "to"), place).await?;
-    Ok(Json(match came {
-        Came::Nothing(record) => json!({ "came": "nothing", "record": record }),
-        Came::Made(record) => json!({ "came": "made", "record": record }),
-        Came::Asked(ask) => {
-            json!({ "came": "asked", "ask": asks(&app).shown(&who, &ask.id).await?, "to": ask.named })
-        }
-    }))
+    Ok(place)
 }
 
 /// Whether `who` may be shown the ask `id`, asked before anything is

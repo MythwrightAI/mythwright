@@ -316,3 +316,11 @@ fn a_part_of_a_run_that_waits_for_a_go_ahead_is_read_back_and_is_never_one_a_ste
     let told = read(&kept, Some("shop")).unwrap_err();
     assert!(told.contains("`go` is no kind of part"), "{told}");
 }
+
+#[test]
+fn a_part_of_a_take_an_agent_asked_for_is_read_back_and_is_never_one_a_step_tells_with() {
+    let kept = json!([{ "kind": "take", "project": "shop", "ask": "ask_3" }]);
+    assert_eq!(of(&kept), [Part::Take { project: "shop".into(), ask: "ask_3".into() }]);
+    let told = read(&kept, Some("shop")).unwrap_err();
+    assert!(told.contains("`take` is no kind of part"), "{told}");
+}

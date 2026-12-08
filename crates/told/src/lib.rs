@@ -37,6 +37,7 @@ pub mod events;
 pub mod goes;
 pub mod printed;
 pub mod read;
+pub mod taken;
 
 use journal::Journal;
 use kernel::parts::{Cards, Done, Part, Pressing, Then, Verdict};
@@ -95,6 +96,15 @@ pub async fn parts(
                     Ok(shown) => json!({ "kind": "go", "project": project, "go": shown }),
                     Err(refused) => {
                         json!({ "kind": "go", "project": project, "ask": ask, "refused": refused.message })
+                    }
+                }
+            }
+            // A take an agent asked for, as it stands now for whoever reads it.
+            Part::Take { project, ask } => {
+                match Asks::new(journal, studio).reading(engine).shown(who, &ask).await {
+                    Ok(shown) => json!({ "kind": "take", "project": project, "take": shown }),
+                    Err(refused) => {
+                        json!({ "kind": "take", "project": project, "ask": ask, "refused": refused.message })
                     }
                 }
             }

@@ -375,6 +375,9 @@ page events/blueprint.current.md
 page events/blueprint.loaded.md
 page events/blueprint.refused.md
 page events/blueprint.removed.md
+page events/blueprint.take.asked.md
+page events/blueprint.take.decided.md
+page events/blueprint.taken.md
 page events/board.columns.md
 page events/board.item.blocked.md
 page events/board.item.created.md
