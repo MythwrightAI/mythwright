@@ -5,13 +5,17 @@
 //
 // Shop is a git repository with a fleet of nobody: its stage that reviews passes to done and merges what a person
 // passes. Card shop-1 is worked on its own branch (`lane/shop-1`: a file changed, a file made, two commits, made here
-// by hand) and waits in review, its worker having handed it back in three parts (said on the card by `std/asks`, as
-// its round says it). Opened, its Details say at their top that it waits on Ada to review, with what its work changed
-// ("2 files, +4 −1 lines") and Approve beside Send back; then what was handed back, under each part's name; then the
-// two files with what each adds and takes away, folded until one is opened to its change, unified and side by side,
-// the new file shown whole, the commits and the branch. In Comments the hand-back is said, not asked. Approve moves the
-// card to done and its branch is merged into the project's. Pictures are `prreview-*.png`. The environment variables
-// are those of walkthrough.mjs; several may run at once.
+// by hand) and waits in review, its worker having handed it back twice, each in three parts (said on the card by
+// `std/asks`, as its round says it). Opened, its Details say at their top that it waits on Ada to review, with what its
+// work changed ("2 files, +4 −1 lines") and Approve beside Send back; then each hand-back as one line, as an
+// attachment is (card 1038; the owner, 2026-12-06: "it should just be an attachment ... that I can read in its own
+// space"), the latest first, its words nowhere in Details; opened from the keyboard, the latest is read over the
+// window under each part's name, the arrow keys step to the one before, and Escape gives the keyboard back to its line;
+// at 390 wide it has the whole screen. Then the two files with what each adds and takes away, folded until one is
+// opened to its change, unified and side by side, the new file shown whole, the commits and the branch. In Comments
+// the hand-back is said, not asked. Approve moves the card to done and its branch is merged into the project's.
+// Pictures are `prreview-*-<scheme>.png` (SCHEME, dark by default). The environment variables are those of
+// walkthrough.mjs; several may run at once.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -39,6 +43,7 @@ endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env, maxBuffer: 1 << 24 });
 
+const FIRST = ['## What I did', 'A first try at a cart.', '', '## How I checked it', 'Looked at it.', '', '## What is left / what I need from you', 'The cart forgets what is in it.'].join('\n');
 const HANDED = ['## What I did', 'Added a cart that holds what is bought.', '', '## How I checked it', 'Opened the shop and put two things in the cart.', '', '## What is left / what I need from you', 'Nothing.'].join('\n');
 
 let failure = null;
@@ -74,7 +79,10 @@ try {
   await cli('board', 'move', 'shop-1', 'review');
   // Its worker, and what it handed back, said on the card as its round says it.
   await cli('agent', 'add', 'builder', '--project', 'shop', '--yes');
-  await cli('apply', 'std/asks', '--project', 'shop', '--param', 'project=shop', '--param', 'item=shop-1', '--param', 'by=builder', '--param', 'kind=report', '--param', `says=${HANDED}`, '--param', 'first=card', '--param', 'wait=', '--param', 'then=nowhere', '--param', 'asking=handed');
+  // Twice, as two rounds would: the first, then the one that is read first.
+  for (const [says, asking] of [[FIRST, 'handed-1'], [HANDED, 'handed']]) {
+    await cli('apply', 'std/asks', '--project', 'shop', '--param', 'project=shop', '--param', 'item=shop-1', '--param', 'by=builder', '--param', 'kind=report', '--param', `says=${says}`, '--param', 'first=card', '--param', 'wait=', '--param', 'then=nowhere', '--param', `asking=${asking}`);
+  }
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -87,7 +95,9 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  const scheme = process.env.SCHEME ?? 'dark';
+  // A context of its own, so that a second page (the phone's) is in the same session.
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme })).newPage();
   page.setDefaultTimeout(20_000);
   page.on('pageerror', (err) => problems.push(err.message));
   await page.goto(`${url}/shop/board#shop-1`);
@@ -100,20 +110,76 @@ try {
   const waiting = drawer.locator('.card-waiting');
   await waiting.getByText('Waiting on you to review').waitFor();
   await waiting.getByText('2 files, +4 −1 lines').waitFor();
+  await drawer.getByText('Added a cart that holds what is bought.').first().waitFor();
+  // The Details as they are first seen, at a desk and on a phone.
+  await page.screenshot({ path: `${out}/prreview-0-details-1280-${scheme}.png` });
+  // A phone: a page of its own in the same session, opened at its width, where the card has the whole screen.
+  const phone = await page.context().newPage();
+  phone.setDefaultTimeout(20_000);
+  phone.on('pageerror', (err) => problems.push(err.message));
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.goto(`${url}/shop/board#shop-1`);
+  await drawerAtRest(phone).locator('.card-waiting').getByText('Waiting on you to review').waitFor();
+  await phone.screenshot({ path: `${out}/prreview-0-details-390-${scheme}.png` });
   const buttons = await waiting.locator('button').evaluateAll((all) => all.map((one) => one.textContent.trim()));
   expect(`Approve beside Send back, got ${JSON.stringify(buttons)}`, buttons.indexOf('Send back') === buttons.indexOf('Approve') + 1);
-  const order = [];
-  for (const one of [drawer.locator('.card-waiting'), drawer.locator('.card-handback'), drawer.locator('.card-changes'), drawer.getByLabel('Title')]) order.push((await one.boundingBox())?.y ?? null);
-  expect(`waiting, then what was handed back, then the changes, then the card's fields, got ${JSON.stringify(order)}`, order.every((top) => top !== null) && order.every((top, at) => at === 0 || top > order[at - 1]));
 
-  // ---- what its worker handed back, a part under each name
+  // ---- each hand-back one line among the card's things, the latest first, its words nowhere in Details
   const handed = drawer.locator('.card-handback');
-  await handed.getByText('Handed back by builder').waitFor();
-  const parts = await handed.locator('.card-handback-part').evaluateAll((all) => all.map((one) => one.innerText.replace(/\s+/g, ' ').trim()));
+  await handed.locator('.card-handback-line').nth(1).waitFor();
+  const order = [];
+  for (const one of [drawer.locator('.card-waiting'), handed, drawer.locator('.card-changes'), drawer.getByLabel('Title')]) order.push((await one.boundingBox())?.y ?? null);
+  expect(`waiting, then what was handed back, then the changes, then the card's fields, got ${JSON.stringify(order)}`, order.every((top) => top !== null) && order.every((top, at) => at === 0 || top > order[at - 1]));
+  const lines = await handed.locator('.card-handback-line').evaluateAll((all) => all.map((one) => one.innerText.replace(/\s+/g, ' ').trim()));
   expect(
-    `the three parts, got ${JSON.stringify(parts)}`,
-    JSON.stringify(parts) === JSON.stringify(['What I did Added a cart that holds what is bought.', 'How I checked it Opened the shop and put two things in the cart.', 'What is left / what I need from you Nothing.']),
+    `two lines, the latest first, each who handed it back and what it did, got ${JSON.stringify(lines)}`,
+    lines.length === 2 && lines.every((one) => one.includes('Handed back by builder')) && lines[0].includes('Added a cart that holds what is bought.') && lines[1].includes('A first try at a cart.'),
   );
+  const details = drawer.getByRole('tabpanel', { name: 'Details' });
+  for (const words of ['Opened the shop and put two things in the cart.', 'How I checked it', 'The cart forgets what is in it.']) {
+    expect(`"${words}" nowhere in Details`, (await details.getByText(words).count()) === 0);
+  }
+  const tall = await handed.locator('.card-handback-line').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().height)));
+  expect(`each line compact, got ${JSON.stringify(tall)}`, tall.every((height) => height <= 72));
+
+  // ---- opened from the keyboard: read over the window, a part under each name; the arrows step; Escape gives it back
+  const opener = handed.locator('.card-handback-line').first().getByRole('button', { name: /Handed back by builder/ }).first();
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const view = page.getByRole('dialog', { name: /Handed back by builder/ });
+  await view.waitFor();
+  await view.getByText('1 of 2').waitFor();
+  const parts = async () => view.locator('.card-handback-part').evaluateAll((all) => all.map((one) => one.innerText.replace(/\s+/g, ' ').trim()));
+  const latest = await parts();
+  expect(
+    `the three parts of the latest, got ${JSON.stringify(latest)}`,
+    JSON.stringify(latest) === JSON.stringify(['What I did Added a cart that holds what is bought.', 'How I checked it Opened the shop and put two things in the cart.', 'What is left / what I need from you Nothing.']),
+  );
+  // Shown once it has come in softly (`carousel.css`).
+  const settled = (dialog) => dialog.locator('.card-handback-read').evaluate((read) => Promise.all(read.getAnimations().map((one) => one.finished)));
+  await settled(view);
+  await page.screenshot({ path: `${out}/prreview-3-handback-1280-${scheme}.png` });
+  await page.keyboard.press('ArrowRight');
+  await view.getByText('2 of 2').waitFor();
+  const first = await parts();
+  expect(`the three parts of the one before, got ${JSON.stringify(first)}`, first[0] === 'What I did A first try at a cart.' && first[2] === 'What is left / what I need from you The cart forgets what is in it.');
+  await page.keyboard.press('Escape');
+  await view.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.activeElement?.closest('.card-handback-line') != null);
+
+  // ---- at 390 wide it has the whole screen, and its words fit it
+  const small = phone.getByRole('dialog', { name: /Handed back by builder/ });
+  await drawerAtRest(phone).locator('.card-handback-line').first().getByRole('button', { name: /Handed back by builder/ }).first().click();
+  await small.getByText('1 of 2').waitFor();
+  const box = await small.boundingBox();
+  expect(`the whole width, got ${JSON.stringify(box)}`, box && box.x <= 0.5 && box.width >= 389);
+  const past = await small.locator('.card-handback-read').evaluate((read) => [read.scrollWidth - read.clientWidth, read.getBoundingClientRect().right]);
+  expect(`its words within the screen, got ${JSON.stringify(past)}`, past[0] <= 0.5 && past[1] <= 390.5);
+  await settled(small);
+  await phone.screenshot({ path: `${out}/prreview-3-handback-390-${scheme}.png` });
+  await small.getByRole('button', { name: 'Close' }).first().click();
+  await small.waitFor({ state: 'detached' });
+  await phone.close();
 
   // ---- what its work changed: the files, folded; one opened to its change, unified and side by side
   const changes = drawer.locator('.card-changes');
@@ -126,7 +192,7 @@ try {
   expect('the new file shown whole', JSON.stringify(await whole.evaluateAll((all) => all.map((one) => one.lastElementChild.textContent.slice(1).trim()))) === JSON.stringify(['Cart', 'holds what is bought', 'until it is paid for']));
   await changes.locator('.card-file > summary', { hasText: 'shop.txt' }).click();
   await changes.locator('.card-file[open]', { hasText: 'shop.txt' }).locator('tr.diff-del').waitFor();
-  await page.screenshot({ path: `${out}/prreview-1-unified.png` });
+  await page.screenshot({ path: `${out}/prreview-1-unified-${scheme}.png` });
   await changes.getByRole('button', { name: 'Side by side' }).click();
   const paired = changes.locator('.card-file[open]', { hasText: 'shop.txt' }).locator('.card-diff.paired');
   await paired.waitFor();
@@ -141,7 +207,7 @@ try {
   });
   expect(`each file inside the part, got ${JSON.stringify(within)}`, within.every((past) => past <= 0.5));
   await changes.getByRole('button', { name: 'lane/shop-1' }).waitFor();
-  await page.screenshot({ path: `${out}/prreview-2-paired.png` });
+  await page.screenshot({ path: `${out}/prreview-2-paired-${scheme}.png` });
 
   // ---- in Comments the hand-back is said, not asked
   await drawer.getByRole('tab', { name: /^Comments/ }).click();
@@ -179,4 +245,4 @@ if (failure) {
   console.error(failure);
   process.exit(1);
 }
-console.log(`a card in review read as a pull request: waiting on you with Approve beside Send back, what was handed back, its files and their changes, and Approve merging it; pictures are in ${out}`);
+console.log(`a card in review read as a pull request: waiting on you with Approve beside Send back, each hand-back a line opened over the window, its files and their changes, and Approve merging it; pictures are in ${out}`);

@@ -501,10 +501,15 @@ reviews, segments and its tables) is in `fleet.md`.
   (`views/cardwork.tsx`, cut up by `ui/src/worked.ts` with its cases): where it waits on a person (the review route's
   `person`: in the column its stage reviews, with nobody of the role or no seat; or left there for a person), *Waiting on
   you to review* with how much its work changed and Approve beside Send back, Approve being the same move to the row's
-  `pass` (the route's `pass` and `by_hand`), so it merges where the row says so; then what its worker handed back last
-  (what `std/asks` said on the card for it), in its three parts (What I did, How I checked it, What is left / what I need
-  from you: what `lane-round.md` and `turn/told.md` ask for) where it has them and as it came otherwise, with the
-  pictures its worker attached first; then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
+  `pass` (the route's `pass` and `by_hand`), so it merges where the row says so; then each hand-back of its worker
+  (what `std/asks` said on the card for it, every round's, the latest first) as one line, as an attachment is in its
+  tab: who handed it back, the first thing it says it did and when (card 1038; the owner, 2026-12-06: "it should just be
+  an attachment ... that I can read in its own space"). Pressed, or Enter on it, it opens over the window as an
+  attachment does (`views/handback.tsx`, in the viewer's look and keys): its worker's pictures of that round first, then
+  its three parts (What I did, How I checked it, What is left / what I need from you: what `lane-round.md` and
+  `turn/told.md` ask for) each under its name where it has them, as it came otherwise; the arrows, the buttons at its
+  sides and the strip at its foot step between hand-backs, Escape gives the keyboard back to its line, and on a phone it
+  has the whole screen. Its words are nowhere in Details. Then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
   each with the lines it adds and takes away and folded until it is opened to its change, unified or side by side, a
   new file whole, the commits and the branch on the Git page; then the card's own fields. What a worker hands back is
   said on the card by its round as the worker's own comment wherever its stage says it first on the card (`asks_first:

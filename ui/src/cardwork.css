@@ -1,13 +1,32 @@
 /* A card in review read as a pull request (`views/cardwork.tsx`, card 921): at the top of its Details, the line that
-   it waits on you with Approve beside Send back, what its worker handed back, and what its work changed, each file
+   it waits on you with Approve beside Send back, each hand-back a line, and what its work changed, each file
    folded until it is opened. Kept compact: a part each, in the card's own measures. */
-.card-waiting, .card-handback, .card-changes { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
+.card-waiting, .card-changes { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
 .card-waiting { border-color: var(--line-strong); background: var(--bg2); }
 .card-waiting .send-back { padding: 0; border: 0; background: transparent; }
 .card-waiting-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
-.card-handback-part { display: grid; gap: 2px; min-width: 0; }
+
+/* Each hand-back a line as an attachment is in its tab (`recordfiles.css`), read over the window as one is opened
+   (`views/handback.tsx`, card 1038; the viewer is `carousel.css`'s): what it says it did is one line, cut where it
+   does not fit, and when beside it. */
+.card-handback { display: grid; gap: 4px; min-width: 0; }
+.card-handback-gist { display: flex; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: normal; }
+.card-handback-did { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-handback-when { flex: none; white-space: nowrap; }
+/* Read as a page is read: a column of words in the middle of the room, scrolled inside, each part under its name. */
+.card-handback-read { overflow: auto; padding: 18px 24px 28px; gap: 18px; scrollbar-width: thin; }
+.card-handback-read > * { flex: none; width: 100%; max-width: 760px; margin-inline: auto; min-width: 0; }
+.card-handback-read:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -2px; }
+.card-handback-part { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.card-handback-named { margin: 0; font-size: calc(13px * var(--size)); font-weight: 600; color: var(--dim); text-transform: none; letter-spacing: normal; }
 .card-handback-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
-.card-handback-pictures img { display: block; max-width: 100%; max-height: 220px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); }
+.card-handback-pictures img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); }
+.carousel-thumb.card-handback-thumb { width: auto; min-width: 64px; padding: 0 8px; }
+.card-handback-thumb .carousel-thumb-kind { max-width: none; white-space: nowrap; }
+@media (pointer: coarse), (max-width: 760px) {
+  /* The steps lie at the foot on a phone: room under the last words for them. */
+  .card-handback-read { padding: 14px 14px 72px; }
+}
 .card-changes-way { display: inline-flex; gap: 2px; }
 .card-changes-way button { height: auto; padding: 2px 8px; font-size: calc(12px * var(--size)); }
 .card-changes-way button.on { background: var(--bg3); color: var(--text); }
