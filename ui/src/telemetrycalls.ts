@@ -1,8 +1,8 @@
 // The calls of a project's telemetry (card 951 O5), apart from `api.ts`: its switch, which answers the key once as it
-// makes it (`token`), and what its signals are held to.
+// makes it (`token`), what its signals are held to, and what is redacted of what they send (card 1122, O8).
 
 import { call } from './api.ts';
-import type { Setting, Telemetry } from './telemetry.ts';
+import type { Redacted, Redaction, Setting, Telemetry } from './telemetry.ts';
 
 const at = (project: string) => `/projects/${encodeURIComponent(project)}/telemetry`;
 const setting = (project: string) => `/otlp/${encodeURIComponent(project)}`;
@@ -11,3 +11,7 @@ export const readTelemetry = (project: string) => call<Telemetry>('GET', at(proj
 export const switchTelemetry = (project: string, on: boolean) => call<Telemetry>('PUT', at(project), { on });
 export const readSetting = (project: string) => call<{ setting: Setting }>('GET', setting(project)).then((said) => said.setting);
 export const keepSetting = (project: string, changed: Partial<Setting>) => call<{ setting: Setting }>('PUT', setting(project), changed).then((said) => said.setting);
+export const readRedaction = (project: string) =>
+  call<{ setting: { redaction: Redaction }; redacted: Redacted }>('GET', setting(project)).then((said) => ({ redaction: said.setting.redaction, redacted: said.redacted }));
+export const keepRedaction = (project: string, redaction: Partial<Redaction>) =>
+  call<{ setting: { redaction: Redaction } }>('PUT', setting(project), { redaction }).then((said) => said.setting.redaction);

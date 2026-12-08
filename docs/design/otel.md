@@ -417,6 +417,7 @@ trash_days = 1  # and from there for good after 1 day; 0 to 30, 1 unless said
 | O3 | §5: `[source] items`, `fill.items`, `std/fill` 4 raced against 3, the parts, and the runs point settled | API suite, a comparison, `cargo xtask rate` | held: §5's point |
 | O4 | §6: `[keep]` and the night that trims, the Trash keep, the switch and the key | API suite, a comparison of `std/runs-kept` 3 against 2 | written 2026-12-07 |
 | O5 | Client: the switch, the key shown once, the setting, the views (said in the parts, `[[views]]`) | `telemetrypanel.mjs` | built 2026-12-07 |
+| O8 | §10: what is received redacted before anything of it is kept | `received`'s `redacted.rs`, the API suite's `redacted.rs`, the CLI suite's `unredacted.rs`, `redactionpanel.mjs` | built 2026-12-07 |
 
 O2's cases:
 - each signal in each encoding;
@@ -444,6 +445,60 @@ O2's cases:
    They are what checks the variables and the `Status` field (§1, §2) and what O3 measures.
 3. **One key per project** (proposed), or one per `service.name`?
 4. **Runs for O3:** (a), (b) or (c) of §5.
+
+## 10. Redaction (O8), built
+
+Card mythwright-1122, built 2026-12-07; decision 0021 (`proposed`). The owner: "is there a way we can mask secret
+values? Or is there an industry standard for handling this type of thing?" OpenTelemetry's practice is to redact
+before storage, an allowlist of keys over a blocklist, and a value grouped by hashed. What was agreed, and built:
+
+1. Every value holding one of the project's own secrets (those its environments keep, `mw secret … --project`) is
+   masked as `‹secret›`, wherever the secret's text appears inside it.
+2. Known patterns, each on unless the project turns it off: bearer tokens (`‹bearer›`), `Authorization` and `Cookie`
+   headers by their attribute's key (`http.request.header.authorization`, … ; `‹header›`), private key blocks
+   (`‹private key›`), card numbers that pass Luhn's check (`‹card›`), emails (`‹email›`).
+3. A project may keep only the attribute keys it names (the rest dropped), and keep the values of keys it groups by as
+   a keyed hash, `hash:` and 16 hex digits of an HMAC-SHA-256 with a key of the project's.
+4. Each request says how many values were masked (by rule), dropped and hashed, never what.
+
+**Where it sits, from the route to the rows.** `POST /api/otlp/{project}/v1/{signal}` checks the credential, the
+project, the body's size, its type and encoding, reads the project's setting, admits it by the rate and inflates a gzip
+body, all as O2 built it. Then, off the runtime's threads in one blocking task, it reads the rules (the setting's
+`redaction`), every value the project's environments keep (`hosting::secrets::Secrets::values_of`) and, where it
+hashes, the project's key (`Secrets::telemetry_key`), and decodes the body with `received::redact::Redacting`, a
+`Sink` in front of the one that makes items: each resource, scope, span, metric, point and record is redacted as the
+decoder hands it on, before an item is made of it. So every item, and every digest an item's id is made of, is of what
+was redacted. The items are split into events (§3) with the counts in the first part's `redacted`, and one write of
+the journal says the events and keeps the counts as the signal's last (`otlp.redacted`, `<project>/<signal>`). The
+pipelines (O3) make rows of those events, and the runs that keep them keep what was redacted. Until then the body and
+what is decoded are only in memory: a refusal's message names fields and never values, what is measured names the
+project and the signal, and the daemon prints nothing of a request.
+
+**How it is proved nowhere.** The API suite's `redacted.rs` plants a secret, a bearer token, a card number, an email,
+a cookie and a private key, sends them as logs, a span and a metric point, reads the rows and events masked, stops
+the node so that its databases are put away, and searches every file of the data folder (journals, runs, rows, the
+search index) for each planted text. The CLI suite's `unredacted.rs` does the same with the daemon as a process, and
+searches what it printed and what it said on its error stream too. `received`'s `redacted.rs` holds each rule to a
+table of cases.
+
+**What differs from the plan.**
+- **The setting is kept as the telemetry's other setting is**, in the kv of the project's journal (`otlp.setting`),
+  read by `GET /api/otlp/{project}` and set by `PUT` with `redaction` (each part named, whole), said as `otlp.set`.
+  The card asked for rows mirrored as a TOML file "as the Telemetry row's other settings are"; they are not (O2's
+  rates and level live in that kv, §4), so it went beside them. Its checks are Rust (`Rules::changed`).
+- **What is said on an `otel.` topic through `/api/emit`** (§3, not reserved) has its texts masked by the same
+  secrets and patterns, and the value of any key naming a header; it has no OTLP attributes to keep or hash.
+- **A secret shorter than 6 bytes is not sought**: a word that short is found in ordinary text.
+- **The keys a row is made of are always kept** by an allowlist (`service.name`, `service.instance.id`,
+  `http.route`), their values masked as any other's.
+- **A card number** is 13 to 19 digits starting 2 to 6, spaced or hyphened or not, in a text; an integer value is
+  not read as one. A millisecond time (13 digits starting 1) is not one.
+- **The hash's key** is made the first time a project hashes, sealed beside the secrets (`@telemetry/<project>`),
+  carried by no copy of the factory and taken away with the project: a copy hashes the same value to another text.
+- **The counts are of what was read**, a span or record the server then leaves out (§3) included, since it is
+  redacted before that choice.
+- **O6** (card 1120, not built) keeps what was received raw through the same `Redacting`, so it is never raw of what
+  this masks.
 
 ## Rounds answered
 
@@ -477,3 +532,4 @@ in round 2, `af17afffb`).
 - O2 adds no decision. It is a way in as `outside.rs` already has them (`outside.rs:1-31`).
 - O3 adds "What comes from outside enters as events, and rows come by pipelines only", with §5's choice on runs
   among its consequences.
+- O8 adds 0021 (`proposed`): what telemetry receives is redacted before it is kept.

@@ -56,6 +56,7 @@ rename like any other.
 | step | same | `crates/runner/src/run.rs` | One decision of a run, done by an action. | |
 | turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
 | secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
+| redaction | `Redaction`, `Rules`, `Redacting` | `crates/received/src/redact.rs`, `ui/src/views/telemetryredaction.tsx` | Of a project's telemetry, what is done to it as it is read and before anything of it is kept: its secrets and known patterns masked, only the attribute keys it names kept, and those it groups by hashed. | |
 | page settings | `TableDetails` (the list), `tools.settings` (the palette's command) | `ui/src/views/tabledetails.tsx`, `ui/src/tabletools.ts`, `ui/src/views/tabletools.tsx` | Of a table, a board or a library: the panel the gear at the end of its head opens beside it, one list headed Settings, the view's settings and then the table's; called Details until card 1106. | |
 | view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |
 | form | same | `crates/typed/src/forms.rs`, `crates/forms`, `ui/src/views/formedit.tsx`, `ui/src/views/formfill.tsx` | A view of a table that others fill in, each send one row; filled in at `/form/<project>/<table>/<id>` and on a page; under it there, What you sent, each of the reader's own sends. A row's own page is not called its form. | |

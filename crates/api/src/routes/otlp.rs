@@ -28,6 +28,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{Error, Source};
+use received::redact::Rules;
 use received::way::{self, Held, Rates, Said, Signal};
 use received::{Encoding, Limits, MOST_WRITTEN};
 use serde_json::{Value, json};
@@ -42,6 +43,9 @@ pub const MOST_BODY: usize = 4 * 1024 * 1024;
 pub const MOST_BUCKETS: usize = 1_024;
 /// Where a project's setting is kept, in the kv of the journal that keeps its records.
 const KEPT_AS: &str = "otlp.setting";
+/// Where what each signal's last request was redacted of is kept, by `<project>/<signal>`, in the kv of the journal its
+/// events are said on, in the write that says them (O8).
+const REDACTED: &str = "otlp.redacted";
 
 /// Each project's signal's buckets, by the project and the signal's word.
 pub type Buckets = Mutex<BTreeMap<(String, &'static str), Held>>;
@@ -52,16 +56,18 @@ pub fn routes() -> Router<App> {
         .route("/otlp/{project}", get(setting).put(set))
 }
 
-/// What a project's signals are held to: each bucket's rate a minute, and the level a log is kept at.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a project's signals are held to: each bucket's rate a minute, the level a log is kept at, and what is redacted
+/// of what they send before anything of it is kept (O8).
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Setting {
     rates: Rates,
     level: i64,
+    redaction: Rules,
 }
 
 impl Default for Setting {
     fn default() -> Setting {
-        Setting { rates: Rates::default(), level: received::WARN }
+        Setting { rates: Rates::default(), level: received::WARN, redaction: Rules::default() }
     }
 }
 
@@ -70,6 +76,7 @@ impl Setting {
         json!({
             "written_per_minute": self.rates.written.0, "received_per_minute": self.rates.received.0,
             "events_per_minute": self.rates.events.0, "level": received::severity_name(self.level),
+            "redaction": self.redaction.said(),
         })
     }
 }
@@ -89,6 +96,7 @@ async fn setting_of(app: &App, project: &str) -> Result<Setting, Error> {
     if let Some(level) = kept["level"].as_str().and_then(received::severity_of_text) {
         setting.level = level;
     }
+    setting.redaction = Rules::read(&kept["redaction"]);
     Ok(setting)
 }
 
@@ -101,7 +109,14 @@ async fn setting(
 ) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
     app.studio.projects.get(&project).await?;
-    Ok(Json(json!({ "project": project, "setting": setting_of(&app, &project).await?.said() })))
+    let journal = app.journal.rows_of(&project).unwrap_or_else(|| app.journal.clone());
+    let mut redacted = serde_json::Map::new();
+    for signal in Signal::ALL {
+        let last = journal.kv_get(REDACTED, &format!("{project}/{}", signal.word())).await?;
+        redacted.insert(signal.word().into(), last.unwrap_or(Value::Null));
+    }
+    let setting = setting_of(&app, &project).await?.said();
+    Ok(Json(json!({ "project": project, "setting": setting, "redacted": redacted })))
 }
 
 /// Says what a project's signals are held to, each where it is said, by whoever may change the project; said as
@@ -115,7 +130,7 @@ async fn set(
     who.require("projects:write")?;
     app.studio.projects.get(&project).await?;
     let was = setting_of(&app, &project).await?;
-    let mut now = was;
+    let mut now = was.clone();
     let rate = |name: &str| -> Result<Option<u64>, Error> {
         match asked.get(name) {
             None => Ok(None),
@@ -142,6 +157,9 @@ async fn set(
                 "`level` is the least severity a log is kept at: trace, debug, info, warn, error or fatal",
             )
         })?;
+    }
+    if let Some(asked) = asked.get("redaction") {
+        now.redaction = was.redaction.changed(asked).map_err(Error::invalid)?;
     }
     let data = json!({ "project": project, "setting": now.said(), "was": was.said(), "by": who.actor() });
     let (kept, journal) = (now.said(), app.journal.records_of(Some(&project)));
@@ -359,23 +377,33 @@ async fn written(
             }
         },
     };
-    // Decoding is work for a processor, not for the runtime's threads.
-    let limits = Limits::default();
-    let decoded = tokio::task::spawn_blocking(move || match signal {
-        Signal::Spans => received::spans(&body, encoding, &limits),
-        Signal::Metrics => received::metrics(&body, encoding, &limits),
-        Signal::Logs => received::logs(&body, encoding, &limits, setting.level),
+    // Decoding is work for a processor, not for the runtime's threads; and so is reading the project's secrets, which
+    // everything decoded is redacted of before an item is made of it (O8): nothing unredacted is said or kept.
+    let (limits, level, rules) = (Limits::default(), setting.level, setting.redaction);
+    let (secrets, owner) = (app.hosting.secrets().ok(), project.to_string());
+    let decoded = tokio::task::spawn_blocking(move || {
+        let mut redaction = hosting::secrets::redaction(secrets.as_ref(), &owner, &rules).map_err(Err)?;
+        let batch =
+            received::redacted(&body, encoding, signal, (&limits, level), &mut redaction).map_err(Ok)?;
+        Ok::<_, Result<received::Refused, Error>>((batch, redaction.counts.said()))
     })
     .await;
-    let mut batch = match decoded {
-        Ok(Ok(batch)) => batch,
-        Ok(Err(refusal)) => return (refused(StatusCode::BAD_REQUEST, said, &refusal.0), (0, 0)),
+    let (mut batch, counts) = match decoded {
+        Ok(Ok(made)) => made,
+        Ok(Err(Ok(refusal))) => return (refused(StatusCode::BAD_REQUEST, said, &refusal.0), (0, 0)),
+        Ok(Err(Err(error))) => {
+            return (refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message), (0, 0));
+        }
         Err(_) => {
             return (refused(StatusCode::SERVICE_UNAVAILABLE, said, "the request could not be read"), (0, 0));
         }
     };
-    let events =
+    let mut events =
         way::split(project, std::mem::take(&mut batch.items), typed::contract::MOST_ITEMS, &mut batch.left);
+    // The first part says what was redacted, by rule, as it says what was left out.
+    if let Some(first) = events.first_mut() {
+        first["redacted"] = counts.clone();
+    }
     let wrote: u64 =
         events.iter().map(|data| serde_json::to_string(data).map_or(0, |text| text.len() as u64)).sum();
     let wrote = (wrote, events.len() as u64);
@@ -383,11 +411,14 @@ async fn written(
         let source = source_of(sayer, topic, None);
         let journal = app.journal.rows_of(project).unwrap_or_else(|| app.journal.clone());
         let topic = topic.to_string();
+        let (last, of) =
+            (json!({ "at": app.journal.now_ms(), "counts": counts }), format!("{project}/{}", signal.word()));
         let kept = journal
             .write(move |writing| {
                 for data in events {
                     writing.say(&topic, source.clone(), data)?;
                 }
+                writing.keep(REDACTED, &of, &last)?;
                 Ok(())
             })
             .await;
@@ -398,4 +429,13 @@ async fn written(
     let answer =
         (StatusCode::OK, [(CONTENT_TYPE, said.content_type())], way::answer(signal, said, &batch.left));
     (answer.into_response(), wrote)
+}
+
+/// What is said on a telemetry topic another way than by these routes (`/api/emit`), redacted as what they receive is
+/// (O8): its texts masked by the project's secrets and patterns. It has no attributes to keep or hash.
+pub(crate) async fn redact_said(app: &App, topic: &str, data: &mut Value) -> Result<(), Error> {
+    let Some(project) = topic.splitn(3, '.').nth(2).filter(|_| way::of_family(topic)) else { return Ok(()) };
+    let rules = Rules { allowed: None, hashed: Vec::new(), ..setting_of(app, project).await?.redaction };
+    hosting::secrets::redaction(app.hosting.secrets().ok().as_ref(), project, &rules)?.json(data);
+    Ok(())
 }

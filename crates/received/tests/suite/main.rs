@@ -6,6 +6,7 @@ mod logs;
 mod metrics;
 mod pb;
 mod pinned;
+mod redacted;
 mod rules;
 mod spans;
 mod way;

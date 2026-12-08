@@ -583,6 +583,29 @@ environment holds.
   (`received::way::Rates::events`, `EVENTS_PER_MINUTE` 60 unless the
   project's `events_per_minute` says), let in while any are left and
   counted once said; a request held back by it is answered 429 saying so.
+- **What telemetry receives is redacted before anything is kept** (card
+  1122, O8; `docs/design/otel.md` §10): `received::redact`, a `Sink` in
+  front of the one that makes items (`Redacting`), so a decoder's every
+  text and attribute is redacted before an item, an event, a run or a row
+  is made of it, and an item's digests are of what was redacted. The
+  route reads the project's rules (its setting's `redaction`, kept with
+  the rates in `otlp.setting`), every value its environments keep
+  (`Secrets::values_of`) and, where it hashes, its key
+  (`Secrets::telemetry_key`: sealed under `@telemetry/<project>` beside the
+  secrets, made the first time, taken away with the project), all off the
+  runtime's threads with the decoding (`hosting::secrets::redaction`).
+  Each request's first event says `redacted`, and the same write keeps it
+  as the signal's last (`otlp.redacted`, `<project>/<signal>`, read back
+  by `GET /api/otlp/<project>`). What is said on an `otel.` topic through
+  `/api/emit` has its texts masked by the same rules
+  (`otlp::redact_said`, `Redaction::json`). O6, when it keeps what was
+  received raw, keeps it through the same `Redacting`. The cases:
+  `received`'s `redacted.rs`, the API suite's `redacted.rs` (each rule on
+  rows, events and counts, and every file of the data folder searched for
+  the planted values once the node is stopped) and the CLI suite's
+  `unredacted.rs` (the daemon as a process: what it printed and said on
+  its error stream too). The settings are in the Spans, Metrics and Logs
+  rows' details (`views/telemetryredaction.tsx`).
 - An event said with `mw emit --from <name>` (`?from=` of the emit
   addresses) keeps the name as `source.from` (the journal's `sender`
   column), and is said on the device whose credential said it, else on

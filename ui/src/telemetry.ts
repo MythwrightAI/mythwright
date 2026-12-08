@@ -77,3 +77,62 @@ export function levelOf(said: string): string {
   const level = said.toLowerCase();
   return (LEVELS as readonly string[]).includes(level) ? level : 'warn';
 }
+
+/** What a project redacts of what its telemetry sends (card 1122, O8): each pattern on or off, the attribute keys it
+ * keeps (`null` for every one) and those it keeps hashed. Its own secrets are always masked. */
+export interface Redaction {
+  patterns: Record<string, boolean>;
+  allowed: string[] | null;
+  hashed: string[];
+}
+
+/** What one request of a signal was redacted of: how many values each rule masked, dropped and hashed, never what. */
+export interface Counts {
+  masked: Record<string, number>;
+  dropped: number;
+  hashed: number;
+}
+
+/** The last request of each signal: when, and its counts; `null` for a signal that has sent nothing yet. */
+export type Redacted = Record<string, { at: number; counts: Counts } | null>;
+
+/** The patterns, by their word in the setting, as a person reads them, and what each is masked as. */
+export const PATTERNS: readonly { word: string; label: string; mark: string }[] = [
+  { word: 'bearer', label: 'Bearer tokens', mark: '‹bearer›' },
+  { word: 'headers', label: 'Authorization and Cookie headers', mark: '‹header›' },
+  { word: 'private_keys', label: 'Private keys', mark: '‹private key›' },
+  { word: 'cards', label: 'Card numbers', mark: '‹card›' },
+  { word: 'emails', label: 'Emails', mark: '‹email›' },
+];
+
+/** The keys every row is made of, kept whatever a project names. */
+export const ALWAYS_KEPT = ['service.name', 'service.instance.id', 'http.route'] as const;
+
+/** Keys written one a line or between commas, each once, in order. */
+export function keysOf(text: string): string[] {
+  const keys: string[] = [];
+  for (const one of text.split(/[\n,]/).map((key) => key.trim())) if (one && !keys.includes(one)) keys.push(one);
+  return keys;
+}
+
+/** What each rule is called in a sentence of counts, one and many. */
+const COUNTED: Record<string, [string, string]> = {
+  secrets: ['secret', 'secrets'],
+  bearer: ['bearer token', 'bearer tokens'],
+  headers: ['header', 'headers'],
+  private_keys: ['private key', 'private keys'],
+  cards: ['card number', 'card numbers'],
+  emails: ['email', 'emails'],
+};
+
+/** One request's counts in a sentence: what each rule masked, then what was dropped and hashed; never what. */
+export function countsSaid(counts: Counts): string {
+  // In the order the rules are listed, the secrets first, whatever order they were said in.
+  const masked = Object.entries(COUNTED)
+    .filter(([word]) => (counts.masked[word] ?? 0) > 0)
+    .map(([word, [one, many]]) => `${(counts.masked[word] ?? 0).toLocaleString('en')} ${counts.masked[word] === 1 ? one : many}`);
+  const parts = [masked.length ? `masked ${masked.join(', ')}` : 'nothing masked'];
+  if (counts.dropped) parts.push(`${counts.dropped.toLocaleString('en')} dropped`);
+  if (counts.hashed) parts.push(`${counts.hashed.toLocaleString('en')} hashed`);
+  return parts.join('; ');
+}

@@ -85,7 +85,8 @@ async fn first(rig: &Rig, topic: &str) -> Value {
     rig.said(query).await.into_iter().next().map(|event| event.data).unwrap_or(Value::Null)
 }
 
-/// Every file under `dir` holding one of `planted`, with which.
+/// Every file under `dir` holding one of `planted`, with which: but the program, which the node keeps a copy of for its
+/// agents (`bin/`), and which holds this suite's texts.
 fn found_in(dir: &Path, planted: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     let mut left = vec![dir.to_path_buf()];
@@ -93,7 +94,9 @@ fn found_in(dir: &Path, planted: &[&str]) -> Vec<String> {
         for entry in std::fs::read_dir(&at).into_iter().flatten().flatten() {
             let path = entry.path();
             if path.is_dir() {
-                left.push(path);
+                if !path.ends_with("bin") {
+                    left.push(path);
+                }
                 continue;
             }
             let bytes = std::fs::read(&path).unwrap_or_default();
@@ -238,7 +241,7 @@ async fn a_project_turns_a_pattern_off_keeps_only_the_keys_it_names_and_hashes_t
     // Another project's key hashes the same value to another text.
     rig.send("/api/projects", json!({ "name": "Depot", "bare": true })).await;
     let depot = key(&rig, &rig.token, &["emit:otel.metrics.depot"]).await;
-    let asked = json!({ "redaction": { "hashed": ["user.id"] } });
+    let asked = json!({ "redaction": { "allowed": ["user.id", "region"], "hashed": ["user.id"] } });
     let (status, answer) = rig.call(Method::PUT, "/api/otlp/depot", Some(&rig.token), Some(asked)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     let answer = crate::client()

@@ -1366,6 +1366,12 @@ part of itself; that one is not run alone.
   there asking first, saying the key stops working at once; switched off, the next span refused, the rows Paused and
   New offering it again; the dialog and the details on and off at 1280 and 390 wide, dark and light, nothing over
   anything else nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
+- `redactionpanel.mjs` (card 1122, O8): Shop's telemetry on and its environment keeping a secret; a log sent with the
+  secret and an email a row with both masked; the details of Spans' row saying Redaction with every pattern on, the
+  project's own secrets always masked, and the last request of Logs masked 1 secret and 1 email, nothing of what in the
+  page; Emails turned off, only `user.id` kept and hashed, saved and said so by the daemon; the next log keeping its
+  email and masking the secret, Logs' line following as its row is laid; loaded again as saved; at 1280 wide light and
+  390 dark, nothing over anything else nor sideways (`redactionpanel-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;
