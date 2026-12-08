@@ -118,6 +118,10 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project.as_str())) else {
                     return Ok(json!({ "stopped": false }));
                 };
+                // What keeps the project's runs goes with it: it looks after nothing else.
+                if let Some(kept) = crate::kept::of(cx.engine(), Some(&project)).await.map_err(failed)? {
+                    cx.engine().stop(&kept.id).await.map_err(failed)?;
+                }
                 cx.engine().stop(&one.id).await.map_err(failed)?;
                 it.answer.ended(&one.id);
                 Ok(json!({ "stopped": true }))

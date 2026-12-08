@@ -702,6 +702,7 @@ dependencies = [
  "behaviour",
  "behaviours",
  "brand",
+ "comparisons",
  "journal",
  "kernel",
  "people",
@@ -709,8 +710,11 @@ dependencies = [
  "runner",
  "runs",
  "serde_json",
+ "settings",
+ "studio",
  "talk",
  "tokio",
+ "typed",
 ]
 
 [[package]]
@@ -3715,6 +3719,7 @@ dependencies = [
  "journal",
  "kernel",
  "people",
+ "received",
  "runner",
  "serde",
  "serde_json",
@@ -3772,6 +3777,7 @@ name = "runs"
 version = "0.4.0"
 dependencies = [
  "behaviour",
+ "flate2",
  "journal",
  "kernel",
  "regex-lite",
@@ -4103,6 +4109,7 @@ dependencies = [
  "manual",
  "people",
  "runner",
+ "runs",
  "rusqlite",
  "serde",
  "serde_json",
@@ -4199,6 +4206,7 @@ dependencies = [
  "modules",
  "people",
  "projects",
+ "received",
  "runner",
  "runs",
  "serde",

@@ -46,6 +46,7 @@ import './talked.css';
 import './external.css';
 import './projectenvs.css';
 import './insights.css';
+import './telemetry.css';
 import './branchpick.css';
 import './flags.css';
 import './gitpage.css';

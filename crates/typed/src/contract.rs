@@ -23,9 +23,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 mod changing;
+pub mod looked;
 mod reading;
 
 pub use changing::{Change, shape, took, waited};
+pub use looked::Looked;
 pub use reading::{read, read_held};
 
 /// The model, and the table its rows are kept in.
@@ -68,6 +70,38 @@ pub struct Contract {
     pub fields: Vec<Filled>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
+    /// How long its rows are kept (`[keep]`, card 951 O4): none where they are kept for ever.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Keep>,
+    /// The views its table is declared with (`[[views]]`): `all` alone where it says none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub views: Vec<Looked>,
+}
+
+/// How long the rows a pipeline fills are kept: a row not written for `days` goes to the Trash on its project's
+/// night, a window at a time (`fill.expire`), and from there for good after `trash_days`, or the factory's own keep
+/// where that is shorter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Keep {
+    pub days: u32,
+    #[serde(default = "Keep::usual_trash_days")]
+    pub trash_days: u32,
+}
+
+impl Keep {
+    /// The most days a row may be kept: ten years.
+    pub const MOST_DAYS: u32 = 3_650;
+    /// The most days rows past their keep stay in the Trash.
+    pub const MOST_TRASH_DAYS: u32 = 30;
+
+    pub fn usual_trash_days() -> u32 {
+        1
+    }
+
+    /// Before when a row was last written for it to be past its keep at `now`, in ms.
+    pub fn cut(&self, now: i64) -> i64 {
+        now - i64::from(self.days) * kernel::trash::DAY_MS
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -76,6 +110,11 @@ pub struct Source {
     /// For an event: its topic.
     #[serde(default)]
     pub topic: String,
+    /// For an event that carries a list of items (what the OpenTelemetry routes say, card 951): the name of that
+    /// list in its data. Each item is then a row, shaped by the fields as an event's data is, and the round writes
+    /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub items: String,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
@@ -250,6 +289,26 @@ pub fn check(contract: &Contract) -> Vec<String> {
         )),
         kind => wrong.push(format!("`[source] kind` is `{kind}`, which is none of {}", SOURCES.join(", "))),
     }
+    if !source.items.is_empty() {
+        if source.kind != "event" {
+            wrong.push(
+                "`[source] items` is for an event that carries a list of rows: say it of `kind = \"event\"`"
+                    .into(),
+            );
+        } else if !named_well(&source.items) {
+            wrong.push(format!(
+                "`[source] items` is `{}`, which is no name of what an event carries: lowercase letters, digits and \
+                 `_`, a letter first, as `items`",
+                source.items
+            ));
+        }
+        if contract.shape.is_some() {
+            wrong.push(
+                "a contract whose event carries `items` is shaped by its fields alone: take `[shape]` out"
+                    .into(),
+            );
+        }
+    }
     let sync = &contract.sync;
     let when = sync.when.split_whitespace().next().unwrap_or_default();
     let file = source.kind == "file";
@@ -282,6 +341,21 @@ pub fn check(contract: &Contract) -> Vec<String> {
     }
     if !["trash", "keep"].contains(&sync.deletes.as_str()) {
         wrong.push(format!("`[sync] deletes` is `trash` or `keep`, and it is `{}`", sync.deletes));
+    }
+    wrong.extend(looked::check(contract));
+    if let Some(keep) = &contract.keep {
+        if !(1..=Keep::MOST_DAYS).contains(&keep.days) {
+            wrong.push(format!(
+                "`[keep] days` is how many days a row not written since is kept, from 1 to {}: `days = 7`",
+                Keep::MOST_DAYS
+            ));
+        }
+        if keep.trash_days > Keep::MOST_TRASH_DAYS {
+            wrong.push(format!(
+                "`[keep] trash_days` is how many days rows past their keep stay in the Trash, from 0 to {}",
+                Keep::MOST_TRASH_DAYS
+            ));
+        }
     }
     if contract.fields.is_empty() {
         wrong.push("a contract says at least one field, each `[[fields]]` with from, to and kind".into());
@@ -379,6 +453,9 @@ pub fn render(contract: &Contract) -> String {
     if !contract.source.topic.is_empty() {
         out.push_str(&format!("topic = {}\n", quoted(&contract.source.topic)));
     }
+    if !contract.source.items.is_empty() {
+        out.push_str(&format!("items = {}\n", quoted(&contract.source.items)));
+    }
     if !contract.source.path.is_empty() {
         out.push_str(&format!("path = {}\n", quoted(&contract.source.path)));
     }
@@ -407,6 +484,9 @@ pub fn render(contract: &Contract) -> String {
     ));
     if !sync.makes {
         out.push_str("makes = false\n");
+    }
+    if let Some(keep) = &contract.keep {
+        out.push_str(&format!("\n[keep]\ndays = {}\ntrash_days = {}\n", keep.days, keep.trash_days));
     }
     if let Some(shape) = &contract.shape {
         out.push_str(&format!("\n[shape]\nblueprint = {}\n", quoted(&shape.blueprint)));
@@ -454,6 +534,7 @@ pub fn render(contract: &Contract) -> String {
             }
         }
     }
+    looked::render(contract, &mut out);
     out
 }
 

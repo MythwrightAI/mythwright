@@ -718,17 +718,20 @@ impl Db {
         self.call_as(Location::caller(), How::default(), work)
     }
 
-    /// Like [`Db::call`], counted as the work of whoever asked `from`.
+    /// Like [`Db::call`], counted as the work of whoever asked `from`,
+    /// and on the disk before it is answered where `to_disk` says so
+    /// ([`Db::call_to_the_disk`]).
     pub(crate) fn call_from<T, F>(
         &self,
         from: &'static Location<'static>,
+        to_disk: bool,
         work: F,
     ) -> impl Future<Output = Result<T>> + Send + use<T, F>
     where
         T: Send + 'static,
         F: FnOnce(&mut Connection) -> rusqlite::Result<T> + Send + 'static,
     {
-        self.call_as(from, How::default(), work)
+        self.call_as(from, How { to_disk, ..How::default() }, work)
     }
 
     /// Like [`Db::call`], and done even while the database is held: for

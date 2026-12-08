@@ -102,6 +102,16 @@ pub const KINDS: &[Kind] = &[
         channel: false,
     },
     Kind {
+        name: "runs",
+        folder: "runs",
+        tables: &[typed::runs_kept::TABLE],
+        about: "How long the project's runs are kept whole before they are packed into its archive, and when each \
+                night they are packed: `whole_days` (or `always = true`), `at` with its zone, `within` in minutes. \
+                What it does not say is the factory's (`mw help logs`).",
+        columns: false,
+        channel: false,
+    },
+    Kind {
         name: "hosting",
         folder: "hosting",
         tables: &["flags"],

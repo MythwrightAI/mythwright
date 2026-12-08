@@ -251,6 +251,58 @@ impl Logs {
         }
     }
 
+    /// Every file of the steps of `run`, each by its name with what it
+    /// holds, wherever it is: what a run deleted keeps of its logs, to come
+    /// back with it (`runs::archive::deleted`).
+    pub fn of_run(&self, run: &str) -> Vec<(String, String)> {
+        let mut found = Vec::new();
+        for folder in self.folders(RUNS) {
+            for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if of_run(&name, run)
+                    && let Ok(text) = fs::read_to_string(entry.path())
+                {
+                    found.push((name, text));
+                }
+            }
+        }
+        found.sort();
+        found
+    }
+
+    /// Takes away every file of the steps of each of `runs`, wherever it
+    /// is: the logs of runs deleted, kept in their deletions file. Gives
+    /// back how many went.
+    pub fn forget_runs(&self, runs: &std::collections::HashSet<String>) -> usize {
+        let mut gone = 0;
+        for folder in self.folders(RUNS) {
+            for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let run = name.split('.').next().unwrap_or_default();
+                if !runs.contains(run) || !of_run(&name, run) {
+                    continue;
+                }
+                let path = entry.path();
+                self.open.lock().expect("logs lock").remove(&path);
+                if fs::remove_file(&path).is_ok() {
+                    gone += 1;
+                }
+            }
+        }
+        gone
+    }
+
+    /// Writes a file of a run's steps back as it was ([`Logs::of_run`]),
+    /// where they are written now: a run given back from the Trash.
+    pub fn put_back(&self, name: &str, text: &str) -> std::io::Result<()> {
+        let folder = self.path(RUNS, "").parent().map(Path::to_path_buf).unwrap_or_default();
+        if name.contains(['/', '\\']) || name.starts_with('.') {
+            return Err(std::io::Error::other(format!("`{name}` is not the name of a log of a run's step")));
+        }
+        fs::create_dir_all(&folder)?;
+        fs::write(folder.join(name), text)
+    }
+
     /// Takes away the files of a run's steps last written before
     /// `before` (milliseconds since 1970), in every folder they may be
     /// in, but for those of the runs in `keep`, which are under way: a
@@ -285,6 +337,14 @@ impl Logs {
         }
         (files, bytes)
     }
+}
+
+/// Whether the file called `name` is of the steps of `run`: `<run>.<step>.log`, or that and `.1`.
+fn of_run(name: &str, run: &str) -> bool {
+    let ours = name.ends_with(".log") || name.ends_with(".log.1");
+    ours && name
+        .strip_prefix(&file_of(run)[..file_of(run).len() - 4])
+        .is_some_and(|rest| rest.starts_with('.'))
 }
 
 /// What the file of `id` is called, in whichever folder: what cannot be

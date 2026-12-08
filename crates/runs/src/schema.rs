@@ -564,6 +564,68 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- process from before has only its blueprint's.
     ALTER TABLE instances ADD COLUMN labelled TEXT;
 ",
+    "
+    -- Where an ended run's steps and its event's data went, once they were
+    -- packed into its project's archive (`crate::archive`): the member of
+    -- a part that holds them, `<day>.<part>.<n>@<offset>+<length>`, and
+    -- nothing while they are here. And every number a packed run's event,
+    -- as it was, and its steps' outputs named (`\"seq\":N,`), with the run
+    -- that said what was numbered so where its copy says one (`said_by`):
+    -- what a removal of a comment's words finds a packed run by, its steps
+    -- being no longer here to be searched. Written in the write that packs
+    -- the run. A column and a table added, which rewrite nothing and read
+    -- no row.
+    ALTER TABLE runs ADD COLUMN archived TEXT;
+    CREATE TABLE run_named (
+        seq INTEGER NOT NULL,
+        run TEXT NOT NULL,
+        said_by TEXT,
+        PRIMARY KEY (seq, run)
+    ) WITHOUT ROWID;
+    CREATE INDEX run_named_run ON run_named (run);
+    CREATE INDEX run_named_said_by ON run_named (said_by) WHERE said_by IS NOT NULL;
+",
+    "
+    -- When each run ended, indexed: packing asks for the ended runs not
+    -- packed before a day, and a removal's walk for those that ended
+    -- since a comment was said, each in place of every row of a year.
+    -- Reads every row of the table once, as it is opened.
+    CREATE INDEX runs_finished ON runs (finished);
+",
+    "
+    -- Runs deleted after the days their project keeps them (`crate::archive::deleted`),
+    -- each night a batch at a time, kept whole in a deletions file of the project's
+    -- archive and given back from the Trash: where each deleted run's line is
+    -- (`runs_gone`, its `run_named` rows staying beside it, so that a removal of a
+    -- comment's words still finds it), and each batch, which the Trash lists a
+    -- night at a time (`runs_deleted`). Both say their project, the empty text for
+    -- the runs of nobody's, and are written in the write that deletes the rows.
+    -- `forgotten` says that the logs of the batch's runs are gone from the logs'
+    -- folder: a stop before that has the next night take them again. Two tables
+    -- added, which rewrite nothing and read no row.
+    CREATE TABLE runs_gone (
+        run TEXT PRIMARY KEY,
+        project TEXT NOT NULL,
+        night TEXT NOT NULL,
+        batch INTEGER NOT NULL,
+        place TEXT NOT NULL,
+        finished INTEGER NOT NULL
+    ) WITHOUT ROWID;
+    CREATE INDEX runs_gone_batch ON runs_gone (project, night, batch);
+    CREATE INDEX runs_gone_finished ON runs_gone (finished);
+    CREATE TABLE runs_deleted (
+        project TEXT NOT NULL,
+        night TEXT NOT NULL,
+        batch INTEGER NOT NULL,
+        file TEXT NOT NULL,
+        runs INTEGER NOT NULL,
+        first INTEGER NOT NULL,
+        last INTEGER NOT NULL,
+        at INTEGER NOT NULL,
+        forgotten INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (project, night, batch)
+    ) WITHOUT ROWID;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

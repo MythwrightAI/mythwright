@@ -123,6 +123,7 @@ impl Engine {
             started,
             finished: None,
             steps: Vec::new(),
+            archived: None,
         };
         // With what it is to be carried over to, as one write: whoever
         // asked is answered next, and may be gone before it is taken.

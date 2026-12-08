@@ -35,7 +35,7 @@ what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
   processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive, each called for what it does, with the blueprint it runs | one process, its runs and children | add labels to it and take them away
   apply --process <id> | stop <id>   apply one again as it is | stop it and what it holds
-  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual] [--received-kept BYTES|usual] [--stuck-after TIMES|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, where, how much of what each step received, and when a step is stuck (help logs)
+  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual] [--received-kept BYTES|usual] [--stuck-after TIMES|usual] [--runs-whole DAYS|always|usual] [--runs-deleted DAYS|never|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, where, how much of what each step received, and when a step is stuck (help logs)
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
@@ -531,7 +531,8 @@ owner's to say, and a snapshot of the factory takes it, with the Trash."
         ),
         "logs" | "retention" => format!(
             "{cli} logs [--keep DAYS | always] [--folder DIR | usual] [--received-kept BYTES | usual]
-          [--stuck-after TIMES | usual]
+          [--stuck-after TIMES | usual] [--runs-whole DAYS | always | usual]
+          [--runs-deleted DAYS | never | usual]
 {cli} logs <run> [step]
 
 With no run, how long the detail of runs' steps is kept, where it is
@@ -541,7 +542,7 @@ written, and how much of what each step received is kept; with `--keep`,
 `--keep 30` has what runs' steps printed (their logs), and what the runner
 said of each step as it went (`step.*`, `run.started`, `run.resumed`), let
 go of once it is older than 30 days: at once, as the daemon starts, and once
-an hour after that. What each run came to stays for ever: its row, how each
+an hour after that. What each run came to stays: its row, how each
 of its steps ended and what it gave, `run.finished` and `run.failed`; so do
 records, their history, channels and what was said there, and measurements.
 Nothing goes that something alive has not been handed yet (a handler that
@@ -569,7 +570,37 @@ it has taken five times as long as it usually does (the middle of its last
 runs that ended well, once there are five), and never sooner than ten
 seconds; 3 unless said, as `--stuck-after usual` says again. A step whose
 blueprint says by when is stuck past that, and one that waits for a person
-or for something to be said is never stuck for how long that takes."
+or for something to be said is never stuck for how long that takes.
+
+`--runs-whole 30` keeps a run whole for 30 days after the day it ended;
+after that, each night its project's conductor packs its steps and what
+set it off into the project's archive (`archive/runs/<project>/` in the
+data folder, gzip that `zcat` reads), and its page, `{cli} run` and its
+log read them back from there; its row stays where it is. 90 unless said,
+as `--runs-whole usual` says again; `always` keeps every run whole. The
+first pack is told once in your inbox: the factory's files do not shrink
+by themselves, and `{cli} repack` gives the room back.
+
+A project says its own in its `runs` settings (`{cli} settings show
+<project> runs`, then `apply`): `whole_days` (or `always = true`); `at`,
+the time of day its runs are packed with its zone, whose days are the days
+counted (`03:00 Europe/Zagreb`; three in the morning in your own zone, or
+UTC, unless said); and `within`, the minutes a night's packing goes on at
+most (60), what is left being packed the next night. The process that
+packs them is the conductor's (`std/runs-kept`, `{cli} conductor
+<project>`), and nothing else may pack them. A comment removed is cleared
+from packed runs too.
+
+`--runs-deleted 400` deletes a packed run 400 days after the day it ended,
+each night after packing, into the Trash, where only you see it and can
+give it back until the Trash is emptied (its logs come back with it); 365
+unless said, as `--runs-deleted usual` says again, and `never` keeps every
+run. It is more than `--runs-whole`. Nothing a process still needs is ever
+deleted: the latest run of each, the latest that ended well, and those of
+a process called by one under way. The first night that finds runs due
+says in your inbox from which day, fourteen days on, and how many; none goes
+before. A project says a longer span in its runs settings (`deleted_days`,
+or `never_deleted = true`); a shorter one counts where you said it."
         ),
         "down" | "drain" => format!(
             "{cli} down                          stop the daemon now

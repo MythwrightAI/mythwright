@@ -38,6 +38,7 @@ mod http;
 pub mod insights;
 pub mod measuring;
 mod resolved;
+pub mod telemetry;
 mod templateroutes;
 pub mod tree;
 pub mod typefile;

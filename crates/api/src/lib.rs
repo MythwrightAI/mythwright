@@ -296,15 +296,13 @@ impl Node {
         let requests_later = requests::actions::Later::default();
         requests::register(&mut registry, requests_later.clone());
         automations::register(&mut registry, &studio);
-        let conducting = conducting::Conducting::new(
-            journal.clone(),
-            studio.projects.clone(),
-            studio.channels.clone(),
-            studio.identity.clone(),
-        );
+        let conducting = conducting::Conducting::new(journal.clone(), &studio);
         conducting::register(&mut registry, &conducting);
         if let Some(version) = &config.conductor_at {
             conducting.at(version);
+        }
+        if let Some(version) = &config.runs_kept_at {
+            conducting.keeps_at(version);
         }
         if config.greets {
             conducting.greets();

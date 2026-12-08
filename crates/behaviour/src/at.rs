@@ -120,7 +120,54 @@ pub fn days_from(ms: i64, days: i64, zone: &str) -> Result<(String, String), Str
     Ok((today.to_string(), then.to_string()))
 }
 
+/// The days of a zone, as a calendar there has them: what a run that
+/// ended at a moment is filed under, and where a span of whole days
+/// before a moment begins. A day is a day of the calendar there, however
+/// long its clocks make it (23 or 25 hours where daylight saving moves).
+#[derive(Clone, Debug)]
+pub struct Days {
+    zone: TimeZone,
+}
+
+impl Days {
+    /// The days of UTC.
+    pub fn utc() -> Days {
+        Days { zone: TimeZone::UTC }
+    }
+
+    /// The days of the zone `zone` names, or why it is none.
+    pub fn of(zone: &str) -> Result<Days, String> {
+        Ok(Days { zone: zone_named(zone)? })
+    }
+
+    /// The day `ms` is in, written as a day is (`2026-11-30`), with the
+    /// moment it begins and the moment the next begins.
+    pub fn day(&self, ms: i64) -> Option<(String, i64, i64)> {
+        let date = Timestamp::from_millisecond(ms).ok()?.to_zoned(self.zone.clone()).date();
+        let begins = self.begins(date)?;
+        let ends = self.begins(date.tomorrow().ok()?)?;
+        Some((date.to_string(), begins, ends))
+    }
+
+    /// Where `days` whole days before the day `now` is in begin: what has
+    /// ended before it is older than that many days.
+    pub fn cut(&self, now: i64, days: u32) -> Option<i64> {
+        let today = Timestamp::from_millisecond(now).ok()?.to_zoned(self.zone.clone()).date();
+        let span = jiff::Span::new().try_days(i64::from(days)).ok()?;
+        self.begins(today.checked_sub(span).ok()?)
+    }
+
+    fn begins(&self, date: Date) -> Option<i64> {
+        Some(date.to_zoned(self.zone.clone()).ok()?.timestamp().as_millisecond())
+    }
+}
+
 impl At {
+    /// The days of its zone.
+    pub fn days(&self) -> Days {
+        Days { zone: self.zone.clone() }
+    }
+
     /// The moment this comes on `date` in its zone, where `date` is one
     /// of its days.
     fn on(&self, date: Date) -> Option<i64> {

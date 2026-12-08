@@ -19,6 +19,9 @@
 //!   ([`crate::templates`]).
 //! - `insights/<table>.toml`: the contract of a ready-made insight's
 //!   pipeline, which a project switches on ([`crate::insights`]).
+//! - `telemetry/<table>.toml`: the contract of a pipeline that keeps a
+//!   project's telemetry as rows ([`crate::telemetry`]), a part of the
+//!   same kind as an insight's.
 
 use std::path::Path;
 
@@ -94,6 +97,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         crate::started::FOLDER if path == crate::started::SCREEN => Some(Kind::Start),
         crate::templates::FOLDER if crate::templates::name_of(path).is_some() => Some(Kind::Template),
         crate::insights::FOLDER if crate::insights::is_insight(path) => Some(Kind::Insight),
+        crate::telemetry::FOLDER if crate::telemetry::is_telemetry(path) => Some(Kind::Insight),
         _ => None,
     }
 }
@@ -175,6 +179,13 @@ pub fn shipped(packages: Option<&Path>) -> Vec<Part> {
     }
     for (_, _, table, text) in crate::insights::SHIPPED {
         all.push(Part { path: crate::insights::path_of(table), kind: Kind::Insight, text: text.to_string() });
+    }
+    for (_, table, text) in crate::telemetry::TELEMETRY {
+        all.push(Part {
+            path: crate::telemetry::path_of(table),
+            kind: Kind::Insight,
+            text: text.to_string(),
+        });
     }
     all.push(Part {
         path: crate::started::SCREEN.to_string(),

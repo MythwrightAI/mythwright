@@ -101,6 +101,8 @@ page actions/factory.snapshot.md
 page actions/fail.md
 page actions/fill.contract.md
 page actions/fill.contracts.md
+page actions/fill.expire.md
+page actions/fill.items.md
 page actions/fill.shape.md
 page actions/flag.set.md
 page actions/flags.due.md
@@ -172,6 +174,9 @@ page actions/rows.defaults.md
 page actions/rows.keyed.md
 page actions/rows.read.md
 page actions/rows.start.md
+page actions/runs.delete.md
+page actions/runs.keep.md
+page actions/runs.pack.md
 page actions/search.drop.md
 page actions/search.find.md
 page actions/search.put.md
@@ -551,6 +556,8 @@ page events/project.environment.ran.md
 page events/project.environment.ready.md
 page events/project.environment.removed.md
 page events/project.file.changed.md
+page events/project.fill.expired.md
+page events/project.fill.items.md
 page events/project.flag.asked.md
 page events/project.flag.changed.md
 page events/project.flag.unchanged.md
@@ -588,6 +595,12 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/runs.deleted.md
+page events/runs.erased.md
+page events/runs.given_back.md
+page events/runs.kept.md
+page events/runs.packed.md
+page events/runs.unread.md
 page events/search.dropped.md
 page events/search.indexed.md
 page events/search.progress.md

@@ -10,6 +10,10 @@
 //! - [`greeted`]: the factory's conductor's own channel, and what it says
 //!   there once ever.
 //! - [`offered`]: what a conductor's message offers to begin, and taking it.
+//! - [`kept`]: the process each starts that keeps its place's runs
+//!   (`std/runs-kept`), and the packing only that process may ask.
+//! - [`deleting`]: the deleting, through the Trash, that it asks after
+//!   packing, and only it.
 //! - [`routes`]: what is read of them.
 //!
 //! A conductor runs as a `Bot` of its own (`kernel::Principal::conductor`),
@@ -19,8 +23,10 @@
 
 pub mod actions;
 pub mod answer;
+pub mod deleting;
 pub mod events;
 pub mod greeted;
+pub mod kept;
 pub mod offered;
 pub mod routes;
 pub mod take_up;
@@ -37,6 +43,8 @@ use runner::Registry;
 pub struct Conducting {
     pub answer: Arc<Answer>,
     pub(crate) projects: projects::Projects,
+    /// The project's settings, how long its runs are kept among them, and the owner's zone.
+    pub(crate) studio: studio::Studio,
     pub(crate) channels: talk::Channels,
     /// Who is in the factory: whoever applied what failed, and its owner.
     pub(crate) identity: people::Identity,
@@ -53,6 +61,9 @@ pub struct Conducting {
     /// The version every conductor is applied at, where it is not the
     /// newest: for racing one version against the one before.
     pub(crate) version: Arc<OnceLock<String>>,
+    /// The version of `std/runs-kept` each project's conductor applies,
+    /// where it is not the newest: for racing one against the one before.
+    pub(crate) kept_at: Arc<OnceLock<String>>,
     /// Whether the factory's conductor has a channel of its own ([`greeted`]).
     pub(crate) greeting: Arc<OnceLock<()>>,
     /// Where a test holds the factory's conductor, once, as it has read
@@ -68,12 +79,9 @@ pub struct Conducting {
 }
 
 impl Conducting {
-    pub fn new(
-        journal: journal::Journal,
-        projects: projects::Projects,
-        channels: talk::Channels,
-        identity: people::Identity,
-    ) -> Conducting {
+    pub fn new(journal: journal::Journal, studio: &studio::Studio) -> Conducting {
+        let (projects, channels, identity) =
+            (studio.projects.clone(), studio.channels.clone(), studio.identity.clone());
         let (answer, since) = (Arc::new(Answer::default()), Arc::default());
         let (born, own) = (Arc::default(), Arc::default());
         let (version, greeting) = (Arc::default(), Arc::default());
@@ -81,6 +89,7 @@ impl Conducting {
         Conducting {
             answer,
             projects,
+            studio: studio.clone(),
             channels,
             identity,
             since,
@@ -88,6 +97,7 @@ impl Conducting {
             own,
             journal,
             version,
+            kept_at: Arc::default(),
             greeting,
             held,
             taken,
@@ -117,6 +127,13 @@ impl Conducting {
         let _ = self.version.set(version.to_string());
     }
 
+    /// Has each project's conductor apply `std/runs-kept` at `version`, and
+    /// not the newest: said once, for a factory that races one version
+    /// against the one before it (`api`'s suite, `runskeptraced.rs`).
+    pub fn keeps_at(&self, version: &str) {
+        let _ = self.kept_at.set(version.to_string());
+    }
+
     /// What a conductor is applied as: `std/conductor`, at the version said
     /// where one was ([`Conducting::at`]).
     pub(crate) fn blueprint(&self) -> String {
@@ -141,5 +158,8 @@ impl Conducting {
 pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
+    kept::register(registry, conducting);
+    deleting::register(registry, conducting);
+    deleting::register_expire(registry, conducting);
     told::register(registry, conducting);
 }

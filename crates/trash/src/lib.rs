@@ -16,9 +16,11 @@
 //! readers over who was in it as it went. One they could not read answers
 //! as one that is not there, and a kept channel's name is said to nobody
 //! else. What is of a project that is not there is not listed: it is
-//! given back with its project.
+//! given back with its project. Runs deleted after the days a project
+//! keeps them are its owner's alone (`deleted`).
 
 mod attached;
+pub mod deleted;
 pub mod emptied;
 pub mod events;
 pub mod kept;
@@ -47,6 +49,8 @@ pub struct Trash {
     collections: Collections,
     records: Records,
     identity: studio::Identity,
+    /// Each person's time zone: the owner's, whose days a night of runs deleted counts where its project says none.
+    clocked: studio::Clocked,
     channels: Channels,
     workspaces: Workspaces,
     /// The factory's secrets, where it keeps any: a project deleted for
@@ -84,6 +88,7 @@ impl Trash {
             collections: studio.collections.clone(),
             records: studio.records.clone(),
             identity: studio.identity.clone(),
+            clocked: studio.clocked.clone(),
             channels: studio.channels.clone(),
             workspaces: studio.workspaces.clone(),
             secrets: None,
@@ -170,11 +175,14 @@ impl Trash {
         // project of its name made since has them, and they are left alone.
         if self.projects.dir_of(project).is_none() {
             let _ = std::fs::remove_dir_all(self.projects.place_of(project));
+            // Its archive of runs, kept until now as its journal was.
+            runs::archive::Archive::of(&self.factory).forget(project).await?;
             if let Some(also) = &self.also {
                 also(project.to_string()).await?;
             }
             self.collections.forget_project_attached(project).await?;
             self.forget_trashed_of(project).await?;
+            self.forget_nights_of(project).await?;
             self.collections.forget_project(project).await?;
         }
         Ok(())
@@ -246,6 +254,7 @@ impl Trash {
                 reads && by.can("board:read")
             }
             Kind::Record | Kind::Attachment | Kind::Table => reads && by.can("records:read"),
+            Kind::Runs => by.can(deleted::TAKES),
         }
     }
 
@@ -256,6 +265,7 @@ impl Trash {
             Kind::Project | Kind::File => by.require("projects:write"),
             // As taking one away for good is, which this is.
             Kind::Channel => by.require("admin"),
+            Kind::Runs => by.require(deleted::TAKES),
             Kind::Record | Kind::Attachment if entry.table.as_deref() == Some(BOARD) => {
                 by.require("board:write")
             }
@@ -292,12 +302,13 @@ impl Trash {
                 if !self.sees(&entry, by) {
                     continue;
                 }
-                entry.goes = goes(entry.at, days);
+                entry.goes = goes(entry.at, studio::expired::kept_days(&entry.kept, days));
                 entry.who = studio::history::who(&self.identity, &kernel::Source::actor(&entry.by)).await;
                 entry.may = self.could_delete(&entry, by).await.is_ok();
                 found.push(entry);
             }
         }
+        found.extend(self.nights(by).await?);
         found.sort_by(|one, other| other.at.cmp(&one.at).then(one.id.cmp(&other.id)));
         Ok(found)
     }
@@ -306,6 +317,9 @@ impl Trash {
     /// for somebody who could read it: one they could not answers as one
     /// that is not there.
     async fn find(&self, id: &str, by: &Principal) -> Result<(Journal, Trashed)> {
+        if let Some(found) = self.night(id, by).await? {
+            return Ok(found);
+        }
         for journal in self.factory.every_records() {
             if let Some(entry) = trash::rows(&journal, Some(id.to_string())).await?.pop()
                 && (by.kind == kernel::PrincipalKind::System || self.sees(&entry, by))
@@ -354,6 +368,10 @@ impl Trash {
                 self.restore_table(&journal, &entry, by).await?;
                 entry.thing.clone()
             }
+            Kind::Runs => {
+                said = Some(self.give_back(&journal, &entry, by).await?);
+                entry.thing.clone()
+            }
             Kind::Channel => {
                 let project = entry.kept["channels"][0]["project"].as_str();
                 let there = match project {
@@ -387,6 +405,9 @@ impl Trash {
     }
 
     async fn gone(&self, journal: &Journal, entry: &Trashed, by: &Principal, why: &str) -> Result<()> {
+        if entry.kind == Kind::Runs {
+            return self.erase(journal, entry).await;
+        }
         // What a channel left: what is attached to it, by what the Trash
         // keeps of it, which a listing does not read.
         // And what went in with a record (the pages under a page), which go with it for good.
@@ -504,13 +525,14 @@ impl Trash {
         let mut gone = 0;
         for journal in self.factory.every_records() {
             for entry in trash::rows(&journal, None).await? {
-                if kernel::trash::due(entry.at, days, now) {
+                // Rows past their keep stay their own days, where the factory's keep is not shorter.
+                if kernel::trash::due(entry.at, studio::expired::kept_days(&entry.kept, days), now) {
                     self.gone(&journal, &entry, &Principal::system(), "days").await?;
                     gone += 1;
                 }
             }
         }
-        Ok(gone)
+        Ok(gone + self.empty_nights(days, now).await?)
     }
 
     /// Finishes, as a daemon starts, what one stopped in the middle of

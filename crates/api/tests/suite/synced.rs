@@ -493,3 +493,36 @@ async fn a_round_is_written_once_and_told_once_wherever_the_daemon_is_stopped_in
     let grain = crate::found::Grain::asked_or(crate::found::Grain::Where(in_the_round));
     simulate("a file synced", Synced, grain).await.holds();
 }
+
+/// Every run of the shop that has ended packed into its archive, whatever its days (`runs::archive`).
+async fn packed(rig: &Rig) -> runs::archive::Packed {
+    let journal = rig.node().app.journal.clone();
+    let (archive, cut) = (runs::archive::Archive::of(&journal), journal.now_ms() + 2 * 86_400_000);
+    archive.pack(&journal.of(Some("shop")), ("shop", &runs::archive::Days::utc()), cut, None).await.unwrap()
+}
+
+#[tokio::test]
+async fn a_file_whose_rounds_were_packed_is_synced_from_them_and_one_whose_parts_are_gone_is_asked_about_again()
+ {
+    let rig = shop("api-synced-packed", true).await;
+    connected(&rig, true).await;
+    let name =
+        rig.read("/api/fills?project=shop").await["pipelines"][0]["name"].as_str().unwrap().to_string();
+    // What connected it, packed: its approved columns and the file's fingerprint are read from its part.
+    assert!(packed(&rig).await.runs >= 1);
+    let same = came(&rig, &sync(&rig, &name).await).await;
+    assert_eq!((same["came"].as_str(), same["written"].as_u64()), (Some("same"), Some(0)), "{same}");
+
+    // Its parts taken away by hand, and the file changed: no round can be compared with, and the person is asked
+    // again.
+    assert!(packed(&rig).await.runs >= 1);
+    let folder = rig.dir.join("data").join("archive").join("runs").join("shop");
+    for part in std::fs::read_dir(&folder).unwrap().flatten() {
+        std::fs::remove_file(part.path()).unwrap();
+    }
+    write(&rig, &format!("{CUSTOMERS}Barbara,barbara@example.com,04/12/2026,pro,40\n"));
+    let id = sync(&rig, &name).await;
+    let shown = waits_at(&rig, &id, "decided").await;
+    assert_eq!(shown["asks"], "contract", "{shown}");
+    rig.event("runs.unread", |event| event.data["project"] == "shop").await;
+}

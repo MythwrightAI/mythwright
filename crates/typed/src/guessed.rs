@@ -83,6 +83,7 @@ impl Read {
         Source {
             kind: "file".into(),
             topic: String::new(),
+            items: String::new(),
             path: self.path.clone(),
             format: self.format.clone(),
             encoding: self.encoding.clone(),
@@ -274,6 +275,8 @@ pub fn floor(read: &Read, tables: &[String], pipelines: &[String]) -> Contract {
         sync: Sync { when: "once".into(), ..Sync::default() },
         fields,
         shape: None,
+        keep: None,
+        views: Vec::new(),
     }
 }
 

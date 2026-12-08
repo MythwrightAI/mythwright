@@ -75,12 +75,14 @@ pub fn routes() -> Router<Handles> {
 }
 
 /// The routes at their whole paths under `/api`, which `api` hands to this router as they come: a workspace's tree
-/// (`/workspaces/{id}/tree`), a project's insights (`/projects/{id}/insights`), and what a page measured of its own
+/// (`/workspaces/{id}/tree`), a project's insights (`/projects/{id}/insights`) and its telemetry
+/// (`/projects/{id}/telemetry`), and what a page measured of its own
 /// frames (`/client/frames`) and whether it is kept (`/client/frames/kept`).
 pub fn trees() -> Router<Handles> {
     Router::new()
         .route("/workspaces/{id}/tree", get(tree).post(arrange))
         .route("/projects/{id}/insights", get(insights).put(insights_switch))
+        .route("/projects/{id}/telemetry", get(telemetry).put(telemetry_switch))
         .route("/client/frames", post(frames_said))
         .route("/client/frames/kept", get(frames_kept).put(frames_keep))
 }
@@ -146,6 +148,35 @@ async fn insights_switch(
     Ok(Json(match asked.on {
         true => handles.insights_on(project, &asked.insights, &caller.who).await?,
         false => handles.insights_off(project, &asked.insights, &caller.who).await?,
+    }))
+}
+
+/// `GET /api/projects/{id}/telemetry`: whether the project's telemetry is on, each table, and whether its key is out.
+async fn telemetry(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.telemetry(workspace(&said), &caller.who).await?))
+}
+
+/// What switching telemetry says.
+#[derive(Deserialize)]
+struct TelemetrySwitched {
+    on: bool,
+}
+
+/// `PUT /api/projects/{id}/telemetry`: `{ "on": true }`, answered with the key's token once where it made it.
+async fn telemetry_switch(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+    Json(asked): Json<TelemetrySwitched>,
+) -> Result<Json<Value>, Refused> {
+    let project = workspace(&said);
+    Ok(Json(match asked.on {
+        true => handles.telemetry_on(project, &caller.who).await?,
+        false => handles.telemetry_off(project, &caller.who).await?,
     }))
 }
 

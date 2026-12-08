@@ -47,6 +47,7 @@ import { PipelinesDetails } from './pipelinetools.tsx';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { InsightsSwitch } from './insightsswitch.tsx';
+import { TelemetryButton } from './telemetry.tsx';
 import { PageActs } from './pagehead.tsx';
 import { showDetails } from './instance.tsx';
 import { openPipeline, pipelinesNow } from './pipelinedrawer.tsx';
@@ -199,6 +200,8 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
         </h1>
         {/* Its Builds, Test runs and Deploys, filled from what `measure` says, in one press (card 949). */}
         <InsightsSwitch project={project} />
+        {/* Its telemetry: the OpenTelemetry an application sends, kept as Spans, Metrics and Logs (card 951 O5). */}
+        <TelemetryButton project={project} />
         {/* The link, the pin and the gear, which opens its settings beside it: a new pipeline, Smart connect and how it is laid out. */}
         <PageActs tab={{ kind: 'pipelines', project }} last own tool={tools.tool} />
         <ViewsHead views={views} rows={reading ? null : shown} what={what} onTool={(at) => tools.show(at, true)} />

@@ -1,0 +1,75 @@
+# Logs: a row for each log record an application sends the factory over OpenTelemetry
+# (`/api/otlp/<project>/v1/logs`, said as otel.logs.<project>), at the project's level or above (warn where nothing
+# is said). Made for a project only where its telemetry is turned on, which puts the
+# project's id where `{project}` is. Each item is known by its `id`, which is made of what it is, so an
+# item sent again changes its row and never adds a second. Change it as any part of the factory: what is received
+# from then is kept the new way.
+name = "Logs"
+fills = "logs"
+
+[source]
+kind = "event"
+topic = "otel.logs.{project}"
+items = "items"
+
+[sync]
+when = "each"
+key = "id"
+history = false
+
+# A row not written for a week goes to the Trash on the project's night, and from there for good after a day.
+[keep]
+days = 7
+trash_days = 1
+
+[[fields]]
+from = "id"
+to = "id"
+kind = "text"
+
+[[fields]]
+from = "body"
+to = "body"
+kind = "text"
+
+[[fields]]
+from = "severity"
+to = "severity"
+kind = "text"
+
+[[fields]]
+from = "service"
+to = "service"
+kind = "text"
+
+[[fields]]
+from = "instance"
+to = "instance"
+kind = "text"
+
+[[fields]]
+from = "time"
+to = "time"
+kind = "number"
+
+[[fields]]
+from = "trace"
+to = "trace"
+kind = "text"
+
+[[fields]]
+from = "span"
+to = "span"
+kind = "text"
+
+# How Logs is first looked at: the latest first, and gathered by how severe each is.
+[[views]]
+name = "Latest"
+sort = "time"
+down = true
+
+[[views]]
+name = "Levels"
+sort = "time"
+down = true
+group = "severity"

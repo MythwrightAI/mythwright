@@ -64,6 +64,20 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("on", Bool, "whether they are followed now")
         .field("by", String, "who turned it on or off, as an actor"),
+        EventSpec::new(
+            crate::expiring::EXPIRED,
+            "A window of the rows of a table a pipeline fills, not written for the days its contract keeps them \
+             (`[keep]`), went to the Trash as one entry, in the one write that says this (`fill.expire`, on the \
+             project's night): nothing is said of each row.",
+        )
+        .field("project", String, "the project")
+        .field("pipeline", String, "the pipeline, by its name")
+        .field("table", String, "the table")
+        .field("instance", String, "the process that asked it: the project's night")
+        .field("window", Int, "which window of the night's for the table, from 1")
+        .field("rows", Int, "how many rows went")
+        .field("trash", String, "the entry of the Trash they are in; nothing where the factory keeps nothing deleted")
+        .maybe("doing", String, "which of the things done under its step's name sent them"),
     ];
-    behaviour::events::heard(all, &[("settings", "records:read")])
+    behaviour::events::heard(all, &[("settings", "records:read"), (crate::expiring::EXPIRED, "records:read")])
 }

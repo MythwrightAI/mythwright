@@ -140,6 +140,18 @@ impl Settings {
         Ok(kept.and_then(|kept| serde_json::from_value(kept).ok()))
     }
 
+    /// Gives `project` the table a file of `kind` says where it is one a
+    /// project is given only as it is first asked for: how long its runs
+    /// are kept (`crate::runs_kept`), as its file is written or applied,
+    /// by whoever may change the project.
+    async fn given(&self, project: &str, kind: &Kind, by: &Principal) -> Result<()> {
+        if kind.tables == [typed::runs_kept::TABLE] {
+            by.require("projects:write")?;
+            crate::runs_kept::given(&self.studio, project).await?;
+        }
+        Ok(())
+    }
+
     /// The tables of `project` a file of `kind` says, with their rows.
     /// One kept private is left out: a file is read by whoever reads the
     /// project's files. So is one kept outside the factory's database.
@@ -303,6 +315,7 @@ impl Settings {
         by.require("projects:write")?;
         self.studio.projects.get(project).await?;
         let _turn = self.turn(project).await;
+        self.given(project, kind, by).await?;
         let tables = self.tables(project, kind).await?;
         if tables.is_empty() {
             return Err(Error::not_found(format!(
@@ -393,6 +406,7 @@ impl Settings {
                 ))
             })?,
         };
+        self.given(project, kind, by).await?;
         let tables = self.tables(project, kind).await?;
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;

@@ -10,6 +10,25 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::apart::COUNTER;
 
+/// What is listed as running, but each place's conductor (`std/conductor`)
+/// and what it keeps its runs with (`std/runs-kept`): every factory has
+/// them, and them for each project, beside what is applied in it, and a
+/// test of what else runs holds that and not them.
+pub(crate) fn but_conductors(listed: &serde_json::Value) -> serde_json::Value {
+    let all = listed.as_array().cloned().unwrap_or_default();
+    serde_json::Value::Array(all.into_iter().filter(|one| !conductors(one)).collect())
+}
+
+/// Whether a process listed, or an `instance.started` said, is a place's
+/// conductor or what keeps its runs.
+pub(crate) fn conductors(one: &serde_json::Value) -> bool {
+    let named = |name: &str| one["blueprint"].as_str().is_some_and(|one| one.starts_with(name));
+    one["key"] == "conductor" || one["key"] == "runs-kept" || named("std/conductor") || named("std/runs-kept")
+}
+
+/// The keys every place's conductor and what keeps its runs are applied under, as SQL lists them.
+pub(crate) const CONDUCTORS_KEYS: &str = "('conductor', 'runs-kept')";
+
 /// What `GET /api/conductors/<place>` says once `place` has its conductor
 /// and nothing of it is left that nothing live looks after.
 pub(crate) async fn conducted(rig: &Rig, place: &str) -> Value {
@@ -43,14 +62,23 @@ pub(crate) async fn conducted(rig: &Rig, place: &str) -> Value {
 }
 
 /// Once `place`'s conductor has looked again at what it owes as it began
-/// to listen (`std/conductor` 4): for a test that counts what was run or
-/// said, which that look would otherwise fall among.
+/// to listen (`std/conductor` 4), and the process it keeps its runs with
+/// has run as it was applied (`std/conductor` 5): for a test that counts
+/// what was run or said, which either would otherwise fall among.
 pub(crate) async fn listened(rig: &Rig, place: &str) {
     let conductor = conducted(rig, place).await["process"]["id"].clone();
     rig.event("run.finished", |event| {
         event.data["flow"] == "on.listening" && event.source.instance.as_deref() == conductor.as_str()
     })
     .await;
+    let said = rig.read(&format!("/api/conductors/{place}")).await;
+    let kept = said["looks_after"].as_array().into_iter().flatten().find(|one| one["key"] == "runs-kept");
+    if let Some(kept) = kept.and_then(|one| one["id"].as_str()).map(str::to_string) {
+        rig.event("run.finished", |event| {
+            event.data["flow"] == "main" && event.source.instance.as_deref() == Some(kept.as_str())
+        })
+        .await;
+    }
 }
 
 fn blueprints(said: &Value) -> Vec<String> {
@@ -165,7 +193,7 @@ async fn what_only_an_installed_conductor_does_is_refused_a_persons_own_blueprin
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
     let shop = conducted(&rig, "shop").await;
-    let some = shop["looks_after"][0]["id"].as_str().unwrap().to_string();
+    let some = crate::but_conductors(&shop["looks_after"])[0]["id"].as_str().unwrap().to_string();
     for (action, with) in [
         ("process.owed", "{}".to_string()),
         ("process.adopt", format!("{{ instance: {some} }}")),
@@ -228,7 +256,7 @@ async fn what_nothing_live_looks_after_is_taken_up_as_the_daemon_starts_and_said
     let (mut rig, data) = crate::apart::rig("conducted-taken").await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
     let shop = conducted(&rig, "shop").await;
-    let board = shop["looks_after"][0]["id"].as_str().unwrap().to_string();
+    let board = crate::but_conductors(&shop["looks_after"])[0]["id"].as_str().unwrap().to_string();
     rig.stop().await;
     // As a program from before left it: looked after by nobody.
     for file in [data.join("journal.db"), data.join("journals").join("shop.db")] {
@@ -272,7 +300,7 @@ async fn a_project_put_in_the_trash_has_its_conductor_stopped_and_nothing_else_a
     let shop = conducted(&rig, "shop").await;
     let (conductor, board) = (
         shop["process"]["id"].as_str().unwrap().to_string(),
-        shop["looks_after"][0]["id"].as_str().unwrap().to_string(),
+        crate::but_conductors(&shop["looks_after"])[0]["id"].as_str().unwrap().to_string(),
     );
     let mark = rig.mark();
     let trashed = rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
@@ -332,7 +360,7 @@ async fn a_project_deleted_for_good_takes_its_conductor_down_with_everything_tha
     let shop = conducted(&rig, "shop").await;
     let (conductor, board) = (
         shop["process"]["id"].as_str().unwrap().to_string(),
-        shop["looks_after"][0]["id"].as_str().unwrap().to_string(),
+        crate::but_conductors(&shop["looks_after"])[0]["id"].as_str().unwrap().to_string(),
     );
     let trashed = rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
     let trash = trashed["trash"].as_str().unwrap().to_string();

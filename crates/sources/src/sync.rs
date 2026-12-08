@@ -177,7 +177,9 @@ async fn shape(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
     let before: Vec<Column> = given(args, "was", "list of columns")?;
     let was: Contract = given(args, "contract", "contract")?;
     // A file of no rows says nothing of its shape: what it comes to is every row taken away, which its guard asks of.
-    let changed = match read.rows == 0 || before.is_empty() {
+    // No columns it was approved with is a shape nobody can compare with (the runs of its rounds packed, and their
+    // parts gone): every column is new, and the person is asked again, as for a reshaped file.
+    let changed = match read.rows == 0 {
         true => Vec::new(),
         false => typed::reshaped::reshaped(&before, &read.columns, &was),
     };

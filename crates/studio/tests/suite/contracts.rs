@@ -513,3 +513,77 @@ fn a_choice_whose_words_have_spaces_is_kept_as_the_table_keeps_its_choices_and_o
         assert_eq!(offering(of, "").unwrap_err(), [said], "{of}");
     }
 }
+
+#[test]
+fn an_event_of_many_items_is_said_by_its_list_and_refused_with_a_file_or_a_shape() {
+    let items = BUILDS.replace("topic = \"build.ran\"", "topic = \"build.ran\"\nitems = \"items\"");
+    let read_back = read(&items).unwrap();
+    assert_eq!(read_back.source.items, "items");
+    assert_eq!(read(&render(&read_back)).unwrap(), read_back, "written back, read the same");
+    assert!(render(&read_back).contains("items = \"items\"\n"));
+    assert_eq!(read(BUILDS).unwrap().source.items, "", "an event that is one row says no list");
+    let cases = [
+        (
+            items.replace("items = \"items\"", "items = \"Items\""),
+            "`[source] items` is `Items`, which is no name",
+        ),
+        (
+            format!("{items}\n[shape]\nblueprint = \"shaping\"\n"),
+            "a contract whose event carries `items` is shaped by its fields alone",
+        ),
+    ];
+    for (text, why) in cases {
+        let wrong = read(&text).unwrap_err().join("; ");
+        assert!(wrong.contains(why), "{why}: {wrong}");
+    }
+}
+
+#[test]
+fn a_keep_is_read_written_back_and_refused_outside_its_days() {
+    let kept = read(&format!("{BUILDS}\n[keep]\ndays = 7\n")).unwrap();
+    assert_eq!(kept.keep, Some(contract::Keep { days: 7, trash_days: 1 }), "a day in the Trash unless said");
+    assert_eq!(read(&render(&kept)).unwrap(), kept);
+    assert_eq!(kept.keep.unwrap().cut(10 * 86_400_000), 3 * 86_400_000);
+    assert_eq!(builds().keep, None, "kept for ever where it says nothing");
+    let wrong = read(&format!("{BUILDS}\n[keep]\ndays = 0\ntrash_days = 31\nhow = \"long\"\n")).unwrap_err();
+    assert_eq!(wrong.len(), 3, "{wrong:?}");
+    assert!(wrong.iter().any(|said| said.contains("`[keep] how` is no part of a keep")), "{wrong:?}");
+    assert!(
+        wrong.iter().any(|said| said.contains("`[keep] days`") && said.contains("from 1 to 3650")),
+        "{wrong:?}"
+    );
+    assert!(wrong.iter().any(|said| said.contains("`[keep] trash_days`")), "{wrong:?}");
+    let unsaid = read(&format!("{BUILDS}\n[keep]\ntrash_days = 1\n")).unwrap_err();
+    assert_eq!(
+        unsaid,
+        vec!["`[keep]` says `days`: how many days a row not written since is kept".to_string()]
+    );
+}
+
+#[test]
+fn views_are_read_declared_with_the_table_written_back_and_refused_where_they_name_no_field() {
+    let field = &builds().fields[0].to;
+    let text = format!(
+        "{BUILDS}\n[[views]]\nname = \"Latest\"\nsort = \"{field}\"\ndown = true\n\n[[views]]\nname = \"By it\"\ngroup = \"{field}\"\n"
+    );
+    let looked = read(&text).unwrap();
+    assert_eq!(looked.views.len(), 2);
+    assert_eq!(read(&render(&looked)).unwrap(), looked);
+    let declared = contract::looked::declared(&looked);
+    assert_eq!(declared["Latest"], json!({ "kind": "table", "sorts": [{ "field": field, "down": true }] }));
+    assert_eq!(declared["By it"], json!({ "kind": "table", "group": field }));
+    assert_eq!(
+        contract::looked::declared(&builds()),
+        json!({ "all": { "kind": "table" } }),
+        "a table's one view where it says none"
+    );
+    let wrong =
+        read(&format!("{BUILDS}\n[[views]]\nname = \"Odd\"\nsort = \"nowhere\"\n\n[[views]]\ndown = true\n"))
+            .unwrap_err();
+    assert!(
+        wrong.iter().any(|said| said.contains("`sort` is `nowhere`, which is none of the contract's fields")),
+        "{wrong:?}"
+    );
+    assert!(wrong.iter().any(|said| said.contains("view 2 says no `name`")), "{wrong:?}");
+    assert!(wrong.iter().any(|said| said.contains("says `down` and sorts by nothing")), "{wrong:?}");
+}

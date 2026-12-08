@@ -279,11 +279,42 @@ impl Journal {
         T: Send + 'static,
         F: FnOnce(&mut Writing<'_>) -> rusqlite::Result<T> + Send + 'static,
     {
+        self.write_as(Location::caller(), false, work)
+    }
+
+    /// Like [`Journal::write`], and on the disk before it is answered, in
+    /// a commit of its own ([`crate::Db::call_to_the_disk`]): for a write
+    /// that names a file written beside the journal, after which the
+    /// file it named before is removed (`runs::archive`). A loss of power
+    /// can take an answered write of any other kind, and then the file it
+    /// named before would be gone with nothing naming its replacement.
+    #[track_caller]
+    pub fn write_to_the_disk<T, F>(
+        &self,
+        work: F,
+    ) -> impl Future<Output = Result<(T, Vec<Arc<Event>>)>> + Send + use<T, F>
+    where
+        T: Send + 'static,
+        F: FnOnce(&mut Writing<'_>) -> rusqlite::Result<T> + Send + 'static,
+    {
+        self.write_as(Location::caller(), true, work)
+    }
+
+    fn write_as<T, F>(
+        &self,
+        from: &'static Location<'static>,
+        to_disk: bool,
+        work: F,
+    ) -> impl Future<Output = Result<(T, Vec<Arc<Event>>)>> + Send + use<T, F>
+    where
+        T: Send + 'static,
+        F: FnOnce(&mut Writing<'_>) -> rusqlite::Result<T> + Send + 'static,
+    {
         let inner = self.inner.clone();
         // Read here, where whoever says it is: when it is, and what
         // chain of events it is said in.
         let (ts, chain) = (self.now_ms(), kernel::chain::current());
-        let kept = self.inner.db.call_from(Location::caller(), move |connection| {
+        let kept = self.inner.db.call_from(from, to_disk, move |connection| {
             let transaction = crate::gather::whole(connection)?;
             let before = inner.run();
             let mut writing = Writing {

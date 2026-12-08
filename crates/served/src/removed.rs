@@ -532,7 +532,7 @@ impl Removed {
             if fresh.is_empty() {
                 return Ok(Some(done));
             }
-            for Holding { journal, run, words, ended } in fresh {
+            for Holding { journal, run, words, ended, project } in fresh {
                 if stop.here() {
                     return Ok(None);
                 }
@@ -565,7 +565,7 @@ impl Removed {
                     continue;
                 }
                 self.logs_of(&run, &words);
-                journal.write(move |writing| clear_run(writing.transaction(), &run, &words)).await?;
+                crate::cleared::clear(&journal, &project, &run, &words, &seqs).await?;
             }
         }
     }
@@ -717,71 +717,9 @@ fn clear_said(writing: &mut journal::Writing<'_>, run: &str, words: &[String]) -
         if let Some(kept) = kept {
             transaction.execute(
                 "UPDATE record_history SET data = ?3 WHERE record = ?1 AND seq = ?2",
-                params![record, seq as i64, cleared(&kept, words)],
+                params![record, seq as i64, crate::cleared::cleared(&kept, words)],
             )?;
         }
     }
     Ok(())
-}
-
-/// Clears the words from what a run that has ended kept: of its steps
-/// first, its own event last.
-fn clear_run(transaction: &rusqlite::Savepoint<'_>, run: &str, words: &[String]) -> rusqlite::Result<()> {
-    type Step = (String, String, Option<String>, String, Option<String>, Option<String>);
-    let steps: Vec<Step> = transaction
-        .prepare("SELECT step, output, error, saved, hooks, decided FROM steps WHERE run = ?1")?
-        .query_map([run], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
-        })?
-        .collect::<rusqlite::Result<_>>()?;
-    for (step, output, error, saved, hooks, decided) in steps {
-        transaction.execute(
-            "UPDATE steps SET output = ?3, error = ?4, saved = ?5, hooks = ?6, decided = ?7 WHERE run = ?1 AND step = ?2",
-            params![
-                run,
-                step,
-                cleared(&output, words),
-                error.map(|text| cleared(&text, words)),
-                cleared(&saved, words),
-                hooks.map(|text| cleared(&text, words)),
-                decided.map(|text| cleared(&text, words)),
-            ],
-        )?;
-    }
-    let (event, outputs, error, hooks): (String, String, Option<String>, Option<String>) = transaction
-        .query_row("SELECT event, outputs, error, hooks FROM runs WHERE id = ?1", [run], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-        })?;
-    transaction.execute(
-        "UPDATE runs SET event = ?2, outputs = ?3, error = ?4, hooks = ?5 WHERE id = ?1",
-        params![
-            run,
-            cleared(&event, words),
-            cleared(&outputs, words),
-            error.map(|text| cleared(&text, words)),
-            hooks.map(|text| cleared(&text, words)),
-        ],
-    )?;
-    Ok(())
-}
-
-/// A kept text without the words: a value written as JSON with each of its
-/// texts that holds them emptied, or a plain text emptied.
-fn cleared(kept: &str, words: &[String]) -> String {
-    match serde_json::from_str::<Value>(kept) {
-        Ok(value) => without(&value, words).to_string(),
-        Err(_) if holds(kept, words) => String::new(),
-        Err(_) => kept.to_string(),
-    }
-}
-
-fn without(value: &Value, words: &[String]) -> Value {
-    match value {
-        Value::String(text) if holds(text, words) => json!(""),
-        Value::Array(all) => Value::Array(all.iter().map(|one| without(one, words)).collect()),
-        Value::Object(map) => {
-            Value::Object(map.iter().map(|(name, one)| (name.clone(), without(one, words))).collect())
-        }
-        other => other.clone(),
-    }
 }

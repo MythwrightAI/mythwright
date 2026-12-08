@@ -57,7 +57,21 @@ Each request's items are said as events of the project's own, on
 `otel.spans.<project>`, `otel.metrics.<project>` or `otel.logs.<project>`, in
 one write: at most 1,000 items and 64 KiB an event, each saying `project`,
 `items`, `part` and `of`, the first also `left` (what was left out, counted).
-A pipeline that fills a table hears them (`{cli} help pipeline`). They are told
+A pipeline that fills a table hears them (`{cli} help pipeline`): where a
+project's telemetry is turned on, its Spans, Metrics and Logs tables are kept
+so, each item a row known by its `id`, so an item sent again changes its row
+and never adds one. Their contracts are parts of the factory
+(`telemetry/spans.toml` and its two siblings in the application project),
+changed as any part is. A project's telemetry is switched on by a person who
+holds what its key holds: `{cli} api PUT /api/projects/shop/telemetry --body
+'{{\"on\": true}}'` sets its three pipelines from the parts, and makes the key
+`otel-shop`, which holds the three scopes above and nothing else, and is shown
+in that answer once (`token`): nothing keeps it, so give it to the application
+then, or roll it later (`{cli} keys`, then `{cli} key roll <id>`). Off (`{{\"on\": false}}`) pauses the
+three, keeps their rows, and withdraws the key. Their rows are kept a week
+after each was last written, then a day in the Trash (`[keep]`, {cli} help
+pipeline). A project whose telemetry is off is given no table and
+no pipeline: what it sends is its events alone. They are told
 to whoever holds both `records:read` and `blueprints:read`, and handed only to
 a follower that asks for them (`{cli} events --follow --topics 'otel.**'`),
 never to a page.
@@ -68,18 +82,21 @@ rest counted as rejected in the answer's partial success. A log less severe
 than the project's level (`warn` unless said) is left out.
 
 What a project's signals may write, each on its own: 256 KiB a minute, holding
-4 MiB, and 8 MiB a minute received, holding 8 MiB. A request is let in only
-while both hold something, and is answered 429 with `Retry-After` while either
-is empty. As it is let in it holds back the most it may write, 4 MiB, and is
-given back what it did not write: so one request that writes its whole 4 MiB
-leaves its signal refused for some 16 minutes at the default rate. The
-buckets are kept in memory: a daemon started again starts them full.
+4 MiB; 8 MiB a minute received, holding 8 MiB; and 60 events a minute, holding
+a minute's, since each event is a round of the pipelines that hear it and a
+run kept, however small it is. A request is let in only while all three hold
+something, and is answered 429 with `Retry-After` while any is empty. As it is
+let in it holds back the most it may write, 4 MiB, and is given back what it
+did not write: so one request that writes its whole 4 MiB leaves its signal
+refused for some 16 minutes at the default rate. Its events are counted once
+said. The buckets are kept in memory: a daemon started again starts them full.
 
 The rates and the level are the project's setting, read by whoever may read
 the project and set by whoever may change it, said as `otlp.set`:
 
   {cli} api GET /api/otlp/shop
   {cli} api PUT /api/otlp/shop --body '{{\"written_per_minute\": 1048576, \"level\": \"info\"}}'
+  {cli} api PUT /api/otlp/shop --body '{{\"events_per_minute\": 600}}'
 
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say

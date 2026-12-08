@@ -22,6 +22,30 @@ project's Pipelines page, and `mw pipeline list` lists every pipeline so.
 What only keeps others going (labelled `keeper`) is out of the way but
 in All processes, and always shown when it fails.
 
+**Runs packed after 90 days.** Each project's conductor keeps its runs
+with a nightly process of its own (`std/runs-kept`, labelled `keeper`):
+at three in the morning in your zone, a run that ended more than 90 days
+ago has its steps and what set it off packed into the project's archive
+(`archive/runs/<project>/` of the data folder, gzip that `zcat` reads),
+and opens from there as before; its row stays where it is. The first
+pack is told once in your inbox. `mw logs --runs-whole DAYS|always` says
+the factory's span, and a project says its own, its time of day and its
+zone in its `runs` settings file (`mw settings show <project> runs`). A
+factory from before packs nothing until its first night after the
+upgrade; the journal's file does not shrink by itself, and `mw repack`,
+on a stopped factory, gives the room back.
+
+**Runs deleted after a year, through the Trash.** After packing, the
+same nightly process deletes a packed run that ended more than 365 days
+ago, but any a process still needs (its latest run, the latest that
+ended well, and those of a process called by one under way). Nothing is
+deleted at a start: the first night that finds runs due tells you in
+your inbox from which day, fourteen days on, and how many; none goes
+before. A night's runs are in the Trash as *Runs deleted*, which only
+you see, and give back with their logs. `mw logs --runs-deleted
+DAYS|never` says the factory's span; a project says a longer one in its
+`runs` settings file (`deleted_days`, or `never_deleted = true`).
+
 ## 0.4.0: conductors, resources and tables that fill themselves
 
 The fourth version, and still a preview. Every project, and the factory

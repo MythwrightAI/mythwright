@@ -76,7 +76,7 @@ pub(crate) fn put(connection: &rusqlite::Connection, step: &StepInfo) -> rusqlit
 /// first, as they always were (by when they began and then by name):
 /// whatever of their run says its place was first written after every
 /// one of them was.
-const IN_ORDER: &str = "nth IS NOT NULL, nth, started, step";
+pub(crate) const IN_ORDER: &str = "nth IS NOT NULL, nth, started, step";
 
 /// Calls off what an instance was to be carried over to, in whatever is
 /// being written: it has taken a text, that one or another, or another
@@ -106,7 +106,7 @@ fn make(
 ) -> rusqlite::Result<usize> {
     connection.execute_kept(
         &format!(
-            "INSERT INTO runs ({RUN_COLUMNS}, carries, place, project)
+            "INSERT INTO runs (id, instance, flow, revision, status, event, outputs, error, started, finished, carries, place, project)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, {})",
             crate::apart::of_process(2)
         ),
@@ -404,26 +404,36 @@ impl Store {
             .await
     }
 
-    /// A run with its steps, in the order they began ([`IN_ORDER`]).
+    /// A run with its steps, in the order they began ([`IN_ORDER`]):
+    /// those of a packed run read back from the member its row names, off
+    /// the journal's thread (`crate::archive`).
     pub async fn run(&self, id: &str) -> Result<Option<RunInfo>> {
         let id = id.to_string();
-        self.db
+        let found = self
+            .db
             .call(move |connection| {
                 let run = optional(connection.query_row_kept(
-                    &format!("SELECT {RUN_COLUMNS} FROM runs WHERE id = ?1"),
+                    &format!(
+                        "SELECT {RUN_COLUMNS}, {} FROM runs kept WHERE id = ?1",
+                        crate::archive::project_of_run()
+                    ),
                     [&id],
-                    read_run,
+                    |row| Ok((read_run(row)?, row.get::<_, String>(11)?)),
                 ))?;
-                let Some(mut run) = run else { return Ok(None) };
+                let Some((mut run, project)) = run else { return Ok(None) };
                 run.steps = collect(
                     connection,
                     &format!("SELECT {STEP_COLUMNS} FROM steps WHERE run = ?1 ORDER BY {IN_ORDER}"),
                     [&id],
                     read_step,
                 )?;
-                Ok(Some(run))
+                Ok(Some((run, project)))
             })
-            .await
+            .await?;
+        match found {
+            Some((run, project)) if run.archived.is_some() => Ok(Some(self.unpacked(run, project).await?)),
+            found => Ok(found.map(|(run, _)| run)),
+        }
     }
 
     /// The last run of an instance's own steps, without its steps.

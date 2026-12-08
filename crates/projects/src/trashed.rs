@@ -412,10 +412,12 @@ pub(crate) fn put_project(
 }
 
 /// What is in the Trash of `journal`, the latest first, with nothing of
-/// what puts each back (a channel's is all that was said in it); or the
+/// what puts each back (a channel's is all that was said in it) but the
+/// days it keeps itself, where it says them (rows past their keep); or the
 /// one called `id`, whole.
 pub async fn rows(journal: &Journal, id: Option<String>) -> Result<Vec<Trashed>> {
-    let columns = if id.is_some() { COLUMNS.to_string() } else { COLUMNS.replace(" kept,", " 'null',") };
+    let listed = " json_object('days', json_extract(kept, '$.days')),";
+    let columns = if id.is_some() { COLUMNS.to_string() } else { COLUMNS.replace(" kept,", listed) };
     // How many went in with it, which a listing says without reading what is kept of them.
     let columns = format!("{columns}, coalesce(json_array_length(kept, '$.with'), 0)");
     journal

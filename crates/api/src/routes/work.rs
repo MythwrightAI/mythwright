@@ -242,8 +242,10 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
         let applied = app.engine.processes(filter).await.unwrap_or_default();
         let one =
             |one: &runner::ProcessInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
-        // But its conductor, which nobody applied and which the factory's stops as the project goes.
-        let applied = applied.iter().filter(|one| one.key != behaviours::conducts::KEY);
+        // But its conductor, which nobody applied and which the factory's stops as the project goes, and what keeps
+        // its runs, which goes with it.
+        let theirs = [behaviours::conducts::KEY, conducting::kept::KEY];
+        let applied = applied.iter().filter(|one| !theirs.contains(&one.key.as_str()));
         still["instances"] = json!(applied.map(one).collect::<Vec<_>>());
     }
     if who.can("agents:read") {

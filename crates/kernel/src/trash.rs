@@ -127,6 +127,11 @@ pub enum Kind {
     /// A table, its rows and what is kept of each staying where they are
     /// while its own row is here (`trash::tabled`).
     Table,
+    /// A night's runs of a project deleted after the days it keeps them,
+    /// kept whole in its archive and listed from the rows that say so
+    /// (`runs::archive::deleted`): seen, given back and deleted for good by
+    /// the factory's owner alone.
+    Runs,
 }
 
 impl Kind {
@@ -138,6 +143,7 @@ impl Kind {
             Kind::Channel => "channel",
             Kind::Attachment => "attachment",
             Kind::Table => "table",
+            Kind::Runs => "runs",
         }
     }
 
@@ -148,6 +154,7 @@ impl Kind {
             "channel" => Kind::Channel,
             "attachment" => Kind::Attachment,
             "table" => Kind::Table,
+            "runs" => Kind::Runs,
             _ => Kind::Record,
         }
     }
