@@ -198,6 +198,8 @@ pub struct Provider {
     pub permissions: Vec<String>,
     /// Its program's own approval modes, each in the program's words with the factory's word it stands for.
     pub modes: Vec<extensions::modes::Mode>,
+    /// What a slot's list of commands is to its program.
+    pub commands: extensions::commands::Held,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -250,6 +252,8 @@ pub struct Slot {
     /// the list as it goes (one sentence more in what it is told): off unless somebody says so,
     /// since it changes what the agent is told.
     pub steps: bool,
+    /// The commands its program may run unasked under `edit`, each a prefix (`npm test`; [`extensions::commands`]).
+    pub commands: Vec<String>,
     /// What stopping it does to what waits for it (`fail`, `keep`,
     /// `hand_on`; [`kernel::queues::OnStop`]), and the order it takes
     /// what waits in (`oldest`, `people_first`, `cards_first`;
@@ -354,6 +358,8 @@ pub struct SlotSpec {
     /// Whether it is asked to list its steps; unsaid, it is as it was, and
     /// a new one is not.
     pub steps: Option<bool>,
+    /// The commands it may run unasked under `edit`; unsaid, as they were, and a new one's none.
+    pub commands: Option<Vec<String>>,
     /// What stopping it does to what waits for it, and the order it takes
     /// that in, each a word; unsaid, as it was, and a new one's as ever.
     pub on_stop: Option<String>,
@@ -471,12 +477,13 @@ fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         on_stop: row.get(24)?,
         order: row.get(25)?,
         works: row.get(26)?,
+        commands: serde_json::from_str(&row.get::<_, String>(27)?).unwrap_or_default(),
         placed: false,
     })
 }
 
 const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order, works, commands";
 
 impl Agents {
     pub async fn open(
@@ -665,6 +672,7 @@ impl Agents {
                     models: extension.models_kind(),
                     permissions: extension.permissions(),
                     modes: extension.modes(),
+                    commands: extension.commands(),
                     name,
                 },
                 None if name == "builtin" => Provider {
@@ -675,6 +683,7 @@ impl Agents {
                     models: "none",
                     permissions: every_mode(),
                     modes: extensions::modes::plain(&every_mode()),
+                    commands: extensions::commands::Held::not("The built-in assistant"),
                     name,
                 },
                 None => Provider {
@@ -685,6 +694,7 @@ impl Agents {
                     models: "none",
                     permissions: every_mode(),
                     modes: extensions::modes::plain(&every_mode()),
+                    commands: extensions::commands::Held::not(&name),
                     name,
                 },
             })

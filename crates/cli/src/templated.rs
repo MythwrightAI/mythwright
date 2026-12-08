@@ -28,35 +28,18 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         (false, true) => Value::Null,
         (false, false) => json!(draws),
     };
-    // Whether its program works behind a wall, and what it is shown
-    // there besides its work. Left out, each stays as it was.
-    let wall = match (args.has("wall"), args.has("no-wall")) {
-        (true, true) => return Err("`--wall` and `--no-wall` cannot both be said".into()),
-        (true, false) => json!(true),
-        (false, true) => json!(false),
-        (false, false) => Value::Null,
+    // Whether its program works behind a wall, and what it is shown there besides its work; whether its program goes
+    // on without the daemon, may use the web unasked, and is asked to list its steps. Left out, each stays as it was.
+    let either = |on: &str, off: &str| match (args.has(on), args.has(off)) {
+        (true, true) => Err(format!("`--{on}` and `--{off}` cannot both be said")),
+        (true, false) => Ok(json!(true)),
+        (false, true) => Ok(json!(false)),
+        (false, false) => Ok(Value::Null),
     };
-    // Whether its program goes on without the daemon.
-    let outlives = match (args.has("outlives"), args.has("no-outlives")) {
-        (true, true) => return Err("`--outlives` and `--no-outlives` cannot both be said".into()),
-        (true, false) => json!(true),
-        (false, true) => json!(false),
-        (false, false) => Value::Null,
-    };
-    // Whether its program may use the web unasked.
-    let web = match (args.has("web"), args.has("no-web")) {
-        (true, true) => return Err("`--web` and `--no-web` cannot both be said".into()),
-        (true, false) => json!(true),
-        (false, true) => json!(false),
-        (false, false) => Value::Null,
-    };
-    // Whether it is asked to list its steps before it starts.
-    let steps = match (args.has("steps"), args.has("no-steps")) {
-        (true, true) => return Err("`--steps` and `--no-steps` cannot both be said".into()),
-        (true, false) => json!(true),
-        (false, true) => json!(false),
-        (false, false) => Value::Null,
-    };
+    let wall = either("wall", "no-wall")?;
+    let outlives = either("outlives", "no-outlives")?;
+    let web = either("web", "no-web")?;
+    let steps = either("steps", "no-steps")?;
     let shown = |flag: &str, none: &str| match (args.has(none), args.values(flag)) {
         (true, _) => json!([]),
         (false, said) if said.is_empty() => Value::Null,
@@ -84,6 +67,8 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         "outlives": outlives,
         "web": web,
         "steps": steps,
+        // The commands it may run unasked on `edit`, said once for each.
+        "commands": shown("command", "no-commands"),
         "on_stop": args.value("on-stop"),
         "order": args.value("order"),
         "works": args.value("works"),
@@ -121,6 +106,9 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
             true => "; it may use the web unasked",
             false => "",
         };
+        // What changing it came to where that is more than it is in (the commands it may run kept off `edit`).
+        let came = agent["said"].as_str().filter(|said| said.contains("used only on `edit`"));
+        let came = came.map(|said| format!("\n{said}")).unwrap_or_default();
         // What it holds is said where it was said, or a template said it:
         // it is the whole of it. A new one told nothing holds nothing, and is told so.
         let holds: Vec<&str> = list(&agent["scopes"]).iter().filter_map(Value::as_str).collect();
@@ -138,7 +126,7 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
             (false, _) => format!("\nIt holds: {}", holds.join(", ")),
         };
         format!(
-            "{} is in, run by `{}`, {sees}{alone}{web}{holds}",
+            "{} is in, run by `{}`, {sees}{alone}{web}{holds}{came}",
             text(&agent, "name"),
             text(&agent, "adapter")
         )

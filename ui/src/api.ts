@@ -274,8 +274,7 @@ export interface Slot {
   adapter: string;
   model: string | null;
   project: string | null;
-  /** The role it is in within its project's team (`tutor`, `worker`), where it has one. */
-  role?: string;
+  role?: string; // the role it is in within its project's team (`tutor`, `worker`), where it has one
   instructions: string;
   scopes: string[];
   permission_mode: string;
@@ -292,6 +291,7 @@ export interface Slot {
   model_name?: string | null;
   /** Whether its program may use the web unasked; a daemon from before says nothing. */
   web?: boolean;
+  commands?: string[]; // the commands it may run unasked on `edit`; a daemon from before says nothing
   /** The key of what is running that brings it up and counts it (a fleet, by its row), where something does. */
   held_by?: string;
   /** What stopping it does to what waits for it (`fail`, `keep`, `hand_on`); a daemon from before says nothing. */
@@ -312,9 +312,9 @@ export interface Provider {
   available: boolean;
   /** How its models are known: asked of its program, listed by its package, or not at all. */
   models: 'asked' | 'listed' | 'none';
-  /** The permission modes an agent on it can be held to. */
-  permissions?: string[];
+  permissions?: string[]; // the permission modes an agent on it can be held to
   modes?: import('./programmodes.ts').ProgramMode[]; // its program's own approval modes, in its words (`programmodes.ts`)
+  commands?: { held: boolean; says: string }; // what a slot's list of commands is to its program (card 483)
 }
 /** How much an agent may do unasked: `read`, `edit` or `full`, and what each means. */
 export interface PermissionMode {

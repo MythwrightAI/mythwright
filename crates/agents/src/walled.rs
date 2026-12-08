@@ -127,57 +127,6 @@ impl Agents {
         Ok((wall, reads, changes))
     }
 
-    /// Whether `spec` has a slot's program go on without the daemon: as
-    /// said, and unsaid as the slot had it; a new slot's does not.
-    ///
-    /// One that goes on works while no daemon is there, with nobody
-    /// watching and nobody able to stop it through the daemon. Turning
-    /// that on is letting a program at this device as taking a wall away
-    /// is, and takes being allowed to run commands here. Turning it off
-    /// again takes nothing more, and neither does saying anything else of
-    /// one that already goes on.
-    pub(crate) fn outlives_of(
-        &self,
-        spec: &SlotSpec,
-        existing: Option<&Slot>,
-        by: &Principal,
-    ) -> Result<bool> {
-        let was = existing.is_some_and(|slot| slot.outlives);
-        let outlives = spec.outlives.unwrap_or(was);
-        if outlives && !was && !by.can("shell") {
-            return Err(Error::denied(format!(
-                "an agent whose program goes on without the daemon works with nobody watching while the daemon is \
-                 down, and turning that on takes `shell`, which {} does not hold. Leave it off (`outlives: off`), \
-                 or ask someone who holds `shell`",
-                by.name
-            )));
-        }
-        Ok(outlives)
-    }
-
-    /// Whether `spec` lets a slot's program use the web unasked: as said,
-    /// and unsaid as the slot had it; a new slot's may not.
-    ///
-    /// A wall does not hold the network, which is the device's, so what
-    /// keeps such a program from the web is only its own asking leave of
-    /// somebody who is not there. Letting it look things up and fetch
-    /// pages by itself lets it bring in whatever a page says and send out
-    /// whatever it puts in a search or an address: of a kind with showing
-    /// it more of the device, and it takes the same, being allowed to run
-    /// commands here. Turning it off again takes nothing more, and neither
-    /// does saying anything else of one that already may.
-    pub(crate) fn web_of(&self, spec: &SlotSpec, existing: Option<&Slot>, by: &Principal) -> Result<bool> {
-        let was = existing.is_some_and(|slot| slot.web);
-        let web = spec.web.unwrap_or(was);
-        if web && !was && !by.can("shell") {
-            return Err(Error::denied(format!(
-                "an agent whose program may use the web unasked brings in whatever a page says and sends out                  whatever it looks for, and turning that on takes `shell`, which {} does not hold. Leave it off                  (`web: off`), or ask someone who holds `shell`",
-                by.name
-            )));
-        }
-        Ok(web)
-    }
-
     /// Whether `turn` was told folders to hide and nothing hid them: its
     /// agent works with no wall, or the factory holds none.
     pub(crate) async fn unhidden(&self, turn: &crate::TurnInfo) -> bool {

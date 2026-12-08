@@ -13,7 +13,7 @@ use kernel::{Cancel, Principal, PrincipalKind};
 use serde_json::{Value, json};
 
 /// Whoever asks, with everything.
-fn ada() -> Principal {
+pub(crate) fn ada() -> Principal {
     Principal {
         kind: PrincipalKind::User,
         id: "ada".into(),
@@ -26,7 +26,7 @@ fn ada() -> Principal {
 }
 
 /// The packages kept beside the application.
-fn packages() -> Vec<PathBuf> {
+pub(crate) fn packages() -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions");
     let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
         .unwrap()
@@ -139,6 +139,10 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             let mut turn = asked(permission, said("model"), said("session"), cli);
             turn.web = case["web"] == json!(true);
             turn.steps = case["steps"] == json!(true);
+            turn.commands = case["commands"]
+                .as_array()
+                .map(|said| said.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
             let expected: Vec<String> =
                 case["args"].as_array().unwrap().iter().map(|arg| filled(arg.as_str().unwrap())).collect();
             assert_eq!(extension.started_with(&turn), expected, "{name}, held to `{permission}`: {case}");
@@ -169,7 +173,12 @@ const PROMPT: &str = "Build the cart.";
 const CLI_PATH: &str = "/factory/bin/its-command";
 
 /// A turn as a slot asks for one, with nothing around it.
-fn asked(permission: &str, model: Option<&str>, session: Option<&str>, cli: Option<&Path>) -> Turn {
+pub(crate) fn asked(
+    permission: &str,
+    model: Option<&str>,
+    session: Option<&str>,
+    cli: Option<&Path>,
+) -> Turn {
     Turn {
         slot: "builder".into(),
         principal: ada(),
@@ -188,6 +197,7 @@ fn asked(permission: &str, model: Option<&str>, session: Option<&str>, cli: Opti
         cli: cli.map(Path::to_path_buf),
         web: false,
         steps: false,
+        commands: Vec::new(),
         cancel: Cancel::new(),
         progress: Arc::new(|_: &str| {}),
         planned: Arc::new(|_: &[extensions::planned::Task]| {}),

@@ -68,6 +68,10 @@ pub struct Turn {
     /// keep the list as it goes: what of its program's own a package turns
     /// on for that is its business (`turn.steps`).
     pub steps: bool,
+    /// The commands its slot lets it run unasked under `edit`, each a
+    /// prefix (`npm test`): what of its program's own allows them is its
+    /// package's business (`turn.commands`, [`crate::commands`]).
+    pub commands: Vec<String>,
     pub cancel: Cancel,
     /// Called with text as the agent produces it, for whoever is watching.
     pub progress: Arc<dyn Fn(&str) + Send + Sync>,

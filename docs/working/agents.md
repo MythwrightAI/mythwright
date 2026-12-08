@@ -548,15 +548,38 @@ the stand-in program (`crates/hosting/standin`).
   `docs/working/security.md`): a program past its wall can read the data
   folder, and so act as the owner. What brings an agent up again (a fleet's
   row, `std/agent`) asks `shell` alone of whoever applied it.
-- So does turning on a program outliving the daemon (`Agents::outlives_of`;
+- So does turning on a program outliving the daemon (`extensions::unasked::outlives`;
   `takes: { on: shell }`), and letting it use the web unasked
-  (`Agents::web_of`, the slot's `web`), since a wall does not hold the network.
+  (`extensions::unasked::web`, the slot's `web`), since a wall does not hold the network.
 - An agent's program is told by its package that the factory's own command
   needs no permission prompt (`turn.cli`, `turn.cli_path`); that command is
   checked by the slot's key at the factory. Nothing else is allowed on the
   application's say-so; `web` is a word the package maps to its tools. A
   package declares its start command for each kind of wall
   (`examples/starts.json`), checked by a test.
+- **The commands it may run unasked** (card 483): a slot's `commands`, a
+  list of command prefixes (`npm test`), between `edit` (any command it
+  would ask about is refused) and `full` (anything). A column of `slots`
+  (JSON), a list param of `std/agent` and `std/role`, a cell of the fleet's
+  `agents` row (`takes: shell`, `stands`), `--command`/`--no-commands` of
+  `mw agent add`, a box of the agent's setup in the client. Each entry is
+  checked where it is said (`extensions::commands::checked`: letters,
+  digits, spaces and `-_./=:+@%`, nothing that joins, redirects, quotes,
+  expands or matches, not beginning with `-`, 30 at most); naming one the
+  slot did not have takes `shell` (`extensions::unasked::commands`), since a command
+  that runs the project's code runs whatever the agent wrote there.
+  A turn is handed them as `turn.commands` under `edit` alone
+  (`extensions::commands::handed`); the package maps them
+  (`extensions/<name>/extension.yaml`, `each` or `join`). A package whose
+  `args` never read `turn.commands` cannot hold its program to a list, and
+  `ensure` refuses a non-empty list for an agent on it (`refused_by`),
+  saying the package's sentence (`agent.commands`): never kept to no
+  effect, never widened. On `read` or `full` the list is kept and unused,
+  and what changing the agent answers (`byhand::came_to`) says so. A
+  template never gives them (`shaped::templates::DEVICE`). Tests: the
+  extensions suite's `commanded.rs` and each package's `starts.json`, the
+  agents suite's `extensions.rs`, the API suite's `unasked.rs`, the CLI
+  suite's `allowedrun.rs` and the client's `agentcommands.mjs`.
 
 ### Repositories and keys
 

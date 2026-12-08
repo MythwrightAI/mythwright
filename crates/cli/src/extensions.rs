@@ -308,6 +308,10 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                         text(mode, "says")
                     ));
                 }
+                lines.push(format!(
+                    "A list of commands an agent may run unasked on edit: {}",
+                    text(&found["commands"], "says")
+                ));
                 lines.join("\n")
             });
         }

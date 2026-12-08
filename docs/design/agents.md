@@ -436,7 +436,7 @@ Unchanged, and the same at every door, a template included:
 | nothing held only while elevated | nobody | `refuse_kept`, `ensured.rs:146`-`148` |
 | a sign-in drawn | `secrets:use` | `ensured.rs:151`-`154` |
 | `permission: full` | `shell` | `ensured.rs:235`-`241` |
-| no wall, more of the device, outliving the daemon, the web | `shell`; by hand also `elevated:grant` | `Agents::wall_of`, `outlives_of`, `web_of`; `byhand::past_its_wall` (`byhand.rs:111`-`120`) |
+| no wall, more of the device, outliving the daemon, the web | `shell`; by hand also `elevated:grant` | `Agents::wall_of`, `extensions::unasked::outlives`, `web`; `byhand::past_its_wall` (`byhand.rs:111`-`120`) |
 | a project to work in | `agents:write` and holding what the agent holds | `Agents::may_move` (`moving.rs:84`-`95`) |
 | a people group's scopes | `admin`, nobody giving through a group what they do not hold | `security.md`, *Scopes, people and groups* |
 | its own slot | never the agent | `own::not_its_own` |

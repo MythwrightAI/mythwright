@@ -71,6 +71,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
         ("outlives", "text", text(""), "Whether its program goes on without the daemon: `on` or `off`."),
         ("web", "text", text(""), "Whether its program may use the web unasked: `on` or `off`."),
         (
+            "commands",
+            "list",
+            list(),
+            "The commands its program may run unasked under `edit`, each a program and its first words (`npm test`). Takes `shell`.",
+        ),
+        (
             "steps",
             "text",
             text(""),
@@ -147,7 +153,7 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "usual": a("usual"),
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
-        "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "works": a("works"), "channel": a("joins"),
+        "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "works": a("works"), "channel": a("joins"),
         "reports": a("reports"),
     });
     steps.must("agent", "agent.ensure", with)?;

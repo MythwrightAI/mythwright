@@ -60,6 +60,12 @@ pub fn behaviour() -> Stands {
         ),
         ("web", "text", text(""), "Whether each one's program may use the web unasked: `on` or `off`."),
         (
+            "commands",
+            "list",
+            list(),
+            "The commands each one's program may run unasked under `edit` (`npm test`). Takes `shell`.",
+        ),
+        (
             "steps",
             "text",
             text(""),
@@ -137,7 +143,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
             "name": names[nth], "role": a("role"), "rank": a("rank"), "instructions": instructions,
             "permission": a("permission"), "holds": a("holds"), "wall": a("wall"), "reads": a("reads"),
             "changes": a("changes"), "git": a("git"), "secrets": a("secrets"), "outlives": a("outlives"),
-            "web": a("web"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
+            "web": a("web"), "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
             "reports": a("reports"), "signins": a("signins"),
         });
         let called = json!({ "blueprint": crate::agent::NAME, "as": names[nth], "with": with });

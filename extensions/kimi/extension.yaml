@@ -25,6 +25,10 @@ agent:
       default: true
       says: 'Run for one request it asks leave of nobody: it makes every change and runs every command unasked, as whoever runs the daemon.'
 
+  # It is handed no list of commands (card 483): run for one request it
+  # runs every command unasked.
+  commands: 'Kimi Code runs every command unasked, run for one request, so it cannot be held to a list of commands'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     - ["--output-format", "stream-json"]

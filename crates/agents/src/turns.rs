@@ -823,6 +823,7 @@ impl Agents {
                 cli: Some(self.client()),
                 web: slot.web,
                 steps: slot.steps,
+                commands: slot.commands.clone(),
                 planned: crate::plans::telling(&journal, &slot, turn, unsaid.clone()),
                 cancel: cancel.clone(),
                 // Only the first try takes up what an earlier daemon started: one begun again on another sign-in is

@@ -32,7 +32,7 @@ const SETTINGS: &[&str] =
 /// What the door asks each time, since a template is used for many agents.
 const DOOR: &[&str] = &["name", "adapter", "model", "channel", "joins", "reports", "environment"];
 /// What lets a program past its wall, at a secret or beyond the factory.
-const DEVICE: &[&str] = &["wall", "reads", "changes", "outlives", "web", "secrets", "signins"];
+const DEVICE: &[&str] = &["wall", "reads", "changes", "outlives", "web", "commands", "secrets", "signins"];
 
 /// Where a template's agents work.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

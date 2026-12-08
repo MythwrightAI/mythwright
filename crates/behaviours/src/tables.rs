@@ -38,7 +38,7 @@ pub fn agents(project: &Value) -> Value {
             { "Who they are": ["role", "count", "rank"] },
             { "What they are told": ["prompt", "told", "listens", "plans"] },
             { "What they may ask": ["holds"] },
-            { "How their program works": ["permission", "adapter", "model", "outlives", "web", "steps"] },
+            { "How their program works": ["permission", "commands", "adapter", "model", "outlives", "web", "steps"] },
             { "How their work waits": ["order", "on_stop"] },
             { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
         ],
@@ -78,6 +78,9 @@ pub fn agents(project: &Value) -> Value {
             "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
+            // The commands its program may run unasked under `edit` (card 483): one that runs the project's own code
+            // runs whatever an agent wrote there, so naming them takes `shell`, as `full` does.
+            "commands": { "type": "list", "takes": "shell", "stands": true },
             "steps": { "type": "choice", "of": ["on", "off"] },
             // What stopping one does to what waits for it, and the order
             // each takes it in (`docs/working/agents.md`, *What waits for an agent*).
