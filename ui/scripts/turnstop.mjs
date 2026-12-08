@@ -137,7 +137,9 @@ try {
 
   // ── At 1280: Stop on the line, asked first, Cancel leaves it ──────────
   const wide = { width: 1280, height: 860 };
+  const narrow = { width: 390, height: 844 };
   const page = await opened(wide);
+  const phone = await opened(narrow);
   await cli('post', 'general', '@maker make the cart');
   const first = await came();
   await cli('post', 'general', '@maker and the till');
@@ -174,8 +176,6 @@ try {
   await page.screenshot({ path: `${out}/turnstop-3-called-off.png` });
 
   // ── At 390: the same, whole on the screen and big enough to touch ─────
-  const narrow = { width: 390, height: 844 };
-  const phone = await opened(narrow);
   line = await listedLine(phone);
   const small = line.getByRole('button', { name: 'Stop', exact: true });
   const box = await small.boundingBox();
