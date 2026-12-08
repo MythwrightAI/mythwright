@@ -30,10 +30,15 @@ export interface Saving {
   live?: Version;
 }
 
-/** A version of a document written with others: the room's, and how far it came. */
+/**
+ * A version of a document written with others: the room's, and how far it came; and, where the text saved holds steps of
+ * the page's own the room had not yet taken, what the document says at that version (`text`), which the room goes from
+ * (card 1063).
+ */
 export interface Version {
   room: string;
   version: number;
+  text?: string;
 }
 
 /** A document of a topic written by several at once, as the daemon holds it: the text its steps go from (at version `based`), the steps since, and the version they come to. */

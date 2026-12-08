@@ -47,7 +47,10 @@ pub(super) fn routes() -> Router<App> {
 /// differently, `conflicts`: nothing is written, and each such document is
 /// handed back by its field with what it says now (`there`) and its places
 /// (`places`: `{"agreed"}` or `{"mine", "was", "theirs"}`), to choose and
-/// save again with `there` as the base.
+/// save again with `there` as the base. A page writing with others says the
+/// room it saves from and its version there (`live`), and, where what it
+/// saves holds steps of its own the room had not yet taken, what the
+/// document says at that version (`live.text`), which the room goes from.
 async fn save(
     State(app): State<App>,
     Auth(who): Auth,
@@ -70,17 +73,13 @@ async fn save(
         }
     };
     let sitting = kernel::topics::sitting_said(body.get("sitting")).map_err(Error::invalid)?;
-    // Saved by a page writing with others, of the document at a version: the room holds what was kept as its text there.
+    // Saved by a page writing with others, of the document at a version: the room holds what it says there (`live`).
     let live = topics::live::asked(&body)?;
+    let documents = topics::live::documents(&fields, live.as_ref())?;
     let sent = fields.clone();
     let (record, conflicts) = keeper(&app).save(&app.live, &id, fields, &base, sitting, &who).await?;
-    if let Some((room, version)) = live {
-        for field in ["body", "summary", typed::paged::PAGE] {
-            let kept = record.data.get(field).and_then(Value::as_str);
-            if kept.is_some() && sent.get(field).and_then(Value::as_str) == kept {
-                app.live.saved(&record.id, field, (&room, version), kept.unwrap_or_default());
-            }
-        }
+    if let Some(at) = live {
+        app.live.saved_as(&record, &sent, &documents, &at);
     }
     let mut answer = json!({ "page": topics::shown(&record) });
     if !conflicts.is_empty() {

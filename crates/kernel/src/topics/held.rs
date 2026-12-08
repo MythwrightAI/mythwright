@@ -172,6 +172,15 @@ fn laid(base: &str, from: &str, onto: &str, sub: &dyn Fn(&str) -> bool, standing
         let at = list.iter().position(|one| one == page)?;
         at.checked_sub(1).map(|one| list[one].clone())
     };
+    // Moved is judged among the blocks both texts hold: one whose neighbour was taken out, or put in, stands where it
+    // stood (card 1129: counted as moved, the block after one taken out was put again before what follows it in
+    // `from`, which, where it was the last, is after a block `onto` put in at the end).
+    let both = |list: &[String], other: &[String]| -> Vec<String> {
+        list.iter().filter(|one| other.contains(one)).cloned().collect()
+    };
+    let (was_kept, now_kept) = (both(&was, &now), both(&now, &was));
+    let onto_pages = pages(onto);
+    let (was_onto, onto_kept) = (both(&was, &onto_pages), both(&onto_pages, &was));
     let block_text = |page: &str| -> String {
         let one = held(from, sub).into_iter().find(|one| one.page == page).expect("a block of `from`");
         from[one.start..one.end].to_string()
@@ -179,7 +188,7 @@ fn laid(base: &str, from: &str, onto: &str, sub: &dyn Fn(&str) -> bool, standing
     for (nth, page) in now.iter().enumerate() {
         let here = pages(&text);
         let added = !was.contains(page);
-        let moved = !added && before_in(&was, page) != before_in(&now, page);
+        let moved = !added && before_in(&was_kept, page) != before_in(&now_kept, page);
         if !added && !moved {
             continue;
         }
@@ -187,7 +196,7 @@ fn laid(base: &str, from: &str, onto: &str, sub: &dyn Fn(&str) -> bool, standing
             // Taken out on the other side: out.
             continue;
         }
-        if moved && !standing && before_in(&pages(onto), page) != before_in(&was, page) {
+        if moved && !standing && before_in(&onto_kept, page) != before_in(&was_onto, page) {
             // Moved on both sides: the save's place stands.
             continue;
         }

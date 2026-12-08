@@ -650,8 +650,17 @@ member views. Channels themselves are in `docs/working/channels.md`.
   document, one saves it (`leads` in `topiclive.ts`: the first by name of
   those here), as a page saves itself alone, saying the room and the
   version it saved (`live` of the save: `room`, `version`), and the room
-  then holds that text as its base, which a page joining goes from; the
-  steps up to it are kept a while (`KEPT_BEHIND`), so that a page still
+  then holds that text as its base, which a page joining goes from. A save
+  whose text holds steps of the page's own the room has not yet taken (a
+  choice put in, a summary removed, a save the room asked for: each sends
+  its steps and saves at once) says beside them what the document says at
+  that version (`live.text`: its own steps undone, `confirmedDoc` in
+  `collab.ts`), and that is the room's base; where that cannot be worked out
+  it names no version and the room keeps the text it had (card 1063: named
+  as the room's text, the text saved had a page that joined do those steps
+  again, and save what came of it; `chosentogether.mjs`). Waiting for the
+  steps to be taken first would not serve a room that takes none till it is
+  saved, nor a page that is leaving. The steps up to a save are kept a while (`KEPT_BEHIND`), so that a page still
   behind the save is handed what it has not seen as any page behind is,
   and is not told to join afresh (card 1005: told so, a page put the saved
   text back over what it had typed, and its next save took the words out of

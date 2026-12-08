@@ -3,7 +3,9 @@
 //! sent at the version the room has are taken and passed on; a page behind
 //! is handed what it has not seen; a page at a version the room never made
 //! (a daemon started again) is told to join afresh; a save at a version is
-//! the room's text from there on; and who is here is said, and gone.
+//! the room's text from there on, or the text it names as the room's there
+//! where its own steps are still on their way; and who is here is said, and
+//! gone.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -257,4 +259,76 @@ async fn a_page_behind_a_save_is_handed_what_it_has_not_seen_and_not_told_to_joi
         (late["base"].as_str(), late["based"].as_u64(), late["steps"].as_array().map(Vec::len)),
         (Some("abOne."), Some(2), Some(1))
     );
+}
+
+/// What a page that joins comes to: the room's text with the steps since done on it, each of this file's steps putting
+/// its words in at its place (`step`: one past the place in the text, as a paragraph's first word is at one).
+fn joined_text(joined: &Value) -> String {
+    let mut text = joined["base"].as_str().unwrap().to_string();
+    for one in joined["steps"].as_array().unwrap() {
+        let at = usize::try_from(one["step"]["from"].as_u64().unwrap() - 1).unwrap();
+        text.insert_str(at, one["step"]["slice"]["content"][0]["text"].as_str().unwrap());
+    }
+    text
+}
+
+#[tokio::test]
+async fn a_save_with_its_own_steps_still_on_their_way_names_the_rooms_text_and_a_page_that_joins_does_them_once()
+ {
+    // Card 1063: a page that saves at once what it put in as steps of its own (a choice between two changes, a save the
+    // room asked for) sends those steps and the save together. Its version is the one before them, its text holds them:
+    // named as the room's text there, a page that joined did them again, and saved what came of it.
+    let rig = Rig::new().await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Chosen", "body": "One." })).await);
+    let live = format!("/api/pages/{page}/live");
+    let room = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await["room"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let sent = |client: &str, version: u64, steps: Vec<Value>| json!({ "client": client, "field": "body", "room": room, "version": version, "steps": steps });
+    // Ada's page sends what it put in at nought; the room takes it, and her page has not heard so yet.
+    let taken = posted(&rig, &format!("{live}/steps"), sent("c-ada", 0, vec![step("x", 1)])).await;
+    assert_eq!(taken, json!({ "taken": true, "version": 1 }));
+    // Her save, sent beside the steps: at nought, of the text that holds them, naming the room's text there.
+    let save = |live_said: Value| json!({ "fields": { "body": "xOne." }, "base": { "body": "One." }, "sitting": "s-1", "live": live_said });
+    let (status, saved) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(save(json!({ "room": room, "version": 0, "text": "One." }))),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["page"]["data"]["body"], json!("xOne."), "what she saved is kept as she sent it");
+    // Nell's page joins: from the room's text at nought, with Ada's step done on it once.
+    let joined = posted(&rig, &live, json!({ "client": "c-nell", "field": "body" })).await;
+    assert_eq!((joined["base"].as_str(), joined["based"].as_u64()), (Some("One."), Some(0)), "{joined}");
+    assert_eq!(joined_text(&joined), "xOne.", "nothing done twice: {joined}");
+    // Ada's page goes on: once her step is heard taken, her next save names the room's version, and is its text there.
+    let (status, again) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(save(json!({ "room": room, "version": 1 }))),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    let late = posted(&rig, &live, json!({ "client": "c-grace", "field": "body" })).await;
+    assert_eq!((late["base"].as_str(), late["based"].as_u64()), (Some("xOne."), Some(1)), "{late}");
+    assert_eq!(joined_text(&late), "xOne.");
+    // The room's text at a version is one document's: a save of two names none.
+    let (status, refused) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(json!({
+                "fields": { "body": "xOne.", "summary": "S." }, "base": { "body": "xOne." }, "sitting": "s-1",
+                "live": { "room": room, "version": 1, "text": "xOne." },
+            })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
 }
