@@ -1590,9 +1590,10 @@ part of itself; that one is not run alone.
   rule down its left; Tab from the box puts the keyboard on the first zone, its mark square and inside its line and the
   list; at 1280 and 390 (`zonelist-*.png`).
 - `triggersform.mjs` (card 1092): a pipeline's triggers read plainly: Shop's row Nightly release (every hour) opened in
-  the drawer heads its fields Name, Pipeline, Runs, Every, Handed to it, with no Branch, Column or At and no On or
-  With; Runs says Every… and offers By hand, As a branch moves, As a card comes to a column, Every…, At a time of day,
-  its tip what sets the pipeline off; changed to At a time of day, At shown with its tip saying the project's zone; at
+  the drawer heads its properties Name, Pipeline, Runs, Every, Handed to it, with no Branch, Column or At and no On or
+  With; Runs says Every… and, pressed in place, offers By hand, As a branch moves, As a card comes to a column, Every…,
+  At a time of day, its tip what sets the pipeline off; changed in place to At a time of day (card 1131), At shown with
+  its tip saying the project's zone; at
   390 the same inside the screen, nothing over anything (`triggersform-*.png`).
 - `chatabout.mjs` (card 1105): Chat about this… in a table's Tools panel: a group Chat just after Pin with its one line;
   pressed, a part headed Chat listing the channels Ada may write in, the table's project's first, found by what is
