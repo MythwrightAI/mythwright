@@ -292,7 +292,13 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
   everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
-  table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
+  table's, a library's or a board's Settings offer Pin to #channel (`views/pinto.tsx`), the channel the reader was last
+  in by name, and Pin to another channel…, a picker over the page (`views/pinpicker.tsx`, over `pinpick.ts`; card 1107,
+  the owner: "I cant really seem to select any channels I want" of a menu of every channel twice): a box to find a
+  channel by name, each channel the reader is in once (of a project's page only its workspace's), those of the side
+  panel's workspace first and the rest after a rule under Other workspaces, each saying its workspace, with For me and,
+  for its managers, For everyone at the end of its line; Up and Down a line, Left and Right between the two, Enter
+  pins, a choice pressed pins, Escape pins nothing; `pinpicker.mjs` checks it at 1280 and 390. Checked by `ui/scripts/pinned.mjs` and the API suite's
   `pinnedtabs.rs`.
 
 ## Messages pinned to a channel (card 707)

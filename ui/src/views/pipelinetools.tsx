@@ -46,7 +46,7 @@ export function pipelineGroups(project: string, view: Detail, applies: boolean, 
 /** The list itself: the view's name at its top, then each group under its heading, as a table's Details are drawn. */
 export function PipelinesDetails({ project, view, open, applies, ready }: { project: string; view: { top: ComponentChildren; group: Detail }; open: (at: string) => void; applies: boolean; ready: Ready }) {
   return (
-    <section class="table-tools-part table-details" aria-label="Details">
+    <section class="table-tools-part table-details" aria-label="Settings">
       {view.top}
       {pipelineGroups(project, view.group, applies, ready).map((group) => (
         <Group key={group.heading} heading={group.heading}>

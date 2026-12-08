@@ -28,7 +28,7 @@ import { api, ApiError } from '../api.ts';
 import type { Channel } from '../api.ts';
 import { arrangedOf, headed, LONGEST, madeSaid, misnamed, pinned, placed, renamed, withGroup, withoutGroup } from '../channelgroups.ts';
 import { groupingFrom, withGrouping } from '../arranged.ts';
-import { arrange, arrangedRead, arrangement } from '../arrangedkept.ts';
+import { arrange, arrangedRead, arrangement, writesArranged } from '../arrangedkept.ts';
 import { CHANNELS, groupFoldsGone, startsUnfolded } from '../folds.ts';
 import type { Drawn } from '../folds.ts';
 import type { Group, Grouping } from '../channelgroups.ts';
@@ -411,10 +411,17 @@ function forGroup(group: Group): Offered[] {
     madeInto.value = group.id;
     asking.value = 'channel';
   };
+  // Removed, it is only the person's own way of listing that goes: its channels are listed where they were before it,
+  // which its line says at its end (card 1109).
   return [
-    ...(making ? [{ label: 'New channel…', act: make }] : []),
-    { label: 'Rename…', act: () => (askingGroup.value = { rename: group.id }) },
-    { label: 'Remove group', act: () => keep((now) => withoutGroup(now, group.id)) },
+    ...(making ? [{ label: 'New channel…', mark: signs.plus(), act: make }] : []),
+    // Kept with the account, by whoever may change what is kept there (`writesArranged`).
+    ...(writesArranged()
+      ? [
+          { label: 'Rename…', mark: signs.pencil(), act: () => (askingGroup.value = { rename: group.id }) },
+          { label: 'Remove group', mark: signs.bin(), hint: 'its channels stay', act: () => keep((now) => withoutGroup(now, group.id)) },
+        ]
+      : []),
   ];
 }
 
@@ -522,7 +529,7 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
           group.id,
           group.name,
           inside,
-          <More label={`More for ${group.name}`} items={() => forGroup(group)} />,
+          forGroup(group).length > 0 ? <More label={`More for ${group.name}`} items={() => forGroup(group)} /> : null,
           `${group.name}: a group of your own${theirs.length > 0 ? `, with the channels of the project ${theirs.join(' and ')}` : ''}`,
           locked,
         ),

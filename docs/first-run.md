@@ -441,7 +441,7 @@ nothing is planned: that takes an agent package (step 2).
 A board's cards can be gathered into the releases they go out in, as
 GitHub's projects and Linear keep them. A board starts with none, and
 nothing on it changes until somebody makes one: they are rows of
-**Releases**, a table beside the board (in the Tools panel's Details,
+**Releases**, a table beside the board (in the board's Settings, its gear's list,
 under *Tables*), each with a name ("0.3.0"), a target date and where
 it stands (planned, in staging, released). Once there is one, every
 card's form has a **Release**, chosen by its name, at most one a card and

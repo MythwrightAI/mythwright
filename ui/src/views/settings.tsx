@@ -37,6 +37,8 @@ import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
 import { Cardable } from './cardable.tsx';
 import { CredentialsPanel } from './credentials.tsx';
+import { kindSign } from './signs.tsx';
+import type { Drawn } from '../linemarks.ts';
 
 const TIERS: [string, string][] = [
   ['free', 'One person and their agents.'],
@@ -88,11 +90,13 @@ export function Profile() {
   );
 }
 
-/** One section of Settings: its address word, the name it is listed by, the group it is under, and what it shows. */
+/** One section of Settings: its address word, the name it is listed by and its mark, the group it is under, and what it shows. */
 interface Section {
   /** One of `SETTINGS_SECTIONS` (`settingsparts.ts`): a test holds the two to each other. */
   key: string;
   name: string;
+  /** Drawn before its name in the list, as a line of the side panel has its mark (card 1108): the client's own drawings. */
+  sign: Drawn;
   group: string;
   draw: () => ComponentChildren;
 }
@@ -127,6 +131,7 @@ export function Settings() {
     {
       key: 'appearance',
       name: 'Appearance',
+      sign: 'design',
       group: 'Account',
       draw: () => (
         <div class="stack settings-appearance">
@@ -137,17 +142,18 @@ export function Settings() {
         </div>
       ),
     },
-    { key: 'keys', name: 'Keys', group: 'Account', draw: () => <KeysPanel /> },
-    { key: 'code', name: 'Code blocks', group: 'Account', draw: () => <CodePanel /> },
-    { key: 'links', name: 'Links', group: 'Account', draw: () => <IconsPanel /> },
-    { key: 'time', name: 'Time', group: 'Account', draw: () => <ClockPanel /> },
-    { key: 'following', name: 'Following', group: 'Account', draw: () => <FollowingPanel /> },
-    { key: 'notifications', name: 'Notifications', group: 'Account', draw: () => <NoticesPanel /> },
-    { key: 'views', name: 'Views', group: 'Account', draw: () => <ViewsPanel /> },
-    ...(meta.value?.profile ? [{ key: 'profile', name: 'Profile', group: 'Account', draw: () => <WherePanel /> }] : []),
+    { key: 'keys', name: 'Keys', sign: 'keys', group: 'Account', draw: () => <KeysPanel /> },
+    { key: 'code', name: 'Code blocks', sign: 'code', group: 'Account', draw: () => <CodePanel /> },
+    { key: 'links', name: 'Links', sign: 'link', group: 'Account', draw: () => <IconsPanel /> },
+    { key: 'time', name: 'Time', sign: 'clock', group: 'Account', draw: () => <ClockPanel /> },
+    { key: 'following', name: 'Following', sign: 'eye', group: 'Account', draw: () => <FollowingPanel /> },
+    { key: 'notifications', name: 'Notifications', sign: 'bell', group: 'Account', draw: () => <NoticesPanel /> },
+    { key: 'views', name: 'Views', sign: 'table', group: 'Account', draw: () => <ViewsPanel /> },
+    ...(meta.value?.profile ? [{ key: 'profile', name: 'Profile', sign: 'environments' as const, group: 'Account', draw: () => <WherePanel /> }] : []),
     {
       key: 'workspace',
       name: 'Workspace',
+      sign: 'home',
       group: 'Workspace',
       draw: () => (
         <>
@@ -158,18 +164,19 @@ export function Settings() {
         </>
       ),
     },
-    ...(admin ? [{ key: 'people', name: 'People', group: 'Workspace', draw: () => <People accounts={accounts} setAccounts={setAccounts} inviting={inviting} /> }] : []),
-    ...(admin ? [{ key: 'groups', name: 'Groups', group: 'Workspace', draw: () => <PeopleGroups people={accounts} changed={reload} /> }] : []),
-    { key: 'plan', name: 'Plan', group: 'Workspace', draw: () => <Plan admin={admin} /> },
-    { key: 'experiments', name: 'Experiments', group: 'Workspace', draw: () => <ExperimentsPanel admin={admin} /> },
-    { key: 'elevated', name: 'Elevated access', group: 'Security', draw: () => <ElevationPanel /> },
-    { key: 'devices', name: 'Devices', group: 'Security', draw: () => <Devices admin={admin} /> },
-    ...(admin ? [{ key: 'secrets', name: 'Secrets', group: 'Security', draw: () => <Secrets /> }] : []),
+    ...(admin ? [{ key: 'people', name: 'People', sign: 'person' as const, group: 'Workspace', draw: () => <People accounts={accounts} setAccounts={setAccounts} inviting={inviting} /> }] : []),
+    ...(admin ? [{ key: 'groups', name: 'Groups', sign: 'council' as const, group: 'Workspace', draw: () => <PeopleGroups people={accounts} changed={reload} /> }] : []),
+    { key: 'plan', name: 'Plan', sign: 'diamond', group: 'Workspace', draw: () => <Plan admin={admin} /> },
+    { key: 'experiments', name: 'Experiments', sign: 'flask', group: 'Workspace', draw: () => <ExperimentsPanel admin={admin} /> },
+    { key: 'elevated', name: 'Elevated access', sign: 'shield', group: 'Security', draw: () => <ElevationPanel /> },
+    { key: 'devices', name: 'Devices', sign: 'device', group: 'Security', draw: () => <Devices admin={admin} /> },
+    ...(admin ? [{ key: 'secrets', name: 'Secrets', sign: 'secret' as const, group: 'Security', draw: () => <Secrets /> }] : []),
     ...(admin
       ? [
           {
             key: 'credentials',
             name: 'Credentials',
+            sign: 'key' as const,
             group: 'Security',
             draw: () => <CredentialsPanel />,
           },
@@ -178,9 +185,9 @@ export function Settings() {
     // The owner's to say, so nobody else is shown them.
     ...(admin
       ? [
-          { key: 'logs', name: 'Logs of runs', group: 'This machine', draw: () => <LogsPanel /> },
-          { key: 'files', name: 'Files of this machine', group: 'This machine', draw: () => <FoldersPanel /> },
-          { key: 'trash', name: 'Trash', group: 'This machine', draw: () => <TrashPanel /> },
+          { key: 'logs', name: 'Logs of runs', sign: 'run' as const, group: 'This machine', draw: () => <LogsPanel /> },
+          { key: 'files', name: 'Files of this machine', sign: 'folder' as const, group: 'This machine', draw: () => <FoldersPanel /> },
+          { key: 'trash', name: 'Trash', sign: 'bin' as const, group: 'This machine', draw: () => <TrashPanel /> },
         ]
       : []),
   ];
@@ -229,7 +236,10 @@ export function Settings() {
                 <span class="settings-nav-heading">{group}</span>
                 {under.map((one) => (
                   <button key={one.key} type="button" class={one.key === shown.key ? 'ghost settings-nav-item on' : 'ghost settings-nav-item'} aria-current={one.key === shown.key ? 'page' : undefined} data-section={one.key} onClick={() => choose(one.key)}>
-                    {one.name}
+                    <span class="glyph settings-nav-mark" aria-hidden="true">
+                      {kindSign(one.sign)}
+                    </span>
+                    <span class="settings-nav-name">{one.name}</span>
                   </button>
                 ))}
               </div>
@@ -238,6 +248,10 @@ export function Settings() {
         </nav>
         <label class="settings-menu">
           <span class="faint">Section</span>
+          {/* The chosen section's mark, as the list beside a wider window has it: a menu's options draw none. */}
+          <span class="glyph settings-nav-mark" aria-hidden="true">
+            {kindSign(shown.sign)}
+          </span>
           <select value={shown.key} onChange={(event) => choose((event.target as HTMLSelectElement).value)}>
             {GROUPS.map((group) => (
               <optgroup key={group} label={group}>

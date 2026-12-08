@@ -408,7 +408,7 @@ try {
   const held = await page.locator('.view-head select').first().evaluate((one) => one.selectedOptions[0]?.textContent);
   expect(`Activity to be held to the project, got "${held}"`, held === 'Shop');
   await open('/table/shop/tickets', 'Shop tickets');
-  await toolsOf(page).getByRole('button', { name: 'Close the tools panel' }).click();
+  await toolsOf(page).getByRole('button', { name: 'Close settings' }).click();
   await toolsOf(page).waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
 

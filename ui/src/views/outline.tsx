@@ -47,6 +47,14 @@ import { newTypeLines } from './typeused.tsx';
 import { smartConnect } from './connect.tsx';
 import { addInsights } from './insights.tsx';
 import { removeLine } from './tableremoved.tsx';
+import { topics, topicsRead } from '../topicsread.ts';
+import type { TopicLine } from '../topicpage.ts';
+import { pageLine } from './newpage.tsx';
+
+/** A document of one of `project`'s libraries by its file, among the pages read: what an `entry:` line shows. */
+export function documentAt(project: string, path: string): TopicLine | null {
+  return topics.value.find((one) => one.kind === 'document' && one.project === project && one.file === path) ?? null;
+}
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
 export const mayArrange = (): boolean => covers(me.value?.principal.scopes ?? [], 'projects:write');
@@ -74,6 +82,8 @@ export function listingOf(project: Project): Listing {
     links: linksNow(id).map((link) => link.key),
     // Those that unfold into nothing, which are drawn last in the usual order (card 1035).
     leaves: linkLeaves(id),
+    // The documents of its libraries its outline shows in a folder (card 1110): each while it is there, once its pages are read.
+    entries: thingsOf(outlineOf(id)?.items ?? []).filter((key) => key.startsWith('entry:') && (!topicsRead.value || documentAt(id, key.slice('entry:'.length)) !== null)),
   };
 }
 
@@ -145,7 +155,8 @@ function moveLine(drawn: Drawn, node: string): Offered {
  * folder, and for whoever may apply what makes one, a table.
  */
 const newLine = (drawn: Drawn, into: string | null): Offered => {
-  const sub: Offered[] = [{ label: 'Folder…', act: () => (asking.value = { kind: 'folder', drawn, into }) }];
+  // A page first (card 1110): of the project, where the menu is, opened once it has its title (`newpage.tsx`).
+  const sub: Offered[] = [...pageLine(drawn, into, into ? (foldersLaid(drawn.laid).find((one) => one.id === into)?.name ?? drawn.project.name) : drawn.project.name), { label: 'Folder…', act: () => (asking.value = { kind: 'folder', drawn, into }) }];
   if (mayMakeTable()) sub.push({ label: 'Table…', mark: signs.sheets(), act: () => (asking.value = { kind: 'newTable', drawn, into }) });
   if (mayMakeTable()) sub.push({ label: 'Table from a file…', mark: signs.sheets(), act: () => smartConnect(drawn.project.id) });
   // Its Insights line, where it has none: a short guide to tables its own scripts fill (card 864, `std/insights`).

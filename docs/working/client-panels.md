@@ -71,6 +71,15 @@ checks in `client-checks.md`.
   it is put at the group's end through the arrangement (`placed`), the group unfolds and it opens.
   One made in another workspace still goes in the group; messages about it are `madeSaid` in
   `ui/src/channelgroups.ts`.
+- **Every group's head in the Channels panel has a ⋯ at its right** (card 1109; the owner: "a three dot icon to modify
+  properties of this group (includes renaming and deleting) IF i have permission to do so"), shown as a row's are
+  (`RowActs`: pointed at, or with the keyboard on the head, always under a finger), and only where it offers a line.
+  A project's group offers what the project's own menu does with the project (`forProjectChannels` in
+  `views/spaces.tsx`, its lines shared with `forProject`): New channel… for `channels:write`, made the project's in the
+  one channel dialog (told by `madeFor`, which says it belongs there and asks no workspace), and for `projects:write`
+  Rename…, Move to… (another workspace, or a new one) and Move to Trash…, which asks first what goes with it. A group of
+  one's own offers New channel… and, for whoever may change what is kept with their account (`arranged:write`),
+  Rename… and Remove group, which says its channels stay. `groupmenu.mjs` checks it.
 
 ## Pinned and Recents
 
@@ -157,7 +166,7 @@ checks in `client-checks.md`.
   the panel's box finds a thing by its folder's name (`projectItem` built from `laidOut`). Something
   new a project lists is a key of `keysOf` and a case of `Thing`. `outlined.mjs` checks it.
 - **Menus** (`views/outline.tsx`, for `projects:write` only, but for hiding a line, which is
-  anybody's own: *A line's toggle and mark*): a project's row offers New… (Folder…,
+  anybody's own: *A line's toggle and mark*): a project's row offers New… (Page…, below; Folder…,
   a dialog that refuses a name a sibling folder has; Table…), Rename…, and, where arranged, Forget
   the arrangement… behind a question. A folder line offers New…, Rename…, Move to… and Remove folder
   (no question; its contents take its place; Undo calls `restore`). A table's, a library's or mockups'
@@ -251,6 +260,16 @@ checks in `client-checks.md`.
   what a landing does (`land`), and optionally `step` and `allows`. The Pages panel uses it for a
   wiki's pages (`views/wikitree.tsx`). Something else drawn as a tree whose lines are carried uses
   it the same way. `outlinedrag.mjs` checks it.
+- **A page is made from the side panel** with New… then Page…, first, on a project or folder line (card 1110; the
+  owner: "here we should be able to create a new page"; `views/newpage.tsx`, over `ui/src/newpage.ts`), for whoever
+  may arrange the project and write records. It is the project's own: a document of its library where it has one
+  (`docs` where it has several), made under the library's page as the Pages panel makes one; a page of its wiki
+  (`topicsApi.make` with the project) where it has pages of its own and no library; and where it has neither, the
+  page that begins its wiki. Its title is asked first, since a document's file is named by it, with one sentence
+  under it that says which of the three it is, why, and where it is shown (`madeSaid`). Made, it is put in the
+  folder the menu is of (a document by its file, `entry:<path>`, which the tree now draws as a line of its own,
+  called by the document's title, that opens it; a wiki's page as `link:page:<id>`), the folder unfolded, and
+  opened to be written. `newpage.mjs` checks it.
 - **A table is made from the side panel** with New… then Table… on a project or folder line
   (`views/tablemade.tsx`, over `ui/src/tablemade.ts`), offered to whoever may write the project and
   holds `blueprints:run`. It applies `std/table` for the project as the caller under key
@@ -884,11 +903,11 @@ checks in `client-checks.md`.
   (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
-  its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
+  its note); Pin (to a channel, `pinLines`: the last channel by name, every other in Pin to another channel…'s picker, `views/pinpicker.tsx`); Activity (a table's or a library's Analytics, the
   project's Activity and Measurements); and Last edited (who and when, `saidOf(..).detail`, what it
   leaves out as its title). No Copy link but the view's (the page's is the head's link button). A
-  line is never cut short, its word going under it at the right. The palette's *Details of this
-  page, in its Tools panel* (`tools.details`) opens the panel at its list on the page in front, with
+  line is never cut short, its word going under it at the right. The palette's *Settings of this
+  page* (`tools.settings`) opens the panel at its list on the page in front, with
   the keyboard on the view's name.
 - **The Pipelines page's settings are its Tools panel** (card 883; the owner: "the two buttons on the left and the layout
   should be in the settings button and that should open a drawer"): its head holds Copy link, Pin and the gear alone;
