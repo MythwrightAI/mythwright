@@ -346,7 +346,10 @@ async fn an_agent_with_its_inbox_alone_is_shown_a_card_given_once_it_may_read_th
         "{}",
         lines[0]
     );
+    // (Whoever moved the card is told it was left in hand for an external agent, whenever that comes.)
     let since =
         journal::EventQuery { topics: "inbox.told".into(), after: mark, limit: 100, ..Default::default() };
-    assert!(rig.said(since).await.is_empty(), "a line was told again as what it holds changed");
+    let mut again = rig.said(since).await;
+    again.retain(|event| event.data["owner"] == "agent:walls");
+    assert!(again.is_empty(), "a line was told again as what it holds changed: {again:?}");
 }
