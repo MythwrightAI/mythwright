@@ -587,3 +587,56 @@ fn views_are_read_declared_with_the_table_written_back_and_refused_where_they_na
     assert!(wrong.iter().any(|said| said.contains("view 2 says no `name`")), "{wrong:?}");
     assert!(wrong.iter().any(|said| said.contains("says `down` and sorts by nothing")), "{wrong:?}");
 }
+
+#[test]
+fn a_view_laid_out_as_a_chart_is_read_declared_with_what_it_draws_written_back_and_refused_where_it_cannot_be()
+ {
+    let text = format!(
+        "{BUILDS}\n[[views]]\nname = \"By result\"\ngroup = \"result\"\n\n[[views]]\nname = \"Over time\"\nlayout = \"chart\"\nchart = {{ kind = \"lines\", x = \"created\", y = [\"seconds\"], colour = \"result\", y_from = 0 }}\n"
+    );
+    let looked = read(&text).unwrap();
+    let chart = looked.views[1].chart.clone().unwrap();
+    assert_eq!(
+        (looked.views[1].layout.as_str(), chart.kind.as_deref(), chart.colour.as_deref()),
+        ("chart", Some("lines"), Some("result"))
+    );
+    assert_eq!(read(&render(&looked)).unwrap(), looked, "written back as it was read");
+    let declared = contract::looked::declared(&looked);
+    assert_eq!(
+        declared["Over time"],
+        json!({ "kind": "chart", "chart": { "kind": "lines", "x": "created", "y": ["seconds"], "colour": "result", "y_from": 0 } })
+    );
+    assert_eq!(
+        declared["By result"],
+        json!({ "kind": "table", "group": "result" }),
+        "a table where no layout is said"
+    );
+
+    let refused =
+        |view: &str| read(&format!("{BUILDS}\n[[views]]\nname = \"Odd\"\n{view}")).unwrap_err().join(" | ");
+    for (view, said) in [
+        ("layout = \"chart\"\n", "is laid out as a chart and says nothing of what it draws"),
+        (
+            "chart = { kind = \"lines\", y = [\"seconds\"] }\n",
+            "says `chart` and is not laid out as one: say `layout = \"chart\"`",
+        ),
+        (
+            "layout = \"chart\"\nchart = { x = \"when\", y = [\"seconds\", \"cost\"] }\n",
+            "the view `Odd`'s chart draws `when`, which is none of the contract's fields",
+        ),
+        (
+            "layout = \"board\"\n",
+            "is laid out as `board`; a contract's view is laid out as one of table, list, gallery, chart",
+        ),
+        (
+            "layout = \"chart\"\nchart = { kind = \"lines\", across = \"seconds\" }\n",
+            "the view `Odd` says `chart`, which is what it draws",
+        ),
+    ] {
+        assert!(refused(view).contains(said), "{view}: {}", refused(view));
+    }
+    assert!(
+        refused("layout = \"chart\"\nchart = { x = \"when\", y = [\"seconds\", \"cost\"] }\n")
+            .contains("`cost`")
+    );
+}

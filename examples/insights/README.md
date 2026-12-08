@@ -110,6 +110,7 @@ pipeline's first step shows it, with the device whose key said it.
 | `worktree` | the checkout it ran in, by name; the title is `<kind> <built> · <worktree>` |
 | `where`, `whose`, `branch`, `commit`, `lane`, `run`, `command`, `load`, `log` | as they are |
 | `card` | the card it was for |
+| `warmth` | `warm` or `cold`: whether a measured build found its own earlier artifacts or built everything, as `cargo xtask build-times` reads it from cargo (the `warmth` of its line of `docs/build-history.csv`). Builds measured from the one and the other are not alike, and its title ends with it. Anything else is left out: a build that does not say, and every row from before the column, stays empty, which is not cold. A table kept from before is given the column when `build-times.toml` is set again |
 
 **`release.installed`**: a release was installed. A row of Deployments,
 and the train of that commit is marked installed.

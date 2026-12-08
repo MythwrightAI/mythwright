@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOST_COLOURS, plotted, tonesOf } from './charts.ts';
+import { MOST_COLOURS, passedOver, plotted, tonesOf } from './charts.ts';
 import type { Column } from './charts.ts';
 import { changedChart, chartColumns, chartGuess, choiceFor, heldFor, keptRange, latestFirst, saidOf } from './chartviews.ts';
 import { STAMPS } from './stamps.ts';
@@ -58,6 +58,31 @@ test('points coloured by a choice are a series of each value it has, in its decl
   // Coloured by nothing, it is one series of the column.
   const plain = plotted(columns, choiceFor({ kind: 'scatter', x: 'date', time: 'began', y: ['seconds'] }, columns));
   assert.deepEqual(plain.panels[0]!.series.map((one) => [one.name, one.tone]), [['Seconds', undefined]]);
+});
+
+test('lines coloured by a column join each value’s own rows over time, passing over the others’ between them and broken only where one of its own says nothing', () => {
+  const rows = [
+    row(1, { title: 't1 daemon', date: '2026-12-01', seconds: 40, kind: 'build' }),
+    row(2, { title: 't1 page', date: '2026-12-01', began: '1:00', seconds: 90, kind: 'check' }),
+    row(3, { title: 't2 daemon', date: '2026-12-02', seconds: 42, kind: 'build' }),
+    row(4, { title: 't2 page', date: '2026-12-02', began: '1:00', kind: 'check' }),
+    row(5, { title: 't3 daemon', date: '2026-12-03', seconds: 39, kind: 'build' }),
+    row(6, { title: 't3 page', date: '2026-12-03', began: '1:00', seconds: 80, kind: 'check' }),
+  ];
+  const columns = chartColumns(FIELDS, rows, { x: 'date', time: 'began' });
+  const plot = plotted(columns, choiceFor({ kind: 'lines', x: 'date', time: 'began', y: ['seconds'], colour: 'kind' }, columns));
+  const [build, check] = plot.panels[0]!.series;
+  assert.deepEqual([build!.name, check!.name], ['build', 'check']);
+  assert.deepEqual(build!.values, [40, null, 42, null, 39, null]);
+  assert.deepEqual(build!.own, [true, false, true, false, true, false]);
+  // Each line goes on over the other's rows, and the check's is broken where its row of Dec 2 says nothing.
+  const joined = (one: typeof build) => one!.values.map((value, at) => (passedOver(one!, at) ? 'over' : value === null ? 'break' : 'point'));
+  assert.deepEqual(joined(build), ['point', 'over', 'point', 'over', 'point', 'over']);
+  assert.deepEqual(joined(check), ['over', 'point', 'over', 'break', 'over', 'point']);
+  // Coloured by nothing, a line is one series, and passes over nothing.
+  const plain = plotted(columns, choiceFor({ kind: 'lines', x: 'date', time: 'began', y: ['seconds'] }, columns)).panels[0]!.series[0]!;
+  assert.equal(plain.own, undefined);
+  assert.equal(passedOver(plain, 1), false);
 });
 
 test('a column of more values than there are colours gives the first their own and the rest are Other', () => {

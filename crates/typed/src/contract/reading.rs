@@ -226,7 +226,8 @@ fn shape_of(value: &toml::Value, wrong: &mut Vec<String>) -> Shape {
     shape
 }
 
-fn json(value: &toml::Value) -> Value {
+/// A value of TOML as JSON says it: what a part handed on as it is (`[shape] with`, a view's `chart`) is kept as.
+pub(super) fn json(value: &toml::Value) -> Value {
     match value {
         toml::Value::String(text) => Value::String(text.clone()),
         toml::Value::Integer(whole) => Value::from(*whole),

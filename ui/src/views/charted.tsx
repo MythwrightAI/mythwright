@@ -26,14 +26,15 @@
 // Along a time (`charttime.ts`) the x axis is ruled in hours, days, weeks
 // or months as its span asks. Coloured by a column, each of its values is
 // a series with a colour of its own (`toneOf`), named in the legend under
-// the column's name; pointing at a point says its row, and pressing it
+// the column's name, and drawn as lines each joins its own rows, passing
+// over the others' between them (`passedOver`, card 1097); pointing at a point says its row, and pressing it
 // opens the row (`onPick`), where the page says what opening one is.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHART_ZOOMS } from '../chartcommands.ts';
 import { levelOf, placesAt, placesLevel } from '../chartlevel.ts';
-import { extentOf, scaleOf, shareOf, tickSaid } from '../charts.ts';
+import { extentOf, passedOver, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
 import { barAt, boundsOf, DRAGGED, draggedAlong, heldRange, heldScale, keptNumber, nearestAlong, nearestPoint, overPlot, pannedBy, panPixels, PLACE_PIXELS, placesAlong, placesAround, placesPanned, rangeSaid, timeSaid, valueAt, wheelFactor, wheelIs, wheelPixels, zoomedAround } from '../chartzoom.ts';
@@ -316,7 +317,9 @@ export function PanelChart({ plot, panel: given, kind, log, tall, small, onPick,
       });
       let path = '';
       let gone = true;
-      for (const point of points) {
+      for (const [at, point] of points.entries()) {
+        // Another series' row is passed over, so a line coloured by a column joins its own rows (card 1097).
+        if (passedOver(one, at)) continue;
         if (!point) {
           gone = true;
           continue;

@@ -860,7 +860,11 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **A point's colour by a column** (`tonesOf`, `toneOf` in `views/charted.tsx`): each value a series
   in the order its table declares them, then as they come, past seven the rest one series, Other, in
   the page's quiet colour; colours from the chart palette (`--chart-*`, light and dark) without its
-  orange, which is the page's accent; each value its shape of point too. The legend is headed by the
+  orange, which is the page's accent; each value its shape of point too. Drawn as lines, each
+  value's line joins its own rows in order along the x axis, passing over the others' rows between
+  them and broken only where a row of its own says nothing (`own` of a series, `passedOver` in
+  `charts.ts`, card 1097: before, a line was broken at every other series' row, so rows of several
+  values along a time drew no line at all). `chartlines.mjs` checks it. The legend is headed by the
   column and names each value. Pointing at a point says its row (`Tip`): its title, its place along
   the x axis, each value up the y axis and the colour column's; pressing it opens the row
   (`onPick`). The table layout stays the way to read exact values.
