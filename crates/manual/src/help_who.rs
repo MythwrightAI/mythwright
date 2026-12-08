@@ -311,7 +311,9 @@ go on, is its stage's to say, in two cells of its row in `stages`:
 again; or `leave`: it is left where it is for a person, and the channel
 says why) and `restarts` (how many times at most a daemon is started in the
 middle of the same work before it is left for a person whatever was said;
-3 unless said)."
+3 unless said). A turn somebody called off (`{cli} agent turn stop`, `help
+queue`) is never begun again, whatever either says, even where the daemon
+stopped as it was being called off."
         ),
         "signin" | "signins" => format!(
             "{cli} signin list

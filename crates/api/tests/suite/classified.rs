@@ -84,6 +84,10 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/agent/templates", Factory("the templates an agent is made from, of no project")),
     ("/api/client/frames", Factory(OWN)),
     ("/api/agents", Door("D8 and §3: an agent listed, made, moved and asked by whoever opens what it opens")),
+    (
+        "/api/turns",
+        Door("D8: a turn of an agent not shown to whoever asks is not there for them (`Agents::call_off`)"),
+    ),
     ("/api/agent", Door("§3: an agent's own way in, as its slot")),
     ("/api/fleet", Door("D8: the fleets, of the projects opened")),
     ("/api/conductors", Door("D8: the conductors, of the projects opened")),

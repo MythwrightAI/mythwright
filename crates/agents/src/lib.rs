@@ -28,6 +28,7 @@ mod asked;
 mod askedby;
 mod assign;
 mod athand;
+mod calledoff;
 pub mod carded;
 mod chosen;
 /// What the package that came differs by from an installed copy, which

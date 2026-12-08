@@ -58,6 +58,7 @@ rename like any other.
 | run | same | `crates/runner/src/run.rs`, `ui/src/views/runsin.tsx` | One time a process does what its blueprint decides, step after step. | |
 | step | same | `crates/runner/src/run.rs` | One decision of a run, done by an action. | |
 | turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
+| Stop turn | `call_off`, `agent.turn.called_off` | `crates/agents/src/calledoff.rs`, `crates/api/src/routes/calledoff.rs`, `ui/src/views/turnstop.tsx` | One turn called off where it is, its agent and what waits for it kept; `mw agent turn stop`. Its row says who called it off. | |
 | secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
 | captured exports | `capture` (setting), `Captures`, `Capturing`, `captured` | `crates/received/src/archived.rs`, `crates/received/src/captured.rs`, `crates/resources/src/captured.rs`, `ui/src/views/telemetrycaptured.tsx` | Of a project's telemetry, each request it received kept as it came once redacted, for so many days, to download a window of or read again into its tables. | |
 | redaction | `Redaction`, `Rules`, `Redacting` | `crates/received/src/redact.rs`, `ui/src/views/telemetryredaction.tsx` | Of a project's telemetry, what is done to it as it is read and before anything of it is kept: its secrets and known patterns masked, only the attribute keys it names kept, and those it groups by hashed. | |
