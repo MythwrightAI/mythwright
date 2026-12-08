@@ -14,10 +14,11 @@
 // them), those at work first: each one's name and what it runs on, how it
 // stands (answering, at work on a card, which is pressed to open it), what
 // it is doing as a bar of its steps where its program said some
-// (`planbar.tsx`) or a thin one where it said none, and two ways on: Ask,
-// which begins asking it in the box, and Details, which opens it in the
-// Tools panel. Where none is at work it says so, over any with something
-// waiting, with the way to everybody in the channel. An `@` typed in the
+// (`planbar.tsx`) or a thin one where it said none, and the ways on: Ask,
+// which begins asking it in the box, Stop, which calls off what it is doing
+// after asking (`turnstop.tsx`), and Details, which opens it in the Tools
+// panel. Where none is at work it says so, over any with something waiting,
+// with the way to everybody in the channel. An `@` typed in the
 // box offers every agent and bot that can be asked.
 //
 // By the keyboard: Tab reaches the words, Enter opens the list at its first
@@ -35,6 +36,7 @@ import { PlanBar } from './planbar.tsx';
 import { atWork } from './seen.tsx';
 import { reads, runsOn, Standing } from './who.tsx';
 import { kindSign } from './signs.tsx';
+import { offeredStop } from './turnstop.tsx';
 
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
@@ -57,6 +59,7 @@ function Line({ one, onAsk, onClose }: { one: Mentionable; onAsk: () => void; on
   const on = agent ? (outside ?? runsOn(one.handle)) : null;
   // At work: answering what was asked where it writes, or what it does with a card, pressed to open the card.
   const stands = turn ? (writesThere(turn) ? 'answering' : atWork(turn)) : '';
+  const callOff = turn ? offeredStop(one.handle) : null;
   return (
     <div class={classes('agents-line', turn && 'busy')} role="group" aria-label={one.handle} data-handle={one.handle}>
       <div class="agents-line-head">
@@ -93,6 +96,12 @@ function Line({ one, onAsk, onClose }: { one: Mentionable; onAsk: () => void; on
         <button type="button" class="ghost agents-ask" onMouseDown={stay} onClick={onAsk}>
           Ask
         </button>
+        {/* What it is doing now, called off with the agent kept, asked first (card 715). */}
+        {callOff && (
+          <button type="button" class="ghost agents-stop" onMouseDown={stay} onClick={() => (onClose(), callOff())}>
+            Stop
+          </button>
+        )}
         <button
           type="button"
           class="ghost agents-details"

@@ -4,8 +4,8 @@
 // so that the two never part. Each line is there only for whoever the
 // daemon would let do it, its setup and its history for whoever reads.
 //
-// What four of its lines ask before anything is done (moving it to another
-// project, saving it as a template, removing it for good, stopping one something waits for) is
+// What five of its lines ask before anything is done (moving it to another
+// project, saving it as a template, removing it for good, stopping one something waits for, stopping its turn) is
 // drawn once in the frame (`AgentAsked`), whichever menu it was asked from.
 
 import { signal } from '@preact/signals';
@@ -24,6 +24,7 @@ import { StopAgent } from './agentstop.tsx';
 import type { Offered } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 import { TakeAway } from './takenaway.tsx';
+import { offeredStop, TurnStopAsked } from './turnstop.tsx';
 import { SaveTemplate } from './templatesave.tsx';
 
 /** The agent somebody asked to have taken away, until they say yes or no. */
@@ -55,6 +56,9 @@ export function agentActs(slot: Slot): Offered[] {
     if (asksFirst(waits)) stopping.value = { slot, waits };
     else void attempt(() => api.stopAgent(slot.name)).then(() => refreshAgents());
   };
+  // What it is doing now, called off and the agent kept (card 715), by whoever the daemon lets.
+  const callOff = offeredStop(slot.name);
+  if (callOff) items.push({ label: 'Stop turn…', mark: signs.stop(), act: callOff });
   if (slot.active && admin) items.push({ label: 'Stop', mark: signs.stop(), act: () => void stop() });
   // One a fleet counts has its fleet's project, and is moved in its row.
   if (mayMove(slot, scopes)) items.push({ label: 'Move to project…', mark: signs.move(), act: () => (moving.value = slot) });
@@ -73,6 +77,7 @@ export function AgentAsked() {
       {taking.value && <TakeAway name={taking.value} onClose={() => (taking.value = null)} />}
       {moving.value && <MoveAgent slot={moving.value} onClose={() => (moving.value = null)} />}
       {saving.value && <SaveTemplate slot={saving.value} onClose={() => (saving.value = null)} />}
+      <TurnStopAsked />
       {stopping.value && <StopAgent slot={stopping.value.slot} waits={stopping.value.waits} onClose={() => (stopping.value = null)} />}
     </>
   );
