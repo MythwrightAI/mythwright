@@ -4,7 +4,8 @@
 //
 // `blueprint(...)` writes the text. What it does is said as steps done one
 // after another, each a decision (`{ key, do, with }`, with what a decision
-// may carry beside: `device`, `timeout`, `labels`, `env`). A step's `with`
+// may carry beside: `device`, `timeout`, `labels`, `env`, and `each`, the list
+// it is done for). A step's `with`
 // (and its `when`, which leaves it out where it answers no) may be a
 // function, called with what the run is handed, `{ about, out, heard,
 // instance }`, where `out` is what each step before it gave, by its key.
@@ -55,7 +56,7 @@ function next(view) {
     var step = flow[at];
     if (step.when && !step.when(handed)) continue;
     var decision = { key: step.key, do: step.do, with: typeof step.with === "function" ? step.with(handed) : (step.with || {}), must: step.must !== false };
-    ["device", "timeout", "labels", "env"].forEach(function (field) {
+    ["device", "timeout", "labels", "env", "each"].forEach(function (field) {
       if (step[field] !== undefined) decision[field] = typeof step[field] === "function" ? step[field](handed) : step[field];
     });
     decided.push(decision);

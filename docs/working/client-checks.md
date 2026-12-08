@@ -1471,6 +1471,15 @@ part of itself; that one is not run alone.
   long string cut on its line, whole on hover; Down, Right and Left moving, unfolding and folding as the side panel's;
   Copy giving the JSON; Tree kept across a reload, and Raw showing the text as before (`jsonview-*-<scheme>.png`). Run
   it with `SCHEME=light` too.
+- `copyas.mjs`: Copy as JSON, YAML, TOML, XML or CSV beside a value shown Raw or as a tree (`views/jsonview.tsx`,
+  `copyas.ts`, card 1084): a run whose one step said an event for each of a list of rows, its step opened from the
+  graph, at 1280 and 390 wide; Copy alone still giving the JSON; the menu beside it opened by the keys (Tab to it,
+  Enter, Down, a letter, End, Escape back to what opened it, the drawer left open) and by the pointer; each form copied
+  and read off the clipboard and well formed (the JSON parsing to the value, YAML and TOML as `copyas.ts` writes them,
+  TOML saying it leaves out the key that is null, the XML with one root, `value`, by the browser's own parser); CSV
+  offered disabled for an object with why under its name and as its tip, and pressed copying nothing; for what the
+  step gave, a list of rows, CSV copying them under the expected header and TOML disabled with why; the menu inside
+  the window under what opened it (`copyas-*-<width>-<scheme>.png`).
 - `secretsplace.mjs`: secrets found where they are wanted (card 939): an agent's line in the Agents list saying Needs a
   key with Set for a secret nobody set, set there and gone, its value never on the page; a project's menu line Secrets
   with no environment saying it keeps secrets per environment and making `dev` in one step, opening it in the drawer
