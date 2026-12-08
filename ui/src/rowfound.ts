@@ -19,9 +19,11 @@ export const bringing = signal<string | null>(null);
 /** The row of the drawer the view of its table leaves out, while that is so. */
 export const notInView = signal<Unshown | null>(null);
 
-/** The row of a table a drawer is open on, by what the drawer says it is the page of: nothing for any other. */
+/** The row of a table a drawer is open on, by what the drawer says it is the page of: nothing for any other. A row
+ *  with a page of its own opens out to that page (card 1114), and is the same row of its table. */
 export function openedRow(page: Paged | undefined, project: string, name: string): string | null {
   const tab = page?.tab;
+  if (tab?.kind === 'row') return tab.project === project && tab.name === name ? tab.id : null;
   if (!page?.row || !tab || tab.kind !== 'table' || tab.project !== project || tab.name !== name) return null;
   return page.row;
 }
