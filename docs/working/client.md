@@ -371,7 +371,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `quietwriting.css`). Only what is typed in a long-form writer does it (`LONG_FORM`: the writer of a page or a
   document, and the code editor of a file opened as a page), and nothing while a dialog, a menu or a picker is open
   (`OVER`); reading and scrolling never do. The page's root is marked `data-quiet` and the rows of tabs (or, in a
-  browser, the bar over what shows), the desktop window's corner and the rail fade over 600 ms. The pointer moved
+  browser, the bar over what shows) and the desktop window's corner fade over 600 ms, and the rail with them only
+  where the side panel is put away: beside an open side panel it stays, as the panel does (card 1115; the owner:
+  "make sure the left rail displays as well as the left sidenav, but if the sidenav is collapsed then make the left
+  rail disappear"; `.shell.side-closed > .rail` in `quietwriting.css`). The pointer moved
   four pixels or more from where it was (`STIRRED`), a press, Escape, or the keyboard leaving the writer brings them
   back at once (120 ms). Where the system asks for less motion nothing fades: they are hidden and shown.
 - **They keep their room.** Had the page grown into it, its column would move and its lines wrap anew under the

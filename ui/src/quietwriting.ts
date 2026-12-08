@@ -2,12 +2,13 @@
 // row disappears (fades away) can we do something like that too? as well as the chat rail?").
 //
 // Typing in a long-form writer (a page's or a document's, or a file's opened as a page: `LONG_FORM`) fades the rows of
-// tabs and the rail away over a moment; the pointer moved, Escape, or the keyboard leaving the writer brings them back
+// tabs away over a moment, and the rail with them where the side panel is put away (beside an open side panel the rail
+// stays, as the panel does: card 1115); the pointer moved, Escape, or the keyboard leaving the writer brings them back
 // at once. Only typing does it: reading and scrolling never do. They keep their room while they are away, so nothing
 // under them moves: had the page grown into it, the column would move and its lines wrap anew under the caret as it
 // came and went, which reads as the page jumping; Notion keeps the room of what it fades too.
 //
-// Only the tabs and the rail go: a dialog, a menu, the drawer and a toast are none of them, and with a dialog or a
+// Only the tabs and the rail go, the rail only where the side panel is put away: a dialog, a menu, the drawer and a toast are none of them, and with a dialog or a
 // menu open nothing fades (`OVER`). The reader's Appearance says whether it happens at all (`writing`: `fades`, or
 // `stays`). What is faded is marked on the page (`data-quiet` on its root) and drawn by `quietwriting.css`, which fades
 // nothing where the system asks for less motion: they are then hidden and shown at once.

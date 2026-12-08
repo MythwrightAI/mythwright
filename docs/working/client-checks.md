@@ -1489,8 +1489,9 @@ part of itself; that one is not run alone.
 - `pagewords.mjs`: words anywhere on a topic's page taking comments: words of its References with the bar over them offering Comment alone, the comment marked by the browser's highlights and its card beside them in the margin; a table cell's words by Ctrl, Alt and M; an info box row's by Comment, its card clear of the box; three cards in the margin; each marked after a reload and after a line is put in above by another door; at 390px the card in the drawer's Comments. Run it with `SCHEME=light` too.
 - `commenttool.mjs`: Comment at the end of the tools line under a topic's title: with words chosen in the article, a card for them begun (as `comment.add`); with nothing chosen, the drawer open at Comments with its box given the keyboard; the same at 390px, the card in the drawer. Run it with `SCHEME=light` too.
 - `quietwriting.mjs`: writing quiets the frame (`quietwriting.ts`, card 925): read and scrolled, the tabs and the rail
-  whole; typed in a page, both faded by their computed opacity, the root marked `data-quiet`, nothing under them moved
-  by its box; back as the pointer moves, as Escape is pressed and as the drawer's button is pressed; with the drawer open
+  whole; typed in a page with the side panel open, the tabs faded by their computed opacity and the rail and the side
+  panel whole (card 1115), and with the side panel put away the rail faded with the tabs, the root marked `data-quiet`,
+  nothing under them moved by its box, at 1280 and at 390 (where the rail goes with the side panel); back as the pointer moves, as Escape is pressed and as the drawer's button is pressed; with the drawer open
   the frame fading and never the drawer; typing in the palette fading nothing; with less motion, gone in the next frame
   and back at once; with *While writing* kept as Keep them, nothing faded; Ctrl, Alt and `\` hiding the rail, its room
   taken, kept across a reload, Alt and 2 still showing Pages, and the palette's *Show or hide the rail* bringing it back,
