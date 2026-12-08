@@ -166,7 +166,7 @@ checks in `client-checks.md`.
   the panel's box finds a thing by its folder's name (`projectItem` built from `laidOut`). Something
   new a project lists is a key of `keysOf` and a case of `Thing`. `outlined.mjs` checks it.
 - **Menus** (`views/outline.tsx`, for `projects:write` only, but for hiding a line, which is
-  anybody's own: *A line's toggle and mark*): a project's row offers New… (Folder…,
+  anybody's own: *A line's toggle and mark*): a project's row offers New… (Page…, below; Folder…,
   a dialog that refuses a name a sibling folder has; Table…), Rename…, and, where arranged, Forget
   the arrangement… behind a question. A folder line offers New…, Rename…, Move to… and Remove folder
   (no question; its contents take its place; Undo calls `restore`). A table's, a library's or mockups'
@@ -260,6 +260,16 @@ checks in `client-checks.md`.
   what a landing does (`land`), and optionally `step` and `allows`. The Pages panel uses it for a
   wiki's pages (`views/wikitree.tsx`). Something else drawn as a tree whose lines are carried uses
   it the same way. `outlinedrag.mjs` checks it.
+- **A page is made from the side panel** with New… then Page…, first, on a project or folder line (card 1110; the
+  owner: "here we should be able to create a new page"; `views/newpage.tsx`, over `ui/src/newpage.ts`), for whoever
+  may arrange the project and write records. It is the project's own: a document of its library where it has one
+  (`docs` where it has several), made under the library's page as the Pages panel makes one; a page of its wiki
+  (`topicsApi.make` with the project) where it has pages of its own and no library; and where it has neither, the
+  page that begins its wiki. Its title is asked first, since a document's file is named by it, with one sentence
+  under it that says which of the three it is, why, and where it is shown (`madeSaid`). Made, it is put in the
+  folder the menu is of (a document by its file, `entry:<path>`, which the tree now draws as a line of its own,
+  called by the document's title, that opens it; a wiki's page as `link:page:<id>`), the folder unfolded, and
+  opened to be written. `newpage.mjs` checks it.
 - **A table is made from the side panel** with New… then Table… on a project or folder line
   (`views/tablemade.tsx`, over `ui/src/tablemade.ts`), offered to whoever may write the project and
   holds `blueprints:run`. It applies `std/table` for the project as the caller under key

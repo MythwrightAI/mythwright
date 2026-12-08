@@ -64,6 +64,7 @@ import { PinPicker } from './views/pinpicker.tsx';
 import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
+import { NewPageAsked } from './views/newpage.tsx';
 import { TypeAsked } from './views/typeused.tsx';
 import { TableRemoveAsked } from './views/tableremoved.tsx';
 import { TrustAsked } from './views/trusted.tsx';
@@ -199,6 +200,7 @@ export function App() {
       <RowMenu />
       <PinPicker />
       <OutlineAsked />
+      <NewPageAsked />
       <TypeAsked />
       <TableRemoveAsked />
       <TrustAsked />

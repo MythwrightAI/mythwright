@@ -457,7 +457,8 @@ part of itself; that one is not run alone.
   project's board with a + that unfolds it into its pages, each opening, its fold kept across a
   reading of the page, and a page with nothing under it last (card 1035), at 1280 and 390.
   `SCHEME=light` for the light pictures.
-- `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
+- `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder; New… offering Page… first (card 1110).
+- `newpage.mjs` (card 1110): a folder's New… in a project's tree offering Page… first; its title asked with the caret in it, saying it is a document of the shop's Docs library shown in Plans; made, opened as its page with its writer and its title, and a line of Plans that opens it; in a project with no library and no wiki the sentence saying the page begins its wiki, the page made a line of its folder, and asked again saying it is a page of its wiki; at 390, by touch, the dialog inside the screen and the page made and opened (`newpage-*.png`).
 - `types.mjs` (card 865, G4): Save as type… from a table's Details, its page opened at `/resource/type:<name>`; Table of a type… from another group's New…, saying what it comes to first; that table's Details saying "Of the type", opening it; behind a version saved from a terminal, Update beside its name showing what changes; no request for an instance of an owner that is a type (`types-*.png`).
 - `tableremoved.mjs`: a table and a library removed into the Trash from the side panel, a table's settings and the Pages panel, behind a question; Undo, a refusal in the daemon's words, and nothing offered without `columns`.
 - `study.mjs`: a table of cards made as a person makes one, studied in a Study view (its answer

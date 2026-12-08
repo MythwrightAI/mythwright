@@ -176,7 +176,7 @@ try {
     const offered = await newOn(page, label, shot && `${shot}-menu`);
     // A table made from a file (smart connect, card 808) is offered beside it, and after them a channel or a page linked (card 810).
     // And Insights, which a project may be given later from the same menu (card 864).
-    expect(`New… to offer a folder, a table, a table from a file, Insights and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…', 'Insights', 'Link a channel…', 'Link a page…']));
+    expect(`New… to offer a page (card 1110), a folder, a table, a table from a file, Insights and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Page…', 'Folder…', 'Table…', 'Table from a file…', 'Insights', 'Link a channel…', 'Link a page…']));
     await press(page, beside(page).getByRole('menuitem', { name: 'Table…', exact: true }));
     await dialog(page).waitFor();
     // The caret is in its name.
@@ -245,7 +245,7 @@ try {
   // ── Somebody who may not apply: no table ───────────────────────────────
   const lacking = await signedIn({ lacking: true });
   const theirs = await newOn(lacking, 'More for Shop');
-  expect(`New… to offer no table to somebody who may not apply, a folder and links still, got ${theirs.join(', ')}`, JSON.stringify(theirs) === JSON.stringify(['Folder…', 'Link a channel…', 'Link a page…']));
+  expect(`New… to offer no table to somebody who may not apply, a page, a folder and links still, got ${theirs.join(', ')}`, JSON.stringify(theirs) === JSON.stringify(['Page…', 'Folder…', 'Link a channel…', 'Link a page…']));
 
   // ── By the boxes: three widths and a phone's ─────────────────────────────
   for (const width of [1280, 1000, 800]) {

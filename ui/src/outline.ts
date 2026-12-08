@@ -2,7 +2,7 @@
 // plain values. A thing is one line the panel draws for a project, named
 // by a key (`board`, `table:<name>`, `library:<name>`, `mockups:<name>`,
 // `environments`, `pipelines`, `insights` (drawn only where the outline
-// puts it, card 864), `blueprints`, `git`, `repo`, and later
+// puts it, card 864), `blueprints`, `git`, `repo`, a document of its library shown in a folder (card 1110),
 // `entry:<path>`), or a link to a channel or a page that is not the
 // project's (`link:channel:<id>`, `link:page:<id>`), shown by that one's
 // own name and taken out only by `unlink`;
@@ -455,6 +455,8 @@ export interface Listing {
   links?: string[];
   /** Those of `links` that unfold into nothing (a channel, a page with no page under it its reader may read): last in the usual order. */
   leaves?: string[];
+  /** The documents of its libraries its outline shows in a folder (`entry:<path>`, made by New…'s Page…, card 1110), by key. */
+  entries?: string[];
 }
 
 /**
@@ -480,6 +482,8 @@ export function keysOf(listing: Listing): string[] {
     // Links come where their outline put them, unless it puts nothing else anywhere (`linksAlone`): then here, in its order.
     ...links.filter((key) => !leaves.has(key)),
     ...links.filter((key) => leaves.has(key)),
+    // A document shown in a folder is where its outline put it: here only where nothing else is placed by hand.
+    ...(listing.entries ?? []),
   ];
 }
 
