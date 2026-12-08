@@ -36,7 +36,13 @@ async fn a_copy_with_a_large_project_journal_is_put_in_place_writing_about_what_
     let to = shared.snapshot("prod-copy");
     taken(&prod, &to).await;
     let held: u64 = files_under(&to).iter().map(|(_, bytes)| bytes.len() as u64).sum();
-    let journals: u64 = files_under(&to.join("journals")).iter().map(|(_, bytes)| bytes.len() as u64).sum();
+    // The databases that hold the cards: a journal of the project's own, or the factory's own (kept in a snapshot as
+    // its database) where every project is kept in it (PROJECT_JOURNALS=one, as a factory from before keeps them).
+    let journals: u64 = files_under(&to)
+        .iter()
+        .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "db"))
+        .map(|(_, bytes)| bytes.len() as u64)
+        .sum();
     assert!(journals > 10_000_000 && journals * 2 > held, "{journals} of {held}");
 
     // Put in place, each file is written about once: what the snapshot
