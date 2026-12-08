@@ -147,6 +147,19 @@ export function ChannelView({ id }: { id: string }) {
     },
     [!!channel],
   );
+  // The list made shorter by the box under it growing (what waits to go is in it, card 1128; or what is written takes
+  // more lines) keeps the newest message in sight, if that is where the reader was.
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    let tall = box.clientHeight;
+    const told = new ResizeObserver(() => {
+      if (box.clientHeight < tall && pinned.current && !flash && !steady.current) toFoot(box);
+      tall = box.clientHeight;
+    });
+    told.observe(box);
+    return () => told.disconnect();
+  }, [!!channel, flash]);
   // What was shown or folded under the pointer leaves the press where it was: what came before it is drawn over it.
   useLayoutEffect(() => {
     const held = steady.current;
@@ -751,9 +764,9 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           void attach(files);
         }}
       >
-        {/* What stands over the box and outside it, taking no room: what is waiting to go with the message
-            (`attaching.tsx`), and over that who can be named and what the bot takes, offered, which are drawn on the
-            page's body by where this is (`offered.tsx`), so that nothing they are in cuts them off. */}
+        {/* What stands over the box and outside it, taking no room: who can be named and what the bot takes, offered,
+            which are drawn on the page's body by where this is (`offered.tsx`), so that nothing they are in cuts them
+            off. */}
         <div class="composer-over" ref={standing}>
           {at && offered.length > 0 && (
             <Offered box={boxed} over={standing} area={box} wide={wide} class="names" label="Mention">
@@ -808,7 +821,6 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
               <span class="faint commands-how">Tab puts the marked one in. Enter sends what is written.</span>
             </Offered>
           )}
-          <Attaching attached={attached} arriving={arriving} onRemove={(one) => setAttached(attached.filter((other) => other.id !== one.id))} />
         </div>
         <input
           ref={picker}
@@ -939,6 +951,9 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             }
           }}
         />
+        {/* What waits to go with the message is in the box, under what is written (card 1128): it takes room of its own,
+            so it never lies over what was said. */}
+        <Attaching attached={attached} arriving={arriving} onRemove={(one) => setAttached(attached.filter((other) => other.id !== one.id))} />
         <div ref={bar} class="composer-foot" data-dropped={folded.length}>
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
