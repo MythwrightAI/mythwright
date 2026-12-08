@@ -102,7 +102,13 @@ export function botLines(all: Bots | null, held: Held, workspaces: Workspace[], 
 /** What said means the bots are read again: somebody coming into or leaving a channel, a channel made, kept or taken away, or something applied, changed or ended. */
 export const HEARD = ['channel.joined', 'channel.left', 'channel.created', 'channel.removed', 'channel.kept', 'instance.started', 'instance.updated', 'instance.finished'];
 
-/** Whether something said means the bots are read again. */
-export function heardOf(topic: string): boolean {
-  return HEARD.includes(topic);
+/**
+ * Whether something said means the bots are read again. A process applied may be a bot, but one changed or ended is
+ * read again for only where it runs a bot `known` lists (or none are read yet): every process of every project changed
+ * read them again, the conductors' own keeping of runs among them as the owner's zone was kept.
+ */
+export function heardOf(topic: string, instance?: string, known?: Pick<Bots, 'bots'> | null): boolean {
+  if (!HEARD.includes(topic)) return false;
+  if (topic !== 'instance.updated' && topic !== 'instance.finished') return true;
+  return !known || !instance || known.bots.some((bot) => bot.instance?.id === instance);
 }
