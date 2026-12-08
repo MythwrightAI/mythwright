@@ -214,7 +214,11 @@ each point and restarted, then compared with a run never stopped.
   mark too, or a follower past it is never told. `/api/events` says
   `behind` with `"all": true` for `Taken`, and the client reads again
   everything that says how; the live table (`/api/live`) reads its view
-  again.
+  again. A `behind` said before anything else the connection hands on is
+  of what came before it began, and says `"at_start": true`; one said as
+  the stream fell behind further on does not. A page whose stream came
+  back after it was lost has read again everything it shows as it came
+  back, and reads nothing again for an `at_start` (card 1140).
 
 ## The runner across journals
 

@@ -942,6 +942,13 @@ part of itself; that one is not run alone.
   from its left; a table's notes and days linked from a terminal, drawn by their own names and marks,
   the notes' link opening the table; Nell, who holds no `private:journal`, seeing the folder and the
   notes' link and not the days' (`tree-*-<scheme>.png`).
+- `streamback.mjs` (card 1140): what was said while the event stream was away shows once it comes back, with no reload,
+  through something in front of the daemon that refuses the stream, or everything, as a daemon away does. A channel
+  opened while the page is cut off from the daemon says it could not be read; something is said there; back, it shows
+  both with Try again never pressed. Then the stream cut with the daemon running on, and the daemon started again on the
+  same data, something said in a channel that shows and one kept in a tab each time: both have it, the page never read
+  whole again, and each channel read once as it was opened and once a return, never more (`streamback-*.png`, at
+  1280 and 390).
 - `booting.mjs` (card 869): the quiet screen as the client starts and while the daemon is started again under an open
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held

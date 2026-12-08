@@ -257,11 +257,13 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
     else if (counted !== null) setRows(null);
   }, [reload, whole]);
   // Read once, and again when a record of it is added, changed or taken
-  // away by anyone, or the table itself is declared again.
+  // away by anyone, or the table itself is declared again; and where the
+  // stream may have missed some of that, or came back after it was lost.
   useEvents(
     ['record.created', 'record.updated', 'record.removed', 'collection.ensured', 'collection.fields'],
     (event) => whole && event.data?.project === project && (event.data?.collection ?? event.data?.name) === name && reload(),
     [project, name, reload, whole],
+    () => whole && reload(),
   );
 
   // What its records name, where a field names records of another table.

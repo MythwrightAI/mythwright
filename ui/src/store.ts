@@ -7,7 +7,7 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { reading } from './stamps.ts';
 import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
-import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
+import { addMessage, loadMessages, loadThread, messages, placedFile, readSaidAgain, threads } from './said.ts';
 import { NOTHING, type Choice } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
@@ -845,7 +845,7 @@ stream.on('channel.message', (event) => {
   if (!archived && !showing.value.has(`channel:${data.channel}`) && data.author !== me.value?.actor) {
     unread.value = { ...unread.value, [data.channel]: (unread.value[data.channel] ?? 0) + 1 };
   }
-});
+}, readSaidAgain);
 
 // Something attached made a file of a project: the message names that file from then on.
 stream.on('channel.attachment.placed', (event) => placedFile(event.data));
