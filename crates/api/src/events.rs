@@ -19,7 +19,14 @@ pub fn events() -> Vec<EventSpec> {
             .field("resumed", Int, "how many instances it took up again")
             .maybe("note", String, "why it was started, when it was said")
             .maybe("profile", String, "the profile this factory is")
-            .field("runs_from", String, "`installed`, or `checkout` for one run from where it was built"),
+            .field("runs_from", String, "`installed`, or `checkout` for one run from where it was built")
+            .maybe(
+                "phases",
+                Object,
+                "where its start's time went: `answered_ms`, `taken_up_ms`, each phase in order (`phase`, `ms`, \
+                 whether it was before it `answering`) and a sentence that `says` so; nothing from a program before \
+                 a start said it",
+            ),
         EventSpec::new(
             "card.routed",
             "A card is sent to another stage than its router sent it: by somebody (`board route`), or because the \

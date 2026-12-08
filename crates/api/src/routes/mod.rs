@@ -356,6 +356,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // While it takes up what it was doing as it starts, how far it has
         // come (`crate::resuming`): nothing once it has.
         "taking_up": app.resuming.said(&app.engine),
+        // Where the start's time went, phase by phase (`served::started`).
+        "started": app.resuming.started(),
         // Which of what is not yet whole this factory turned on (Settings, Experiments).
         "experiments": if signed_in { json!(experiments::on(&app).await?) } else { json!([]) },
     })))

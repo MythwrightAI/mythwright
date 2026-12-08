@@ -79,7 +79,9 @@ sign-in for an account that has a password (`{cli} help register`)."
 Whether a daemon is running where commands look for one, which program and
 version it is, and what it has: how many instances, services and agents. Of
 a factory nobody has registered at yet (one an earlier program started) it
-says so, with the command that makes the first account."
+says so, with the command that makes the first account. It says how long
+its last start took to answer and to take up everything it was doing, and
+the slowest phases of each (`up` prints the same as it starts)."
         ),
         "register" | "login" | "logout" | "whoami" => format!(
             "\

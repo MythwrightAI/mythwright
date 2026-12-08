@@ -289,6 +289,8 @@ pub async fn serve(args: &Args) -> ExitCode {
             println!("  open    `{}` opens the client in your browser, signed in", opens(node.profile()));
         }
     }
+    // Where its start's time went, before which program it is: that is the last line whoever started it waits for.
+    println!("  started  {}", node.took());
     // Which program this is: a copy on its own, or one run from the
     // checkout it was built in, which reads that checkout as it changes.
     println!("  program  {}", api::place::said());

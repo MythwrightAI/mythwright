@@ -617,3 +617,27 @@ page_frames = 5
 # drew 20 with it: the browser's blink, not the page's).
 other_pages_ms = 200
 other_pages_frames = 5
+
+# A start of a factory of the size of one in use (card 862): the daemon
+# stopped and started again by `cargo xtask reinstall`, whose factory has
+# ten projects with their boards, fleets and eight pipelines each, 33
+# agents and turns in hand behind walls, and its start held here. The
+# owner's factory came back up in 251 s and 351 s after the installs of
+# 2026-12-03, and nothing said where the time went: a start now says it,
+# phase by phase (`up`'s `started` line, `status`, `system.started`). On
+# a stand-in factory of that size, with 1, 3 and 9 GB of old step outputs
+# in one journal, a start answered in 0.2 to 0.4 s, took up everything in
+# 0.6 to 1.3 s and held 205 to 235 MB at most, whatever the journal's
+# size (docs/build-times.md, *A start of a factory in use*). The play runs
+# a build made to be tested (`dev`), slower than an installed copy; on
+# 2026-12-08 its start answered in 0.21 s, took up its 277 instances and
+# three turns in hand in 1.0 s, and held 241 MB. Each ceiling is some
+# ten times that, the machine's load and a slower disk being let by: a
+# ceiling met is a phase grown, which the start's own line names.
+[start]
+# Until it answered at all, in ms (210 measured).
+start_answered_ms = 3000
+# Until it had taken up everything it was doing, in ms (1,000 measured).
+start_taken_up_ms = 10000
+# The most memory the daemon held by then, in MB (241 measured).
+start_peak_mb = 600

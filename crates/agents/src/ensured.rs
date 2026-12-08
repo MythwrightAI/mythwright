@@ -21,7 +21,10 @@ use crate::{Agents, PERMISSIONS, SLOT, Slot, SlotSpec, keys, repository};
 enum Ready<'a> {
     Slot(Box<Said<'a>>),
     /// One this factory does not start, said of another way.
-    Outside(Box<(String, SlotSpec, Option<Slot>, Option<studio::Reader>)>, tokio::sync::MutexGuard<'a, ()>),
+    Outside(
+        Box<(String, SlotSpec, Option<Slot>, Option<studio::Reader>)>,
+        Option<tokio::sync::MutexGuard<'a, ()>>,
+    ),
 }
 
 struct Said<'a> {
@@ -29,8 +32,9 @@ struct Said<'a> {
     existing: Option<Slot>,
     into: Option<studio::Reader>,
     channel: Option<String>,
-    /// The turn at choosing, held from the reading to the writing.
-    turn: tokio::sync::MutexGuard<'a, ()>,
+    /// The turn at choosing, held from the reading to the writing: by
+    /// what writes it, and not by what only asks what would be.
+    turn: Option<tokio::sync::MutexGuard<'a, ()>>,
 }
 
 impl Agents {
@@ -56,14 +60,16 @@ impl Agents {
     /// refused in the sentence `ensure` would refuse it in, with nothing
     /// written. `standing`: only of one that is there, as [`Agents::give`].
     pub async fn may_ensure(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<()> {
-        self.said(spec, by, standing).await.map(drop)
+        self.said(spec, by, standing, false).await.map(drop)
     }
 
     /// What `spec` would make of the slot that is there, held to what `by`
     /// holds as `ensure` holds it, with nothing written; nothing, of one
     /// this factory does not start.
     pub async fn would_be(&self, spec: SlotSpec, by: &Principal) -> Result<Option<Slot>> {
-        Ok(match self.said(spec, by, true).await? {
+        // Not held for the turn at choosing: nothing is written, and a start asks it of every agent
+        // while their workers choose (`setup::followed`), behind each of whom it waited (card 862).
+        Ok(match self.said(spec, by, true, false).await? {
             Ready::Slot(said) => Some(said.slot),
             Ready::Outside(..) => None,
         })
@@ -93,7 +99,7 @@ impl Agents {
 
     /// `standing`: only one that is there, left in or stopped as it is.
     async fn brought(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<Slot> {
-        let Said { slot, existing, into, channel, turn } = match self.said(spec, by, standing).await? {
+        let Said { slot, existing, into, channel, turn } = match self.said(spec, by, standing, true).await? {
             Ready::Slot(said) => *said,
             Ready::Outside(outside, _held) => {
                 let (name, spec, existing, into) = *outside;
@@ -138,8 +144,9 @@ impl Agents {
     }
 
     /// What `spec` comes to, held to what `by` holds, with nothing
-    /// written: the slot as it would be, with the turn at choosing held.
-    async fn said(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<Ready<'_>> {
+    /// written: the slot as it would be, with the turn at choosing held
+    /// where it is to be written (`held`).
+    async fn said(&self, spec: SlotSpec, by: &Principal, standing: bool, held: bool) -> Result<Ready<'_>> {
         by.require("agents:write")?;
         // An agent never holds what is held only while elevated, whoever
         // gives it (`kernel::principal::refuse_kept`).
@@ -167,7 +174,10 @@ impl Agents {
         // Held while it is brought up, as it is while one is stopped: one
         // that was leaving and is counted in again is not seen out by its
         // worker between being read here and being written.
-        let turn = self.inner.choosing.lock().await;
+        let turn = match held {
+            true => Some(self.inner.choosing.lock().await),
+            false => None,
+        };
         let existing = self.find(&name).await?;
         if standing && existing.is_none() {
             return Err(Error::not_found(format!("there is no agent called `{name}`")));
