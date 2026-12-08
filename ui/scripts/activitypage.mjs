@@ -11,6 +11,8 @@
 //   - card 1101: Activity's tabs (Processes, Recent runs, Log, History) are a row of their own under its title, at its
 //     left, above the Processes card; what narrows the page (the workspace, Running and All) stays on the title's line
 //     at its right; Members' tabs under its title too; at 390 the tabs under the title and inside the screen;
+//   - card 1102: the Processes card's edges, left and right, are its own ground from the row of its tools to its foot:
+//     no line of the page's darker ground at its left edge (nor at its right) where its table begins;
 //
 // Run with SCHEME=light too (`activitypage-*.png`).
 import { execFile, spawn } from 'node:child_process';
@@ -120,6 +122,33 @@ try {
   tabsUnder(await laidOut(page, '.members-tabs', '.members-panel'), 'Members');
   await page.screenshot({ path: `${out}/activitypage-members-${scheme}.png`, clip: { x: 296, y: 37, width: 984, height: 260 } });
   await activity();
+
+  // ── Card 1102: the card's edges are its own ground, no darker line where its table begins ──
+  const painted = await (async () => {
+    const shot = await page.screenshot();
+    return page.evaluate(async (data) => {
+      const card = document.querySelector('.view:not([data-away]) .processes-panel');
+      const tools = card.querySelector('.view-tools').getBoundingClientRect();
+      const edge = card.getBoundingClientRect();
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      [canvas.width, canvas.height] = [image.width, image.height];
+      const pen = canvas.getContext('2d');
+      pen.drawImage(image, 0, 0);
+      const at = (x, y) => [...pen.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)].join(',');
+      const ground = at(edge.left + 6, edge.top + 6);
+      const off = [];
+      for (const x of [edge.left + 4, edge.left + 10, edge.right - 4, edge.right - 10]) {
+        for (let y = tools.bottom - 4; y < Math.min(edge.bottom - 4, innerHeight - 2); y += 1) if (at(x, y) !== ground) off.push(`${Math.round(x)},${Math.round(y)}=${at(x, y)}`);
+      }
+      return { ground, off: off.slice(0, 8), count: off.length };
+    }, shot.toString('base64'));
+  })();
+  expect(`the card's ground at its left and right edges from its tools to its foot, nothing darker, got ${JSON.stringify(painted)}`, painted.count === 0);
+  const card = await panel.boundingBox();
+  await page.screenshot({ path: `${out}/activitypage-edge-${scheme}.png`, clip: { x: card.x - 4, y: card.y + 60, width: 220, height: 160 } });
 
   // ── At a phone's width ──
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
