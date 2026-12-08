@@ -51,7 +51,17 @@ impl Rig {
             (status, response.text().await.unwrap())
         });
         let Ok((status, text)) = answered.await else {
-            panic!("timed out waiting for: the node's answer to {method} {path}")
+            // Where it sticks, where it is the journal's having shut: what
+            // the route asked after the place, and where it asked it.
+            let held = self.node().app.journal.held_up();
+            let held = match held.is_empty() {
+                true => String::new(),
+                false => format!(
+                    "\nwhat was asked of a journal after it shut, never to be done:\n  {}",
+                    held.join("\n  ")
+                ),
+            };
+            panic!("timed out waiting for: the node's answer to {method} {path}{held}")
         };
         (status, serde_json::from_str(&text).unwrap_or(Value::String(text)))
     }

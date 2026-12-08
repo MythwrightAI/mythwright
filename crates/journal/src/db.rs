@@ -152,11 +152,19 @@ struct At {
     /// What the thread is doing, for a piece of work where it was asked,
     /// and since when.
     doing: Mutex<(&'static str, Option<&'static Location<'static>>, Instant)>,
+    /// Where each piece of work asked while it was held was asked, and
+    /// when: what is never done, and whoever waits on it waits for ever.
+    held_back: Mutex<Vec<(&'static Location<'static>, Instant)>>,
 }
 
 impl At {
     fn now(&self, doing: &'static str, asked: Option<&'static Location<'static>>) {
         *self.doing.lock().expect("database lock") = (doing, asked, Instant::now());
+    }
+
+    /// `job` was asked while the database was held, and is never done.
+    fn never(&self, job: &Job) {
+        self.held_back.lock().expect("database lock").push((job.from, job.asked));
     }
 }
 
@@ -318,6 +326,7 @@ impl Db {
         let at = Arc::new(At {
             file: file.map(|(path, _)| path.to_path_buf()),
             doing: Mutex::new(("waiting for work", None, Instant::now())),
+            held_back: Mutex::default(),
         });
         let says = at.clone();
         std::thread::Builder::new()
@@ -344,6 +353,7 @@ impl Db {
                         },
                     };
                     if holding.load(Ordering::SeqCst) && !first.though_held {
+                        says.never(&first);
                         never_done.push(first);
                         continue;
                     }
@@ -398,6 +408,7 @@ impl Db {
                         while let Ok(more) = queue.try_recv() {
                             behind.fetch_sub(1, Ordering::SeqCst);
                             if holding.load(Ordering::SeqCst) && !more.though_held {
+                                says.never(&more);
                                 never_done.push(more);
                             } else if more.apart {
                                 next = Some(more);
@@ -524,9 +535,33 @@ impl Db {
             false => "",
         };
         format!(
-            "{file}: its thread is {doing}{asked}, and has been for {:.1} s, with {behind} asked behind that{held}",
-            since.elapsed().as_secs_f64()
+            "{file}: its thread is {doing}{asked}, and has been for {:.1} s, with {behind} asked behind that{held}{}",
+            since.elapsed().as_secs_f64(),
+            self.held_back()
         )
+    }
+
+    /// What was asked of it while it was held and is never done, where
+    /// it was asked and how long ago: what whoever asked it waits on for
+    /// ever. Nothing, where nothing was.
+    fn held_back(&self) -> String {
+        let held_back = self.at.held_back.lock().expect("database lock");
+        let asked: Vec<String> = held_back
+            .iter()
+            .map(|(from, asked)| {
+                format!("{}:{} {:.1} s ago", from.file(), from.line(), asked.elapsed().as_secs_f64())
+            })
+            .collect();
+        match asked.is_empty() {
+            true => String::new(),
+            false => format!("; asked of it since and never to be done: {}", asked.join(", ")),
+        }
+    }
+
+    /// Whether anything asked of it was held back, never to be done
+    /// ([`Db::standing`] says what and where).
+    pub fn holds_back(&self) -> bool {
+        !self.at.held_back.lock().expect("database lock").is_empty()
     }
 
     /// The file the database is in: none, for one in memory. For whoever
