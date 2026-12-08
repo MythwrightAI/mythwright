@@ -9,6 +9,9 @@
 //   - card 1112: a table's head says its name alone, as Notion's database title does, never its project's before it;
 //     the project is the path above it. A table named as its project, or called only what its project is called,
 //     counts and adds its rows as rows (`1 row`, `+ New row`), and its tab says the name once.
+//   - card 1111: the name is renamed in place, as a page's title is: pressed, or Enter on it, a field as wide as what is
+//     written; Enter or leaving keeps, Escape leaves it; emptied it is its name again; the side panel and the tab
+//     follow; whoever may not rename it reads it with nothing to press.
 //
 // Run with SCHEME=light too (`tablehead-*.png`).
 import { execFile, spawn } from 'node:child_process';
@@ -123,6 +126,67 @@ try {
   await shot('named');
   const tab = await said(page.locator('.tab[aria-selected="true"], .tab.active').first());
   expect(`the tab of a table named as its project to say the name once, got "${tab}"`, (tab.match(/nephilim/gi) ?? []).length === 1);
+
+  // ── Card 1111: the name in the head renamed in place, as a page's title is ──
+  await opened('builds');
+  const named = head.locator('h1 .table-title-name');
+  await named.waitFor();
+  const field = head.getByRole('textbox', { name: 'Table name', exact: true });
+  const line = (words) => resourcesOf(page).locator('[data-project="nephilim"]').getByRole('button', { name: words, exact: true }).first();
+  const headed = (words) => page.waitForFunction((words) => document.querySelector('.split .view-head h1')?.textContent.trim() === words, words, { timeout: 15_000 }).catch(async () => expect(`the head to say "${words}", got "${await said(title)}"`, false));
+  // Pressed, it is a field holding the name, chosen, as wide as what is written in it; Enter keeps what is typed.
+  await named.click();
+  await field.waitFor();
+  expect('the field to hold the name, chosen', (await field.inputValue()) === 'Builds' && (await field.evaluate((one) => one.selectionStart === 0 && one.selectionEnd === one.value.length)));
+  await field.fill('Nightly builds of the shop');
+  const fits = await field.evaluate((one) => {
+    const probe = document.createElement('span');
+    probe.style.cssText = `font:${getComputedStyle(one).font};white-space:pre;position:absolute;visibility:hidden`;
+    probe.textContent = one.value;
+    document.body.append(probe);
+    const [wide, words] = [one.getBoundingClientRect().width, probe.getBoundingClientRect().width];
+    probe.remove();
+    return { wide, words };
+  });
+  expect(`the field as wide as what is written in it, got ${JSON.stringify(fits)}`, Math.abs(fits.wide - fits.words) <= 12);
+  await shot('renaming');
+  await field.press('Enter');
+  await headed('Nightly builds of the shop');
+  // The side panel and the tab follow.
+  await line('Nightly builds of the shop').waitFor();
+  await page.locator('.tab', { hasText: 'Nightly builds of the shop' }).first().waitFor();
+  // Escape leaves it as it was.
+  await named.click();
+  await field.fill('Thrown away');
+  await field.press('Escape');
+  await field.waitFor({ state: 'detached' });
+  await headed('Nightly builds of the shop');
+  // Reached by the keyboard, Enter makes it the field; leaving it keeps what is written.
+  await named.focus();
+  await page.keyboard.press('Enter');
+  await field.waitFor();
+  await field.fill('Nightly');
+  await page.locator('.split table.grid').click({ position: { x: 600, y: 200 } });
+  await headed('Nightly');
+  await line('Nightly').waitFor();
+  // Emptied, it is called its name again, as Rename… has it.
+  await named.click();
+  await field.fill('');
+  await field.press('Enter');
+  await headed('Builds');
+  await line('Builds').waitFor();
+  // Whoever may not rename it reads its name, with nothing to press.
+  const reader = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 1280, height: 800 }, colorScheme: scheme })).newPage();
+  await reader.route('**/api/me', async (route) => {
+    const answer = await route.fetch();
+    const me = await answer.json();
+    if (me.principal) me.principal.scopes = me.principal.scopes.filter((one) => one !== 'projects:write' && one !== '*');
+    await route.fulfill({ response: answer, json: me });
+  });
+  await reader.goto(`${url}/nephilim/builds`);
+  await reader.locator('.split .view-head h1', { hasText: 'Builds' }).waitFor();
+  expect('no name to press for whoever may not rename the table', (await reader.locator('.split .view-head h1 button, .split .view-head h1 input').count()) === 0);
+  await reader.context().close();
 
   // At a phone's width (a page of its own, by touch) the path and the head are inside the screen, the name whole.
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
