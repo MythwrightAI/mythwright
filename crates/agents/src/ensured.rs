@@ -191,8 +191,11 @@ impl Agents {
             return Ok(Ready::Outside(Box::new((name, spec, existing, into)), turn));
         }
         let (wall, reads, changes) = self.wall_of(&spec, existing.as_ref(), by)?;
-        let outlives = self.outlives_of(&spec, existing.as_ref(), by)?;
-        let web = self.web_of(&spec, existing.as_ref(), by)?;
+        let outlives =
+            extensions::unasked::outlives(spec.outlives, existing.as_ref().is_some_and(|s| s.outlives), by)?;
+        let web = extensions::unasked::web(spec.web, existing.as_ref().is_some_and(|slot| slot.web), by)?;
+        let were = existing.as_ref().map(|slot| slot.commands.as_slice()).unwrap_or_default();
+        let commands = extensions::unasked::commands(spec.commands.as_deref(), were, by)?;
         let git =
             repository::Git::said(spec.git.as_deref(), existing.as_ref().map(|slot| slot.git.as_str()))?;
         let adapter = spec
@@ -259,9 +262,17 @@ impl Agents {
                 if package.title.is_empty() { adapter.clone() } else { package.title.clone() },
                 package.permissions(),
                 package.modes(),
+                package.commands(),
             )
         });
-        if let Some((title, held, modes)) = held
+        // A list of commands is held by its program or refused, never kept to no effect (card 483).
+        let handed =
+            held.as_ref().map_or_else(|| extensions::commands::Held::not(&adapter), |held| held.3.clone());
+        let title = held.as_ref().map_or(adapter.as_str(), |held| held.0.as_str());
+        if let Some(refused) = extensions::commands::refused_by(title, &handed, &commands) {
+            return Err(Error::invalid(refused));
+        }
+        if let Some((title, held, modes, _)) = held
             && !held.contains(&mode)
         {
             return Err(Error::invalid(format!(
@@ -326,6 +337,7 @@ impl Agents {
             outlives,
             web,
             steps: spec.steps.or(existing.as_ref().map(|slot| slot.steps)).unwrap_or(false),
+            commands,
             on_stop: match spec.on_stop {
                 Some(said) => kernel::queues::OnStop::of(&said).map_err(Error::invalid)?.word().to_string(),
                 None => existing.as_ref().map_or_else(|| "fail".to_string(), |slot| slot.on_stop.clone()),
@@ -411,7 +423,7 @@ impl Agents {
                     params![crate::removed::SESSIONS, format!("{}/", row.name), format!("{}0", row.name), row.name, row.adapter],
                 )?;
                 within.execute(
-                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)"),
+                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)"),
                     params![
                         row.name,
                         row.adapter,
@@ -439,7 +451,8 @@ impl Agents {
                         row.steps,
                         row.on_stop,
                         row.order,
-                        row.works
+                        row.works,
+                        serde_json::to_string(&row.commands).unwrap_or_default()
                     ],
                 )?;
                 let now = row.project.as_deref().filter(|project| !project.is_empty());

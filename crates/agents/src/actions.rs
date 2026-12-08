@@ -551,6 +551,12 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                  `off`. With it on, one sentence asking that is added to what it is told, and its program's own \
                  list is turned on where its package says how. A new agent is not; said as nothing, it is as it was",
             )
+            .arg(
+                "commands",
+                T::List,
+                "the commands its program may run unasked under `edit`, each a program and its first words (`npm test`); \
+                 naming one it may not yet run takes `shell`. Said as nothing, they are as they were",
+            )
             .arg("on_stop", T::String, "what stopping it does to what waits for it: `fail`, `keep` or `hand_on`")
             .arg("order", T::String, "the order it takes what waits in: `oldest`, `people_first` or `cards_first`")
             .arg(
@@ -603,6 +609,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
                 steps: crate::running::said_of_steps(args.get("steps"))?,
+                commands: listed(&args, "commands"),
                 on_stop: text(&args, "on_stop"),
                 order: text(&args, "order"),
                 works: text(&args, "works"),

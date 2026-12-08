@@ -111,20 +111,27 @@ impl Check {
 
     /// How a program is started: a list of entries, each a list of
     /// arguments that are always passed, or a mapping with `when` and
-    /// `args`. An agent's turn and a package's action say it the same way.
+    /// `args` (and `each`, a list they are passed once for each of). An agent's turn and a package's action say it the same way.
     pub fn args(&mut self, at: &str, value: Option<&Value>) -> Vec<Args> {
         let mut args = Vec::new();
         for (index, entry) in value.and_then(Value::as_array).into_iter().flatten().enumerate() {
             let at = format!("{at}[{index}]");
             match entry {
-                Value::Array(_) => args.push(Args { when: None, args: self.list(&at, Some(entry)) }),
+                Value::Array(_) => {
+                    args.push(Args { when: None, each: None, args: self.list(&at, Some(entry)) })
+                }
                 Value::String(_) => {
-                    args.push(Args { when: None, args: self.list(&at, Some(&json!([entry]))) })
+                    args.push(Args { when: None, each: None, args: self.list(&at, Some(&json!([entry]))) })
                 }
                 _ => {
-                    if let Some(map) = self.fields(&at, entry, &["when", "args"]) {
+                    if let Some(map) = self.fields(&at, entry, &["when", "each", "args"]) {
                         let when = self.cond(&format!("{at}.when"), map.get("when"));
-                        args.push(Args { when, args: self.list(&format!("{at}.args"), map.get("args")) });
+                        let each = self.template(&format!("{at}.each"), map.get("each"));
+                        args.push(Args {
+                            when,
+                            each,
+                            args: self.list(&format!("{at}.args"), map.get("args")),
+                        });
                     }
                 }
             }

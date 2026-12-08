@@ -123,6 +123,7 @@ fn spec_of(name: &str, params: &Fields) -> SlotSpec {
         git: text("git").map(str::to_string),
         outlives: on("outlives"),
         web: on("web"),
+        commands: list("commands"),
         ..SlotSpec::default()
     }
 }
@@ -137,6 +138,7 @@ fn differs(slot: &Slot, would: &Slot) -> Vec<&'static str> {
         ("git", slot.git != would.git),
         ("outlives", slot.outlives != would.outlives),
         ("web", slot.web != would.web),
+        ("commands", slot.commands != would.commands),
     ]
     .into_iter()
     .filter_map(|(name, differs)| differs.then_some(name))

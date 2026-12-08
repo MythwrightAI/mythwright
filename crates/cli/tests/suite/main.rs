@@ -3,6 +3,7 @@
 //! These run the real binary, the way a person or an agent does.
 
 mod allowed;
+mod allowedrun;
 mod analysed;
 mod archived;
 mod asked;

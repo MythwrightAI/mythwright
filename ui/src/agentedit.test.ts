@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bodyOf, closedOf, linesOf, outsideChange, sameWritten, setupOf, stoppedSaid, writtenOf } from './agentedit.ts';
+import { bodyOf, closedOf, commandsSaid, linesOf, outsideChange, sameWritten, setupOf, stoppedSaid, writtenOf } from './agentedit.ts';
 import type { Reader, SetupSlot } from './agentedit.ts';
 
 const helper: SetupSlot = {
@@ -59,6 +59,7 @@ test('the form begins as the slot stands, and says everything again under the te
       changes: [],
       git: 'read',
       web: 'off',
+      commands: [],
       outlives: 'off',
       steps: 'off',
       on_stop: 'fail',
@@ -76,11 +77,30 @@ test('the form begins as the slot stands, and says everything again under the te
   const waits = bodyOf('helper', writtenOf({ ...helper, on_stop: 'hand_on', order: 'people_first' })).params;
   assert.deepEqual([waits.on_stop, waits.order], ['hand_on', 'people_first']);
   assert.deepEqual([before.onStop, before.order], ['fail', 'oldest']);
+  // The commands it may run unasked on edit: a line each, the empty left out, and none from a daemon from before.
+  assert.equal(writtenOf({ ...helper, commands: ['npm test', 'node --test'] }).commands, 'npm test\nnode --test');
+  assert.deepEqual(bodyOf('helper', { ...writtenOf(helper), commands: ' npm test \n\nnode --test' }).params.commands, ['npm test', 'node --test']);
+  assert.equal(before.commands, '');
+});
+
+test('what is said under an agent’s commands is whether its program can be held to them and whether its mode uses them', () => {
+  const held = { title: 'Holder', commands: { held: true, says: 'Holder runs each named' } };
+  const loose = { title: 'Loose', commands: { held: false, says: 'Loose runs any command unasked, so it cannot be held to a list of commands' } };
+  assert.match(commandsSaid(held, 'edit', 'npm test').said, /^Each is a program and its first words/);
+  assert.equal(commandsSaid(held, 'edit', 'npm test').bad, false);
+  assert.deepEqual(commandsSaid(held, 'read', 'npm test'), { said: 'Used only on edit: on read these are kept and have no effect.', bad: false });
+  assert.deepEqual(commandsSaid(held, 'full', ''), { said: 'Used only on edit: on full these are kept and have no effect.', bad: false });
+  // A program that cannot be held to a list says so, and a list named for it is what the daemon refuses.
+  assert.deepEqual(commandsSaid(loose, 'edit', ''), { said: 'Loose runs any command unasked, so it cannot be held to a list of commands.', bad: false });
+  const refused = commandsSaid(loose, 'edit', 'npm test');
+  assert.ok(refused.bad && refused.said.includes('Save is refused while any is named here'), refused.said);
+  // A daemon from before says nothing of it: as a program that can be.
+  assert.equal(commandsSaid({ title: 'Old' }, 'edit', 'npm test').bad, false);
 });
 
 test('a form said the same, laid out otherwise in its boxes of lines or its scopes in another order, is no change', () => {
   const written = writtenOf(helper);
-  assert.ok(sameWritten(written, { ...written, reads: '\n', holds: ['search', 'board:read'] }));
+  assert.ok(sameWritten(written, { ...written, reads: '\n', commands: '\n ', holds: ['search', 'board:read'] }));
   assert.ok(!sameWritten(written, { ...written, instructions: '' }));
   assert.deepEqual(linesOf(' a \n\n b\n'), ['a', 'b']);
 });

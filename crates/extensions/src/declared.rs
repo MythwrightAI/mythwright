@@ -323,6 +323,9 @@ fn one(
     let args = check.args(&format!("{at}.args"), map.get("args"));
     for (index, entry) in args.iter().enumerate() {
         let at = format!("{at}.args[{index}]");
+        if entry.each.is_some() {
+            check.problem(&format!("{at}.each"), "is for an agent's turn (`agent.args`), not an action's");
+        }
         note(&at, entry.when.iter().map(|when| when.expr.clone()).collect(), false);
         note(&at, entry.args.iter().flat_map(exprs_in).collect(), false);
     }

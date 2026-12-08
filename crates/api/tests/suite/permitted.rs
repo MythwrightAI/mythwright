@@ -199,9 +199,10 @@ async fn a_turn_whose_program_was_refused_says_so_on_its_card_with_how_freely_it
     let (id, started) = worked(&rig, "Run the tests").await;
     assert_eq!(started, STARTED[1].1);
     let line = "shop-worker-1 worked on it, and its program was refused Bash 2 times, started as `edit`. What its \
-                program may do unasked is its row of the fleet's `agents`, whose `permission` is `edit`: `full` has \
-                it run commands with nobody asked (setting it takes `shell`), and `refused_means: blocked` on the \
-                stage's row leaves such a card for a person";
+                program may do unasked is its row of the fleet's `agents`, whose `permission` is `edit`: its \
+                `commands` name those it may run unasked on `edit` (`npm test`), `full` has it run any with nobody \
+                asked (setting either takes `shell`), and `refused_means: blocked` on the stage's row leaves such a \
+                card for a person";
     history(&rig, &id, line).await;
     let told = said(&rig).await;
     assert!(

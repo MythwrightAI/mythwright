@@ -45,8 +45,7 @@ pub fn routes() -> Router<App> {
         .route("/packages/{name}/update", post(extension_update))
 }
 
-/// An agent as a request to add or change one says it: what it leaves
-/// unsaid is as it was, or as a new one's is.
+/// An agent as a request to add or change one says it: what it leaves unsaid is as it was, or as a new one's is.
 pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
     Ok(SlotSpec {
         name: required(body, "name")?.to_string(),
@@ -68,6 +67,7 @@ pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
         outlives: agents::running::said(body.get("outlives"))?,
         web: agents::running::said_of_the_web(body.get("web"))?,
         steps: agents::running::said_of_steps(body.get("steps"))?,
+        commands: strings(body, "commands"),
         on_stop: text(body, "on_stop").map(str::to_string),
         order: text(body, "order").map(str::to_string),
         environment: text(body, "environment").map(str::to_string),

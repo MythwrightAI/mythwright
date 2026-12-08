@@ -386,7 +386,8 @@ fn refused(work: &Did) -> Option<Refused> {
         "" => String::new(),
         _ => format!(
             "What its program may do unasked is its row of the fleet's `agents`, whose `permission` is \
-             `{permission}`: `full` has it run commands with nobody asked (setting it takes `shell`), and \
+             `{permission}`: its `commands` name those it may run unasked on `edit` (`npm test`), `full` has it \
+             run any with nobody asked (setting either takes `shell`), and \
              `refused_means: blocked` on the stage's row leaves such a card for a person"
         ),
     };

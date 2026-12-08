@@ -48,6 +48,10 @@ agent:
       is: full
       says: 'It runs every command and makes every change unless its own settings deny it, as whoever runs the daemon.'
 
+  # It is handed no list of commands (card 483): an allowance for one
+  # command is said only in its settings file, never for one turn.
+  commands: 'Cursor Agent is allowed a command only by its own settings file, never for one turn, so it cannot be held to a list of commands'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     # `-p` is its mode for one request; `--trust` trusts the folder it is

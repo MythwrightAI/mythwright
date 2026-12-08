@@ -94,6 +94,8 @@ agent:
       args: ["--may-run", "${{ turn.cli }}", "at ${{ turn.cli_path }}"]
     - when: ${{ turn.web == true }}
       args: ["--may-look-things-up"]
+    - each: ${{ turn.commands }}
+      args: ["--may-run", "${{ item }} *"]
     - when: ${{ turn.permission == "full" }}
       args: ["--anything"]
     - when: ${{ turn.model != null }}
@@ -165,6 +167,7 @@ impl Stub {
             cli: Some(self.dir.join("bin").join(brand::CLI)),
             web: false,
             steps: false,
+            commands: Vec::new(),
             cancel: Cancel::new(),
             progress: Arc::new(move |text: &str| said.lock().unwrap().push(text.to_string())),
             planned: Arc::new(move |plan: &[agents::planned::Task]| {
@@ -277,6 +280,30 @@ async fn a_package_is_told_whether_its_agent_may_use_the_web_unasked_and_says_wh
     turn.web = true;
     stub.adapter().run(turn).await.unwrap();
     assert!(looks(stub.read("args")), "{}", stub.read("args"));
+}
+
+#[tokio::test]
+async fn the_commands_a_slot_names_are_put_to_its_program_under_edit_alone_and_none_named_starts_it_as_ever()
+{
+    let stub = stub();
+    let ran = |args: String| -> Vec<String> {
+        let args: Vec<String> = args.lines().map(str::to_string).collect();
+        args.windows(2).filter(|pair| pair[0] == "--may-run").map(|pair| pair[1].clone()).collect()
+    };
+    // None named: started as it always was, word for word.
+    stub.adapter().run(stub.turn("hello", None)).await.unwrap();
+    assert_eq!(
+        stub.read("args").lines().collect::<Vec<_>>(),
+        ["run", "--quiet", "--about", "You are builder.", "--model", "quick"]
+    );
+    for (mode, wanted) in [("edit", vec!["npm test *", "node --test *"]), ("read", vec![]), ("full", vec![])]
+    {
+        let mut turn = stub.turn("hello", None);
+        (turn.permission_mode, turn.cli) = (mode.into(), None);
+        turn.commands = vec!["npm test".into(), "node --test".into()];
+        stub.adapter().run(turn).await.unwrap();
+        assert_eq!(ran(stub.read("args")), wanted, "{mode}: {}", stub.read("args"));
+    }
 }
 
 #[tokio::test]

@@ -27,6 +27,11 @@ agent:
       is: full
       says: 'Its approvals and its sandbox are set aside: it does anything unasked, as whoever runs the daemon.'
 
+  # It is handed no list of commands (card 483): under workspace-write its
+  # sandbox, not a list, is what holds a command it runs, and it runs any
+  # there unasked. Written from its documentation and NOT tried.
+  commands: 'Codex runs any command where it works unasked under workspace-write, held by its own sandbox rather than by a list, so it cannot be held to a list of commands'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     - ["exec", "--json", "--skip-git-repo-check"]

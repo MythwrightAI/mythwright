@@ -282,4 +282,10 @@ pub const SCHEMA: &[&str] = &[
     -- turn then says as its project. A slot of a project reads it never.
     ALTER TABLE slots ADD COLUMN works TEXT NOT NULL DEFAULT 'own';
 ",
+    "
+    -- The commands its program may run unasked under `edit` (card 483), as
+    -- a JSON list of prefixes: none for a slot from before, as for a new one,
+    -- which runs only what its mode lets it.
+    ALTER TABLE slots ADD COLUMN commands TEXT NOT NULL DEFAULT '[]';
+",
 ];
