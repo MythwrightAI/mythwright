@@ -11,6 +11,8 @@
 //     counts and adds its rows as rows (`1 row`, `+ New row`), and its tab says the name once.
 //   - card 1088: the + that adds a column stays in sight at the table's right edge while it is scrolled across,
 //     nothing over it, at 1280 and 390;
+//   - card 1089: the view's name at the top of its Settings reads as its name (no edge or ground of a field, its
+//     weight), renamed in place there;
 //   - card 1111: the name is renamed in place, as a page's title is: pressed, or Enter on it, a field as wide as what is
 //     written; Enter or leaving keeps, Escape leaves it; emptied it is its name again; the side panel and the tab
 //     follow; whoever may not rename it reads it with nothing to press.
@@ -25,6 +27,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold } from './folded.mjs';
+import { closeTools, openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -215,6 +218,25 @@ try {
   await plusAt(page, 0.5);
   await shot('plus');
 
+  // ── Card 1089: the view's name at the top of its Settings reads as its name, renamed in place ──
+  await plusAt(page, 0);
+  await openDetails(page);
+  const viewName = page.getByRole('textbox', { name: 'What this view is called', exact: true });
+  await viewName.waitFor();
+  const look = async () => viewName.evaluate((one) => {
+    const style = getComputedStyle(one);
+    const ground = getComputedStyle(one.closest('.table-tools')).backgroundColor;
+    return { border: style.borderTopWidth === '0px' || style.borderTopColor === 'rgba(0, 0, 0, 0)' || style.borderTopStyle === 'none', ground: style.backgroundColor === 'rgba(0, 0, 0, 0)' || style.backgroundColor === ground, weight: Number(style.fontWeight), size: parseFloat(style.fontSize), shadow: style.boxShadow };
+  });
+  const atRestLook = await look();
+  expect(`the view's name to read as its name, with no edge nor ground of a field, got ${JSON.stringify(atRestLook)}`, atRestLook.border && atRestLook.ground && atRestLook.weight >= 600 && atRestLook.size >= 14 && atRestLook.shadow === 'none');
+  await page.screenshot({ path: `${out}/tablehead-viewname-${scheme}.png`, clip: { x: 640, y: 0, width: 640, height: 260 } });
+  await viewName.click();
+  await viewName.fill('Every build');
+  await viewName.press('Enter');
+  await head.locator('.view-tabs').getByText('Every build', { exact: true }).waitFor();
+  await closeTools(page);
+
   // At a phone's width (a page of its own, by touch) the path and the head are inside the screen, the name whole.
   const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
   small.on('pageerror', (err) => problems.push(err.message));
@@ -235,6 +257,13 @@ try {
     expect(`at 390px the + in sight scrolled ${share * 100}% across, got ${JSON.stringify(at)}`, at.scrolls && at.inSight && at.onTop);
   }
   await small.screenshot({ path: `${out}/tablehead-phone-plus-${scheme}.png` });
+  // The view's name there reads as its name too (card 1089).
+  await openDetails(small, 'tap');
+  const smallName = small.getByRole('textbox', { name: 'What this view is called', exact: true });
+  await smallName.waitFor();
+  const smallLook = await smallName.evaluate((one) => getComputedStyle(one).borderTopWidth === '0px' || getComputedStyle(one).borderTopStyle === 'none');
+  expect('at 390px the view\'s name with no edge of a field', smallLook);
+  await small.screenshot({ path: `${out}/tablehead-phone-viewname-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
