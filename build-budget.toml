@@ -519,6 +519,22 @@ remeasure_after_growth_percent = 10
 # ends, and `runs` has a column more (`archived`). No write and no commit
 # more; more pages: the plain card came to 968 to 974 frames in four runs
 # (960 before), so `plain_frames` is 990, the spread and a little over.
+# 2026-12-08 (card 1010, flakes): the test failed 4 of 30 crowded (six at
+# once on two processors) at 6eae5fdee with nothing changed in what a card
+# does: `plain_frames` 991 over 990, `behaved_frames` 1021 and 1024 over
+# 1020, `council_events` 333 over 332. Four runs alone, as the last two
+# raises were measured, do not show the spread. In 90 runs crowded so, every
+# figure but the frames and that one council card was the same each time
+# (233, 237, 329 and 233 events; 23, 24, 29 and 23 runs), and the frames came
+# to 945 to 991 (plain), 957 to 1002 (command), 1286 to 1331 (council) and
+# 983 to 1025 (behaved). The council card that came to 333 events had one
+# run more, the reviewing stage hearing a review of its own end with nothing
+# decided (`std/reviewing@20 on.ended`, four events), as the two of 480 above
+# had (321, 33) by the order the reviews ended in; the test now prints each
+# card's runs by kind and the events of each, and says them where a figure
+# is over. So, as this file's rule says, five in a hundred over the most
+# seen, rounded up: `plain_frames` 1041, `behaved_frames` 1077 and
+# `council_events` 350; the others hold what was seen.
 [card]
 plain_events = 233
 plain_stored = 65
@@ -527,7 +543,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 990
+plain_frames = 1041
 plain_decided = 28740
 command_events = 240
 command_stored = 67
@@ -538,7 +554,7 @@ command_writes = 225
 command_commits = 225
 command_frames = 1036
 command_decided = 34540
-council_events = 332
+council_events = 350
 council_stored = 87
 council_instances = 11
 council_runs = 34
@@ -570,7 +586,7 @@ behaved_runs = 27
 behaved_done = 648
 behaved_writes = 215
 behaved_commits = 215
-behaved_frames = 1020
+behaved_frames = 1077
 behaved_decided = 28810
 
 # A factory at rest (card 956): four projects with their fleets and stand-in
