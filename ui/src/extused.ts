@@ -41,7 +41,7 @@ export function usedHere<E extends Installed>(
   return { used, unused };
 }
 
-/** What a used one is said to be used by, in a few words: `3 agents`, `github/issues`, `2 agents, quiz/page`. */
+/** What a used one is said to be used by, in a few words: `3 agents`, `tracker/issues`, `2 agents, notes/page`. */
 export function usedBy(one: Used<Installed>): string {
   const agents = one.agents.length === 0 ? [] : [one.agents.length === 1 ? one.agents[0]! : `${one.agents.length} agents`];
   return [...agents, ...one.blueprints].join(', ');

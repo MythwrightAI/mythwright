@@ -126,6 +126,12 @@ const UNDER = 320;
 const OPEN_AFTER = 80;
 /** How long what a line opened stays while the pointer is on another line: the way across to it, which may pass over a line or two. */
 const STAY_FOR = 350;
+/**
+ * How long it stays while the pointer is on its way to it, each move toward it beginning the moment again: long enough for
+ * a slow hand or a window whose moves come late (the desktop window under WSL; the owner, 2026-12-07, card 1085: "the
+ * dropdown disappears before I can click it"), and short enough that it goes where the pointer stops short of it.
+ */
+const HEADING_FOR = 1000;
 
 /** Which line opened the menu beside it, of which menu, and whether the keyboard goes into it. */
 type Beside = { of: Shown; at: number; keys: boolean };
@@ -293,8 +299,15 @@ export function RowMenu() {
     if (event.pointerType !== 'touch' && was && (was.x !== event.clientX || was.y !== event.clientY)) setCurrent(null);
     if (event.pointerType === 'touch' || !now.current || !besideDrawn.current) return;
     if (lineOf(now.current.at)?.contains(event.target as Node)) return clear('shut');
+    // In it already: it stays. Its own moves come here too, and past its near edge no move is towards it (card 1085: it
+    // was put away under the pointer as Folder… or Table… was reached).
+    if (besideDrawn.current.contains(event.target as Node)) return clear('shut');
     // On its way the moment begins again with each move, so that it goes where the pointer stops short of it.
-    if (was && towards(was, last.current, besideDrawn.current.getBoundingClientRect(), (besideDrawn.current.dataset.side ?? 'over') as 'right' | 'left' | 'over')) clear('shut');
+    if (was && towards(was, last.current, besideDrawn.current.getBoundingClientRect(), (besideDrawn.current.dataset.side ?? 'over') as 'right' | 'left' | 'over')) {
+      clear('shut');
+      timers.current.shut = setTimeout(() => shutBeside(false), HEADING_FOR);
+      return;
+    }
     timers.current.shut ??= setTimeout(() => shutBeside(false), STAY_FOR);
   };
   const opensBeside = opened ? (shown.items[opened.at] as Offered | undefined) : undefined;

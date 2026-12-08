@@ -28,3 +28,13 @@
 .setup-add label, .setup-save label { flex: 1 1 200px; min-width: 0; }
 .setup-add input, .setup-save input, .setup-save select, .setup-choice select { width: 100%; min-width: 0; }
 .setup-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; min-width: 0; padding: 10px 0 2px; }
+/* Its chevron points right while folded and down while open (card 1086). */
+.setup-chevron { display: inline-flex; color: var(--dim); transform: rotate(-90deg); transition: transform var(--quick, 0.12s); }
+.setup-chevron.open { transform: none; }
+/* A part's settings slide open and shut under it (card 1086): the row of the grid grows from nothing to their height. */
+.setup-slide { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.2s ease; }
+.setup-slide.open { grid-template-rows: 1fr; }
+.setup-slide > .setup-slid { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .setup-slide, .setup-chevron { transition: none; } }
+/* Shut, what it holds is out of sight once it has slid away, so nothing of it is found by the pointer or a reader. */
+.setup-slide:not(.open) > .setup-slid { visibility: hidden; transition: visibility 0s 0.2s; }

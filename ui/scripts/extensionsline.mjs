@@ -7,12 +7,14 @@
 //
 //   DAEMON=../target/debug/factory node scripts/extensionsline.mjs [out-dir]
 //
-// Shop has an agent on Claude Code's package; GitHub's is installed and
-// nothing of Shop's runs on it. Unfolded, Extensions lists Claude Code,
-// said to be used by Shop's agent, and "1 more installed, not used here";
-// Claude Code pressed opens its page; Extensions pressed shows the
-// Extensions panel. At 1280 and 390 wide. The environment variables are
-// those of walkthrough.mjs.
+// Shop has an agent on the first agents' package the program offers;
+// another package, of no agents, is installed and nothing of Shop's runs
+// on it. Unfolded, Extensions lists the first, said to be used by Shop's
+// agent, and "1 more installed, not used here"; the first pressed opens
+// its page; Extensions pressed shows the Extensions panel. At 1280 and 390
+// wide. No package is named here (the `providers` gate): both are read
+// from what the program offers. The environment variables are those of
+// walkthrough.mjs.
 
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -47,10 +49,14 @@ let failed = null;
 let browser = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('package', 'add', 'claude');
-  await cli('package', 'add', 'github');
+  const { offered } = JSON.parse((await cli('api', 'GET', '/api/packages')).stdout);
+  const agents = offered.find((one) => one.agent);
+  const other = offered.find((one) => !one.agent);
+  if (!agents || !other) throw new Error(`expected the program to offer a package of agents and one of none, got ${offered.map((one) => one.name).join(', ')}`);
+  await cli('package', 'add', agents.name);
+  await cli('package', 'add', other.name);
   await cli('project', 'create', 'Shop');
-  await cli('agent', 'add', 'shop-helper', '--project', 'shop', '--adapter', 'claude');
+  await cli('agent', 'add', 'shop-helper', '--project', 'shop', '--adapter', agents.name);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -91,16 +97,16 @@ try {
     await showResources();
     const panel = page.locator('nav.sidebar[aria-label="Resources"]');
     const line = (name) => panel.locator('.nav-item', { has: page.locator(`.truncate:text-is("${name}")`) }).first();
-    await line('Claude Code').waitFor();
+    await line(agents.title).waitFor();
     const listed = await panel.locator('.nav-item .truncate').allInnerTexts();
     const at = listed.indexOf('Extensions');
     expect(`Extensions among the Factory's lines, after Members, got ${listed.join(' | ')}`, at > listed.indexOf('Members') && listed.indexOf('Members') >= 0);
-    expect(`the extensions this workspace uses under it, then how many more are installed, got ${listed.slice(at, at + 4).join(' | ')}`, listed[at + 1] === 'Claude Code' && listed[at + 2] === '1 more installed, not used here' && !listed.includes('GitHub'));
-    expect(`Claude Code said to be used by Shop's agent, got "${await line('Claude Code').getAttribute('title')}"`, (await line('Claude Code').getAttribute('title')).includes('shop-helper'));
+    expect(`the extensions this workspace uses under it, then how many more are installed, got ${listed.slice(at, at + 4).join(' | ')}`, listed[at + 1] === agents.title && listed[at + 2] === '1 more installed, not used here' && !listed.includes(other.title));
+    expect(`the first said to be used by Shop's agent, got "${await line(agents.title).getAttribute('title')}"`, (await line(agents.title).getAttribute('title')).includes('shop-helper'));
     await line('Extensions').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/extensionsline-${width}-${scheme}.png` });
-    await line('Claude Code').click();
-    await page.getByRole('heading', { name: /Claude Code/ }).first().waitFor();
+    await line(agents.title).click();
+    await page.getByRole('heading', { name: agents.title }).first().waitFor();
     await showResources();
     await line('Extensions').locator('.truncate').click();
     await page.getByRole('navigation', { name: 'Extensions' }).waitFor();
