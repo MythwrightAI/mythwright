@@ -755,8 +755,8 @@ table, pinned as `name@version`.
 - Which tables have one is `Paged`: a board's card, a page of a wiki, a library's document, a mockup and a table that
   declares `page` itself are pages already (`Own`); a table kept as files or by a store service has none, and a write
   of one is refused saying so (`Outside`, `paged::refused`); a table only what keeps it writes has its pages read and
-  written only by what keeps it (`Kept`, refused at every door as its other fields are). `page` is reserved as a
-  column's name (`kernel::added::RESERVED`).
+  written only by what keeps it (`Kept`, refused at every door as its other fields are). `page` is not reserved: a
+  column called so (a flashcard's Page) stands, and its table's rows have no page beside it.
 - It is written in place and together as a wiki's page body is, through the same doors by the row's id
   (`topics::rowpage`: `PATCH /api/pages/{id}` with `fields: { page }`, `base`, `sitting`; `…/live`, `…/live/steps`,
   `…/live/here` with `field: page`): a save is a change of the row (`Records::checked`, `write`), put together a line

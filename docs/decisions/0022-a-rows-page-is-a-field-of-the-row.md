@@ -29,7 +29,8 @@ as a library keeps its documents (a Markdown file each).
   that declares a field called `page` itself. A table whose rows are kept outside the factory (files, a store service)
   has nowhere to keep one, and a write of one is refused in a sentence that says so (`Paged::Outside`). A table whose
   rows only what keeps it writes (a pipeline's, `typed::kept`) has its pages read, and written only by what keeps it,
-  as its other fields are (`Paged::Kept`). `page` is reserved as a column's name (`kernel::added::RESERVED`).
+  as its other fields are (`Paged::Kept`). `page` is not reserved as a column's name:
+  people call columns Page (a flashcard's page of a wiki), and a column of that name stands.
 - It is written in place and together exactly as a page of a wiki's body is, through the same doors by the row's id
   (`PATCH /api/pages/{id}`, `/api/pages/{id}/live`, `…/live/steps`, `…/live/here`; `topics::rowpage`): a save is a
   change of the row (`Records::checked` and `write`), put together a line at a time with what was written elsewhere
@@ -69,7 +70,9 @@ as a library keeps its documents (a Markdown file each).
 
 ## Consequences
 
-- A table that declares `page` itself (before this) keeps it as its own, and its rows have no page beside it.
+- A table with a column called `page` (declared, or added by somebody, before or after) keeps it as its own, and its
+  rows have no page beside it; a column added so after pages were written shows what each said as its value, and
+  nothing is lost.
 - A row's page has no revisions of its own as a wiki's page has (a sitting a revision): its history is the row's, each
   save a line, folded by the client a sitting at a time as any long field's are (card 853).
 - A row's page has no sub-pages, visuals or comments on its words yet: those are a wiki page's (`topics`).
