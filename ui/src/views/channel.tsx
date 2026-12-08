@@ -147,8 +147,7 @@ export function ChannelView({ id }: { id: string }) {
     },
     [!!channel],
   );
-  // The list made shorter by the box under it growing (what waits to go is in it, card 1128; or what is written takes
-  // more lines) keeps the newest message in sight, if that is where the reader was.
+  // Made shorter by the box under it growing (card 1128), the list keeps its newest message in sight if the reader was there.
   useEffect(() => {
     const box = scroller.current;
     if (!box) return;
