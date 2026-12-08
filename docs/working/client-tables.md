@@ -82,11 +82,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   for everyone** for whoever may change the table (`mayChoose`), which writes the view as any save
   does. Somebody who only reads the table keeps their own changes from the layout panel and the view
   row, with no Save; the column menu's view lines stay with whoever may save a view.
-  It stands at the right end of the view's row of tools (`end` of `TuneRow`), its words over its
-  buttons, drawn over the row's own room so that the chips and the table under it never move as it
-  comes and goes; where the row has no room for it beside its own (the Tools panel open, a phone) it
-  measures so and is a line of its own under the row (`view-drafted-under`). A filter's chips coming
-  under the row move the table, which is what the reader asked for.
+  It stands at the right end of the view's row of tools (`end` of `TuneRow`), just before New and the Layout gear,
+  one quiet line (card 1113, the owner: "right side buttons look weird and jumbled"): the lock, its words, Reset and
+  Save for everyone as quiet buttons, the row's one orange button being New. It is drawn over the row's own room so
+  that the chips and the table under it never move as it comes and goes; where the row has no room for that line
+  beside its own (the Tools panel open on a narrow window, a phone) it measures so and folds into a … with the lock
+  just before New (`view-drafted-folded`), whose menu says the same and offers Reset and Save for everyone: nothing of
+  the row wraps. A filter's chips coming under the row move the table, which is what the reader asked for.
 - The view menu says once, at its foot, who sees the view (`whoSees`), and that private is private
   from the factory's other people, not from whoever runs the machine.
 - One model: the board's filter and sort are a draft like any other (`board.chosen`, kept by the tab,

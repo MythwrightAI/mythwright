@@ -223,7 +223,7 @@ try {
       const [more, adds] = [box(row.querySelector('.view-draft-more')), box(row.querySelector('.view-new'))];
       const own = [...row.children].filter((one) => !one.matches('.view-drafted, .view-new')).map(box);
       const middle = (one) => (one.top + one.bottom) / 2;
-      return { beside: more.right <= adds.left && adds.left - more.right <= 12 && Math.abs(middle(more) - middle(adds)) <= 1, clear: own.every((one) => one.right <= more.left || one.bottom <= more.top || one.top >= more.bottom), inside: more.left >= 0 && adds.right <= innerWidth, rows: new Set([...row.children].filter((one) => !one.matches('.view-drafted')).map((one) => Math.round(box(one).top))).size };
+      return { beside: more.right <= adds.left && adds.left - more.right <= 12 && Math.abs(middle(more) - middle(adds)) <= 1, clear: own.every((one) => one.right <= more.left || one.bottom <= more.top || one.top >= more.bottom), inside: more.left >= 0 && adds.right <= innerWidth, rows: new Set([...row.children].filter((one) => !one.matches('.view-drafted')).map((one) => Math.round(middle(box(one)) / 4))).size };
     });
     expect(`${what}: the … just before New, on its line, over none of the row's own, nothing wrapped, got ${JSON.stringify(at)}`, at.beside && at.clear && at.inside && at.rows === 1);
     return more;

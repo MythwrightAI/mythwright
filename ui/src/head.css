@@ -41,7 +41,7 @@ h1 > .thing-was { margin-left: 10px; }
    ground under the pointer as a page's title has, and pressed a field as wide as what is written, the field and its
    words sharing one cell. */
 h1.table-title { display: inline-flex; min-width: 0; max-width: 100%; }
-button.table-title-name { display: block; min-width: 0; max-width: 100%; height: auto; margin: 0 0 0 -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); background: transparent; font: inherit; color: inherit; line-height: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+button.table-title-name { display: block; min-width: 0; max-width: 100%; height: auto; margin: 0 0 0 -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); background: transparent; font: inherit; color: inherit; line-height: inherit; text-align: left; white-space: normal; cursor: text; }
 button.table-title-name:hover { background: var(--bg2); }
 .table-title-sized { display: inline-grid; min-width: 0; max-width: 100%; margin-left: -4px; padding: 0 4px; border-radius: calc(5px * var(--round)); background: var(--bg2); }
 .table-title-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 3px; }
