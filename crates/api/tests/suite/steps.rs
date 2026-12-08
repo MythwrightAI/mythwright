@@ -73,7 +73,10 @@ fn databases(folder: &Path) -> Vec<PathBuf> {
 /// database in its folder asked what it keeps of the steps it ran. With
 /// it, which file each list was read in.
 async fn made() -> (Lists, BTreeMap<String, Vec<String>>) {
-    let mut rig = Rig::new().await;
+    // Made by its steps, every one run in it from nothing: not as a copy
+    // of a factory made before, as the suite's other nodes are made
+    // (`journal::template`).
+    let mut rig = Rig::owned(Rig::with("api", |config, _| config.made = journal::Made::Migrated).await).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     // A store keeps its records in a database of its own, made when one
     // is served.

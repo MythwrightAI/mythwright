@@ -126,6 +126,11 @@ pub(crate) fn config(dir: &std::path::Path) -> Config {
         // No test here takes the power away, and waiting for the disk
         // was most of what a node's start and stop took.
         disk: journal::Disk::Unwaited,
+        // And each database it makes anew is a copy of one of its kind
+        // made by the same steps, once the suite has made one: making
+        // them was 20 to 25 ms of every node's start and every project's
+        // journal (`journal::template`).
+        made: journal::Made::Copied,
         // Nor guesses a password: hashed as hard, the owner each test
         // registers was a twentieth of what the suite took.
         hashing: people::Hashing::Least,

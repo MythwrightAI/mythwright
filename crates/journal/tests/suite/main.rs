@@ -17,6 +17,7 @@ mod moment;
 mod passed;
 mod steps;
 mod taken;
+mod templated;
 mod together;
 mod told;
 

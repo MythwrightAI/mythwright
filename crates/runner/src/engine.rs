@@ -314,6 +314,7 @@ impl Engine {
     pub(crate) async fn beside(&self, project: &str, own: Journal) -> Result<Engine> {
         let inner = &self.inner;
         let store = Store::open(&own).await?;
+        own.made_for_project()?;
         Ok(Engine {
             inner: Arc::new(Inner {
                 store,

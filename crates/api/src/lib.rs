@@ -219,7 +219,7 @@ impl Node {
         // of its projects are then opened as this one was.
         let open = |file: &std::path::Path| match config.disk {
             journal::Disk::Waited => Db::open(file),
-            journal::Disk::Unwaited => Db::open_unwaited(file),
+            journal::Disk::Unwaited => Db::open_made(file, config.made),
         };
         let journal = Journal::open(open(&data.join(DATABASE_FILE))?, clock, device).await?;
         phases.mark("factory's journal");
@@ -623,6 +623,10 @@ impl Node {
 
         phases.mark("followers");
         phases.over();
+        // Every table of its own databases is made: for a test's, the next of each kind is a copy (`journal::template`).
+        for db in opened.iter().chain([journal.db()]) {
+            db.made()?;
+        }
         // Said once everything is taken up, and before what waited for
         // that is let through: whatever hears it hears it first.
         // Measured as two figures, with no label: what a label is, a blueprint says (each phase is in what is said).

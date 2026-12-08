@@ -138,55 +138,76 @@ impl Db {
     /// refused before anything is run. Where it has run them all and
     /// kept what they were, nothing is written.
     pub async fn migrate(&self, namespace: &'static str, steps: &'static [&'static str]) -> Result<()> {
+        // What a database made for a test is asked to run is kept, for
+        // one of its kind to be made by ([`crate::template`]).
+        self.asked_to_run(namespace, steps);
         let within = match self.file() {
             Some(file) => file.display().to_string(),
             None => "a database in memory".to_string(),
         };
+        let making = self.making();
         self.try_call(move |connection| {
-            let transaction = crate::gather::whole(connection).map_err(db_error)?;
-            let (current, kept): (i64, Option<String>) = transaction
-                .query_row(
-                    "SELECT version, steps FROM schema_versions WHERE namespace = ?1",
-                    [namespace],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
-                )
-                .or_else(|err| match err {
-                    rusqlite::Error::QueryReturnedNoRows => Ok((0, None)),
-                    other => Err(other),
-                })
-                .map_err(db_error)?;
-            if current as usize > steps.len() {
-                return Err(Error::conflict(format!(
-                    "the `{namespace}` tables are at version {current}, newer than this build understands ({}); \
-                     refusing to run against them",
-                    steps.len()
-                )));
+            let before = connection.total_changes();
+            run(connection, namespace, steps, &within)?;
+            if let Some(making) = making {
+                making.changed(namespace, connection.total_changes() - before);
             }
-            let current = current as usize;
-            let has: Vec<String> = steps.iter().map(|step| mark(step)).collect();
-            // What it kept of the steps it ran: nothing, for a database
-            // from before this was kept, and of no more than it says it
-            // ran, where its count was put back by hand.
-            let ran: Vec<&str> = kept.as_deref().unwrap_or_default().split(' ').filter(|one| !one.is_empty()).collect();
-            let ran = &ran[..ran.len().min(current)];
-            if let Some(step) = parted(namespace, ran, &has, CHANGED) {
-                return Err(refused(namespace, &within, current, step));
-            }
-            for step in &steps[current..] {
-                transaction.execute_batch(step).map_err(|err| db_error(err).context(namespace))?;
-            }
-            let now = has.join(" ");
-            if current != steps.len() || kept.as_deref() != Some(now.as_str()) {
-                transaction
-                    .execute(
-                        "INSERT INTO schema_versions (namespace, version, steps) VALUES (?1, ?2, ?3)
-                         ON CONFLICT (namespace) DO UPDATE SET version = excluded.version, steps = excluded.steps",
-                        rusqlite::params![namespace, steps.len() as i64, now],
-                    )
-                    .map_err(db_error)?;
-            }
-            transaction.commit().map_err(db_error)
+            Ok(())
         })
         .await
     }
+}
+
+/// Runs `namespace`'s steps after those the database on `connection` has
+/// run, and keeps what it then has run ([`Db::migrate`]): on the
+/// database's own thread, and as a database for a test is made to be
+/// copied ([`crate::template`]), so that both are made by the same steps.
+pub(crate) fn run(
+    connection: &mut Connection,
+    namespace: &'static str,
+    steps: &'static [&'static str],
+    within: &str,
+) -> Result<()> {
+    let transaction = crate::gather::whole(connection).map_err(db_error)?;
+    let (current, kept): (i64, Option<String>) = transaction
+        .query_row("SELECT version, steps FROM schema_versions WHERE namespace = ?1", [namespace], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .or_else(|err| match err {
+            rusqlite::Error::QueryReturnedNoRows => Ok((0, None)),
+            other => Err(other),
+        })
+        .map_err(db_error)?;
+    if current as usize > steps.len() {
+        return Err(Error::conflict(format!(
+            "the `{namespace}` tables are at version {current}, newer than this build understands ({}); \
+             refusing to run against them",
+            steps.len()
+        )));
+    }
+    let current = current as usize;
+    let has: Vec<String> = steps.iter().map(|step| mark(step)).collect();
+    // What it kept of the steps it ran: nothing, for a database
+    // from before this was kept, and of no more than it says it
+    // ran, where its count was put back by hand.
+    let ran: Vec<&str> =
+        kept.as_deref().unwrap_or_default().split(' ').filter(|one| !one.is_empty()).collect();
+    let ran = &ran[..ran.len().min(current)];
+    if let Some(step) = parted(namespace, ran, &has, CHANGED) {
+        return Err(refused(namespace, within, current, step));
+    }
+    for step in &steps[current..] {
+        transaction.execute_batch(step).map_err(|err| db_error(err).context(namespace))?;
+    }
+    let now = has.join(" ");
+    if current != steps.len() || kept.as_deref() != Some(now.as_str()) {
+        transaction
+            .execute(
+                "INSERT INTO schema_versions (namespace, version, steps) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (namespace) DO UPDATE SET version = excluded.version, steps = excluded.steps",
+                rusqlite::params![namespace, steps.len() as i64, now],
+            )
+            .map_err(db_error)?;
+    }
+    transaction.commit().map_err(db_error)
 }
