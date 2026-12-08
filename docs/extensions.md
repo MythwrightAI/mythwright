@@ -1362,7 +1362,7 @@ the package, not in the application's tests.
 Every action of the client is a command with an id (`format.bold`,
 `tab.next`), and keys are bound to commands per context in layers: the
 client's, then a package's, then the person's own, kept with their account
-(System › Keys, `mw keymap`). A package will add commands and bindings of
+(System › Hotkeys, `mw keymap`). A package will add commands and bindings of
 its own through its manifest, as a layer between the client's keys and the
 person's: in the client that layer is `packagedKeys` (`ui/src/keymapkept.ts`),
 whose bindings say `layer: "package"`, and the person's own keys still come

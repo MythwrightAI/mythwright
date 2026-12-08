@@ -181,7 +181,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   narrowest, and Vim mode's four (below). A design canvas's commands are its own list
   (`canvascommands.ts`, `CANVAS_COMMANDS`, each with its keys), which `commandspecs.ts` takes up whole
   in `canvas`: the canvas does each by its name (`actsOn`, `actOn`), and a key pressed on it is heard
-  by the keymap like any other, so that each is in the palette and rebound in Settings › Keys. The
+  by the keymap like any other, so that each is in the palette and rebound in System › Hotkeys. The
   player a prototype is played in has its own list the same way (`PLAYER_COMMANDS`, in `player`,
   done by `actOnPlayer`), heard after the keys the prototype itself answers. Its `run(on)` acts on what has the keyboard (`On`:
   the element, and the contexts that applied there) and says whether it did anything; where it did
@@ -219,7 +219,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it does, the keyboard in it (`askSpace` in `views/chosen.tsx`): with the panel folded away it is brought back first, and
   with a panel that has no foot showing (the inbox, the search) the menu lies over the page. Each workspace is a command of
   its own, Switch to workspace <name> (`workspace.to-<id>`), made of the workspaces read (`spacecommands.ts`, `madeCommands`
-  in `commandlist.ts`), listed in the palette and in Settings › Keys where it can be given keys; it does what choosing in
+  in `commandlist.ts`), listed in the palette and in System › Hotkeys where it can be given keys; it does what choosing in
   that menu does (`switchTo`, `hold`), and the one showing is not offered. `start.open` is Alt, Shift and H. Both keys
   are beside the client's other Alt and Shift keys, bound in no other context (a canvas's and the player's included), not
   heard by Vim mode (which passes Alt by), and taken by no browser or the desktop window. `spacekeys.mjs` checks it.
@@ -239,7 +239,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   that fitted and have paths of their own), drawn as a line of the side panel draws its mark: 14 px wide, 7 px before
   the name and in `--faint`, the chosen one's in the words' ink, so every name begins at one line; the narrow menu has
   the chosen section's mark beside it.
-- **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
+- **System › Hotkeys** (`views/keys.tsx`) lists every command with its keys and the clashes
   (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
   Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),
   unbinding what it had there; Reset takes the person's own lines for it away; Edit as JSON writes
@@ -283,7 +283,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 ## Keys everywhere
 
 The client is used without a pointer (card 664). Every key below is a command of the registry, in the palette and in
-Settings › Keys, rebound there or by `mw keymap`. Where the keyboard goes is pure, with its cases
+System › Hotkeys, rebound there or by `mw keymap`. Where the keyboard goes is pure, with its cases
 (`keymoves.ts`: a tree's lines, a table's cells, a board's cards, the frame's panes); what reads the page and moves the
 keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts`.
 

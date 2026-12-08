@@ -18,6 +18,9 @@ right said of the install is its Version section: the version and commit,
 where it runs, its data folder, the extensions installed, what's new in
 each release and the guides. The ? is gone; the palette's Open System at
 Version opens it, and the gear has the dot while a release is new.
+Its Keys is called Hotkeys (`/system/hotkeys`; `/settings/keys` still
+opens it); `mw keymap` keeps its name, and a factory's keys (`mw key`)
+are still keys.
 
 **Processes named for what they do.** A process is called what it does
 (Build times, an agent's name, The board), with the blueprint that does

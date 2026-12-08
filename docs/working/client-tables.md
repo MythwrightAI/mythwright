@@ -886,7 +886,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   in order along the x axis (`pointsCsv`); Save as PNG and SVG, the panels, titles and legend drawn as on the page with
   the theme's colours written on each element (`chartSvg`), named by the chart; and Full screen, the page's own where it
   has one round more than the chart (a written table's), else the chart's. Each is a command in the `graph` context,
-  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in Settings › Keys); the
+  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in System › Hotkeys); the
   chart's zooms are the graph's own commands (`+`, `-`, `0`) and the rest its own (`z`, `p`, `s`, `x`, `y`, `b`,
   Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
   its zooms and folds the rest, series too, into More. A relation's small chart among a row's properties has no bar, its

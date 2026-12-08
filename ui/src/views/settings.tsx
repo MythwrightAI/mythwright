@@ -12,6 +12,7 @@ import { api } from '../api.ts';
 import type { Device, HubLink } from '../api.ts';
 import { attempt, me, meta, signOut, signedIn, toast } from '../store.ts';
 import { sayShowing, settingsAsked, settingsShowing } from '../settingsshown.ts';
+import { sectionOf } from '../settingsparts.ts';
 import { Secrets } from './secrets.tsx';
 import { Beyond } from './given.tsx';
 import { PeopleGroups } from './peoplegroups.tsx';
@@ -144,7 +145,8 @@ export function System() {
         </div>
       ),
     },
-    { key: 'keys', name: 'Keys', sign: 'keys', group: 'Account', draw: () => <KeysPanel /> },
+    // Called Keys until card 1118 (the owner: "change keys to hotkeys"); `keys`, asked for by an address from before, shows it.
+    { key: 'hotkeys', name: 'Hotkeys', sign: 'keys', group: 'Account', draw: () => <KeysPanel /> },
     { key: 'code', name: 'Code blocks', sign: 'code', group: 'Account', draw: () => <CodePanel /> },
     { key: 'links', name: 'Links', sign: 'link', group: 'Account', draw: () => <IconsPanel /> },
     { key: 'time', name: 'Time', sign: 'clock', group: 'Account', draw: () => <ClockPanel /> },
@@ -201,7 +203,7 @@ export function System() {
   useEffect(() => {
     if (asked) choose(asked.at);
   }, [asked?.asked]);
-  const shown = sections.find((one) => one.key === (chosen === 'theme' ? 'appearance' : chosen)) ?? sections[0]!;
+  const shown = sections.find((one) => one.key === sectionOf(chosen)) ?? sections[0]!;
   // Asked for at Theme, Appearance is shown at its Theme part.
   useEffect(() => {
     if (chosen === 'theme') document.getElementById('settings-theme')?.scrollIntoView({ block: 'start' });

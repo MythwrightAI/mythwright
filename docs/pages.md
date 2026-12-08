@@ -887,7 +887,7 @@ nearest that way (to the nearest thing that way where none linked to it
 is), Enter opens its drawer, `o` its page, Escape closes the drawer and
 then chooses nothing, `/` goes to the filter (Enter there goes back to the
 graph at the first thing found), `d` switches 2D and 3D, `0` fits it to
-its room and `+` and `-` zoom. Each is a command, in System › Keys
+its room and `+` and `-` zoom. Each is a command, in System › Hotkeys
 under *On a graph or a chart*, to be bound again there; the same `+`,
 `-` and `0` zoom a chart where the keyboard is on its plot.
 

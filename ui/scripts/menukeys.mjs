@@ -212,16 +212,16 @@ try {
   // ---- a key of Ada's own, with Vim mode on: j and k are the menu's, not the page's
   await cli('keymap', 'set', 'ctrl+shift+w', 'workspace.choose');
   await cli('keymap', 'vim', 'on');
-  // Heard by the page as they are kept: Settings › Keys says both, and the menu is then opened over it.
+  // Heard by the page as they are kept: System › Hotkeys says both, and the menu is then opened over it.
   await page.keyboard.press('Control+Shift+P');
   const palette = page.locator('.commands-dialog');
   await palette.waitFor();
-  await palette.locator('.palette-input').fill('Open Settings at Keys');
+  await palette.locator('.palette-input').fill('Open System at Hotkeys');
   await palette.locator('.command-line[data-command="settings.keys"]').waitFor();
   await page.keyboard.press('Enter');
   const keys = page.locator('.keys-panel');
   await keys.locator('[data-command="workspace.choose"] .keys[aria-label="Ctrl Shift W"]').waitFor();
-  await until('Vim mode on in Settings › Keys', () => [...document.querySelectorAll('.keys-panel input[role="switch"]')].some((one) => one.checked));
+  await until('Vim mode on in System › Hotkeys', () => [...document.querySelectorAll('.keys-panel input[role="switch"]')].some((one) => one.checked));
   await play('Control+Shift+W', 'own-vim');
   await lit('Control+Shift+W', 'own-vim');
 

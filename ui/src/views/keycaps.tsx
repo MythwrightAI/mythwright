@@ -1,5 +1,5 @@
 // Keys as they are drawn wherever a command's keys are shown (the palette,
-// the shortcuts, Settings › Keys): each press as key caps, presses one
+// the shortcuts, System › Hotkeys): each press as key caps, presses one
 // after another apart, written as the keyboard in front of the reader has
 // them (`keysShown`).
 

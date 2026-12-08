@@ -71,12 +71,12 @@ try {
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
   expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Version']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
-  for (const name of ['Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+  for (const name of ['Appearance', 'Hotkeys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   // Each with its mark (card 1108), drawn as a side panel line's is.
-  const MARKS = { appearance: 'design', keys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
+  const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
   const marked = await nav.locator('.settings-nav-item').evaluateAll((all) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--faint)';
@@ -116,8 +116,8 @@ try {
 
   // ── A long section scrolls by itself; the list and the title never move, and another section shows from its top
   //    (card 1056) ──
-  await nav.locator('[data-section="keys"]').click();
-  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  await nav.locator('[data-section="hotkeys"]').click();
+  await page.locator('.settings-shown[data-section="hotkeys"]').waitFor();
   const still = () =>
     page.evaluate(() => {
       const box = (one) => one && one.getBoundingClientRect();
@@ -166,8 +166,8 @@ try {
   const menuBox = await menu.boundingBox();
   const shownBox = await page.locator('.settings-shown').boundingBox();
   expect(`the menu over what it shows, got ${JSON.stringify([menuBox, shownBox])}`, menuBox && shownBox && menuBox.y + menuBox.height <= shownBox.y + 1);
-  await menu.selectOption('keys');
-  await page.locator('.settings-shown[data-section="keys"]').waitFor();
+  await menu.selectOption('hotkeys');
+  await page.locator('.settings-shown[data-section="hotkeys"]').waitFor();
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing scrolling sideways, got ${sideways}`, sideways <= 0);
   await page.screenshot({ path: `${out}/settingsnav-4-narrow-${scheme}.png` });
@@ -177,7 +177,7 @@ try {
   const small = await phone.newPage();
   small.on('pageerror', (err) => problems.push(err.message));
   await small.goto(`${url}/settings/keys`);
-  await small.locator('.settings-shown[data-section="keys"]').waitFor();
+  await small.locator('.settings-shown[data-section="hotkeys"]').waitFor();
   const phoneMenu = small.locator('.settings-menu');
   expect('the keys\' mark beside the menu', (await phoneMenu.locator('.settings-nav-mark svg').getAttribute('data-sign')) === 'keys');
   await phoneMenu.locator('select').selectOption('devices');

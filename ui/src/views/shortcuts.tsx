@@ -37,7 +37,7 @@ export function Shortcuts() {
           ))}
       </div>
       <div class="palette-foot">
-        <span class="grow">Keys held together are side by side. System › Keys changes them; Ctrl Shift P lists every command.</span>
+        <span class="grow">Keys held together are side by side. System › Hotkeys changes them; Ctrl Shift P lists every command.</span>
         <span class="kbd">Esc</span>
         <span>close</span>
       </div>
