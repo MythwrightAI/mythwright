@@ -14,7 +14,7 @@
 .grid th.grid-button { z-index: 5; }
 /* The last stands at the scroller's edge, inside its room at the right (`--side`), which it paints in its own ground:
    cells scrolled under it are seen nowhere to its right. */
-.grid tr > .grid-button:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--bg0); }
+.grid tr > .grid-button:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--grid-ground, var(--bg0)); }
 .grid tbody tr:hover td.grid-button { background: var(--bg1); }
 .grid td.grid-button { padding: 0 calc(var(--button-pad) / 2); vertical-align: middle; }
 .row-buttons { display: flex; align-items: center; gap: var(--button-gap); min-width: 0; }

@@ -367,7 +367,10 @@ try {
   const fromActivity = page.locator(`.view tr[data-run="${ran}"]`);
   await fromActivity.waitFor();
   await page.locator(`.tab[data-key="run:${ran}"] .tab-close, .tab[data-key="run:${ran}"] button[aria-label^="Close"]`).first().click().catch(() => {});
+  // Pressed, it is peeked at in the drawer (card 1103); the drawer's Open in new tab opens its page.
   await fromActivity.click();
+  await page.locator('.drawer[data-rest] .run-peek').waitFor();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Open in new tab', exact: true }).click();
   await showing.and(page.locator(`[data-key="run:${ran}"]`)).waitFor();
   await runPage.waitFor();
 

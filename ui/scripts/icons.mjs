@@ -152,7 +152,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    if (table !== 'board') await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
   };
   /** The head of a column, by what the column is called. */
   const head = (page, column) => page.locator('table.grid thead th', { has: page.locator('.grid-head .truncate', { hasText: new RegExp(`^${column}$`) }) });
@@ -347,7 +347,7 @@ try {
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
   expect('the panel to stay as the pointer crosses to it', (await panel(page).count()) === 1);
   expect('nothing on the page to move as the pointer crosses to the panel', (await standing(page)) === before);
-  await page.getByRole('heading', { name: 'Shop plain', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Plain', level: 1 }).click();
   await panel(page).waitFor({ state: 'detached' });
   expect('a press outside to choose nothing', (await icons(page, 'Title')) === 0);
   // The head it was opened from closes it too, and opens nothing by that press.

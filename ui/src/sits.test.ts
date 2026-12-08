@@ -142,6 +142,22 @@ test('what a table called something for people counts its rows by is the last wo
   assert.deepEqual(rowWords({ name: 'entries', title: 'A/B attempts' }), { one: 'attempt', many: 'attempts' });
 });
 
+test('a table called as its project is, or whose rows would be called so, counts its rows as rows (card 1112)', () => {
+  const nephilim = ['nephilim', 'Nephilim'];
+  assert.deepEqual(rowWords({ name: 'nephilim' }, nephilim), { one: 'row', many: 'rows' });
+  assert.deepEqual(rowWords({ name: 'nephilim', title: 'Nephilim' }, nephilim), { one: 'row', many: 'rows' });
+  // Called only what its project is, its title says nothing of its rows: they go by its name, where that says something.
+  assert.deepEqual(rowWords({ name: 'table-1', title: 'nephilim' }, nephilim), { one: 'row', many: 'rows' });
+  assert.deepEqual(rowWords({ name: 'characters', title: 'Nephilim' }, nephilim), { one: 'character', many: 'characters' });
+  assert.equal(counted({ name: 'records', title: 'nephilim' }, [row('records', 1, {})], nephilim), '1 record');
+  // A project of several words: called it whole, or by its last word, is no word for a row.
+  assert.deepEqual(rowWords({ name: 'stuff', title: 'Corner shop' }, ['corner-shop', 'Corner shop']), { one: 'row', many: 'rows' });
+  assert.deepEqual(rowWords({ name: 'shops' }, ['shops', 'Shops']), { one: 'row', many: 'rows' });
+  // Another table of the project keeps its own words.
+  assert.deepEqual(rowWords({ name: 'builds' }, nephilim), { one: 'build', many: 'builds' });
+  assert.equal(newSaid(rowWords({ name: 'nephilim', title: 'nephilim' }, nephilim).one), 'New');
+});
+
 test('a table\'s New button is named after its rows where it has a word for them, and is New where they are rows', () => {
   assert.equal(newSaid(rowWords({ name: 'builds' }).one), 'New build');
   assert.equal(newSaid(rowWords({ name: 'entries', title: 'A/B attempts' }).one), 'New attempt');

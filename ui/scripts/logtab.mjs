@@ -104,7 +104,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await twist.click();
     await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Runs', exact: true }).first().click();
-    await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
     await page.locator('tr[data-row="shop-runs-1"]').waitFor();
   };
   /** Presses Open beside the log's words in a row, pointed at first as a person would. */

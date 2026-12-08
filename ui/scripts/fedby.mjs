@@ -248,7 +248,7 @@ try {
   const triggers = await fedPage.locator('.process-triggers').innerText();
   expect(`its Triggers to name build.ran and no hole, got "${triggers}"`, triggers.trim() === 'build.ran' && !triggers.includes('${'));
   // Where it was opened from: its project first, then the table it fills by what people call it.
-  const path = (await page.locator('.view:not([hidden]) .sametab-trail').innerText()).replace(/\s+/g, ' ').trim();
+  const path = (await page.locator('.view:not([data-away]) .sametab-trail').innerText()).replace(/\s+/g, ' ').trim();
   expect(`its path to begin with its project and the table, got "${path}"`, path === 'Shop › Build times › Build times');
   await page.screenshot({ path: `${out}/fedby-4-triggers.png` });
   // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out.

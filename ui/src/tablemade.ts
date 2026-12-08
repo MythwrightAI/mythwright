@@ -5,13 +5,6 @@
 
 import { tableTitled } from './called.ts';
 
-/** How a table made from the side panel may first be laid out, with what each is called. Only those its first column allows. */
-export const LAYOUTS: { kind: string; called: string }[] = [
-  { kind: 'table', called: 'Table' },
-  { kind: 'list', called: 'List' },
-  { kind: 'gallery', called: 'Gallery' },
-];
-
 /** What a name comes to as everything knows a table by it: lowercase letters and digits, words joined by one dash (`kernel::text::slug`). */
 export function slugOf(text: string): string {
   let out = '';
@@ -46,16 +39,17 @@ export function tableNamed(typed: string, names: string[], project: string): Nam
 }
 
 /**
- * What `std/table` is applied with for a table made so: its steps run even where an instance under its key is there
+ * What `std/table` is applied with for a table made so, laid out as a table (card 1087: its views are chosen after,
+ * as Notion's are): its steps run even where an instance under its key is there
  * as it was asked (`force`), as it is once a table made so was removed and deleted for good, so that the table is made
  * again and not left as that instance was.
  */
-export function applied(project: string, named: Named, layout: string, environment: string | null) {
+export function applied(project: string, named: Named, environment: string | null) {
   return {
     blueprint: 'std/table',
     project,
     key: named.key,
-    params: { name: named.name, title: named.title, layout },
+    params: { name: named.name, title: named.title, layout: 'table' },
     ...(environment ? { environment } : {}),
     force: true,
     wait: true,

@@ -340,8 +340,9 @@ try {
   const line = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^The board$/ }) }).first();
   await line.getByText('staging', { exact: true }).waitFor();
   await page.screenshot({ path: `${out}/projectenvs-5-activity.png` });
+  // Its page in a tab of its own: a plain Open peeks at it in the drawer (card 1103).
   await line.locator('td.grid-title').hover();
-  await line.locator('.grid-open').click();
+  await line.locator('.grid-open').click({ modifiers: ['Control'] });
   await page.locator('.view-head', { hasText: 'std/board · 1 child · under staging' }).first().waitFor();
   await actsOf(page, page.locator('.view-head')).getByRole('button', { name: 'Details', exact: true }).click();
   await page.locator('[data-under]', { hasText: 'under staging' }).waitFor();

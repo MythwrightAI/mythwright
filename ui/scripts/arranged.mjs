@@ -114,7 +114,7 @@ try {
       await page.locator('.view-head h1', { hasText: 'Shop board' }).waitFor();
       await detailLine(page, new RegExp(`^${name}`));
       await drawerAtRest(page).getByRole('button', { name: 'Open as a tab', exact: true }).click();
-      await page.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, level: 1 }).waitFor();
+      await page.getByRole('heading', { name, exact: true, level: 1 }).waitFor();
     },
   });
   const agents = shown('Team');
@@ -123,7 +123,7 @@ try {
   const table = page.locator('table.grid');
   await table.locator('tr[data-row="shop-agents-3"]').waitFor();
   const head = (await page.locator('.view-head h1').innerText()).trim();
-  expect(`the page to be the project's team, got ${head}`, head === 'Shop Team');
+  expect(`the page to be the project's team, got ${head}`, head === 'Team');
   const cell = (label) => table.getByRole('button', { name: label, exact: true });
   const words = async (label) => (await cell(label).innerText()).trim();
   expect(`the fleet to start with one who works and nobody who reviews, got ${await words('Count of worker')} and ${await words('Count of reviewer')}`, (await words('Count of worker')) === '1' && (await words('Count of reviewer')) === '0');

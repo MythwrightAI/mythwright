@@ -109,7 +109,7 @@ try {
   };
   const show = async (page) => {
     await page.goto(`${url}/learn/quiz`);
-    await page.getByRole('heading', { name: 'Learn quiz', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Quiz', level: 1 }).waitFor();
     await page.locator('table.grid tbody tr[data-row]').first().waitFor();
   };
   const line = (page, title) => page.locator('table.grid tbody tr[data-row]', { hasText: title });

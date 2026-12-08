@@ -206,6 +206,8 @@ export function TableLayout(props: TableProps) {
   const pinsAt = heldAt(pinned_);
   const pinStyle = (nth: number) => `--right:${pinsAt[nth]};--bw:${columnWidth(pinned_[nth]!.buttons, pinned_[nth]!.headed)}`;
   const pins = (cell: (field: Field, style: string) => ComponentChildren) => buttons.map((field, nth) => cell(field, pinStyle(nth)));
+  // The + that adds a column, held to the right edge before the buttons (card 1088): in sight wherever it is scrolled.
+  const addsStyle = `--right:${pinned_.length === 0 ? '0px' : `calc(${pinned_.map((one) => columnWidth(one.buttons, one.headed)).join(' + ')})`}`;
   // The columns that stay while the rest are scrolled sideways, each told where it begins.
   const { table, stay, left } = useStaying(frozen(drawnColumns, view?.freezes), drawnColumns.join(' '));
   // How wide each column is where the view says (`widths.ts`): its cells say so, by the size of the reader's text.
@@ -332,7 +334,8 @@ export function TableLayout(props: TableProps) {
                     onClick={(event) => {
                       // What a relation names is opened by a press on it, here as in a cell that is written (card 1096).
                       if (props.of && openedFrom(event, field, props.of.project, props.named ?? {})) return;
-                      if (field === title && !hand) props.onOpen(row);
+                      // With Ctrl or Cmd, as its Open, in a tab of its own (card 1103).
+                      if (field === title && !hand) props.onOpen(row, event.ctrlKey || event.metaKey);
                     }}
                   >
                     <span class={classes('cell-words', relation(field) && props.of && 'cell-linked')}>
@@ -369,7 +372,7 @@ export function TableLayout(props: TableProps) {
               </td>
             );
           })}
-          {adds && <td class="grid-adds" aria-hidden="true" />}
+          {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
           {pressing &&
             pins((field, style) => (
               <td key={field.name} class="grid-button" style={style}>
@@ -436,7 +439,7 @@ export function TableLayout(props: TableProps) {
                 </th>
               ))}
               {/* Over the place a column is added from: no heading, and no head. */}
-              {adds && <td class="grid-adds" aria-hidden="true" />}
+              {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
               {pins((field, style) => <td key={field.name} class="grid-button" style={style} aria-hidden="true" />)}
             </tr>
           )}
@@ -458,7 +461,7 @@ export function TableLayout(props: TableProps) {
               </th>
             ))}
             {adds && heads && props.of && (
-              <th class="grid-adds">
+              <th class="grid-adds" style={addsStyle}>
                 <AddHead of={props.of} fields={heads.fields} groups={heads.groups} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
               </th>
             )}
@@ -530,7 +533,7 @@ export function TableLayout(props: TableProps) {
                   </td>
                 );
               })}
-              {adds && <td class="grid-adds" aria-hidden="true" />}
+              {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
               {pins((field, style) => <td key={field.name} class="grid-button" style={style} />)}
             </tr>
           )}

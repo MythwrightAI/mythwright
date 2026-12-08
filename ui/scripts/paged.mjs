@@ -58,6 +58,7 @@ import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { draftDo } from './drafted.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -228,7 +229,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const page = await opened(context);
   await show(page, 'Runs');
-  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
   await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
   await rows(page).first().waitFor();
 
@@ -308,7 +309,7 @@ try {
   await pager().waitFor({ state: 'detached' });
   expect(`Off kept from the pager too, got ${JSON.stringify(await draft())}`, (await draft())?.pages === 0);
   expect('the keyboard in the table once the pager is gone', await page.locator('.split .grid-scroll').evaluate((box) => box.contains(document.activeElement)));
-  await page.locator('.view-drafted').getByRole('button', { name: 'Reset' }).click();
+  await draftDo(page, 'Reset');
   await pagerSays(page, 'Page 1 of 120');
 
   // ---- the reader's own setting says what a view that says nothing shows
@@ -326,12 +327,12 @@ try {
 
   // ---- fewer rows than a page: no pager; two pages, and a row added from the first brought into view on the second
   await show(page, 'Notes');
-  await page.getByRole('heading', { name: 'Shop notes', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Notes', level: 1 }).waitFor();
   await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.split table.grid tbody tr[data-row]').length === 12);
   expect('no pager where there are fewer rows than a page', (await page.locator('.split [data-pager]').count()) === 0);
   await show(page, 'Tasks');
-  await page.getByRole('heading', { name: 'Shop tasks', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Tasks', level: 1 }).waitFor();
   await pagerSays(page, 'Page 1 of 2');
   await pageIs(page, 1, 50, 'the first tasks');
   await page.locator('.split .grid-new').click();
@@ -359,7 +360,7 @@ try {
 
   // ---- Load limit, from the Tools panel: 50 a page, a draft of the reader's
   await show(page, 'Runs');
-  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
   await pagerSays(page, 'Page 1 of 120');
   await toolsShown(page);
   if (await line(page, 'load').count()) await line(page, 'load').click();
@@ -427,13 +428,13 @@ try {
   await pageIs(page, 1, 50, 'the first page, typed');
 
   // ---- saved for everyone: the view says 50 a page when it is read again
-  await page.getByRole('button', { name: 'Save for everyone' }).click();
+  await draftDo(page, 'Save for everyone');
   await page.locator('.view-drafted').waitFor({ state: 'detached' });
   const kept = await (await fetch(`${url}/api/collections/shop/runs/views`, { headers: { authorization: `Bearer ${key}` } })).json();
   expect(`the view kept with 50 a page, got ${JSON.stringify(kept.views)}`, kept.views.find((one) => one.name === 'runs')?.pages === 50);
   from = asked.length;
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
   await pagerSays(page, 'Page 1 of 120');
   await pageIs(page, 1, 50, 'the first page, read again');
   // Read afresh, a page is asked for and nothing past it: each page as it is turned, by the rank its first row has.
@@ -537,7 +538,7 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
   const small = await opened(phone, true);
   await show(small, 'Runs', true);
-  await small.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await small.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
   await pagerSays(small, 'Page 1 of 120');
   // The side panel goes once a thing is opened from it; the table is scrolled down to its foot, not sideways.
   await sideSettled(small);

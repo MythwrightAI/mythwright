@@ -211,7 +211,7 @@ try {
   };
 
   // ---- from the column's menu: Options, failed given Red
-  await show('Builds', 'Shop builds');
+  await show('Builds', 'Builds');
   await page.getByRole('tab', { name: /^All/ }).click();
   await grid().locator('tbody tr[data-row]').first().waitFor();
   const dark = await hues();
@@ -358,7 +358,7 @@ try {
   await page.waitForFunction((light) => document.documentElement.hasAttribute('data-light') === light, scheme === 'light');
 
   // ---- a table only what keeps it writes: Options all the same, for its colours
-  await show('Runs', 'Shop runs');
+  await show('Runs', 'Runs');
   await grid().locator('tbody tr[data-row]').first().waitFor();
   await openMenu('Result');
   const kept = await lines();

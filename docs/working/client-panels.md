@@ -274,7 +274,8 @@ checks in `client-checks.md`.
   (`views/tablemade.tsx`, over `ui/src/tablemade.ts`), offered to whoever may write the project and
   holds `blueprints:run`. It applies `std/table` for the project as the caller under key
   `table-<name>` and puts the table in the folder asked; a stop between the two leaves it at the end
-  of the list.
+  of the list. Its dialog asks its name alone (and the environment, below): it is made as a table, and its
+  views, laid out any way, are chosen after, as Notion's are (card 1087).
 - A name the project already has a table of is refused before asking, by the daemon's slug rule
   (`slugOf`, `reader::expr::slug`), and again by the daemon: `std/table` passes `anew` to
   `collection.ensure`, which refuses a table something else declared. Something new that makes a
@@ -613,6 +614,17 @@ checks in `client-checks.md`.
   (`aside`), unless it failed, when it is always shown, its note red; views this browser kept from
   before are offered Processes once (`offerOnce`). Each colours the note's cell red where the process failed and amber where
   it went on past what it says (`NOTE_COLOURS`, the view's own colours).
+- **A row's Open peeks at what it names in the drawer** (card 1103, `views/rowpeek.tsx`, as a library's documents are,
+  card 872): a process's Open (and its title pressed) in Processes and on a project's Pipelines page, and a run of
+  Recent runs pressed, open its page in the drawer (`InstanceView`, `PipelineRun`), Activity staying the tab and the
+  row marked; the drawer's head offers Open in new tab; Down and Up, where nothing written in has the keyboard, take it
+  to the row after or before; Ctrl or Cmd, or the middle button, open it as it opened before (`placeFrom`: in a
+  table's place where it was pressed there, else a tab of its own); on a phone it is opened as its page. A conductor's
+  Open reads about it in the drawer, as it did.
+- **Its card reaches the window's foot** (card 1104, `.activity-filled` in `activity.css`): while Processes shows the
+  page is as tall as the window, the card takes what is left under the head and its table scrolls inside it, its
+  count and page controls held at its bottom (sticky in the table's foot). A window too short for that (under 560 px
+  tall) keeps the card as it was, at most 72% of the window.
 - **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
   with cases): under it each project's conductor and what was applied for no project; under a
   project's conductor what it looks after, and what of the project nothing looks after (so that

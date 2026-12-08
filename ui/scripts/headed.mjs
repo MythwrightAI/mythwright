@@ -158,7 +158,7 @@ try {
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
-    if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
+    if (table !== 'board') await page.getByRole('heading', { name: `${table.charAt(0).toUpperCase()}${table.slice(1)}`, exact: true, level: 1 }).waitFor();
   };
   /** The table a page is showing (the one in the drawer, where `within` says so), its heads by what each is called, and the menu of a head. */
   const grid = (page, within = '') => page.locator(`${within} table.grid`.trim());
@@ -256,7 +256,8 @@ try {
   };
 
   const scheme = process.env.SCHEME ?? 'dark';
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  // 900 tall: a table's head stands a little lower under its project's path (card 1112), and its tallest menu still has room under it.
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
   const { page, counted } = await opened(context);
 
   // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways; each sent
@@ -386,7 +387,7 @@ try {
     return { tick: tick ? getComputedStyle(tick).color : null, accent };
   });
   expect(`the tick of the line in force in grey, got ${JSON.stringify(ticked)}`, ticked.tick !== null && ticked.tick !== ticked.accent);
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).click();
   await menu(page).waitFor({ state: 'detached' });
   await open(page, 'Points');
   await pressed(page, 'Points').click();
@@ -750,7 +751,7 @@ try {
   await choose(page, 'Sum');
   await page.locator(`${DRAWER} tr.grid-figures td[data-figure="count"]`).getByText('Sum').waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();
-  await page.getByRole('heading', { name: 'Shop Team', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Team', exact: true, level: 1 }).waitFor();
   await page.keyboard.press('Escape');
   await drawerAtRest(page).waitFor({ state: 'detached' });
   // The still copy of the drawer that was put away goes out the way it came, a moment longer on a busy machine, and holds

@@ -66,21 +66,23 @@
 .tune-add, .tune-clear { height: calc(26px * var(--tall)); padding: 0 8px; gap: 5px; color: var(--dim); }
 /* A view the reader changed and keeps to themselves until saved for everybody (`views/drafted.tsx`), on every page
    that lays a table out; and the lock in the tab of a view only its owner sees. */
-/* What is changed and only the reader sees, over what is done with it, at the right of the row of tools: drawn over the
-   row's own room (and the little room around it), so that nothing under it moves as it comes and goes. */
-.view-drafted { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; color: var(--dim); font-size: calc(12px * var(--size)); background: var(--bg0); padding-left: 8px; }
+/* What is changed and only the reader sees, and what is done with it, one quiet line at the right of the row of tools,
+   just before New (card 1113): drawn over the row's own room (and the little room around it), so that nothing under it
+   moves as it comes and goes. Its buttons are quiet; the row's one orange button is New. */
+.view-drafted { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: row; align-items: center; gap: 4px; min-width: 0; color: var(--dim); font-size: calc(12px * var(--size)); white-space: nowrap; background: var(--bg0); padding-left: 8px; }
 .view-drafted .sign { flex: none; }
-.view-drafted-said { display: inline-flex; align-items: center; gap: 6px; }
-.view-drafted-acts { display: flex; align-items: center; gap: 6px; }
-.view-drafted button { height: calc(24px * var(--tall)); padding: 0 10px; }
+.view-drafted-said { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+.view-drafted button { height: calc(24px * var(--tall)); padding: 0 8px; color: var(--dim); }
+.view-drafted button:hover { color: var(--text); }
+.view-drafted button.view-drafted-save { color: var(--text); font-weight: 600; }
+/* Where the row has no room for that line beside its own, a … with the lock, whose menu says and offers the same. */
+.view-drafted.view-drafted-folded { padding-left: 4px; }
+.view-drafted .view-draft-more { display: inline-flex; align-items: center; gap: 2px; height: calc(28px * var(--tall)); padding: 0 6px; }
+@media (max-width: 760px), (pointer: coarse) {
+  .view-drafted .view-draft-more { height: 44px; min-width: 44px; justify-content: center; }
+}
 .view-tab-lock { display: inline-flex; margin-left: 4px; color: var(--dim); }
 .view-who { display: block; max-width: 260px; white-space: normal; font-size: calc(12px * var(--size)); }
-/* On a narrow page the row wraps and has no room at its end to spare: there it is a line of its own under the row; and
-   so where the row is too narrow for it beside the row's own, as it is with the Tools panel beside the table. */
-.view-drafted.view-drafted-under { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
-@media (max-width: 760px) {
-  .view-drafted { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
-}
 /* How many of the records a filtered view shows, under its chips (`views/laid.tsx`). */
 .view-counted { flex-basis: 100%; margin: 0; font-size: calc(12px * var(--size)); }
 /* Touched: a view's Filter and Sort lists, their box and their choices, a finger's height. */

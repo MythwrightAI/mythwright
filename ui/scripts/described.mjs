@@ -145,7 +145,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await twist.click();
     await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Runs', exact: true }).first().click();
-    await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
   };
   const grid = (on = page) => on.locator('.table-main table.grid');
   const head = (on = page) => grid(on).locator('thead th[data-column="lane"] .grid-head');

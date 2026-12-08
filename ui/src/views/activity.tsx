@@ -12,7 +12,8 @@ import { coalesce } from '../events.ts';
 import { line } from '../log.ts';
 import { only } from '../narrowing.ts';
 import { shown } from '../narrowed.ts';
-import { placeFrom, placing } from './sametab.tsx';
+import { placing } from './sametab.tsx';
+import { peekRow, useRowPeekKeys } from './rowpeek.tsx';
 import { ProcessesPanel } from './processes.tsx';
 import { Badge, Pills, Prose, useEvents } from '../ui.tsx';
 import { duration, when } from '../util.ts';
@@ -86,11 +87,17 @@ export function Activity() {
   useEvents(['system.*', ...CONDUCTED], readLog, [readLog]);
 
   const byId = useMemo(() => new Map((instances ?? []).map((one) => [one.id, one])), [instances]);
+  // Down and Up take a run peeked at in the drawer to the run after or before it (card 1103).
+  const runsBox = useRef<HTMLDivElement>(null);
+  useRowPeekKeys('run', () => runsBox.current, (id) => peekRow({ kind: 'run', id }, 'Run'));
 
   return (
-    <div>
+    // While Processes shows, the page is as tall as the window and its card reaches the window's foot (card 1104).
+    <div class={showing === 'processes' ? 'activity-page activity-filled' : 'activity-page'}>
       <div class="view-head">
         <h1>Activity</h1>
+        {/* What narrows the page, on the title's line at its right; the tabs on a row of their own under it (card 1101). */}
+        <span class="grow" />
         <Narrow />
         {/* Running or all: of the processes, and shown with them. */}
         {showing === 'processes' && (
@@ -126,7 +133,7 @@ export function Activity() {
         )}
 
         {showing === 'runs' && (
-        <div class="panel">
+        <div class="panel" ref={runsBox}>
           <div class="panel-head">
             <h2>Recent runs</h2>
           </div>
@@ -144,7 +151,16 @@ export function Activity() {
               </thead>
               <tbody>
                 {runs.map((run) => (
-                  <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" {...placing({ kind: 'run', id: run.id })} onClick={() => placeFrom({ kind: 'run', id: run.id })}>
+                  <tr
+                    key={run.id}
+                    class="clickable"
+                    data-run={run.id}
+                    title="Open this run in the drawer; with Ctrl, in a tab of its own"
+                    {...placing({ kind: 'run', id: run.id })}
+                    // Peeked at in the drawer, as a process's Open is (card 1103); Ctrl, or the middle button, a tab of its own.
+                    onClick={(event) => peekRow({ kind: 'run', id: run.id }, byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : 'Run', event.ctrlKey || event.metaKey)}
+                    onAuxClick={(event) => event.button === 1 && peekRow({ kind: 'run', id: run.id }, 'Run', true)}
+                  >
                     <td class="muted">{when(run.started)}</td>
                     <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : <Running id={run.instance} plain />}</td>
                     <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>

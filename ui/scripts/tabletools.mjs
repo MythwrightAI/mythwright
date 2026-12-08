@@ -174,11 +174,13 @@ try {
       };
       const panel = document.querySelector('.view .table-with > .table-tools');
       const view = panel?.closest('.view');
-      return { view: box(view), panel: box(panel), head: box(view?.querySelector('.split > .view-head')), tabs: box(document.querySelector('.tabs')) };
+      // A table's head has its project's path above it (card 1112): the two together are what starts at the top.
+      const path = view?.querySelector('.table-main > .sametab-trail');
+      return { view: box(view), panel: box(panel), head: box(view?.querySelector('.split > .view-head')), top: box(path ?? view?.querySelector('.split > .view-head')), tabs: box(document.querySelector('.tabs')) };
     });
     const told = JSON.stringify(at);
     expect(`${where}: the panel, its page and its head to be drawn, got ${told}`, at.view && at.panel && at.head);
-    expect(`${where}: the panel to start at the top of the page's area, level with its head, got ${told}`, Math.abs(at.panel.top - at.view.top) <= 0.5 && Math.abs(at.head.top - at.view.top) <= 0.5);
+    expect(`${where}: the panel to start at the top of the page's area, level with its head (its path above it), got ${told}`, Math.abs(at.panel.top - at.view.top) <= 0.5 && Math.abs(at.top.top - at.view.top) <= 0.5);
     expect(`${where}: the panel to reach the foot of the page's area, got ${told}`, Math.abs(at.panel.bottom - at.view.bottom) <= 0.5);
     expect(`${where}: the head's row to end before the panel, got ${told}`, at.head.right <= at.panel.left + 0.5);
     expect(`${where}: the row of tabs to be over the page and the panel, got ${told}`, !at.tabs || at.tabs.bottom <= at.panel.top + 0.5);
@@ -218,7 +220,7 @@ try {
   const page = await context.newPage();
   await signIn(page);
   await show(page, 'Stock');
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).waitFor();
   await rowsAre(page, ['1', '2', '3', '4', '5'], 'the stock as it was added');
   expect('no panel before it is asked for', (await panel(page).count()) === 0);
 
@@ -334,7 +336,7 @@ try {
   // What declared it is shown in the table's place, under a path back to it (card 799), which brings the panel back as it was.
   await panel(page).locator('[data-source]').click();
   await page.locator('.view .blueprint-page[data-blueprint^="stock"]').waitFor();
-  await page.locator('.view .sametab-trail .sametab-back').click();
+  await page.locator('.view:not([data-away]) .sametab-trail .sametab-back').click();
   await atRest(page).waitFor();
   await shownTab(page, 'Automations');
   await panel(page).getByRole('button', { name: 'Back to Settings' }).click();

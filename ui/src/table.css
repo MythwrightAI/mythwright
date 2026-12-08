@@ -27,7 +27,11 @@
    is a stacking of its own (`z-index: 0`), so that the line, its sticky heads and the buttons held at its right edge
    are over its rows and never over the drawer, which a button's press opens over it. */
 .table-body:has(> .grid-scroll) { position: relative; z-index: 0; }
-.table-body:has(> .grid-scroll)::before { content: ""; position: absolute; z-index: 7; top: -2px; left: 0; right: 0; height: 3px; background: var(--bg0); pointer-events: none; }
+.table-body:has(> .grid-scroll)::before { content: ""; position: absolute; z-index: 7; top: -2px; left: 0; right: 0; height: 3px; background: var(--grid-ground, var(--bg0)); pointer-events: none; }
+/* What the table lies on, where that is not the page's ground: a card's (Activity's Processes, card 1102), which the
+   line over its head and the room at its right edge are painted in, so that no line of the page's darker ground shows
+   at the card's edges. */
+.panel { --grid-ground: var(--bg1); }
 /* Each cell after the first, said as not the first (`:not(:first-child)`) and not as one after another (`td + td`): a
    rule of one cell after another had every row drawn worked out again each time a row was put in or taken out, which a
    table drawn a window at a time does at each step of the wheel (`boardrows.mjs`). So has every rule of the kind that a

@@ -178,7 +178,7 @@ try {
   };
 
   // ---- a run, opened from its table
-  await show('Runs', 'Shop runs');
+  await show('Runs', 'Runs');
   await page.getByRole('tab', { name: /^All/ }).click();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().waitFor();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().hover();
@@ -200,7 +200,7 @@ try {
   await held('a run from its chart');
 
   // ---- a note, opened from its table
-  await show('Notes', 'Shop notes');
+  await show('Notes', 'Notes');
   await page.locator('.table-main table.grid tbody tr[data-row]').first().waitFor();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().hover();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().locator('.grid-open').click();

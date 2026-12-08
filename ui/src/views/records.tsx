@@ -27,6 +27,7 @@ import { coalesce } from '../events.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
 import { tableCalled } from '../called.ts';
+import { TableTitle } from './tabletitle.tsx';
 import { columns as columnsOf, filled, keptIn, knownBy, titleField } from '../table.ts';
 import { shownOf } from '../shownif.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
@@ -49,6 +50,7 @@ import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { worn } from '../clock.ts';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
+import { Trail } from './sametab.tsx';
 import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
@@ -173,7 +175,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
       {back && (
         <div class="row-acts">
           <button type="button" class="ghost link sits-back" onClick={back}>
-            ‹ All {rowWords(table).many}
+            ‹ All {rowWords(table, [project, projectName(project)]).many}
           </button>
         </div>
       )}
@@ -181,7 +183,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
       <Whole
         // On the line of its tabs, at their right (card 880). A document and a mockup have addresses of their own, as files; a card is its board's.
         acts={table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
-        project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
+        project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table, [project, projectName(project)]).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }
@@ -219,7 +221,7 @@ function firstHere(event: KeyboardEvent): void {
   closeOpen();
 }
 
-export function RecordsView({ project, name, aside }: { project: string; name: string; aside?: boolean }) {
+export function RecordsView({ project, name, aside, trail }: { project: string; name: string; aside?: boolean; trail?: boolean }) {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
   // `null` while they are first being read.
   // What was read is shown at once when its tab shows again, and read again behind.
@@ -371,7 +373,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const fields = columnsOf(table.fields);
   const people: Person[] = agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name }));
   // What one of its rows is called and what several are: in the words it is called for people where it is (`A/B attempts`).
-  const words = rowWords(table);
+  // A word that would only repeat its project's name says nothing of a row (card 1112).
+  const words = rowWords(table, [project, projectName(project)]);
   const what = words.one;
   const where = keptIn(table);
   // A table whose rows are written only by what keeps it is read here: nothing adds a row or changes one (`byhand.ts`).
@@ -454,15 +457,17 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         />
       )}
     >
+    {/* Its project the path above its head, which says its name alone (card 1112); the Tools panel stands beside both. */}
+    {trail && !aside && <Trail tab={{ kind: 'table', project, name }} />}
     <div class={aside ? 'split sits-table' : 'split'} ref={shown} onKeyDown={aside ? firstHere : undefined}>
       <div class="view-head">
         <Titled>
           {/* In the drawer its name is the drawer's own head. */}
           {/* What it is for, as its blueprint says, is said where its name is pointed at, and takes no line of the head. */}
           {!aside && (
-            <h1 title={table.description || undefined}>
-              {projectName(project)} {table.title_chosen || table.title || name}
-            </h1>
+            // Its name alone, as Notion's database title is: the project is the path above it (card 1112).
+            // Renamed in place, as a page's title is (card 1111, `tabletitle.tsx`).
+            <TableTitle project={project} table={table} />
           )}
           {(counted || rows) && (
             <span class="muted">

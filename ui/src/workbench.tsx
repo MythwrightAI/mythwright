@@ -813,7 +813,8 @@ function View({ tab }: { tab: Tab }) {
     case 'mockups':
       return <MockupsView project={tab.project} name={tab.name} />;
     case 'table':
-      return <RecordsView project={tab.project} name={tab.name} />;
+      // Its project is the path above it, beside which its Tools panel stands (card 1112), where no path is drawn over it.
+      return <RecordsView project={tab.project} name={tab.name} trail={!fromOf(tab)} />;
     case 'analytics':
       return <AnalyticsView project={tab.project} name={tab.name} />;
     case 'project':
@@ -914,7 +915,10 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'table': {
       // What people call it, where it is called something beside its name (`called.ts`).
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
-      return { glyph: kindSign('table', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
+      const project = projects.value.find((p) => p.id === tab.project)?.name ?? tab.project;
+      const called = table?.title_chosen || table?.title || tab.name;
+      // Called as its project is, it is said once (card 1112: `nephilim nephilim`).
+      return { glyph: kindSign('table', 12), title: called.trim().toLowerCase() === project.trim().toLowerCase() ? project : `${project} ${called}` };
     }
     case 'analytics':
       return { glyph: kindSign('analytics', 12), title: `${analysedTitle(tab.project, tab.name)} analytics` };

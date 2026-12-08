@@ -115,7 +115,7 @@ try {
       await page.goto(`${url}/shop/board`);
       const automations = await openPart(page, 'Automations');
       await automations.getByText('Pipelines and their triggers', { exact: true }).click();
-      const trail = page.locator('.view:not([hidden]) .sametab-trail');
+      const trail = page.locator('.view:not([data-away]) .sametab-trail');
       await trail.waitFor();
       const said = (await trail.innerText()).replace(/\s+/g, ' ');
       expect(`a path back to the board over Pipelines, got "${said}"`, /Board/.test(said) && /Pipelines/.test(said));

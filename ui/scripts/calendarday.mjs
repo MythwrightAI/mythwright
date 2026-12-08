@@ -87,7 +87,7 @@ try {
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await unfold(page, 'Shop');
   await resourcesOf(page).getByRole('button', { name: 'Days', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop days' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Days' }).waitFor();
 
   // ── Laid out as a calendar ─────────────────────────────────────────────
   await page.getByRole('button', { name: 'Add a view', exact: true }).click();
