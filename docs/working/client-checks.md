@@ -376,12 +376,15 @@ part of itself; that one is not run alone.
 - `todobox.mjs` (card 958): each to-do's box on the middle of its first line, by element boxes (within a pixel): a short
   item, one that wraps and an empty one begun with Enter, the caret's line for that, at every size and density of
   `looks.ts`, in the writer and where the page is read by one who may not change it (`.prose-todo`) (`todobox-*.png`).
-- `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
+- `prreview.mjs` (cards 921, 1038): a card in review on a branch, its fleet of nobody, read as a pull request at the top
+  of its Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above its worker's
+  two hand-backs, each one line (the latest first, its words nowhere in Details), above its two files (each folded, one
+  new), above its own fields; the latest hand-back opened from the keyboard over the window in its three parts, the arrow
+  key stepping to the one before and Escape giving the keyboard back to its line; at 390 wide, in a page of its own, the
+  same opened over the whole screen with its words within it; a file opened to its change, unified and side by side, the
+  new file whole, the two commits and the branch; the hand-back said (not asked) in Comments; Approve moving it to done
+  and merging its branch into the project's (`prreview-*-<scheme>.png`, SCHEME).
 - `carddocument.mjs` (card 983): a card in review whose branch makes a long note and changes a README: the note opens Rendered, drawn as a page draws it (its tables as tables), with an outline of its headings that brings one into view; Changes shows its diff; the changed README is folded, opens at its Changes, and Rendered shows it as the branch has it (`carddocument-*-<scheme>.png`).
-  Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
-  handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
-  change, unified and side by side, the new file whole, the two commits and the branch; the hand-back said (not asked) in
-  Comments; Approve moving it to done and merging its branch into the project's (`prreview-*.png`).
 - `tablecards.mjs` (card 942): plain tables as cards where their own room is narrow (`views/cardable.tsx`): Shop's
   Environments page a table at 1280, cards beside the drawer at 1280 and at 760 and 390; its Blueprints page a table at
   1280 and 760 (its columns fit) and cards at 390; what was run on its page a table at 1280 and cards at 390; at every

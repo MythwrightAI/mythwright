@@ -2,9 +2,9 @@
 // 2026-12-04: "i don't know exactly what im supposed to respond to here,
 // did the agent actually do anything?"), at the top of its Details, over its
 // own fields: where it waits on a person, a line that says so with Approve
-// beside Send back and how much its work changed; what its worker handed
-// back, in its three parts where it has them, with the pictures its worker
-// attached first; and what its work changed on its branch, each file with
+// beside Send back and how much its work changed; each hand-back of its
+// worker as one line, read over the window (`handback.tsx`, card 1038); and
+// what its work changed on its branch, each file with
 // the lines it adds and takes away and its change folded under it, unified
 // or side by side, the commits and the branch on the project's Git page.
 // What is read is the daemon's (`GET /api/board/items/{id}/diff?whole=true`,
@@ -20,16 +20,13 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import type { HistoryLine } from '../api.ts';
 import type { CardReview } from '../cardreview.ts';
 import { showGit } from '../gitshown.ts';
-import { shownAs } from '../recordfiles.ts';
 import { Prose, useEvents } from '../ui.tsx';
-import { ago, classes } from '../util.ts';
-import { PARTS, filesOf, handedBack, headingsOf, isDocument, partsOf, sideBySide, statSaid } from '../worked.ts';
+import { classes } from '../util.ts';
+import { filesOf, headingsOf, isDocument, sideBySide, statSaid } from '../worked.ts';
 import type { FileChange, Line } from '../worked.ts';
 import { useKept } from './returned.tsx';
-import { fileOf, useAttached } from './recordfiles.tsx';
 
 /** What a card's branch has, as the daemon reads it. */
 export interface Worked {
@@ -84,44 +81,6 @@ export function WaitingOnYou({ review, worked, approve, sendBack }: { review: Ca
         {review.by_hand === 'merge' && worked ? ' and merges its branch' : ''}; not right yet, say what is wrong and send it back.
       </span>
       {back ?? <div class="row">{button}</div>}
-    </section>
-  );
-}
-
-/** What the card's worker handed back last, in its three parts where it has them, the pictures its worker attached first. */
-export function HandedBack({ card, lines }: { card: string; lines: HistoryLine[] | null }) {
-  const line = lines ? handedBack(lines) : null;
-  const [attached] = useAttached(card);
-  if (!line) return null;
-  const words = String(line.data?.body ?? '');
-  const parts = partsOf(words);
-  // The worker's own pictures: a screenshot of what was made, which is read before the words where the work is something seen.
-  const pictures = (attached ?? []).filter((one) => shownAs(one.media) === 'picture' && one.by === line.actor);
-  return (
-    <section class="card-handback" aria-label="Handed back">
-      <div class="card-waiting-head">
-        <strong>Handed back by {line.who}</strong>
-        <span class="faint">{ago(line.ts)}</span>
-      </div>
-      {pictures.length > 0 && (
-        <div class="card-handback-pictures">
-          {pictures.map((one) => (
-            <a key={one.id} href={fileOf(one.id)} target="_blank" rel="noopener noreferrer" title={one.name}>
-              <img src={fileOf(one.id)} alt={one.name} loading="lazy" />
-            </a>
-          ))}
-        </div>
-      )}
-      {parts ? (
-        PARTS.map((name, at) => (
-          <div key={name} class="card-handback-part">
-            <span class="faint">{name}</span>
-            <Prose text={parts[at] || 'Nothing said.'} />
-          </div>
-        ))
-      ) : (
-        <Prose text={words} />
-      )}
     </section>
   );
 }
