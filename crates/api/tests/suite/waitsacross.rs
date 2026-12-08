@@ -196,8 +196,8 @@ async fn a_card_freed_by_a_card_of_another_board_is_moved_to_ready_where_its_boa
     move_card(&rig, &review, "done", None).await;
     crate::lanes::moved(&rig, &release, "ready", mark).await;
     assert_eq!(card(&rig, &release).await["status"], "ready");
-    let line = format!("A conductor moved it from draft to ready, saying: what it waited on is done");
-    history(&rig, &release, &line).await;
+    history(&rig, &release, "A conductor moved it from draft to ready, saying: what it waited on is done")
+        .await;
     assert_eq!(card(&rig, &party).await["status"], "draft");
 
     // The rules say it, in Ready.
