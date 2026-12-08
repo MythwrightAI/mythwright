@@ -47,7 +47,10 @@ pub(super) fn routes() -> Router<App> {
 /// differently, `conflicts`: nothing is written, and each such document is
 /// handed back by its field with what it says now (`there`) and its places
 /// (`places`: `{"agreed"}` or `{"mine", "was", "theirs"}`), to choose and
-/// save again with `there` as the base.
+/// save again with `there` as the base. A page writing with others says the
+/// room it saves from and its version there (`live`), and, where what it
+/// saves holds steps of its own the room had not yet taken, what the
+/// document says at that version (`live.text`), which the room goes from.
 async fn save(
     State(app): State<App>,
     Auth(who): Auth,
@@ -70,15 +73,31 @@ async fn save(
         }
     };
     let sitting = kernel::topics::sitting_said(body.get("sitting")).map_err(Error::invalid)?;
-    // Saved by a page writing with others, of the document at a version: the room holds what was kept as its text there.
+    // Saved by a page writing with others, of the document at a version: the room holds what the document says there as
+    // its text, which is what the save names (`live.text`) where the text saved holds steps the room had not yet taken
+    // (card 1063), and otherwise what was kept, where it was written as it was sent.
     let live = topics::live::asked(&body)?;
+    let documents: Vec<&str> = ["body", "summary", typed::paged::PAGE]
+        .into_iter()
+        .filter(|field| fields.contains_key(*field))
+        .collect();
+    if live.as_ref().is_some_and(|at| at.text.is_some()) && documents.len() > 1 {
+        return Err(Error::invalid(
+            "`live.text` is what one document says at the version named: save one document at a time with it",
+        )
+        .into());
+    }
     let sent = fields.clone();
     let (record, conflicts) = keeper(&app).save(&app.live, &id, fields, &base, sitting, &who).await?;
-    if let Some((room, version)) = live {
-        for field in ["body", "summary", typed::paged::PAGE] {
+    if let Some(at) = live {
+        for field in documents {
             let kept = record.data.get(field).and_then(Value::as_str);
-            if kept.is_some() && sent.get(field).and_then(Value::as_str) == kept {
-                app.live.saved(&record.id, field, (&room, version), kept.unwrap_or_default());
+            match (&at.text, kept) {
+                (Some(text), _) => app.live.saved(&record.id, field, (&at.room, at.version), text),
+                (None, Some(kept)) if sent.get(field).and_then(Value::as_str) == Some(kept) => {
+                    app.live.saved(&record.id, field, (&at.room, at.version), kept);
+                }
+                _ => {}
             }
         }
     }

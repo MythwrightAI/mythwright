@@ -24,7 +24,7 @@ import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
-import { carriedOn, confirmed, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
+import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
 import type { Drawing } from './drawn.ts';
 import { pagesAmong } from './livened.ts';
@@ -303,6 +303,8 @@ export interface Writer {
   version(): number;
   /** How many of its own steps are not yet taken. */
   unsent(): number;
+  /** What it says at the version it has, as the room has it there (its own steps not yet taken undone), written back as it is saved; nothing where that cannot be worked out. */
+  confirmedText(): string | null;
   /** Carried on in a room joined afresh at `version` whose text is `markdown`, made from what it said as it was saved. */
   carryOn(markdown: string, version: number): void;
   /** The version what it shows will be at once its own steps are taken: what places in it are said at. */
@@ -579,6 +581,10 @@ export function createWriter(options: {
     version: () => versionOf(view.state),
     shownAt: () => shownAt(view.state),
     unsent: () => unsentOf(view.state),
+    confirmedText: () => {
+      const doc = confirmedDoc(view.state);
+      return doc ? head + keeping.written(doc) : null;
+    },
     carryOn: (markdown, version) => {
       keeping = keptDoc(splitHead(markdown).body);
       view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version));

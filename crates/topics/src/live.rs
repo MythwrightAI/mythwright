@@ -13,8 +13,10 @@
 //! daemon keeps and hands it on, and reads nothing of it.
 //!
 //! **Saving** stays as `Topics::save` makes it: one page of those writing a
-//! document saves it, at a version, and the room then holds that text as its
-//! base, which a page joining goes from; the steps it takes in are kept a
+//! document saves it, at a version, and the room then holds what the document
+//! says at that version as its base, which a page joining goes from (the text
+//! saved, or, where that holds steps of the page's own the room had not yet
+//! taken, the text the save names as the room's there: card 1063); the steps it takes in are kept a
 //! while for a page still behind it, handed them as any page behind is (card
 //! 1005: told to join afresh, such a page put back the saved text over what
 //! it had typed). A whole text saved by any other
@@ -286,11 +288,30 @@ impl Rooms {
 // What a request to the daemon says of a page written with others, read here and not in its routes, which
 // were at their ceiling.
 
-/// The room a page writing with others saves from, and the version of it: `{"room": "…", "version": 3}`.
-pub fn asked(body: &Value) -> Result<Option<(String, u64)>, kernel::Error> {
+/// The room a page writing with others saves from, the version of it, and what the document says there where that is
+/// not the text saved: `{"room": "…", "version": 3}`, or with `"text"`.
+pub struct SavedAt {
+    pub room: String,
+    pub version: u64,
+    /// What the document says at `version`, where the text saved holds steps of the page's own the room had not yet
+    /// taken (card 1063): a page that joined from the text saved would do those steps again.
+    pub text: Option<String>,
+}
+
+/// What a save says of the room it saves from (`live`), where it says it.
+pub fn asked(body: &Value) -> Result<Option<SavedAt>, kernel::Error> {
     let Some(said) = body.get("live").filter(|said| !said.is_null()) else { return Ok(None) };
+    let text = match said.get("text") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(_) => {
+            return Err(kernel::Error::invalid(
+                "`live.text` is what the document says at the version named, as text",
+            ));
+        }
+    };
     match (said.get("room").and_then(Value::as_str), number(said, "version")?) {
-        (Some(room), Some(version)) => Ok(Some((room.to_string(), version))),
+        (Some(room), Some(version)) => Ok(Some(SavedAt { room: room.to_string(), version, text })),
         _ => Err(kernel::Error::invalid(
             "`live` says the room a page writing with others saves from and its version there: \
              `{\"room\": \"…\", \"version\": 3}`",

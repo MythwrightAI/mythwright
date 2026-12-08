@@ -30,7 +30,7 @@ import { OnWordsOf, useToWords } from './topicwords.tsx';
 import { usePutUnder, VisualsOf } from './topicvisual.tsx';
 import { marksOf } from '../visuals.ts';
 import type { Live } from './topiclive.tsx';
-import type { Choosing, Joined } from '../topicsread.ts';
+import type { Choosing, Joined, Version } from '../topicsread.ts';
 import { ChooseBetween } from './topicchoose.tsx';
 import { useFileOfPage } from './pagefile.tsx';
 import { beginReply } from './replies.tsx';
@@ -163,6 +163,20 @@ export function DocField(props: {
     holding?.stated(props.name, now);
   };
   const same = () => showing.current === (shown.current ?? base.current);
+  // The version of the room a save is of: the one the page has, and, where what it saves holds steps of its own the room
+  // has not yet taken (a choice put in, a save the room asked for), what the document says there, which the room goes
+  // from (card 1063): from the text saved, a page that joined did those steps again, and saved what came of it. Where
+  // that cannot be worked out the save names no version, and the room keeps the text it had.
+  const named = useRef<string | null>(null);
+  const savedAt = (handle: Handle): Version | undefined => {
+    const at = { room: room.current, version: handle.version() };
+    named.current = null;
+    if (handle.unsent() === 0) return at;
+    const there = handle.confirmedText();
+    if (there === null) return undefined;
+    named.current = props.kept ? props.kept(there) : there;
+    return { ...at, text: named.current };
+  };
 
   /**
    * `force`: saved by whichever page, though it is written with others: to put together what was changed elsewhere, or
@@ -190,7 +204,7 @@ export function DocField(props: {
     stated('saving');
     const sent = showing.current;
     const text = props.kept ? props.kept(sent) : sent;
-    const asked = holding.save(props.name, text, base.current, leaving, together && editor.current ? { room: room.current, version: editor.current.version() } : undefined);
+    const asked = holding.save(props.name, text, base.current, leaving, together && editor.current ? savedAt(editor.current) : undefined);
     inFlight.current = asked;
     const kept = await asked;
     flying.current = false;
@@ -326,8 +340,10 @@ export function DocField(props: {
       await latest.current(false, true);
       if (flying.current || showing.current === before) break;
     }
-    // What the document was saved as, which what is typed from here goes from.
+    // What the document was saved as, which what is typed from here goes from; and what the save named as the room's
+    // text at the page's version, where it held steps the room had not taken.
     const savedAs = base.current;
+    const namedAs = named.current;
     const again = await live.join(props.name);
     const now = editor.current;
     if (!again || !now) return;
@@ -337,7 +353,8 @@ export function DocField(props: {
     // that, so that the next save is never the room's text written over what was saved. What was saved and the room has
     // not, the page that saves puts in as its own steps, under those of others it takes in next; any other is brought
     // it by that page's, as the document as kept changed.
-    if (now.normal(again.base) === now.normal(snapshot) || now.normal(again.base) === now.normal(savedAs)) now.carryOn(again.base, again.based);
+    const fromOwn = [snapshot, savedAs, ...(namedAs === null ? [] : [namedAs])].some((one) => now.normal(again.base) === now.normal(one));
+    if (fromOwn) now.carryOn(again.base, again.based);
     else {
       now.restart(again.base, again.based);
       base.current = again.base;
@@ -657,10 +674,11 @@ export function DocField(props: {
             onClick={() => {
               const handle = editor.current;
               if (!handle) return;
-              handle.replace('');
+              // Written with others, a change of this page's, sent to them; saved at once by this page, which says it went.
+              handle.replace('', together);
               showing.current = handle.written();
               setDraft('');
-              void latest.current(false);
+              void latest.current(false, together);
             }}
           >
             {props.remove}
