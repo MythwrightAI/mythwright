@@ -1,14 +1,16 @@
-// A project's Telemetry (card 951 O5, `views/telemetry.tsx`), from the head of its Pipelines page.
+// A project's Telemetry (card 951 O5, `views/telemetry.tsx`), as rows of its Pipelines page (card 1100).
 //
 //   DAEMON=../target/debug/factory node scripts/telemetrypanel.mjs [out-dir]
 //
-// Ada opens Shop's Pipelines page at a desk's width: its head has Telemetry, off. Its dialog switches it on and shows
-// the key once, in a box with Copy, with the three addresses to send to and the lines an exporter is given. Closed
-// and the page loaded again, the dialog shows no key, only that one is out. A span sent with the key to the address
-// shown becomes a row of Spans, which the dialog's Spans opens. Withdraw asks first, saying the key stops working at
-// once; switched off, the next span sent with it is refused. The same dialog, switched on and off again, is laid out
-// with nothing over anything at a desk's width and a phone's, dark and light (`telemetrypanel-*-<width>-<scheme>.png`).
-// The environment variables are those of walkthrough.mjs.
+// Ada opens Shop's Pipelines page at a desk's width: no Telemetry in its head, and the table's New offers Telemetry….
+// Its dialog switches it on and shows the key once, in a box with Copy, with the three addresses to send to and the
+// lines an exporter is given. Spans, Metrics and Logs are rows of the table, and New offers Telemetry no more. Loaded
+// again, the gear of Spans' row opens its details in the drawer: no key, only that one is out, with its settings and
+// contract. A span sent with the key to the address shown becomes a row of Spans, which the details' Spans opens.
+// Withdraw there asks first, saying the key stops working at once; switched off, the next span sent with it is
+// refused, the rows stay Paused and New offers Telemetry again. The dialog and the details, switched on and off again,
+// are laid out with nothing over anything at a desk's width and a phone's, dark and light
+// (`telemetrypanel-*-<width>-<scheme>.png`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -79,65 +81,95 @@ try {
   };
   const pipelines = async (page) => {
     await page.evaluate(() => (location.hash = '/pipelines/shop'));
-    const head = page.locator('.view:not([hidden]) .pipelines-page .view-head');
-    await head.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-    return head.locator('.telemetry-open');
+    const list = page.locator('.view:not([hidden]) .pipelines-page');
+    await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
+    return list;
+  };
+  /** What the table's New offers, by the first line of each, and the menu left open. */
+  const offered = async (page, list) => {
+    await list.locator('.view-new').click();
+    const menu = page.getByRole('menu', { name: 'New pipeline' });
+    await menu.waitFor();
+    return { menu, lines: (await menu.getByRole('menuitem').allInnerTexts()).map((one) => one.split('\n')[0].trim()) };
+  };
+  const switchOn = async (page, list) => {
+    const { menu } = await offered(page, list);
+    await menu.getByRole('menuitem', { name: /^Telemetry…/ }).click();
+    await dialog(page).getByRole('button', { name: 'Switch on', exact: true }).click();
+    await dialog(page).locator('.telemetry-token').waitFor();
+  };
+  /** The details of Spans' row, opened by the gear of its Actions. */
+  const details = async (page, list) => {
+    await list.locator('tr[data-row="fill:Spans"]').getByRole('button', { name: 'Details, for Spans' }).click();
+    // At rest, as it is laid out and pictured: not while it slides in.
+    const drawer = page.locator('.drawer[data-rest]');
+    await drawer.getByText('Details of Spans').first().waitFor();
+    return drawer.locator('.telemetry-said');
   };
   const dialog = (page) => page.locator('.scrim .modal.telemetry-dialog');
-  const laid = async (page, what) => {
-    const wrong = await pageCrowded(page, '.telemetry-dialog');
+  const laid = async (page, what, within) => {
+    const wrong = await pageCrowded(page, within);
     expect(`nothing over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);
   };
 
-  // ── Off, then on: the key shown once ──────────────────────────────────
+  // ── Off, then on from the table's New: the key shown once ───────────
   const desk = await signedIn({ viewport: { width: 1280, height: 860 } }, 'dark');
-  let button = await pipelines(desk);
-  await button.waitFor();
-  expect('Telemetry off to begin with', (await button.getAttribute('data-telemetry')) === 'off');
-  await button.click();
-  await dialog(desk).getByRole('button', { name: 'Switch on', exact: true }).click();
+  let list = await pipelines(desk);
+  expect('no Telemetry in the head', (await list.locator('.view-head .telemetry-open').count()) === 0);
+  let { menu, lines } = await offered(desk, list);
+  expect(`New offering Telemetry…, got ${lines}`, lines.includes('Telemetry…'));
+  await desk.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
+  await switchOn(desk, list);
   const token = (await dialog(desk).locator('.telemetry-token').innerText()).trim();
   expect(`a key shown, got ${token}`, token.length > 10);
   const shown = await dialog(desk).locator('.telemetry-addresses code').allInnerTexts();
   const traces = `${url}/api/otlp/shop/v1/traces`;
   expect(`the three addresses, got ${shown}`, shown.join(' ') === `${traces} ${url}/api/otlp/shop/v1/metrics ${url}/api/otlp/shop/v1/logs`);
   expect('the lines an exporter is given, saying the key', (await dialog(desk).locator('.telemetry-lines').innerText()).includes(`Bearer%20${token}`));
-  await laid(desk, 'with its key shown');
+  await laid(desk, 'with its key shown', '.telemetry-dialog');
   await desk.screenshot({ path: `${out}/telemetrypanel-1-key-1280-dark.png` });
   await dialog(desk).getByRole('button', { name: 'Done', exact: true }).click();
   await dialog(desk).waitFor({ state: 'detached' });
+  for (const name of ['Spans', 'Metrics', 'Logs']) await list.locator(`tr[data-row="fill:${name}"]`).waitFor();
+  ({ menu, lines } = await offered(desk, list));
+  expect(`New offering Telemetry no more once on, got ${lines}`, !lines.includes('Telemetry…'));
+  await desk.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
 
-  // ── Loaded again: no key ──────────────────────────────────────────────
+  // ── Loaded again: the details of a row, no key ──────────────────────
   await desk.reload();
   await desk.locator('.panes').waitFor();
-  button = await pipelines(desk);
-  await desk.waitForFunction(() => document.querySelector('.view:not([hidden]) .telemetry-open')?.getAttribute('data-telemetry') === 'on');
-  await button.click();
-  await dialog(desk).locator('.telemetry-key', { hasText: 'is out' }).waitFor();
-  expect('no key shown once the dialog was closed', (await dialog(desk).locator('.telemetry-token').count()) === 0);
+  list = await pipelines(desk);
+  let part = await details(desk, list);
+  await part.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
+  await desk.locator('.drawer .pipeline-contract', { hasText: 'name = "Spans"' }).waitFor();
+  expect('no key shown once the dialog was closed', (await desk.locator('.telemetry-token').count()) === 0);
   expect('the key nowhere in the page', !(await desk.content()).includes(token));
   await desk.screenshot({ path: `${out}/telemetrypanel-2-out-1280-dark.png` });
 
   // ── A span sent where it says, with the key, is a row of Spans ────────
   expect('a span sent with the key taken', (await send(traces, token, 'GET /items')) === 200);
-  await dialog(desk).locator('.telemetry-tables').getByRole('button', { name: 'Spans', exact: true }).click();
+  await part.locator('.telemetry-tables').getByRole('button', { name: 'Spans', exact: true }).click();
   await desk.locator('.view:not([hidden]) table.grid tbody tr', { hasText: 'GET /items' }).first().waitFor();
   await desk.screenshot({ path: `${out}/telemetrypanel-3-spans-1280-dark.png` });
 
-  // ── Withdrawn: asked first, then the next span refused ────────────────
-  button = await pipelines(desk);
-  await button.click();
-  await dialog(desk).getByRole('button', { name: 'Withdraw', exact: true }).click();
-  const sure = dialog(desk).locator('.telemetry-sure');
+  // ── Withdrawn from the details: asked first, then the next span refused ──
+  list = await pipelines(desk);
+  part = await details(desk, list);
+  await part.getByRole('button', { name: 'Withdraw', exact: true }).click();
+  const sure = part.locator('.telemetry-sure');
   expect('Withdraw asks first, saying the key stops at once', (await sure.innerText()).includes('The key stops working at once'));
   await desk.screenshot({ path: `${out}/telemetrypanel-4-sure-1280-dark.png` });
   await sure.getByRole('button', { name: 'Switch off', exact: true }).click();
-  await dialog(desk).getByRole('button', { name: 'Switch on', exact: true }).waitFor();
+  await part.locator('.telemetry-key', { hasText: 'Telemetry is off' }).waitFor();
   expect('the next span sent with the key refused', (await send(traces, token, 'GET /later')) === 401);
-  await dialog(desk).getByRole('button', { name: 'Done', exact: true }).click();
-  await desk.waitForFunction(() => document.querySelector('.view:not([hidden]) .telemetry-open')?.getAttribute('data-telemetry') === 'off');
+  await list.locator('tr[data-row="fill:Spans"] td').filter({ hasText: /^Paused$/ }).first().waitFor();
+  ({ menu, lines } = await offered(desk, list));
+  expect(`New offering Telemetry again once off, got ${lines}`, lines.includes('Telemetry…'));
+  await desk.keyboard.press('Escape');
 
   // ── Laid out at a desk's width and a phone's, dark and light ──────────
   const ways = [
@@ -147,15 +179,20 @@ try {
   ];
   for (const [how, width, scheme] of ways) {
     const page = await signedIn(how, scheme);
-    await (await pipelines(page)).click();
-    await dialog(page).getByRole('button', { name: 'Switch on', exact: true }).click();
-    await dialog(page).locator('.telemetry-token').waitFor();
-    await laid(page, `at ${width} wide, ${scheme}`);
+    const here = await pipelines(page);
+    await switchOn(page, here);
+    await laid(page, `at ${width} wide, ${scheme}`, '.telemetry-dialog');
     await page.screenshot({ path: `${out}/telemetrypanel-1-key-${width}-${scheme}.png`, fullPage: true });
-    await dialog(page).getByRole('button', { name: 'Withdraw', exact: true }).click();
-    await dialog(page).locator('.telemetry-sure').getByRole('button', { name: 'Switch off', exact: true }).click();
-    await dialog(page).getByRole('button', { name: 'Switch on', exact: true }).waitFor();
-    await laid(page, `switched off at ${width} wide, ${scheme}`);
+    await dialog(page).getByRole('button', { name: 'Done', exact: true }).click();
+    await dialog(page).waitFor({ state: 'detached' });
+    const mine = await details(page, here);
+    await mine.locator('.telemetry-key', { hasText: 'is out' }).waitFor();
+    await laid(page, `its details at ${width} wide, ${scheme}`, '.drawer');
+    await page.screenshot({ path: `${out}/telemetrypanel-2-out-${width}-${scheme}.png`, fullPage: true });
+    await mine.getByRole('button', { name: 'Withdraw', exact: true }).click();
+    await mine.locator('.telemetry-sure').getByRole('button', { name: 'Switch off', exact: true }).click();
+    await mine.locator('.telemetry-key', { hasText: 'Telemetry is off' }).waitFor();
+    await laid(page, `switched off at ${width} wide, ${scheme}`, '.drawer');
     await page.screenshot({ path: `${out}/telemetrypanel-5-off-${width}-${scheme}.png`, fullPage: true });
   }
   await desk.screenshot({ path: `${out}/telemetrypanel-5-off-1280-dark.png` });

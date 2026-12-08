@@ -12,9 +12,9 @@
 // status to done, as Ada. In the column's menu, What a press does lists the three in order; Add a button adds a
 // fourth, which moved up stands third, and removed is gone; one renamed and saved is kept for everybody, in order.
 // Hide heading leaves the column's head empty, as wide as it was, its name its buttons' still; Show heading brings it
-// back. `mw record press <row> actions 1` presses Mark done from a terminal. On the Pipelines page, Sync now and Pause
-// are one Actions column of two icons, each a square on its row's middle, each called by its words, under its whole
-// heading; Pause pressed, that row's second button shows its other face, Resume with a play icon, and pressed again,
+// back. `mw record press <row> actions 1` presses Mark done from a terminal. On the Pipelines page, Sync now, Pause and
+// the gear of its details (card 1100) are one Actions column of three icons, each a square on its row's middle, each
+// called by its words, under its whole heading; Pause pressed, that row's second button shows its other face, Resume with a play icon, and pressed again,
 // Pause. Every icon alone, the stock's Mark done and the Pipelines' two, is quiet (card 1098): the theme's muted ink, no
 // border and no ground at rest; pointed at, a ground; reached by the keyboard, its ring.
 // Pictures, dark and (`SCHEME=light`) light. The environment variables are those of walkthrough.mjs.
@@ -222,7 +222,7 @@ try {
   const shelving = (await cli('record', 'show', 'shop-stock-2')).stdout;
   expect(`Shelving done from a terminal, got ${shelving}`, /status: done/.test(shelving));
 
-  // ── The Pipelines page: one Actions column of two icons ──
+  // ── The Pipelines page: one Actions column of three icons ──
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const pipelines = page.locator('.view:not([hidden]) .pipelines-page table.grid');
   await pipelines.locator('tr[data-row="fill:Build times"] td.grid-button .row-button').first().waitFor();
@@ -231,14 +231,15 @@ try {
   await pipelines.locator('tr[data-row="fill:Build times"] .row-button svg[data-icon="circle-pause"]').waitFor();
   const piped = await cells(pipelines, 'actions');
   aligned('the Pipelines’ Actions', piped);
-  const [sync, pause] = piped[0];
-  expect(`Sync now and Pause two squares, called by their words, got ${JSON.stringify(piped[0])}`, [sync, pause].every((one) => one.icon && one.words === null && Math.abs(one.width - one.height) <= 1) && /^Sync now, for /.test(sync.name) && /^Pause, for /.test(pause.name));
+  const [sync, pause, gear] = piped[0];
+  expect(`Sync now, Pause and Details three squares, called by their words, got ${JSON.stringify(piped[0])}`, [sync, pause, gear].every((one) => one?.icon && one.words === null && Math.abs(one.width - one.height) <= 1) && /^Sync now, for /.test(sync.name) && /^Pause, for /.test(pause.name) && /^Details, for /.test(gear.name));
   // The column's heading is whole: the column is as wide as its word, not cut to "Ac…".
   const headed = await pipelines.locator('thead th.grid-button[data-column="actions"] .grid-head .truncate').evaluate((one) => ({ words: one.textContent, cut: one.scrollWidth > one.clientWidth + 0.5 }));
   expect(`the Actions heading whole, got ${JSON.stringify(headed)}`, headed.words === 'Actions' && !headed.cut);
   const built = pipelines.locator('tr[data-row="fill:Build times"]');
   await quiet('the Pipelines’ Sync now', built, 0);
   await quiet('the Pipelines’ Pause', built, 1);
+  await quiet('the Pipelines’ gear', built, 2);
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/buttoncols-4-pipelines-${scheme}.png` });
   // Paused, its row's second button shows its other face: Resume, with a play icon; pressed, Pause again (card 882).
