@@ -273,16 +273,20 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const asking = { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, find };
   const anyChosen = chosenCount(chosen, counted?.count ?? 0) > 0;
   // Escape lets go of them, where nothing in the table is open and, on the table's own page, no row's form is over it.
+  // Listened for all along and asked of what is chosen as the key comes: listened for only once something was chosen, an
+  // Escape pressed as the first row was chosen came before the listening did.
+  const choosingNow = useRef(anyChosen);
+  choosingNow.current = anyChosen;
   useEffect(() => {
-    if (!anyChosen) return;
     const key = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || (!aside && document.querySelector('.drawer')) || document.querySelector(`${OPEN}, .iconpick, .headmenu, .dropdown`)) return;
+      if (event.key !== 'Escape' || !choosingNow.current || (!aside && document.querySelector('.drawer')) || document.querySelector(`${OPEN}, .iconpick, .headmenu, .dropdown`)) return;
       event.stopPropagation();
+      choosingNow.current = false;
       setChosen(NONE);
     };
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
-  }, [anyChosen, aside]);
+  }, [aside]);
   // The ids of a run's rows not in hand, read where they stand in the view.
   const readIds = async (band: string | null, from: number, many: number) => {
     const ids: string[] = [];
