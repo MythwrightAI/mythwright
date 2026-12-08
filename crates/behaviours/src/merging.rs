@@ -16,6 +16,11 @@
 //! meanwhile. So stages can merge into one branch after another, a card
 //! at a time or a train at a time.
 //!
+//! **The project's place to merge** (`after`): a merge whose tests run
+//! after it in the project's folder is made, tested and taken back holding
+//! the project's one place to merge ([`hold`]), so that no other card's
+//! merge is in the folder while its tests run.
+//!
 //! **Where it goes** (`routes`): a card that went on goes to the row's
 //! `pass` (the next column, [`crate::routes`]), or where the behaviour the
 //! row names answers, asked once for the card and kept as a step of the
@@ -140,6 +145,49 @@ pub(crate) fn read(plan: &mut Plan<'_>) -> Option<Merging> {
     let read = plan.needed("row", "record.list", json!({ "collection": "stages" }))?;
     let rows = read.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
     Some(of_rows(&rows, &plan.columns().0))
+}
+
+/// What the pool that holds a project's merges with tests after them is
+/// called: by the project, since the tests run in the project's folder
+/// whichever stage merged and onto whichever branch.
+pub(crate) fn merging_pool(project: &str) -> String {
+    format!("{project}:merging")
+}
+
+/// The project's place to merge, held where the row names tests after a
+/// merge: the project's pool of one place stood up (applied again where it
+/// stands, which changes nothing), and a place asked for as the wait for
+/// it begins, so that the grant cannot come before it is waited for. The
+/// pool's name, where one is held; nothing where the row names no tests,
+/// which waits for nothing. The place is the instance's until it is given
+/// back ([`give_back`]) or the instance ends, however it ends: a stop
+/// leaves it held, and the instance taken up goes on holding it.
+pub(crate) fn hold(plan: &mut Plan<'_>, merging: &Merging) -> Option<Option<String>> {
+    if merging.after.is_empty() {
+        return Some(None);
+    }
+    let (project, item) = (plan.text("project").to_string(), plan.text("item").to_string());
+    let pool = merging_pool(&project);
+    let stands = json!({
+        "blueprint": behaviour::named(crate::pool::NAME, crate::pool::VERSION),
+        "key": "merging",
+        "params": { "name": pool, "project": project, "limit": 1 },
+        "wait": true,
+    });
+    plan.needed("merging", "instance.start", stands)?;
+    let waited = json!({
+        "event": "pool.granted",
+        "where": "event.data.to == instance.id",
+        "say": { "topic": "pool.asked", "pool": pool, "about": item },
+    });
+    plan.needed("held", "wait", waited)?;
+    Some(Some(pool))
+}
+
+/// The project's place to merge given back, for the next card waiting.
+pub(crate) fn give_back(plan: &mut Plan<'_>, pool: &str) -> Option<()> {
+    plan.needed("given-back", "emit", json!({ "topic": "pool.released", "pool": pool, "as": "" }))?;
+    Some(())
 }
 
 /// What a place of a card's or a train's own is called: under `.lanes/`,
