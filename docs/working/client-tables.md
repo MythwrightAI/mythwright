@@ -1398,6 +1398,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   never `required`, `quiet` or `hidden`, and one of `kernel::added::KINDS` (which excludes
   `actor`); a `record` or `records` column names a table the adder may read. A test checks that
   the field `add_column` makes declares none of these.
+- **The `+` that adds one** (`AddHead` in `views/shaping.tsx`), the narrow column after the last, is held to the
+  table's right edge while it is scrolled across (`position: sticky`, before the buttons by `--right`, card 1088), as
+  Notion keeps it in reach: in sight at the start, the middle and the end of a wide table, on a desk and a phone.
 - Changing which columns exist (add, retype, remove, a choice's options) takes its own scope,
   `columns`, beside what saving a view takes. Members hold it; agents do not unless their row
   says so. A label and option order take what saving a view takes. A hidden table answers as

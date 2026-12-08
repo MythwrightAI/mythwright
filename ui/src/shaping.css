@@ -67,9 +67,14 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .colform-of select { min-width: 0; }
 
 /* The place a column is added from: a narrow column after the last, with
-   nothing in its cells. */
-.grid th.grid-adds, .grid td.grid-adds { min-width: 40px; width: 40px; max-width: 40px; }
-.grid.banded .grid-bands td.grid-adds { position: sticky; top: 0; z-index: 3; height: calc(24px * var(--tall)); border-bottom: 0; background: var(--bg0); }
+   nothing in its cells, held to the right edge (before the buttons, `--right`) while the table is scrolled across, so
+   that the + stays in sight (card 1088), as the buttons are held there (`buttons.css`). */
+.grid th.grid-adds, .grid td.grid-adds { min-width: 40px; width: 40px; max-width: 40px; position: sticky; right: var(--right, 0px); z-index: 2; background: var(--bg0); box-shadow: inset 1px 0 0 var(--line); }
+.grid th.grid-adds { z-index: 5; }
+.grid tbody tr:hover td.grid-adds { background: var(--bg1); }
+/* The last stands at the scroller's edge, inside its room at the right (`--side`), which it paints in its own ground. */
+.grid tr > .grid-adds:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--bg0); }
+.grid.banded .grid-bands td.grid-adds { position: sticky; top: 0; z-index: 6; height: calc(24px * var(--tall)); border-bottom: 0; background: var(--bg0); }
 .grid-add { display: block; width: 100%; height: calc(33px * var(--tall)); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--faint); font-size: calc(17px * var(--size)); line-height: 1; }
 .grid-add:hover, .grid-add[aria-expanded="true"] { background: var(--bg2); color: var(--text); }
 .grid-add:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
