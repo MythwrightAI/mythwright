@@ -10,6 +10,7 @@
 //! under the names it had (`studio::window::Asked`, `studio::Record`).
 
 pub mod acts;
+pub mod apart;
 pub mod files;
 pub mod lane;
 pub mod sent;

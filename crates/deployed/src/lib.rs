@@ -1,6 +1,7 @@
 //! The routes of a project's environments: each one made, changed and taken away, its variables, secrets, rules and
 //! members, what it is loaded with (its builder, New…) and run under it, the factory's own secrets, and a
-//! project's feature flags in each environment. They came out of `api` when that crate was at its ceiling, and
+//! project's feature flags in each environment; and comparisons, one behaviour started several ways side by side,
+//! which a flag is raced through ([`compared`]). They came out of `api` when that crate was at its ceiling, and
 //! `api` merges them into its router as they are, every path as it was (`api::routes::environs`).
 //!
 //! Who is asking is put on each request by `api`'s layer for `resources` (`resources::Caller`), which answers as
@@ -9,6 +10,7 @@
 //! which this crate cannot name: `api` hands it in ([`App::hand`], asked through `handed::run`).
 
 mod builders;
+mod compared;
 mod deploys;
 mod environs;
 mod flags;
@@ -68,6 +70,7 @@ pub fn routes() -> Router<App> {
         .merge(deploys::routes())
         .merge(builders::routes())
         .merge(secrets::routes())
+        .merge(compared::routes())
 }
 
 /// What a behaviour loaded by `who` is held to before it is kept: that

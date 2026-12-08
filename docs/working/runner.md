@@ -631,7 +631,7 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   (`crates/comparisons/src/counted.rs`, `system.comparison.came`): whoever
   starts the comparison says which events, which field names the thing and
   which fields say the outcome. The usual list for cards is `CARDS` in
-  `crates/api/src/routes/compared.rs` (`counts: "cards"`, the CLI's
+  `crates/deployed/src/compared.rs` (`counts: "cards"`, the CLI's
   `--per item`); a request that says nothing counts nothing. Something new
   worth counting for a card is an event a blueprint emits plus a line of
   that list.

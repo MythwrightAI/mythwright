@@ -113,7 +113,9 @@ ceilings, one test binary per crate) are at the end.
   that sign what they send (`people::callers`), and what a person keeps
   with their account for the client (themes, side-panel arrangement,
   clock, what they changed of a view and keep to themselves until saved:
-  `drafted`), stored as text and never acted on. Knows no project, table or
+  `drafted`), stored as text and never acted on; and who did something,
+  by name (`people::holders::who`, offered as `studio::history::who`).
+  Knows no project, table or
   channel but by its name as text. Tables migrate under the name `identity` and are still
   listed with the studio's (`folders::studio_copy`, `studio::apart`). Offered as
   `studio::Identity`. New account, session or key logic goes here.
@@ -136,7 +138,10 @@ ceilings, one test binary per crate) are at the end.
   reading got to, how a window is read, `plan`, the figures and the
   statements; it came out of `kernel` when that was at its ceiling), the
   reads it plans, counts kept by a table's write mark (`Counts`) and
-  indexed columns (`Indexes`).
+  indexed columns (`Indexes`). Whose each row of the studio's tables is
+  (`windowed::apart`: `TABLES`, `KEPT_APART`, the steps a project's journal
+  keeps them by) is here too, out of `studio` when that was at its ceiling
+  (train 132), and offered there as `studio::apart`.
   Planning a window of a studio table, managing its indexes and asking
   who may read it stay in `studio::window` and `studio::indexes`.
   Something new a window reads over a connection goes here.
@@ -273,7 +278,8 @@ ceilings, one test binary per crate) are at the end.
   `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), a pipeline's
   contract (`contract`: read, checked, written back and an event shaped by it), how it is shown
   (`shown`), the icon a field declares (`icons`), how a document or a
-  mockup is known (`documents`, `mockups`), and the records this program
+  mockup is known (`documents`, `mockups`; with the folder a library is
+  and a document's file, `documents::place` and `file_of`), and the records this program
   itself reads, field by field (`models`). It came out of `studio` when
   that was 70 lines under its ceiling, and is offered there under the
   names it had (`studio::collections::Field`, `studio::models`,
@@ -641,7 +647,10 @@ ceilings, one test binary per crate) are at the end.
   deletes asks it, `api`'s own included. The API suite plays its routes.
 - **`deployed`** (card 954): the routes of a project's environments, their
   variables, secrets, rules, members, builders and deploys, the factory's
-  own secrets and feature flags, out of `api` likewise (`routes::environs`).
+  own secrets and feature flags, out of `api` likewise (`routes::environs`);
+  and comparisons (`compared`, with the usual counts of a board's cards),
+  out of `api` when it was at its ceiling again (train 132), beside the
+  flags that are raced through them.
   A run is handed in by `api` as every run is (`App::hand`, `handed::run`);
   `vouch_as` is here, which `api`'s blueprint routes ask too. The API
   suite plays its routes.

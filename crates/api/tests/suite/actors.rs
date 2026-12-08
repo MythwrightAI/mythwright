@@ -196,7 +196,14 @@ const READERS: &[(&str, usize, &str)] = &[
          names nobody on it, and an event a conductor said opens nothing by it, since a conductor is no member \
          of anything (decision 0012)",
     ),
-    ("crates/people/src/holders.rs", 1, HOLDS_NOTHING),
+    (
+        "crates/people/src/holders.rs",
+        2,
+        "looks up a person, a key or an agent and answers nobody, holding nothing, for any other kind: a \
+         conductor holds only what it runs with; and who did something, by name (`who`, out of \
+         `studio::history`), names somebody nobody holds by what follows the `:`: a conductor is called by \
+         its project's id (`@`, the factory's), shown and never given or refused anything",
+    ),
     ("crates/places/src/commit.rs", 2, NOT_AN_ACTOR),
     ("crates/places/src/merged.rs", 1, NOT_AN_ACTOR),
     ("crates/ran/src/pages.rs", 1, NOT_AN_ACTOR),
@@ -228,7 +235,6 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/assigned.rs", 1, NO_AGENT),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
-    ("crates/studio/src/history.rs", 1, TAIL_AS_NAME),
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
     (

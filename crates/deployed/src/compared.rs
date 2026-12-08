@@ -15,10 +15,9 @@ use kernel::Error;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::{ApiResult, App, Auth};
 
-pub fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/comparisons", get(comparisons).post(compare))
         .route("/comparisons/{name}", get(comparison))
