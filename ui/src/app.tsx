@@ -69,7 +69,7 @@ import { TableRemoveAsked } from './views/tableremoved.tsx';
 import { TrustAsked } from './views/trusted.tsx';
 import { LinkAsked } from './views/outlinelinks.tsx';
 import { NewProject } from './views/newproject.tsx';
-import { AskSpace, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
+import { AskSpace, madeFor, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
 import { AskDoor, PrivateChoice } from './views/keptdoor.tsx';
 import { AskConversed } from './views/conversed.tsx';
 import { AskDirect, MembersFold } from './views/direct.tsx';
@@ -182,6 +182,7 @@ export function App() {
           onClose={() => {
             asking.value = null;
             madeInto.value = null;
+            madeFor.value = null;
           }}
         />
       )}
@@ -641,10 +642,12 @@ function Ask({ onClose }: { onClose: () => void }) {
   // The group a channel is to go in, where it is made from a group's menu: as it was when the dialog opened.
   const [into] = useState(() => madeInto.peek());
   const intoName = into ? (grouping.value.groups.find((group) => group.id === into)?.name ?? null) : null;
+  // The project it belongs to, where it is made from that project's group's menu (`forProjectChannels`): no workspace to choose.
+  const [of] = useState(() => projects.peek().find((one) => one.id === madeFor.peek()) ?? null);
   const input = useFocus<HTMLInputElement>();
   const submit = async (event: Event) => {
     event.preventDefault();
-    const channel = await attempt(() => api.createChannel(name, undefined, space || undefined, kept, kept && alone));
+    const channel = await attempt(() => (of ? api.createChannel(name, of.id, undefined, kept, kept && alone) : api.createChannel(name, undefined, space || undefined, kept, kept && alone)));
     // Made from a group's menu, it goes in that group, and is then opened as any is.
     if (channel && into) putMade(channel, into, space);
     if (channel) openTab({ kind: 'channel', id: channel.id });
@@ -655,7 +658,7 @@ function Ask({ onClose }: { onClose: () => void }) {
       <h2>New channel</h2>
       <form class="stack" onSubmit={submit}>
         {/* Where it is to be comes first, and is filled already with the workspace showing: the caret begins in the name under it. */}
-        <SpaceChoice value={space} onChange={setSpace} />
+        {of ? <p class="faint" style="margin:0">It belongs to {of.name}.</p> : <SpaceChoice value={space} onChange={setSpace} />}
         <label>
           Name
           <input ref={input} required value={name} placeholder="general" onInput={(event) => setName(event.currentTarget.value)} />

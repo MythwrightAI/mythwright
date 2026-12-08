@@ -71,6 +71,15 @@ checks in `client-checks.md`.
   it is put at the group's end through the arrangement (`placed`), the group unfolds and it opens.
   One made in another workspace still goes in the group; messages about it are `madeSaid` in
   `ui/src/channelgroups.ts`.
+- **Every group's head in the Channels panel has a ⋯ at its right** (card 1109; the owner: "a three dot icon to modify
+  properties of this group (includes renaming and deleting) IF i have permission to do so"), shown as a row's are
+  (`RowActs`: pointed at, or with the keyboard on the head, always under a finger), and only where it offers a line.
+  A project's group offers what the project's own menu does with the project (`forProjectChannels` in
+  `views/spaces.tsx`, its lines shared with `forProject`): New channel… for `channels:write`, made the project's in the
+  one channel dialog (told by `madeFor`, which says it belongs there and asks no workspace), and for `projects:write`
+  Rename…, Move to… (another workspace, or a new one) and Move to Trash…, which asks first what goes with it. A group of
+  one's own offers New channel… and, for whoever may change what is kept with their account (`arranged:write`),
+  Rename… and Remove group, which says its channels stay. `groupmenu.mjs` checks it.
 
 ## Pinned and Recents
 
