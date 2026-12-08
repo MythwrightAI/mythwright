@@ -676,7 +676,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **It is one list, Settings, with no tabs** (card 724, after Notion's view settings; called Details until card
   1106, the owner: "when hovering the gear icon it says settings but the panel says details", so its head, the
   region its list is and the palette's command say Settings, and the panel itself is Page settings, as the gear is): the view's
-  name written in place at the top, then a group per heading, each heading over its lines, each line
+  name written in place at the top, read as its name and not as a search box (card 1089, `.tools-name`: no edge or
+  ground of a field at rest, its weight and size, the pointer's grey over it, a quiet ring while written in), then a group per heading, each heading over its lines, each line
   quiet with its mark, its name and at its end how it is or what it opens (`TableDetails` in
   `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
   Layout, Property visibility where the layout shows some columns or a board's cards some of what
