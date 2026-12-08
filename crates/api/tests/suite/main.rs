@@ -440,6 +440,7 @@ mod variables;
 mod visualasked;
 mod waited;
 mod waitedout;
+mod waitsacross;
 mod walkthrough;
 mod walled;
 mod watched;

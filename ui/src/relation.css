@@ -23,6 +23,10 @@
 .link-pick-option.marked { background: var(--bg2); }
 .link-pick-option > .truncate { min-width: 0; }
 .link-pick-id { flex: none; margin-left: auto; font-size: calc(11.5px * var(--size)); }
+/* A card of another board: the project it is of beside its title (`crossboard.ts`). */
+.link-pick-beside { flex: none; font-size: calc(11.5px * var(--size)); }
+.link-pick-option > .link-pick-beside + .link-pick-id { margin-left: 8px; }
+.link-pick-option > .link-pick-beside { margin-left: auto; }
 /* Under a field in a form, what it does, in a line of its own (a card's Waits on and Fixes). */
 .field-many > .field-says { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 

@@ -67,7 +67,7 @@ fn record(number: i64, data: Value) -> Record {
 }
 
 fn rows_of(tables: Vec<file::Table>) -> Rows {
-    Rows { columns: None, colours: None, tables, channel: None, blocked_start: None }
+    Rows { columns: None, colours: None, tables, channel: None, blocked_start: None, freed: None }
 }
 
 fn team() -> &'static file::Kind {
@@ -272,6 +272,7 @@ fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none
         tables: Vec::new(),
         channel: None,
         blocked_start: None,
+        freed: None,
     };
     let text = file::render(board, "shop", 2, &rows);
     assert!(text.contains("version = 2\ncolumns = [\"ready\", \"done\"]\n"), "{text}");
@@ -336,6 +337,22 @@ fn the_boards_file_says_what_moving_a_blocked_card_does_where_it_is_not_the_usua
     assert!(wrong[0].starts_with("line 1: `blocked_start` is what moving a card"), "{wrong:?}");
     let wrong = file::read(team(), "blocked_start = \"warn\"\n", &[]).unwrap_err();
     assert!(wrong[0].starts_with("line 1: a team file has no `blocked_start`"), "{wrong:?}");
+}
+
+#[test]
+fn the_boards_file_says_a_card_freed_goes_to_ready_where_it_is_not_the_usual_and_refuses_another_word() {
+    let board = file::kind("board").unwrap();
+    let rows = Rows { freed: Some("ready".into()), ..rows_of(Vec::new()) };
+    let text = file::render(board, "shop", 2, &rows);
+    assert!(text.contains("freed = \"ready\"\n"), "{text}");
+    assert_eq!(file::read(board, &text, &[]).unwrap().rows.freed.as_deref(), Some("ready"));
+    // The usual is what saying nothing says, and is read as nothing.
+    assert_eq!(file::read(board, "freed = \"stays\"\n", &[]).unwrap().rows.freed, None);
+    assert!(!file::render(board, "shop", 2, &rows_of(Vec::new())).contains("freed"));
+    let wrong = file::read(board, "freed = \"done\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: `freed` is what becomes of a card"), "{wrong:?}");
+    let wrong = file::read(team(), "freed = \"ready\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: a team file has no `freed`"), "{wrong:?}");
 }
 
 #[test]

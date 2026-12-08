@@ -28,6 +28,7 @@ use crate::models::Card;
 mod adding;
 mod approved;
 mod changing;
+mod freed;
 mod hued;
 mod legacy;
 mod membered;
@@ -37,6 +38,7 @@ mod parts;
 pub use adding::New;
 pub use approved::Approval;
 pub use changing::{Changes, Doing};
+pub use freed::FREED_BY;
 pub use legacy::LEGACY;
 pub use membered::Membered;
 pub(crate) use membered::may_act;
@@ -64,6 +66,9 @@ pub struct Board {
     /// What says whether a card of a project may be given to somebody
     /// (`gives_with`); nothing until whoever keeps the agents says it.
     pub(crate) gives: std::sync::Arc<std::sync::OnceLock<Gives>>,
+    /// Who an actor is now, with what they hold now: whom the bot moves a
+    /// card a board frees as (`freed`); said as the studio opens.
+    pub(crate) holders: std::sync::Arc<std::sync::OnceLock<people::Identity>>,
 }
 
 /// What answers whether a card may be given to somebody: handed the
@@ -79,7 +84,8 @@ pub type Gives = std::sync::Arc<
 impl Board {
     pub async fn open(journal: Journal, collections: Collections) -> Result<Board> {
         journal.db().migrate("board", LEGACY).await?;
-        let board = Board { journal, collections, settled: Default::default(), gives: Default::default() };
+        let (settled, gives, holders) = Default::default();
+        let board = Board { journal, collections, settled, gives, holders };
         board.adopt_legacy().await?;
         Ok(board)
     }
@@ -261,6 +267,18 @@ impl Board {
         may_act(&card, by, None, id)?;
         let data = json!({ "id": record.id, "project": record.project, "status": card.status });
         let removed = Say::new("board.item.removed", (Source::actor(by.actor()), data));
-        Ok(self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash)
+        // What it waited on is no card's once it is gone: let go of under the turn a ring is looked for under, and
+        // each card of another board that waited on it is told to look again (card 1079).
+        let across = self.collections.holding_across().await?;
+        let trash = self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash;
+        self.collections.across.kept(&record.id, &record.project, Vec::new());
+        drop(across);
+        let board = self.clone();
+        tokio::spawn(async move {
+            if let Ok(waiting) = board.collections.waiting_on(&record.id).await {
+                board.tell_elsewhere(&item(record), &waiting).await;
+            }
+        });
+        Ok(trash)
     }
 }

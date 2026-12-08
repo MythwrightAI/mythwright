@@ -629,6 +629,13 @@ part of itself; that one is not run alone.
   form, by its title listed in the picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on
   that opening the card with a way back, and the press doing the same; the empty review
   fields, in its Stages tab, saying what applies, the column's or by default.
+- `waitsacross.mjs`: a card waiting on a card of another project's board (card 1079), at 1280 and 390 wide: Shop's
+  card's Waits on offers Office's card as part of its title is typed, with its project beside it; chosen and saved, the
+  card waits on it as the terminal reads it, and opened again lists it by its title with its project beside it, within
+  the screen; Office's card says it blocks a card of other boards, Shop's, by its title and project, within the screen;
+  Office's card done by the terminal, Shop's, whose board moves a card freed to Ready, leaves Backlog on Shop's board as
+  it is looked at (the fleet takes it on from Ready at once), its history saying the bot moved it to Ready, and its
+  rules say so.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: its Filter opening the view's Filter on a
   condition of the column, gather, figures, freeze, hide, move, sort (the reader's draft of the

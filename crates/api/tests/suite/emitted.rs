@@ -16,7 +16,6 @@ use crate::Rig;
 /// their texts said before any was described. Each is to be described
 /// in `behaviours::events` as it is next changed, and taken off here.
 const NOT_YET: &[&str] = &[
-    "after.again",
     "after.asked",
     "after.clear",
     "card.answered",

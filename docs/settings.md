@@ -80,6 +80,16 @@ role = "reviewer"
   *Dependencies*), so the file says it whatever changed it, and changed in
   the file it is written after the rows. Said of a board with no
   dependencies, the whole file is refused.
+- **`freed`**, in the board's file, is what becomes of a card in Backlog
+  (or the board's first column where it has none) once the last card it
+  waits on, of this board or another, is done: `stays`, the usual, which a
+  file says by leaving it out; `ready` (the factory's bot moves it to
+  Ready, within what whoever chose that may do, asked again each time: one
+  who may no longer leaves it where it is, and its history says why). It is
+  said on the board's dependency as `blocked_start` is (`freed` of the
+  field `after`, `mw table column <project> board after --freed ready`,
+  the board's Tools panel, *Dependencies*); applied from the file, it is
+  chosen as whoever applies it, who has to be able to move cards.
 - **`channel`**, in the team's file, is the channel the project's fleet
   reports in, by its name, where it is not the project's own: one several
   projects' fleets share, say (`channel = "self-education"`). Left out, it

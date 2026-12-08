@@ -23,10 +23,15 @@ use crate::identity::Identity;
 impl Collections {
     /// What a record of `collection` named by `id` is called in a line of
     /// that collection's history: by its id where it is gone, or is of a
-    /// table kept from some who may read this one's history.
+    /// table kept from some who may read this one's history, or is a card
+    /// of another project's board, which some who read this one may not
+    /// read (card 1079).
     async fn called(&self, collection: &Collection, id: &str) -> String {
+        let elsewhere = |of: &Collection| of.name == crate::board::BOARD && of.project != collection.project;
         match self.record(id).await {
-            Ok((of, record)) if of.reads.is_none() || of.reads == collection.reads => known_by(&of, &record),
+            Ok((of, record)) if (of.reads.is_none() || of.reads == collection.reads) && !elsewhere(&of) => {
+                known_by(&of, &record)
+            }
             _ => id.to_string(),
         }
     }

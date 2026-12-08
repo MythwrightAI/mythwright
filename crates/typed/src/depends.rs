@@ -20,6 +20,7 @@
 //! what a ring is are handed in.
 
 use kernel::{Error, Result};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::fields::Field;
@@ -83,6 +84,64 @@ impl Start {
     /// What a field says of it: nothing, for the default.
     pub fn of(field: &Field) -> Start {
         field.blocked_start.as_deref().and_then(|said| Start::read(said).ok()).unwrap_or_default()
+    }
+}
+
+/// The column a card that a board frees is taken from where the board has
+/// it, and the one it is moved to ([`Freed`]).
+pub const FREED_FROM: &str = "backlog";
+pub const FREED_TO: &str = "ready";
+
+/// The column of a board with `columns` a card it frees is taken from:
+/// Backlog where it has one, else its first (Draft, of a board made with
+/// the usual columns); none where it has no Ready to move it to, or Ready
+/// is its first.
+pub fn freed_from(columns: &[String]) -> Option<&str> {
+    if !columns.iter().any(|column| column == FREED_TO) {
+        return None;
+    }
+    let from = columns.iter().find(|column| *column == FREED_FROM).or(columns.first())?;
+    (from != FREED_TO).then_some(from.as_str())
+}
+
+/// What becomes of a card in Backlog (or the board's first column, where it
+/// has none: [`freed_from`]) once the last card it waits on comes
+/// to its own board's last column, as the board says on its `depends` field
+/// (`freed`): it stays (the usual), or the factory's bot moves it to Ready,
+/// within what whoever chose that may do, asked again each time.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Freed {
+    /// `stays` or `ready`.
+    pub to: String,
+    /// Who chose it, as an actor (`user:<id>`).
+    pub by: String,
+}
+
+impl Freed {
+    /// The words it is written as, the usual first.
+    pub const WORDS: [&'static str; 2] = ["stays", FREED_TO];
+
+    /// What `said` is, as somebody wrote it; nothing written is `stays`.
+    pub fn read(said: &str) -> Result<&'static str> {
+        let said = said.trim();
+        if said.is_empty() {
+            return Ok(Freed::WORDS[0]);
+        }
+        Freed::WORDS.into_iter().find(|one| *one == said).ok_or_else(|| Error::invalid(Freed::wrong(said)))
+    }
+
+    /// What `freed` is, said where it is something else.
+    pub fn wrong(said: &str) -> String {
+        format!(
+            "`freed` is what becomes of a card in {FREED_FROM} once the last card it waits on is done: `stays` \
+             (nothing moves it, the usual) or `{FREED_TO}` (the factory's bot moves it there); `{}` is neither",
+            said.chars().take(40).collect::<String>()
+        )
+    }
+
+    /// The choice a field says that moves a card, where it says one.
+    pub fn moving(field: &Field) -> Option<&Freed> {
+        field.freed.as_ref().filter(|freed| freed.to == FREED_TO)
     }
 }
 

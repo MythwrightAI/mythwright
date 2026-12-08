@@ -171,7 +171,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
         .arg("asked", T::Bool, "whether something that would begin the card asked, and is owed its answer (default: no, the card is only looked at again)")
         .capability("board:read")
         .output("came", &format!("{}: nothing it waits on is left; or some are not done", Awaited::words()))
-        .output("left", "the cards it waits on that are not done, by id: one that is done, or that names no card of the project any more, is not waited for")
+        .output("left", "the cards it waits on that are not done, by id: one of another board is done in that board's last column; one that is done, or that names no card any more, is not waited for")
         .output("says", "what it is to say it waits for, where it waits")
         .output("lifts", "whether it said it waited on cards and none is left")
         .output("news", "whether its row is to say `says` and does not say it now")
@@ -197,7 +197,14 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             for id in &kept.after {
                 match studio.board.get(id).await {
                     Ok(other) if other.project == card.project && other.status != done => left.push(id.clone()),
-                    // Done, another project's, or naming no card any more.
+                    // Of another board, done in that board's last column (card 1079).
+                    Ok(other) if other.project != card.project => {
+                        let theirs = studio.board.columns(&other.project).await?;
+                        if theirs.last() != Some(&other.status) {
+                            left.push(id.clone());
+                        }
+                    }
+                    // Done, or naming no card any more.
                     Ok(_) => {}
                     Err(gone) if gone.kind == ErrorKind::NotFound => {}
                     Err(other) => return Err(other.into()),

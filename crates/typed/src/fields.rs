@@ -269,6 +269,11 @@ pub struct Field {
     /// declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_start: Option<String>,
+    /// Of a board's dependency, what becomes of a card in Backlog once the
+    /// last card it waits on is done, and who chose it
+    /// ([`crate::depends::Freed`]): kept as `blocked_start` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freed: Option<crate::depends::Freed>,
     /// Of a button, what a press of it does ([`crate::button`]): of each
     /// of its buttons, where its column holds several side by side. A
     /// program from before buttons reads the field without it, and says
@@ -321,6 +326,7 @@ impl Field {
             reverse: None,
             depends: false,
             blocked_start: None,
+            freed: None,
             button: None,
             within: None,
             described: Default::default(),
@@ -516,6 +522,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             depends,
             within,
             blocked_start: None,
+            freed: None,
             button: None,
             required: flag("required"),
             quiet: flag("quiet"),

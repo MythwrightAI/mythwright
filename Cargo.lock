@@ -4117,6 +4117,7 @@ dependencies = [
  "talk",
  "tokio",
  "topics",
+ "typed",
  "windowed",
 ]
 

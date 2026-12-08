@@ -34,6 +34,8 @@ import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
 import { CardMembersField } from './cardmembers.tsx';
 import { CardParts } from './cardkind.tsx';
+import { AcrossBlocking, useAcross } from './crossblocking.tsx';
+import { acrossKnown } from '../crossboard.ts';
 import { openNamed } from './relation.tsx';
 import { usePagesNamed } from './others.ts';
 import { HeldNow } from './holding.tsx';
@@ -236,9 +238,11 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
 
   // What it waits on that is not done (`blocked.ts`): said here, and asked of first or told after where it is moved to Doing.
   const depends = dependsOf(about.extras);
+  const across = useAcross(item.id);
   const known = (id: string) => {
     const row = about.others.board?.rows.find((one) => one.id === id);
-    return row ? { title: String(row.data.title ?? id), column: String(row.data.status ?? '') } : undefined;
+    // Of another board, as the person may read it (`crossboard.ts`).
+    return row ? { title: String(row.data.title ?? id), column: String(row.data.status ?? '') } : acrossKnown(across, id);
   };
   const blockers = blockersOf(item.more, depends, known, columns.at(-1));
   const save = async (event: Event) => {
@@ -349,6 +353,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
       </CardInputs>
       {/* Everyone on it, under what it holds, and not in its fieldset: who may bring somebody onto a card is not who may change it. */}
       <CardMembersField card={item.id} />
+      <AcrossBlocking across={across} />
       <CardParts card={item.id} rows={about.others.board?.rows ?? []} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}

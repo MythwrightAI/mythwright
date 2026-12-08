@@ -5,6 +5,7 @@
 //! its own, what it does is an event, and what a behaviour may do with it is
 //! an action registered here.
 
+mod across;
 pub mod added;
 mod alongside;
 pub mod apart;
@@ -184,6 +185,7 @@ impl Studio {
         channels.inbox.records_with(Arc::new(on_records));
         let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables));
         let board = Board::open(journal.clone(), collections.clone()).await?;
+        let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
         let reading = board.reading();
         channels.columns_with(Arc::new(move |project, column| {

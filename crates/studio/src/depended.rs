@@ -11,7 +11,11 @@
 //! reverse may have changed since whoever writes read it.
 //!
 //! A change that would have a row wait, through what it waits on, on
-//! itself is refused with nothing written ([`Kept::Ring`]). A row taken
+//! itself is refused with nothing written ([`Kept::Ring`]), whatever
+//! boards the ring goes through: a card of another board is followed by
+//! what it waits on as it was last kept (`crate::across`), which nothing
+//! changes while the write holds the turn for it. A card of another
+//! board is never named back here: it keeps nothing of what names it. A row taken
 //! away is left named where it was: given back from the Trash, it is
 //! whole again, and what names one that is gone reads it as nothing, as
 //! any relation does.
@@ -66,6 +70,7 @@ pub(crate) fn in_step(
     row: &mut Record,
     before: Option<&Map<String, Value>>,
     says: &[Say],
+    across: Option<&crate::across::Across>,
 ) -> rusqlite::Result<Kept> {
     let pairs = depends::reversed(&table.fields);
     // A field this write does not say it changed is what the row holds now.
@@ -120,7 +125,8 @@ pub(crate) fn in_step(
                 Some((_, waits)) => waits.clone(),
                 None => match row_of(writing, id) {
                     Ok(Some(other)) => named(&other.data, &pair.by),
-                    Ok(None) => Vec::new(),
+                    // Kept elsewhere: a card of another board, as it was last kept.
+                    Ok(None) => across.map(|across| across.waits_of(id)).unwrap_or_default(),
                     Err(err) => {
                         failed = Some(err);
                         Vec::new()
@@ -212,4 +218,68 @@ pub(crate) fn paired(
         }
     }
     Ok(written)
+}
+
+/// What a card given back from the Trash leaves out of what it waits on:
+/// each card that would wait on it in a ring by now, followed by what each
+/// card waits on as it was last kept (`crate::across`, whose turn whoever
+/// asks holds), taken out of `record`; with what is said of it in its
+/// history, by `actor`. Nothing where nothing is left out.
+pub(crate) fn unringed(
+    across: &crate::across::Across,
+    table: &Collection,
+    record: &mut Record,
+    actor: &str,
+) -> Option<(Vec<String>, Say)> {
+    let pair = depends::pair(&table.fields)?;
+    let (mut kept, mut dropped) = (Vec::new(), Vec::new());
+    for id in named(&record.data, &pair.by) {
+        let ring = depends::ring(&record.id, |at| match at == record.id {
+            true => vec![id.clone()],
+            false => across.waits_of(at),
+        });
+        match ring {
+            Some(ring) => dropped.push((id, ring)),
+            None => kept.push(id),
+        }
+    }
+    if dropped.is_empty() {
+        return None;
+    }
+    record.data.insert(pair.by.clone(), json!(kept));
+    let ids: Vec<String> = dropped.iter().map(|(id, _)| id.clone()).collect();
+    let rings: Vec<String> = dropped.iter().map(|(_, ring)| ring.join(" → ")).collect();
+    let changes = format!(
+        "gave it back no longer waiting on {}, which would wait on it in a ring by now ({})",
+        ids.join(", "),
+        rings.join("; ")
+    );
+    let data = json!({
+        "id": record.id, "project": record.project, "title": record.data.get("title"), "dropped": ids,
+        kernel::became::CHANGES: changes,
+    });
+    Some((ids, Say::new("board.item.unringed", (Source::actor(actor), data))))
+}
+
+/// Says what [`unringed`] left out of `row`, given back, and takes `row`
+/// out of the reverse of each card of its own board it no longer waits on,
+/// in the write that gives it back.
+pub(crate) fn let_go(
+    writing: &mut Writing<'_>,
+    table: &Collection,
+    row: &Record,
+    unringed: Option<(Vec<String>, Say)>,
+) -> rusqlite::Result<()> {
+    let (Some((dropped, said)), Some(pair)) = (unringed, depends::pair(&table.fields)) else { return Ok(()) };
+    for id in &dropped {
+        let Some(mut other) = row_of(writing, id)?
+            .filter(|other| other.project == table.project && other.collection == table.name)
+        else {
+            continue;
+        };
+        let now = depends::kept(&named(&other.data, &pair.blocking), &row.id, false);
+        other.data.insert(pair.blocking.clone(), json!(now));
+        windowed::put_record(writing.transaction(), &other, true)?;
+    }
+    writing.say(&said.topic, said.source, said.data).map(|_| ())
 }

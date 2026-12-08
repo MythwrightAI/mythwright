@@ -285,6 +285,18 @@ impl Collections {
         } else {
             created(&collection, &record, &actor, None)
         };
+        // A card given back takes the turn what cards wait on is changed under, and leaves out of what it waits on
+        // a card that would wait on it in a ring by now (card 1079): said in its history, in the same write.
+        let _across =
+            match crate::across::may_change(&collection, &record, &[]) && collection.store == Store::Local {
+                true => Some(self.holding_across().await?),
+                false => None,
+            };
+        let unringed = match &_across {
+            Some(_) => crate::depended::unringed(&self.across, &collection, &mut record, &actor),
+            None => None,
+        };
+        let across = _across.as_ref().map(|_| self.across.clone());
         let entry = entry.clone();
         if collection.store != Store::Local {
             self.save(&collection, &record, vec![said]).await?;
@@ -312,6 +324,10 @@ impl Collections {
                     _ => created(&collection, one, &actor, Some(&top)),
                 };
                 writing.say(&said.topic, said.source, said.data)?;
+            }
+            if let Some(across) = &across {
+                crate::depended::let_go(writing, &collection, &all[0], unringed)?;
+                crate::across::keep(writing, across, &collection, &all[0], std::iter::empty());
             }
             let mut more = json!({});
             if all.len() > 1 {

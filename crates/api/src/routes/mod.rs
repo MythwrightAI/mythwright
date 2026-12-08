@@ -81,6 +81,7 @@ mod talked;
 mod themes;
 pub(crate) mod topics;
 mod views;
+mod waited;
 mod work;
 mod workspaces;
 
@@ -128,6 +129,7 @@ pub fn router(app: App) -> Router {
         .merge(routed::routes())
         .merge(talked::routes())
         .merge(holding::routes())
+        .merge(waited::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
         .merge(laidout::routes())

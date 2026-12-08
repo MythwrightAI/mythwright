@@ -17,6 +17,8 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { asShown } from '../cardfields.ts';
 import { BEGUN, STARTS, dependsOf } from '../blocked.ts';
+import { FREEDS, chooseFreed, freedOf } from '../crossboard.ts';
+import type { Freed } from '../crossboard.ts';
 import type { Start } from '../blocked.ts';
 import { startBlocked, turnOnDependencies } from '../shaped.ts';
 import { attempt } from '../store.ts';
@@ -250,6 +252,7 @@ function DependenciesPart({ view }: { view: ViewOf }) {
   const depends = dependsOf(fields);
   // The one chosen and not yet said back: the choice shown is the table's as the page has it, once the daemon says so.
   const [asked, setAsked] = useState<Start | null>(null);
+  const [freeing, setFreeing] = useState<Freed | null>(null);
   if (!depends) {
     return (
       <div class="tools-part-lines dependencies-part">
@@ -271,8 +274,14 @@ function DependenciesPart({ view }: { view: ViewOf }) {
     const one = fields.find((each) => each.name === field);
     return one ? heading(name === BOARD ? asShown(one) : one) : field;
   };
-  // Only a board begins its cards: what moving a blocked one does is its setting.
+  // Only a board begins its cards: what moving a blocked one does is its setting, and what becomes of one freed.
   const board = name === BOARD;
+  const freed = freedOf(fields.find((one) => one.name === depends.by));
+  const free = async (next: Freed) => {
+    setFreeing(next);
+    await attempt(() => chooseFreed(project, name, depends.by, next));
+    setFreeing(null);
+  };
   const row = board ? 'card' : 'row';
   return (
     <div class="tools-part-lines dependencies-part">
@@ -290,6 +299,20 @@ function DependenciesPart({ view }: { view: ViewOf }) {
                 <span class="faint">{one.says}</span>
               </span>
               {now === one.start && <span class="tools-chosen" aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {board && (
+        <div class="tools-choices" role="radiogroup" aria-label="A card freed">
+          <p class="faint tools-said">A card in Backlog once the last card it waits on is done, on this board or another:</p>
+          {FREEDS.map((one) => (
+            <button key={one.freed} type="button" role="radio" aria-checked={freed === one.freed} aria-busy={freeing === one.freed} class="ghost table-detail tools-choice" title={one.says} onClick={() => void free(one.freed)}>
+              <span class="dependencies-choice">
+                <span>{one.label}</span>
+                <span class="faint">{one.says}</span>
+              </span>
+              {freed === one.freed && <span class="tools-chosen" aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>

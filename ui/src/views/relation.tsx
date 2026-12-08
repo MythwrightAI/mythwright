@@ -36,6 +36,8 @@ import type { Field, Named, Row } from '../table.ts';
 import { classes } from '../util.ts';
 import { showRow } from './records.tsx';
 import { NamedWords, hiddenSaid } from './pagenamed.tsx';
+import { HIDDEN_CARD, acrossSaid, cardsElsewhere, readAcross } from '../crossboard.ts';
+import type { Across } from '../crossboard.ts';
 import { offer } from './rowmenu.tsx';
 
 /**
@@ -203,6 +205,14 @@ export function RelationPick({ project, field, value, others, self, label, focus
   const input = useRef<HTMLInputElement>(null);
   const list = useId();
   const linked = useLinked(project, of, held, others, seen.current);
+  // A board's Waits on names cards of other boards the person may read too, each with its project beside it, and one
+  // they may not read as only that (`crossboard.ts`): what the card names of them is read once, what is added kept.
+  const crossing = of === 'board' && field.depends === true;
+  const [crossed, setCrossed] = useState<Map<string, Across>>(new Map());
+  const cross = (ones: Across[]) => setCrossed((was) => new Map([...was, ...ones.flatMap((one) => (one.id ? [[one.id, one] as const] : []))]));
+  useEffect(() => {
+    if (crossing && self) void readAcross(self).then((read) => cross(read.waits_on), () => undefined);
+  }, [crossing, self]);
 
   // What is offered for what is typed: read from the daemon, the last answer asked for kept and every earlier one not.
   const read = async (words: string, now: string[]) => {
@@ -223,11 +233,14 @@ export function RelationPick({ project, field, value, others, self, label, focus
     const asked = reading(project, of, askedFor(words, now.length + (self ? 1 : 0)));
     const ids = idsTyped(words, [...seen.current.keys(), ...now]);
     const byId = ids.length > 0 ? rowsApi.seen(project, of, {}, ids).then((answer) => answer.rows.flatMap((one) => (one.row ? [one.row] : [])), () => [] as Row[]) : Promise.resolve([] as Row[]);
+    const elsewhere = crossing ? cardsElsewhere(project, words).catch(() => [] as Across[]) : Promise.resolve([] as Across[]);
     try {
-      const [window, exact] = await Promise.all([asked, byId]);
+      const [window, exact, theirs] = await Promise.all([asked, byId, elsewhere]);
       for (const row of [...window.rows, ...exact]) seen.current.set(row.id, row);
       if (mine !== turn.current) return;
-      const fresh = offered(exact, window.rows, now, self, fields, offering(words));
+      cross(theirs);
+      const away = theirs.filter((one) => one.id && !now.includes(one.id)).map((one) => ({ id: one.id!, words: acrossSaid(one).words, beside: one.project }));
+      const fresh = [...offered(exact, window.rows, now, self, fields, offering(words)), ...away];
       setOffers(fresh);
       setOffersFor(words.trim());
       setMarked(0);
@@ -285,6 +298,8 @@ export function RelationPick({ project, field, value, others, self, label, focus
   const at = Math.min(marked, Math.max(shown.length - 1, 0));
   const said = (id: string) => {
     const row = linked.get(id);
+    const theirs = row ? undefined : crossed.get(id);
+    if (theirs) return acrossSaid(theirs).words;
     return row ? knownBy(row, fields) : pages ? HIDDEN_PAGE : id;
   };
   return (
@@ -302,6 +317,8 @@ export function RelationPick({ project, field, value, others, self, label, focus
         <ul class="link-pick-linked" aria-label={`Linked in ${label}`}>
           {held.map((id) => {
             const row = linked.get(id);
+            const theirs = row ? undefined : crossed.get(id);
+            if (theirs) return <CrossLinked key={id} one={theirs} id={id} onRemove={() => remove(id)} />;
             const gone = row === null;
             const hidden = pages && row === undefined;
             const words = said(id);
@@ -395,6 +412,7 @@ export function RelationPick({ project, field, value, others, self, label, focus
                 onClick={() => add(one.id)}
               >
                 <span class="truncate">{pages ? <NamedWords one={{ words: one.words, icon: one.icon ?? null }} pages /> : one.words}</span>
+                {one.beside && <span class="link-pick-beside faint">{one.beside}</span>}
                 <span class="link-pick-id faint">{one.id}</span>
               </div>
             ))}
@@ -402,5 +420,27 @@ export function RelationPick({ project, field, value, others, self, label, focus
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A card of another board a card waits on, as the picker lists it: by its title with its project beside it, pressed to
+ * open it on its board; one the person may not read only as that, with its id on hovering; each with its ×.
+ */
+function CrossLinked({ one, id, onRemove }: { one: Across; id: string; onRemove: () => void }) {
+  const { words, beside } = acrossSaid(one);
+  return (
+    <li class="link-pick-one link-pick-across" title={one.hidden ? `${HIDDEN_CARD} (${id})` : `${id}, of ${beside}`}>
+      {one.hidden ? (
+        <span class="link-pick-name truncate faint">{words}</span>
+      ) : (
+        <button type="button" class="link-pick-name truncate" onClick={() => openNamed(one.project ?? '', 'board', id)}>
+          {words} <span class="link-pick-beside faint">{beside}</span>
+        </button>
+      )}
+      <button type="button" class="link-pick-x ghost" aria-label={`Remove ${words}`} title={`Remove ${words}`} onMouseDown={(event) => event.preventDefault()} onClick={onRemove}>
+        ×
+      </button>
+    </li>
   );
 }

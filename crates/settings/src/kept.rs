@@ -170,7 +170,7 @@ impl Settings {
 
     fn said(tables: &[(Collection, Vec<Record>)], columns: Option<Vec<String>>) -> Rows {
         let tables = tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect();
-        Rows { columns, colours: None, tables, channel: None, blocked_start: None }
+        Rows { columns, colours: None, tables, channel: None, blocked_start: None, freed: None }
     }
 
     /// What a file of `kind` says of `project`'s rows now: the tables, the
@@ -183,6 +183,7 @@ impl Settings {
         }
         if kind.columns {
             said.blocked_start = self.blocked_start(project).await;
+            said.freed = self.freed(project).await;
             if said.columns.is_some() {
                 said.colours =
                     self.studio.board.colours(project).await.ok().filter(|colours| !colours.is_empty());
@@ -236,6 +237,14 @@ impl Settings {
     async fn blocked_start(&self, project: &str) -> Option<String> {
         let (_, start) = self.dependency(project).await?;
         (start != typed::depends::Start::Allow).then(|| start.word().to_string())
+    }
+
+    /// What the board's file says of a card freed: `ready` where the board
+    /// moves it there; nothing for the usual.
+    async fn freed(&self, project: &str) -> Option<String> {
+        let board = self.studio.collections.find(project, typed::BOARD).await.ok()??;
+        let pair = typed::depends::pair(&board.fields)?;
+        board.field(&pair.by).and_then(typed::depends::Freed::moving).map(|freed| freed.to.clone())
     }
 
     /// The board's columns, where a file of `kind` says them and the
@@ -451,6 +460,21 @@ impl Settings {
             }
             by.require(kernel::added::SCOPE)?;
         }
+        // And what becomes of a card freed, chosen as whoever applies it, who may move cards.
+        let freed = (kind.columns && read.rows.freed != said_now.freed)
+            .then(|| read.rows.freed.clone().unwrap_or_else(|| typed::depends::Freed::WORDS[0].into()));
+        if freed.is_some() {
+            if self.dependency(project).await.is_none() {
+                return Err(not_applied(
+                    &path,
+                    &[format!(
+                        "`freed` is what becomes of a card freed, and `{project}`'s board has no dependencies"
+                    )],
+                ));
+            }
+            by.require(kernel::added::SCOPE)?;
+            by.require("board:write")?;
+        }
         // And the colours its columns are drawn in, of the columns it will have.
         let colours =
             match (&read.rows.colours, &read.rows.columns.clone().or_else(|| said_now.columns.clone())) {
@@ -515,6 +539,11 @@ impl Settings {
             let change = studio::added::Change::BlockedStart(start);
             self.studio.collections.change_column(project, typed::BOARD, &field, change, by).await?;
             after.blocked_start = self.blocked_start(project).await;
+        }
+        if let (Some(freed), Some((field, _))) = (freed, self.dependency(project).await) {
+            let change = studio::added::Change::Freed(freed);
+            self.studio.collections.change_column(project, typed::BOARD, &field, change, by).await?;
+            after.freed = self.freed(project).await;
         }
         // Where the fleet reports is its own setting: it is applied again
         // with the channel, after the rows, as the columns are written.
@@ -778,7 +807,7 @@ fn with_unnamed(read: Said, now: &Rows) -> Rows {
         })
         .collect();
     // And a blocked card's start, the usual where it says nothing.
-    let blocked_start = read.rows.blocked_start.clone();
+    let (blocked_start, freed) = (read.rows.blocked_start.clone(), read.rows.freed.clone());
     // The colours its columns are drawn in, as they are now where it says
     // none, and left to right as the columns are where it does.
     let colours = match read.rows.colours {
@@ -790,7 +819,7 @@ fn with_unnamed(read: Said, now: &Rows) -> Rows {
             Some(colours).filter(|colours| !colours.is_empty())
         }
     };
-    Rows { columns, colours, tables, channel, blocked_start }
+    Rows { columns, colours, tables, channel, blocked_start, freed }
 }
 
 fn wanted_of(change: &Change) -> Wanted {

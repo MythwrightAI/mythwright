@@ -196,6 +196,25 @@ pub fn events() -> Vec<EventSpec> {
         .field("waits", String, "the cards it waits on that are not done, each by its id and title")
         .field("blockers", List, "those cards, by id")
         .maybe("through", String, through),
+        card("board.item.stays", "A card of a board that moves a card it frees to Ready was left in Backlog though the last card it waited on was done: whoever chose that may no longer move it (card 1079).")
+            .field("title", String, "its title")
+            .field("status", String, "the column it stays in")
+            .field("why", String, "why it was not moved, as whoever chose it was refused")
+            .field(kernel::became::CHANGES, String, "what its history says of it")
+            .field("through", String, "what did it: the board's Waits on"),
+        card("board.item.unringed", "A card given back from the Trash was given back no longer waiting on cards that would wait on it in a ring by now: said in the write that gives it back (card 1079).")
+            .maybe("title", String, "its title")
+            .field("dropped", List, "the cards it no longer waits on, by id")
+            .field(kernel::became::CHANGES, String, "what its history says of it"),
+        EventSpec::new(
+            "after.again",
+            "A card that waits on cards is to be looked at again: one it waits on, of another board, was moved or taken \
+             away, said in the card's own project's journal after that was kept (card 1079); or what it waits on was \
+             said again, or the board came up, said by `std/cards`.",
+        )
+        .field("card", String, "the card to be looked at")
+        .field("project", String, "its project")
+        .maybe("by", String, "the card of another board whose move or going it is, where it is one"),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
             .field("status", String, "the column it waits in")
@@ -354,7 +373,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `described` (what it and its options say of themselves), `started` (what moving a blocked card does), `freed` (what becomes of a card whose last blocker is done), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
         .maybe("was", String, "for `renamed`: the name it was kept under before")
         .of_table(),
         EventSpec::new(
@@ -397,6 +416,7 @@ pub fn events() -> Vec<EventSpec> {
             ("channel", "channels:read"),
             ("board", "board:read"),
             ("card", "board:read"),
+            ("after", "board:read"),
             ("record", "records:read"),
             ("automation", "records:read"),
             ("collection", "records:read"),

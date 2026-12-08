@@ -84,11 +84,32 @@ impl Board {
         &self,
         id: &str,
         status: &str,
+        moving: (Option<&str>, Option<&str>, u64),
+        by: &Principal,
+        through: Option<&Through>,
+        asked: (Option<&str>, Option<&Approval<'_>>),
+    ) -> Result<Item> {
+        let (moved, from) = self.moved_here(id, status, moving, by, through, asked).await?;
+        // What waits on it is looked at once the move is kept and its turn let go of (`freed`), by itself: a
+        // card it frees takes its own turn, and whoever moved it is answered whatever that comes to. A daemon
+        // stopped before it is done looks again as it starts (`Board::settle`).
+        let (board, card) = (self.clone(), moved.clone());
+        tokio::spawn(async move {
+            let _ = board.came_to(&card, &from).await;
+        });
+        Ok(moved)
+    }
+
+    /// The move itself, under the card's turn, with the column it was moved from.
+    pub(crate) async fn moved_here(
+        &self,
+        id: &str,
+        status: &str,
         (before, note, give): (Option<&str>, Option<&str>, u64),
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
-    ) -> Result<Item> {
+    ) -> Result<(Item, String)> {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
@@ -106,7 +127,7 @@ impl Board {
         let moves = Moved::read(&card.moved).map_or(0, |moved| moved.count);
         if through.and_then(|through| through.had).is_some_and(|had| had != moves) {
             record.data = card.data();
-            return Ok(item(record));
+            return Ok((item(record), status.to_string()));
         }
         // Where it goes is asked of its column alone: the card it is to
         // go above, by its id, and the one above that.
@@ -194,7 +215,7 @@ impl Board {
             }
             says
         };
-        Ok(item(self.collections.put_saying(&board, record, moved).await?))
+        Ok((item(self.collections.put_saying(&board, record, moved).await?), from))
     }
 
     /// The cards `card` waits on that are not done, each with its title,
@@ -217,7 +238,16 @@ impl Board {
         let mut blockers = Vec::new();
         for id in named.iter().filter_map(Value::as_str) {
             // One taken away blocks nothing, as the fleet reads it.
-            let Some(other) = self.collections.record_of(board, id).await? else { continue };
+            let Some(other) = self.collections.record_of(board, id).await? else {
+                // One of another board blocks it until it is in that board's last column; its title is that
+                // board's, and whoever reads this card's history may not read it (card 1079).
+                if let Ok((theirs, other)) = self.card(id).await
+                    && columns_of(&theirs).last() != Some(&item(other).status)
+                {
+                    blockers.push((id.to_string(), format!("a card of {}'s board", theirs.project)));
+                }
+                continue;
+            };
             let other = item(other);
             if other.status != done {
                 blockers.push((other.id.clone(), other.title.clone()));

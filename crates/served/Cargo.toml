@@ -35,6 +35,7 @@ runner = { workspace = true }
 runs = { workspace = true }
 agents = { workspace = true }
 deciding = { workspace = true }
+typed = { workspace = true }
 hosting = { workspace = true }
 folders = { workspace = true }
 serde = { workspace = true }

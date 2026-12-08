@@ -30,6 +30,7 @@ const TAKES_VALUE: &[&str] = &[
     "show-on",
     "show-chart",
     "blocked-start",
+    "freed",
     "button",
     // What an option of a choice means and its longer name (`table column --describe c=... --option-label c=...`).
     "describe",

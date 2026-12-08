@@ -26,6 +26,8 @@ export interface Offer {
   id: string;
   words: string;
   icon?: string | null;
+  /** Said beside it: the project of a card of another board (`crossboard.ts`). */
+  beside?: string;
 }
 
 /** The most a window is asked for at once (`windowed::window::MOST`). */

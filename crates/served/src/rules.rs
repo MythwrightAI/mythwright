@@ -11,9 +11,10 @@
 
 use std::collections::BTreeMap;
 
-use deciding::rules::{BoardRules, CardAt, RoleHas, Ruled, said};
+use deciding::rules::{BoardRules, CardAt, RoleHas, Ruled, called, said};
 use kernel::{Principal, Result};
 use serde_json::{Value, json};
+use typed::depends::{FREED_TO, Freed};
 
 use agents::{Agents, Order};
 use studio::Studio;
@@ -57,5 +58,33 @@ pub async fn rules(agents: &Agents, studio: &Studio, project: &str, by: &Princip
     // The factory's bot in a project is that project's conductor: what its rules do, it does.
     let bot = studio.channels.speaker.name_in(Some(project));
     let board = BoardRules { bot: bot.clone(), columns, rules, roles, cards };
-    Ok(json!({ "project": project, "bot": bot, "columns": said(&board) }))
+    let mut columns = said(&board);
+    if let Some(brings) = freed(studio, project, &bot).await?
+        && let Some(ready) = columns.iter_mut().find(|column| column.column == FREED_TO)
+    {
+        ready.brings.push(brings);
+    }
+    Ok(json!({ "project": project, "bot": bot, "columns": columns }))
+}
+
+/// What Ready says where the board moves a card freed there (`freed` of its dependency, card 1079): the bot
+/// brings a card from Backlog once the last card it waits on is done, as whoever chose that may.
+async fn freed(studio: &Studio, project: &str, bot: &str) -> Result<Option<String>> {
+    let board = studio.collections.get(project, studio::board::BOARD).await?;
+    let Some(freed) = typed::depends::pair(&board.fields)
+        .and_then(|pair| board.field(&pair.by).and_then(Freed::moving).cloned())
+    else {
+        return Ok(None);
+    };
+    let Some(from) = typed::depends::freed_from(&typed::boarded::columns_of(&board)).map(called) else {
+        return Ok(None);
+    };
+    let who = match studio.identity.holder(&freed.by).await? {
+        Some(chooser) => chooser.name,
+        None => format!("{} (nobody here any more, so nothing is moved)", freed.by),
+    };
+    Ok(Some(format!(
+        "{bot} brings a card here from {from} once the last card it waits on is done, on this board or another, as \
+         {who} chose and may"
+    )))
 }
