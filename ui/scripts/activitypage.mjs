@@ -184,7 +184,7 @@ try {
     await page.waitForFunction((key) => document.querySelector('.drawer[data-rest] .process-peek')?.textContent.includes(key), key, { timeout: 15_000 }).catch(async () => expect(`${what}: the drawer on ${key}, got ${(await drawer.innerText()).slice(0, 200)}`, false));
   };
   await rowOf('kept-58').hover();
-  await rowOf('kept-58').locator('.cell-opens').first().click();
+  await rowOf('kept-58').locator('.grid-open').first().click();
   await peeked('kept-58', 'Open');
   expect('Activity still the tab, and no tab more', (await tabCount()) === tabsBefore && (await view.locator('.activity-tabs').count()) === 1);
   expect("the drawer's head offering Open in new tab", (await drawer.getByRole('button', { name: 'Open in new tab', exact: true }).count()) === 1);
@@ -193,9 +193,9 @@ try {
   const order = await rows.evaluateAll((all) => all.map((one) => one.textContent));
   const at = order.findIndex((one) => one.includes('kept-58'));
   const after = order[at + 1].match(/kept-\d\d/)?.[0];
-  await page.locator('body').press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await peeked(after, 'Down');
-  await page.locator('body').press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
   await peeked('kept-58', 'Up');
   // Open in new tab opens the page in a tab, the drawer put away.
   await drawer.getByRole('button', { name: 'Open in new tab', exact: true }).click();
@@ -206,13 +206,13 @@ try {
   await activity();
   const before = await tabCount();
   await rowOf('kept-55').hover();
-  await rowOf('kept-55').locator('.cell-opens').first().click({ modifiers: ['Control'] });
+  await rowOf('kept-55').locator('.grid-open').first().click({ modifiers: ['Control'] });
   await page.waitForFunction((n) => document.querySelectorAll('.panes > .tabs [role="tab"]').length === n, before + 1, { timeout: 15_000 }).catch(() => expect('Ctrl and Open to open a tab at once', false));
   expect('no drawer for Ctrl and Open', (await page.locator('.drawer').count()) === 0);
   await activity();
   const middle = await tabCount();
   await rowOf('kept-54').hover();
-  await rowOf('kept-54').locator('.cell-opens').first().click({ button: 'middle' });
+  await rowOf('kept-54').locator('.grid-open').first().click({ button: 'middle' });
   await page.waitForFunction((n) => document.querySelectorAll('.panes > .tabs [role="tab"]').length === n, middle + 1, { timeout: 15_000 }).catch(() => expect('the middle button on Open to open a tab at once', false));
   // A run of Recent runs is peeked at in the drawer too.
   await activity();
@@ -234,7 +234,7 @@ try {
   await small.screenshot({ path: `${out}/activitypage-phone-${scheme}.png` });
   // A process's Open there opens its page, as the drawer would have the whole screen.
   const smallRow = small.locator('.view:not([data-away]) .processes-panel table.grid tbody tr[data-row]').filter({ hasText: 'kept-56' }).first();
-  await smallRow.locator('.cell-opens').first().tap();
+  await smallRow.locator('.grid-open').first().tap();
   await small.locator('.view:not([data-away]) .blueprint-page, .view:not([data-away]) [data-process]').first().waitFor({ timeout: 15_000 }).catch(() => expect('on a phone, the process opened as its page', false));
   expect('no drawer on a phone', (await small.locator('.drawer').count()) === 0);
   await small.screenshot({ path: `${out}/activitypage-phone-opened-${scheme}.png` });

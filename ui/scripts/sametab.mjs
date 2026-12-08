@@ -30,7 +30,8 @@
 //     as itself (no path), and the table stays; Activity and Measurements
 //     there are narrowed to the table's project, which a browser's address
 //     says (`/measurements?project=shop`), read again too, with nothing the
-//     browser kept of the narrowing to say it; the process's line there is
+//     browser kept of the narrowing to say it; a process's Open in Activity
+//     peeks at it in the drawer, the path as it was (card 1103); the process's line there is
 //     its page (`/instance/<id>`);
 //   - read again where a run is shown under the path, the same is shown
 //     under the same path, its middle part brings back the process's page,
@@ -272,16 +273,16 @@ try {
       expect(`${how}: Activity's address to say the path and the project, got ${at.pathname}${at.search}`, `${at.pathname}${at.search}` === '/activity?from=/shop/build-times&project=shop');
     }
     await page.screenshot({ path: `${out}/sametab-${how}-3-activity.png` });
-    // A process opened there (one that is no conductor, whose page is its own) goes on along the path, by what it is
-    // called for what it does: its Name (card 901), as the path names a process (card 904).
+    // A process opened there (one that is no conductor, whose page is its own) is peeked at in the drawer over Activity
+    // (card 1103), the path staying as it was; put away, Activity is as it was.
     const instance = page.locator('.view .processes-body tr[data-row]').filter({ hasNotText: 'std/conductor' }).first();
-    const blueprint = (await instance.locator('td.grid-title .cell-words').innerText()).trim();
     // Its Open is shown as the row is pointed at, as any table's is.
     await instance.locator('td.grid-title').hover();
     await instance.locator('.grid-open').click();
-    await page.locator('.view .blueprint-page').waitFor();
-    await pathIs(page, ['Shop', 'Build times', 'Activity', blueprint], `${how}: a process from Activity`);
-    if (!windowed) expect(`${how}: the process's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/activity$/.test(new URL(page.url()).search));
+    await page.locator('.drawer[data-rest] .process-peek .blueprint-page').waitFor();
+    await pathIs(page, ['Shop', 'Build times', 'Activity'], `${how}: a process from Activity, peeked at in the drawer`);
+    await page.keyboard.press('Escape');
+    await page.locator('.drawer').waitFor({ state: 'detached' });
     await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await backAs(page, listed, `${how}: the path, from Activity`);
     await toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first().click();

@@ -333,7 +333,8 @@ export function TableLayout(props: TableProps) {
                     onClick={(event) => {
                       // What a relation names is opened by a press on it, here as in a cell that is written (card 1096).
                       if (props.of && openedFrom(event, field, props.of.project, props.named ?? {})) return;
-                      if (field === title && !hand) props.onOpen(row);
+                      // With Ctrl or Cmd, as its Open, in a tab of its own (card 1103).
+                      if (field === title && !hand) props.onOpen(row, event.ctrlKey || event.metaKey);
                     }}
                   >
                     <span class={classes('cell-words', relation(field) && props.of && 'cell-linked')}>

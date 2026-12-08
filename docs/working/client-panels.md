@@ -614,6 +614,13 @@ checks in `client-checks.md`.
   (`aside`), unless it failed, when it is always shown, its note red; views this browser kept from
   before are offered Processes once (`offerOnce`). Each colours the note's cell red where the process failed and amber where
   it went on past what it says (`NOTE_COLOURS`, the view's own colours).
+- **A row's Open peeks at what it names in the drawer** (card 1103, `views/rowpeek.tsx`, as a library's documents are,
+  card 872): a process's Open (and its title pressed) in Processes and on a project's Pipelines page, and a run of
+  Recent runs pressed, open its page in the drawer (`InstanceView`, `PipelineRun`), Activity staying the tab and the
+  row marked; the drawer's head offers Open in new tab; Down and Up, where nothing written in has the keyboard, take it
+  to the row after or before; Ctrl or Cmd, or the middle button, open it as it opened before (`placeFrom`: in a
+  table's place where it was pressed there, else a tab of its own); on a phone it is opened as its page. A conductor's
+  Open reads about it in the drawer, as it did.
 - **Its card reaches the window's foot** (card 1104, `.activity-filled` in `activity.css`): while Processes shows the
   page is as tall as the window, the card takes what is left under the head and its table scrolls inside it, its
   count and page controls held at its bottom (sticky in the table's foot). A window too short for that (under 560 px
