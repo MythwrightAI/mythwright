@@ -19,8 +19,32 @@ export const threads = signal<Record<string, Message[]>>({});
 const saidMeanwhile = new Arriving<Message>();
 const repliedMeanwhile = new Arriving<Message>();
 
+/**
+ * How the reading of each channel's messages stands while nothing of it is
+ * held: being read, or not read, with what the daemon said. Shown where
+ * the messages would be (`views/channelsaid.tsx`), so that a channel being
+ * read, or that could not be, never looks like one where nothing was said
+ * (card 1136: a channel opened as the daemon was slow to answer showed its
+ * head and its composer over nothing).
+ */
+export const reading = signal<Record<string, { failed?: string }>>({});
+
+function readingIs(channel: string, now: { failed?: string } | null): void {
+  const { [channel]: _was, ...rest } = reading.value;
+  reading.value = now ? { ...rest, [channel]: now } : rest;
+}
+
 export async function loadMessages(channel: string): Promise<void> {
-  const [loaded, arrived] = await saidMeanwhile.during(channel, () => api.messages(channel));
+  if (!messages.value[channel]) readingIs(channel, {});
+  let loaded: Message[];
+  let arrived: Message[];
+  try {
+    [loaded, arrived] = await saidMeanwhile.during(channel, () => api.messages(channel));
+  } catch (err) {
+    if (!messages.value[channel]) readingIs(channel, { failed: err instanceof Error ? err.message : String(err) });
+    throw err;
+  }
+  readingIs(channel, null);
   const said = withArrived(loaded, arrived.filter((message) => !message.thread));
   messages.value = { ...messages.value, [channel]: said };
   // What was said under a message meanwhile may or may not be in the count

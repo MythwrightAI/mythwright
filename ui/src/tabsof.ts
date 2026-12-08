@@ -33,20 +33,27 @@
 // nothing: the set stays, and stays that workspace's.
 //
 // All of this is the desktop window's. In a browser one thing shows at a
-// time and the browser's own tabs are the tabs (`inplace.ts`): nothing is
-// kept here, nothing is put back but the workspace the panel is of, and
-// another workspace chosen leaves what is shown as it is.
+// time and the browser's own tabs are the tabs (`inplace.ts`): no set is
+// kept here and nothing is put back but the workspace the panel is of. What
+// is kept there is each workspace's last place (`placeskept.ts`): another
+// workspace chosen shows its last place, or its start where it has none, as
+// the window shows its set, and what showed is the last place of the one
+// left (card 1136). What is shown so is opened as anything is, an entry of
+// the browser's history of its own; the address a page is read at still
+// shows what it names.
 
 import { effect, untracked } from '@preact/signals';
-import { beginAt, held, hold } from './chosen.ts';
+import { beginAt, cameFollowing, held, hold } from './chosen.ts';
 import { keepSought } from './editor/sought.ts';
 import { keepTools } from './tabletools.ts';
 import { forgetViews } from './viewtools.ts';
 import { forgetReturned } from './returned.ts';
 import { spacesAsked, spacesRead, workspaces } from './spaces.ts';
-import { channels, drawer, entered, focused, forgetBehind, keepDraft, layout, me, onChannelRemoved, projects, showTabs, tabKey, tabs, tabsKeeper } from './store.ts';
+import { active, channels, drawer, entered, focused, forgetBehind, keepDraft, layout, me, onChannelRemoved, openTab, projects, showTabs, tabKey, tabs, tabsKeeper } from './store.ts';
 import { inPlace } from './inplace.ts';
 import { among, before, first, forgot, keptOf, showingIn, standingSet, switched } from './tabskept.ts';
+import { forgotPlace, placesOf, placeTo } from './placeskept.ts';
+import type { Places } from './placeskept.ts';
 import type { Known, Sets, TabSet } from './tabskept.ts';
 
 /** Where the set of each workspace is kept, under who is signed in. */
@@ -54,6 +61,9 @@ const SAVED = 'client.tabs.kept';
 /** Where the one set is kept while the panel is of no workspace; and where a browser kept it before each workspace had its own. */
 const BEFORE = 'client.tabs';
 const keptAt = (actor: string) => `${SAVED}:${actor}`;
+/** Where the last place of each workspace is kept in a browser, under who is signed in. */
+const PLACES = 'client.places.kept';
+const placesAt = (actor: string) => `${PLACES}:${actor}`;
 
 /** The set of each workspace as last kept: the one on the page among them. */
 let sets: Sets = {};
@@ -61,6 +71,8 @@ let sets: Sets = {};
 let of: string | null = null;
 /** Whether what was kept has been put back for whoever is signed in: until then nothing on the page is theirs to keep. */
 let back = false;
+/** In a browser, the last place of each workspace as last kept: of the one the panel is of (`of`), what shows. */
+let places: Places = {};
 
 const showing = (): TabSet => ({ tabs: tabs.peek(), layout: layout.peek(), focused: focused.peek() });
 const known = (): Known => ({ projects: projects.peek().map((one) => one.id), channels: channels.peek().map((one) => one.id) });
@@ -113,7 +125,13 @@ tabsKeeper.back = async () => {
   if (!actor || me.peek()?.actor !== actor) return;
   // In a browser there are no sets: the workspace is settled as it would be with none kept, and what shows is what the address names.
   if (inPlace) {
-    if (spacesRead.peek()) beginAt(undefined);
+    const begins = spacesRead.peek() ? beginAt(undefined) : null;
+    try {
+      places = placesOf(localStorage.getItem(placesAt(actor)));
+    } catch {
+      places = {};
+    }
+    of = begins?.kind === 'space' ? begins.id : null;
     back = true;
     return;
   }
@@ -154,15 +172,57 @@ tabsKeeper.forget = () => {
   const actor = me.peek()?.actor;
   localStorage.removeItem(BEFORE);
   if (actor) localStorage.removeItem(keptAt(actor));
+  if (actor) localStorage.removeItem(placesAt(actor));
 };
 
 // Nobody signed in has no sets: the next to sign in is read their own.
 effect(() => {
   if (me.value) return;
   sets = {};
+  places = {};
   of = null;
   back = false;
 });
+
+/** In a browser, keeps the last place of each workspace. */
+function keepPlaces(): void {
+  const actor = me.peek()?.actor;
+  if (!actor) return;
+  try {
+    localStorage.setItem(placesAt(actor), JSON.stringify(places));
+  } catch {
+    /* kept while the page is */
+  }
+}
+
+/** What shows, in a browser. */
+const shownNow = () => tabs.peek().find((tab) => tabKey(tab) === active.peek());
+
+/**
+ * In a browser, the panel is of workspace `to`: what shows is the last place of the one it was of, and `to`'s is
+ * shown; where the panel followed what is being opened (`cameFollowing`), that shows, and is `to`'s from then on.
+ */
+function placeAt(to: string): void {
+  const following = cameFollowing();
+  if (!back) return;
+  const next = placeTo(places, shownNow(), following ? null : of, to, workspaces.peek().map((one) => one.id), known());
+  places = next.places;
+  of = to;
+  keepPlaces();
+  if (next.show) openTab(next.show);
+}
+
+// In a browser, what shows is the last place of the workspace the panel is of, whatever showed it.
+if (inPlace)
+  effect(() => {
+    void [tabs.value, active.value];
+    untracked(() => {
+      const [shown, kept] = [shownNow(), of === null ? undefined : places[of]];
+      if (!back || of === null || !shown || (kept && tabKey(kept) === tabKey(shown))) return;
+      places = { ...places, [of]: shown };
+      keepPlaces();
+    });
+  });
 
 /** The panel is of workspace `to`: the set on the page is kept under the one it was of, and that workspace's is put there. */
 function turn(to: string): void {
@@ -196,8 +256,8 @@ function turn(to: string): void {
 effect(() => {
   const now = held.value;
   workspaces.value;
-  if (inPlace || !entered.value || !spacesRead.value || now.kind !== 'space') return;
-  untracked(() => turn(now.id));
+  if (!entered.value || !spacesRead.value || now.kind !== 'space') return;
+  untracked(() => (inPlace ? placeAt(now.id) : turn(now.id)));
 });
 
 // A channel that was taken away is a tab in no set: the store closes the one on the page, and here it is
@@ -211,6 +271,11 @@ onChannelRemoved((id) => forgetTab(`channel:${id}`));
 export function forgetTab(key: string): void {
   if (inPlace) {
     forgetBehind(key);
+    const left = forgotPlace(places, key);
+    if (left !== places) {
+      places = left;
+      keepPlaces();
+    }
     if (!tabs.peek().some((tab) => tabKey(tab) === key)) lose([key]);
     return;
   }

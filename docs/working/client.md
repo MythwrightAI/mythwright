@@ -418,7 +418,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a middle click (`opensApart`), opens it in a new browser tab at its address (`openApart`, in
   `address.ts`), as does "Open in a new tab" in a line's menu (`views/newtab.tsx`).
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
-  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding the mark and the bell at its
+  no set of tabs, but each workspace's last place (`placeskept.ts`, with its cases): choosing
+  another workspace shows its last place, or its start where it has none or what it was is gone,
+  and what showed is the last place of the one left, as the window shows each workspace's set and
+  as Notion switches everything (card 1136; `workspaceswitch.mjs`). A place is of the workspace
+  it was shown in, as a tab is of its set; it is shown as anything is opened, with an entry of the
+  browser's history, and an address the page is read at still shows what it names. Where the panel is
+  put on a workspace by what is being opened (the activity of a project, `narrowed.ts`: `hold` with
+  `follows`), that shows, and no last place is shown before it. A bar over what shows (`PlaceBar`) is always drawn, holding the mark and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
   folded away. It says what shows as its tab would, but for a project's board, table, library,
   mockups, repo and Git, whose page names them in its head: over those it says where they are, the

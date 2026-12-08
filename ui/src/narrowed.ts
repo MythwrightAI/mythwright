@@ -83,7 +83,7 @@ narrowsBy((project) => {
   const space = spaceOf(project, workspaces.value);
   if (!space) return;
   keep(chosenIn(kept.value, space.id, { kind: 'project', id: project }));
-  if (held.value.kind !== 'space' || held.value.id !== space.id) hold({ kind: 'space', id: space.id });
+  if (held.value.kind !== 'space' || held.value.id !== space.id) hold({ kind: 'space', id: space.id }, true);
 });
 
 // What was kept is put right once everything was read, and not where a

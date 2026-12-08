@@ -21,7 +21,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, BrowserContext } from 'playwright-core';
 
 /** The checks of the browser's way, where one thing shows at a time in place: told nothing, as a browser is. */
-const IN_PLACE = ['inplace.mjs', 'sametab.mjs', 'glyphless.mjs'];
+const IN_PLACE = ['inplace.mjs', 'sametab.mjs', 'glyphless.mjs', 'workspaceswitch.mjs'];
 
 /** Whether this check is of the browser's way. */
 export const inPlace = IN_PLACE.some((check) => (process.argv[1] ?? '').endsWith(`/${check}`));
