@@ -636,6 +636,14 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   minutes), not from inside the place's own check. The rig's stop, start and
   every request it makes have time limits (`crates/api/tests/suite/rig.rs`:
   `in_time`, `Rig::call`).
+- A request whose own event is the place, or one that comes before its
+  answer, is raced against `journal.shut()` (`tokio::select!`), never
+  awaited: what answers it may read after the place (a card's change is
+  answered as its mover may see it, which reads the board again, card
+  1126). A request of the rig that runs out of time says what it waits on
+  where a shut journal holds it: each database that holds back work asked
+  after the place, and where that work was asked (`Journal::held_up`,
+  `Db::standing`).
 - Whatever goes on after a journal may have shut asks it through
   `Journal::unless_shut`, which gives up when it shuts. Checked by
   `crates/api/tests/suite/shutting.rs`.
