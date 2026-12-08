@@ -24,6 +24,8 @@ export interface Template {
   told?: string | null;
   permission?: string | null;
   holds?: string[];
+  /** The groups its agents are put in, by name (card 1065). */
+  groups?: string[];
   /** What it gives, a line each. */
   gives?: string[];
   shipped: boolean;
@@ -72,8 +74,10 @@ export function projectFrom(one: Template | null, inView: string): string {
 /** What the dialog says it holds, once a template (or none) is chosen. */
 export function holdsSaid(one: Template | null): string {
   const holds = one?.holds ?? [];
-  if (holds.length === 0) return NONE_SAID;
-  return `Holds ${holds.join(', ')}, from the template. Its scopes reach every project it may read, whatever project it works in.`;
+  const groups = one?.groups ?? [];
+  const into = groups.length ? ` It is put in the groups ${groups.join(', ')}, and holds what they hold besides.` : '';
+  if (holds.length === 0) return groups.length ? `Holds nothing of its own.${into}` : NONE_SAID;
+  return `Holds ${holds.join(', ')}, from the template.${into} Its scopes reach every project it may read, whatever project it works in.`;
 }
 
 /** Every template, read once. */

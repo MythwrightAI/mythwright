@@ -48,6 +48,11 @@ setting a project up besides:
 
   {cli} agent add helper --scope projects --scope channels --scope board --scope records --scope blueprints --scope agents:read --scope fleet:read --scope search
 
+`--group`, said once for each, puts it in that group too: it holds what
+the group holds beside its own (nothing else, given no `--scope`). Each is
+asked before the agent is made, as putting it in the group is (`{cli} help
+group`), so a refusal makes nothing; a template may name `groups` too.
+
 An agent of a fleet holds what its row in the project's `agents` says, and
 is changed there. In the client, what any agent holds is under its name in
 the tools panel beside a channel, a line for each area, and is changed there.

@@ -475,6 +475,7 @@ page events/identity.group.held.md
 page events/identity.group.joined.md
 page events/identity.group.left.md
 page events/identity.group.made.md
+page events/identity.group.passed.md
 page events/identity.group.removed.md
 page events/identity.group.renamed.md
 page events/identity.key.made.md

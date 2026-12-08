@@ -76,10 +76,46 @@ pub(super) async fn everyone_held(app: &App, change: impl Fn(&mut Kept) + Clone)
 /// Refuses where `member`, a person, would open less, after `change`, than an agent of a project they would open.
 /// Refuses an invitation whose grant would leave whoever it lets in opening less than an agent of a project it names
 /// or opens them (M6, §3): as naming them would be.
-pub(super) async fn invited_held(app: &App, grant: &studio::membered::Grant) -> Result<(), Error> {
+/// An invitation that says nothing of where puts whoever it lets in `whole` in every workspace; the groups it names
+/// (card 1065) give them what those open besides.
+pub(super) async fn invited_held(
+    app: &App,
+    grant: Option<&studio::membered::Grant>,
+    groups: &[String],
+) -> Result<(), Error> {
     const INVITED: &str = "user:";
-    let after = app.studio.identity.opener().opens_after(INVITED, |kept| grant.given(INVITED, kept));
+    let workspaces: Vec<String> = match grant {
+        Some(_) => Vec::new(),
+        None => app.studio.workspaces.list().await?.into_iter().map(|one| one.id).collect(),
+    };
+    let after = app.studio.identity.opener().opens_after_in(INVITED, groups, |kept| match grant {
+        Some(grant) => grant.given(INVITED, kept),
+        None => {
+            for workspace in workspaces {
+                kept.workspaces
+                    .entry(workspace)
+                    .or_default()
+                    .insert(INVITED.into(), studio::membered::Reach::Whole);
+            }
+        }
+    });
     person_held(app, "whoever this invites", &after).await
+}
+
+/// Refuses where an agent of `project` (none for one of none) joining `groups` beside those it is in would open more
+/// than a person of its project: asked at the door that adds one, before it is made (card 1065).
+pub(super) async fn joining_held(
+    app: &App,
+    agent: &str,
+    project: Option<&str>,
+    groups: &[String],
+) -> Result<(), Error> {
+    let member = format!("agent:{agent}");
+    let opener = app.studio.identity.opener();
+    let mut all = opener.groups_of(&member);
+    all.extend(groups.iter().cloned());
+    let after = opener.opens_in(&member, &all);
+    agent_held_in(app, agent, project.filter(|one| !one.is_empty()).map(str::to_string), after).await
 }
 
 async fn person_held(app: &App, member: &str, after: &Opens) -> Result<(), Error> {
@@ -115,10 +151,20 @@ async fn person_held(app: &App, member: &str, after: &Opens) -> Result<(), Error
 }
 
 /// Refuses where the agent `member` would open, after `change`, more than a person who opens its own project.
-async fn agent_held(app: &App, member: &str, mut after: Opens) -> Result<(), Error> {
+async fn agent_held(app: &App, member: &str, after: Opens) -> Result<(), Error> {
     let Some(name) = member.strip_prefix("agent:") else { return Ok(()) };
     let Ok(slot) = app.agents.slot(name).await else { return Ok(()) };
-    let Some(project) = slot.project.clone().filter(|project| !project.is_empty()) else { return Ok(()) };
+    agent_held_in(app, name, slot.project.filter(|project| !project.is_empty()), after).await
+}
+
+/// The same of the agent `name` of `project`, which may not be made yet.
+async fn agent_held_in(
+    app: &App,
+    name: &str,
+    project: Option<String>,
+    mut after: Opens,
+) -> Result<(), Error> {
+    let Some(project) = project else { return Ok(()) };
     let opener = app.studio.identity.opener();
     if let Opens::Only { projects, .. } = &mut after {
         projects.insert(project.clone());

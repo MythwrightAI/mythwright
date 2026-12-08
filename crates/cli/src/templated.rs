@@ -72,7 +72,7 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         (false, true) => Value::Null,
         (false, false) => json!(scopes),
     };
-    let template = args.value("template");
+    let (template, groups) = (args.value("template"), args.values("group"));
     let sure = args.has("yes");
     let name = args.need(2, "the agent's name")?;
     let body = json!({
@@ -99,6 +99,7 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         "permission_mode": args.value("permission"),
         "signins": signins,
         "role": args.value("role"),
+        "groups": groups,
     });
     // Every flag is read before anything is sent: what the template gives is asked of the daemon only now.
     if let Some(template) = template {
@@ -125,6 +126,9 @@ pub async fn add(client: &Client, args: &Args) -> Result<(), String> {
         let holds: Vec<&str> = list(&agent["scopes"]).iter().filter_map(Value::as_str).collect();
         let new = agent["said"].is_null();
         let holds = match (scopes.is_empty() && template.is_none(), holds.is_empty()) {
+            (_, true) if !groups.is_empty() => {
+                format!("\nIt holds what its groups hold: {}", groups.join(", "))
+            }
             (_, true) if new || args.has("no-scopes") => format!(
                 "\n`{name}` holds nothing: it answers what it is asked and asks nothing of the factory. Give it \
                  scopes (`--scope`) or start from a template (`{cli} agent templates`)",

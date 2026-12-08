@@ -4,8 +4,10 @@
 //!
 //! What a template may say is each setting of `std/agent` a template can
 //! fairly give many agents (`role`, `rank`, `told`, `permission`, `holds`,
-//! `git`, `steps`, `on_stop`, `order` and `works`), and five of its own
-//! (`title`, `says`, `project`, `offered`, `first`). It is written by one
+//! `git`, `steps`, `on_stop`, `order` and `works`), and six of its own
+//! (`title`, `says`, `project`, `offered`, `first`, and `groups`: the
+//! groups its agents are put in, by name, in place of scopes or beside
+//! them, each asked of whoever adds one as putting it in that group is). It is written by one
 //! hand and applied by another, so it is held, as it is read, to what a
 //! file heard saved is held to: never what lets a program past its wall,
 //! at a secret or beyond the factory (those are the door's, said there by
@@ -24,7 +26,7 @@ use serde_json::{Value, json};
 pub const FOLDER: &str = "agents";
 
 /// What a template says of its own, and of `std/agent`, in that order.
-const OWN: &[&str] = &["title", "says", "project", "offered", "first", "works"];
+const OWN: &[&str] = &["title", "says", "project", "offered", "first", "works", "groups"];
 const SETTINGS: &[&str] =
     &["role", "rank", "told", "permission", "holds", "git", "steps", "on_stop", "order"];
 /// What the door asks each time, since a template is used for many agents.
@@ -62,6 +64,8 @@ pub struct Template {
     pub permission: Option<String>,
     /// What its agents hold; nothing, where it names nothing.
     pub holds: Vec<String>,
+    /// The groups its agents are put in, by name (card 1065).
+    pub groups: Vec<String>,
     pub git: Option<String>,
     pub steps: Option<String>,
     pub on_stop: Option<String>,
@@ -177,6 +181,26 @@ pub fn read(name: &str, text: &str) -> Result<Template, String> {
         }
         Some(_) => return Err("`holds` is a list of scopes, each in quotes".into()),
     };
+    let groups = match table.get("groups") {
+        None => Vec::new(),
+        Some(toml::Value::Array(items)) => {
+            let mut groups: Vec<String> = Vec::new();
+            for item in items {
+                let toml::Value::String(group) = item else {
+                    return Err("`groups` is a list of groups' names, each in quotes".into());
+                };
+                let group = group.trim();
+                if group.is_empty() || group.chars().any(char::is_control) {
+                    return Err("`groups` names each group by its name, in quotes, on one line".into());
+                }
+                if !groups.iter().any(|one| one == group) {
+                    groups.push(group.to_string());
+                }
+            }
+            groups
+        }
+        Some(_) => return Err("`groups` is a list of groups' names, each in quotes".into()),
+    };
     let role = text_of("role")?.filter(|role| !role.is_empty());
     if let Some(role) = &role
         && !(role.len() <= 40
@@ -205,6 +229,7 @@ pub fn read(name: &str, text: &str) -> Result<Template, String> {
         told: text_of("told")?,
         permission: word("permission", &["read", "edit"])?,
         holds,
+        groups,
         git: word("git", &["off", "read", "commit", "write"])?,
         steps: word("steps", &["on", "off"])?,
         on_stop: word("on_stop", &["fail", "keep", "hand_on"])?,
@@ -254,9 +279,13 @@ impl Template {
             }
             Place::None => "works in no project, where it is asked".to_string(),
         });
-        match self.holds.as_slice() {
-            [] => lines.push("holds nothing".into()),
-            holds => lines.push(format!("holds {}", holds.join(", "))),
+        match (self.holds.as_slice(), self.groups.is_empty()) {
+            ([], true) => lines.push("holds nothing".into()),
+            ([], false) => lines.push("holds nothing of its own".into()),
+            (holds, _) => lines.push(format!("holds {}", holds.join(", "))),
+        }
+        if !self.groups.is_empty() {
+            lines.push(format!("in the groups {}", self.groups.join(", ")));
         }
         for (what, said) in [
             ("role", &self.role),

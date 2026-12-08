@@ -46,8 +46,8 @@ export const membered = {
     reach ? call<unknown>('PUT', `/workspaces/${at(workspace)}/members/${at(member)}`, { reach }) : call<unknown>('DELETE', `/workspaces/${at(workspace)}/members/${at(member)}`),
   /** Opens a project to its workspace's `whole` members, or closes it to them. */
   open: (project: string, open: boolean) => call<unknown>('PATCH', `/projects/${at(project)}/reach`, { open_to_workspace: open }),
-  /** An invitation for a person to register; where `grant` says, what they open once they are in. */
-  invite: (grant: Granted | null) => call<{ code: string }>('POST', '/invites', grant ? { ...grant } : {}),
+  /** An invitation for a person to register; where `grant` says, what they open once they are in; and the groups, by id, they are put in as they accept it (card 1065). */
+  invite: (grant: Granted | null, groups: string[] = []) => call<{ code: string }>('POST', '/invites', { ...(grant ?? {}), ...(groups.length ? { groups } : {}) }),
 };
 
 /** The member's reach in a workspace, given to them directly; `null` where they are no member of it. */

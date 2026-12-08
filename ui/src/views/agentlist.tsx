@@ -19,7 +19,9 @@
 //
 // An agent's permissions are shown here and changed elsewhere: beside its
 // channel, in the Tools panel, or in its fleet's row. Pressed, the few
-// words open the whole by area in one panel over the page.
+// words open the whole by area in one panel over the page, with the
+// groups it is in and which gives what (card 1065, `heldby.tsx`); the
+// groups are said under its line too.
 
 import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -27,6 +29,8 @@ import { banded } from '../agentbands.ts';
 import { api } from '../api.ts';
 import type { FleetEvent, Slot } from '../api.ts';
 import { Arriving } from '../arrived.ts';
+import { GroupsLine, HeldBy, useGroups } from './heldby.tsx';
+import { groupsOf } from '../heldby.ts';
 import { NOTHING, doingNow, heard, turnsNow } from '../doing.ts';
 import { unsetForAgent } from '../needskey.ts';
 import { NeedsKey, useUnset } from './needskey.tsx';
@@ -146,6 +150,8 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
                       {/* Kept on the page by how tall it is drawn: on a phone its lines are a finger's height. */}
                       <More label={`More that can be done with ${slot.name}`} items={() => items} fit />
                     </span>
+                    {/* The groups it is in, under the line, across it (card 1065). */}
+                    <GroupsLine actor={`agent:${slot.name}`} />
                     {/* A key it is handed that nobody has set: it will not start without it (card 939). Under the line, across it. */}
                     {unsetForAgent(needs.unset, slot.name).map((secret) => (
                       <NeedsKey key={secret.name} secret={secret} onSet={needs.read} />
@@ -176,7 +182,10 @@ function MayAsk({ slot }: { slot: Slot }) {
   const [place, setPlace] = useState<{ left: number; top: number; most: number } | null>(null);
   // The usual for one the factory does not start is what one is invited with: its own inbox beside the rest.
   const usual = (isExternal(slot) ? meta.value?.external_scopes : undefined) ?? meta.value?.agent_scopes ?? [];
-  const brief = brieflyHeld(slot.scopes, usual, meta.value?.scopes ?? []);
+  // What its groups give besides, by their names (card 1065): its own alone would say less than it holds.
+  const grouped = groupsOf(`agent:${slot.name}`, useGroups()).map((group) => group.name);
+  const own = brieflyHeld(slot.scopes, usual, meta.value?.scopes ?? []);
+  const brief = grouped.length ? `${own}, and by ${grouped.join(', ')}` : own;
   const width = Math.min(WIDE, window.innerWidth - 16);
   const put = () => {
     const at = opener.current?.getBoundingClientRect();
@@ -250,6 +259,7 @@ function MayAsk({ slot }: { slot: Slot }) {
             <strong class="truncate">Permissions of {slot.name}</strong>
             <p class="faint holds-where">What it may ask of the factory, by area.</p>
             <HoldsTable scopes={slot.scopes} />
+            <HeldBy actor={`agent:${slot.name}`} own={slot.scopes} />
             <p class="faint holds-where">It is changed from Edit… in its line's menu, beside a channel the agent is in under Channel in the Tools panel, and for one of a fleet in the row of the fleet's agents.</p>
           </div>,
           document.body,

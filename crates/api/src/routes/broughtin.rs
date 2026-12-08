@@ -38,7 +38,10 @@ async fn channel_bring_in(
     let (asked, more) = app.shaped.from_template(template, asked, more).await?;
     let project = asked.project.clone().or(channel.project.clone());
     let spec = SlotSpec { project, channel: Some(channel.id.clone()), ..asked };
+    // In the groups said and its template's (card 1065), asked before it is made.
+    let groups = super::grouped::at_the_door(&app, &body, &spec.name, spec.project.as_deref(), &who).await?;
     // Brought in by what an agent is set up by, as one added by hand is.
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
+    super::grouped::joined_at_the_door(&app, &groups, &slot.name, &who).await?;
     Ok(Json(json!({ "agent": slot, "channel": app.studio.channels.get(&reader, &channel.id).await? })))
 }

@@ -165,11 +165,33 @@ with more authority than whoever asked for it.
   (`not_its_own`). Groups are held in memory for synchronous checks
   (`Groups`, `Identity::grouped`), changed one at a time and set before
   each write to the union of before and after, and after it to the new
-  value (`change_or`), so memory never says more than the rows. Events
+  value (`change_or`), so memory never says more than the rows. Since
+  what is said of a change is heard a moment before the memory follows,
+  `GET /api/groups` is answered from the rows (`groups_written`), so a page
+  that reads on hearing it is never told the group as it was. Events
   are `identity.group.*`; membership is heard as `/people` is read
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from
   `Agents::remove`).
+- Groups are chosen at the door too (card 1065, `people::joined`): an agent
+  added (`POST /api/agents`, `/api/channels/{id}/agents`, `/api/agent/invite`,
+  `groups` beside what its template names) or a person invited
+  (`POST /api/invites`, `groups`). Each group is asked of whoever asks as
+  putting somebody in it is (`groups::may_join`: `admin`, elevated,
+  holding all it holds, never an agent's own place) and held to the
+  board's work (`fleetheld::joining_held`, `invited_held`), every group
+  before anything is made (`Identity::may_join_all`), so a refusal makes
+  nothing; whoever may add agents but not change groups adds one in none.
+  A new agent put in groups and given no scopes holds nothing of its own.
+  An invitation keeps each group with what it held when made
+  (`invites.groups`); accepted, the person is put in each in the write
+  that makes their account, said as done by whoever invited
+  (`identity.group.joined`), and one taken away since or holding more
+  than it did is passed over (`identity.group.passed`). A template that
+  names `groups` is vouched for only by whoever holds what they hold.
+  `/api/accounts` says each account's `own` (role and given) beside
+  `holds`, so that the client says which group gives each scope
+  (`ui/src/heldby.ts`).
 - Nothing is sent off the factory but by somebody, or something, holding
   `http:send`: a saved request whose path is an address
   (`requests::outside`, which asks it before a byte is sent, by

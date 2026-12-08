@@ -44,6 +44,7 @@ pub mod holders;
 pub mod identity;
 pub mod invited;
 pub mod issued;
+pub mod joined;
 pub mod keymap;
 pub mod keys;
 pub mod membered;

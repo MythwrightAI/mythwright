@@ -33,6 +33,8 @@ test('a template says how it stands, and none says nothing more than it holds no
   assert.equal(holdsSaid(null), NONE_SAID);
   assert.equal(holdsSaid(one('maker', { holds: [] })), NONE_SAID);
   assert.match(holdsSaid(one('worker', { holds: ['board', 'records'] })), /^Holds board, records, from the template/);
+  // A template that names groups in place of scopes says so (card 1065).
+  assert.equal(holdsSaid(one('checker', { holds: [], groups: ['reviewers'] })), 'Holds nothing of its own. It is put in the groups reviewers, and holds what they hold besides.');
 });
 
 test('none and a template of no project begin on no project; one that asks, on the project in view', () => {

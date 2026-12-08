@@ -72,7 +72,9 @@ the stand-in program (`crates/hosting/standin`).
   gives an external agent its own `inbox` alone). It answers what it is asked
   all the same: its answers are said on the asker's leave (*Answers and
   posts*). One that is there keeps what it holds where nothing is said, and
-  `scopes: []` (`--no-scopes`) takes everything away.
+  `scopes: []` (`--no-scopes`) takes everything away. Put in groups at the
+  door (`groups`, `mw agent add --group`, card 1065; security.md), it holds
+  what they hold and nothing of its own unless more is chosen.
 - How: `std/agent`'s `usual` (`on` unless said) says whether `holds` left
   empty is what an agent usually holds or nothing, and `agent.ensure` takes it
   as `usual`. `byhand` always says `usual: off`, and `params_of` says it with
@@ -87,7 +89,8 @@ the stand-in program (`crates/hosting/standin`).
   (`shaped::catalog::Kind::Template`); five ship, the texts
   `behaviours/std/agents/*.toml` (`behaviours::TEMPLATES`). One is read by
   `shaped::templates::read`: a template's own keys (`title`, `says`,
-  `project` `ask`|`none`, `offered`, `first`, `works`) and the settings of
+  `project` `ask`|`none`, `offered`, `first`, `works`, `groups`: groups its
+  agents are put in, by name, asked of whoever adds one as joining is) and the settings of
   `std/agent` it may give many agents; never what the door asks each time
   (name, adapter, model, channel) nor what lets a program past its wall, at a
   secret or beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
@@ -102,7 +105,7 @@ the stand-in program (`crates/hosting/standin`).
   `POST /api/agent/templates/{name}/vouch`; an upgrade's merge taken
   (`mw part take`) as whoever takes it. Each takes `admin` (the owner and
   whoever manages the factory, security.md), `agents:write` and holding
-  every scope it gives; one changed since is refused at every door with what to
+  every scope it gives, its groups' included; one changed since is refused at every door with what to
   do. The routes are `resources`' (`template_routes`), merged by `api` under
   `/api/agent/templates` behind its caller layer, like the resource types'.
 - Applied at a door (`Shaped::from_template`, then `byhand::add`): the template

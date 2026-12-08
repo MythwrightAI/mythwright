@@ -83,6 +83,8 @@ const TAKES_VALUE: &[&str] = &[
     "environment",
     "workspace",
     "reach",
+    // A group a new agent or an invited person is put in (`agent add --group`, `invite --group`).
+    "group",
     // Where keys are bound (`keymap set`).
     "context",
     "param",

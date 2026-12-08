@@ -46,6 +46,7 @@ import { AccessLine, AccessPanel, PersonAccess, useMembered } from './membersacc
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
+import { GroupsLine } from './heldby.tsx';
 import { SlideMark } from './slidemark.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
@@ -141,6 +142,7 @@ function PersonLine({ line, kept, admin }: { line: MemberLine; kept: Membered | 
       <Face name={line.name} />
       <strong class="person-name truncate">{line.name}</strong>
       {line.said && <span class="faint person-said">{line.said}</span>}
+      <GroupsLine actor={line.actor} />
       {count ? (
         <span class="person-waiting" title={`${count} unread in the direct message with ${line.name}`}>
           {count}

@@ -1546,6 +1546,7 @@ part of itself; that one is not run alone.
   neutral colours with End; the code a terminal answers; the Audit log a plain table; the line gone as
   the page's clock runs out. Checks that do a dangerous act answer the dialog by `confirming.mjs`.
 - `peoplegroups.mjs`: Settings' Groups: made, members, scopes, renamed, removed.
+- `groupsdoor.mjs` (card 1065): a group chosen in the Agents tab's Add agent dialog (confirming it's you) and in Members' People invite; the agent's line, its Permissions panel and its details, and the invited person's line and details, saying their groups and which group gives each scope, with what leaving takes; at 1280 and 390 (`groupsdoor-*.png`).
 - `membersaccess.mjs`: who opens what (decision 0012) on the Members page's People tab: an invitation let in to one workspace and one project, said before it is made, and the person it lets in opening that project alone; each line's count of what they open, an admin's saying they open everything; Access naming her on a second project, making her a member of a workspace and a project closed to it with its Everyone in the workspace, each followed by what she opens; the admins' note in the ordinary colour in the dark and the light; nothing of it to the person let in; nothing crowded or sideways, at a desk's width and a phone's.
 - `keyrevoked.mjs`: keys revoked and rolled from Settings, and what they applied.
 - `secrets.mjs`: the factory's secrets page: set, named, replaced, removed.
