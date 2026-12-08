@@ -8,11 +8,12 @@
 
 import { useRef } from 'preact/hooks';
 import { OFTEN, follow, followOf, oftenSaid, useFollowing } from '../following.ts';
-import type { Followable, Often } from '../following.ts';
+import type { Follow, Followable, Often } from '../following.ts';
 import { attempt, me } from '../store.ts';
 import { covers } from '../holds.ts';
 import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
+import type { Offered as Line } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 
 /** How wide its menu is at the usual size of text. */
@@ -22,6 +23,23 @@ const WIDE = 260;
 export function mayFollow(): boolean {
   const who = me.value?.principal;
   return Boolean(who && who.kind === 'user' && covers(who.scopes, 'inbox:write'));
+}
+
+/**
+ * Following as a line of a list of settings (a channel's Settings, card 1127): Follow where it is not followed, and
+ * Unfollow where it is, at once either way; how often is the head's button's menu. Nothing where whoever is signed in
+ * may follow nothing, or before what they follow is read.
+ */
+export function followItems(thing: Followable, all: Follow[] | null): Line[] {
+  if (!mayFollow() || !all) return [];
+  const now = followOf(all, thing);
+  return [
+    {
+      label: now ? 'Unfollow' : 'Follow',
+      mark: signs.bell(Boolean(now)),
+      act: () => void attempt(() => follow(thing, now ? { follows: false } : {})),
+    },
+  ];
 }
 
 export function FollowButton({ thing }: { thing: Followable }) {
