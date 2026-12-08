@@ -364,7 +364,12 @@ test_run_s = 450
 # And to 542 on 2026-12-07 for the advisories of card 1006 (the owner's word):
 # snow 0.10.2, which fixes RUSTSEC-2026-0626 in the device links' handshake,
 # needs `universal-hash` 0.6.1 beside the 0.5 already here.
-packages = 542
+# And to 547 on 2026-12-08 for card 1134, the crates of the workspace's own made
+# to give `cli`, `api`, `agents`, `kernel`, `runner` and `studio` room under the
+# 15,000-line ceiling for the months ahead: `paged`, `commanded`, `paging`,
+# `slotted` and `stored`, each code moved out of a crate at its ceiling, using
+# only crates already here; nothing new is fetched.
+packages = 547
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
