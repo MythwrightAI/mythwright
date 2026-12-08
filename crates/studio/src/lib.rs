@@ -8,7 +8,9 @@
 mod across;
 pub mod added;
 mod alongside;
-pub mod apart;
+// Whose each row kept here is came out of this crate as plain lines (`windowed::apart`), and is offered under the
+// name it had here.
+pub use ::windowed::apart;
 pub mod assigned;
 pub mod attaching;
 pub mod automated;

@@ -13,7 +13,10 @@
 //! wrote. A file's own block of settings that says one stands over that,
 //! as it does for any field.
 
+use std::path::{Component, Path};
+
 use ::pages::document::{ENDING, MARK, MARKED, Parts, line_of, marking, named, nothing, parts, stem};
+use kernel::{Error, Result};
 use serde_json::{Map, Value, json};
 use windowed::Record;
 
@@ -131,6 +134,42 @@ pub fn path_of(collection: &Collection, id: &str) -> Option<String> {
     let sound =
         |part: &&str| !part.is_empty() && *part != "." && *part != ".." && !part.contains(['/', '\\']);
     parts.iter().all(sound).then(|| format!("{}{ENDING}", parts.join("/")))
+}
+
+/// The folder a library called `name` is to be the documents of: the one
+/// `written` for it, else the one it had, else the one called what it is.
+/// `.` is the project's own folder.
+pub fn place(name: &str, written: Option<&str>, was: Option<&Collection>) -> Result<String> {
+    let said = written.map(str::trim).filter(|said| !said.is_empty());
+    let Some(folder) = said else {
+        return Ok(was.and_then(|was| was.at.clone()).unwrap_or_else(|| name.to_string()));
+    };
+    let refuse = |why: &str| {
+        Error::invalid(format!(
+            "`at: {folder}` is not a folder of the project for `{name}` to be the documents of: {why}. Say one as it is from the top of the project, like `docs` or `notes/design`, or `.` for the project itself"
+        ))
+    };
+    let mut parts = Vec::new();
+    for part in Path::new(folder).components() {
+        match part {
+            Component::Normal(part) if part == ".git" => {
+                return Err(refuse("the repository's own files are off limits"));
+            }
+            Component::Normal(part) => parts.push(part.to_string_lossy().into_owned()),
+            Component::CurDir => {}
+            Component::ParentDir => return Err(refuse("it may not go up with `..`")),
+            Component::RootDir | Component::Prefix(_) => return Err(refuse("it must be inside the project")),
+        }
+    }
+    Ok(if parts.is_empty() { ".".to_string() } else { parts.join("/") })
+}
+
+/// A document's file, from the top of its project.
+pub fn file_of(collection: &Collection, path: &str) -> String {
+    match folder(collection) {
+        "" => path.to_string(),
+        folder => format!("{folder}/{path}"),
+    }
 }
 
 /// What a line of the block says, as `field` keeps it ([`::pages::document::held`]).

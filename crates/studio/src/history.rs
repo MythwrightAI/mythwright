@@ -32,6 +32,8 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+// Who did something, by name, is a function of who is who (`people::holders`).
+pub use people::holders::who;
 // How a line is worded is a function of plain values, and the kernel's.
 pub use kernel::worded::{NAMES, Rule, as_called, rule_for, rules, said};
 
@@ -91,33 +93,6 @@ fn marked(line: String, rule: &Rule, event: &Event) -> String {
     match &rule.says {
         Some(sentence) if public && !sentence.contains("{public}") => format!("{line} (public)"),
         _ => line,
-    }
-}
-
-/// Who did something, by name.
-pub async fn who(identity: &Identity, source: &Source) -> String {
-    match source.actor.as_deref().map(|actor| actor.split_once(':').unwrap_or((actor, ""))) {
-        // By the name on their account; one that is no longer there is
-        // somebody, unless what is left of it is a name.
-        Some(("user", id)) => match identity.account(id).await {
-            Ok(account) => account.name,
-            Err(_) if id.starts_with("acct_") || id.is_empty() => "someone".to_string(),
-            Err(_) => id.to_string(),
-        },
-        // A key is somebody's: by the name on their account, and the name
-        // they gave the key.
-        Some(("key", id)) => match identity.holder(&format!("key:{id}")).await {
-            Ok(Some(key)) => match identity.account(&key.id).await {
-                Ok(account) => format!("{} (with the key {})", account.name, key.name),
-                Err(_) => format!("the key {}", key.name),
-            },
-            _ => "a key that is withdrawn".to_string(),
-        },
-        Some(("system", _)) => "the factory".to_string(),
-        Some((_, name)) if !name.is_empty() => name.to_string(),
-        Some((actor, _)) => actor.to_string(),
-        None if source.instance.is_some() => "a blueprint".to_string(),
-        None => "the factory".to_string(),
     }
 }
 

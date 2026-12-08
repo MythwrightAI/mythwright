@@ -12,14 +12,17 @@
 //! Two things are held where a record is written, by the database: a
 //! record's id begins with its project, and a record is never written
 //! again as another project's (the rules made with the tables in
-//! [`crate::collections`]).
+//! `studio::collections`).
 //!
 //! A channel, who is in it, what was said there and what is attached
 //! there are the factory's, whatever project the channel says: a
 //! conversation is not a project's thing. A channel says a project, or
 //! none, and may come to say another
-//! ([`crate::workspaces::Workspaces::place_channel`]); nothing is kept
+//! (`workspaces::Workspaces::place_channel`); nothing is kept
 //! in a project's file for that.
+//!
+//! It is plain lines and the steps of [`crate::tables`], and came out of `studio` when that crate was at its ceiling;
+//! `studio` offers it under the name it had (`studio::apart`).
 
 use journal::apart::Told;
 use journal::{Journal, keeps};
@@ -28,7 +31,7 @@ use kernel::Result;
 /// A line of a record's history is its record's: of the record's own
 /// project while the record is there, and afterwards (or for a record
 /// kept as a file or by a store, which has no row here) of the project
-/// whose table its id is one of, read as [`crate::Collections::record`]
+/// whose table its id is one of, read as `studio::Collections::record`
 /// reads it: a board's cards are `<project>-<number>`, anything else
 /// `<project>-<table>-<number>`, and a document or a mockup
 /// `<project>-<table>:<where it is>`. Never by what the id begins with
@@ -48,7 +51,7 @@ const OF_ITS_RECORD: &str = "coalesce(
 
 /// Every table kept here, each with how its rows are told apart by
 /// project. A table added to what is kept here is a line of this list
-/// beside its line of [`crate::copy::TABLES`]: the suite fails on one
+/// beside its line of `folders::studio_copy::TABLES`: the suite fails on one
 /// that has none.
 pub const TABLES: &[(&str, Told)] = &[
     // People, and how each is let in: nobody's.
@@ -174,10 +177,10 @@ pub const KEPT_APART: &[(&str, i64)] = &[
 /// before it asks for the journal.
 pub async fn makes(factory: &Journal) -> Result<()> {
     // A project whose tables the factory's own journal holds is given a
-    // journal that keeps none of them (`::windowed::tables::held_here`).
-    let held = Some(::windowed::tables::held_here as journal::Held);
-    factory.makes(keeps::RECORDS, "collections", ::windowed::tables::COLLECTIONS, held).await?;
-    factory.makes(keeps::RECORDS, "files", ::windowed::tables::FILES, None).await
+    // journal that keeps none of them (`crate::tables::held_here`).
+    let held = Some(crate::tables::held_here as journal::Held);
+    factory.makes(keeps::RECORDS, "collections", crate::tables::COLLECTIONS, held).await?;
+    factory.makes(keeps::RECORDS, "files", crate::tables::FILES, None).await
 }
 
 /// Makes the tables of [`KEPT_APART`] in a database, or brings them up
@@ -185,6 +188,6 @@ pub async fn makes(factory: &Journal) -> Result<()> {
 /// made by in a project's file ([`makes`]): for whatever writes such a
 /// file with no daemon, before any journal is said to keep it.
 pub async fn make(db: &journal::Db) -> Result<()> {
-    db.migrate("collections", ::windowed::tables::COLLECTIONS).await?;
-    db.migrate("files", ::windowed::tables::FILES).await
+    db.migrate("collections", crate::tables::COLLECTIONS).await?;
+    db.migrate("files", crate::tables::FILES).await
 }
