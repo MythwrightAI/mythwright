@@ -328,7 +328,7 @@ const SORTED_ONE = 10_000;
  * says those in its gear. A layout the page draws itself (`drawnHere`, as `own` of `Laid`: a run's steps as its graph)
  * is offered with none of the settings of the layout it stands in for, which it would leave unused.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew, drawnHere = [] }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void; drawnHere?: readonly Layout['kind'][] }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew, drawnHere = [] }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: (from: HTMLElement) => void; drawnHere?: readonly Layout['kind'][] }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();

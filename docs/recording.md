@@ -10,8 +10,8 @@ table, and recommends one way.
 ## Builds, test runs and deploys, ready-made
 
 For a project's own builds, test runs and deploys there is nothing to
-write. Switch its insights on, in one press from its Pipelines or
-Insights page, or from a terminal:
+write. Switch its insights on from its Pipelines table's New (Builds,
+tests and deploys), or from a terminal:
 
 ```sh
 mw insights on shop

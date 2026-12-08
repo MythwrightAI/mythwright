@@ -554,13 +554,19 @@ environment holds.
   `project.fill.expired`. A table written by hand is passed over, and a row
   mended by hand (`mended` in its history) is kept. The API suite's
   `telemetried/kept.rs`.
-- **Telemetry in the client** (card 951, O5): `views/telemetry.tsx`, a
-  Telemetry button beside the insights switch in the head of a project's
-  Pipelines and Insights pages, opening a dialog that switches it, shows
-  the key once (held by the dialog alone, never read again) with the three
-  addresses and an exporter's lines, says the key is out and since when,
-  withdraws it after a confirmation, and sets `/api/otlp/<project>`
-  (`telemetry.ts`, `telemetrycalls.ts`). The tables' views are the parts'
+- **Telemetry in the client** (card 951, O5; card 1100): `views/telemetry.tsx`.
+  No page's head holds a switch for it or for the ready-made Builds, Test
+  runs and Deploys: the Pipelines table's New offers each while it is off
+  (`views/pipelinenew.tsx`; Builds, tests and deploys switched on at once,
+  Telemetry… opening a dialog that switches it and shows the key once, held
+  by the dialog alone and never read again, with the three addresses and an
+  exporter's lines), and once on their pipelines are rows like any other.
+  A row's gear opens its details (`views/pipelinedetails.tsx`): for one of
+  Builds, Test runs and Deploys, Take them away… (asked first: paused, the
+  measuring key withdrawn, their rows kept); for Spans, Metrics or Logs,
+  that the key is out and since when, Withdraw after a confirmation, and
+  `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
+  switch does at the daemon is unchanged. The tables' views are the parts'
   (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
   Streams or Levels), declared with the table by its pipeline.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
@@ -591,7 +597,9 @@ environment holds.
   (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
   no table* in client-tables.md), each row opening the pipeline in the
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
-  Runs, Run); a table's Automations name the process that fills it,
+  Runs, Run), its Actions Sync now, Pause or Resume and a gear for its
+  details, its settings a line each and its contract as kept (card 1100,
+  `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,
   by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.

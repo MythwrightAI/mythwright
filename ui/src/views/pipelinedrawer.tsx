@@ -52,7 +52,17 @@ import { signs } from './signs.tsx';
 import { whenForm } from './syncwhen.tsx';
 
 /** What the Pipelines page last read of a project's pipelines: what the drawer draws one of. */
-export const pipelinesNow = signal<{ project: string; fills: Fill[]; running: Running[]; tallies: Record<string, Tally>; called: (table: string) => string; applies: boolean; connects?: Connecting[] } | null>(null);
+export const pipelinesNow = signal<{
+  project: string;
+  fills: Fill[];
+  running: Running[];
+  tallies: Record<string, Tally>;
+  called: (table: string) => string;
+  applies: boolean;
+  connects?: Connecting[];
+  /** Which of the ready-made a pipeline that fills is, by its name: Builds, tests and deploys, or Telemetry (card 1100). */
+  ready?: (fill: string) => 'measuring' | 'telemetry' | null;
+} | null>(null);
 
 /** The drawers this opened: put away by it, and nobody else's. */
 const ours = new WeakSet<Drawer>();
