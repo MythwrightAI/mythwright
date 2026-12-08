@@ -54,6 +54,22 @@ behaves is easy to do and quick to hold.
   (card 1075).
 - How this repository's own trains are checked and landed is the landing scripts, outside the factory (card 1141).
 
+What is expected to be needed beyond the core behaviours' settings, each built on what exists (tables, blueprints,
+automations, triggers), never beside it (discussed with the owner, 2026-12-08):
+- **Guards and hooks at named points of a card's round.** The round asks a project's own blueprint before a card is
+  taken, before review, before merge, after a failed review and before landing, and waits for its answer. Then a
+  policy is a small blueprint rather than one that undoes a move after the fact (card 1147).
+- **Which stages a card goes through.** A card field over the board's stage rows, as a card's review policy already
+  is (`seats`, `needed`, `seating`, `decides`), set by hand or by a table automation (card 1145). Review itself is
+  routed so already: a card reviewed by a council and the next by the default reviewer.
+- **Who works a card by its kind.** A card's assignee, honoured by its stage, set by an automation by kind or label.
+  Much of this may work already; the card plays it first and fills only the gaps (card 1146).
+- **Git strategies beyond merge style:** where a card's branch starts, the landing route (straight to main, or through
+  a release branch), cherry-picking a fix onto a release, who resolves a conflict, and what is done with a test that
+  fails now and then.
+- **A person's own change taken at once:** a project's setting to take its own blueprints' new versions without a
+  race, said in the history.
+
 ## Earlier
 
 Nothing yet.
