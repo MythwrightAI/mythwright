@@ -17,14 +17,16 @@
 // page, made by agents of the factory: each played in the box any attached
 // page is shown in (`ViewFrame`), by the same protocol.
 
+import { signal } from '@preact/signals';
 import { createContext } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Anchor } from '../anchors.ts';
+import { namesOf } from '../envsheld.ts';
 import { agents, attempt, openTab } from '../store.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { topicsApi } from '../topicsread.ts';
 import { when } from '../util.ts';
-import { lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing } from '../visuals.ts';
+import { lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing, underOf } from '../visuals.ts';
 import { fullSim, heardAt, OPEN_VISUAL, simHeard, takeStageWanted, tellSim } from '../simframes.ts';
 import { stateSaid } from '../simproto.ts';
 import type { Visual } from '../visuals.ts';
@@ -49,6 +51,14 @@ export interface Visuals {
   again(id: string, asked: string, agent?: string): Promise<void>;
   remove(id: string): Promise<void>;
   putIn(visual: Visual): void;
+  /** The environments of the page's project, where it has several: each visual is made under one of them. */
+  environments: string[];
+  /** The one chosen, where one is; and whether an asking waits for it. */
+  under: string;
+  waiting: boolean;
+  /** Chosen: what waited is asked under it, and so is every visual of the project's from here. */
+  choose(environment: string): void;
+  dismiss(): void;
 }
 
 /** A page's visuals, for its article's editor: Visualise on the bar, and a heading's or diagram's menu. */
@@ -88,6 +98,11 @@ export function usePutUnder(record: string, then: ((place: { anchor: Anchor | nu
 /** The visuals asked for from this page, by their id and when they were asked for: each plays once it is made. */
 const fresh = new Set<string>();
 
+/** The environment chosen for each project with several, which its visuals are made under, as chosen on a page's drawer. */
+const chosenUnder = signal<Record<string, string>>({});
+/** What a page asked for while its project's environment was yet to be chosen, sent once it is. */
+const waitingFor = signal<{ topic: string; body: Record<string, unknown> } | null>(null);
+
 /** A page's visuals: `openVisual` opens its drawer at Visual. */
 export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVisual: () => void): Visuals {
   const [shown, setShown] = useKept<string | null>('visual', null);
@@ -111,9 +126,18 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
     return () => window.removeEventListener(OPEN_VISUAL, heard);
   }, []);
   const linked = (heading: string) => pagesOfSection(topic?.body ?? '', heading, topic?.project ?? null, window.location.origin);
+  const project = topic?.project ?? '';
+  const environments = namesOf(project);
   const ask = async (body: Record<string, unknown>) => {
     if (!topic) return;
-    const made = await attempt(() => topicsApi.visualise(topic.id, body));
+    // A project with several environments makes each visual under one of them, chosen first in the drawer.
+    const under = underOf(environments, chosenUnder.value[project]);
+    if (under === null) {
+      waitingFor.value = { topic: topic.id, body };
+      openVisual();
+      return;
+    }
+    const made = await attempt(() => topicsApi.visualise(topic.id, { ...body, ...under }));
     const id = made?.visual?.id;
     // Asked for here, it plays once it is there, however soon that is.
     if (typeof id === 'string') fresh.add(`${id}:${Number(made?.visual?.at)}`);
@@ -148,7 +172,71 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
     putIn: (visual) => {
       if (topic && visual.project) putUnder(topic.id, visual.on, visual.heading, lineIn(visual));
     },
+    environments: environments.length > 1 ? environments : [],
+    under: chosenUnder.value[project] ?? '',
+    waiting: topic !== null && waitingFor.value?.topic === topic.id,
+    choose: (environment) => {
+      chosenUnder.value = { ...chosenUnder.value, [project]: environment };
+      const held = waitingFor.value;
+      waitingFor.value = null;
+      if (held && topic && held.topic === topic.id) void ask(held.body);
+    },
+    dismiss: () => {
+      waitingFor.value = null;
+    },
   };
+}
+
+/** The environment a page's visuals are made under, where its project has several: asked before one waiting is sent. */
+function Under({ of, project }: { of: Visuals; project: string }) {
+  const [picked, setPicked] = useState(of.under || '');
+  if (of.environments.length === 0) return null;
+  if (!of.waiting) {
+    return (
+      <label class="visual-maker visual-under">
+        <span class="faint">Made under</span>
+        <select aria-label="Environment" value={of.under} onChange={(event) => of.choose(event.currentTarget.value)}>
+          <option value="" disabled>
+            Choose an environment
+          </option>
+          {of.environments.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+  return (
+    <form
+      class="visual-ask visual-under"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (picked) of.choose(picked);
+      }}
+    >
+      <p>{project} runs everything under one of its environments: choose the one this is made under.</p>
+      <select required aria-label="Environment" value={picked} onChange={(event) => setPicked(event.currentTarget.value)}>
+        <option value="" disabled>
+          Choose an environment
+        </option>
+        {of.environments.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <div class="visual-acts">
+        <button type="submit" class="primary" disabled={!picked}>
+          Make it
+        </button>
+        <button type="button" class="ghost" onClick={() => of.dismiss()}>
+          Not now
+        </button>
+      </div>
+    </form>
+  );
 }
 
 /**
@@ -231,13 +319,16 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
   // A visual watched as it was made plays as soon as it is there.
   const watchedMade = useRef(new Set<string>());
   if (visual?.status === 'making') watchedMade.current.add(`${visual.id}:${visual.at}`);
-  if (!visual) {
+  const project = topic.project ?? '';
+  if (!visual || of.waiting) {
     return (
       <div class="visual-pane" role="tabpanel" id={`topic-visual-${topic.id}`}>
-        <p class="faint">Nothing on this page has been simulated yet: choose some of its words and press Simulate.</p>
+        {of.waiting ? <Under of={of} project={project} /> : <p class="faint">Nothing on this page has been simulated yet: choose some of its words and press Simulate.</p>}
       </div>
     );
   }
+  // Why none were picked as the page was written is no visual: it is read, and taken away, and never made again.
+  const remade = visual.kind !== 'pick';
   const send = async () => {
     if (asking === null) return;
     await of.again(visual.id, asking, maker);
@@ -287,7 +378,8 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
         )}
         {/* What it cost is not shown here (the owner's word, 2026-12-01): it is kept with the visual, for an advanced view later. */}
       </dl>
-      {of.mayChange && visual.status !== 'making' && makers(visual.project).length > 0 && (
+      {of.mayChange && remade && visual.status !== 'making' && <Under of={of} project={project} />}
+      {of.mayChange && remade && visual.status !== 'making' && makers(visual.project).length > 0 && (
         <label class="visual-maker">
           <span class="faint">Made again by</span>
           <select value={maker} onChange={(event) => setMaker(event.currentTarget.value)}>
@@ -307,9 +399,11 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
               Ask for changes
             </button>
           )}
-          <button type="button" class="ghost" onClick={() => void of.again(visual.id, '', maker)}>
-            Make again
-          </button>
+          {remade && (
+            <button type="button" class="ghost" onClick={() => void of.again(visual.id, '', maker)}>
+              Make again
+            </button>
+          )}
           {/* A line that draws it running is a link into its project's files: a page of no project has none. */}
           {visual.status === 'made' && visual.project && (
             <button type="button" class="ghost" onClick={() => of.putIn(visual)}>

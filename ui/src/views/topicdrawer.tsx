@@ -150,7 +150,8 @@ function TopicDrawer({ id }: { id: string }) {
   }, [id, updated]);
   if (!now) return <p class="faint">Reading the page</p>;
   const { topic, article } = now;
-  const visual = (now.visuals?.all.length ?? 0) > 0;
+  // Shown where it has some, or where one waits for its project's environment to be chosen there.
+  const visual = (now.visuals?.all.length ?? 0) > 0 || now.visuals?.waiting === true;
   const shown = paneShown(now.pane, article, visual);
   // With its discussion off, Comments holds what was said on its words alone, and counts that.
   const comments = (topic.discussion === false ? onWordsOnly(now.replies) : now.replies).filter((reply) => !reply.deleted).length;

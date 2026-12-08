@@ -231,10 +231,10 @@ pub fn pages() -> String {
 {cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
 {cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
 {cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
-{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]
-{cli} page visualise <page> --again <visual> [--changes W]
+{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A] [--environment E]
+{cli} page visualise <page> --again <visual> [--changes W] [--environment E]
 {cli} page visualise <page> --stop <visual>
-{cli} page visualise <page> --pick [--agent A]
+{cli} page visualise <page> --pick [--agent A] [--environment E]
 {cli} page visuals <project> [on|off] [--most N]
 {cli} page unvisualise <page> <visual>
 
@@ -334,13 +334,19 @@ let do it there; how it came out is said under that reply. `--again` asks
 for one made before again, with the changes `--changes` says. `--stop` stops one
 being made, and its agent's turn with it. `--pick` asks the agent named
 (the tutor where none is) to name the passages of the page a moving
-picture would help most, and makes a visual of each. An agent that writes
+picture would help most, and makes a visual of each. In a project with
+environments each is made under one of them, as whatever is applied there
+is: the one `--environment` names, else the project's only one; where it
+has several and none is named, it is refused, naming them. An agent that writes
 or rewrites a page of a project is asked so as it writes it, after the
 text, while `visuals <project>` says on (as it does unless it was turned
 off), and names up to `--most` a page (3 unless said, 10 at most); each is
 an agent's turn. That is the project's setting Visuals picked as a page is
 written, the row of its table `page-visuals` and of its `pages` settings
-file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
+file (`settings`); asking for a visual at will is never limited by it.
+Where the project has several environments, none is chosen by itself: the
+page says so once among its visuals, and they are asked for with `--pick
+--environment E`. `show --json` says how
 each stands (making, made or failed, and why). `unvisualise` takes one
 away, its file into the Trash. In the client they are Simulate on the bar
 over words chosen, and the drawer's Visual.

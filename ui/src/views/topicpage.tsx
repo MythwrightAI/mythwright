@@ -397,7 +397,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
   // and otherwise its article's heading it was taken to, or nothing.
-  const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0) : null, revision, parts?.article ? sections.jump?.section : undefined);
+  const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0 || visuals.waiting) : null, revision, parts?.article ? sections.jump?.section : undefined);
   useEffect(() => {
     if (topic && !peek) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
   }, [topic?.id, showing.part, showing.at, showing.section]);
