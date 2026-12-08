@@ -677,8 +677,10 @@ environment holds.
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
   Runs, Run; its Runs one table of what each round wrote, a row for each
   row with the filled table's own values, a round of several rows a line
-  with them under it folded past three, Diff and Run its actions, read a
-  window at a time and again as the page reads the pipeline again, card
+  with them under it folded past three, Diff and Run its actions, its
+  Source who said what began it and from where, or what began a round
+  that began by itself or by Sync now (`sourceOf`: As the file changed,
+  On its timer, ...), read a window at a time and again as the page reads the pipeline again, card
   1099, `fillruns.ts`, `views/fillruns.tsx`), its Actions Sync now, Pause or Resume and a gear for its
   details, its settings a line each and its contract as kept (card 1100,
   `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,

@@ -134,6 +134,23 @@ pub const FIELDS: &[Row] = &[
          word where there is room; the row keeps the word",
     ),
     (
+        "*.label",
+        "string",
+        "what its column is headed by, in words, where its name is a word a person does not say (`label: Runs` for \
+         `on`); a record, a view and a blueprint go on calling it by its name",
+    ),
+    (
+        "*.shown_if",
+        "object",
+        "where it is shown in a row's form: only where each field named holds one of the words given (`shown_if: \
+         { on: [every] }`); a field that says something is shown still, and nothing is held to it",
+    ),
+    (
+        "*.offers",
+        "string",
+        "what whoever fills it is offered beside the words it suggests: `blueprints`, those of the table's project",
+    ),
+    (
         "*.takes",
         "any",
         "what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one \

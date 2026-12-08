@@ -62,18 +62,20 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  /** The form's fields as they are headed, in order. */
+  /** The row's properties as they are headed, in order: each changed in place in the drawer (card 1131). */
   const headed = (on) =>
-    on.locator('.drawer .form').evaluate((form) =>
-      [...form.querySelectorAll(':scope > label, :scope > div.field-many, :scope > div.field-file, :scope > fieldset > label, :scope > fieldset > div')].map((one) => {
-        const head = one.querySelector(':scope > span') ?? one;
-        return { name: [...head.childNodes].filter((node) => node.nodeType === 3 || node.tagName === 'SPAN').map((node) => node.textContent).join('').trim(), tip: one.getAttribute('title') };
+    on.locator('.drawer .row-props').evaluate((props) =>
+      [...props.querySelectorAll('.doc-prop')].map((one) => {
+        const head = one.querySelector(':scope > dt');
+        return { name: head?.textContent?.trim() ?? '', tip: head?.getAttribute('title') ?? null };
       }),
     );
+  /** One property of the row, by what it is headed. */
+  const prop = (on, name) => on.locator('.drawer .row-props .doc-prop').filter({ has: on.locator(':scope > dt', { hasText: new RegExp(`^${name}$`) }) });
   const open = async (on) => {
     await on.goto(`${url}/shop/triggers#${row}`);
     await drawerAtRest(on).waitFor();
-    await on.locator('.drawer .form').waitFor();
+    await on.locator('.drawer .row-props .doc-prop').first().waitFor();
   };
 
   await open(page);
@@ -83,17 +85,22 @@ try {
   for (const other of ['Branch', 'Column', 'At', 'On', 'With']) expect(`no ${other} in the form, got ${names}`, !names.includes(other));
   const runs = fields.find((one) => one.name === 'Runs');
   expect(`Runs' tip to say what sets the pipeline off, got ${JSON.stringify(runs)}`, /sets the pipeline off/.test(runs.tip ?? ''));
-  const select = page.locator('.drawer .form label', { hasText: 'Runs' }).locator('select');
-  expect(`Runs to say Every…, got ${await select.locator('option:checked').innerText()}`, (await select.locator('option:checked').innerText()).trim() === 'Every…');
-  const offered = (await select.locator('option').allInnerTexts()).map((one) => one.trim());
-  for (const one of ['By hand', 'As a branch moves', 'As a card comes to a column', 'Every…', 'At a time of day']) expect(`${one} offered, got ${offered}`, offered.includes(one));
+  const runsSays = (await prop(page, 'Runs').locator('dd').innerText()).trim();
+  expect(`Runs to say Every…, got ${runsSays}`, runsSays === 'Every…');
   const crowded = await pageCrowded(page, '.drawer');
   expect(`nothing over anything in the drawer at 1280: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/triggersform-1-every-1280.png` });
+  // Pressed in place, it offers each way a pipeline is set off, by its words.
+  await prop(page, 'Runs').getByRole('button', { name: 'Runs: change it', exact: true }).click();
+  const options = page.locator('.drawer [role="listbox"][aria-label="Runs options"] [role="option"]');
+  await options.first().waitFor();
+  const offered = (await options.allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
+  for (const one of ['By hand', 'As a branch moves', 'As a card comes to a column', 'Every…', 'At a time of day']) expect(`${one} offered, got ${offered}`, offered.some((said) => said.includes(one)));
 
-  // Runs changed to At a time of day: At is shown, its tip saying the project's zone.
-  await select.selectOption('at');
-  await page.waitForFunction(() => [...document.querySelectorAll('.drawer .form > label')].some((one) => one.childNodes[0]?.textContent?.trim() === 'At'));
+  // Runs changed in place to At a time of day: At, which it did not ask before, is shown, its tip saying the project's
+  // zone (Every stays, as it says something: nothing a row holds is put out of sight).
+  await page.locator('.drawer [role="listbox"][aria-label="Runs options"]').getByRole('option', { name: 'at', exact: true }).click();
+  await prop(page, 'At').waitFor();
   const atField = (await headed(page)).find((one) => one.name === 'At');
   expect(`At's tip to say the project's zone, got ${JSON.stringify(atField)}`, /zone/.test(atField?.tip ?? ''));
   await page.screenshot({ path: `${out}/triggersform-2-at-1280.png` });

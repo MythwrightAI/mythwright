@@ -347,7 +347,7 @@ try {
   expect('the name to be a box with what the column is called in it', (await name.inputValue()) === 'Notes');
   await menu(page).getByText('Blueprints and files call it notes.').waitFor();
   await menu(page).getByText('A column somebody added to this table', { exact: true }).waitFor();
-  expect(`the lines of the menu of a column somebody added, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Change type | Opens a file | Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Insert left | Insert right | Duplicate column | Delete column | What filling it takes');
+  expect(`the lines of the menu of a column somebody added, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Change type | Opens a file | Filter | Sort ascending | Sort descending | Group | Calculate | Freeze up to here | Hide | Move left | Insert left | Insert right | Duplicate column | Delete column | What filling it takes');
   await laidOut(page, '.headmenu', 'the menu of a column somebody added');
   await page.screenshot({ path: `${out}/columned-02-a-column-of-theirs.png` });
   // A name another column has is said under the box, and Enter asks nothing.

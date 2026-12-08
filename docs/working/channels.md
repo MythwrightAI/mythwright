@@ -619,7 +619,10 @@ value said as `null` (`usual`) is said no more.
   /api/system/speaker`, `BotHolds`, `BotDone`), then each bot of a channel;
   a channel's bot pressed opens its settings (`openSettings` of
   `views/runsin.tsx`) for whoever may apply, else its instance, else its
-  page. Read once and again on `HEARD`; `mw bots` prints the same.
+  page. Read once and again on `HEARD` (`heardOf`: a process changed or
+  ended only where it runs a bot listed, since every process of every
+  project read them again, a conductor keeping its runs among them as the
+  owner's zone was kept); `mw bots` prints the same.
   Checked by `bots.rs` (API and command line suites) and
   `ui/scripts/bots.mjs`.
 

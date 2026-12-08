@@ -279,6 +279,7 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("docs/file.md"),
     shipped!("docs/kept.md"),
     shipped!("docs/record.md"),
+    shipped!("docs/table.md"),
     shipped!("finish.md"),
     shipped!("finish/cut-plain.md"),
     shipped!("finish/cut-told.md"),

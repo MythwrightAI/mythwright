@@ -171,9 +171,12 @@ try {
   await shut();
   await open('Merge trains');
   await about.getByRole('button', { name: 'Runs', exact: true }).click();
-  await drawn.locator('.pipeline-round').nth(1).waitFor();
-  expect('both rounds, the latest first', (await drawn.locator('.pipeline-round').count()) === 2 && (await drawn.locator('.pipeline-round').first().innerText()).includes('~1 changed'));
-  await drawn.locator('.pipeline-round').nth(1).getByRole('button', { name: 'Diff ›' }).click();
+  // Its Runs, a table of what each round wrote (card 1099): the row each round wrote, the latest first.
+  const rounds = drawn.locator('.pipeline-runs tbody tr[data-row]');
+  await rounds.nth(1).waitFor();
+  const wrote = await rounds.allInnerTexts();
+  expect(`both rounds, the latest first, got ${JSON.stringify(wrote)}`, (await rounds.count()) === 2 && (await rounds.first().innerText()).includes('Changed') && (await rounds.nth(1).innerText()).includes('Added'));
+  await rounds.nth(1).getByRole('button', { name: /^Diff/ }).click();
   await drawn.locator('[data-diff="added"]').filter({ hasText: 'Train landed Dec 1, 5:00 PM' }).waitFor();
   await shut();
 
@@ -251,7 +254,9 @@ try {
   const path = (await page.locator('.view:not([data-away]) .sametab-trail').innerText()).replace(/\s+/g, ' ').trim();
   expect(`its path to begin with its project and the table, got "${path}"`, path === 'Shop › Build times › Build times');
   await page.screenshot({ path: `${out}/fedby-4-triggers.png` });
-  // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out.
+  // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out. An
+  // event of one build is one row: the step that writes many items of one event together is laid out, and not run
+  // (card 1029, O3).
   await fedPage.locator('[data-process-tab="runs"]').click();
   // A run of what it heard (its own steps' run, which makes the table, is its housekeeping).
   // Its steps in their view All steps, a table, under the row of boxes (the graph is `rungraph.mjs`'s).
@@ -261,7 +266,7 @@ try {
   await run.locator('.run-boxes [data-box="had"]').waitFor();
   const boxes = await run.locator('.run-boxes [data-box]').evaluateAll((all) => all.map((one) => `${one.dataset.box}:${one.dataset.lit}`));
   const keys = boxes.map((one) => one.split(':')[0]);
-  expect(`the run's boxes as the blueprint lays them out, got ${JSON.stringify(boxes)}`, JSON.stringify(keys) === JSON.stringify(['contract', 'shaped-by', 'shaped', 'had', 'row']) && boxes[0] === 'contract:ok' && boxes.includes('had:not run') && boxes.at(-1) === 'row:ok');
+  expect(`the run's boxes as the blueprint lays them out, got ${JSON.stringify(boxes)}`, JSON.stringify(keys) === JSON.stringify(['contract', 'shaped-by', 'shaped', 'had', 'row', 'items']) && boxes[0] === 'contract:ok' && boxes.includes('had:not run') && boxes.includes('row:ok') && boxes.at(-1) === 'items:not run');
   const rowStep = run.locator('tr[data-row$="/row"]');
   // What writing the row was meant to reach, as std/fill says it, and that it reached it (card 904).
   const meant = await rowStep.innerText();

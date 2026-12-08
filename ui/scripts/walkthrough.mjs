@@ -356,15 +356,17 @@ await fleet.locator('.blueprint-runs a.blueprint-run').first().click();
 await page.locator('.pipeline-run').waitFor();
 await shot('runs-and-logs');
 
-// The guide does not end in six steps done and nothing else. Help leads
-// back to it, whatever is showing, and with every step done it says what
-// is next, each a line with something to press that does it.
-await page.getByRole('button', { name: /^Help/ }).click();
-await page.getByRole('menu', { name: 'Help', exact: true }).getByRole('menuitem', { name: 'Setup Guide', exact: true }).click();
+// The guide does not end in six steps done and nothing else. System's
+// Version leads back to it, whatever is showing (card 1116: the ? at the
+// top right is gone), and with every step done it says what is next, each
+// a line with something to press that does it.
+await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
+await settingsAt(page, 'version');
+await page.locator('.settings-shown[data-section="version"]').getByRole('button', { name: 'Setup Guide', exact: true }).click();
 const whatNext = page.locator('[data-guide="next"]');
 await whatNext.locator('[data-next]').first().waitFor();
 const offeredNext = await whatNext.locator('[data-next]').evaluateAll((all) => all.map((one) => `${one.dataset.next}:${one.querySelector('button')?.innerText.trim()}`).join(' | '));
-if (offeredNext !== 'card:Open the board | agent:Open its agents | experiment:Load it | device:Open Settings') problems.push(`with its steps done the guide offers "${offeredNext}"`);
+if (offeredNext !== 'card:Open the board | agent:Open its agents | experiment:Load it | device:Open System') problems.push(`with its steps done the guide offers "${offeredNext}"`);
 if ((await page.locator('.badge', { hasText: /^(next|later)$/ }).count()) !== 0) problems.push('the guide says what is next while a step of it is still to do');
 await shot('what-next');
 const backToGuide = async () => {
@@ -389,10 +391,10 @@ await page.locator('.toast', { hasText: /are loaded into the factory/ }).first()
 await backToGuide();
 // And where a second device is invited.
 await whatNext.locator('[data-next="device"] button').click();
-await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor();
+await page.locator('.tabs .tab', { hasText: 'System' }).waitFor();
 // Put away again, so that the story goes on from where it was.
-await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
-await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor({ state: 'detached' });
+await page.getByRole('button', { name: 'Close System', exact: true }).click();
+await page.locator('.tabs .tab', { hasText: 'System' }).waitFor({ state: 'detached' });
 
 // Who is in the fleet is a table of the project, there once the fleet is:
 // a row for each kind of agent, changed where it is. It sits beside the
@@ -801,7 +803,7 @@ await page.locator('.hit').first().waitFor();
 }
 await page.keyboard.press('Escape');
 
-await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
+await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
 await settingsAt(page, 'plan');
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');

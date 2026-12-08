@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACTS, ADDED, CHANGED, FEW, FROM, heldIn, KEPT, NOTHING, OWN, REMOVED, ROUND, WHEN, WROTE, actOf, beforeOf, folded, ownFields, quietWords, roundOf, runFields, runRows, runWidths, titleOf, underRound } from './fillruns.ts';
+import { ACTS, ADDED, CHANGED, FEW, FROM, heldIn, KEPT, NOTHING, OWN, REMOVED, ROUND, WHEN, WROTE, actOf, beforeOf, folded, ownFields, quietWords, roundOf, runFields, runRows, runWidths, sourceOf, titleOf, underRound } from './fillruns.ts';
 import type { RoundRead, Written } from './fillruns.ts';
 import type { Field } from './table.ts';
 
@@ -97,4 +97,14 @@ test('a round that wrote nothing, failed, or is not the reader’s is one quiet 
   ]);
   // One that keeps no history says its counts.
   assert.match(quietWords({ ...round('r0', [], { unkept: true }), added: 2 }), /^\+2 added .* keeps no history/);
+});
+
+test('a round begun by itself or by Sync now says what began it as its source, and one somebody said who and from where', () => {
+  assert.equal(sourceOf({ from: null, began: 'watch' }), 'As the file changed');
+  assert.equal(sourceOf({ from: null, began: 'at', late: '1' }), 'At its time of day, late');
+  assert.equal(sourceOf({ from: null, began: 'asked' }), 'Sync now');
+  assert.equal(sourceOf({ from: { who: 'Ada (with the key builder)', from: 'build.sh' } as RoundRead['from'], began: null }), 'the key builder, from build.sh');
+  assert.equal(sourceOf({ from: null, began: null }), '');
+  const rows = runRows([round('r1', [added('a')], { from: null, began: 'watch' })], new Set(), 'name');
+  assert.equal(rows[0]!.data[FROM], 'As the file changed');
 });

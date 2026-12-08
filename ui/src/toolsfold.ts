@@ -14,8 +14,11 @@ export const DROPS: readonly Folded[] = ['block', 'code', 'quote', 'todo', 'bull
 /** The composer's bar in its own order, between attaching and Send: the kind of line's menu after the marks, then the link and the lists, the code, and what moves the box into the panel (`widen`). */
 export const COMPOSER_ORDER: readonly Folded[] = ['bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'widen'];
 
+/** What Ask them to discuss is on the composer's bar, where it is: last to go, and going, it says Discuss alone rather than drop under "…". */
+export const DISCUSS: Folded = 'discuss';
+
 /** What drops first from the composer's bar as it narrows. Bold, the link and the bulleted list never drop: with attaching and Send they are what is used most. */
-export const COMPOSER_DROPS: readonly Folded[] = ['block', 'code', 'quote', 'numbers', 'lines', 'strike', 'underline', 'widen', 'italic'];
+export const COMPOSER_DROPS: readonly Folded[] = ['block', 'code', 'quote', 'numbers', 'lines', 'strike', 'underline', 'widen', 'italic', DISCUSS];
 
 /** The things off the row where `count` of them have dropped, of those the row has (`has`), dropping in the order `drops`. */
 export function droppedOf(count: number, has: readonly Folded[], drops: readonly Folded[] = DROPS): Folded[] {

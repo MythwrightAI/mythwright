@@ -27,7 +27,7 @@ import { api, call } from '../api.ts';
 import { actorNamed } from '../actornamed.ts';
 import { FACTORY } from '../conductors.ts';
 import type { Conducting } from '../conductors.ts';
-import { type Bot, type Bots, conducts, HEARD, pressOf, runsSaid, whereSaid } from '../bots.ts';
+import { type Bot, type Bots, conducts, HEARD, heardOf, pressOf, runsSaid, whereSaid } from '../bots.ts';
 import { coalesce, stream } from '../events.ts';
 import { attempt, channels, me, openTab, projectName, refreshSpeaker, toast } from '../store.ts';
 import { Empty, useEvents, useFocus } from '../ui.tsx';
@@ -66,7 +66,7 @@ const soon = coalesce(() => void readBots(), 300);
 stream.onStatus((up) => {
   if (up && me.value) void readBots();
 });
-stream.on(HEARD, () => soon());
+stream.on(HEARD, (event) => heardOf(event.topic, event.source?.instance, bots.peek()) && soon());
 
 /** Opens what a bot is read about by: a channel's bot its settings, or what runs it, or its page; the factory's own its page. */
 export function openBot(bot: Bot | null, actor: string, name: string): void {

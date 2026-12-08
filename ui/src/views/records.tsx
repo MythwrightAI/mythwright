@@ -29,7 +29,6 @@ import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, 
 import { tableCalled } from '../called.ts';
 import { TableTitle } from './tabletitle.tsx';
 import { columns as columnsOf, filled, keptIn, knownBy, titleField } from '../table.ts';
-import { shownOf } from '../shownif.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { TypeBehind } from './typeused.tsx';
 import { Empty, useEvents } from '../ui.tsx';
@@ -645,8 +644,8 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
           library={table}
           record={row.id}
           // What its table says is kept on a record for whatever looks after it is nobody's to fill in; and only what the
-          // row's own values say it needs, where its table says so (`shown_if`, card 1092).
-          row={{ fields: shownOf(filled(fields), row.data), groups: props.groups, seed: row, closed, closedFor: props.closedFor, kept, what, onWriting: props.onWriting, onWritten: props.onWritten }}
+          // row's own values say it needs, where its table says so (`shown_if`, card 1092), as its values are now (`DocProps`).
+          row={{ fields: filled(fields), groups: props.groups, seed: row, closed, closedFor: props.closedFor, kept, what, onWriting: props.onWriting, onWritten: props.onWritten }}
         />
       ) : (
         <p class="faint">There is no such table here any more.</p>

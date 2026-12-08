@@ -592,7 +592,7 @@ try {
     await page.getByRole('heading', { name: 'Profile' }).waitFor();
     expect('the profile to be who is signed in, and how to sign out, here and everywhere', (await page.getByRole('button', { name: 'Sign out', exact: true }).count()) === 1 && (await page.getByRole('button', { name: 'Sign out everywhere', exact: true }).count()) === 1 && (await page.getByText('ada@example.com').count()) === 1);
     await page.screenshot({ path: `${out}/channel-15-profile.png` });
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
     await page.getByRole('heading', { name: 'Theme' }).waitFor();
     expect('settings not to say again who is signed in', (await page.locator('.view:not([hidden])').getByRole('button', { name: 'Sign out' }).count()) <= 1 && (await page.getByRole('heading', { name: 'You', exact: true }).count()) === 0);
     expect('nobody at the foot of the side panel', (await page.locator('.sidebar-foot').count()) === 0);

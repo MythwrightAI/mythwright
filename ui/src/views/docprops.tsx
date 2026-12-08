@@ -44,7 +44,8 @@ import { Editing, Shown } from './table.tsx';
 import type { Person } from './table.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
-import { fieldDescription } from '../described.ts';
+import { fieldDescription, optionLabel } from '../described.ts';
+import { Tag } from './tag.tsx';
 import { rowsOf } from './within.tsx';
 import { ButtonCell } from './pressed.tsx';
 import { ReadValue } from './readfield.tsx';
@@ -52,10 +53,12 @@ import { ScopesEdit, ScopesSaid } from './scopes.tsx';
 import { OpenFile } from './machinefile.tsx';
 import { WriteBox } from './writebox.tsx';
 import { attachingOf } from './picturein.tsx';
+import { shownOf } from '../shownif.ts';
 
 /** What a table's row's properties are drawn with beyond a library document's (card 1131). */
 export interface RowOf {
-  /** Its fields in its table's order, what is kept for itself left out. */
+  /** Its fields in its table's order, what is kept for itself left out: those its values now leave unasked
+   *  (`shown_if`, card 1092) are left out as they are drawn, again at each change made in place. */
   fields: Field[];
   /** Its table's groups of columns, each a heading over its fields. */
   groups?: Group[] | null;
@@ -96,6 +99,9 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
   // The table's rows, for the tags they hold already: read only where a list offers them.
   const all = fields.some((field) => field.kind === 'list') ? rowsOf(project, library.name) : null;
   if (!row || fields.length === 0) return null;
+  // Only what the row's own values say it needs, where its table says so (`shown_if`, card 1092): read from the row as it
+  // is now, so that a change made in place shows and hides the fields it asks for (Runs set to At a time of day: At).
+  const shown = of ? shownOf(fields, row.data) : fields;
   const closed = of?.closed ?? closedWhy(me.value?.principal.scopes ?? [], library, dirty, noun);
   const change = async (field: Field, next: unknown) => {
     if (JSON.stringify(next ?? null) === JSON.stringify(row.data[field.name] ?? null)) return;
@@ -111,7 +117,7 @@ export function DocProps({ project, library, record, dirty, only, row: noun = 'd
     <PropLines
       project={project}
       library={library}
-      fields={fields}
+      fields={shown}
       groups={of?.groups}
       row={row}
       data={row.data}
@@ -275,7 +281,8 @@ function Value({ field, value, people, called, picturing, project, closed, onCha
     <>
       <button type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
         {/* A list of scopes that says nothing stands for the usual, and says so, as its cell does. */}
-        {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <span class="doc-prop-words">{said(value)}</span> : <Shown field={field} value={value} people={people} />}
+        {/* A choice whose options have words of their own says them, as its row's form did (`Runs: Every…`, card 1092). */}
+        {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <span class="doc-prop-words">{said(value)}</span> : field.kind === 'choice' ? <Tag of={value} field={field} said={optionLabel(field, value)} /> : <Shown field={field} value={value} people={people} />}
       </button>
       {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
       {typeof value === 'string' && value && opensFile(field) && <OpenFile class="doc-prop-open-file" link path={value} project={project} label={name} />}

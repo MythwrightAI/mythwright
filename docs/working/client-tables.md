@@ -1111,7 +1111,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   nothing is chosen there.
 - A box stands at the start of each row's first cell, laid out always and shown (`visibility`) where the row is pointed
   at or has the keyboard, and on every row once any is chosen (`grid-choosing`); the head's first column has the box that
-  chooses every row. Pressed, a box chooses its row or lets it go, and the run begins there; Shift with a press on a box
+  chooses every row, shown while the table is pointed at, and on a phone only once a row is chosen (nothing points
+  there: a box on every table at rest was over its first column's head). The box has room of its own
+  (`--choose-room`): the first column's head and cells begin after it, so that nothing pressed lies under it, and what
+  they say stands as far into them as in any other column. Pressed, a box chooses its row or lets it go, and the run begins there; Shift with a press on a box
   chooses the run from there to it (in one band; rows of it not read are read where they stand, `read`); Ctrl or Cmd with
   a press anywhere on a row adds or takes it, and the cell is not opened; Shift with a press on a row, once something is
   chosen, chooses the run. On a phone a finger resting on a row (`LONG_PRESS`) chooses it, and while any is chosen a tap

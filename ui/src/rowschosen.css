@@ -6,15 +6,22 @@
 .grid-choose { position: absolute; left: 7px; top: calc(9px * var(--tall)); z-index: 1; width: calc(15px * var(--tall)); height: calc(15px * var(--tall)); margin: 0; visibility: hidden; cursor: pointer; }
 .grid tr:hover .grid-choose, .grid-choosing .grid-choose, .grid-choose:focus-visible, .grid tr:focus-within > td > .grid-choose { visibility: visible; }
 .grid th.grid-chooses > .grid-choose { top: 50%; transform: translateY(-50%); }
-/* The head's is shown while the pointer is anywhere over the table, and always where nothing points. */
+/* The head's is shown while the pointer is anywhere over the table. Where nothing points (a phone), it is shown with the
+   rows' once any row is chosen, by a finger resting on one, as Notion's are: never on every table at rest. */
 .grid:hover > thead .grid-choose { visibility: visible; }
-@media (hover: none) {
-  .grid > thead .grid-choose { visibility: visible; }
+/* The box has room of its own at the start of the first column: what the column's head and its cells are pressed by
+   begins after it, and is never under it (a press there was the box's, the head's under it, and the two lay one over the
+   other). What they say stands as far into them as in any other column. */
+.grid-choosable { --choose-room: calc(11px + 15px * var(--tall)); }
+.grid th.grid-chooses > .grid-head { margin-left: var(--choose-room); width: calc(100% - var(--choose-room)); }
+.grid-choosable td.grid-chooses > .cell, .grid-choosable td.grid-chooses > .cell-edit, .grid-choosable td.grid-chooses > label.cell { margin-left: var(--choose-room); width: calc(100% - var(--choose-room)); }
+.grid-choosable td.grid-chooses.grid-turns > .grid-turn { left: var(--choose-room); }
+@media (pointer: coarse) {
+  .grid.grid-choosable td.grid-chooses.grid-title > .cell { width: calc(100% - var(--choose-room) - 36px - 26px * var(--tall)); }
 }
-.grid th.grid-chooses > .grid-head { padding-left: 30px; }
-.grid-choosable td.grid-chooses > .cell, .grid-choosable td.grid-chooses > .cell-edit, .grid-choosable td.grid-chooses > label.cell { padding-left: 30px; }
-.grid-choosable td.grid-chooses.grid-turns > .grid-turn { left: 26px; }
-.grid-choosable td.grid-chooses.grid-turns > .cell, .grid-choosable td.grid-chooses.grid-turns > .cell-edit { padding-left: 52px; }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .grid.grid-choosable td.grid-chooses.grid-title > .cell { width: calc(100% - var(--choose-room) - 46px); }
+}
 /* A chosen row is on the ground a row is lit on, and keeps it. */
 .grid tbody tr.grid-chosen td { background: var(--bg2); }
 /* A finger resting on a row chooses it: no menu of the page's words, nor its words chosen, comes up instead. */
