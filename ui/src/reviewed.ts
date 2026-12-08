@@ -7,6 +7,7 @@
 
 import type { ChangePart } from './asked.ts';
 import type { GoPart } from './goasked.ts';
+import type { TakePart } from './takeasked.ts';
 import type { MeasuresPart, RowsPart, RunsPart } from './toldread.ts';
 
 /** Something said on a card since it came where its part lists it. */
@@ -69,12 +70,12 @@ export interface MessagePart {
 }
 
 /** A part as the daemon hands it, with the tab of the line's page it is in where it says one (`toldread.ts`). */
-export type Part = (CardsPart | LinksPart | MessagePart | ChangePart | GoPart | RowsPart | RunsPart | MeasuresPart) & { tab?: string };
+export type Part = (CardsPart | LinksPart | MessagePart | ChangePart | GoPart | TakePart | RowsPart | RunsPart | MeasuresPart) & { tab?: string };
 
 /** The parts a reading said, those of a kind this page draws; any other is passed over. */
 export function partsOf(read: { parts?: unknown } | null | undefined): Part[] {
   const listed = Array.isArray(read?.parts) ? (read.parts as { kind?: unknown }[]) : [];
-  const drawn = ['links', 'cards', 'message', 'change', 'go', 'rows', 'runs', 'measures'];
+  const drawn = ['links', 'cards', 'message', 'change', 'go', 'take', 'rows', 'runs', 'measures'];
   return listed.filter((part): part is Part => typeof part?.kind === 'string' && drawn.includes(part.kind));
 }
 

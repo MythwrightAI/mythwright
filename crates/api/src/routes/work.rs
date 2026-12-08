@@ -564,6 +564,16 @@ async fn process_apply(
 ) -> ApiResult<Json<Value>> {
     let body = body.map(|Json(body)| body).unwrap_or_default();
     let flag = |name: &str| body.get(name).and_then(Value::as_bool).unwrap_or(false);
+    // An agent's take of what somebody else applied is asked of them, and runs as them once approved (`told::taken`).
+    if flag("take")
+        && who.kind == kernel::PrincipalKind::Agent
+        && let Ok(one) = app.engine.process(&id).await
+        && one.principal.actor() != who.actor()
+        && let (Some(project), Some((name, _))) = (one.project.as_deref(), behaviour::of_source(&one.source))
+    {
+        let asks = told::Asks::new(&app.journal, &app.studio).reading(&app.engine);
+        return Ok(Json(asks.take(&who, (project, name), Some(&id), json!({})).await?));
+    }
     let asks = who.clone();
     let changed = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;

@@ -423,7 +423,10 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
   runs until it is applied again by hand: `mw blueprint take <name>
   --project <project>` applies again each of that name there that runs
   another version, and `mw apply --process <id> --take` one. Nothing else
-  moves it, a change of the project's rows included.
+  moves it, a change of the project's rows included. An agent takes at
+  once only what it applied itself: what somebody else applied is asked
+  of them, and once approved it takes the version and still runs as them
+  (*A take an agent asks for* in [approvals.md](approvals.md)).
 - **Taken away** (`mw blueprint remove`), what begins in the project finds
   what ships again; what stands keeps yours until it is taken.
 - Loaded with no `--project`, it is the factory's, for every project that

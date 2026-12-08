@@ -478,6 +478,16 @@ said here.
   log, another machine), and one that carried elevation would be an
   elevation anybody holding it could use. A script on this machine is
   elevated as its terminal is; a script elsewhere does nothing dangerous.
+- An agent's take of what somebody else applied (`told::taken`,
+  `behaviour::taking`) is never made on the agent's authority: it is asked of
+  whoever applied it (a person, who alone approves the take of their own;
+  for the factory, a conductor or another agent, a person who holds all
+  that holds now), and approved, each instance is applied again with the
+  version asked for (`Engine::apply_again_to`, no version loaded since) as
+  whoever applied it, holding what they hold now: never as the agent and
+  never as the approver. The take is credited to the agent with the
+  approver named (`blueprint.taken`). An agent's own instances it takes as
+  itself. API suite `takeasked.rs`.
 - An agent's approved ask (`told::asks`) stays one change made as the agent
   with every check asked of the approver: where the change takes an
   `elevated:*` scope the approver is asked it as they approve (their

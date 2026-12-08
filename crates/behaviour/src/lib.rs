@@ -32,6 +32,7 @@ pub mod outside;
 pub mod passed;
 mod read;
 mod shipped;
+pub mod taking;
 pub mod topics;
 pub mod types;
 mod view;

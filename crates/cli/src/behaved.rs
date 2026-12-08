@@ -278,19 +278,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             })?;
             let path = format!("/api/projects/{}/blueprints/{}/take", encode(&project), named(name));
             let took = client.post(&path, json!({})).await?;
-            show(client, &took, || {
-                let all = list(&took["instances"]);
-                let version = text(&took, "version");
-                match all.is_empty() {
-                    true => format!(
-                        "everything of `{name}` that stands in {project} runs version {version} already"
-                    ),
-                    false => {
-                        let keys: Vec<&str> = all.iter().map(|one| text(one, "key")).collect();
-                        format!("{} take version {version} of `{name}` now", keys.join(", "))
-                    }
-                }
-            });
+            show(client, &took, || told::printed::took(name, &project, &took));
             Ok(())
         }
         Some("try") => {

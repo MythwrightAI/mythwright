@@ -65,7 +65,7 @@ fn about(ask: &Ask, asking: &Asking) -> Value {
 }
 
 impl Asks {
-    fn engine(&self) -> Result<&Engine> {
+    pub(crate) fn engine(&self) -> Result<&Engine> {
         self.engine
             .as_ref()
             .ok_or_else(|| Error::internal("a run's go-ahead is decided with the runner at hand"))

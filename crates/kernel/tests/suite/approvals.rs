@@ -32,9 +32,10 @@ fn a_kind_is_read_by_its_word_and_one_there_is_not_says_which_there_are() {
     assert_eq!(Kind::read("cells"), Ok(Kind::Cells));
     assert_eq!(Kind::Cells.as_str(), "cells");
     assert_eq!(Kind::read("go"), Ok(Kind::Go));
+    assert_eq!(Kind::read("take"), Ok(Kind::Take));
     assert_eq!(
         Kind::read("moves"),
-        Err("there is no kind of change called `moves`: it is one of cells, go".into())
+        Err("there is no kind of change called `moves`: it is one of cells, go, take".into())
     );
 }
 

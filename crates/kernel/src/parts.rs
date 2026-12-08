@@ -200,6 +200,13 @@ pub enum Part {
         project: String,
         ask: String,
     },
+    /// A take an agent asked for, by its project and the ask's id
+    /// (`behaviour::taking`): made by the daemon as it tells whoever applied
+    /// what it moves, and never by a step, which [`read`] refuses.
+    Take {
+        project: String,
+        ask: String,
+    },
     Rows(Rows),
     Runs(Runs),
     Measures(Measures),
@@ -603,6 +610,7 @@ pub fn tabbed(kept: &Value) -> Vec<(String, Part)> {
                 "message" => Part::Message { channel: text(part, "channel"), message: text(part, "message") },
                 "change" => Part::Change { project: text(part, "project"), ask: text(part, "ask") },
                 "go" => Part::Go { project: text(part, "project"), ask: text(part, "ask") },
+                "take" => Part::Take { project: text(part, "project"), ask: text(part, "ask") },
                 "cards" => Part::Cards(Cards {
                     project: text(part, "project"),
                     column: text(part, "column"),

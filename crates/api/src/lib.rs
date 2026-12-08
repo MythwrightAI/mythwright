@@ -559,6 +559,8 @@ impl Node {
             Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
                 .await?;
         phases.mark("conductors");
+        // A take approved and not yet made as the daemon stopped, made now that what it applies over runs.
+        told::Asks::new(&journal, &studio).reading(&app.engine).settle_taken().await?;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.
