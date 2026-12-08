@@ -174,13 +174,15 @@ impl Agents {
             return;
         }
         let id = event.data.get("id").and_then(Value::as_str).unwrap_or_default().to_string();
-        let newest = Comment::of(event.seq, &event.data, event.source.actor.as_deref(), String::new());
-        // What the factory or a behaviour's step says asks nobody: worked
-        // out before anything is read, since most of what is said on cards is that.
-        // So does an agent's that names nobody.
+        let mut newest = Comment::of(event.seq, &event.data, event.source.actor.as_deref(), String::new());
+        // What the factory says asks nobody: worked out before anything is
+        // read, since most of what is said on cards is that. So does an
+        // agent's, or the conductor's, that names nobody.
         let speaker = newest.speaker();
         let names_somebody = !studio::channels::mentions(&newest.body).is_empty();
-        if speaker == Speaker::Factory || (matches!(speaker, Speaker::Agent(_)) && !names_somebody) {
+        if speaker == Speaker::Factory
+            || (matches!(speaker, Speaker::Agent(_) | Speaker::Conductor) && !names_somebody)
+        {
             return;
         }
         let Ok(card) = self.inner.studio.board.get(&id).await else { return };
@@ -211,11 +213,16 @@ impl Agents {
         let asked = (event.seq, under);
         // A worker asking its card's lead asks it on the leave of whoever
         // the step that says it runs as: the fleet's, which gave it the work.
-        let asking = match speaker {
-            Speaker::Asking(_) => event.source.actor.clone().unwrap_or_default(),
-            _ => newest.by.clone(),
+        // The conductor asks on that leave as far as its blueprint holds it.
+        let asker = match speaker {
+            Speaker::Conductor => self.conducting(event, &card.project).await,
+            Speaker::Asking(_) => self.holder_of(event.source.actor.as_deref().unwrap_or_default()).await,
+            _ => self.holder_of(&newest.by).await,
         };
-        let Some(asker) = self.inner.studio.identity.holder(&asking).await.ok().flatten() else { return };
+        let Some(asker) = asker else { return };
+        if speaker == Speaker::Conductor {
+            newest.who = asker.name.clone();
+        }
         let reply_to = format!("{id}#{}", event.seq);
         let mut prompt: Option<Map<String, Value>> = None;
         for name in &came.asked {
@@ -275,6 +282,35 @@ impl Agents {
                 let _ = self.say_on_card_once(&id, asked, &Principal::system(), &note, true).await;
             }
         }
+    }
+
+    /// Whoever an actor is now, where it is anybody.
+    async fn holder_of(&self, actor: &str) -> Option<Principal> {
+        self.inner.studio.identity.holder(actor).await.ok().flatten()
+    }
+
+    /// On whose leave the conductor asks the agents named in what a
+    /// behaviour's step said on a card of `project` (decision 0024): the
+    /// leave the step acts on, of whoever it runs as as they hold it now (a
+    /// conductor's own, where one applied it), no further than its blueprint
+    /// holds, which is all a step may use (`runs::ran::permit`); so it starts
+    /// by naming no agent it could not start otherwise. Credited to the
+    /// project's conductor. Nobody, where the step or its blueprint cannot be
+    /// read: then it asks nobody.
+    async fn conducting(&self, event: &Event, project: &str) -> Option<Principal> {
+        let actor = event.source.actor.as_deref().unwrap_or_default();
+        let held = match actor.strip_prefix("conductor:") {
+            Some(place) => Principal::conductor((place != kernel::place::FACTORY).then_some(place)),
+            None => self.holder_of(actor).await?,
+        };
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade)?;
+        let info = engine.process(event.source.instance.as_deref()?).await.ok()?;
+        let listed = match engine.behaviour_checked(&info.source) {
+            Some(Ok(shape)) => shape.permissions.unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        let scopes = listed.into_iter().filter(|scope| held.can(scope)).collect();
+        Some(Principal { scopes, name: Principal::conductor(Some(project)).name, ..held })
     }
 
     /// What `slot` holds now, its groups with it: what it acts with.

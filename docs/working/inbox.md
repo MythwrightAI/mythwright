@@ -1579,8 +1579,10 @@ environment deployment)". Nothing is in both.
   more. An agent's comment naming others hands them the conversation and
   asks each not asked or heard from since the last person's comment, so
   between two people's comments each agent is asked at most once by agents
-  and a ring stops; naming nobody it asks nobody. What the factory, its bot
-  or a behaviour's step says (`through`, as `record.ask` does) asks nobody.
+  and a ring stops; naming nobody it asks nobody. What the factory or its
+  bot says asks nobody, nor does a behaviour's step (`through`) run as an
+  agent or as the factory itself; one run on a person's, a key's or a
+  conductor's leave is the conductor's (below).
   Nothing is kept for following: it is read from the comments each time
   (`GET /api/board/items/{id}/talking`, `mw board talking`). What the
   card's own Members say of an agent is over the board's (`talk_as`,
@@ -1604,6 +1606,25 @@ environment deployment)". Nothing is in both.
   asked on the leave of whoever the step runs as (the comment's source
   actor: whoever applied the fleet), not the worker's, since the fleet
   gave it the work. Who the lead is, `record.lead` (`agents::lead`).
+- **The conductor naming an agent** (decision 0024, card 1151). What a
+  behaviour's step says on a card for no agent, run on a person's, a key's or
+  a conductor's leave (the comment's `by`, with `through`), is nobody's
+  asking at that moment: the conductor's own, `Speaker::Conductor`, such as
+  the hand-off gate's comment sending a card back. The agents it names with
+  `@` (`record.comment`'s words, or `record.ask`'s, whose `naming` is not
+  kept for no agent asker but whose `@` is said) are asked and handed the
+  conversation as a person's naming asks and hands it, however lately they
+  answered, and are shown it as said by the conductor of the project
+  (`Principal::conductor`'s name). It asks on the leave the step acts on
+  (`Agents::conducting`): whoever it runs as, as they hold it now (the
+  conductor's own scopes where a conductor applied it), no further than
+  the blueprint holds (its `permissions`, as `runs::ran::permit` holds a
+  step to them), so a blueprint starts by naming no agent it could not
+  start otherwise; where neither can be read it asks nobody. It asks each
+  agent once at most between two comments by people (`talk_as`, cleared by
+  a person's comment), and it does not clear who agents asked or heard
+  from: a gate set off again by the agent it sent the card back to names
+  it again and starts nothing, until a person speaks.
 - **Who may.** Whoever may comment on the card names; an agent is asked only
   where it may read the card (`Collection::may_read`, so a board kept
   private needs its `reads` given to the agent), and only by whoever holds
