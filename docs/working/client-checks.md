@@ -73,6 +73,8 @@ are in `client.md`.
   `networked.mjs` (`droppedByNetwork`, `pageErrors`, `sendsAgain`: a request the browser dropped as the system said the
   network changed is no fault of the page's: not counted among the console's errors, and what a check sends
   for itself sent once more),
+  `drafted.mjs` (`draftDo`: Reset or Save for everyone of a view's draft, from its line, or from the menu of the … it is
+  folded into where the row has no room, card 1113),
   `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
   turn and its handlers, loaded with `mw blueprint load`, for what a check sets up).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),

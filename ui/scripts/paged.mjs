@@ -58,6 +58,7 @@ import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { draftDo } from './drafted.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -308,7 +309,7 @@ try {
   await pager().waitFor({ state: 'detached' });
   expect(`Off kept from the pager too, got ${JSON.stringify(await draft())}`, (await draft())?.pages === 0);
   expect('the keyboard in the table once the pager is gone', await page.locator('.split .grid-scroll').evaluate((box) => box.contains(document.activeElement)));
-  await page.locator('.view-drafted').getByRole('button', { name: 'Reset' }).click();
+  await draftDo(page, 'Reset');
   await pagerSays(page, 'Page 1 of 120');
 
   // ---- the reader's own setting says what a view that says nothing shows
@@ -427,7 +428,7 @@ try {
   await pageIs(page, 1, 50, 'the first page, typed');
 
   // ---- saved for everyone: the view says 50 a page when it is read again
-  await page.getByRole('button', { name: 'Save for everyone' }).click();
+  await draftDo(page, 'Save for everyone');
   await page.locator('.view-drafted').waitFor({ state: 'detached' });
   const kept = await (await fetch(`${url}/api/collections/shop/runs/views`, { headers: { authorization: `Bearer ${key}` } })).json();
   expect(`the view kept with 50 a page, got ${JSON.stringify(kept.views)}`, kept.views.find((one) => one.name === 'runs')?.pages === 50);
