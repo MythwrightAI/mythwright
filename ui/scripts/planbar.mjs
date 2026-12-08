@@ -432,6 +432,9 @@ try {
   expect(`the keyboard at the first line's Ask, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[0]} Ask`);
   await page.keyboard.press('ArrowDown');
   expect(`the arrow down to the second line's Ask, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[1]} Ask`);
+  // A line at work offers Stop between Ask and Details (card 715).
+  await page.keyboard.press('Tab');
+  expect(`Tab to its Stop, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[1]} Stop`);
   await page.keyboard.press('Tab');
   expect(`Tab to its Details, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[1]} Details`);
   await page.keyboard.press('ArrowDown');
