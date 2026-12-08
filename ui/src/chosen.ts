@@ -70,11 +70,27 @@ export function beginAt(showing: Tab | undefined): Held {
   return begins;
 }
 
+/** Whether the panel last came to be of a workspace by following what is being opened (`follows` of `hold`). */
+let followed = false;
+
+/**
+ * Whether the panel came to be of the workspace it is of by following what is being opened, asked once as it comes to
+ * be: in a browser, what is opened then shows, and not the last place of that workspace (`tabsof.ts`).
+ */
+export function cameFollowing(): boolean {
+  const was = followed;
+  followed = false;
+  return was;
+}
+
 /**
  * Has the side panel be of a workspace. The tabs that are open follow (`tabsof.ts`: each workspace has its own,
- * and nothing is closed by showing another's); nothing folded, grouped or pinned is touched.
+ * and nothing is closed by showing another's); nothing folded, grouped or pinned is touched. `follows` where it
+ * follows something about to be opened (`narrowed.ts`), which is shown, in a browser, in place of the workspace's
+ * last place.
  */
-export function hold(next: Held): void {
+export function hold(next: Held, follows = false): void {
+  followed = follows;
   asked.value = next;
   const actor = me.value?.actor;
   if (!actor) return;

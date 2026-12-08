@@ -10,7 +10,8 @@
 // so. She opens lifeos from the panel and its messages are there. Switched back to her workspace, general shows again
 // with its messages, its last place; switched to LifeOS again, lifeos shows with its messages, and both hold once the page
 // is read again. And a channel's list never stands empty under its head: lane-test, its reading held, says it is being
-// read, and refused, says so with Try again, which reads it. Pictures at 1280 and 390 wide are `workspaceswitch-*.png`.
+// read, and refused, says so with Try again, which reads it. The panel put on Ada's workspace by asking for the activity of
+// her project Shop from its page shows the activity, Back going to that page and not to general. Pictures at 1280 and 390 wide are `workspaceswitch-*.png`.
 // The environment variables are those of walkthrough.mjs; several may run at once.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -49,6 +50,7 @@ try {
   await cli('channel', 'create', 'general');
   await cli('post', 'general', 'the quince ledger');
   await cli('post', 'general', 'the plum order is in');
+  await cli('project', 'create', '--bare', 'Shop');
   await cli('workspace', 'create', 'LifeOS');
   await cli('project', 'create', '--bare', 'LifeOS', '--workspace', 'lifeos');
   await cli('channel', 'create', 'lane-test', '--workspace', 'lifeos');
@@ -203,6 +205,20 @@ try {
   await failed.getByRole('button', { name: 'Try again', exact: true }).click();
   await showing('lane-test read again, with what was said in it', `channel:${ids['lane-test']}`, `/channels/${ids['lane-test']}`, ['a lane is tested']);
   expect('nothing said over the messages once they are read', (await said.count()) === 0);
+
+  // ---- the panel put on another workspace by what is opened (the activity of a project of Ada's workspace, asked from its
+  // page opened by its address while the panel is of LifeOS): what was asked for shows, not that workspace's last place
+  await page.evaluate(() => (location.hash = '/project/shop'));
+  await page.getByRole('heading', { name: 'Shop', level: 1 }).waitFor();
+  await page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).click();
+  await page.locator('.row-menu').getByRole('menuitem', { name: 'Activity of Shop' }).click();
+  await until(
+    "the panel put on Ada's workspace, the activity asked for showing and not general",
+    () => document.querySelector('.space-foot .space-said strong')?.textContent === "Ada's workspace" && document.querySelector('.view:not([data-away])')?.getAttribute('data-tab') === 'activity',
+  );
+  expect('one entry of the browser\'s history for the activity, and none for general between', !(await page.evaluate(() => location.pathname.startsWith('/channels/'))));
+  await page.goBack();
+  await showing('Back from the activity to the project\'s page it was asked from', 'project:shop', '/shop');
 
   expect(`no errors on the page, got ${problems.join(' | ')}`, problems.length === 0);
   console.log('workspace switch: ok');

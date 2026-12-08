@@ -43,7 +43,7 @@
 // shows what it names.
 
 import { effect, untracked } from '@preact/signals';
-import { beginAt, held, hold } from './chosen.ts';
+import { beginAt, cameFollowing, held, hold } from './chosen.ts';
 import { keepSought } from './editor/sought.ts';
 import { keepTools } from './tabletools.ts';
 import { forgetViews } from './viewtools.ts';
@@ -198,10 +198,14 @@ function keepPlaces(): void {
 /** What shows, in a browser. */
 const shownNow = () => tabs.peek().find((tab) => tabKey(tab) === active.peek());
 
-/** In a browser, the panel is of workspace `to`: what shows is the last place of the one it was of, and `to`'s is shown. */
+/**
+ * In a browser, the panel is of workspace `to`: what shows is the last place of the one it was of, and `to`'s is
+ * shown; where the panel followed what is being opened (`cameFollowing`), that shows, and is `to`'s from then on.
+ */
 function placeAt(to: string): void {
+  const following = cameFollowing();
   if (!back) return;
-  const next = placeTo(places, shownNow(), of, to, workspaces.peek().map((one) => one.id), known());
+  const next = placeTo(places, shownNow(), following ? null : of, to, workspaces.peek().map((one) => one.id), known());
   places = next.places;
   of = to;
   keepPlaces();

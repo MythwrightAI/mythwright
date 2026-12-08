@@ -345,7 +345,7 @@ part of itself; that one is not run alone.
   palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
   panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; Settings ›
   Keys listing both keys with no clash (`spacekeys-*.png`).
-- `workspaceswitch.mjs` (card 1136), in a browser: general opened in Ada's workspace, the workspace switched to LifeOS showing LifeOS's start and not general, lifeos opened with its messages, switched back showing general with its messages and again lifeos, both after the page is read again; a channel whose reading is held saying it is being read, one refused saying so with Try again, which reads it (`workspaceswitch-*.png`, at 1280 and 390).
+- `workspaceswitch.mjs` (card 1136), in a browser: general opened in Ada's workspace, the workspace switched to LifeOS showing LifeOS's start and not general, lifeos opened with its messages, switched back showing general with its messages and again lifeos, both after the page is read again; a channel whose reading is held saying it is being read, one refused saying so with Try again, which reads it; the activity of a project of Ada's workspace asked from its page while the panel is of LifeOS showing, Back going to that page and not to general (`workspaceswitch-*.png`, at 1280 and 390).
 - `menukeys.mjs` (the owner, 2026-12-04): the menu of workspaces opened by its key with the keyboard on the workspace
   showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
   round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
