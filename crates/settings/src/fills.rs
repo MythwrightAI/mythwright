@@ -23,6 +23,7 @@ use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 
 mod rounds;
+mod shown;
 pub use rounds::WINDOW;
 
 /// The project's keeper of its pipelines that fill, and what runs each.
@@ -377,10 +378,13 @@ impl Fills {
                 ),
             }));
         }
-        let told = grown(&self.studio, project, &contract, by).await?;
+        // What its views draw and go by is held to its fields before anything is changed for it.
+        shown::declared(&contract)?;
+        let mut told = grown(&self.studio, project, &contract, by).await?;
         if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
+        told.extend(shown::shown(&self.studio, project, &contract, by).await?);
         self.ready(project, by).await?;
         let mut fields = Map::new();
         fields.insert(CONTRACT.into(), json!(text));

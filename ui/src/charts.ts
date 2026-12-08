@@ -334,6 +334,17 @@ export interface Series {
   /** Of a chart coloured by a choice: what its value says of itself, and its longer name, where the choice says them (`described.ts`). */
   about?: string;
   label?: string;
+  /**
+   * Of a chart coloured by a column: which places along the x axis are its own rows. A line of it passes over the
+   * places of the others' rows and is broken only where a row of its own says nothing (`passedOver`, card 1097): rows
+   * of several series come between each other along a time, and broken at each it would be no line at all.
+   */
+  own?: boolean[];
+}
+
+/** Whether a line of `one` passes over its place `at`, which is another series' row (`Series.own`), rather than break there. */
+export function passedOver(one: Pick<Series, 'own'>, at: number): boolean {
+  return one.own !== undefined && one.own[at] === false;
 }
 
 /** One chart of several side by side: the series of one unit. */
@@ -421,7 +432,7 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
           const hue = tone === MOST_COLOURS ? undefined : colour?.hues?.[name];
           const about = tone === MOST_COLOURS ? undefined : colour?.about?.[name];
           const label = tone === MOST_COLOURS ? undefined : colour?.labels?.[name];
-          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), ...(about ? { about } : {}), ...(label ? { label } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
+          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), ...(about ? { about } : {}), ...(label ? { label } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')), own: mine };
         })
       : [whole];
     const key = unitKey(column.unit);

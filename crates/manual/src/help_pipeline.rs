@@ -53,11 +53,18 @@ pipeline makes it a row. Its contract is one TOML text:
   days = 7                       # the Trash on the project's night, and from there
   trash_days = 1                 # for good after `trash_days` (1 unless said)
 
-  [[views]]                      # optional, each a view its table is made with:
-  name = \"Latest\"                # what it is called; a table opens at its first
+  [[views]]                      # optional, each a view its table is made with,
+  name = \"Latest\"                # listed by their names, and it opens at the first;
   sort = \"took\"                  # sorted by a field (`down` for the largest first),
   down = true                    # and gathered by one (`group`); `all` alone where
-                                 # the contract says none
+                                 # the contract says none. Set again over a table
+                                 # its pipeline keeps, they take the place of the
+                                 # views it declared before; one saved stays
+
+  [[views]]                      # laid out as a chart (or `list`, `gallery`):
+  name = \"Over time\"             # what it draws, as a view's chart says it, a
+  layout = \"chart\"               # line for each value of `colour`
+  chart = {{ kind = \"lines\", x = \"date\", y = [\"seconds\"], colour = \"result\" }}
 
   [shape]                        # optional: a blueprint of the project's own,
   blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives

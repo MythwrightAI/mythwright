@@ -373,6 +373,7 @@ mod shifted;
 mod shippedjs;
 mod shown;
 mod shownon;
+mod shownviews;
 mod shutting;
 mod sidekept;
 mod signins;

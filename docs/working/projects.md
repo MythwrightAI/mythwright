@@ -508,6 +508,12 @@ environment holds.
   added, and words the contract now says are a `date` are made one where every row's words are
   a date, else stay words (a `date` field writes into words, as a `record` one does), each said
   in the set's answer (`said`) and nothing owed to the next start;
+  and, once it fits, shown as the contract's `[[views]]` say where they say any (card 1097,
+  `settings::fills::shown`): each declared view in place of the one of its name declared before,
+  one somebody saved standing where it is and those declared before and no longer said taken
+  away (`whose::kept_over`, as a blueprint's table declared again keeps them), said in `said`;
+  what each view draws and goes by is held to the contract's fields as it is set, so a chart
+  of a column that cannot colour it is refused then and not at the table's first round;
   and the table declared with `by_hand: false` where the project has none), the
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made
@@ -595,7 +601,11 @@ environment holds.
   `/api/otlp/<project>` (`telemetry.ts`, `telemetrycalls.ts`). What each
   switch does at the daemon is unchanged. The tables' views are the parts'
   (`[[views]]` of a contract, `typed::contract::looked`: Latest, and Traces,
-  Streams or Levels), declared with the table by its pipeline.
+  Streams or Levels), declared with the table by its pipeline. A contract's
+  view may be laid out as a list, a gallery or a chart (`layout`, and what a
+  chart draws as a view's `chart` says it, card 1097); its views are listed
+  by their names, as every declared table's are (`serde_json` keeps a map
+  by its keys), so the one a table opens at is the first of them by name.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived
