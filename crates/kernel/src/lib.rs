@@ -44,6 +44,7 @@ pub mod id;
 pub mod importmap;
 pub mod inked;
 pub mod inside;
+pub mod joined;
 pub mod members;
 pub mod merged;
 pub mod near;

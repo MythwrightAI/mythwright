@@ -19,26 +19,9 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
+use kernel::joined::{join, named, slug};
+
 use crate::client::config_dir;
-
-/// What an address is called in the name of a file.
-fn slug(url: &str) -> String {
-    let plain = url.trim_end_matches('/').to_lowercase().replacen("://", "-", 1);
-    plain.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' { c } else { '-' }).collect()
-}
-
-/// A name that is an agent's: what a factory makes of any, and so
-/// nothing that leads out of the folder the credentials are kept in.
-fn named(name: &str) -> Result<&str, String> {
-    match !name.is_empty() && kernel::text::slug(name) == name {
-        true => Ok(name),
-        false => Err(format!(
-            "`{name}` is not an agent's name: one is lowercase letters, digits and dashes, as `{} agent list` \
-             says it",
-            brand::CLI
-        )),
-    }
-}
 
 fn folder(name: &str) -> PathBuf {
     config_dir().join("agents").join(name)
@@ -52,7 +35,7 @@ pub fn path(name: &str, url: &str) -> PathBuf {
 /// Keeps `token` as the credential of the agent `name` at `url`,
 /// readable by this user only: where it is.
 pub fn keep(name: &str, url: &str, token: &str) -> Result<PathBuf, String> {
-    let path = path(named(name)?, url);
+    let path = path(named(name, brand::CLI)?, url);
     let kept = json!({ "agent": name, "url": url.trim_end_matches('/'), "token": token });
     hosting::owned::write(&path, kept.to_string().as_bytes())
         .map_err(|err| format!("could not keep the agent's credential in {}: {err}", path.display()))?;
@@ -64,24 +47,15 @@ fn read(path: &std::path::Path) -> Option<(String, String)> {
     Some((kept["url"].as_str()?.to_string(), kept["token"].as_str()?.to_string()))
 }
 
-/// How one joins, said wherever a credential is asked for and not kept.
-fn join(url: &str) -> String {
-    format!(
-        "An agent joins with the invitation made for it (`{0} agent invite <name>`, by whoever may add agents \
-         there): `{0} agent join --url {url}`",
-        brand::CLI
-    )
-}
-
 /// The credential kept for the agent `name` at `url`. One that is not
 /// kept is said: nothing else is used in its place.
 pub fn kept_for(name: &str, url: &str) -> Result<String, String> {
-    match read(&path(named(name)?, url)) {
+    match read(&path(named(name, brand::CLI)?, url)) {
         Some((_, token)) => Ok(token),
         None => Err(format!(
             "no credential is kept on this machine for an agent called `{name}` at {url}, and nothing else was \
              used in its place. {}",
-            join(url)
+            join(url, brand::CLI)
         )),
     }
 }
@@ -93,7 +67,7 @@ pub fn only(name: &str) -> Result<(String, String), String> {
     // Not one being written (`crate::owned`), which is whole a moment
     // before it is moved over the file it is to be, and would be counted
     // as a second factory joined.
-    let found = std::fs::read_dir(folder(named(name)?))
+    let found = std::fs::read_dir(folder(named(name, brand::CLI)?))
         .into_iter()
         .flatten()
         .flatten()
@@ -105,7 +79,7 @@ pub fn only(name: &str) -> Result<(String, String), String> {
         0 => Err(format!(
             "no credential is kept on this machine for an agent called `{name}`, and nothing else was used in \
              its place. {}",
-            join("<the factory's address>")
+            join("<the factory's address>", brand::CLI)
         )),
         _ => Err(format!(
             "an agent called `{name}` has joined {} factories from this machine, and the name does not say \
@@ -120,7 +94,7 @@ pub fn only(name: &str) -> Result<(String, String), String> {
 /// Forgets the credential kept for the agent `name` at `url`: whether
 /// there was one.
 pub fn forget(name: &str, url: &str) -> bool {
-    let Ok(name) = named(name) else { return false };
+    let Ok(name) = named(name, brand::CLI) else { return false };
     let gone = std::fs::remove_file(path(name, url)).is_ok();
     // The folder too, once nothing is in it.
     let _ = std::fs::remove_dir(folder(name));
