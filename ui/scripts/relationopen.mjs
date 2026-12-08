@@ -89,7 +89,7 @@ try {
     if (await pressed.count()) await pressed.first().click();
     await page.getByPlaceholder('Search these channels').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running'));
-    await page.locator('.drawer .field-read[data-field="cards"]').waitFor();
+    await page.locator('.drawer .row-props [data-prop="cards"]').waitFor();
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   };
   const tabs = () => page.locator('[role="tablist"] [role="tab"]').evaluateAll((all) => all.map((one) => one.textContent.trim()).filter((one) => one.endsWith('✕')));
@@ -133,7 +133,7 @@ try {
   const train = page.locator('table.grid tbody tr[data-row]', { has: page.locator('td', { hasText: 'bbbbbbb2' }) });
   await train.locator('td').first().hover();
   await train.locator('button.grid-open').click();
-  const cards = page.locator('.drawer .field-read[data-field="cards"]');
+  const cards = page.locator('.drawer .row-props [data-prop="cards"]');
   await cards.waitFor();
   const links = cards.locator('.relation-link');
   expect(`two links, each with its arrow, got ${await links.count()}`, (await links.count()) === 2 && (await cards.locator('.relation-link .relation-link-arrow svg').count()) === 2);

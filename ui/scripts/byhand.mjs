@@ -62,24 +62,21 @@ const data = join(out, 'byhand-data');
 const home = join(out, 'byhand-home');
 const looked = process.env.LOOK ? '-looked' : '';
 
-// A row's form has a little room between one field and the next:
-// from the foot of a field's box to the head of the next
-// field's label, twelve pixels times the density the form is drawn at, which
-// is some room at the most compact density too. Measured by the boxes.
+// A row's properties have a little room between one and the next (card
+// 1131): from the foot of a value to the head of the next, eight pixels
+// times the density they are drawn at, as a document's properties have,
+// which is some room at the most compact density too. Measured by the boxes.
 async function spaced(page, where) {
   const { rooms, density } = await page.evaluate(() => {
-    const form = document.querySelector('.drawer .form');
-    const fields = form ? [...form.querySelectorAll(':scope > :is(label, .field-many, .field-closed, .field-read)')] : [];
+    const list = document.querySelector('.drawer .row-props dl');
+    const values = list ? [...list.querySelectorAll(':scope > .doc-prop > dd')] : [];
     const rooms = [];
-    for (let i = 1; i < fields.length; i++) {
-      if (fields[i].previousElementSibling !== fields[i - 1]) continue;
-      rooms.push(fields[i].getBoundingClientRect().top - fields[i - 1].getBoundingClientRect().bottom);
-    }
-    return { rooms, density: form ? parseFloat(getComputedStyle(form).getPropertyValue('--density')) || 1 : 1 };
+    for (let i = 1; i < values.length; i++) rooms.push(values[i].getBoundingClientRect().top - values[i - 1].getBoundingClientRect().bottom);
+    return { rooms, density: list ? parseFloat(getComputedStyle(list).getPropertyValue('--density')) || 1 : 1 };
   });
-  const least = 12 * density - 0.5;
+  const least = 8 * density - 0.5;
   if (rooms.length === 0 || !rooms.every((room) => room >= least && room > 0)) {
-    throw new Error(`a row's form ${where} to have at least ${least + 0.5} px between one field and the next, got ${JSON.stringify(rooms)}`);
+    throw new Error(`a row's properties ${where} to have at least ${least + 0.5} px between one and the next, got ${JSON.stringify(rooms)}`);
   }
 }
 
@@ -330,10 +327,12 @@ try {
   await grid(page).getByRole('button', { name: 'Open Nov 22, 9:40 AM' }).click();
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
-  expect('every field of the form read as words', (await drawer.locator('.form .field-read').count()) === 5);
-  expect('nothing to write in', (await drawer.locator('.form :is(input, select, textarea, [contenteditable="true"], fieldset)').count()) === 0);
-  expect(`its commit said as words, got ${await drawer.locator('.field-read[data-field="commit"] .field-read-value').innerText()}`, (await drawer.locator('.field-read[data-field="commit"] .field-read-value').innerText()).trim() === 'b1c2d3e4');
-  expect('its result said as its chip', (await drawer.locator('.field-read[data-field="result"] .field-read-value .tag').count()) === 1);
+  await drawer.locator('.row-props').waitFor();
+  expect('every property read as words', (await drawer.locator('.row-props .doc-prop-read').count()) === 5);
+  expect('nothing to write in or press', (await drawer.locator('.row-props :is(input, select, textarea, [contenteditable="true"], fieldset, .doc-prop-value, .doc-prop-change)').count()) === 0);
+  const read = (field) => drawer.locator(`.row-props [data-prop="${field}"] .doc-prop-read`);
+  expect(`its commit said as words, got ${await read('commit').innerText()}`, (await read('commit').innerText()).trim() === 'b1c2d3e4');
+  expect('its result said as its chip', (await read('result').locator('.tag').count()) === 1);
   expect('why, under the form', /commands and blueprints that keep it/.test(await drawer.locator('.row-closed').innerText()));
   expect('no Save', (await drawer.getByRole('button', { name: 'Save', exact: true }).count()) === 0);
   await crowdedAt(page, 'of the drawer', '.drawer');

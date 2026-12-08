@@ -694,16 +694,17 @@ part of itself; that one is not run alone.
   columns given nothing that changes them, and the button all the same; a phone, where no button is held and the one
   scrolled to is whole and opens the drawer (`buttons-*.png`).
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing (a choice's Options
-  only, for its colours), its row's form every field as words with no Save and no Remove; a table said so from
+  only, for its colours), its row's properties each read as words, nothing to press, and no Remove (card 1131); a
+  table said so from
   its Details (Rows written by) is read-only at once and editable again when said back. Its rows are put in
   with `mw record add --override`, since the daemon refuses them to anybody but what keeps the table (card 785;
   so are `hued.mjs`', `tabsstay.mjs`', `toldtabs.mjs`' and `gitwork.mjs`').
 - `credited.mjs` (card 824): a row of Build times a pipeline filled says Created by and Last edited by
   `conductor · Build times` in its cells and its drawer's foot, never who set the pipeline up; its
   drawer reads every field as words (a choice its chip, the log's address a link, the long command
-  as wrapped text) with nothing to write in, no toolbar, Save or Remove; its history says
-  `conductor (Build times)`, and something said on it is kept; a note of a table people write is a
-  form as it always was; a phone (`credited-*.png`, `SCHEME` dark or light).
+  as wrapped text) with nothing to write in or press, no toolbar, Save or Remove; its history says
+  `conductor (Build times)`, and something said on it is kept; a note of a table people write has values
+  changed in place, Remove and no Save (card 1131); a phone (`credited-*.png`, `SCHEME` dark or light).
 - `scrollbar.mjs` (card 977): a wide table of 400 runs drawn as it is scrolled, its scrollbars drawn (`--hide-scrollbars`
   left off): the head's measured height said to the track (`--grid-head`); beside the head nothing of the scrollbar and
   just under it the thumb, at its top; scrolled down the head staying and the thumb come down; scrolled sideways the
@@ -833,8 +834,11 @@ part of itself; that one is not run alone.
   (frame times in a buffer that does not grow, at most twenty changes on their way, its process
   and the page's script under 2 GB), and it says the peak memory of each process under it.
 - `beside.mjs`: tables that sit beside a board, opened from its Details, column marks and their
-  menus.
-- `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited.
+  menus; a stage's row changed in place from a column's menu (card 1131), an action's switches kept as they are
+  turned and laid in the properties' value column, and the agents' row with a heading over each group of its
+  properties and its Holds said the usual, open by area in the cell's panel.
+- `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited; a row's Count changed in place in
+  its drawer, nothing written while it is typed and the fleet following it once Enter keeps it (card 1131).
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
   colours, a label picked in a card's drawer from those already on the board's cards.
 - `nested.mjs`: notes by period, each table naming the one above; private days.
@@ -923,6 +927,14 @@ part of itself; that one is not run alone.
   row's `page` and kept in it; Open in new tab opening the row as a page of its own, more typed there and saved, its
   address `/shop/nephilim/<id>`; read again (a reload), the tab showing both; the row's address opened at 390 wide with
   the page within the screen, and once in the light (`rowpage-*-<width>-<scheme>.png`).
+- `rowprops.mjs` (card 1131): a row's properties changed in place, with no Save: the line of a row whose page says
+  something carrying the page's mark, and only it; the other row opened in the drawer, its properties over its page,
+  its group's heading over its fields; a number, a choice, a list, a switch, a day, somebody, a row of another table and
+  words over a line each changed in place and kept in the row as it is left (the words not before); Escape leaving a
+  value as it was with the drawer open; its title emptied refused, said and put back; read again, each as it was left;
+  a row of a table that asks somebody of every row made from `+ New` without Save, held in the drawer saying what it
+  still has to say and made the moment somebody is chosen, the drawer then the row with its page; the row's tab at 390
+  wide with every value within the screen, and once in the light (`rowprops-*-<width>-<scheme>.png`).
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the

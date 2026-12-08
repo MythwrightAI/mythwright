@@ -256,16 +256,20 @@ try {
   expect(`the new agent to be one of those who review, got ${await becomes('reviewer')}`, (await becomes('reviewer')) === 'reviewer');
   await page.screenshot({ path: `${out}/arranged-3-added.png` });
 
-  // A row is read whole in the drawer and changed there, written when it
-  // is saved and not a letter at a time: the fleet follows what was saved.
+  // A row is read whole in the drawer and changed there in place (card
+  // 1131), kept as it is left and not a letter at a time: the fleet
+  // follows what was kept.
   await table.locator('tr[data-row="shop-agents-4"]').hover();
   await table.getByRole('button', { name: 'Open second', exact: true }).click();
   const whole = drawerAtRest(page);
+  await whole.getByRole('button', { name: /^Count: / }).click();
   await whole.getByLabel('Count', { exact: true }).fill('2');
   await page.waitForTimeout(300);
-  expect(`nothing to be written before it is saved, got ${(await active()).join(', ')}`, !(await active()).includes('shop-second-2'));
-  await whole.getByRole('button', { name: 'Save', exact: true }).click();
-  await until('the row to be two agents once it is saved', (names) => names.includes('shop-second-2'));
+  expect(`nothing to be written while it is typed, got ${(await active()).join(', ')}`, !(await active()).includes('shop-second-2'));
+  await whole.getByLabel('Count', { exact: true }).press('Enter');
+  await until('the row to be two agents once it is kept', (names) => names.includes('shop-second-2'));
+  await page.keyboard.press('Escape');
+  await whole.waitFor({ state: 'detached' });
 
   // And taken away there: its agents leave. What opens a row is shown
   // when the pointer is on the row.

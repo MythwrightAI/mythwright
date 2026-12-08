@@ -216,7 +216,7 @@ try {
   const title = page.locator('tr[data-row="shop-runs-1"] td.grid-title');
   await title.hover();
   await title.locator('.grid-open').click();
-  const opener = page.locator('.field-file .field-open-file');
+  const opener = page.locator('.row-props .doc-prop-open-file');
   await opener.waitFor();
   await opener.click();
   await page.locator('.machinefile').waitFor();

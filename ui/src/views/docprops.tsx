@@ -18,68 +18,202 @@
 // (`<!-- public -->`); the page reads the file again where it changed.
 // Nothing is changed while the page has changes nobody saved, nor by a
 // reader who may not change the document, and each says why on hover.
+//
+// A row of a table has its properties so too (card 1131), as Notion's database pages have: every field of the row in
+// its table's order and under its table's groups, each changed by its table cell's own editor and kept as it is left,
+// Escape leaving it as it was; somebody, by the same picker as the cell; a list of scopes in the cell's panel; words
+// over a line in the box a document is written in, kept as it is left and not a letter at a time; a button pressed as
+// in its cell. A change refused is said, as a cell's is, and the value put back. Where only what keeps the table
+// writes its rows (`byhand.ts`), each is read as words. A required field that says nothing says so beside it.
 
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { closedWhy, isEmpty, keptWhere, offeredFor, propsOf } from '../docprops.ts';
-import { attempt, collections, me } from '../store.ts';
-import { RENAMING, heading, names, renames } from '../table.ts';
-import type { Field, Row } from '../table.ts';
+import { banded } from '../groups.ts';
+import { opensFile } from '../machinefile.ts';
+import { isScopes } from '../scopes.ts';
+import { agents, attempt, collections, me } from '../store.ts';
+import { RENAMING, heading, knownBy, names, renames, said } from '../table.ts';
+import type { Field, Group, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
 import { DayPick } from './daypick.tsx';
 import { Editing, Shown } from './table.tsx';
+import type { Person } from './table.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { fieldDescription } from '../described.ts';
 import { rowsOf } from './within.tsx';
+import { ButtonCell } from './pressed.tsx';
+import { ReadValue } from './readfield.tsx';
+import { ScopesEdit, ScopesSaid } from './scopes.tsx';
+import { OpenFile } from './machinefile.tsx';
+import { WriteBox } from './writebox.tsx';
+import { attachingOf } from './picturein.tsx';
+
+/** What a table's row's properties are drawn with beyond a library document's (card 1131). */
+export interface RowOf {
+  /** Its fields in its table's order, what is kept for itself left out. */
+  fields: Field[];
+  /** Its table's groups of columns, each a heading over its fields. */
+  groups?: Group[] | null;
+  /** The row as it was opened: drawn from the first frame, then read again. */
+  seed?: Row;
+  /** Why nothing of it is the reader's to change, where whoever draws it says (an agent's setup); and why one field is not. */
+  closed?: string | null;
+  closedFor?: (field: Field) => string | null;
+  /** Where only what keeps its table writes its rows (`byhand.ts`): why, each field then read as words. */
+  kept?: string | null;
+  /** What one of its rows is called: `note`. */
+  what?: string;
+  /** Told as the reader's own change is about to be written, and as it was. */
+  onWriting?: () => void;
+  onWritten?: (row: Row) => void;
+}
+
+/** Who an `actor` field can be given to: the factory's agents, as a table's cells offer them. */
+export function peopleHere(): Person[] {
+  return agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name }));
+}
+
+/** What a required field that says nothing says beside it. */
+export const unsaidOf = (what: string): string => `Every ${what} has to say something here.`;
 
 /** The rows, each a name and its value, of the list (`dl`) they are put in. */
-export function DocProps({ project, library, record, dirty, only, row: noun = 'document' }: { project: string; library: Collection; record: string; dirty: boolean; only?: (field: Field) => boolean; row?: 'document' | 'row' }) {
+export function DocProps({ project, library, record, dirty, only, row: noun = 'document', of }: { project: string; library: Collection; record: string; dirty: boolean; only?: (field: Field) => boolean; row?: 'document' | 'row'; of?: RowOf }) {
   // Kept by the tab, so that a document shown again has its properties from its first frame, and so the room its text
   // has under them, as the text is scrolled back where it was (`returned.tsx`).
-  const [row, setRow] = useKept<Row | null>(`props:${record}`, null);
+  const [row, setRow] = useKept<Row | null>(`props:${record}`, of?.seed ?? null);
   const read = () => void api.record(record).then(setRow, () => setRow(null));
   useEffect(read, [record]);
   useEvents(RENAMING, (event) => renames(event, project, [library.name]) && read(), [project, library.name, record]);
-  // The library's documents, for the tags they hold already.
-  const all = rowsOf(project, library.name);
+  // Written elsewhere meanwhile (somebody else, a blueprint, another tab), it is read again, as its page is.
+  useEvents(['record.updated'], (event) => (event.data as { record?: unknown } | undefined)?.record === record && read(), [record]);
   // A row of a table (card 1048) shows what `only` lets through of its fields; a document what its library declares beyond its file.
-  const fields = only ? library.fields.filter((field) => !field.hidden && only(field)) : propsOf(library.fields);
+  const fields = of?.fields ?? (only ? library.fields.filter((field) => !field.hidden && only(field)) : propsOf(library.fields));
+  // The table's rows, for the tags they hold already: read only where a list offers them.
+  const all = fields.some((field) => field.kind === 'list') ? rowsOf(project, library.name) : null;
   if (!row || fields.length === 0) return null;
-  const closed = closedWhy(me.value?.principal.scopes ?? [], library, dirty, noun);
+  const closed = of?.closed ?? closedWhy(me.value?.principal.scopes ?? [], library, dirty, noun);
   const change = async (field: Field, next: unknown) => {
     if (JSON.stringify(next ?? null) === JSON.stringify(row.data[field.name] ?? null)) return;
+    of?.onWriting?.();
     const done = await attempt(() => api.setRecord(row.id, { [field.name]: next }));
-    if (done) {
-      setRow(done);
-      all.read();
-    }
+    // Refused, it was said (`attempt`), and what the row holds is drawn again over what was chosen (a switch turned).
+    if (!done) return setRow({ ...row });
+    setRow(done);
+    all?.read();
+    of?.onWritten?.(done);
   };
-  return fields.map((field) => (
-    <div key={field.name} class="doc-prop" data-prop={field.name}>
-      <dt class="faint" title={noun === 'row' ? (fieldDescription(field) ?? heading(field)) : `${heading(field)}. ${keptWhere(field, library)}`}>{heading(field)}</dt>
-      <dd>
-        {names(field) ? (
-          <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />
-        ) : (
-          <Value field={field} value={row.data[field.name]} offered={offeredFor(field, all.rows.value ?? [])} closed={closed} onChange={(next) => void change(field, next)} />
-        )}
-      </dd>
-    </div>
-  ));
+  return (
+    <PropLines
+      project={project}
+      library={library}
+      fields={fields}
+      groups={of?.groups}
+      row={row}
+      data={row.data}
+      closed={closed}
+      closedFor={of?.closedFor}
+      kept={of ? (of.kept ?? null) : null}
+      what={of ? (of.what ?? 'row') : null}
+      noun={noun}
+      offered={(field) => offeredFor(field, all?.rows.value ?? [])}
+      onChange={(field, next) => void change(field, next)}
+    />
+  );
 }
 
-/** One property's value, and what it is changed with, there: a switch for a yes or no, and the cell's editor for anything else. */
-function Value({ field, value, offered, closed, onChange }: { field: Field; value: unknown; offered: string[]; closed: string | null; onChange: (next: unknown) => void }) {
+/**
+ * The lines themselves, of a row that is or of one being made (`row` null, `rowmaking.tsx`): each field's name, and its
+ * value changed in place. `what` is said of a required field that says nothing, where whoever draws them says it.
+ */
+export function PropLines(props: { project: string; library: Collection; fields: Field[]; groups?: Group[] | null; row: Row | null; data: Record<string, unknown>; closed: string | null; closedFor?: (field: Field) => string | null; kept: string | null; what: string | null; noun: 'document' | 'row'; offered: (field: Field) => string[]; onChange: (field: Field, next: unknown) => void }) {
+  const { project, library, fields, row, data, closed, kept, noun } = props;
+  const people = peopleHere();
+  const line = (field: Field) => {
+    const why = closed ?? props.closedFor?.(field) ?? null;
+    const value = data[field.name];
+    // Read as words where only what keeps the table writes it: it is what happened (`readfield.tsx`).
+    const reads = kept !== null && closed === null;
+    const unsaid = props.what !== null && field.required && isEmpty(value) && !why && !reads;
+    return (
+      <div key={field.name} class="doc-prop" data-prop={field.name}>
+        <dt class="faint" title={noun === 'row' ? (fieldDescription(field) ?? heading(field)) : `${heading(field)}. ${keptWhere(field, library)}`}>
+          {heading(field)}
+        </dt>
+        <dd>
+          {field.kind === 'button' ? (
+            // Pressed as in its cell: opening reads, and what one does is asked as it is pressed.
+            row && <ButtonCell field={field} row={row} at={{ project, name: library.name, fields }} />
+          ) : names(field) ? (
+            <Relation project={project} field={field} value={value} self={row?.id} closed={reads ? kept : why} reads={reads} onChange={(next) => props.onChange(field, next)} />
+          ) : reads ? (
+            <span class="doc-prop-read">
+              <ReadValue project={project} field={field} value={value} people={people} />
+            </span>
+          ) : (
+            <Value field={{ ...field, of: props.offered(field) }} value={value} people={people} called={row ? knownBy(row, fields) : ''} picturing={row?.id} project={project} closed={why} onChange={(next) => props.onChange(field, next)} />
+          )}
+          {unsaid && (
+            <span class="doc-prop-unsaid" role="note">
+              {unsaidOf(props.what!)}
+            </span>
+          )}
+        </dd>
+      </div>
+    );
+  };
+  if (!props.groups?.length) return <>{fields.map(line)}</>;
+  // Where its table says its columns in groups, a heading over each group's, in the same order as its table's.
+  return (
+    <>
+      {banded(fields, props.groups).map((band) => (
+        <Fragment key={band.name ?? ''}>
+          {band.name && (
+            <div class="doc-prop-band">
+              <h3 class="form-band">{band.name}</h3>
+            </div>
+          )}
+          {band.fields.map(line)}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Whether a field's words are written in a box of their own rather than on a line: a document, or words over a line. */
+function writtenLong(field: Field, value: unknown): boolean {
+  if (field.kind === 'document') return true;
+  if (field.kind !== 'text') return false;
+  const words = said(value);
+  return words.includes('\n') || words.length > 80;
+}
+
+/**
+ * One property's value, and what it is changed with, there: a switch for a yes or no, a day from the calendar, a list
+ * of scopes in its cell's panel, words over a line in a box, and the cell's editor for anything else.
+ */
+function Value({ field, value, people, called, picturing, project, closed, onChange }: { field: Field; value: unknown; people: Person[]; called: string; picturing?: string; project: string; closed: string | null; onChange: (next: unknown) => void }) {
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Words written in a box are kept as the box is left, not a letter at a time: something may be following the table.
+  const typed = useRef<string | null>(null);
+  const long = writtenLong(field, value);
+  const leave = (keep: boolean) => {
+    setEditing(false);
+    const words = typed.current;
+    typed.current = null;
+    if (keep && words !== null) onChange(words);
+  };
   // Pressed anywhere else, it is left, and what was chosen is written, as when the caret leaves it.
   useEffect(() => {
-    if (!editing) return;
+    if (!editing || isScopes(field)) return;
     const away = (event: PointerEvent) => {
       if (box.current?.contains(event.target as Node)) return;
+      if (long) return leave(true);
       const active = document.activeElement;
       if (active instanceof HTMLElement && box.current?.contains(active)) active.blur();
     };
@@ -101,55 +235,81 @@ function Value({ field, value, offered, closed, onChange }: { field: Field; valu
   }
   if (editing && !closed) {
     return (
-      <div class="doc-prop-pick" ref={box}>
-        <Editing
-          field={{ ...field, of: offered }}
-          value={value}
-          people={[]}
-          onDone={(next) => {
-            setEditing(false);
-            if (next !== undefined) onChange(next);
-          }}
-        />
+      <div
+        class={long ? 'doc-prop-pick doc-prop-long' : 'doc-prop-pick'}
+        ref={box}
+        // Escape is the editor's, to leave it as it was: never the drawer's, which would close under it.
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          if (long || isScopes(field)) leave(false);
+        }}
+      >
+        {isScopes(field) ? (
+          // A list of scopes is filled a line at a time, each written as it is changed, in the panel a cell has.
+          <ScopesEdit field={field} value={value} called={called} onChange={(next) => onChange(next)} onClose={() => setEditing(false)} />
+        ) : long ? (
+          <WriteBox
+            label={name}
+            lines={Math.min(14, Math.max(3, said(value).split('\n').length + Math.floor(said(value).length / 90)))}
+            value={said(value)}
+            picturing={picturing ? attachingOf(picturing) : undefined}
+            onChange={(words) => (typed.current = words)}
+          />
+        ) : (
+          <Editing
+            project={project}
+            field={field}
+            value={value}
+            people={people}
+            onDone={(next) => {
+              setEditing(false);
+              if (next !== undefined) onChange(next);
+            }}
+          />
+        )}
       </div>
     );
   }
   return (
-    <button type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
-      {isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : <Shown field={field} value={value} people={[]} />}
-    </button>
+    <>
+      <button type="button" class={closed ? 'ghost doc-prop-value closed' : 'ghost doc-prop-value'} aria-label={`${name}: ${isEmpty(value) ? 'Empty' : 'change it'}`} title={closed ?? `Change ${name}`} aria-disabled={closed !== null} onClick={() => !closed && setEditing(true)}>
+        {/* A list of scopes that says nothing stands for the usual, and says so, as its cell does. */}
+        {isScopes(field) ? <ScopesSaid field={field} value={value} /> : isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : long ? <span class="doc-prop-words">{said(value)}</span> : <Shown field={field} value={value} people={people} />}
+      </button>
+      {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
+      {typeof value === 'string' && value && opensFile(field) && <OpenFile class="doc-prop-open-file" link path={value} project={project} label={name} />}
+    </>
   );
 }
 
 /** One relation of the document: what it names, each opened from here, and the picker that changes it. */
-function Relation({ project, field, row, closed, onChanged }: { project: string; field: Parameters<typeof RelationPick>[0]['field']; row: Row; closed: string | null; onChanged: (row: Row) => void }) {
+function Relation({ project, field, value, self, closed, reads, onChange }: { project: string; field: Field; value: unknown; self?: string; closed: string | null; reads: boolean; onChange: (next: unknown) => void }) {
   const of = field.of[0] ?? '';
   // What it names is read by id as it is named, never the table it names whole (`others.ts`).
   const others = useNamed(project, [field], '');
   const table = (collections.value[project] ?? []).find((one) => one.name === of);
   const [picking, setPicking] = useState(false);
-  const value = row.data[field.name];
   // What was last chosen while the picker is open, written as it is left.
   const chosen = useRef<unknown>(value);
   const picked = useRef(false);
-  const change = async (next: unknown) => {
+  const change = (next: unknown) => {
     // Chosen and then left, it is written once.
     if (!picked.current) return;
     picked.current = false;
     setPicking(false);
-    if (JSON.stringify(next ?? null) === JSON.stringify(value ?? null)) return;
-    const done = await attempt(() => api.setRecord(row.id, { [field.name]: next }));
-    if (done) onChanged(done);
+    if (JSON.stringify(next ?? null) !== JSON.stringify(value ?? null)) onChange(next);
   };
   if (picking) {
     return (
       <div
         class="doc-prop-pick"
         onFocusOut={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) void change(chosen.current);
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) change(chosen.current);
         }}
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return;
+          event.stopPropagation();
           picked.current = false;
           setPicking(false);
         }}
@@ -159,13 +319,13 @@ function Relation({ project, field, row, closed, onChanged }: { project: string;
           field={field}
           value={value}
           others={others}
-          self={row.id}
+          self={self}
           label={heading(field)}
           focused
           onChange={(next) => {
             chosen.current = next;
             // One record is one press, written at once; several are written as the picker is left.
-            if (field.kind === 'record') void change(next);
+            if (field.kind === 'record') change(next);
           }}
         />
       </div>
@@ -175,15 +335,22 @@ function Relation({ project, field, row, closed, onChanged }: { project: string;
   return (
     <span class="doc-prop-relation">
       {isEmpty(value) ? <span class="doc-prop-empty">Empty</span> : <RelationLinks project={project} field={field} value={value} others={others} />}
-      <button type="button" class="ghost doc-prop-change" disabled={closed !== null || !table} title={why} aria-label={`Change ${heading(field)}`}
-        onClick={() => {
-          chosen.current = value;
-          picked.current = true;
-          setPicking(true);
-        }}
-      >
-        {isEmpty(value) ? 'Choose' : 'Change'}
-      </button>
+      {!reads && (
+        <button
+          type="button"
+          class="ghost doc-prop-change"
+          disabled={closed !== null || !table}
+          title={why}
+          aria-label={`Change ${heading(field)}`}
+          onClick={() => {
+            chosen.current = value;
+            picked.current = true;
+            setPicking(true);
+          }}
+        >
+          {isEmpty(value) ? 'Choose' : 'Change'}
+        </button>
+      )}
     </span>
   );
 }

@@ -157,6 +157,8 @@ export interface Row {
   edited_by?: string | null;
   /** How many cards of other boards each field names that whoever reads may not read: kept from them (card 1119). */
   withheld?: Record<string, number>;
+  /** Its page says something (card 1114): a window says only that, its words read with the row alone. */
+  paged?: boolean;
 }
 
 export interface Layout {

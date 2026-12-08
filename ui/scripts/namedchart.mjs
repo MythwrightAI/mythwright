@@ -148,17 +148,18 @@ try {
 
   // ── Build 1's form: its samples as a chart, a panel for each number ────
   let drawer = await opened(desk, 'Build 1');
-  const shown = drawer.locator('.form [data-named="samples:build"]');
+  // Among its properties (card 1131), the chart the properties' whole width under its name.
+  const shown = drawer.locator('.row-props [data-named="samples:build"]');
   await shown.locator('.named-chart').waitFor();
-  expect('the line called Samples', (await shown.locator('.field-read-name').innerText()).trim() === 'Samples');
+  expect('the line called Samples', (await shown.locator('dt').innerText()).trim() === 'Samples');
   expect('no title over the chart, whose marks alone say anything', (await shown.evaluate((one) => [...one.querySelectorAll('.named-chart, .named-chart *')].concat(one).filter((each) => each.hasAttribute('title')).length)) === 0);
   const titles = await shown.locator('.chart-panel-title').allInnerTexts();
   expect(`a panel for CPU and one for Memory, got ${titles.join(' | ')}`, titles.join(' | ') === 'Cpu | Memory');
   await until(desk, () => [...document.querySelectorAll('.drawer [data-named="samples:build"] .chart-panel')].every((panel) => panel.querySelectorAll('.chart-mark').length === 12), null, 'a point for each of the twelve samples in each panel');
   const room = await shown.evaluate((one) => {
-    const form = one.closest('.form').getBoundingClientRect();
+    const form = one.closest('.topic-details-list').getBoundingClientRect();
     const chart = one.querySelector('.named-chart').getBoundingClientRect();
-    const name = one.querySelector('.field-read-name').getBoundingClientRect();
+    const name = one.querySelector('dt').getBoundingClientRect();
     return { form: [form.left, form.right], chart: [chart.left, chart.right, chart.top], name: name.bottom };
   });
   expect(`the chart under its label, the form's whole width, got ${JSON.stringify(room)}`, room.chart[2] >= room.name - 1 && Math.abs(room.chart[0] - room.form[0]) <= 2 && room.chart[1] <= room.form[1] + 1 && room.chart[1] - room.chart[0] >= (room.form[1] - room.form[0]) * 0.9);

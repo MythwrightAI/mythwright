@@ -148,14 +148,16 @@ try {
   expect(`Created by ${credited}, got ${await stamped(drawer, 'created_by')}`, (await stamped(drawer, 'created_by')).trim() === credited);
   expect(`Last edited by ${credited}, got ${await stamped(drawer, 'edited_by')}`, (await stamped(drawer, 'edited_by')).trim() === credited);
   expect('nobody who set the pipeline up said to have made it', !(await drawer.locator('.stamps-details').innerText()).includes('Ada'));
-  const fields = await drawer.locator('.form .field-read').count();
-  expect(`every field read as words, got ${fields}`, fields >= 10);
-  expect('nothing to write in', (await drawer.locator('.form :is(input, select, textarea, [contenteditable="true"], fieldset)').count()) === 0);
-  expect('no toolbar to write with', (await drawer.locator('.form [role="toolbar"], .form .write-tools, .form .writebox').count()) === 0);
+  // Its properties (card 1131), each read as words.
+  await drawer.locator('.row-props').waitFor();
+  const fields = await drawer.locator('.row-props .doc-prop-read').count();
+  expect(`every property read as words, got ${fields}`, fields >= 10);
+  expect('nothing to write in or press', (await drawer.locator('.row-props :is(input, select, textarea, [contenteditable="true"], fieldset, .doc-prop-value, .doc-prop-change)').count()) === 0);
+  expect('no toolbar to write with', (await drawer.locator('.row-props :is([role="toolbar"], .write-tools, .writebox), .form :is([role="toolbar"], .write-tools, .writebox)').count()) === 0);
   expect('no Save', (await drawer.getByRole('button', { name: 'Save', exact: true }).count()) === 0);
   expect('no Remove', (await drawer.getByRole('button', { name: /^Remove this/ }).count()) === 0);
   expect('why, under the form', /commands and blueprints that keep it/.test(await drawer.locator('.row-closed').innerText()));
-  const value = (field) => drawer.locator(`.field-read[data-field="${field}"] .field-read-value`);
+  const value = (field) => drawer.locator(`.row-props [data-prop="${field}"] .doc-prop-read`);
   expect('its result as its chip', (await value('result').locator('.tag').innerText()).trim() === 'passed');
   expect('the log\'s address as a link to it', (await value('log').locator(`a[href="${LOG}"]`).count()) === 1);
   expect(`the long command as text, got ${await value('command').innerText()}`, (await value('command').locator('.field-read-long').innerText()).trim() === COMMAND);
@@ -180,12 +182,13 @@ try {
   await drawer.getByRole('button', { name: 'Close', exact: true }).first().click();
   await drawer.waitFor({ state: 'hidden' });
 
-  // ── A note: written by hand, a form as it always was ──
+  // ── A note: written by hand, each property changed in place (card 1131) ──
   await page.evaluate(() => (location.hash = '/table/shop/notes'));
   await grid(page).locator('tbody tr[data-row]', { hasText: 'Shelving' }).waitFor();
   const note = await openRow(page, 'Shelving');
-  expect('boxes to write a note in', (await note.locator('.form :is(input, select)').count()) >= 2 && (await note.locator('.form .field-read').count()) === 0);
-  expect('Save and Remove for a note', (await note.getByRole('button', { name: 'Save', exact: true }).count()) === 1 && (await note.getByRole('button', { name: 'Remove this note', exact: true }).count()) === 1);
+  await note.locator('.row-props').waitFor();
+  expect('values to change a note by', (await note.locator('.row-props .doc-prop-value').count()) >= 2 && (await note.locator('.row-props .doc-prop-read').count()) === 0);
+  expect('Remove and no Save for a note', (await note.getByRole('button', { name: 'Save', exact: true }).count()) === 0 && (await note.getByRole('button', { name: 'Remove this note', exact: true }).count()) === 1);
   expect(`a note made by its writer, got ${await stamped(note, 'created_by')}`, (await stamped(note, 'created_by')).trim() === 'Ada');
   await page.screenshot({ path: `${out}/credited-3-note-${scheme}.png` });
   await context.close();
@@ -194,7 +197,7 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
   const touched = await opened(phone, 'build-times', true);
   const small = await openRow(touched, title, true);
-  expect('the command as text on a phone', (await small.locator('.field-read[data-field="command"] .field-read-long').count()) === 1);
+  expect('the command as text on a phone', (await small.locator('.row-props [data-prop="command"] .field-read-long').count()) === 1);
   const across = await touched.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing scrolling sideways on a phone, by ${across}`, across <= 0);
   await crowdedAt(touched, 'of the drawer on a phone', '.drawer');

@@ -115,7 +115,7 @@ try {
   });
   const laid = await page.evaluate(() => {
     const box = (one) => one?.getBoundingClientRect().toJSON() ?? null;
-    return { form: box(document.querySelector('.drawer .form')), page: box(document.querySelector('.drawer .row-page')), table: box(document.querySelector('.table-body')), drawer: box(document.querySelector('.drawer')) };
+    return { form: box(document.querySelector('.drawer .row-props')), page: box(document.querySelector('.drawer .row-page')), table: box(document.querySelector('.table-body')), drawer: box(document.querySelector('.drawer')) };
   });
   expect(`its properties over its page, got ${JSON.stringify(laid)}`, laid.form && laid.page && laid.form.bottom <= laid.page.top + 0.5);
   expect(`the table beside the drawer, never under it, got ${JSON.stringify(laid)}`, laid.table.right <= laid.drawer.left + 0.5);

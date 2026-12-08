@@ -153,9 +153,10 @@ try {
   const decemberRow = desk.locator('table.grid tbody tr', { hasText: 'December' }).first();
   await decemberRow.hover();
   await decemberRow.locator('.grid-open').click();
-  const named = drawerAtRest(desk).locator('.form [data-named="days:month"]');
-  await until(desk, () => [...document.querySelectorAll('.drawer .form [data-named="days:month"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, "December's form saying its days");
-  expect('the line called Days', (await named.locator('.field-read-name').innerText()).trim() === 'Days');
+  // Among its properties (card 1131).
+  const named = drawerAtRest(desk).locator('.row-props [data-named="days:month"]');
+  await until(desk, () => [...document.querySelectorAll('.drawer .row-props [data-named="days:month"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, "December's form saying its days");
+  expect('the line called Days', (await named.locator('dt').innerText()).trim() === 'Days');
   await desk.screenshot({ path: `${out}/namedhere-3-form-${scheme}.png` });
 
   // ── Linked entries in the week's text ──────────────────────────────────

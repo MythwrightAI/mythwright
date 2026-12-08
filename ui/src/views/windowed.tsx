@@ -32,6 +32,7 @@ import { heading, knownBy, named, namedAll, said, sorted, titleField } from '../
 import type { Field, Named, Row, Sort } from '../table.ts';
 import { openNamed } from './relation.tsx';
 import { signs } from './signs.tsx';
+import { PAGED_SAID } from '../rowpage.ts';
 import { classes, many } from '../util.ts';
 import { anchorAt, drawn, keyOf, measured, paged, roomFor, rowAt, shifted, totalOf, yOf } from '../window.ts';
 import { markSaid, said as liveSaid } from '../rowslive.ts';
@@ -340,6 +341,12 @@ export function TableLayout(props: TableProps) {
                   </div>
                 )}
                 {field === title && mark && <span class="grid-live-said faint">{markSaid(mark)}</span>}
+                {/* Its page says something (card 1114): marked after its title, as Notion marks a database page with words in it. */}
+                {field === title && row.paged && !here && (
+                  <span class="grid-paged" role="img" aria-label={PAGED_SAID} title={PAGED_SAID}>
+                    {signs.page(13)}
+                  </span>
+                )}
                 {/* What a relation names is opened from its cell, as a row is from its title's (`relation.tsx`). */}
                 {relation(field) && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
                 {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
