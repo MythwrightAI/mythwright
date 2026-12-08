@@ -11,6 +11,7 @@ import { assignedTo } from '../assigned.ts';
 import { asShown, inFormOrder, placeholderOf, saysOf } from '../cardfields.ts';
 import type { CardReview } from '../cardreview.ts';
 import { releaseUnmade } from '../releasing.ts';
+import { closingHidden } from '../closing.ts';
 import { back } from '../drawerkept.ts';
 import { givable } from '../givable.ts';
 import { covers } from '../holds.ts';
@@ -143,8 +144,9 @@ export function ExtraInputs({ project, about, changes, filled, onFill, kept, wit
   const held = me.value?.principal.scopes ?? [];
   const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
   const valueOf = (field: Field) => (field.name in filled.more ? filled.more[field.name] : kept?.(field.name));
-  // A board's Release is left out until somebody makes a release (`releasing.ts`).
-  const shown = inFormOrder(fields).filter((field) => !releaseUnmade(field, about.others[field.of[0] ?? '']?.rows, valueOf(field)));
+  // A board's Release is left out until somebody makes a release (`releasing.ts`); why it was closed, while the card
+  // stands anywhere but the last column, and of a card being added, which is closed by moving it (`closing.ts`).
+  const shown = inFormOrder(fields).filter((field) => !releaseUnmade(field, about.others[field.of[0] ?? '']?.rows, valueOf(field)) && !closingHidden(field, self ? filled.status : '', about.columns.at(-1)));
   return (
     <>
       {shown.map((field) => (

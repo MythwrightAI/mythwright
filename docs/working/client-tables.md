@@ -657,6 +657,23 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Sort and magnifier are the muted grey (`--dim`) with nothing set, no edge and no ground, the words' colour pointed at,
   open or set, the same button for button in every layout. Ctrl+F opens it where nothing is being typed into, and not
   from what lies over the page (the drawer, a dialog), which may find in its own. `tablequiet.mjs` checks it.
+- **A line in the syntax of issue trackers' search becomes the view's filter** (card mythwright-36; the owner,
+  2026-11-16: the board follows the model people know from issue trackers). In a view's search (`FindBox`, the board's
+  and every table's, where it stands in a row of tools: `QueryLine` of `ui/src/queryline.ts`, given by `TuneRow`), a
+  line that says a qualifier (`qualified`: `is:open label:bug assignee:@me no:assignee -label:ops kind:bug`) is read on
+  Enter by the daemon, `GET …/rows?view=<view>&q=<line>&limit=1`, which answers what it read beside the rows (`query`:
+  the conditions, `find`, `unread`). The conditions are added after those in force (`withRead`, each once) as any
+  change of the view is, so they are chips and the reader's own until Save for everyone; the line's words that are no
+  qualifier are left in the search; what could not be read is said beside the box (`.view-find-unread`, *Not read: …*)
+  until something else is typed. The reading is the daemon's alone (`typed::queried`, with cases in the studio suite's
+  `queried.rs`; what a word names, a kind by its title, a person by handle or email, found by `acting::queried` as the
+  reader may read it): `is:open`/`is:closed` (a board's status none/any of its last column), `no:`/`has:` (empty,
+  filled), `label`, `type`/`kind`, `milestone`/`release`, `column`/`status`, `reason` (`closed_as`), `parent`
+  (`part_of`), `blocked-by` (`after`) and any column by its name or label; a list of things is `any` (`none` with
+  `-`), words `contains` (`lacks`), numbers and days `>=`, `<=`, `>`, `<` or plain, a flag `true`/`false`. The rows
+  route with `q` holds the window to the same (`typed::queried::held_with`, the view's own conditions first, nothing
+  saved), which `mw board <project> --query` reads. API suite `queried.rs`, CLI suite `queried.rs`, client check
+  `queryline.mjs`.
 - **Search and filter find cards that were not read.** A board laid out in columns has only each
   column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
   come to no lane's order, a column's own filter or bands read the board whole once from the

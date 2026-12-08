@@ -530,6 +530,15 @@ part of itself; that one is not run alone.
   again; held to 0.3.0 from the Filter, its two cards alone; gathered by Release, a band for it and one for the rest;
   from a card's Release, Go to release opens its page: "1 of 2 done", its cards under backlog and done, Planned, and
   Mark released with a day and a git tag, which the terminal reads back and the page says (`cardreleases-*.png`).
+- `queryline.mjs`: a line in the syntax of issue trackers' search typed in a board's search (card mythwright-36):
+  `is:open label:ui` and Enter makes a Status chip and a Labels chip, leaves the search empty, shows the cart and the
+  wheel alone and the draft's bar; `assignee:@me cart` holds it to the cart, keeping `cart` in the search; a column the
+  board has not is said as not read; pictured typed, read and not read at 1280 and 390 wide (`queryline-*.png`).
+- `cardclosed.mjs`: why a closed card was closed (card mythwright-36): two cards moved to Done from the terminal,
+  pictured with the first one's form at 1280 and 390 wide; a done card's Closed as offers Completed, Not planned and
+  Duplicate, Not planned saved is read back by the terminal and said on its face; another closed from the terminal as a
+  duplicate of the bell says Duplicate of shop-3 without the board being read again; opened again from the terminal the
+  first says nothing of it, and an open card's form has no Closed as (`cardclosed-*.png`).
 - `cardtypes.mjs`: a board's card types under Card types, the first line of the Board settings of its Tools panel, as
   GitHub lists issue types: the four that ship in order, each with its mark in a colour of its own, its name and its
   description; New type's form (name with the keyboard, description, colour) makes Epic,

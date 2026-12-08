@@ -200,6 +200,15 @@ impl Pressed {
         pressed
     }
 
+    /// What was pressed on a thing that keeps `kept`, by name, as a line of a board in the terminal says it after a
+    /// card: `  (pressed: Signed, Tested)`; nothing where nothing was. It came out of `cli` at its ceiling.
+    pub fn said(kept: &[serde_json::Value]) -> String {
+        let kept: Vec<String> =
+            kept.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect();
+        let names: Vec<String> = Pressed::read(&kept).presses.into_iter().map(|press| press.action).collect();
+        if names.is_empty() { String::new() } else { format!("  (pressed: {})", names.join(", ")) }
+    }
+
     /// As a thing keeps it.
     pub fn kept(&self) -> Vec<String> {
         let mut kept: Vec<String> = self

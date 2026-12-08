@@ -136,6 +136,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
             .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
+            .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
+            .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
+            .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")
             .maybe(
                 "late",
                 Bool,

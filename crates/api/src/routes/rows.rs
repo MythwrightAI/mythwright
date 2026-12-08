@@ -32,6 +32,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use studio::window::{Asked, Reading};
 use windowed::window::{Sort, USUAL};
+use windowed::{listed, said};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
@@ -59,18 +60,8 @@ struct Window {
     fields: Option<String>,
     ids: Option<String>,
     figures: Option<String>,
-}
-
-/// A list said by commas, each part trimmed and none empty.
-fn listed(said: Option<&str>) -> Option<Vec<String>> {
-    said.map(|said| {
-        said.split(',').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string).collect()
-    })
-}
-
-/// What a part of an address says, where it says anything.
-fn said(value: &Option<String>) -> Option<&str> {
-    value.as_deref().map(str::trim).filter(|value| !value.is_empty())
+    /// A line in the syntax of issue trackers' search, held at once with the view and said back (`acting::queried`).
+    q: Option<String>,
 }
 
 fn asked(query: &Window) -> Result<Asked, Error> {
@@ -128,7 +119,12 @@ async fn rows(
     Path((project, name)): Path<(String, String)>,
     Query(query): Query<Window>,
 ) -> ApiResult<Json<Value>> {
-    let asked = drafted(&app, &query, (&project, &name), &who).await?;
+    let mut asked = drafted(&app, &query, (&project, &name), &who).await?;
+    let line = if let Some(line) = said(&query.q) {
+        acting::queried::queried(&app.studio, (&project, &name), line, &mut asked, &who).await?
+    } else {
+        Value::Null
+    };
     // Where the events had got to before the rows were read: what is said
     // after it may not be in them.
     let at = journal::cursor::at(&app.journal.now());
@@ -138,7 +134,7 @@ async fn rows(
         return Ok(Json(serde_json::json!({ "rows": rows, "at": at })));
     }
     let mut answer = records.window(&project, &name, &asked, &who).await?.json();
-    answer["at"] = Value::String(at);
+    (answer["at"], answer["query"]) = (Value::String(at), line);
     Ok(Json(answer))
 }
 

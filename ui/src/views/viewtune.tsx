@@ -16,6 +16,8 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { QueryLine, readLine, withRead } from '../queryline.ts';
+import type { Queried } from '../queryline.ts';
 import { begun, conditionSaid } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { heading } from '../table.ts';
@@ -147,7 +149,7 @@ export function useTuned(given: TuneProps): Tuned {
  * one. `sortless`, of a chart (card 1060), offers no Sort and says none: a chart puts its bars in an order of its own,
  * and a sort its view was saved with stays with it.
  */
-export function useTune(given: TuneProps, sortless = false): { buttons: ComponentChildren; chips: ComponentChildren } {
+export function useTune(given: TuneProps, sortless = false): { buttons: ComponentChildren; chips: ComponentChildren; query: (line: string) => Promise<Queried> } {
   const props = useTuned(given);
   const [open, setOpen] = useState<Open | null>(null);
   // Another view looked at puts away what was open on the one before.
@@ -307,7 +309,13 @@ export function useTune(given: TuneProps, sortless = false): { buttons: Componen
         )}
       </div>
     ) : null;
-  return { buttons, chips };
+  // A line typed in the search, read by the daemon: what it says held at once with what is in force, as a chip each.
+  const query = async (line: string) => {
+    const read = await readLine(props.at, line);
+    if (read.filter.length > 0) latest.current.onFilter(withRead(latest.current.filter, read.filter));
+    return read;
+  };
+  return { buttons, chips, query };
 }
 
 /**
@@ -323,7 +331,7 @@ export function TuneRow({ children, end, adds, gear, ...props }: TuneProps & { c
     <>
       <ViewTools>
         {tune.buttons}
-        {children}
+        <QueryLine.Provider value={tune.query}>{children}</QueryLine.Provider>
         {adds}
         {end}
         {gear}

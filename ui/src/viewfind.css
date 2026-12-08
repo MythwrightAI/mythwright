@@ -10,6 +10,10 @@
 /* Opened by its magnifier, it is words beside it, not a field: no border, and no ring as it takes the keyboard, which a
    text box always shows (`:focus-visible`); the magnifier, its words and the caret say where the keyboard is. */
 .view-find-box, .view-find-box:focus, .view-find-box:focus-visible { border-color: transparent; outline: none; box-shadow: none; background: transparent; }
+/* What of a line in the syntax of issue trackers' search could not be read (`queryline.ts`): beside the box, wrapping
+   under it where the row has no room, never past the window's edge. */
+.view-find:has(.view-find-unread) { flex: 1 1 auto; flex-wrap: wrap; min-width: 0; }
+.view-find-unread { flex: 1 1 200px; min-width: 0; max-width: 100%; font-size: calc(12px * var(--size)); white-space: normal; overflow-wrap: anywhere; }
 /* A new row of the view's table, at the row's right end in every layout (card 885), as tall as the row's tools. */
 .view-tools > .view-new { flex: none; margin-left: auto; height: calc(28px * var(--tall)); padding: 0 12px; white-space: nowrap; }
 .view-whole { color: var(--dim); }
