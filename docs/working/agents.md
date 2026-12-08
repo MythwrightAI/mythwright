@@ -836,7 +836,7 @@ external agent is in a kept channel as a person is.
   `Agents::unjoin` (`POST /api/agent/leave`). A copy keeps the slot only.
   Events (`agent.slot.invited`, `.joined`, `.unjoined`) carry no secrets.
 - The command line keeps its token in the user's settings, one file per agent
-  name and factory address (`crates/cli/src/joined.rs`); commands run as it by
+  name and factory address (`crates/commanded/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
   file needs (`external::instructions`), which steer it to `mw --as`.

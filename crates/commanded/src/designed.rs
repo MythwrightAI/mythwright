@@ -25,7 +25,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::Client;
-use crate::work::show;
+use crate::shown::show;
 
 /// What gives a project the library that ships.
 const LIBRARY: &str = "std/design-library";

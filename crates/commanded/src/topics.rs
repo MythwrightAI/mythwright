@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 fn usage() -> String {
     format!(

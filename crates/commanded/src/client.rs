@@ -434,7 +434,7 @@ impl Client {
                 // Somebody at a terminal who cannot read the folder may
                 // confirm with their password, which elevates the session.
                 Err(_) if std::io::IsTerminal::is_terminal(&std::io::stdin()) => {
-                    let password = crate::work::ask("your password, to confirm it's you", true)?;
+                    let password = crate::shown::ask("your password, to confirm it's you", true)?;
                     let asked = self.http.post(format!("{}/api/me/elevate", self.url));
                     let asked = asked.json(&json!({ "password": password }));
                     let answer = self.sent(asked).await?;

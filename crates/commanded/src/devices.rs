@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, ago, now_ms, table};
-use crate::work::{show, text};
+use crate::shown::{show, text};
 
 pub async fn device(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {

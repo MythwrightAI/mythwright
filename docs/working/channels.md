@@ -146,7 +146,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 
 - One door (`talk::door`; `agents::door` for the agents in it; routes in
   `crates/channelled/src/kept.rs`; `mw channel create --kept`, `keep`, `open`,
-  `add`, `leave`, `alone` in `crates/cli/src/channels.rs`).
+  `add`, `leave`, `alone` in `crates/commanded/src/channels.rs`).
 - *Made*: one write with its maker, the people and bots asked for
   (`Asked::members`) and its place; agents asked for are checked first
   (`Agents::could_be_in`) and brought in after (`bring_in`).

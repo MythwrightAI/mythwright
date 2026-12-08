@@ -266,7 +266,7 @@ list, never those after it (the `layers` gate):
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
+`setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `api`, `mcp` → `commanded` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -325,6 +325,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `deployed`: the routes of a project's environments, secrets, feature flags and comparisons, merged by `api`.
 - `api`: the HTTP routes and the node.
 - `mcp`: the command line as one MCP tool over standard input and output, for an app with no terminal; it knows nothing of the workspace but `brand`.
+- `commanded`: half the command line's families of commands (channels, the inbox, packages, sign-ins, devices, environments, blueprints, runs, pages), the client they ask through and what they print with; `cli` offers each under its old name.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.
 
 ## Commands

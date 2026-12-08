@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 fn read(file: &str, what: &str) -> Result<String, String> {
     std::fs::read_to_string(file).map_err(|err| format!("could not read the {what} `{file}`: {err}"))
@@ -57,7 +57,7 @@ fn line(one: &Value) -> String {
 
 /// `?project=…` for a request about one project, where one is said.
 fn for_project(args: &Args) -> String {
-    crate::work::project_of(args).map(|project| format!("?project={}", encode(&project))).unwrap_or_default()
+    crate::shown::project_of(args).map(|project| format!("?project={}", encode(&project))).unwrap_or_default()
 }
 
 /// Whose a version is, in a few words, as a list of what a project runs says it.
@@ -109,7 +109,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     match args.word(1) {
         None | Some("list") => {
-            if let Some(project) = crate::work::project_of(args) {
+            if let Some(project) = crate::shown::project_of(args) {
                 let found = client.get(&format!("/api/projects/{}/blueprints", encode(&project))).await?;
                 show(client, &found, || project_lines(&found, &project));
                 return Ok(());
@@ -134,7 +134,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             };
             let asked = json!({
                 "source": read(file, "blueprint")?, "file": file, "kind": args.value("kind"),
-                "project": crate::work::project_of(args), "name": name,
+                "project": crate::shown::project_of(args), "name": name,
                 "words": beside(file)?,
             });
             let loaded = client.post("/api/blueprints", asked).await?;
@@ -237,7 +237,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
             let name = args.need(2, "the blueprint's name")?;
             let version = args.need(3, "the version to make current")?;
             let path = format!("/api/blueprints/{}/current", named(name));
-            let body = json!({ "version": version, "project": crate::work::project_of(args) });
+            let body = json!({ "version": version, "project": crate::shown::project_of(args) });
             let made = client.call(Method::PUT, &path, Some(body)).await?;
             show(client, &made, || match made["project"].as_str() {
                 Some(project) => {
@@ -273,7 +273,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("take") => {
             let name = args.need(2, "the blueprint's name")?;
-            let project = crate::work::project_of(args).ok_or_else(|| {
+            let project = crate::shown::project_of(args).ok_or_else(|| {
                 format!("which project's? `{cli} blueprint take {name} --project <project>`")
             })?;
             let path = format!("/api/projects/{}/blueprints/{}/take", encode(&project), named(name));
@@ -289,7 +289,7 @@ pub async fn behaviour(client: &Client, args: &Args) -> Result<(), String> {
                 None => json!({}),
             };
             let path = format!("/api/blueprints/{}/try", named(name));
-            let body = json!({ "view": view, "version": args.value("version"), "project": crate::work::project_of(args) });
+            let body = json!({ "view": view, "version": args.value("version"), "project": crate::shown::project_of(args) });
             let asked = client.post(&path, body).await?;
             show(client, &asked, || match (asked["failed"].is_string(), asked["refused"].is_string()) {
                 (true, _) => format!("its asking failed: {}", text(&asked, "failed")),

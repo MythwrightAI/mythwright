@@ -182,6 +182,7 @@ const LAYERS: &[&[&str]] = &[
     &["resources"],
     &["channelled", "deployed"],
     &["api", "mcp"],
+    &["commanded"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];
 

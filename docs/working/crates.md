@@ -17,7 +17,7 @@ ceilings, one test binary per crate) are at the end.
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
-  `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
+  `resources` → `channelled`, `deployed` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -670,6 +670,18 @@ ceilings, one test binary per crate) are at the end.
   suite plays its routes.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
+- **`commanded`**: half of the command line's families of commands, as
+  `cli` calls them: channels and what is said to somebody (`channels`,
+  `inbox`, `followed`, `follows`, `noticed`, `pinned`, `workspaces`),
+  packages, sign-ins, external agents and devices, a project's
+  environments and flags, blueprints, runs and comparisons (`behaved`,
+  `ran`, `compare`), pages and the design library (`topics`, `designed`)
+  and elevating; with the client every command asks the daemon through
+  (`client`, `joined`, `profiled`) and what every command prints and asks
+  with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
+  when that was at its ceiling (card 1134); `cli` offers each module under
+  the name it had. A new family of commands goes here, its word in `cli`'s
+  `act`.
 - **`cli`**: the `mw` command line, including the wrapper word and the
   credential helper.
 

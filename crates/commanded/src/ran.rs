@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, ago, now_ms, table};
-use crate::work::{list, show, step_rows, text};
+use crate::shown::{list, show, step_rows, text};
 
 pub async fn runs(client: &Client, args: &Args) -> Result<(), String> {
     let instance = args.value("process").map(|id| format!("instance={id}&")).unwrap_or_default();

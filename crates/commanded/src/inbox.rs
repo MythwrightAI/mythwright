@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 /// How many lines wait unread where the line changed is (in the inbox, or
 /// on the bell), as a change to a box was answered with it: nothing where

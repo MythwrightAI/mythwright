@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, now_ms};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 /// How long from `now` until `until`, in the words an invitation is said in.
 fn within(until: i64, now: i64) -> String {

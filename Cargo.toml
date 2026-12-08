@@ -84,6 +84,7 @@ channelled = { path = "crates/channelled" }
 deployed = { path = "crates/deployed" }
 api = { path = "crates/api" }
 mcp = { path = "crates/mcp" }
+commanded = { path = "crates/commanded" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 # `float_roundtrip`: a double read from JSON is the double that was written, to the last bit, as one read from

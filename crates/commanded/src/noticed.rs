@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 /// One notice as it is printed: its id, whether it was read, its words and
 /// what it opens; a line of something said or followed as the inbox's.

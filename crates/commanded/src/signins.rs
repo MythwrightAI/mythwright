@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, ago, now_ms, table};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 /// The value of a key or a token: what the file named holds, or what
 /// arrives on standard input.

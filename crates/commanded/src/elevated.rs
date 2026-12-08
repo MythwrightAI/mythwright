@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, ago, now_ms, table, took};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 /// The header that elevates one request by itself (`api::routes::elevated::ONCE`).
 pub const ONCE: &str = "x-elevate";
@@ -52,7 +52,7 @@ pub async fn elevate(client: &Client, args: &Args) -> Result<(), String> {
             client.post("/api/me/elevate", json!({ "nonce": nonce, "proof": proof })).await?
         }
         Err(_) if std::io::IsTerminal::is_terminal(&std::io::stdin()) => {
-            let password = crate::work::ask("your password, to confirm it's you", true)?;
+            let password = crate::shown::ask("your password, to confirm it's you", true)?;
             client.post("/api/me/elevate", json!({ "password": password })).await?
         }
         Err(cannot) => return Err(cannot),

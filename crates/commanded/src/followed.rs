@@ -24,7 +24,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::client::{Client, Unanswered, encode};
-use crate::work::{plain, text};
+use crate::shown::{plain, text};
 use served::asked::Asked;
 
 /// How long the stream may say nothing before it is taken for lost: the

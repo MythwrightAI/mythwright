@@ -11,7 +11,7 @@ use crate::args::Args;
 use comparisons::printed::{counting, shown, stands};
 
 use crate::client::{Client, encode};
-use crate::work::{list, show};
+use crate::shown::{list, show};
 
 /// The ways as the daemon is told them: each
 /// `--way <way>[=<behaviour>[@<version>]]`, with its `--share <way>=<n>`

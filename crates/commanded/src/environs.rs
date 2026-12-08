@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode, table};
-use crate::work::{list, show, text};
+use crate::shown::{list, show, text};
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let project = args.need(2, "the project")?;

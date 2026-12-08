@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, table};
-use crate::work::{list, plain, show, text};
+use crate::shown::{list, plain, show, text};
 
 /// The manifest's name inside a package's folder.
 const MANIFEST: &str = "extension.yaml";
