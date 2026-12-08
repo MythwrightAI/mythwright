@@ -137,6 +137,9 @@ steps:
 /// not keep.
 fn places() -> Vec<(&'static str, Option<&'static str>, &'static [usize])> {
     vec![
+        // Before the apply is answered, for certain: as the instance is
+        // written down, before its run is begun.
+        ("instance.started", None, &[1]),
         ("step.started", Some("before"), &[1]),
         ("step.finished", Some("before"), &[0, 1]),
         ("step.started", Some("restarted"), &[0]),
