@@ -267,7 +267,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <Laid
           views={views}
           own={{ list: byFolder }}
-          fields={columnsOf(library.fields).filter((field) => field.name !== 'body')}
+          fields={columnsOf(library.fields, library.order_chosen).filter((field) => field.name !== 'body')}
           rows={rows}
           onAdd={(title) => void write(title)}
           people={agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name }))}

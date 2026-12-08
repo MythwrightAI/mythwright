@@ -33,3 +33,17 @@
   .row-props .topic-details-list > .doc-prop .doc-prop-value { flex: 1 1 auto; min-height: calc(34px * var(--tall)); }
   .row-props .doc-prop-change { height: calc(34px * var(--tall)); min-width: 44px; }
 }
+/* A property's grip (card 1138, views/carrylines.tsx): in the gutter at the left of its name, shown as the pointer rests
+   on its line or the grip has the caret, as Notion's; its mark drawn here, so that the name is all its line's words.
+   The line carried is drawn faint where it would stand while it is carried. */
+.carry-grip { position: absolute; width: 14px; height: calc(20px * var(--tall)); margin-left: -16px; padding: 0; border: 0; background: transparent; opacity: 0; }
+.carry-grip::before { content: '⠿'; }
+.carry-grip:disabled { cursor: default; }
+:is(.doc-prop, .tools-carry):hover .carry-grip, .carry-grip:focus-visible, .carried .carry-grip { opacity: 1; }
+.carry-grip:focus-visible { outline: 2px solid var(--ring); border-radius: calc(4px * var(--round)); }
+.doc-prop.carried > *, .tools-carry.carried > .table-detail { opacity: 0.55; }
+.tools-carry { position: relative; display: flex; align-items: center; min-width: 0; }
+.tools-carry:has(> .carry-grip) { padding-left: 16px; }
+.tools-carry > .table-detail { flex: 1; min-width: 0; }
+.tools-carry > .carry-grip { position: absolute; left: 0; margin-left: 0; }
+@media (hover: none) { .carry-grip { opacity: 1; } }

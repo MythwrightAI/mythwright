@@ -102,6 +102,8 @@ export interface Sits {
   description?: string | null;
   /** The model it is, where it is one (`typed::models`): what the daemon itself reads of its rows. */
   model?: string | null;
+  /** Its columns by name in the order somebody put them in, which its `fields` are handed out in (card 1138); nothing, where nobody did. */
+  order_chosen?: string[] | null;
 }
 
 /** What the daemon says of a table beside what it holds: when the table itself was last written, and what reading or changing it takes beyond the usual. */
@@ -219,10 +221,13 @@ const ORDER = ['choice', 'actor', 'record', 'records', 'list', 'date', 'number',
 
 /**
  * The columns of a table: what a record is known by first, then the rest
- * by kind. A blueprint's fields are a map, which has no order of its own.
+ * by kind. Where somebody put the table's columns in an order (`chosen`,
+ * its `order_chosen`, card 1138), the daemon hands them out in it, and
+ * they stand so, what a record is known by still first.
  */
-export function columns(fields: Field[]): Field[] {
+export function columns(fields: Field[], chosen?: readonly string[] | null): Field[] {
   const title = titleField(fields);
+  if (chosen?.length) return title ? [title, ...fields.filter((field) => field !== title)] : fields;
   const rank = (field: Field) => (ORDER.indexOf(field.kind) + ORDER.length + 1) % (ORDER.length + 1);
   const rest = fields.filter((field) => field !== title).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   return title ? [title, ...rest] : rest;

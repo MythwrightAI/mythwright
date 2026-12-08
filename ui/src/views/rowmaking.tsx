@@ -27,7 +27,7 @@ function Making({ project, name, seed, made }: { project: string; name: string; 
   const table = (collections.value[project] ?? []).find((one) => one.name === name);
   if (!table) return <p class="faint">There is no such table here any more.</p>;
   // A button does something to a row that is there: a row being made has none to press.
-  const fields = filled(columnsOf(table.fields)).filter((field) => field.kind !== 'button');
+  const fields = filled(columnsOf(table.fields, table.order_chosen)).filter((field) => field.kind !== 'button');
   const what = rowWords(table).one;
   const left = stillNeeded(fields, data);
   const change = async (field: Field, next: unknown) => {

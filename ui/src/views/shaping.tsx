@@ -572,6 +572,8 @@ interface AddProps {
   /** The table's fields and groups, and the view the column is put in. */
   fields: Field[];
   groups?: Group[] | null;
+  /** The order somebody put the table's columns in (card 1138), which `fields` stand in. */
+  chosen?: readonly string[] | null;
   view: { name: string; kind: string; columns?: string[] | null };
   /** The column it stands beside, and on which side; after the last, where none is said. */
   beside: string | null;
@@ -590,7 +592,7 @@ interface AddProps {
  * as a column's menu is; it moves nothing, and is put away by Escape and
  * by a press outside it.
  */
-export function AddColumn({ of, fields, groups, view, beside, side, opener, onClose, only }: AddProps) {
+export function AddColumn({ of, fields, groups, chosen, view, beside, side, opener, onClose, only }: AddProps) {
   const panel = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLInputElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
@@ -640,7 +642,7 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
     if (!ready || !called) return;
     setAsking(true);
     const pressing = kind === 'button' ? { button } : {};
-    const done = await asked(of, () => addColumn(of.project, of.name, { label: called, kind, of: said, place: placing({ fields, groups }, view, beside, side), ...pressing }));
+    const done = await asked(of, () => addColumn(of.project, of.name, { label: called, kind, of: said, place: placing({ fields, groups, order_chosen: chosen }, view, beside, side), ...pressing }));
     setAsking(false);
     if (done !== undefined) close(true);
   };
@@ -684,7 +686,7 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
 }
 
 /** The `+` after a table's last head, for whoever may add a column: pressed, the form is under it. */
-export function AddHead({ of, fields, groups, view, only }: Omit<AddProps, 'beside' | 'side' | 'opener' | 'onClose'>) {
+export function AddHead({ of, fields, groups, chosen, view, only }: Omit<AddProps, 'beside' | 'side' | 'opener' | 'onClose'>) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -692,7 +694,7 @@ export function AddHead({ of, fields, groups, view, only }: Omit<AddProps, 'besi
       <button ref={button} type="button" class="grid-add" aria-label="Add a column" aria-haspopup="dialog" aria-expanded={open} title="Add a column to this table, for everybody who opens it" onClick={() => setOpen(!open)}>
         +
       </button>
-      {open && <AddColumn of={of} fields={fields} groups={groups} view={view} beside={null} side={1} opener={button} only={only} onClose={() => setOpen(false)} />}
+      {open && <AddColumn of={of} fields={fields} groups={groups} chosen={chosen} view={view} beside={null} side={1} opener={button} only={only} onClose={() => setOpen(false)} />}
     </>
   );
 }

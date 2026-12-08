@@ -94,6 +94,11 @@ pub struct Shown {
     /// shown (`description`, as a behaviour writes it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// Its columns by name in the order somebody put them in (card 1138,
+    /// `crate::placed`), which stands over the order it is declared in;
+    /// nothing, where nobody did.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order_chosen: Vec<String>,
 }
 
 /// The most letters what a table is for is said in.

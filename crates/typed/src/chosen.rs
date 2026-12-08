@@ -237,6 +237,8 @@ pub enum Change {
     /// What the column and each option of a choice say of themselves
     /// beside their words (`typed::described::read`).
     Described(serde_json::Value),
+    /// Where it stands among the table's columns (`crate::placed`, card 1138).
+    Placed(crate::placed::Placed),
 }
 
 /// The field called `field`, where somebody added it: what is declared

@@ -232,9 +232,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   fields `shownFields` lets through: not the text that is the link, its name, a button or a page of
   words), each label's tip the column's description. Asked of `GET /api/pages/{id}/rowed`, read again
   as a row of the project is added, changed or taken away. Nothing where the link is no row's; where
-  it is several rows', a line saying so and each row's name, and none set from there. A framed page
-  fills the drawer under it to the drawer's foot (`article.css`), and the frame is named by
-  `aria-label`, never `title`, which the browser draws where the pointer that opened it rests.
+  it is several rows', a line saying so and each row's name, and none set from there. The drawer
+  scrolls as one, the row first and then the page (card 1137): a framed page is as tall as the
+  drawer shows (`100cqh` of the drawer's body, `article.css`), so scrolled to it, it reads as in a
+  tab, its own scroll inside; it cannot be as tall as the other site's page, which the client has no
+  way to measure. **Hide properties** on the row's head folds its properties away (Show N
+  properties brings them back), kept so in the browser for the next link opened
+  (`client.linked.folded`). The frame is named by `aria-label`, never `title`, which the browser
+  draws where the pointer that opened it rests.
 - A document's properties are at the top of **Details** in its page's tool window (card 840, the
   owner's move from a panel at the page's right: `views/topicdrawer.tsx`; the rows `views/docprops.tsx`,
   decided in `ui/src/docprops.ts` with cases), a group of their own under a quiet heading
@@ -1246,6 +1251,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   client asks for what the table asks before the row exists, as a cell's refusal would have said after.
 - A board's card keeps its own form and its Save for now (`cardform.tsx`, `cardinputs.tsx`): its fields changed in place
   as a row's are is a piece of its own, after this one.
+- **A table's properties in an order people choose** (card 1138), as Notion's: each property of a row (its drawer, its
+  tab), of a document and of a link's row has a grip at the left of its name (`.carry-grip`, drawn on hovering its line
+  or with the caret on it, always on a phone), and so has each line of Edit properties (`EditPart`). Held and moved up
+  or down, the lines stand as they would while it is carried (`useCarrying` in `views/carrylines.tsx`); let go, the
+  column is put there for everybody (`placeColumn` in `shaped.ts`, `PATCH …/fields/{field}` with `after` or `first`,
+  worked out by `spotOf` in `placed.ts` with cases), said of the order the reader sees (`standing`). Alt and an arrow
+  on a grip moves it a line. What a record is known by stays first and has no grip; where the table says groups, which
+  are its declaration's, a row's properties have none (Edit properties still has). There is one order for the table,
+  kept by the daemon (`typed::placed`, the table's `order_chosen`, its fields handed out in it): `columns` in
+  `table.ts` keeps it, where one is chosen, in place of its order by kind, so a row's properties, its form, a new
+  row's, Edit properties, a library's and a board's cards and every view that says no order of its own (a new one)
+  stand in it; a view that says its own keeps it. The table comes back in the new order as `collection.fields` says
+  it changed; nothing is polled. `mw table column <project> <table> <field> --after <column> | --first | --last` does
+  the same. Client check `propsorder.mjs`.
 
 ## A view read a page at a time
 
