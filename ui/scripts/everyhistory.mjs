@@ -175,7 +175,7 @@ try {
   await kind.focus();
   await page.keyboard.press('Enter');
   await shown(drawerAtRest(page), 'the row in the drawer');
-  await until(page, () => /\bFeature\b/.test(document.querySelector('.drawer[data-rest] .row-props')?.textContent ?? ''), null, 'the row the line is of, Feature, in its properties (card 1131)');
+  await until(page, () => [...document.querySelectorAll('.drawer[data-rest] .row-props [data-prop="title"] dd')].some((one) => one.textContent.trim() === 'Feature'), null, 'the row the line is of, Feature, in its properties (card 1131)');
   await page.screenshot({ path: `${out}/everyhistory-03-row${looked}.png` });
   await page.keyboard.press('Escape');
   await panel.getByLabel('What kind of thing').selectOption({ label: 'Everything' });
