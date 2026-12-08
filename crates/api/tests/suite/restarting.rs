@@ -5,6 +5,8 @@
 //! lost by it: the next node takes it up, and the step answers that the
 //! factory was started again, once, wherever a stop fell.
 
+use std::sync::{Arc, Mutex};
+
 use api::folder::{Keep, Keeping};
 use kernel::Event;
 use serde_json::{Value, json};
@@ -128,17 +130,59 @@ steps:
     assert_eq!(other.status, runner::RunStatus::Ok, "{other:?}");
 }
 
-/// Where a play of [`TAKEN_UP`] may be stopped (each step beginning and
-/// ending, and the asking), and how often the step asks to be started
-/// again after: once where it had not begun, and never where it had, since
-/// the start that follows the stop is one after it began. As the step
-/// before it ends, whether the next had begun is the machine's to say: the
-/// next is written as begun in the moment after, which a stop may or may
-/// not keep.
+/// What the journal said of a play of [`TAKEN_UP`] as far as it went: the
+/// instance it was started as, and the run of its steps once that began.
+/// The apply's answer may never come: a daemon that goes before it has
+/// answered answers nobody, as one that went at that instant would not.
+#[derive(Default)]
+struct Seen {
+    instance: Option<String>,
+    run: Option<String>,
+}
+
+impl Seen {
+    /// Looks at each event as the journal keeps it, in its order.
+    fn look(&mut self, event: &Event) {
+        if is_taken_up(event) {
+            self.instance.clone_from(&event.source.instance);
+        }
+        if self.run.is_none() && self.instance.is_some() && event.source.instance == self.instance {
+            self.run.clone_from(&event.source.run);
+        }
+    }
+}
+
+fn is_taken_up(event: &Event) -> bool {
+    event.topic == "instance.started"
+        && event.data["blueprint"].as_str().is_some_and(|name| name.starts_with("taken-up"))
+}
+
+/// The run of `instance`'s steps, waited for where the daemon went before
+/// it was begun: the next begins it as it starts.
+async fn run_of(rig: &Rig, instance: &str) -> String {
+    let mut begun = rig.follow("run.started,run.resumed");
+    soon("its run to be begun", async {
+        loop {
+            if let Some(run) = rig.node().app.engine.runs(instance, 1).await.unwrap().first() {
+                return run.id.clone();
+            }
+            begun.next().await.unwrap();
+        }
+    })
+    .await
+}
+
+/// Where a play of [`TAKEN_UP`] may be stopped (as it is written down,
+/// each step beginning and ending, and the asking), and how often the
+/// step asks to be started again after: once where it had not begun, and
+/// never where it had, since the start that follows the stop is one after
+/// it began. As the step before it ends, whether the next had begun is the
+/// machine's to say: the next is written as begun in the moment after,
+/// which a stop may or may not keep.
 fn places() -> Vec<(&'static str, Option<&'static str>, &'static [usize])> {
     vec![
-        // Before the apply is answered, for certain: as the instance is
-        // written down, before its run is begun.
+        // Before the apply is answered, whatever the machine: the instance
+        // is written down before its run is begun (card 1139).
         ("instance.started", None, &[1]),
         ("step.started", Some("before"), &[1]),
         ("step.finished", Some("before"), &[0, 1]),
@@ -154,21 +198,45 @@ async fn stopped_anywhere_from_before_the_step_to_its_asking_it_comes_to_one_sta
         let mut rig = Rig::new().await;
         let _keeping = keeper(&rig);
         let journal = rig.node().app.journal.clone();
+        let seen = Arc::new(Mutex::new(Seen::default()));
+        let looked = seen.clone();
         let at = move |event: &Event| {
-            event.topic == topic && step.is_none_or(|step| event.source.step.as_deref() == Some(step))
+            looked.lock().unwrap().look(event);
+            let one = step.is_none_or(|step| event.source.step.as_deref() == Some(step));
+            event.topic == topic && one && (topic != "instance.started" || is_taken_up(event))
         };
         journal.shut_after(at);
-        let run = applied(&rig, TAKEN_UP).await;
-        // The daemon goes at the place, whatever else came of it.
-        tokio::select! {
-            () = journal.shut() => {}
-            () = rig.node().asked_again() => {}
-        }
+        // The daemon goes at the place, whatever else came of it: before
+        // the apply is answered, as often as not on a busy machine, and
+        // the apply is then never answered (card 1139).
+        let answered = async {
+            applied(&rig, TAKEN_UP).await;
+            std::future::pending::<()>().await;
+        };
+        soon("the daemon to go at its place", async {
+            tokio::select! {
+                () = answered => {}
+                () = journal.shut() => {}
+                () = rig.node().asked_again() => {}
+            }
+        })
+        .await;
         assert!(
             journal.is_shut() || topic == "system.restarting",
             "{topic}: the play never came to its place"
         );
         rig.restart().await;
+        let (instance, run) = {
+            let seen = seen.lock().unwrap();
+            (
+                seen.instance.clone().unwrap_or_else(|| panic!("{topic}: no instance was started")),
+                seen.run.clone(),
+            )
+        };
+        let run = match run {
+            Some(run) => run,
+            None => run_of(&rig, &instance).await,
+        };
         let (over, asked) = soon("the run to end", kept_until_over(&mut rig, &run)).await;
         let place = format!("{topic} {}", step.unwrap_or_default());
         assert!(again.contains(&asked), "{place}: asked {asked} times");
