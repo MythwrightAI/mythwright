@@ -94,7 +94,7 @@ impl Fills {
                 if let Some(id) = one["id"].as_str()
                     && let Ok((_, now)) = self.studio.collections.record(id).await
                 {
-                    values.extend(now.data.into_iter());
+                    values.extend(now.data);
                 }
             }
             for (field, change) in one["fields"].as_object().into_iter().flatten() {
