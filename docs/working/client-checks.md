@@ -298,8 +298,9 @@ part of itself; that one is not run alone.
 - `filtered.mjs`: the search of everything held to filters typed among its words: each a chip
   under the box (its × takes it out of what was typed, the caret staying), and a word typed
   wrong found through the nearest with "Showing results for …" above what was found; phone width.
-- `foot.mjs`: the side panel foot and Help at the top right: Help's menu (opening downward, its
-  right edge at Help's, inside the window), What's new, the workspace menu, Settings, Log out.
+- `foot.mjs`: the side panel foot, and what Help at the top right offered, in System › Version since card 1116:
+  the dot on the rail's gear while a release is new, the Setup Guide, what to say in a report copied, What's new and
+  its notes, the way to support only where one is written; the workspace menu, System, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
 - `grouprow.mjs` (card 846): a channel group's name begins where the `#` of the channels in no group above it begins, and its fold box where theirs are, by the boxes of the text itself, at every size of text and density a look may say. Run it with `SCHEME=light` too (`grouprow-*.png`).
@@ -1291,14 +1292,13 @@ part of itself; that one is not run alone.
 - `inbox.mjs`: the inbox place on the rail, its grey dot while anything waits (no number, never the
   accent), its lines (conversations written to her, one raised in a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.
-- `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
+- `bell.mjs`: the bell at the top right, after the program's mark and with no Help (card 1116), with no Split and nothing of either at the
   side panel's foot: its orange dot (the theme's `--unread`, no number) and its name as two
   mentions arrive, and a told line
   counted on the rail's inbox alone; its log dropping down inside the window without opening
   anything, the latest mention first, by keys (arrows, Home, End, Escape giving the bell the
   keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
-  waits in another workspace as a dot and a line that shows it; Open the inbox; Help's menu
-  downward; at a phone's width.
+  waits in another workspace as a dot and a line that shows it; Open the inbox; at a phone's width.
 - `notices.mjs`: the bell lists notices, the inbox what waits: the empty log saying what rings as
   it ships and that card moves ring once chosen; turned on from a terminal, a card added from a
   terminal one short line on the bell of whoever works in its project, pressed opening the card on
@@ -1545,15 +1545,22 @@ part of itself; that one is not run alone.
   project needs a key and what names it; the palette's Open secrets opening the factory's Secrets and Add a secret
   asking for one at `/settings/secrets`; Settings' list of its sections at the left whose Secrets shows that section
   alone (card 984) (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
-- `settingsnav.mjs` (card 984): Settings as Notion's are: its sections listed down the left under Account, Workspace,
-  Security and This machine, the first shown alone at the right of the list by their boxes, and no row of links across
-  the top; Secrets pressed shown alone and marked, the address `/settings/secrets`; `/settings/devices` opening there;
+- `settingsnav.mjs` (card 984): System (Settings until card 1116) as Notion's Settings are: its sections listed down
+  the left under Account, Workspace, Security, This machine and Version, the first shown alone at the right of the list
+  by their boxes, and no row of links across the top; Secrets pressed shown alone and marked, the address
+  `/system/secrets`; `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
   the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
   scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the
   chosen one's, 14 px wide and 7 px from its name and level with it, every name and every mark at one line; and at
   390 the menu with the chosen section's mark before it, changing with it, inside the screen
   (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `system.mjs` (card 1116): the page the rail's gear opens is System: the gear's tip, its title and its tab say so,
+  at `/system`; its groups Account, Workspace, Security, This machine and Version; Version shows the version, where it
+  runs, its data folder, the extensions installed, What's new with View all releases, the guides (one pressed opening
+  the page about the program at it) and what to say in a report; no ? at the top right; the palette's Open System at
+  Version opening it; `/settings` and `/settings/devices` from before opening System, the bar then saying
+  `/system/devices`; at 390 Version inside the screen, nothing over anything, nothing sideways (`system-*.png`).
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over

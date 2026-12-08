@@ -4,13 +4,20 @@
 
 What each release of Mythwright is, the newest first, after what is in
 none yet (*Unreleased*). A release is a heading of the second level in
-this file, and the client's list of releases under Help is read from
-those headings.
+this file, and the client's list of releases in System › Version is read
+from those headings.
 
 ## Unreleased
 
 What is on the line since 0.4.0 and in no release yet. It becomes the
 next release's notes when that is made.
+
+**System, with Version.** The page the rail's gear opens is called System
+(at `/system`; `/settings` still opens it), and what the ? at the top
+right said of the install is its Version section: the version and commit,
+where it runs, its data folder, the extensions installed, what's new in
+each release and the guides. The ? is gone; the palette's Open System at
+Version opens it, and the gear has the dot while a release is new.
 
 **Processes named for what they do.** A process is called what it does
 (Build times, an agent's name, The board), with the blueprint that does

@@ -426,7 +426,7 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
             )
           ) : (
             <>
-              <p class="muted">The free plan is for one person. Inviting others needs the premium plan, which is chosen in Settings.</p>
+              <p class="muted">The free plan is for one person. Inviting others needs the premium plan, which is chosen in System.</p>
               <div class="row">
                 <button
                   type="button"
@@ -435,7 +435,7 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
                     openTab({ kind: 'settings' });
                   }}
                 >
-                  Open Settings
+                  Open System
                 </button>
               </div>
             </>

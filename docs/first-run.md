@@ -43,10 +43,10 @@ When Mythwright is upgraded, a file you left alone takes the new
 version; one you changed is never replaced without your word, and where
 its new version changed too, a card on that project's board shows both
 changes and the two put together, for you to take, keep yours, or hand
-to an agent (`mw help part`, or **Settings**). Its second project is
+to an agent (`mw help part`, or **System**). Its second project is
 yours, a library and a board for notes on how you shaped the factory.
 A factory from before is offered the workspace once, in your inbox and
-in Settings, and is given it only if you say yes.
+in System, and is given it only if you say yes.
 
 ## 2. A channel, and an agent in it
 

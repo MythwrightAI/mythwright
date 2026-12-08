@@ -70,10 +70,10 @@ export function TrashView({ came }: { came?: 'settings' } = {}) {
     <div class="trash-page">
       <div class="view-head">
         {came === 'settings' && (
-          // Reached from Settings, a way back to it (the owner, 2026-12-07, card 1059); from the side panel, none.
+          // Reached from System, a way back to it (the owner, 2026-12-07, card 1059); from the side panel, none.
           <nav class="trash-crumbs crumbs" aria-label="Where this is">
             <button type="button" class="link" onClick={() => openTab({ kind: 'settings', at: 'trash' })}>
-              Settings
+              System
             </button>
             <span class="faint" aria-hidden="true">
               ›

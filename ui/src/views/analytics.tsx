@@ -170,7 +170,7 @@ function Views({ summary, board }: { summary: Summary | null; board: boolean }) 
         <p class="muted analytics-pad">Reading who looked…</p>
       ) : (
         <div class="analytics-pad stack">
-          {!views.kept && <p class="faint analytics-unkept">Views are not kept in this factory just now: whoever manages it can turn that on in Settings.</p>}
+          {!views.kept && <p class="faint analytics-unkept">Views are not kept in this factory just now: whoever manages it can turn that on in System.</p>}
           {views.kept && !views.own && <p class="faint">Your own views are not kept, and you are not shown among who looked (Settings).</p>}
           <DaysChart days={days} />
           {views.viewers.length === 0 ? (

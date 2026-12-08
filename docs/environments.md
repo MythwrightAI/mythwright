@@ -570,7 +570,7 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 | See the project's flags and what each says in each environment | `projects:read` and reading its records; an agent sees only what is marked for agents |
 | Set what a flag says in an environment, or remove its variable | `projects:write`, nothing more: a flag only ever says on, off, a percentage or a plain word. Turning one on or wider where the rule names approvers waits for one of them |
 | Start a percentage flag as a comparison | `blueprints:run` |
-| Set, replace, remove or mark a secret, or remove an environment that lists any | `environments:secrets`. The factory's owner holds it without being given it, and can give it to anyone (Settings, People; `mw give <email> environments:secrets`). Holding it never shows anyone a value |
+| Set, replace, remove or mark a secret, or remove an environment that lists any | `environments:secrets`. The factory's owner holds it without being given it, and can give it to anyone (System, People; `mw give <email> environments:secrets`). Holding it never shows anyone a value |
 
 ## Where it is kept
 

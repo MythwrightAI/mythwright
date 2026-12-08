@@ -1,5 +1,6 @@
 // The frame: the rail, the side panel, the workbench of tabs, and the drawer.
 
+import { news } from './releases.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
@@ -344,7 +345,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 /** A tray with something in it, on the rail's grid: the inbox. */
 const INBOX = 'M2.5 10.5l2-6.5h9l2 6.5v4h-13zM2.5 10.5h3.6l.9 1.8h4l.9-1.8h3.6';
 
-/** The far-left strip: which view the side panel shows, and at its foot the page about the program and the way to settings. */
+/** The far-left strip: which view the side panel shows, and at its foot the page about the program and the way to System. */
 function Rail() {
   // One size and one weight of line for everything on the rail. Drawn on
   // a grid of 18 and shown a little larger: at 18 they read as small beside
@@ -393,8 +394,12 @@ function Rail() {
           <span class="avatar">{initials(me.value.principal.name)}</span>
         </button>
       )}
-      <button class="rail-button" aria-label="Settings" data-tip="Settings" onClick={() => openTab({ kind: 'settings' })}>
+      {/* System, the factory's own settings (card 1116), apart from a page's, which its gear's Settings panel holds. */}
+      {/* A dot on it while the newest release is one this browser has not been shown, as the ? had (its Version lists them):
+          said beside its name, which stays System. */}
+      <button class="rail-button" aria-label="System" aria-description={news.value ? 'There is something new' : undefined} data-tip="System" onClick={() => openTab({ kind: 'settings' })}>
         {icon(COG)}
+        {news.value && <span class="help-new" aria-hidden="true" />}
       </button>
       {/* The mark beside the place pressed, which slides to the one pressed next. */}
       <SlideMark axis="y" chosen='.rail-button[aria-pressed="true"]' />

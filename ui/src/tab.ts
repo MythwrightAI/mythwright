@@ -369,7 +369,7 @@ export const RESERVED = {
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
    * takes their word first.
    */
-  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph'],
+  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph', 'system'],
 } as const;
 
 const RESERVED_WORDS: ReadonlySet<string> = new Set(Object.values(RESERVED).flat());
@@ -492,9 +492,9 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/#${keptAs(tab)}`;
     case 'form':
       return `/form/${part(tab.project)}/${part(tab.table)}/${part(tab.form)}`;
-    // Settings at a section: `/settings/secrets` (card 984).
+    // System at a section: `/system/secrets` (card 984; `/settings/...` until card 1116, which still opens it).
     case 'settings':
-      return tab.at ? `/settings/${part(tab.at)}` : '/settings';
+      return tab.at ? `/system/${part(tab.at)}` : '/system';
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
@@ -508,6 +508,8 @@ function pathOf(tab: Tab, known: Known): string | null {
  * them by these as it keeps a project's things by their paths.
  */
 const PAGES = [
+  // System, the page the rail's gear opens (card 1116), and its word from before, which an address may still say.
+  ['system', 'settings'],
   ['settings', 'settings'],
   ['activity', 'activity'],
   ['measurements', 'metrics'],
@@ -740,8 +742,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;
   const page = PAGES.find(([word]) => word === first);
-  // Settings at a section by its word, which the page shows (card 984).
-  if (first === 'settings' && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
+  // System at a section by its word, which the page shows (card 984), at its address from before too (card 1116).
+  if ((first === 'system' || first === 'settings') && second && rest.length === 0 && isSettingsSection(second)) return { tab: { kind: 'settings' }, shown: { part: second } };
   if (page) return second === undefined ? named({ kind: page[1] } as Tab) : null;
   if (isReserved(first)) return null;
   const project = first;

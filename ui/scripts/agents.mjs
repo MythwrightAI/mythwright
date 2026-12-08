@@ -889,8 +889,8 @@ try {
   const theirs = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const member = await theirs.newPage();
   // Settings pressed as soon as the frame is there, before the tabs kept for her are put back, is the tab showing after.
-  await beforeEntering(member, () => signIn(member, 'grace@example.com'), () => member.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click());
-  await member.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await beforeEntering(member, () => signIn(member, 'grace@example.com'), () => member.locator('.rail').getByRole('button', { name: 'System', exact: true }).click());
+  await member.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect(`Settings pressed before the frame entered to be the tab showing, got ${await member.locator('.tabs .tab').allInnerTexts()}`, (await member.locator('.tabs .tab[aria-selected="true"]').innerText()).includes('Settings'));
   expect('no agent listed in Settings any more', (await member.locator('.agent-line').count()) === 0);
   await agentsOf(member);

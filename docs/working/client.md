@@ -128,7 +128,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   the page has not yet taken is drawn as its ground (a shadow of it), and the shell cuts off
   what is moved past the window (`overflow: clip`). What is at the window's top right is not moved
   with the page: the row of tabs there is laid out the narrower by as much as the page was moved
-  (`--side-slid`, set on that row and on `.tabs-corner` only), so Help and the bell at its end stay
+  (`--side-slid`, set on that row and on `.tabs-corner` only), so the mark and the bell at its end stay
   against the window's buttons, and the room kept for those is moved back; while it slides the
   page does not cut off what reaches past it, so they are drawn where the page has not yet come.
   Moved with the page, they once slid under the desktop window's buttons as the panel was made
@@ -415,7 +415,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a middle click (`opensApart`), opens it in a new browser tab at its address (`openApart`, in
   `address.ts`), as does "Open in a new tab" in a line's menu (`views/newtab.tsx`).
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
-  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
+  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding the mark and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
   folded away. It says what shows as its tab would, but for a project's board, table, library,
   mockups, repo and Git, whose page names them in its head: over those it says where they are, the
@@ -467,7 +467,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
-  (`.tabs-tail`) holds Help and the bell (`client-panels.md`, *The foot and Help*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
+  (`.tabs-tail`) holds the program's mark and the bell (`client-panels.md`, *The foot, and what Help said*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
 - **A new tab, as a browser's** (card 746, `ui/src/blanktab.ts`): the + right after the last tab of each row
   (`.tabs-new`) and the command `tab.new` (New tab; Ctrl or ⌘ and T, bound in the desktop window alone, a browser keeping
   those keys) open a tab at the end of that group's row at the start page, its search taking the keyboard (`searchAsked`,
@@ -495,7 +495,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
   palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
   page), so there is no window of no tab there. `startscreen.mjs` checks it.
-- The + is sticky at the row's end, against Help and the bell where the row has them (`right: var(--tail)`, the row
+- The + is sticky at the row's end, against the mark and the bell where the row has them (`right: var(--tail)`, the row
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
@@ -1858,8 +1858,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   guide marked `<!-- public -->`, built in via `manual::guides::GUIDES`); Docs (the other public
   guides, read in place, links between guides followed); Technical (version, client build,
   system, data folder only to `admin`, installed packages and whether each is the shipped one to
-  whoever reads agents, and the report text, shared with Help's menu via `reportText` /
-  `copyWhatToSay` in `views/help.tsx`).
+  whoever reads agents, and the report text, via `reportText` / `copyWhatToSay` in `views/help.tsx`); the Technical part is also
+  the head of System › Version (`views/versionpanel.tsx`, card 1116).
 - All of it comes from the daemon as shipped (`api::routes::about`: `GET /api/about`, `GET
   /api/about/guides/<name>`), drawn by `WholePage` with nothing run and nothing fetched. New
   text for everybody goes in `docs/about.md` or a public guide; something technical is a line of

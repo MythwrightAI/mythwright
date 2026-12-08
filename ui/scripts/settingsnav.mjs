@@ -3,9 +3,9 @@
 //
 //   DAEMON=../target/debug/factory node scripts/settingsnav.mjs [out-dir]
 //
-// Ada, the owner, opens Settings: a list of its sections down the left under small headings (Account, Workspace,
-// Security, This machine), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
-// and the address says `/settings/secrets`; an address of a section opens Settings there. Up and down move along the
+// Ada, the owner, opens System (Settings until card 1116): a list of its sections down the left under small headings
+// (Account, Workspace, Security, This machine, Version), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
+// and the address says `/system/secrets` (System since card 1116); an address of a section opens it there. Up and down move along the
 // list and Enter shows. The Workspace section ends with Remove this workspace, which the list does not name. On a
 // narrow window the list is a menu at the top, which shows a section as it is chosen. Each section of the list has its
 // mark before its name (card 1108; the owner: "lets add icons for these"), the one of its kind, in the side panel's muted
@@ -62,21 +62,21 @@ try {
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('heading', { name: 'System', level: 1 }).waitFor();
 
   // ── The list down the left, under its headings; the first shown alone; no row of links ──
   const nav = page.locator('.settings-nav');
   await nav.waitFor();
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
-  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine']));
+  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Version']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
   for (const name of ['Appearance', 'Keys', 'Code blocks', 'Links', 'Time', 'Following', 'Notifications', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   // Each with its mark (card 1108), drawn as a side panel line's is.
-  const MARKS = { appearance: 'design', keys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin' };
+  const MARKS = { appearance: 'design', keys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin', version: 'mark' };
   const marked = await nav.locator('.settings-nav-item').evaluateAll((all) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--faint)';
@@ -110,7 +110,7 @@ try {
   // ── Secrets pressed: shown alone, its address said ──
   await nav.locator('[data-section="secrets"]').click();
   await page.locator('.settings-shown[data-section="secrets"]').waitFor();
-  await page.waitForFunction(() => location.pathname === '/settings/secrets');
+  await page.waitForFunction(() => location.pathname === '/system/secrets');
   expect('the pressed one marked', (await nav.locator('[data-section="secrets"]').getAttribute('aria-current')) === 'page');
   await page.screenshot({ path: `${out}/settingsnav-2-secrets-${scheme}.png` });
 

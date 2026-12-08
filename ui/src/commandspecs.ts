@@ -51,7 +51,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   { id: 'tab.close', name: 'Close tab', context: 'anywhere' },
-  // What the row of tabs' Split button did, which is no button now: Help and the bell stand at the row's end.
+  // What the row of tabs' Split button did, which is no button now: the mark and the bell stand at the row's end.
   { id: 'tab.split', name: 'Split: show this tab beside the others', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
   { id: 'page.up', name: 'Up the page', context: 'anywhere' },
@@ -71,8 +71,11 @@ export const COMMANDS: CommandSpec[] = [
   // A view read a page at a time (`views/pagedrows.tsx`): its table's, its band's or its board column's next page.
   { id: 'view.page-next', name: 'Next page of this view', context: 'anywhere' },
   { id: 'view.page-prev', name: 'Page before of this view', context: 'anywhere' },
-  { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
-  { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
+  // System, the factory's own settings (card 1116; ids kept from when it was called Settings, which keymaps name).
+  { id: 'settings.open', name: 'Open System', context: 'anywhere' },
+  { id: 'settings.keys', name: 'Open System at Keys', context: 'anywhere' },
+  // What the ? at the top right said of the install, which is System › Version now (card 1116).
+  { id: 'system.version', name: 'Open System at Version', context: 'anywhere' },
   { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },
   // A project's setting, for the project of the page in front (`views/visualsetting.tsx`).
   { id: 'visuals.picked', name: 'Visuals picked as a page is written', context: 'anywhere' },

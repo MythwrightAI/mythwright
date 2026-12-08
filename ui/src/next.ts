@@ -95,8 +95,8 @@ export function whatNext(stands: Stands): Next[] {
     {
       key: 'device',
       title: 'Link a second device',
-      detail: `What a blueprint starts can run on another machine of yours. Settings lists this factory's devices and invites one (\`${cli} device invite <name>\`); the other machine is a factory of its own first, with its first account made.`,
-      action: 'Open Settings',
+      detail: `What a blueprint starts can run on another machine of yours. System lists this factory's devices and invites one (\`${cli} device invite <name>\`); the other machine is a factory of its own first, with its first account made.`,
+      action: 'Open System',
       done: false,
     },
   ];

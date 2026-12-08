@@ -100,7 +100,7 @@ try {
   expect("a member not to set an environment's secret before she is in a group that holds it", (await sets()) === 403);
 
   // The owner's Settings: no group yet, and one made.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'groups');
   const part = page.locator('.people-groups');
   await part.getByText('No group yet').waitFor();
@@ -187,8 +187,8 @@ try {
   expect('the group gone from the page', (await part.locator('.group-line').count()) === 0);
 
   // A member manages nothing: no Groups, and refused by the route.
-  await theirs.getByRole('button', { name: 'Settings', exact: true }).click();
-  await theirs.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await theirs.getByRole('button', { name: 'System', exact: true }).click();
+  await theirs.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect('a member not shown Groups', (await theirs.locator('.people-groups').count()) === 0);
   const refused = await theirs.evaluate(async () => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };

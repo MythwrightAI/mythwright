@@ -99,7 +99,7 @@ a flag instead. The email is only what the account is
 known by here: nothing is sent to it, and nothing leaves this machine.
 
 Anybody else registers with an invitation (`--invite CODE`), which
-somebody who may invite makes in the client's Settings, and signs this
+somebody who may invite makes in the client's System, and signs this
 terminal in to the account made.
 
 `login` signs this terminal in to an account that has a password; with

@@ -339,6 +339,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
   'settings.keys': {
     run: () => (showSettings('keys'), true),
   },
+  'system.version': { run: () => (showSettings('version'), true) },
   // Offered only while elevated (`views/elevated.tsx`).
   'elevation.end': {
     run: () => (void elevation.end().then(() => api.me()).then((read) => (me.value = read)), true),

@@ -1,7 +1,8 @@
-// Settings: a list of sections down the left, the chosen one alone on the right (card 984): who you are and how the
+// System (Settings until card 1116, the owner: "instead of settings call it system"; a page's own gear panel is its
+// Settings): a list of sections down the left, the chosen one alone on the right (card 984): who you are and how the
 // client looks, the workspace the side panel is of (`spacesettings.tsx`, its removal at the foot of its section), who
-// else is here, what is held only once you confirm it's you, and what this machine keeps. The agents are a tab of the
-// Members page (`members.tsx`).
+// else is here, what is held only once you confirm it's you, what this machine keeps, and what this install is
+// (Version, `versionpanel.tsx`). The agents are a tab of the Members page (`members.tsx`).
 
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
@@ -37,6 +38,7 @@ import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
 import { Cardable } from './cardable.tsx';
 import { CredentialsPanel } from './credentials.tsx';
+import { VersionPanel } from './versionpanel.tsx';
 import { kindSign } from './signs.tsx';
 import type { Drawn } from '../linemarks.ts';
 
@@ -90,7 +92,7 @@ export function Profile() {
   );
 }
 
-/** One section of Settings: its address word, the name it is listed by and its mark, the group it is under, and what it shows. */
+/** One section of System: its address word, the name it is listed by and its mark, the group it is under, and what it shows. */
 interface Section {
   /** One of `SETTINGS_SECTIONS` (`settingsparts.ts`): a test holds the two to each other. */
   key: string;
@@ -101,17 +103,17 @@ interface Section {
   draw: () => ComponentChildren;
 }
 
-/** The groups the sections are listed under, in order. */
-const GROUPS = ['Account', 'Workspace', 'Security', 'This machine'];
+/** The groups the sections are listed under, in order: Version last, what the ? at the top right said (card 1116). */
+const GROUPS = ['Account', 'Workspace', 'Security', 'This machine', 'Version'];
 
 /**
- * Settings, as Notion's are (card 984; the owner of the row of links across the top, which card 939 added: "when
+ * System, as Notion's Settings are (card 984; the owner of the row of links across the top, which card 939 added: "when
  * did i agree to listing all the nav items like this?"): a list of sections down the left under small headings, and
- * the chosen one alone on the right, its address in the bar (`/settings/secrets`) so a link and the palette land on it
+ * the chosen one alone on the right, its address in the bar (`/system/secrets`) so a link and the palette land on it
  * (`settingsshown.ts`). Up and down move along the list, Enter shows; on a narrow window the list is a menu at the top.
  * Removing the workspace is at the foot of the Workspace section, never in the list.
  */
-export function Settings() {
+export function System() {
   const who = me.value!;
   const admin = who.principal.scopes.includes('*') || who.principal.scopes.includes('admin');
   const [accounts, setAccounts] = useState<Listed[]>([]);
@@ -190,6 +192,8 @@ export function Settings() {
           { key: 'trash', name: 'Trash', sign: 'bin' as const, group: 'This machine', draw: () => <TrashPanel /> },
         ]
       : []),
+    // What this install is, for everyone signed in: what each part says is only what its reader may be told (card 1116).
+    { key: 'version', name: 'Version', sign: 'mark', group: 'Version', draw: () => <VersionPanel /> },
   ];
   // The section asked for by an address or from elsewhere, once; else the one shown last, else the first.
   const asked = settingsAsked.value;
@@ -224,10 +228,10 @@ export function Settings() {
   return (
     <div class="settings-page">
       <div class="view-head">
-        <h1>Settings</h1>
+        <h1>System</h1>
       </div>
       <div class="settings-split">
-        <nav class="settings-nav" ref={list} aria-label="Sections of Settings" onKeyDown={moved}>
+        <nav class="settings-nav" ref={list} aria-label="Sections of System" onKeyDown={moved}>
           {GROUPS.map((group) => {
             const under = sections.filter((one) => one.group === group);
             if (under.length === 0) return null;

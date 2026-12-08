@@ -76,7 +76,7 @@ makes a key that holds what they do not hold themselves, and a key made
 with a key holds no more than that key.
 
 In the client, the factory's owner and whoever holds `admin` find
-**Settings → Credentials**, which lists every key with what it holds;
+**System → Credentials**, which lists every key with what it holds;
 **Make a key for scripts** there makes one that holds what they hold.
 
 ```sh

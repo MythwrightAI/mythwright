@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { ABOUT_TABS, asked, atOf, facts, guideOfLink, guideShown, guidesOf, packageSaid, packagesOf, tabCalled } from './about.ts';
+import { ABOUT_TABS, asked, atOf, commitOf, facts, guideOfLink, guideShown, guidesOf, packageSaid, packagesOf, tabCalled } from './about.ts';
 
 const guides = [
   { name: 'first-run', title: 'The first run' },
@@ -60,8 +60,24 @@ test('a reading says only the guides and packages that are whole, and no package
 
 test('a package says whether it is the one that came', () => {
   assert.equal(packageSaid({ name: 'a', title: 'A', stands: 'came' }), 'The one that came with this version');
-  assert.equal(packageSaid({ name: 'a', title: 'A', stands: 'differs' }), 'Differs from the one that came');
+  assert.equal(packageSaid({ name: 'a', title: 'A', stands: 'differs' }), 'Differs from the one that came with this version');
   assert.equal(packageSaid({ name: 'a', title: 'A', stands: 'own' }), 'Installed from its own manifest');
+  // A package has no version of its own: it is the one that came with the program's, which System › Version says (card 1116).
+  assert.equal(packageSaid({ name: 'a', title: 'A', stands: 'came' }, '0.4.0'), 'The one that came with 0.4.0');
+  assert.equal(packageSaid({ name: 'a', title: 'A', stands: 'differs' }, '0.4.0'), 'Differs from the one that came with 0.4.0');
+});
+
+test('a nightly says the commit it was built from, and a release none', () => {
+  assert.equal(commitOf('0.1.0-nightly.20261124+abc1234'), 'abc1234');
+  assert.equal(commitOf('0.4.0'), null);
+  assert.equal(commitOf(undefined), null);
+  assert.deepEqual(
+    facts({ version: '0.1.0-nightly.20261124+abc1234' }).map((one) => [one.label, one.said]),
+    [
+      ['Version', '0.1.0-nightly.20261124+abc1234'],
+      ['Commit', 'abc1234'],
+    ],
+  );
 });
 
 test('what is technical is said only where it is known, the data folder among it', () => {

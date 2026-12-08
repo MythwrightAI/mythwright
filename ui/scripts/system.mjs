@@ -67,7 +67,7 @@ try {
   await gear.click();
   await page.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   await page.waitForFunction(() => location.pathname.startsWith('/system'));
-  const tabTitle = await page.locator('.panes > .tabs .tab[aria-selected="true"]').innerText();
+  const tabTitle = await page.locator('.panes > .tabs .tab[aria-selected="true"] .truncate').first().innerText();
   expect(`the tab called System, got ${tabTitle}`, tabTitle.trim() === 'System');
 
   // ── No ? at the top right ──
@@ -95,7 +95,7 @@ try {
   const guides = version.locator('[data-part="guides"] [data-guide]');
   await guides.first().waitFor();
   expect('the guides listed', (await guides.count()) > 2);
-  await version.getByRole('button', { name: 'Copy what to say in a report' }).waitFor();
+  await version.locator('[data-part="report"]').getByRole('button', { name: 'Copy' }).waitFor();
   const crowded = await pageCrowded(page, '.settings-page');
   expect(`nothing over anything at 1280: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/system-1-version-1280.png` });

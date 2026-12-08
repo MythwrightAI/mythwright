@@ -82,7 +82,7 @@ function offered(now: Held): (Offered | Said)[] {
   ];
   const settings = (part: 'workspace' | 'people') => () => showSettings(part);
   // Opened from here it shows what is of the workspace this menu is of.
-  lines.push({ label: 'Settings', mark: signs.gear(), apart: true, act: settings('workspace') });
+  lines.push({ label: 'System', mark: signs.gear(), apart: true, act: settings('workspace') });
   // For whoever may invite somebody as things stand (the daemon says: the factory's owner, on a plan that has more than one person).
   if (me.value?.can_invite) lines.push({ label: 'Invite members', mark: signs.envelope(), act: settings('people') });
   lines.push({ label: 'Log out', mark: signs.door(), act: () => void signOut() });

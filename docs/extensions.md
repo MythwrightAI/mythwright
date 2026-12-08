@@ -1222,7 +1222,7 @@ repository:
 A package may say how blocks of code are run: a **runner** for each
 language, one line of its manifest. One that does comes with the program
 (`extensions/run-blocks`), and is offered, not installed: running blocks is
-off until whoever manages the factory turns it on, in Settings › Code
+off until whoever manages the factory turns it on, in System › Code
 blocks or with `mw code on`, which install it (and `mw code off` removes
 it). That is all a core extension is here: a package that came with the
 program, off until somebody turns it on, as Vim mode is built into the
@@ -1362,7 +1362,7 @@ the package, not in the application's tests.
 Every action of the client is a command with an id (`format.bold`,
 `tab.next`), and keys are bound to commands per context in layers: the
 client's, then a package's, then the person's own, kept with their account
-(Settings › Keys, `mw keymap`). A package will add commands and bindings of
+(System › Keys, `mw keymap`). A package will add commands and bindings of
 its own through its manifest, as a layer between the client's keys and the
 person's: in the client that layer is `packagedKeys` (`ui/src/keymapkept.ts`),
 whose bindings say `layer: "package"`, and the person's own keys still come

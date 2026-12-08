@@ -660,7 +660,7 @@ async function walk(browser, url, width, whole, problems) {
   // ---- settings ----------------------------------------------------------------------------
   await opener.tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).tap();
   await panel.waitFor({ state: 'detached' });
   await page.locator('.settings-shown[data-section="appearance"]').waitFor();
   await seen('settings');

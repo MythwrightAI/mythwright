@@ -112,7 +112,7 @@ often they looked in it: reading the board or a card whole, in the
 client or through the API, an agent's reading included. Whether views
 are kept is the factory's to say, on unless its manager said otherwise
 (PUT /api/system/views); each person may say theirs are not kept, and is
-then shown among nobody's (Settings, or PUT /api/me/views).
+then shown among nobody's (System, or PUT /api/me/views).
 
 --counts: who did what over the span: how many cards each made, moved,
 finished (moved into the last column), changed and commented on, and how
@@ -807,7 +807,7 @@ Everything the client does is a command with an id (`format.bold`,
 commands (Ctrl+Shift+P or F1 in the client). The client binds keys to many
 of them itself; the keys you bind yourself are kept with your account, so
 they are yours in every browser you sign in to, and they come before the
-client's. Settings › Keys in the client lists every command with its keys,
+client's. System › Keys in the client lists every command with its keys,
 and says where two commands are bound to the same keys.
 
 Keys are a press, as `ctrl+shift+p`, or presses one after another, apart,
@@ -837,7 +837,7 @@ r plays it again, f is full screen and Escape goes back to the page; with
 Vim on, `] v` and `[ v` go from one to the next on the page.
 
 Vim mode is built into the client and off until you turn it on (`vim on`,
-or Settings › Keys › Vim mode); it is kept with your account. With it on,
+or System › Keys › Vim mode); it is kept with your account. With it on,
 a page's editor and the message box have Vim's Normal, Insert, Visual and
 Visual Line modes, and outside them j and k move the page, `g g` and G go
 to its top and foot, and `:` lists the commands. Its contexts are heard

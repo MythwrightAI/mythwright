@@ -101,8 +101,8 @@ try {
         clips: getComputedStyle(row).overflowX !== 'visible',
         tabs: [...row.querySelectorAll('.tab')].map(box).filter((one) => one.right > one.left),
         tail: box(row.querySelector('.tabs-tail')),
-        // The drawings of New tab, Help and the bell at the row's end, which are read as one line (card 1011).
-        signs: ['.tabs-new', '.tabs-about', '.tabs-help', '.bell'].map((at) => ({ at, ...box(row.querySelector(`${at} svg`)) })).filter((one) => one.right > one.left),
+        // The drawings of New tab, the mark and the bell at the row's end, which are read as one line (card 1011).
+        signs: ['.tabs-new', '.tabs-about', '.bell'].map((at) => ({ at, ...box(row.querySelector(`${at} svg`)) })).filter((one) => one.right > one.left),
         chosen: (() => {
           const tab = row.querySelector('.tab[aria-selected="true"]');
           if (!tab) return null;
