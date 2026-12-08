@@ -438,6 +438,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
 | `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
 | `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | An agent's last fifty turns. |
+| `POST /api/turns/{id}/stop` | `agents:read`, and `agents:write` or having asked it | Calls off one turn, its agent and its queue kept: one in hand is stopped where it is and ends saying who called it off, one waiting is ended where it waits (card 715). |
 | `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`, `template`. A new one told no `scopes` and no template holds its own `inbox` alone. |
 | `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
 | `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
