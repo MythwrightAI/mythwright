@@ -4,9 +4,9 @@
 // columns, and a topic that is a long list (`views/sideedge.tsx`). The
 // panel itself follows the pointer: at each frame its edge is within a few
 // pixels of where the pointer was as that frame was drawn, the edge's line
-// is where the panel ends, and the page beside is against the panel with
-// no gap, wider or narrower (the room it has not yet taken at the
-// window's right drawn as its ground); the page beside is not laid out on the way
+// is where the panel ends, and the panel is drawn over the page beside,
+// which stays where it was until the edge is let go (card 1055: the page
+// is never shown pushed off the window); the page beside is not laid out on the way
 // (an observer is told of no size of it, nor of a column of the board or
 // of the topic); what a layout on the way costs, and laying the page out
 // once as the edge is let go, are said;
@@ -218,6 +218,8 @@ try {
     const from = await across();
     const wider = await drag(beside, 300, 60, x, y);
     said(`beside ${name}, slowed ${THROTTLE} times, 300 across in 60 steps`, wider);
+    // Held, the panel lies over the page beside, which has not moved (card 1055).
+    expect(`the panel drawn over the page beside ${name} while its edge is held`, await page.evaluate(() => document.querySelector('.shell > .sidebar')?.classList.contains('side-over') === true));
     const back = await drag(beside, -200, 40, x + 300, y, true);
     said(`and 200 back in 40 steps`, back);
     const narrower = await drag(beside, -150, 30, x + 100, y, true);
@@ -225,14 +227,10 @@ try {
     for (const [cost, how] of [[wider, 'wider'], [back, 'back'], [narrower, 'narrower than it was']]) {
       expect(`the panel's edge within ${NEAR} px of the pointer at every frame of the drag ${how} beside ${name}, got ${cost.away.all.join(' ')}`, cost.away.most <= NEAR);
       expect(`the edge's line where the panel ends at every frame ${how} beside ${name}, ${Math.round(cost.loose)} px from it at the most`, cost.loose <= 1);
-      expect(`the page beside against the panel at every frame ${how} beside ${name}, ${Math.round(cost.gap)} px from it at the most`, cost.gap <= 1);
       expect(`the page beside ${name} not laid out at another width on the way ${how}, got ${cost.resized.join(', ')}`, cost.resized.length === 0);
     }
     const held = await where();
     expect(`the page beside laid out at the width it had while the edge is held, ${1920 - 44 - from}, got ${held.laid}`, Math.abs(held.laid - (1920 - 44 - from)) <= 1);
-    // The room at the window's right the page has not yet taken is the page's ground (a shadow of it, `edges.css`), not the shell's.
-    const ground = await page.evaluate(() => ({ shadow: getComputedStyle(document.querySelector('.main')).boxShadow, right: document.querySelector('.main').getBoundingClientRect().right }));
-    expect(`the room at the right the page has not taken drawn as its ground while it is narrower, got ${ground.shadow} with the page ending at ${ground.right}`, ground.right < 1920 - 40 && ground.shadow.includes(' 200px 0px') && ground.shadow.includes(' 400px 0px'));
     await page.screenshot({ path: `${out}/sideslow-${name.split(' ').at(-1)}-held.png` });
     const before = await spent();
     await page.mouse.up();

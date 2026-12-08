@@ -197,7 +197,11 @@ try {
   // The whole name of a thing, however short it is written, as the pointer is over it.
   const long = named.find((one) => one.title.startsWith('build.ran, said by'));
   await page.mouse.move(box.x + long.x, box.y + long.y);
-  await page.waitForFunction((whole) => document.querySelector('.view:not([hidden]) .pipelines-page .graph-stage')?.getAttribute('title') === whole, long.title);
+  // Said by the client's tip while the pointer rests there, which holds the words as `data-title` (card 1062).
+  await page.waitForFunction((whole) => {
+    const stage = document.querySelector('.view:not([hidden]) .pipelines-page .graph-stage');
+    return (stage?.getAttribute('title') ?? stage?.getAttribute('data-title')) === whole;
+  }, long.title);
   await page.screenshot({ path: `${out}/pipelinetable-3-graph-pointed-${scheme}.png` });
   await page.mouse.move(box.x + 4, box.y + 4);
 

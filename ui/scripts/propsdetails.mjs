@@ -8,7 +8,7 @@
 // nothing between, nothing of its properties on the page, and no toggle for
 // them in its top row. Alt, Shift and R (the keyboard in its text, nothing
 // typed) opens its drawer at Details, with no name of its own in its head
-// beside the page that says it: Title, Public and Tags its first lines, above
+// beside the page that says it: Title, Tags and Public its first lines (as declared, card 1057), above
 // Discussion, Under and Made, at the one label column and value column of the
 // rest. Title is changed there (Enter keeps, Escape does not) and followed by
 // the breadcrumb. A tag written there is kept. The keys again close the drawer, the
@@ -147,7 +147,7 @@ try {
   );
   const labels = lines.map((one) => one.label);
   expect(`Public said once, as a property, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
-  expect(`Title, then Public and Tags the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Title') === 0 && labels.indexOf('Public') === 1 && labels.indexOf('Tags') === 2 && labels.indexOf('Template') === 3 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
+  expect(`Title, then Tags and Public (as the library declares them, card 1057) the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Title') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Public') === 2 && labels.indexOf('Template') === 3 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
   // Each group under a quiet heading of its own, Properties then Page, apart from what follows by a rule (the owner).
   const groups = await details(desk).locator('.details-group').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), one.querySelector(':scope > .details-group-head')?.textContent ?? '', getComputedStyle(one).borderTopStyle]));
   expect(`Properties, Page and the rest, each after the first ruled off, got ${JSON.stringify(groups)}`, JSON.stringify(groups.map(([name, head]) => [name, head])) === JSON.stringify([['Properties', 'Properties'], ['Page', 'Page'], ['About it', '']]) && groups.slice(1).every(([, , rule]) => rule === 'solid') && groups[0][2] === 'none');

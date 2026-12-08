@@ -29,6 +29,7 @@ import { coalesce } from '../events.ts';
 import { banded } from '../groups.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, openTab, projectName } from '../store.ts';
+import { tableCalled } from '../called.ts';
 import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { TypeBehind } from './typeused.tsx';
@@ -68,7 +69,9 @@ import { thingCalled } from './viewfind.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
-  drawer.value = { title: `${projectName(project)} ${name}`, body: () => <RecordsView key={`${project}/${name}`} project={project} name={name} aside />, page: { tab: { kind: 'table', project, name } } };
+  // Called for people as its page calls it (the team is Team, card 1050), its name where it is called nothing.
+  const table = collections.peek()[project]?.find((one) => one.name === name);
+  drawer.value = { title: `${projectName(project)} ${table ? tableCalled(table) : name}`, body: () => <RecordsView key={`${project}/${name}`} project={project} name={name} aside />, page: { tab: { kind: 'table', project, name } } };
 }
 
 /**

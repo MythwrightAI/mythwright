@@ -400,7 +400,7 @@ await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor({ state: 'deta
 await side(page, 'Resources');
 await nav.getByText('Board', { exact: true }).click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
-await detailLine(page, /^Agents/);
+await detailLine(page, /^Team/);
 await drawerAtRest(page).locator('table.grid tr[data-row="riverside-shop-agents-3"]').waitFor();
 const rows = (await drawerAtRest(page).locator('table.grid tbody tr[data-row] td.grid-title').allInnerTexts()).map((one) => one.replace(/\s*OPEN\s*$/i, '').trim());
 if (rows.join() !== 'architect,worker,reviewer') problems.push(`the fleet's agents are first ${rows.join()}`);
