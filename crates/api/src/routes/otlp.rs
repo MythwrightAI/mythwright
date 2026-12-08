@@ -28,7 +28,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{Error, Source};
+use received::archived::{Captures, Kept};
 use received::redact::Rules;
+use received::setting::{KEPT_AS, Setting};
 use received::way::{self, Held, Rates, Said, Signal};
 use received::{Encoding, Limits, MOST_WRITTEN};
 use resources::servicekeys;
@@ -42,8 +44,6 @@ use crate::state::{App, Auth};
 pub const MOST_BODY: usize = 4 * 1024 * 1024;
 /// The most buckets kept at once: past it, the one filled longest ago is let go of, its debt with it.
 pub const MOST_BUCKETS: usize = 1_024;
-/// Where a project's setting is kept, in the kv of the journal that keeps its records.
-const KEPT_AS: &str = "otlp.setting";
 /// Where what each signal's last request was redacted of is kept, by `<project>/<signal>`, in the kv of the journal its
 /// events are said on, in the write that says them (O8).
 const REDACTED: &str = "otlp.redacted";
@@ -57,48 +57,14 @@ pub fn routes() -> Router<App> {
         .route("/otlp/{project}", get(setting).put(set))
 }
 
-/// What a project's signals are held to: each bucket's rate a minute, the level a log is kept at, and what is redacted
-/// of what they send before anything of it is kept (O8).
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Setting {
-    rates: Rates,
-    level: i64,
-    redaction: Rules,
-}
-
-impl Default for Setting {
-    fn default() -> Setting {
-        Setting { rates: Rates::default(), level: received::WARN, redaction: Rules::default() }
-    }
-}
-
-impl Setting {
-    fn said(&self) -> Value {
-        json!({
-            "written_per_minute": self.rates.written.0, "received_per_minute": self.rates.received.0,
-            "events_per_minute": self.rates.events.0, "level": received::severity_name(self.level),
-            "redaction": self.redaction.said(),
-        })
-    }
-}
-
 async fn setting_of(app: &App, project: &str) -> Result<Setting, Error> {
-    let kept = app.journal.records_of(Some(project)).kv_get(KEPT_AS, project).await?.unwrap_or(Value::Null);
-    let mut setting = Setting::default();
-    if let Some(rate) = kept["written_per_minute"].as_u64() {
-        setting.rates.written.0 = rate;
-    }
-    if let Some(rate) = kept["received_per_minute"].as_u64() {
-        setting.rates.received.0 = rate;
-    }
-    if let Some(rate) = kept["events_per_minute"].as_u64() {
-        setting.rates.events = Rates::events(rate);
-    }
-    if let Some(level) = kept["level"].as_str().and_then(received::severity_of_text) {
-        setting.level = level;
-    }
-    setting.redaction = Rules::read(&kept["redaction"]);
-    Ok(setting)
+    let kept = app.journal.records_of(Some(project)).kv_get(KEPT_AS, project).await?;
+    Ok(Setting::read(&kept.unwrap_or(Value::Null)))
+}
+
+/// The factory's captured exports (O6): none for a factory in memory, which keeps none.
+fn captures(app: &App) -> Option<Captures> {
+    app.journal.data_folder().map(|data| Captures::under(&data))
 }
 
 /// `{ "written_per_minute", "received_per_minute", "events_per_minute", "level" }`: what a project's signals are held to, to whoever may
@@ -116,8 +82,16 @@ async fn setting(
         let last = journal.kv_get(REDACTED, &format!("{project}/{}", signal.word())).await?;
         redacted.insert(signal.word().into(), last.unwrap_or(Value::Null));
     }
-    let setting = setting_of(&app, &project).await?.said();
-    Ok(Json(json!({ "project": project, "setting": setting, "redacted": redacted })))
+    let setting = setting_of(&app, &project).await?;
+    // What its captures hold (O6), said in its Telemetry beside the window and the day's bytes they are held to.
+    let held = match captures(&app) {
+        Some(captures) => captures.held(&project, app.journal.now_ms()).map_err(Error::from)?,
+        None => received::archived::Held::default(),
+    };
+    let captured = held.said(&setting.capture);
+    Ok(Json(
+        json!({ "project": project, "setting": setting.said(), "redacted": redacted, "captured": captured }),
+    ))
 }
 
 /// Says what a project's signals are held to, each where it is said, by whoever may change the project; said as
@@ -131,37 +105,7 @@ async fn set(
     who.require("projects:write")?;
     app.studio.projects.get(&project).await?;
     let was = setting_of(&app, &project).await?;
-    let mut now = was.clone();
-    let rate = |name: &str| -> Result<Option<u64>, Error> {
-        match asked.get(name) {
-            None => Ok(None),
-            Some(value) => value.as_u64().filter(|rate| *rate >= 1024).map(Some).ok_or_else(|| {
-                Error::invalid(format!("`{name}` is a number of bytes a minute, at least 1024"))
-            }),
-        }
-    };
-    if let Some(rate) = rate("written_per_minute")? {
-        now.rates.written.0 = rate;
-    }
-    if let Some(rate) = rate("received_per_minute")? {
-        now.rates.received.0 = rate;
-    }
-    if let Some(value) = asked.get("events_per_minute") {
-        let rate = value.as_u64().filter(|rate| *rate >= 1).ok_or_else(|| {
-            Error::invalid("`events_per_minute` is a number of events a minute, at least 1")
-        })?;
-        now.rates.events = Rates::events(rate);
-    }
-    if let Some(level) = asked.get("level") {
-        now.level = level.as_str().and_then(received::severity_of_text).ok_or_else(|| {
-            Error::invalid(
-                "`level` is the least severity a log is kept at: trace, debug, info, warn, error or fatal",
-            )
-        })?;
-    }
-    if let Some(asked) = asked.get("redaction") {
-        now.redaction = was.redaction.changed(asked).map_err(Error::invalid)?;
-    }
+    let now = was.changed(&asked).map_err(Error::invalid)?;
     let data = json!({ "project": project, "setting": now.said(), "was": was.said(), "by": who.actor() });
     let (kept, journal) = (now.said(), app.journal.records_of(Some(&project)));
     let (project_key, actor) = (project.clone(), who.actor());
@@ -385,14 +329,22 @@ async fn written(
     // everything decoded is redacted of before an item is made of it (O8): nothing unredacted is said or kept.
     let (limits, level, rules) = (Limits::default(), setting.level, setting.redaction);
     let (secrets, owner) = (app.hosting.secrets().ok(), project.to_string());
+    // What it came as is captured where the project says (O6): what was decoded and redacted, never what came.
+    let capture = captures(app).filter(|_| setting.capture.on);
+    let capturing = capture.is_some();
     let decoded = tokio::task::spawn_blocking(move || {
         let mut redaction = hosting::secrets::redaction(secrets.as_ref(), &owner, &rules).map_err(Err)?;
-        let batch =
-            received::redacted(&body, encoding, signal, (&limits, level), &mut redaction).map_err(Ok)?;
-        Ok::<_, Result<received::Refused, Error>>((batch, redaction.counts.said()))
+        let limits = (&limits, level);
+        let (batch, line) = match capturing {
+            true => {
+                received::redacted_captured(&body, encoding, signal, limits, &mut redaction).map_err(Ok)?
+            }
+            false => (received::redacted(&body, encoding, signal, limits, &mut redaction).map_err(Ok)?, None),
+        };
+        Ok::<_, Result<received::Refused, Error>>((batch, redaction.counts.said(), line))
     })
     .await;
-    let (mut batch, counts) = match decoded {
+    let (mut batch, counts, line) = match decoded {
         Ok(Ok(made)) => made,
         Ok(Err(Ok(refusal))) => return (refused(StatusCode::BAD_REQUEST, said, &refusal.0), (0, 0)),
         Ok(Err(Err(error))) => {
@@ -438,9 +390,33 @@ async fn written(
             return (refused(StatusCode::SERVICE_UNAVAILABLE, said, &error.message), (0, 0));
         }
     }
+    if let (Some(captures), Some(line)) = (capture, line) {
+        captured(app, captures, (project, signal), line, setting.capture.per_day).await;
+    }
     let answer =
         (StatusCode::OK, [(CONTENT_TYPE, said.content_type())], way::answer(signal, said, &batch.left));
     (answer.into_response(), wrote)
+}
+
+/// Captures a request taken, once its events are kept, in its day's file, where the day's bytes allow; measured as
+/// `otlp.captured`. A capture that cannot be written leaves the request taken as it was: it is a copy beside the rows.
+async fn captured(
+    app: &App,
+    captures: Captures,
+    (project, signal): (&str, Signal),
+    line: Vec<u8>,
+    per_day: u64,
+) {
+    let (began, at, owner) = (Instant::now(), app.journal.now_ms(), project.to_string());
+    let kept = tokio::task::spawn_blocking(move || captures.keep(&owner, signal, at, &line, per_day)).await;
+    let (ok, how) = match kept {
+        Ok(Ok(Kept::Written(_))) => (true, "kept"),
+        Ok(Ok(Kept::Full)) => (true, "full"),
+        _ => (false, "failed"),
+    };
+    let took = began.elapsed().as_secs_f64() * 1000.0;
+    let labels = [("signal", signal.word()), ("project", project), ("how", how)];
+    app.journal.measure("otlp.captured", &labels, took, ok);
 }
 
 /// What is said on a telemetry topic another way than by these routes (`/api/emit`), redacted as what they receive is

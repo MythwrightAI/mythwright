@@ -521,6 +521,8 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/message.offer.taken.md
+page events/otlp.captured.read.md
+page events/otlp.captured.trimmed.md
 page events/otlp.set.md
 page events/package.added.md
 page events/package.broken.md

@@ -19,6 +19,7 @@ use std::sync::Mutex;
 
 use flate2::{Compression, GzBuilder};
 
+use crate::setting::Capture;
 use crate::way::Signal;
 
 /// The folder of a data folder's archive the captures are kept in, and that archive's folder.
@@ -60,6 +61,18 @@ pub struct Held {
     pub from: Option<i64>,
     /// The bytes kept today, which the day's limit counts.
     pub today: u64,
+}
+
+impl Held {
+    /// As a project's Telemetry says it, beside what its captures are held to: whether it captures, its days and its
+    /// bytes a day, what is kept, from when, and whether today's bytes are spent.
+    pub fn said(&self, capture: &Capture) -> serde_json::Value {
+        serde_json::json!({
+            "on": capture.on, "days": capture.days, "bytes_per_day": capture.per_day,
+            "bytes": self.bytes, "files": self.files, "from": self.from, "today": self.today,
+            "full": self.today >= capture.per_day,
+        })
+    }
 }
 
 /// What a trim took.

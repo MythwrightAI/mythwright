@@ -90,7 +90,7 @@ fn records_captured_read_again_to_the_same_items_below_the_level_too() {
     nested.body = Some(V::List(vec![("user", V::Str("ada")), ("tries", V::Int(3))]));
     let mut bare: L = record(5);
     bare.body = None;
-    let all = vec![record(13), nested, bare, record(0)];
+    let all = [record(13), nested, bare, record(0)];
     for (body, encoding) in [
         (request_pb("logs", &under(), all.iter().map(L::pb).collect()), Encoding::Protobuf),
         (request_json("logs", &under(), all.iter().map(L::json).collect()), Encoding::Json),

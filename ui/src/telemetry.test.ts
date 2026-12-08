@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addresses, exporterLines, levelOf, refused, serviceLines, serviceRefused } from './telemetry.ts';
+import { addresses, captureRefused, dayStart, exporterLines, levelOf, refused, serviceLines, serviceRefused } from './telemetry.ts';
 
 test('an application sends each signal to its own address under the project, at the factory as the page reached it', () => {
   assert.deepEqual(addresses('http://127.0.0.1:7700', '/api/otlp/shop'), [
@@ -49,4 +49,19 @@ test('a service’s exporter is given the project’s lines and the service it s
     'OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf',
     'OTEL_SERVICE_NAME=checkout',
   ]);
+});
+
+test('a capture is kept 1 to 30 days and at most a whole number of MiB a day, at least 1, said in a sentence otherwise', () => {
+  assert.equal(captureRefused('7', '64'), null);
+  assert.match(captureRefused('0', '64') ?? '', new RegExp('1 to 30'));
+  assert.match(captureRefused('31', '64') ?? '', new RegExp('1 to 30'));
+  assert.match(captureRefused('2.5', '64') ?? '', new RegExp('1 to 30'));
+  assert.match(captureRefused('7', '0') ?? '', new RegExp('at least 1'));
+  assert.match(captureRefused('7', 'lots') ?? '', new RegExp('MiB'));
+});
+
+test('a day picked for a window of captures is its start in UTC, and none where nothing is picked', () => {
+  assert.equal(dayStart('2026-12-07'), Date.UTC(2026, 11, 7));
+  assert.equal(dayStart(''), undefined);
+  assert.equal(dayStart('not a day'), undefined);
 });

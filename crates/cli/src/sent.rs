@@ -46,7 +46,7 @@ pub async fn api(client: &Client, args: &Args) -> Result<(), String> {
     let method = Method::from_bytes(method.as_bytes()).map_err(|err| err.to_string())?;
     let answer = client.call(method, path, body).await?;
     match &answer {
-        Value::String(text) => println!("{text}"),
+        Value::String(text) => print!("{text}{}", if text.ends_with('\n') { "" } else { "\n" }),
         other => println!("{}", serde_json::to_string_pretty(other).unwrap_or_default()),
     }
     Ok(())

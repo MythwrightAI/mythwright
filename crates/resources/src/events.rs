@@ -18,6 +18,8 @@ pub const TYPE_REFUSED: &str = "type.refused";
 /// Said of a minute a page measured its own frames, with the frame meter on (`crate::frames`).
 /// Not under `client.`, which only the program says: a pipeline hears only what may be said from outside.
 pub const FRAMES: &str = "frames.measured";
+/// Said once a project's captured exports were read again (`crate::captured`): what it read, never what any held.
+pub const CAPTURED_READ: &str = "otlp.captured.read";
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -72,6 +74,21 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("renders_over_16", Number, "how many took longer than a frame")
         .maybe("cause", String, "what set the longest off: an event's topic, or what was pressed")
         .field("by", String, "who had the page, as an actor"),
+        EventSpec::new(
+            CAPTURED_READ,
+            "A window of a project's captured exports was read again: each request made into items again by the \
+             project's setting as it is now, and said again on its signal's topic for its pipelines to make rows of \
+             by their contracts as they are now. Says how much, never what.",
+        )
+        .field("project", String, "the project")
+        .field("from", Int, "the window's start, in milliseconds")
+        .field("to", Int, "the window's end, in milliseconds, not in it")
+        .field("requests", Int, "the requests read")
+        .field("events", Int, "the events said of them, a round of each pipeline that hears them each")
+        .field("items", Int, "the items those carried")
+        .field("unread", Int, "the requests that could not be read again, passed over")
+        .maybe("why", String, "why it stopped before the window's end, where it did")
+        .field("by", String, "who asked, as an actor"),
     ];
     behaviour::events::heard(
         all,
@@ -81,6 +98,8 @@ pub fn events() -> Vec<EventSpec> {
             (TYPE_REMOVED, "projects:read"),
             (TYPE_REFUSED, "projects:read"),
             (FRAMES, "projects:read"),
+            // Read again by whoever may write the project's records, and told to whoever may read them.
+            (CAPTURED_READ, "records:read"),
         ],
     )
 }

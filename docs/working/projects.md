@@ -613,14 +613,36 @@ environment holds.
   as the signal's last (`otlp.redacted`, `<project>/<signal>`, read back
   by `GET /api/otlp/<project>`). What is said on an `otel.` topic through
   `/api/emit` has its texts masked by the same rules
-  (`otlp::redact_said`, `Redaction::json`). O6, when it keeps what was
-  received raw, keeps it through the same `Redacting`. The cases:
+  (`otlp::redact_said`, `Redaction::json`). O6 keeps what was received
+  through the same `Redacting` (below). The cases:
   `received`'s `redacted.rs`, the API suite's `redacted.rs` (each rule on
   rows, events and counts, and every file of the data folder searched for
   the planted values once the node is stopped) and the CLI suite's
   `unredacted.rs` (the daemon as a process: what it printed and said on
   its error stream too). The settings are in the Spans, Metrics and Logs
   rows' details (`views/telemetryredaction.tsx`).
+- **Captured exports** (card 1120, O6; `docs/design/otel.md` §11): where
+  a project's setting says `capture.on` (`received::setting`, kept in
+  `otlp.setting` beside the rates), each request its route takes is kept,
+  once its events are, as what was decoded and redacted written again as
+  OTLP's JSON (`received::redacted_captured`, the sink `Capturing` behind
+  `Redacting`), never the bytes that came, which hold what no decoder
+  reads. `received::archived::Captures` keeps them in
+  `archive/otlp/<project>/<day>.<signal>.jsonl.gz`, a gzip member a
+  request, its time the member's `MTIME`, held to the project's bytes a
+  day (compressed, its three signals together). `GET /api/otlp/<project>`
+  says `captured`. `resources::captured` downloads a signal's window as
+  `application/x-ndjson`, streamed (`records:read`), and reads a window
+  again in the background (`records:write`): each request made into items
+  by the setting as it is now, its hashing aside, and said again on its
+  topic with `again`, its events one write, for the pipelines to lay rows
+  by their keys; `otlp.captured.read` says when it ends. The project's
+  night deletes whole days past `capture.days` first thing in
+  `fill.expire` (`otlp.captured.trimmed`), and `trash::project_gone`
+  removes the folder with the project. The cases: `received`'s
+  `captured.rs`, the API suite's `telemetried/captured.rs`, the CLI
+  suite's `captured.rs`, the client's `capturedpanel.mjs`
+  (`views/telemetrycaptured.tsx`).
 - An event said with `mw emit --from <name>` (`?from=` of the emit
   addresses) keeps the name as `source.from` (the journal's `sender`
   column), and is said on the device whose credential said it, else on

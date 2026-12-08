@@ -500,9 +500,11 @@ async fn a_projects_setting_is_read_by_its_readers_set_by_its_writers_and_said()
         "patterns": { "bearer": true, "headers": true, "private_keys": true, "cards": true, "emails": true },
         "allowed": null, "hashed": [],
     });
+    // And nothing captured unless said (card 1120): off, a week, 64 MiB a day.
+    let capture = json!({ "on": false, "days": 7, "bytes_per_day": 64 * 1024 * 1024 });
     let defaults = json!({
         "written_per_minute": 262_144, "received_per_minute": 8_388_608, "events_per_minute": 60, "level": "WARN",
-        "redaction": redaction,
+        "redaction": redaction, "capture": capture,
     });
     assert_eq!(setting["setting"], defaults, "{setting}");
     let (status, _) =

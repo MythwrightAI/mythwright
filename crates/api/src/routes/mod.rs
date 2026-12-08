@@ -205,6 +205,8 @@ pub fn router(app: App) -> Router {
         .route_service("/projects/{id}/telemetry", resourced::trees(&app))
         .route_service("/projects/{id}/telemetry/keys", resourced::trees(&app))
         .route_service("/projects/{id}/telemetry/keys/{service}", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/captured", resourced::trees(&app))
+        .route_service("/projects/{id}/telemetry/captured/again", resourced::trees(&app))
         .route_service("/client/frames", resourced::trees(&app))
         .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))

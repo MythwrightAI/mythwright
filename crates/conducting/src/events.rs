@@ -11,6 +11,8 @@ pub const TOLD: &str = "process.told";
 pub const LET_BE: &str = "process.let_be";
 /// Said in the write in which a conductor takes over a failure nothing live looked after.
 pub const TAKEN_OVER: &str = "process.taken_over";
+/// Said once a project's night deleted its captured exports past their days (card 1120, O6).
+pub const CAPTURED_TRIMMED: &str = "otlp.captured.trimmed";
 /// Said as somebody takes what a conductor's message offers (`offered`).
 pub const OFFER_TAKEN: &str = "message.offer.taken";
 
@@ -74,6 +76,11 @@ pub fn events() -> Vec<EventSpec> {
             .field("project", String, "the project, by its id; `@` for the runs of no project")
             .field("night", String, "the night they were deleted on")
             .field("runs", Number, "the runs let go"),
+        EventSpec::new(CAPTURED_TRIMMED, "A project's night deleted its captured exports past the days its telemetry keeps them, a day's file at a time: how many and their bytes, never what they held.")
+            .field("project", String, "the project, by its id")
+            .field("days", Number, "for how many days its captures are kept")
+            .field("files", Number, "the day's files deleted")
+            .field("bytes", Number, "their bytes, compressed as kept"),
         EventSpec::new(OFFER_TAKEN, "Somebody took what a conductor's message offers: what it began, or found begun by them already.")
             .field("message", String, "the conductor's message")
             .field("channel", String, "the channel it was said in")
@@ -85,6 +92,12 @@ pub fn events() -> Vec<EventSpec> {
     ];
     behaviour::events::heard(
         all,
-        &[("process", "blueprints:read"), ("runs", "blueprints:read"), ("message", "channels:read")],
+        &[
+            ("process", "blueprints:read"),
+            ("runs", "blueprints:read"),
+            ("message", "channels:read"),
+            // Told to whoever may read the project's records, as its captures are.
+            (CAPTURED_TRIMMED, "records:read"),
+        ],
     )
 }

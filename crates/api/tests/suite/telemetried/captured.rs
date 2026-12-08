@@ -178,7 +178,7 @@ async fn read_again_after_the_contract_changed_makes_its_rows_afresh_and_writes_
     assert!(rows(&rig, "spans").await.iter().all(|row| row.get("endpoint").is_none()));
     // The contract now also keeps each span's route as its endpoint.
     let (_, _, shipped) =
-        shaped::telemetry::TELEMETRY.into_iter().find(|(_, table, _)| *table == "spans").unwrap();
+        shaped::telemetry::TELEMETRY.iter().find(|(_, table, _)| *table == "spans").unwrap();
     let changed = format!(
         "{}\n[[fields]]\nfrom = \"route\"\nto = \"endpoint\"\nkind = \"text\"\n",
         shaped::insights::for_project(shipped, "shop")
@@ -224,6 +224,8 @@ async fn the_projects_night_deletes_its_captures_past_their_days() {
     assert_eq!(first["rows"]["captured"]["files"], 0, "a day old at most: {first}");
     let later = night(&rig, &clock, 2 * DAY).await;
     assert_eq!(later["rows"]["captured"]["files"], 1, "{later}");
+    let trimmed = rig.event("otlp.captured.trimmed", |event| event.data["project"] == "shop").await;
+    assert_eq!((&trimmed.data["files"], &trimmed.data["days"]), (&json!(1), &json!(1)), "{:?}", trimmed.data);
     let captured = held(&rig).await;
     assert_eq!((&captured["files"], &captured["bytes"]), (&json!(0), &json!(0)), "{captured}");
     assert_eq!(rows(&rig, "spans").await.len(), 1, "its rows go by their own keep");

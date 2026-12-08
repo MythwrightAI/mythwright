@@ -14,6 +14,7 @@ mod beyond;
 mod bot;
 mod bots;
 mod called;
+mod captured;
 mod cardtalk;
 mod columned;
 mod committed;

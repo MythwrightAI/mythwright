@@ -61,7 +61,8 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
 }
 
 /// Sends to the Trash the rows of the asking project's tables past their contract's `[keep]` (`settings::expiring`,
-/// card 951 O4): asked by its night after deleting, and only by it, as `runs.delete` is.
+/// card 951 O4), and deletes its captured exports past their days (card 1120, O6): asked by its night after deleting,
+/// and only by it, as `runs.delete` is.
 pub fn register_expire(registry: &mut Registry, conducting: &Conducting) {
     let it = conducting.clone();
     registry.add_fn(
@@ -69,23 +70,52 @@ pub fn register_expire(registry: &mut Registry, conducting: &Conducting) {
             "fill.expire",
             "Send to the Trash the rows of each table the asking project's pipelines fill that have not been written \
              for the days its contract keeps them (`[keep]`), a window at a time, each one write and one entry: a \
-             table people write by hand is passed over and said, and a row mended by hand stays. Only the \
-             `std/runs-kept` its conductor started asks it.",
+             table people write by hand is passed over and said, and a row mended by hand stays. First, it deletes \
+             the project's captured exports past the days its telemetry keeps them, a day's file at a time. Only \
+             the `std/runs-kept` its conductor started asks it.",
         )
         .arg("within", T::Number, "for at most so many minutes: what is left goes the next night; 60 unless said")
         .output("rows", "how many rows went to the Trash")
         .output("windows", "in how many windows, each an entry of the Trash")
         .output("tables", "each table trimmed: its name, its pipeline, the rows and windows, or why it was passed over")
         .output("stopped", "why it stopped before every row past its keep went, where it did")
+        .output("captured", "the project's captured exports deleted past their days: `files` and `bytes`")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
             Box::pin(async move {
                 it.keeper(&cx).await?;
-                settings::expiring::expire(&it.studio, &cx, &args).await
+                let captured = trim_captured(&cx).await.map_err(failed)?;
+                let mut said = settings::expiring::expire(&it.studio, &cx, &args).await?;
+                said["captured"] = captured;
+                Ok(said)
             })
         },
     );
+}
+
+/// Deletes the asking project's captured exports past the days its telemetry keeps them (`received::archived`), its
+/// capture on or off: what was captured while it was on still goes by its days.
+async fn trim_captured(cx: &ActionCx) -> Result<Value> {
+    let journal = cx.engine().journal().clone();
+    let (Some(project), Some(data)) = (cx.project().map(str::to_string), journal.data_folder()) else {
+        return Ok(json!({ "files": 0, "bytes": 0 }));
+    };
+    let kept = journal.records_of(Some(&project)).kv_get(received::setting::KEPT_AS, &project).await?;
+    let days = received::setting::Setting::read(&kept.unwrap_or(Value::Null)).capture.days;
+    let now = journal.now_ms();
+    let captures = received::archived::Captures::under(&data);
+    let owner = project.clone();
+    let trimmed = tokio::task::spawn_blocking(move || captures.trim(&owner, days, now))
+        .await
+        .map_err(|err| kernel::Error::internal(err.to_string()))??;
+    let said = json!({ "project": project, "files": trimmed.files, "bytes": trimmed.bytes, "days": days });
+    if trimmed.files > 0 {
+        // A deleted file is said once it is gone: it is no row, so there is no write to say it in.
+        let source = cx.source().taking(Some("records:read"));
+        journal.emit(crate::events::CAPTURED_TRIMMED, source, said.clone()).await?;
+    }
+    Ok(said)
 }
 
 impl Conducting {

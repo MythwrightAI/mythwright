@@ -47,6 +47,7 @@ fn handles(app: &App) -> resources::Handles {
         engine: app.engine.clone(),
         agents: app.agents.clone(),
         shaped: app.shaped.clone(),
+        secrets: app.hosting.secrets().ok(),
     }
 }
 

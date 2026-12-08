@@ -1380,6 +1380,12 @@ part of itself; that one is not run alone.
   page; Emails turned off, only `user.id` kept and hashed, saved and said so by the daemon; the next log keeping its
   email and masking the secret, Logs' line following as its row is laid; loaded again as saved; at 1280 wide light and
   390 dark, nothing over anything else nor sideways (`redactionpanel-*-<width>-<scheme>.png`).
+- `capturedpanel.mjs` (card 1120, O6): Shop's telemetry on; a log sent before capture is on not kept, the details of
+  Spans' row saying under Captured exports Nothing kept, capture off, and that what is kept carries what an application
+  sent; switched on for 3 days and saved, said so by the daemon; the next log kept, the part saying how much and since
+  when as its row is laid; Download Logs saving `shop-logs.jsonl`, one line, the request with its body; Read again
+  saying it read 1 request as 1 event once the daemon says it is done; at 1280 wide light and 390 dark, nothing over
+  anything else nor sideways (`capturedpanel-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;

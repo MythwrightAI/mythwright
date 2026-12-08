@@ -462,6 +462,7 @@ usual, and nothing changes for a project that makes no other: a project may also
 | O5 | Client: the switch, the key shown once, the setting, the views (said in the parts, `[[views]]`) | `telemetrypanel.mjs` | built 2026-12-07 |
 | O7 | §6.7: keys of a project's own for its services, beside its one key | API suite, CLI suite, `servicekeys.mjs` | built 2026-12-07 |
 | O8 | §10: what is received redacted before anything of it is kept | `received`'s `redacted.rs`, the API suite's `redacted.rs`, the CLI suite's `unredacted.rs`, `redactionpanel.mjs` | built 2026-12-07 |
+| O6 | §11: captured exports, kept redacted, downloaded and read again | `received`'s `captured.rs`, the API suite's `telemetried/captured.rs`, the CLI suite's `captured.rs`, `capturedpanel.mjs` | built 2026-12-07 |
 
 O2's cases:
 - each signal in each encoding;
@@ -542,8 +543,76 @@ table of cases.
   carried by no copy of the factory and taken away with the project: a copy hashes the same value to another text.
 - **The counts are of what was read**, a span or record the server then leaves out (§3) included, since it is
   redacted before that choice.
-- **O6** (card 1120, not built) keeps what was received raw through the same `Redacting`, so it is never raw of what
+- **O6** (card 1120, built, §11) keeps what was received through the same `Redacting`, so it is never raw of what
   this masks.
+
+## 11. Captured exports (O6), built
+
+Card mythwright-1120, built 2026-12-07. The owner: "i think I want captured exports". What a project's telemetry
+received is kept as it came, for a window the project says, to download and replay into another tool, and to read again
+into its tables after their contracts changed.
+
+**What is kept: what was decoded and redacted, written again as the OTLP JSON request it came as.** Decision 0021 has
+nothing kept unredacted, and O8's `Redacting` redacts what a decoder reads, a sink in front of the one that makes items.
+What a decoder passes over it never sees: a log record's attributes, a span's events but its exception's message, its
+links, a histogram's buckets. The bytes that came hold all of that, unredacted, so they are never kept. `received::
+redacted_captured` puts a sink of its own (`captured::Capturing`) behind the redaction and in front of the item
+builder: it writes down each resource, scope, span, metric, point and record as it is handed on, as OTLP's JSON
+encoding has it (ids in hex, 64-bit integers as strings, a double that is not finite as its name), whichever encoding
+the request came in. So a capture holds everything a row is made of, every span read (a child span and a record below
+the level among them), and nothing a project's rules mask; and read again by either decoder it makes the same items
+and leaves out the same (`received`'s `captured.rs` holds each signal to that in both encodings). Re-encoding was
+chosen over keeping the redacted items: items are what rows are made of, not a request another tool reads.
+
+**Where.** `received::archived`: a folder of the data folder's archive, `archive/otlp/<project>/`, beside the runs'
+archive, a file a day (of UTC) and signal, `<day>.<signal>.jsonl.gz`. Each request is one gzip member holding one line
+of JSON, its time the member's own (`MTIME`, to the second), so `zcat` of a file is the requests in the order they came,
+a line each. A member is appended whole, one write, after the request's events are kept, under one lock with every
+trim and removal; one cut short by a stop is its file's last, and reading stops there. The file is the owner's alone
+(0600, its folder 0700).
+
+**The setting** is O2's (`otlp.setting`), its pure part moved from `api` to `received::setting` so that the route, the
+captured routes and the night read it one way: `capture`, `{ on, days, bytes_per_day }`, off, 7 days (1 to 30) and
+64 MiB a day (at least 1 KiB) unless said, set by `PUT /api/otlp/{project}` and said as `otlp.set`. **Bytes a day** are
+counted as kept, compressed, over the project's three signals' files of the day; a request past them is received as
+ever and not captured (measured as `otlp.captured` with `how = full`). `GET /api/otlp/{project}` says `captured`:
+`bytes`, `files`, `from`, `today` and `full`, beside the setting.
+
+**Read** by whoever holds `records:read` and opens the project: `GET /api/projects/{id}/telemetry/captured?signal=&
+from=&to=`, one signal's window (milliseconds, to the second; all that is kept where neither is said) streamed as it is
+read, `application/x-ndjson`, a request a line: the file a tool that replays OTLP's JSON reads, or posted again a line at
+a time. A page has its browser save it, so it is a shown address (`served::carried::shown`). `mw api GET` prints such an
+answer as it came, never read as one value. Nothing of a capture is said in an event or a channel.
+
+**Read again** by whoever holds `records:write` and opens the project: `POST …/telemetry/captured/again` with
+`{ from?, to? }`, answered 202 at once and done in the background, one at a time a project. Each request of the window,
+of each signal, is made into items by the setting as it is now (its level; its redaction but its hashing, since a value
+kept hashed would be hashed again into another), split as O2 splits, and said on its signal's topic with `again: true`,
+its events one write, for the pipelines to make rows of by their contracts as they are now, a round each; an item's row
+is found by its key, so written again and never twice. It is not charged to the signal's buckets: a person asks for
+it, and what it says is bounded by the window. `otlp.captured.read` says when it ends: requests, events, items, the
+requests that could not be read, and why it stopped where it did.
+
+**Trimmed** on the project's night: `fill.expire`, its night's last step, first deletes the day files whose every
+request is older than `days` (a request is kept `days` days at least and a day more at most), the capture on or off,
+and says `otlp.captured.trimmed` with how many and their bytes; its output says `captured`. **Removed** with the project
+deleted for good (`trash::project_gone`), kept while it is in the Trash. A copy of the factory takes only the runs'
+archive, so it does not carry them.
+
+**The client**: Captured exports in the Spans, Metrics and Logs rows' details (`views/telemetrycaptured.tsx`), below
+Redaction: the switch, said first that what is kept carries what an application sent and to keep it short, the days and
+MiB a day, what is kept and since when, From and To days, a Download link for each signal, and Read again, which says
+what it read once the daemon says it is done.
+
+**What differs from the card.**
+- **Not packed by the night.** A capture is compressed as it is written, and kept days, not a year, so the night only
+  deletes it; nothing moves it into the runs' parts.
+- **Deleted, not through the Trash.** A capture is a copy of what its rows were made of, deleted at the end of a window
+  the project chose, as the journal deletes its events after 14 days (`housekept`); through the Trash it would be kept
+  longer than the window said.
+- **A day's file, not a window to the millisecond**: trimming is by whole days, and a window read is to the second.
+- **Its own setting's door**: the switch and its numbers are `PUT /api/otlp/{project}` (`mw api`), as O2's rates are,
+  and download and read again are beside the telemetry switch; `cli` has no room for a command.
 
 ## Rounds answered
 

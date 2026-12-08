@@ -23,6 +23,7 @@ runner = { workspace = true }
 hosting = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
+received = { workspace = true }
 runs = { workspace = true }
 studio = { workspace = true }
 typed = { workspace = true }
