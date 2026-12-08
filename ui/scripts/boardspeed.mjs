@@ -335,6 +335,9 @@ try {
   const drag = await watched();
   // Let go: the board takes the card in where it was let go, and what the change answers and the words that follow.
   await watch();
+  // The page's own move of the card, as it sends it: what the daemon is asked below is asked once this has been answered.
+  // On a busy machine the board showed the card in Done well before the daemon had been told, and was read too soon (card 986).
+  const movedOnto = page.waitForResponse((answer) => answer.request().method() === 'PATCH' && answer.url().endsWith(`/api/board/items/${carried}`) && (answer.request().postData() ?? '').includes('"status"'), { timeout: 60_000 });
   await page.mouse.up();
   await column(last).locator(`[data-card="${carried}"]`).waitFor({ state: 'attached' });
   const letGo = await watched();
@@ -370,6 +373,7 @@ try {
     // ---- what keeps it so -----------------------------------------------------------------------------------------------
     // The carried card is in Done, and the daemon says so.
     await column(last).locator(`[data-card="${carried}"]`).waitFor();
+    await movedOnto;
     const where = await page.evaluate(async (id) => (await (await fetch(`/api/board/items/${id}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).status, carried);
     expect(`the carried card in ${last}, got ${where}`, where === last);
     const done = DONE + 1;
