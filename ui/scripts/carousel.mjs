@@ -188,6 +188,14 @@ try {
   expect('Save in the viewer saving the one shown by its name', (await save.getAttribute('download')) === 'shot-board.png' && (await save.getAttribute('href')).includes(ids[0]));
   await settled(page);
   await page.screenshot({ path: `${out}/carousel-1-open-1280.png` });
+  // The one before and the next are a chevron alone, with no box behind it (card 1125: the owner, 2026-12-07).
+  const boxed = await viewer(page).locator('.carousel-step').evaluateAll((steps) =>
+    steps
+      .map((step) => ({ label: step.getAttribute('aria-label'), style: getComputedStyle(step) }))
+      .filter(({ style }) => style.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(style.borderTopWidth) > 0)
+      .map(({ label, style }) => `${label}: ${style.backgroundColor}, border ${style.borderTopWidth}`),
+  );
+  expect(`Previous and Next with no ground and no border, got ${boxed.join('; ')}`, boxed.length === 0);
   await viewer(page).getByRole('button', { name: 'Next', exact: true }).click();
   await showing(page, '2 of 6', 'shot-phone.png');
   await fitted(page, 'a picture taller than wide');
