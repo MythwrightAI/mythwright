@@ -7,8 +7,8 @@
 // saves at once. It holds nothing of the page, so that its cases can read
 // it.
 
-/** A topic's documents that are written in place. */
-export type DocName = 'body' | 'summary';
+/** A topic's documents that are written in place, and a row's page (card 1114, `rowpage.ts`). */
+export type DocName = 'body' | 'summary' | 'page';
 
 /**
  * Where the page asked the cursor to go, as it keeps it by its tab: into

@@ -11,7 +11,7 @@
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
 //! elsewhere (`contract`) and when a file of them is read again (`when`),
-//! a file's columns guessed (`guessed`) and the
+//! a file's columns guessed (`guessed`), a row's page (`paged`) and the
 //! columns a filter is asked of (`held`), what a behaviour's step did to a
 //! row and who the row is credited to (`through`), who alone writes the rows of
 //! a table kept by what keeps it (`kept`), what a change to a row was in words
@@ -54,6 +54,7 @@ pub mod icons;
 pub mod kept;
 pub mod mockups;
 pub mod models;
+pub mod paged;
 pub mod parts;
 pub mod reshaped;
 pub mod runs_kept;

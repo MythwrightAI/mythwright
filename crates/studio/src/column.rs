@@ -276,7 +276,7 @@ fn said(record: &Record, column: &str) -> bool {
 /// collection declares now ([`Collections::written_since`]).
 fn declared(collection: &Collection, mut records: Vec<Record>) -> Vec<Record> {
     for record in &mut records {
-        record.data.retain(|name, _| collection.field(name).is_some());
+        record.data.retain(|name, _| collection.field_or_page(name).is_some());
     }
     records
 }

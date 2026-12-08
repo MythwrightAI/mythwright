@@ -643,6 +643,12 @@ pub fn check(collection: &Collection, mut data: Map<String, Value>) -> Result<Ma
         }
         checked.insert(field.name.clone(), fit(&collection.project, &collection.name, field, value)?);
     }
+    // A row's page (`crate::paged`), kept where it says something.
+    if let (Some(field), Some(value)) = (collection.page_field(), data.remove(crate::paged::PAGE))
+        && !nothing(&value)
+    {
+        checked.insert(field.name.clone(), fit(&collection.project, &collection.name, field, value)?);
+    }
     Ok(checked)
 }
 
@@ -762,8 +768,11 @@ pub fn still_guarded(name: &str, was: &[Field], now: &[Field], by: &kernel::Prin
 
 /// Says that `name` is a field of a collection, or which ones are.
 pub fn known(collection: &Collection, name: &str) -> Result<()> {
-    if collection.field(name).is_some() {
+    if collection.field_or_page(name).is_some() {
         return Ok(());
+    }
+    if let Some(refused) = (name == crate::paged::PAGE).then(|| crate::paged::refused(collection)).flatten() {
+        return Err(Error::invalid(refused));
     }
     if let Some(stamp) = kernel::stamped::of(name) {
         return Err(Error::invalid(kernel::stamped::refused(stamp, &collection.name)));

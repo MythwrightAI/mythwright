@@ -1148,6 +1148,21 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   come across as one; under the cells that stay (z-index 1), over each one's words. `rowshade.mjs` holds it from the
   table and from the side panel, by the screen's pixels.
 
+## A row's page
+
+- Every row of a table people write has a page under its properties (card 1114, decision 0022, `views/rowpage.tsx`,
+  `rowpage.ts` with its cases), as Notion's database rows are pages: in its Details, under its fields and their
+  Save, the client's page editor (blocks, `/`, pictures pasted in), saving itself and written by several at once as a
+  wiki's page is (`useHolding`, `useLive`, `DocField` named `page`), over what names it, its stamps and Remove. Its
+  words are read with the row alone (a window says only `paged`), and again as the row is written elsewhere.
+- It is drawn wherever the row opens: in the drawer beside its table as a side peek (its line, its Open), and as a page
+  of its own in a tab (`{ kind: 'row' }`, `RowTab`, its title and its table at its head, at `/<project>/<table>/<id>`,
+  or `/<project>/tables/<table>/<id>` for a table called as a project's page is), which the drawer's Open in new tab
+  and Ctrl or Cmd (or the middle button) on the row's Open open. The tab is called what the row is, as last read.
+- Whoever may not write the row reads its page; a table whose rows only what keeps it writes (a pipeline's) shows its
+  form read and its page read under it. A board's card, a wiki's page, a library's document and mockups have their own
+  pages; a table kept as files or by a store service has none. Client check `rowpage.mjs`.
+
 ## A view read a page at a time
 
 - **A view says how many rows a page shows, or Off, or nothing** (`pages`, Notion's load limit; cards

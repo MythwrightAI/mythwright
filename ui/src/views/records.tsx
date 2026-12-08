@@ -72,6 +72,8 @@ import { count as chosenCount, NONE, without } from '../rowschosen.ts';
 import type { Chosen } from '../rowschosen.ts';
 import { rowsApi } from '../rowsapi.ts';
 import { mayChoose } from '../icons.ts';
+import { hasPage } from '../rowpage.ts';
+import { openRowTab, RowPage } from './rowpage.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -93,14 +95,18 @@ export function openRow(project: string, name: string, row: Row, back?: () => vo
     title: String((called && row.data[called.name]) || row.id),
     body: () => <One key={row.id} project={project} name={name} row={row} back={back} at={at} />,
     gone: goneBy(() => api.record(row.id)),
-    page: pageOfRow(project, table, row.id),
+    page: pageOfRow(project, table, row),
   };
 }
 
-/** The page a row is on: its form over its table, where its table is shown as rows; a document, a card or mockups have their own ways. */
-function pageOfRow(project: string, table: Collection | undefined, row: string): Paged | undefined {
+/**
+ * The page a row is on: a page of its own where it has one (card 1114), else its form over its table where its table
+ * is shown as rows; a document, a card or mockups have their own ways.
+ */
+function pageOfRow(project: string, table: Collection | undefined, row: Row): Paged | undefined {
   if (!table || table.name === 'board' || table.store === 'documents' || table.store === 'mockups') return undefined;
-  return { tab: { kind: 'table', project, name: table.name }, row };
+  if (hasPage(table)) return { tab: { kind: 'row', project, name: table.name, id: row.id, title: knownBy(row, table.fields) || row.id } };
+  return { tab: { kind: 'table', project, name: table.name }, row: row.id };
 }
 
 /**
@@ -385,7 +391,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   // A field that names a record of this table is chosen from its own rows.
   const named: Named = { ...others, [name]: { fields: table.fields, rows: rows ?? [] } };
   // Several opened one after another (the chosen rows' Open each), each form has the way to the next and back at its head.
-  const open = (row: Row, _apart?: boolean, steps?: { rows: Row[]; at: number }) => {
+  const open = (row: Row, apart?: boolean, steps?: { rows: Row[]; at: number }) => {
+    // Ctrl or Cmd, or the middle button, on its Open: a row with a page opens as that page, in a tab (card 1114).
+    if (apart && hasPage(table)) return openRowTab(project, name, row);
     // From the drawer, its form takes the table's place there, and gives it back.
     if (aside) return openRow(project, name, row, () => openAside(project, name));
     drawer.value = {
@@ -422,7 +430,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       ),
       gone: goneBy(() => api.record(row.id)),
       // The row it is the page of, which the table marks (card 976).
-      page: pageOfRow(project, table, row.id),
+      page: pageOfRow(project, table, row),
     };
   };
   // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
@@ -616,6 +624,14 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
       </div>
     </div>
   );
+  // A row's page (card 1114), under its properties and their Save, over what else is said of it and Remove.
+  const table = (collections.value[project] ?? []).find((each) => each.name === props.name);
+  const paged = table !== undefined && hasPage(table) ? table : null;
+  const saving = !closed && !kept && (
+    <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
+      Save
+    </button>
+  );
   return (
     // One row of tabs at the top, as a card's form has them: Details, which is the form and what takes the row away;
     // what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
@@ -664,6 +680,10 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
             })}
           </Fragment>
         ))}
+        {paged && saving && <div class="row row-page-save">{saving}</div>}
+      </div>
+      {paged && <RowPage table={paged} row={row} />}
+      <div class={paged ? 'form row-page-foot' : 'form'}>
         {/* What names it, of each relation turned on to show on its table (card 851). */}
         <NamedLines record={row.id} project={project} />
         <StampsDetails row={row} fields={fields} people={people} />
@@ -687,9 +707,7 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
               Remove this {what}
             </button>
             <span class="grow" />
-            <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
-              Save
-            </button>
+            {!paged && saving}
           </div>
         )}
       </div>

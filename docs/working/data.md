@@ -739,6 +739,31 @@ table, pinned as `name@version`.
   a case of both `found::shows_sql` and `found::shown`, and goes into the
   mark.
 
+## A row's page
+
+- Every row of a table the journal keeps (`store: local`) has a page, as Notion's database rows are pages (card 1114,
+  decision 0022): Markdown kept in the row's data as `page`, a `document` field no table declares
+  (`typed::paged`, `Collection::page_field`, `field_or_page`, `fields_and_page`). It is checked as a document is,
+  never required, and offered by `fields::known` and kept by `fields::check` and every read that keeps only what a
+  table declares (`field_or_page` in `studio::collections`, `column`, `trash`). A window never carries it: a row
+  whose page says something is handed with `paged: true` (`studio::window::handed`), and the row read alone
+  (`GET /api/records/{id}`) has it.
+- Being a field of the row, it is everything the row is: written in the write of its event, a line of its history
+  (`changed its page`, never said from and to) with its earlier text (`studio::earlier` over `fields_and_page`), found
+  by search as the row's words (`served::indexed::text_of`), into the Trash and back with the row, carried by a copy
+  and a move, read and written by whoever may read and write the row. No table step: it is a key of the data.
+- Which tables have one is `Paged`: a board's card, a page of a wiki, a library's document, a mockup and a table that
+  declares `page` itself are pages already (`Own`); a table kept as files or by a store service has none, and a write
+  of one is refused saying so (`Outside`, `paged::refused`); a table only what keeps it writes has its pages read and
+  written only by what keeps it (`Kept`, refused at every door as its other fields are). `page` is not reserved: a
+  column called so (a flashcard's Page) stands, and its table's rows have no page beside it.
+- It is written in place and together as a wiki's page body is, through the same doors by the row's id
+  (`topics::rowpage`: `PATCH /api/pages/{id}` with `fields: { page }`, `base`, `sitting`; `…/live`, `…/live/steps`,
+  `…/live/here` with `field: page`): a save is a change of the row (`Records::checked`, `write`), put together a line
+  at a time with what was written elsewhere meanwhile (`kernel::merged`), and a room's steps are passed on as
+  `topic.live.steps` naming the row and its `table`. Any other field of the row is refused there, and changed as any
+  row's. API suite `rowpages.rs`.
+
 ## Deleting goes through the Trash
 
 - Something new that deletes goes through the Trash. What is deleted is

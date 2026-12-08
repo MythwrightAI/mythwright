@@ -75,7 +75,7 @@ async fn save(
     let sent = fields.clone();
     let (record, conflicts) = keeper(&app).save(&app.live, &id, fields, &base, sitting, &who).await?;
     if let Some((room, version)) = live {
-        for field in ["body", "summary"] {
+        for field in ["body", "summary", typed::paged::PAGE] {
             let kept = record.data.get(field).and_then(Value::as_str);
             if kept.is_some() && sent.get(field).and_then(Value::as_str) == kept {
                 app.live.saved(&record.id, field, (&room, version), kept.unwrap_or_default());

@@ -1,0 +1,10 @@
+/* A row's page (card 1114, `views/rowpage.tsx`): under the row's properties and their Save, over what else is said of
+   it, set apart from both by a line; and a row as a page of its own, in a tab, its title and its table at its head. */
+.row-page { margin: 14px 0 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.row-page .row-page-text { min-height: 96px; }
+.row-page-save { margin-top: 6px; }
+.row-page-foot { margin-top: 0; }
+.row-tab { display: flex; flex-direction: column; min-height: 0; }
+.row-tab-body { max-width: 880px; width: 100%; }
+.row-tab-title { margin: 0; overflow-wrap: anywhere; }
+.row-tab-table { margin-left: 10px; color: var(--dim); }

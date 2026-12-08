@@ -653,7 +653,7 @@ impl Collections {
         // It is left out here and gone for good the next time each is
         // written.
         for record in &mut records {
-            record.data.retain(|name, _| collection.field(name).is_some());
+            record.data.retain(|name, _| collection.field_or_page(name).is_some());
         }
         Ok(records)
     }
@@ -795,7 +795,7 @@ impl Collections {
             _ => self.kept(collection, i64::MIN).await?.into_iter().find(|record| record.id == id),
         };
         Ok(found.map(|mut record| {
-            record.data.retain(|name, _| collection.field(name).is_some());
+            record.data.retain(|name, _| collection.field_or_page(name).is_some());
             record
         }))
     }
