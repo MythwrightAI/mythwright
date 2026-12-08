@@ -73,33 +73,13 @@ async fn save(
         }
     };
     let sitting = kernel::topics::sitting_said(body.get("sitting")).map_err(Error::invalid)?;
-    // Saved by a page writing with others, of the document at a version: the room holds what the document says there as
-    // its text, which is what the save names (`live.text`) where the text saved holds steps the room had not yet taken
-    // (card 1063), and otherwise what was kept, where it was written as it was sent.
+    // Saved by a page writing with others, of the document at a version: the room holds what it says there (`live`).
     let live = topics::live::asked(&body)?;
-    let documents: Vec<&str> = ["body", "summary", typed::paged::PAGE]
-        .into_iter()
-        .filter(|field| fields.contains_key(*field))
-        .collect();
-    if live.as_ref().is_some_and(|at| at.text.is_some()) && documents.len() > 1 {
-        return Err(Error::invalid(
-            "`live.text` is what one document says at the version named: save one document at a time with it",
-        )
-        .into());
-    }
+    let documents = topics::live::documents(&fields, live.as_ref())?;
     let sent = fields.clone();
     let (record, conflicts) = keeper(&app).save(&app.live, &id, fields, &base, sitting, &who).await?;
     if let Some(at) = live {
-        for field in documents {
-            let kept = record.data.get(field).and_then(Value::as_str);
-            match (&at.text, kept) {
-                (Some(text), _) => app.live.saved(&record.id, field, (&at.room, at.version), text),
-                (None, Some(kept)) if sent.get(field).and_then(Value::as_str) == Some(kept) => {
-                    app.live.saved(&record.id, field, (&at.room, at.version), kept);
-                }
-                _ => {}
-            }
-        }
+        app.live.saved_as(&record, &sent, &documents, &at);
     }
     let mut answer = json!({ "page": topics::shown(&record) });
     if !conflicts.is_empty() {

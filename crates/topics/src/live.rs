@@ -319,6 +319,47 @@ pub fn asked(body: &Value) -> Result<Option<SavedAt>, kernel::Error> {
     }
 }
 
+/// The documents a save sends that a room may be of; refused where it names one text for the room and sends several.
+pub fn documents(
+    fields: &serde_json::Map<String, Value>,
+    at: Option<&SavedAt>,
+) -> Result<Vec<&'static str>, kernel::Error> {
+    let documents: Vec<&'static str> = ["body", "summary", typed::paged::PAGE]
+        .into_iter()
+        .filter(|field| fields.contains_key(*field))
+        .collect();
+    if at.is_some_and(|at| at.text.is_some()) && documents.len() > 1 {
+        return Err(kernel::Error::invalid(
+            "`live.text` is what one document says at the version named: save one document at a time with it",
+        ));
+    }
+    Ok(documents)
+}
+
+impl Rooms {
+    /// A save of `documents` (as `sent`) came to `record`: the room of each holds what it says at the version named,
+    /// which is the text the save names (`text`) where the text saved holds steps the room had not yet taken (card
+    /// 1063), and otherwise what was kept, where it was written as it was sent.
+    pub fn saved_as(
+        &self,
+        record: &studio::Record,
+        sent: &serde_json::Map<String, Value>,
+        documents: &[&str],
+        at: &SavedAt,
+    ) {
+        for field in documents {
+            let kept = record.data.get(*field).and_then(Value::as_str);
+            match (&at.text, kept) {
+                (Some(text), _) => self.saved(&record.id, field, (&at.room, at.version), text),
+                (None, Some(kept)) if sent.get(*field).and_then(Value::as_str) == Some(kept) => {
+                    self.saved(&record.id, field, (&at.room, at.version), kept);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 /// A whole number of nought or more `body` says under `key`, where it says one.
 pub fn number(body: &Value, key: &str) -> Result<Option<u64>, kernel::Error> {
     match body.get(key) {
