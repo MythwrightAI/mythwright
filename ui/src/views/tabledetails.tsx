@@ -232,7 +232,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   });
   const said = edited ? saidOf(edited) : null;
   return (
-    <section class="table-tools-part table-details" aria-label="Details">
+    <section class="table-tools-part table-details" aria-label="Settings">
       {view.top}
       {groups.map((group) => (
         <Group key={group.heading} heading={group.heading}>

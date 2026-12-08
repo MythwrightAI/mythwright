@@ -61,8 +61,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'drawer.close', name: 'Close what is open over the page', context: 'anywhere' },
   { id: 'tools.fold', name: 'Collapse or expand the Tools panel', context: 'anywhere' },
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
-  // A table's, a library's or a board's Details, which its head's gear held (`views/tabledetails.tsx`).
-  { id: 'tools.details', name: 'Details of this page, in its Tools panel', context: 'anywhere' },
+  // A table's, a library's or a board's Settings, the list its head's gear opens beside it (`views/tabledetails.tsx`).
+  { id: 'tools.settings', name: 'Settings of this page', context: 'anywhere' },
   // A document's properties, at the top of Details in its tool window (`propsasked.ts`): opened there, or closed.
   { id: 'page.properties', name: 'Properties of this document, in its Details', context: 'anywhere' },
   // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.

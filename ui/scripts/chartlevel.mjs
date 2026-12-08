@@ -377,7 +377,7 @@ try {
   await page.locator('.view .view-head h1').first().click();
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
-  await page.keyboard.type('Details of this page');
+  await page.keyboard.type('Settings of this page');
   await page.keyboard.press('Enter');
   const tools = page.locator('.table-with > .table-tools');
   await tools.locator('.table-details .table-detail[data-line="layout"]').click();

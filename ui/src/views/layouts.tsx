@@ -390,7 +390,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         <button
           type="button"
           class="ghost layout-to-panel"
-          title={`Open the ${settings ? 'settings' : 'layout'} in the Tools panel beside the table, which stays open as it is changed`}
+          title={`Open the ${settings ? 'settings' : 'layout'} in Settings beside the table, which stays open as it is changed`}
           onClick={() => {
             onClose();
             onPanel();

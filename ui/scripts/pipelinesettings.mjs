@@ -6,7 +6,7 @@
 //
 // Ada's shop fills Build times and Merge trains from what a script says, and has a channel. The page's head holds its
 // title, Copy link, Pin and the gear, called Settings to whoever points at it, and nothing else: no New pipeline that
-// fills a table, no Smart connect…, no Layout. The gear opens the Tools panel beside the page, headed Details as a
+// fills a table, no Smart connect…, no Layout. The gear opens the Tools panel beside the page, headed Settings as a
 // table's is, the gear pressed while it is open: View settings first (Layout first among them, and nothing that is a
 // table's of the daemon alone: no Dependencies, no Copy link to view), then Pipelines (New pipeline that fills a table,
 // Smart connect…), Pin, and Activity last. Its Layout laid out as a graph draws the graph, and as a table again the
@@ -91,7 +91,7 @@ try {
   // ── The panel: the view's settings, then what the page makes, its pins and its project's Activity ──
   await openDetails(page);
   expect('the gear pressed while its panel is open', (await gear.getAttribute('aria-pressed')) === 'true');
-  expect(`the panel headed Details, got ${await toolsOf(page).locator('.tools-title').innerText()}`, (await toolsOf(page).locator('.tools-title').innerText()).trim() === 'Details');
+  expect(`the panel headed Settings, got ${await toolsOf(page).locator('.tools-title').innerText()}`, (await toolsOf(page).locator('.tools-title').innerText()).trim() === 'Settings');
   const groups = await detailGroups(page);
   const said = JSON.stringify(groups);
   const headings = groups.map((one) => one.heading);

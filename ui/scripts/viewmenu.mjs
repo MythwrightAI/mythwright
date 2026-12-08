@@ -184,7 +184,7 @@ try {
   await choose(page, 'Settings');
   const laying = toolsOf(page).locator('.table-details');
   await laying.waitFor();
-  expect('the Tools panel open at its list, Details', (await toolsOf(page).locator('.tools-title').textContent()) === 'Details');
+  expect('the Tools panel open at its list, Settings', (await toolsOf(page).locator('.tools-title').textContent()) === 'Settings');
   expect('the settings of the view the menu was opened on', (await laying.getByLabel('What this view is called', { exact: true }).inputValue()) === 'Recent');
   expect('the keyboard in the panel, on the view\'s name', await laying.getByLabel('What this view is called', { exact: true }).evaluate((one) => one === document.activeElement));
   await closeTools(page);

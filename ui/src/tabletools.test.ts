@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { atOf, backOf, headOf, keeping, keptOf, steppedTo, toolSaid } from './tabletools.ts';
 
-test('the panel is one list, Details, and each part it opens is headed by what its line says', () => {
-  assert.equal(headOf(''), 'Details');
+test('the panel is one list, Settings, as the gear that opens it is called, and each part it opens is headed by what its line says', () => {
+  assert.equal(headOf(''), 'Settings');
   assert.equal(headOf('layout'), 'Layout');
   assert.equal(headOf('properties'), 'Property visibility');
   assert.equal(headOf('filter/2'), 'Filter', 'a condition of the filter is part of Filter');
   assert.equal(headOf('edit/points/type'), 'Edit properties');
   assert.equal(headOf('archived'), 'Archived rows');
-  assert.equal(headOf('nothing'), 'Details');
+  assert.equal(headOf('nothing'), 'Settings');
 });
 
 test('the way back goes one step nearer the list, and from a part to the list', () => {

@@ -887,8 +887,8 @@ checks in `client-checks.md`.
   its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
   project's Activity and Measurements); and Last edited (who and when, `saidOf(..).detail`, what it
   leaves out as its title). No Copy link but the view's (the page's is the head's link button). A
-  line is never cut short, its word going under it at the right. The palette's *Details of this
-  page, in its Tools panel* (`tools.details`) opens the panel at its list on the page in front, with
+  line is never cut short, its word going under it at the right. The palette's *Settings of this
+  page* (`tools.settings`) opens the panel at its list on the page in front, with
   the keyboard on the view's name.
 - **The Pipelines page's settings are its Tools panel** (card 883; the owner: "the two buttons on the left and the layout
   should be in the settings button and that should open a drawer"): its head holds Copy link, Pin and the gear alone;

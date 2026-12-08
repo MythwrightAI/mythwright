@@ -1,10 +1,10 @@
-// The Tools panel beside a table as one list, Details, walked by keys and by pointer.
+// The Tools panel beside a table as one list, Settings, walked by keys and by pointer.
 //
 //   DAEMON=../target/debug/factory node scripts/toolslist.mjs [out-dir]
 //
 // A project has a table of stock whose view everybody sees. Held here:
 //
-//   - the palette's Details of this page opens the panel at its list with the
+//   - the palette's Settings of this page opens the panel at its list with the
 //     keyboard on the view's name; the arrows go line by line and stop at
 //     either end, Home and End go to the first and the last;
 //   - Enter on Filter opens it in the list's place, headed Filter, with the
@@ -129,7 +129,7 @@ try {
   const panel = (page) => page.locator('.table-with > .table-tools');
   const atRest = (page) => page.locator('.table-with > .table-tools[data-rest]');
   const title = (page) => panel(page).locator('.tools-title');
-  /** Waits for the panel's head to say what shows: Details at its list, else the part's name. */
+  /** Waits for the panel's head to say what shows: Settings at its list, else the part's name. */
   const shows = (page, name) =>
     page
       .waitForFunction((name) => document.querySelector('.table-tools .tools-title')?.textContent === name, name, { timeout: 10_000 })
@@ -185,10 +185,10 @@ try {
   await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
-  await page.keyboard.type('Details of this page');
+  await page.keyboard.type('Settings of this page');
   await page.keyboard.press('Enter');
   await atRest(page).waitFor();
-  await shows(page, 'Details');
+  await shows(page, 'Settings');
   await keyedTo(page, (now) => now === '|What this view is called', "the view's name");
   expect('no way back at the list, which is where the panel begins', (await panel(page).locator('.tools-back').count()) === 0);
   await page.keyboard.press('ArrowDown');
@@ -211,7 +211,7 @@ try {
   expect(`Filter to say there is none, got ${await hint(page, 'filter')}`, (await hint(page, 'filter')) === 'None');
   await page.keyboard.press('Enter');
   await shows(page, 'Filter');
-  expect('the way back at the head of a part', (await panel(page).getByRole('button', { name: 'Back to Details' }).count()) === 1);
+  expect('the way back at the head of a part', (await panel(page).getByRole('button', { name: 'Back to Settings' }).count()) === 1);
   await keyedTo(page, (now) => now === 'filter/add|Add a filter', 'Add a filter');
   await page.keyboard.press('Enter');
   await keyedTo(page, (now) => now === '|Filter by', 'the box the column is typed in');
@@ -233,7 +233,7 @@ try {
   await keyedTo(page, (now) => now.startsWith('filter/0|'), 'the condition it came back from');
   expect(`the condition's line to say it, got ${await focused(page)}`, /Status: doing/.test(await focused(page)));
   await page.keyboard.press('Escape');
-  await shows(page, 'Details');
+  await shows(page, 'Settings');
   await keyedTo(page, (now) => now === 'filter|Filter', 'Filter, which it came back from');
   expect(`Filter to say what is held to, got ${await hint(page, 'filter')}`, (await hint(page, 'filter')) === '1 filter');
 
@@ -248,9 +248,9 @@ try {
   await panel(page).locator('.tune-sort select').nth(1).selectOption('down');
   await rowsAre(page, ['3', '1', '5'], 'sorted by points, most first, from the panel');
   await page.locator('.view-chip[data-chip="sort"]', { hasText: 'Points ↓' }).waitFor();
-  await panel(page).getByRole('button', { name: /^Back to Details/ }).focus();
+  await panel(page).getByRole('button', { name: /^Back to Settings/ }).focus();
   await page.keyboard.press('Backspace');
-  await shows(page, 'Details');
+  await shows(page, 'Settings');
   await keyedTo(page, (now) => now === 'sort|Sort', 'Sort, which it came back from');
   expect(`Sort to say what it is sorted by, got ${await hint(page, 'sort')}`, (await hint(page, 'sort')) === 'Points ↓');
 
@@ -263,8 +263,8 @@ try {
   await page.screenshot({ path: `${out}/toolslist-3-group.png` });
   await panel(page).getByRole('radio', { name: 'None', exact: true }).click();
   await page.locator('.table-main .bands-head').first().waitFor({ state: 'detached' });
-  await panel(page).getByRole('button', { name: 'Back to Details' }).click();
-  await shows(page, 'Details');
+  await panel(page).getByRole('button', { name: 'Back to Settings' }).click();
+  await shows(page, 'Settings');
 
   await line(page, 'layout').click();
   await shows(page, 'Layout');
@@ -275,8 +275,8 @@ try {
   await page.screenshot({ path: `${out}/toolslist-4-layout.png` });
   await panel(page).getByRole('radio', { name: 'Table', exact: true }).click();
   await rowsAre(page, ['3', '1', '5'], 'a table again');
-  await panel(page).getByRole('button', { name: 'Back to Details' }).click();
-  await shows(page, 'Details');
+  await panel(page).getByRole('button', { name: 'Back to Settings' }).click();
+  await shows(page, 'Settings');
   expect(`Layout to say it is a table, got ${await hint(page, 'layout')}`, (await hint(page, 'layout')) === 'Table');
 
   await panel(page).locator('.table-detail', { hasText: 'Edit properties' }).click();
@@ -300,8 +300,8 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.table-main table.grid thead .grid-head .truncate')].some((one) => one.textContent === 'Shelf'));
   await panel(page).locator('.table-detail[data-line="edit/shelf"]').waitFor();
   expect(`the table's heads to say the column called something else and the one added, got ${(await heads(page)).join(', ')}`, (await heads(page)).includes('Score') && (await heads(page)).includes('Shelf'));
-  await panel(page).getByRole('button', { name: 'Back to Details' }).click();
-  await shows(page, 'Details');
+  await panel(page).getByRole('button', { name: 'Back to Settings' }).click();
+  await shows(page, 'Settings');
 
   // ── The draft taken away: the panel's lines say so, as the chips do ──
   await draft.getByRole('button', { name: 'Reset', exact: true }).click();
@@ -318,8 +318,8 @@ try {
   await line(page, 'filter').click();
   await panel(page).locator('.table-detail[data-line="filter/add"]').waitFor();
   await page.screenshot({ path: `${out}/toolslist-7-${other}-part.png` });
-  await panel(page).getByRole('button', { name: 'Back to Details' }).click();
-  await shows(page, 'Details');
+  await panel(page).getByRole('button', { name: 'Back to Settings' }).click();
+  await shows(page, 'Settings');
   await page.screenshot({ path: `${out}/toolslist-8-${other}.png` });
   await page.emulateMedia({ colorScheme: scheme });
 
@@ -330,7 +330,7 @@ try {
   await small.locator('.view .table-main table.grid').or(atRest(small)).first().waitFor();
   if ((await panel(small).count()) === 0) await small.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).tap();
   await atRest(small).waitFor();
-  await shows(small, 'Details');
+  await shows(small, 'Settings');
   const over = await small.evaluate(() => {
     const { left, right, bottom } = document.querySelector('.table-tools').getBoundingClientRect();
     return { left, right, bottom, width: window.innerWidth, height: window.innerHeight };
@@ -341,7 +341,7 @@ try {
   await small.screenshot({ path: `${out}/toolslist-9-phone.png` });
   await line(small, 'filter').tap();
   await shows(small, 'Filter');
-  expect('in a part, the way back is to the list alone', (await panel(small).getByRole('button', { name: 'Back to the table' }).count()) === 0 && (await panel(small).getByRole('button', { name: 'Back to Details' }).count()) === 1);
+  expect('in a part, the way back is to the list alone', (await panel(small).getByRole('button', { name: 'Back to the table' }).count()) === 0 && (await panel(small).getByRole('button', { name: 'Back to Settings' }).count()) === 1);
   await panel(small).locator('.table-detail[data-line="filter/add"]').tap();
   await panel(small).locator('.tune-pick-box').fill('Status');
   await small.keyboard.press('Enter');
@@ -351,8 +351,8 @@ try {
   await small.screenshot({ path: `${out}/toolslist-10-phone-filter.png` });
   await panel(small).getByRole('button', { name: 'Back to Filter' }).tap();
   await shows(small, 'Filter');
-  await panel(small).getByRole('button', { name: 'Back to Details' }).tap();
-  await shows(small, 'Details');
+  await panel(small).getByRole('button', { name: 'Back to Settings' }).tap();
+  await shows(small, 'Settings');
   expect(`Filter to say what is held to on the phone, got ${await hint(small, 'filter')}`, (await hint(small, 'filter')) === '1 filter');
   await panel(small).getByRole('button', { name: 'Back to the table' }).tap();
   await panel(small).waitFor({ state: 'detached' });

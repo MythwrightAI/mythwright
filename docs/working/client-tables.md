@@ -637,11 +637,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `ui/src/tabletools.ts` with cases. It is opened by the gear at the end of the head's row (`tool`
   of `TableActs`, handed to `PageActs`, called Page settings, its tip Settings; the owner, 2026-12-03: "make the side
   panel a gear icon"), at its list by a view tab's
-  Settings (`onTool` of `ViewsHead`) and by the palette's `tools.details` (both give it the
+  Settings (`onTool` of `ViewsHead`) and by the palette's `tools.settings`, Settings of this page (both give it the
   keyboard, `askTools`), and at Layout by the drawer's popover's Open in the panel. Such a page's
   head has no Layout button (the owner, 2026-12-01): the layout is a line of the panel; a table in
   the drawer, which has no panel, keeps the button and its popover.
-- **It is one list, Details, with no tabs** (card 724, after Notion's view settings): the view's
+- **It is one list, Settings, with no tabs** (card 724, after Notion's view settings; called Details until card
+  1106, the owner: "when hovering the gear icon it says settings but the panel says details", so its head, the
+  region its list is and the palette's command say Settings, and the panel itself is Page settings, as the gear is): the view's
   name written in place at the top, then a group per heading, each heading over its lines, each line
   quiet with its mark, its name and at its end how it is or what it opens (`TableDetails` in
   `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
@@ -799,7 +801,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   chart it was. A blueprint may declare one (`views.*.chart`, `docs/blueprints.md`). What it names is
   checked as the view is declared or saved (`View::shows`), each refusal a sentence, never as it is
   kept: a column taken away is taken out of it (`Chart::forget`), and the view stays.
-- **It is set up under Layout in the Tools panel's Details**: choosing the Chart tile shows its
+- **It is set up under Layout in the Tools panel's Settings**: choosing the Chart tile shows its
   settings in the same part (`ChartSettings` in `views/chartpart.tsx`, handed as `chart` of
   `LayoutMenuProps`, so the drawer's Layout popover has them too): the kind, X axis, Time of day where
   the x axis is a date, Count, the y axis's columns as chips, Colour by and Log scale. Each change is a
