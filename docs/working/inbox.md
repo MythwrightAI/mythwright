@@ -724,7 +724,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the column itself change; a phone's width keeps it at the head's left.
   `toolsline.mjs` checks it.
 - **The tools line never wraps** (`FoldedTools` in `views/toolsfolded.tsx`,
-  the order in `toolsfold.ts` with its cases): measured as it is laid out,
+  the order in `toolsfold.ts` with its cases; measured and folded by
+  `useFolding` and `FoldMenu` in `views/foldrow.tsx`, which the composer's bar
+  uses too, see client.md): measured as it is laid out,
   what does not fit goes under "…" at the row's end, the block of code first
   and the rest from the row's end inward, Comment last of all; given more
   room, all are tried again. "…" opens a menu of what dropped (the kind of
@@ -738,7 +740,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   that nothing moves as the line comes and goes with the tools. The held head's
   ground is still the page's across its whole width. Since the row no longer
   grows with its room, `FoldedTools` watches the room it is laid in to try
-  every tool again. `toolsfolded.mjs` checks the ends by boxes.
+  every tool again where it grew (one that narrows is measured again, and more
+  drop: a room as wide as what is in it, letting all back as it narrowed,
+  never settled). `toolsfolded.mjs` checks the ends by boxes.
 - **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
   Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
   neither (`write/tooled.ts`).

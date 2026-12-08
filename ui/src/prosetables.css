@@ -17,7 +17,10 @@
 * + .prose-table-frame { margin-top: calc(10px * var(--density)); }
 .prose-table-box { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 .prose-table { width: 100%; border-collapse: collapse; font-size: 0.94em; line-height: 1.4; white-space: normal; border-top: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); }
-.prose-table th, .prose-table td { padding: calc(5px * var(--density)) 12px; border-bottom: 0; text-align: left; vertical-align: top; overflow-wrap: normal; }
+/* A word is never broken, whatever the words round the table may do (a message breaks a long one, `.message .body`):
+   each column is at least as wide as its longest word, and a table that is then wider than its room scrolls across in its
+   own box (card 1071; the owner, of a phone's width, where a cell's words stood a letter a line). */
+.prose-table th, .prose-table td { padding: calc(5px * var(--density)) 12px; border-bottom: 0; text-align: left; vertical-align: top; overflow-wrap: normal; word-break: normal; }
 .prose-table th:first-child, .prose-table td:first-child { padding-left: 2px; }
 .prose-table th:last-child, .prose-table td:last-child { padding-right: 2px; }
 .prose-table th { position: static; background: none; color: var(--text); font-size: inherit; font-weight: 650; letter-spacing: normal; text-transform: none; border-bottom: 1px solid var(--dim); vertical-align: bottom; }
@@ -25,6 +28,12 @@
 .prose-table .align-center { text-align: center; }
 .prose-table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
 .prose-table td code { white-space: nowrap; }
+
+/* In a message a table that scrolls across holds its first column, which says what each row is, on the message's own
+   ground (`--said-ground`, `style.css`); the shade that says there is more to the left is at that column's edge. */
+.message .prose-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--said-ground); }
+.message .wider:has(.prose-table)::before { content: none; }
+.message .wider[data-more-left] .prose-table :is(th, td):first-child { box-shadow: 8px 0 8px -8px color-mix(in srgb, var(--text) 40%, transparent); }
 
 /* A diagram's box marks its edges as a table's does; one that scrolls says it can be pressed to be opened whole. */
 .diagram-frame { margin: 0; }

@@ -693,6 +693,28 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Alt) it is saved at once, as a link is. It is put on the page's body: the strip over the box is a layer of its own,
   under the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
+- **The bar is one line at any width** (card 1071; the owner, 2026-12-07, of #lifeos at a phone's width, where it was
+  cut off: "make sure we make the composer bar responsive"). Attach, Bold, Link, Bulleted list and Send are always on
+  it; the rest drop off as the room narrows (the block of code first, then code, quotation, numbered list, the kind of
+  line, strikethrough, underline, moving the box into the panel and italic last: `COMPOSER_DROPS` in `toolsfold.ts`,
+  with cases) into "…" (More tools), which offers them in the bar's own order, the kind of line as Text and each
+  heading, by the keys as by a press (`views/composerfold.tsx` over `views/foldrow.tsx`, as a page's tools are). It is
+  measured by its parts' boxes (`spills`), not by how far it scrolls, which the tips drawn over its tools would count;
+  folded anew as the box moves into the panel and back and as it is emptied. The formatting row never shrinks (it was a
+  shrinking flex item, its tools drawn over "…"), and in a panel the box may be narrower than its tools
+  (`.composer.wide { min-width: 0 }`), or the room would narrow as they dropped. On a phone the tools stand at the
+  left, the rule, moving into the panel and Send at the right; nothing scrolls. The box where one writes is as wide as
+  the composer. A menu put on the page's body (`Floating` in `offered.tsx`) is placed again as what it is beside
+  scrolls but not as it scrolls itself, so a long "…" on a short phone scrolls.
+- **A table in a message keeps its words whole** (card 1071; the owner: "better table handling"; a cell's words stood a
+  letter a line at a phone's width, `.message .body`'s `word-break: break-word` reaching into the cells). Its cells
+  say `word-break: normal` (`prosetables.css`), so a column is at least as wide as its longest word, and a table wider
+  than the message scrolls across in its own box (`views/wider.tsx`) with its first column held (`position: sticky` on
+  the message's ground, `--said-ground` in `style.css`) and the shade at that column's edge. On a phone the Chart
+  button stands over the table's top right rather than beside it, leaving the table the message's width. A table of
+  two columns stays a table: tried as a block of pairs per row at 320 wide, it lost its headings and changed shape
+  with the width, while as a table its words already fit whole at 320.
+- `squeezed.mjs` checks the bar and the tables at 390 and 320 wide, and a desk's at 1280 and in a thread.
 - `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
 
 ## Changes made in turn

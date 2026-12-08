@@ -171,6 +171,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-page-head > .topic-editing-tools > .tools-folded { padding: 0 var(--tools-reach) var(--tools-under); margin: 0 calc(-1 * var(--tools-reach)) calc(-1px - var(--tools-under)); border-bottom: 1px solid var(--line); }
 .tools-folded > .format { flex: none; flex-wrap: nowrap; overflow: visible; }
 .tools-more { flex: none; color: var(--dim); letter-spacing: 0.05em; }
+.tools-more-menu { overflow-y: auto; overscroll-behavior: contain; }
 .tools-more-menu button { display: flex; gap: 16px; justify-content: space-between; width: 100%; text-align: left; }
 /* Beginning and ending where the article's reading column's text does (`useOverColumn` in views/topicheld.tsx, which
    measures where the column is): over the text, not over its Contents, however the page stands; what does not fit in
