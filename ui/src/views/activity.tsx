@@ -88,7 +88,8 @@ export function Activity() {
   const byId = useMemo(() => new Map((instances ?? []).map((one) => [one.id, one])), [instances]);
 
   return (
-    <div>
+    // While Processes shows, the page is as tall as the window and its card reaches the window's foot (card 1104).
+    <div class={showing === 'processes' ? 'activity-page activity-filled' : 'activity-page'}>
       <div class="view-head">
         <h1>Activity</h1>
         {/* What narrows the page, on the title's line at its right; the tabs on a row of their own under it (card 1101). */}

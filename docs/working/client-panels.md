@@ -614,6 +614,10 @@ checks in `client-checks.md`.
   (`aside`), unless it failed, when it is always shown, its note red; views this browser kept from
   before are offered Processes once (`offerOnce`). Each colours the note's cell red where the process failed and amber where
   it went on past what it says (`NOTE_COLOURS`, the view's own colours).
+- **Its card reaches the window's foot** (card 1104, `.activity-filled` in `activity.css`): while Processes shows the
+  page is as tall as the window, the card takes what is left under the head and its table scrolls inside it, its
+  count and page controls held at its bottom (sticky in the table's foot). A window too short for that (under 560 px
+  tall) keeps the card as it was, at most 72% of the window.
 - **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
   with cases): under it each project's conductor and what was applied for no project; under a
   project's conductor what it looks after, and what of the project nothing looks after (so that

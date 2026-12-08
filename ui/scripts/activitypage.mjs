@@ -141,8 +141,9 @@ try {
       pen.drawImage(image, 0, 0);
       const at = (x, y) => [...pen.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)].join(',');
       const ground = at(edge.left + 6, edge.top + 6);
+      // The right edge read inside the room at its right and short of the scrollbar, which is the table's own.
       const off = [];
-      for (const x of [edge.left + 4, edge.left + 10, edge.right - 4, edge.right - 10]) {
+      for (const x of [edge.left + 4, edge.left + 10, edge.right - 14, edge.right - 18]) {
         for (let y = tools.bottom - 4; y < Math.min(edge.bottom - 4, innerHeight - 2); y += 1) if (at(x, y) !== ground) off.push(`${Math.round(x)},${Math.round(y)}=${at(x, y)}`);
       }
       return { ground, off: off.slice(0, 8), count: off.length };
