@@ -16,9 +16,7 @@
 // of any table is opened into its form from wherever it is named.
 
 import { StampsDetails } from './stamped.tsx';
-import { NamedLines } from './namedhere.tsx';
 import { tableLines } from './outline.tsx';
-import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -26,11 +24,10 @@ import type { Collection } from '../api.ts';
 import type { Paged } from '../drawerpage.ts';
 import { closedWhy, keptSaid, offered } from '../byhand.ts';
 import { coalesce } from '../events.ts';
-import { banded } from '../groups.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
 import { tableCalled } from '../called.ts';
-import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
+import { columns as columnsOf, filled, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { TypeBehind } from './typeused.tsx';
 import { Empty, useEvents } from '../ui.tsx';
@@ -44,8 +41,7 @@ import { TableActs } from './tablehead.tsx';
 import { Titled, copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { rowLink } from '../address.ts';
-import { FieldInput } from './table.tsx';
-import { ReadField } from './readfield.tsx';
+import { PeekProps } from './peekprops.tsx';
 import type { Person } from './table.tsx';
 import { opensInto, rowsOf, Within } from './within.tsx';
 import { useNamed } from './others.ts';
@@ -59,7 +55,6 @@ import { RowsFind } from './rowsfind.tsx';
 import { bringing, notInView, openedRow } from '../rowfound.ts';
 import { outSaid } from '../rowslive.ts';
 import { askFilter } from './viewtune.tsx';
-import { ButtonCell } from './pressed.tsx';
 import { RowsChart } from './rowschart.tsx';
 import { sayViewed } from '../analytics.ts';
 import { DESIGNS } from '../designagent.ts';
@@ -74,6 +69,8 @@ import { rowsApi } from '../rowsapi.ts';
 import { mayChoose } from '../icons.ts';
 import { hasPage } from '../rowpage.ts';
 import { openRowTab, RowPage } from './rowpage.tsx';
+import { asksMore } from '../rowmaking.ts';
+import { openMaking } from './rowmaking.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -425,6 +422,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
               reading.mine(row.id);
               if (whole) reload();
             }}
+            // Each property is kept as it is changed (card 1131): the table draws it as the daemon says, as a cell's own change.
+            onWriting={() => reading.mine(row.id)}
+            onWritten={() => whole && reload()}
           />
         </>
       ),
@@ -561,6 +561,14 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             hand.adds
               ? async (title) => {
                   setAdding(false);
+                  // Where every row has to say more than its title, it is made in the drawer as that is given (card 1131).
+                  if (title && asksMore(table.fields, called?.name ?? 'title')) {
+                    return void openMaking(project, name, { [called?.name ?? 'title']: title }, (row) => {
+                      if (whole) reload();
+                      reading.again();
+                      open(row);
+                    });
+                  }
                   const made = title ? await attempt(() => api.addRecord(project, name, { [called?.name ?? 'title']: title })) : undefined;
                   if (whole) reload();
                   reading.again();
@@ -576,22 +584,20 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   );
 }
 
+
 /**
- * One record read whole: each field where it can be changed, and the
- * record taken away. What is changed is written when it is saved, as one
- * change and not a letter at a time: something may be following this
- * table, and would follow every letter. What is shown once it is saved
- * or taken away is whoever opened it to say (`onDone`). A row of a table
- * what keeps it writes is read, each field as words, and neither.
+ * One record read whole: its properties, each changed in place and kept at once as Notion's database pages have them
+ * (card 1131, `PeekProps`), its page under them where its table gives its rows one, and the record taken away. A
+ * field of words is written as it is left, not a letter at a time: something may be following this table. What is
+ * shown once it is taken away is whoever opened it to say (`onDone`). A row of a table what keeps it writes is read,
+ * each field as words, and is not taken away.
  */
-function Whole(props: { acts?: ComponentChildren; project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
-  const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
+function Whole(props: { acts?: ComponentChildren; project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren; onWriting?: () => void; onWritten?: () => void }) {
+  const { project, row, fields, people, what, onDone, closed } = props;
   // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read as words and none is
   // changed here, nor is the row taken away: it is what happened. What was said on it, its history and what is
   // attached to it are as any row's.
   const kept = props.kept ?? null;
-  // What is changed in the form is kept by the tab it was opened beside, with the drawer: given back, it is as it was left.
-  const [changed, setChanged] = useKept<Record<string, unknown>>(`row.changed:${row.id}`, {});
   // What has happened to it and what was said on it, where its table keeps
   // that; and somewhere to say more, which whatever follows the table hears.
   // What is being said is kept in the store until it is sent: the drawer
@@ -607,12 +613,6 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
     const words = saying.trim();
     if (words && (await attempt(() => api.say(row.id, words)))) write('');
   };
-  const dirty = Object.keys(changed).length > 0;
-  const save = async () => {
-    // Kept as written if it was refused, with why said, to be put right.
-    if ((await attempt(() => api.setRecord(row.id, changed))) === undefined) return;
-    onDone();
-  };
   const box = (
     <div class="card-say">
       <TagBox rows={2} value={saying} label={`Say something on this ${what}`} placeholder={`Say something on this ${what}. Name somebody with @ and they are told in their inbox.`} onInput={write} />
@@ -624,68 +624,28 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
       </div>
     </div>
   );
-  // A row's page (card 1114), under its properties and their Save, over what else is said of it and Remove.
   const table = (collections.value[project] ?? []).find((each) => each.name === props.name);
+  // A row's page (card 1114), under its properties, over what else is said of it and Remove.
   const paged = table !== undefined && hasPage(table) ? table : null;
-  const saving = !closed && !kept && (
-    <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
-      Save
-    </button>
-  );
   return (
-    // One row of tabs at the top, as a card's form has them: Details, which is the form and what takes the row away;
-    // what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
+    // One row of tabs at the top, as a card's form has them: Details, which is its properties and what takes the row
+    // away; what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
     <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} acts={props.acts} may={!closed} reply={{ record: row.id, among: 'record' }} empty="Nothing has been kept of it yet.">
       {/* A card of the project's designer is reviewed before what it keeps: its files before and after, and what is done with them. */}
       {props.review}
-      <div class="form" style={flagColumn(fields) ? { '--flag-column': flagColumn(fields) } : undefined}>
-        {/* What its table says is kept on a record for whatever looks after it is nobody's to fill in. Where the
-            table says its columns in groups, the form has a section under each heading, in the same order. */}
-        {banded(filled(fields), groups).map((band) => (
-          <Fragment key={band.name ?? ''}>
-            {band.name && <h3 class="form-band">{band.name}</h3>}
-            {band.fields.map((field) => {
-              // A button is pressed from the form as from its cell: opening reads, and what one does is asked as it is pressed.
-              if (field.kind === 'button') {
-                return (
-                  <div key={field.name} class="field-button">
-                    <span>{heading(field)}</span>
-                    <ButtonCell field={field} row={row} at={{ project, name: props.name, fields }} />
-                  </div>
-                );
-              }
-              // A row of a table what keeps it writes is what happened: read as words, never in a box (`readfield.tsx`).
-              if (kept && !closed) return <ReadField key={field.name} project={project} field={field} value={row.data[field.name]} people={people} others={named} />;
-              const why = closed ?? closedFor?.(field) ?? null;
-              const input = (
-                <FieldInput
-                  key={field.name}
-                  project={project}
-                  field={field}
-                  value={field.name in changed ? changed[field.name] : row.data[field.name]}
-                  people={people}
-                  others={named}
-                  self={row.id}
-                  onChange={(next) => setChanged({ ...changed, [field.name]: next })}
-                />
-              );
-              // Closed, it is shown as it is and says why where it is pointed at.
-              return why ? (
-                <fieldset key={field.name} class="field-closed" disabled title={why}>
-                  {input}
-                </fieldset>
-              ) : (
-                input
-              );
-            })}
-          </Fragment>
-        ))}
-        {paged && saving && <div class="row row-page-save">{saving}</div>}
-      </div>
+      {table ? (
+        <PeekProps
+          project={project}
+          library={table}
+          record={row.id}
+          // What its table says is kept on a record for whatever looks after it is nobody's to fill in.
+          row={{ fields: filled(fields), groups: props.groups, seed: row, closed, closedFor: props.closedFor, kept, what, onWriting: props.onWriting, onWritten: props.onWritten }}
+        />
+      ) : (
+        <p class="faint">There is no such table here any more.</p>
+      )}
       {paged && <RowPage table={paged} row={row} />}
       <div class={paged ? 'form row-page-foot' : 'form'}>
-        {/* What names it, of each relation turned on to show on its table (card 851). */}
-        <NamedLines record={row.id} project={project} />
         <StampsDetails row={row} fields={fields} people={people} />
         <p class="faint">{row.id}</p>
         {kept && !closed && <p class="faint row-closed">{kept}</p>}
@@ -706,8 +666,6 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
             >
               Remove this {what}
             </button>
-            <span class="grow" />
-            {!paged && saving}
           </div>
         )}
       </div>

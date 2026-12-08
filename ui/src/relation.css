@@ -69,7 +69,6 @@
 /* A relation shown as a small chart (card 886, `views/shownchart.tsx`): under its label, the property's whole width, in
    a row's form and among a page's properties alike; no frame, the drawer being its frame. */
 .named-charted > .named-chart-room { grid-column: 1 / -1; min-width: 0; }
-.field-read.named-charted { row-gap: 6px; }
 .doc-prop.named-charted > dd.named-chart-room { display: block; min-height: 0; margin-top: 2px; }
 .named-chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .named-chart .chart-panels { grid-template-columns: minmax(0, 1fr); }

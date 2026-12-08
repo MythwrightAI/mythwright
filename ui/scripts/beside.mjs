@@ -442,12 +442,17 @@ try {
   await setOf(page, 'ready');
   await setMenu(page).locator(':scope > button', { hasText: 'Change this rule (work)…' }).click();
   await drawer.getByRole('heading', { name: 'work', exact: true }).waitFor();
-  expect(`the form to be the row's, saying its column, got ${await drawer.getByLabel('Column', { exact: true }).inputValue()}`, (await drawer.getByLabel('Column', { exact: true }).inputValue()) === 'ready');
+  // Its properties, each changed in place (card 1131).
+  const columnSaid = async () => (await drawer.locator('.row-props [data-prop="column"] dd').innerText()).trim();
+  await drawer.locator('.row-props [data-prop="column"]').waitFor();
+  expect(`the form to be the row's, saying its column, got ${await columnSaid()}`, (await columnSaid()) === 'ready');
   expect('a form opened from a column to have no table to go back to', (await drawer.getByRole('button', { name: /^‹ All/ }).count()) === 0);
   await page.screenshot({ path: `${out}/beside-4-stage.png` });
-  // Changed there, the row is about another column, and that column's head says it: nothing is read again by hand.
+  // Changed there in place, the row is about another column, and that column's head says it: nothing is read again by hand.
+  await drawer.getByRole('button', { name: 'Column: change it', exact: true }).click();
   await drawer.getByLabel('Column', { exact: true }).fill('doing');
-  await drawer.getByRole('button', { name: 'Save', exact: true }).click();
+  await drawer.getByLabel('Column', { exact: true }).press('Enter');
+  await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   await comesTo('doing', 'work');
   expect(`ready to say nothing once its stage is about doing, got ${JSON.stringify(await heads())}`, (await said('ready')).length === 0);
@@ -501,19 +506,19 @@ try {
     expect(`${name} to be a switch that is drawn, got ${JSON.stringify(box)}`, box !== null && box.width >= 20 && box.height >= 12);
     expect(`${name} to say ${on}`, (await flag.isChecked()) === on && (await flag.isEnabled()));
   }
-  // Each switch a little past its name and all of them at one place down the form, never at its far edge, at three
-  // widths and a phone's: by the boxes, the name's own words measured.
+  // Each switch past its name, where every value of the row's properties begins (card 1131), all of them at one place
+  // down the properties, never at their far edge, at three widths and a phone's: by the boxes, the name's own words measured.
   const flagsLaid = async (how) => {
     const read = await drawer.evaluate((on) =>
-      [...on.querySelectorAll('.record-tabs .form .flag-field')].map((one) => {
+      [...on.querySelectorAll('.record-tabs .row-props .doc-prop')].filter((one) => one.querySelector('.switch')).map((one) => {
         const words = document.createRange();
-        words.selectNodeContents(one.querySelector('.flag-name'));
-        const [name, flip, form] = [words.getBoundingClientRect(), one.querySelector('.switch').getBoundingClientRect(), one.closest('.form').getBoundingClientRect()];
-        return { name: one.textContent.trim(), gap: flip.left - name.right, left: flip.left, top: flip.top - name.top, into: flip.left - form.left, form: form.width };
+        words.selectNodeContents(one.querySelector('dt'));
+        const [name, flip, form] = [words.getBoundingClientRect(), one.querySelector('.switch').getBoundingClientRect(), one.closest('.row-props').getBoundingClientRect()];
+        return { name: one.querySelector('dt').textContent.trim(), gap: flip.left - name.right, left: flip.left, top: flip.top - name.top, into: flip.left - form.left, form: form.width };
       }),
     );
     expect(`the action's two flags laid out ${how}, got ${JSON.stringify(read)}`, read.length === 2);
-    for (const one of read) expect(`${one.name}'s switch a little past its name ${how}, not at the form's far edge, got ${JSON.stringify(one)}`, one.gap >= 4 && one.gap <= 40 && one.into <= one.form / 2);
+    for (const one of read) expect(`${one.name}'s switch past its name ${how}, not at the far edge, got ${JSON.stringify(one)}`, one.gap >= 4 && one.into <= one.form / 2);
     expect(`every switch's left edge at one place ${how}, got ${JSON.stringify(read)}`, read.every((one) => Math.abs(one.left - read[0].left) < 0.5));
   };
   for (const width of [1280, 1000, 820, 390]) {
@@ -531,8 +536,11 @@ try {
   await page.screenshot({ path: `${out}/beside-5d-flags.png` });
   await flagOf('Again').click();
   expect('Again pressed to be on', await flagOf('Again').isChecked());
+  // Kept as it is turned (card 1131): nothing to save.
+  const againOf = async () => JSON.parse((await cli('record', 'list', 'shop', 'actions', '--json')).stdout).records.find((row) => row.data.title === 'Signed');
+  for (let tries = 0; tries < 50 && (await againOf())?.data.again !== true; tries += 1) await page.waitForTimeout(100);
   // The tabs are above the form, and over nothing of it: the row of tabs is the drawer's first thing after the way to the row.
-  const [tabsAt, formAt] = [await drawer.locator('.record-tabs > .view-tabs').boundingBox(), await drawer.locator('.record-tabs .form').boundingBox()];
+  const [tabsAt, formAt] = [await drawer.locator('.record-tabs > .view-tabs').boundingBox(), await drawer.locator('.record-tabs .row-props').boundingBox()];
   expect(`the tabs over the form, got ${JSON.stringify({ tabsAt, formAt })}`, tabsAt.y + tabsAt.height <= formAt.y + 0.5);
   // The row of tabs is one row, inside the drawer: where it has no room for every tab (the largest size) it scrolls
   // sideways in itself, with the tab showing in sight, and nothing else does.
@@ -543,10 +551,10 @@ try {
   });
   expect(`the tabs on one row that scrolls sideways in itself, the one showing in sight, got ${JSON.stringify(tabRow)}`, tabRow.rows === 1 && tabRow.scrolls === 'auto' && tabRow.seen);
   await page.screenshot({ path: `${out}/beside-5c-row-tabs.png` });
-  await drawer.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
-  const again = JSON.parse((await cli('record', 'list', 'shop', 'actions', '--json')).stdout).records.find((row) => row.data.title === 'Signed');
-  expect(`Again saved as on, got ${JSON.stringify(again?.data)}`, again?.data.again === true);
+  const again = await againOf();
+  expect(`Again kept as on, got ${JSON.stringify(again?.data)}`, again?.data.again === true);
   // The rows beside the board are read again once the change is heard of: the menu says what there was as it opened.
   const signed = (lines) => lines.find((one) => one.startsWith('Signed — ')) ?? '';
   let heldAgain = await setOf(page, 'ready');
@@ -563,7 +571,8 @@ try {
   await asked.getByLabel('What it is called').fill('one more');
   await asked.getByRole('button', { name: 'Add', exact: true }).click();
   await drawer.getByRole('heading', { name: 'one more', exact: true }).waitFor();
-  expect(`the row added to be about ready, got ${await drawer.getByLabel('Column', { exact: true }).inputValue()}`, (await drawer.getByLabel('Column', { exact: true }).inputValue()) === 'ready');
+  await drawer.locator('.row-props [data-prop="column"]').waitFor();
+  expect(`the row added to be about ready, got ${await columnSaid()}`, (await columnSaid()) === 'ready');
   await drawer.getByRole('button', { name: 'Remove this limit', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
   await comesTo('ready', 'work+Signed+three waiting');
@@ -669,26 +678,30 @@ try {
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/beside-12-groups.png` });
 
-  // A row's form has a section under each heading, in the same order, with what is in no group before them.
+  // A row's properties have a heading over each group, in the same order, with what is in no group before them (card 1131).
   await grid.locator('tr[data-row="shop-agents-2"]').hover();
   await grid.getByRole('button', { name: 'Open worker', exact: true }).click();
   await drawer.getByRole('heading', { name: 'worker', exact: true }).waitFor();
-  const sections = await drawer.locator('.form').evaluate((form) => {
+  const sections = await drawer.locator('.row-props dl').evaluate((list) => {
     const said = [['']];
-    for (const one of form.children) {
-      if (one.matches('h3.form-band')) said.push([one.textContent.trim()]);
-      else if (one.matches('label, .field-many')) said.at(-1).push((one.getAttribute('aria-label') ?? one.firstChild.textContent).trim().replace(/, separated by commas$/, ''));
-      // Words that run over a line (what a role is told) are written in a box of their own, as a card's details are.
-      else if (one.matches('.write-field')) said.at(-1).push(one.querySelector('.write-field-name').textContent.trim());
+    for (const one of list.children) {
+      if (one.matches('.doc-prop-band')) said.push([one.textContent.trim()]);
+      else if (one.matches('.doc-prop:not(.named-here)') && one.dataset.prop) said.at(-1).push(one.querySelector('dt').textContent.trim());
     }
     return said.map(([name, ...fields]) => [name, fields.join(' ')]);
   });
   expect(`the form to have a section for each group, with its fields, got ${JSON.stringify(sections)}`, JSON.stringify(sections) === JSON.stringify(GROUPS));
-  // What it may ask is there by area, as in the table's cell, and says that the row says nothing: the usual.
-  const inForm = drawer.locator('.field-many[aria-label="Holds"]');
-  await inForm.locator('.holds-table').getByLabel('What it may do with board').waitFor();
-  expect(`the form to say that the row leaves what it holds unsaid, got "${await inForm.locator('.holds-where').innerText()}"`, /The row says nothing here, which comes to this: the usual\./.test(await inForm.locator('.holds-where').innerText()));
-  await laid('in a form in sections', '.drawer-body', 'h3.form-band, .form > label, .form > .field-many, .form > .row > button');
+  // What it may ask says the usual, as the table's cell does; pressed, it is there by area in the cell's panel, which
+  // says that the row says nothing.
+  const inForm = drawer.locator('.row-props [data-prop="holds"]');
+  expect(`the row's Holds to say the usual, got "${await inForm.locator('dd').innerText()}"`, (await inForm.locator('dd').innerText()).trim() === 'the usual');
+  await inForm.locator('.doc-prop-value').click();
+  const inPanel = page.getByRole('dialog', { name: 'Holds of worker' });
+  await inPanel.locator('.holds-table').getByLabel('What it may do with board').waitFor();
+  expect(`the panel to say that the row leaves what it holds unsaid, got "${await inPanel.locator('.holds-where').innerText()}"`, /The row says nothing here, which comes to this: the usual\./.test(await inPanel.locator('.holds-where').innerText()));
+  await inPanel.getByRole('button', { name: 'Done', exact: true }).click();
+  await inPanel.waitFor({ state: 'detached' });
+  await laid('in properties under headings', '.drawer-body', '.doc-prop-band, .doc-prop > dt, .doc-prop > dd, .form > .row > button');
   await drawer.getByRole('heading', { name: 'What they may ask' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/beside-13-form.png` });
   await page.keyboard.press('Escape');

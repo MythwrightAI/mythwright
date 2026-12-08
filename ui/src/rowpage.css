@@ -1,10 +1,35 @@
-/* A row's page (card 1114, `views/rowpage.tsx`): under the row's properties and their Save, over what else is said of
-   it, set apart from both by a line; and a row as a page of its own, in a tab, its title and its table at its head. */
+/* A row's page (card 1114, `views/rowpage.tsx`): under the row's properties, over what else is said of it, set apart
+   from both by a line; and a row as a page of its own, in a tab, its title and its table at its head. */
 .row-page { margin: 14px 0 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .row-page .row-page-text { min-height: 96px; }
-.row-page-save { margin-top: 6px; }
 .row-page-foot { margin-top: 0; }
 .row-tab { display: flex; flex-direction: column; min-height: 0; }
 .row-tab-body { max-width: 880px; width: 100%; }
 .row-tab-title { margin: 0; overflow-wrap: anywhere; }
 .row-tab-table { margin-left: 10px; color: var(--dim); }
+
+/* A row's properties, each changed in place (card 1131, `docprops.tsx`): within the row's Details as a document's are
+   in its peek, a group's heading across both columns, a required one that says nothing said under its value. */
+.row-props { padding: calc(4px * var(--density)) 0 calc(10px * var(--density)); }
+.doc-prop-band { grid-column: 1 / -1; }
+.doc-prop-band > .form-band { margin: 4px 0 0; font-size: calc(12px * var(--size)); }
+.doc-prop-unsaid { flex-basis: 100%; color: var(--bad); font-size: calc(12px * var(--size)); }
+.doc-prop-read { min-width: 0; overflow-wrap: anywhere; }
+.doc-prop-pick.doc-prop-long { max-width: none; }
+.doc-prop-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.row-making-said { margin: 0 0 calc(8px * var(--density)); }
+
+/* The mark on a table's line where its row's page says something (card 1131): at the end of its title, quiet, and
+   out of the way of the row's Open, which shows there as the line is pointed at. */
+.grid-paged { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--faint); pointer-events: none; }
+.grid tr:hover .grid-paged { visibility: hidden; }
+
+/* A row's values run to as many lines as they take, within the column, never over the line under them. */
+.row-props .doc-prop-value { height: auto; padding-top: 2px; padding-bottom: 2px; white-space: normal; overflow-wrap: anywhere; }
+
+/* Pressed by a finger, a row's value is as tall as the phone's own button and runs the width of its column, as a cell's
+   value does (`phone.css`), and what changes a relation is as tall. */
+@media (pointer: coarse), (max-width: 760px) {
+  .row-props .topic-details-list > .doc-prop .doc-prop-value { flex: 1 1 auto; min-height: calc(34px * var(--tall)); }
+  .row-props .doc-prop-change { height: calc(34px * var(--tall)); min-width: 44px; }
+}

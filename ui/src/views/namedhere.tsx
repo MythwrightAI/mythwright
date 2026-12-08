@@ -1,8 +1,8 @@
 // What names a row, drawn on it (card 851, `namedhere.ts`): the relations
 // turned on to show on its table, each a property of the row whose value is
 // the rows that name it, a chip each that opens it, in Details of a page's
-// tool window (rows of its list, `topicdrawer.tsx`) and in a row's form
-// (`records.tsx`), or drawn there as a small chart where its column says so
+// tool window (rows of its list, `topicdrawer.tsx`) and among a row's
+// properties (`peekprops.tsx`, card 1131), or drawn there as a small chart where its column says so
 // (`shownchart.tsx`, card 886); and a page's Linked entries block, a small table of the
 // rows of one table that name the page, its columns chosen from the block.
 // Each is read once and again as rows of its project change, never polled.
@@ -63,11 +63,8 @@ export function linkedHere(page: string): { title: string; says: string; also: s
   return linkedOffers(naming, calledIn(row.project), (table, field) => fieldsOf(row.project, table).find((one) => one.name === field));
 }
 
-/**
- * The relations shown on the row `record` of `project`, each a property: as rows of a list (`dl`) where `inList`,
- * else as lines of a row's form. Nothing where none is shown.
- */
-export function NamedLines({ record, project, inList = false }: { record: string; project: string; inList?: boolean }) {
+/** The relations shown on the row `record` of `project`, each a property, as rows of a list (`dl`). Nothing where none is shown. */
+export function NamedLines({ record, project }: { record: string; project: string }) {
   const read = useNamed(record, project);
   if (!read || read.length === 0) return null;
   const all: ShownRelation[] = read.map(({ table, field }) => ({ table, field }));
@@ -86,7 +83,7 @@ export function NamedLines({ record, project, inList = false }: { record: string
         const chart = fieldOf(one.table, one.field)?.shown_chart;
         if (chart && one.rows.length > 0) {
           const drawn = <NamedChart fields={fieldsOf(project, one.table)} said={chart} rows={one.rows} label={label} onOpen={(row) => openNamed(project, one.table, row.id, one.rows)} />;
-          return inList ? (
+          return (
             <div key={key} class="doc-prop named-here named-charted" data-named={key}>
               {/* Its words alone say what it is on pointing at them: over the chart, only a mark says anything (card 879). */}
               <dt class="faint" title={tip}>
@@ -94,26 +91,14 @@ export function NamedLines({ record, project, inList = false }: { record: string
               </dt>
               <dd class="named-chart-room">{drawn}</dd>
             </div>
-          ) : (
-            <div key={key} class="field-read named-here named-charted" data-named={key} role="group" aria-label={label}>
-              <span class="field-read-name" title={tip}>
-                {label}
-              </span>
-              <div class="named-chart-room">{drawn}</div>
-            </div>
           );
         }
-        return inList ? (
+        return (
           <div key={key} class="doc-prop named-here" data-named={key}>
             <dt class="faint" title={tip}>
               {label}
             </dt>
             <dd>{value}</dd>
-          </div>
-        ) : (
-          <div key={key} class="field-read named-here" data-named={key} role="group" aria-label={label} title={tip}>
-            <span class="field-read-name">{label}</span>
-            <span class="field-read-value">{value}</span>
           </div>
         );
       })}

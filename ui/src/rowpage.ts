@@ -32,6 +32,9 @@ export function pagedOf(table: Pageable): Paged {
 /** Whether its rows have a page to show: one written in, or one read. */
 export const hasPage = (table: Pageable): boolean => ['written', 'kept'].includes(pagedOf(table));
 
+/** What the mark on a table's line says, where its row's page says something (card 1131; a window's `paged`). */
+export const PAGED_SAID = 'Its page has something written in it';
+
 /** What a row's page says where nothing is written in it, to whoever may only read it. */
 export const EMPTY_READ = 'Nothing is written on this page.';
 
