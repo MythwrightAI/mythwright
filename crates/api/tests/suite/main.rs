@@ -169,6 +169,7 @@ mod connected;
 mod filled;
 mod filledcounted;
 mod filledkept;
+mod filledrounds;
 mod filtered;
 mod finishing;
 mod flags;
