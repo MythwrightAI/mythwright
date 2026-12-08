@@ -1500,7 +1500,10 @@ part of itself; that one is not run alone.
   the top; Secrets pressed shown alone and marked, the address `/settings/secrets`; `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
   the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
-  scrolling sideways (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
+  scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the
+  chosen one's, 14 px wide and 7 px from its name and level with it, every name and every mark at one line; and at
+  390 the menu with the chosen section's mark before it, changing with it, inside the screen
+  (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over

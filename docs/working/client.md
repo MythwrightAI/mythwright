@@ -234,6 +234,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   on the right. The chosen section is the address (`/settings/secrets`; `SETTINGS_SECTIONS` in `settingsparts.ts`, held
   to the list by a test), so a link, a reload and the palette's commands land on it (`showSettings` in
   `settingsshown.ts`). Up and Down move along the list and Enter shows; under 760 px the list is a menu at the top.
+  Each section has its mark before its name (card 1108; the owner: "lets add icons for these"), one of the client's
+  own drawings (`kindSign`, `views/signs.tsx`; `sign` of each `Section`; Code blocks, Experiments and Devices had none
+  that fitted and have paths of their own), drawn as a line of the side panel draws its mark: 14 px wide, 7 px before
+  the name and in `--faint`, the chosen one's in the words' ink, so every name begins at one line; the narrow menu has
+  the chosen section's mark beside it.
 - **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
   (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
   Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),

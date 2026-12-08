@@ -7,8 +7,12 @@
 // Security, This machine), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
 // and the address says `/settings/secrets`; an address of a section opens Settings there. Up and down move along the
 // list and Enter shows. The Workspace section ends with Remove this workspace, which the list does not name. On a
-// narrow window the list is a menu at the top, which shows a section as it is chosen. Each laid out by its boxes, with
-// nothing over anything (`settingsnav-*-<scheme>.png`). The environment variables are those of walkthrough.mjs.
+// narrow window the list is a menu at the top, which shows a section as it is chosen. Each section of the list has its
+// mark before its name (card 1108; the owner: "lets add icons for these"), the one of its kind, in the side panel's muted
+// ink (the chosen one's in the words'), as wide as a side panel line's and as far from the words, every name beginning
+// at one line; at a phone's 390 the menu has the chosen section's mark beside it, inside the screen. Each laid out by
+// its boxes, with nothing over anything (`settingsnav-*-<scheme>.png`). The environment variables are those of
+// walkthrough.mjs.
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -71,6 +75,26 @@ try {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
+  // Each with its mark (card 1108), drawn as a side panel line's is.
+  const MARKS = { appearance: 'design', keys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', notifications: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', plan: 'diamond', experiments: 'flask', elevated: 'shield', devices: 'device', secrets: 'secret', credentials: 'key', logs: 'run', files: 'folder', trash: 'bin' };
+  const marked = await nav.locator('.settings-nav-item').evaluateAll((all) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--faint)';
+    document.body.append(probe);
+    const faint = getComputedStyle(probe).color;
+    probe.remove();
+    return all.map((item) => {
+      const mark = item.querySelector('.settings-nav-mark');
+      const sign = mark?.querySelector('svg')?.dataset.sign ?? null;
+      const name = item.querySelector('.settings-nav-name')?.getBoundingClientRect();
+      const at = mark?.getBoundingClientRect();
+      return { section: item.dataset.section, sign, on: item.classList.contains('on'), muted: mark ? getComputedStyle(mark).color === faint : false, markLeft: at?.left, markWidth: at?.width, gap: at && name ? name.left - at.right : null, nameLeft: name?.left, middle: at && name ? Math.abs(at.top + at.height / 2 - (name.top + name.height / 2)) : null };
+    });
+  });
+  for (const one of marked) expect(`${one.section} marked as ${MARKS[one.section]}, got ${JSON.stringify(one)}`, MARKS[one.section] !== undefined && one.sign === MARKS[one.section]);
+  expect(`every mark but the chosen one's in the side panel's muted ink, got ${JSON.stringify(marked)}`, marked.every((one) => one.on || one.muted));
+  expect(`every mark as wide as a side panel line's, as far from its name, and level with it, got ${JSON.stringify(marked)}`, marked.every((one) => Math.abs(one.markWidth - 14) < 0.5 && Math.abs(one.gap - 7) < 0.5 && one.middle < 1.5));
+  expect(`every name beginning at one line, got ${JSON.stringify(marked.map((one) => one.nameLeft))}`, new Set(marked.map((one) => Math.round(one.nameLeft))).size === 1 && new Set(marked.map((one) => Math.round(one.markLeft))).size === 1);
   expect('no row of links across the top', (await page.locator('.settings-sections').count()) === 0);
   const shown = page.locator('.settings-shown');
   // Theme is a part of Appearance (card 1053): no section of its own, the first section Appearance with Theme in it.
@@ -147,6 +171,26 @@ try {
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing scrolling sideways, got ${sideways}`, sideways <= 0);
   await page.screenshot({ path: `${out}/settingsnav-4-narrow-${scheme}.png` });
+
+  // ── A phone's 390: the menu with the chosen section's mark beside it, inside the screen ──
+  const phone = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
+  const small = await phone.newPage();
+  small.on('pageerror', (err) => problems.push(err.message));
+  await small.goto(`${url}/settings/keys`);
+  await small.locator('.settings-shown[data-section="keys"]').waitFor();
+  const phoneMenu = small.locator('.settings-menu');
+  expect('the keys\' mark beside the menu', (await phoneMenu.locator('.settings-nav-mark svg').getAttribute('data-sign')) === 'keys');
+  await phoneMenu.locator('select').selectOption('devices');
+  await small.locator('.settings-shown[data-section="devices"]').waitFor();
+  expect('the devices\' mark once Devices is chosen', (await phoneMenu.locator('.settings-nav-mark svg').getAttribute('data-sign')) === 'device');
+  const inside = await small.evaluate(() => {
+    const box = (one) => one.getBoundingClientRect();
+    const [mark, select] = [box(document.querySelector('.settings-menu .settings-nav-mark')), box(document.querySelector('.settings-menu select'))];
+    return { mark: [mark.left, mark.right, mark.top + mark.height / 2], select: [select.left, select.right, select.top + select.height / 2], width: window.innerWidth, wide: document.documentElement.scrollWidth };
+  });
+  expect(`the mark before the menu, level with it, both inside the screen, got ${JSON.stringify(inside)}`, inside.mark[1] <= inside.select[0] && Math.abs(inside.mark[2] - inside.select[2]) < 2 && inside.mark[0] >= 0 && inside.select[1] <= inside.width && inside.wide <= inside.width);
+  await small.screenshot({ path: `${out}/settingsnav-5-phone-${scheme}.png` });
+  await phone.close();
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
