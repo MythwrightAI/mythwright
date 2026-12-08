@@ -8,6 +8,12 @@
    other tabbed collections are setup"). */
 .super-tabs { flex-basis: auto; margin-top: 4px; }
 .view-head > .super-tabs { flex: 1 0 100%; min-width: 0; margin-top: 2px; }
+/* Its row a whole number of pixels tall at any density, so that what stands under it (History's fields side by side)
+   starts on a pixel and is drawn level. */
+.view-head > .super-tabs > .view-tabs-list { box-sizing: border-box; height: round(up, calc(28px * var(--tall) + 8px), 1px); }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .view-head > .super-tabs > .view-tabs-list { height: round(up, calc(40px * var(--tall) + 8px), 1px); }
+}
 .super-tabs > .view-tabs-list {
   display: inline-flex; gap: 2px; padding: 3px; max-width: 100%;
   border: 1px solid var(--line); border-radius: calc(9px * var(--round)); background: var(--bg1);
