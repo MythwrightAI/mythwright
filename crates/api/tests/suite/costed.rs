@@ -347,6 +347,9 @@ struct Ran {
     kind: String,
     /// The whole of it, for saying which.
     said: String,
+    /// How many of the events said in the card's moment were said of it:
+    /// a run more than usual comes with so many events more.
+    events: usize,
 }
 
 /// The runs said to have started in `said`, each by what it is a run of
@@ -386,12 +389,31 @@ async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
             data.push('…');
         }
         let instance = event.source.instance.clone().unwrap_or_default();
+        let events = said.iter().filter(|one| one.source.run.as_deref() == Some(run.as_str())).count();
         ran.push(Ran {
             kind: format!("{behaviour} {flow}, set off by {topic}{when}"),
-            said: format!("{run} of {instance} ({behaviour} {flow}), set off by {topic}{when} {data}"),
+            said: format!(
+                "{run} of {instance} ({behaviour} {flow}), set off by {topic}{when}, {events} events {data}"
+            ),
+            events,
         });
     }
     ran
+}
+
+/// A card's runs by what they were runs of and what set them off, each
+/// kind with how many there were and the events said of each: kept with
+/// what the card cost, so that a card that came to a run more than usual
+/// says which (card 233: a council card once came to 321 events and 33
+/// runs where 316 and 32 are usual, and nothing said which run it was).
+fn ran_by_kind(runs: &[Ran]) -> String {
+    let mut by: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for run in runs {
+        by.entry(&run.kind).or_default().push(run.events);
+    }
+    let line =
+        |(kind, events): (&str, Vec<usize>)| format!("    {kind}: {}, of {events:?} events", events.len());
+    by.into_iter().map(line).collect::<Vec<_>>().join("\n")
 }
 
 /// What one card's runs had that the other's did not, by what they were
@@ -756,9 +778,11 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
 
     let allowed = budget();
     let mut over = Vec::new();
-    for (kind, what, (cost, whose, _)) in &costs {
+    for (kind, what, (cost, whose, ran)) in &costs {
         let bytes = cost.frames * FRAME_BYTES;
         println!("a card {what} ({kind}): {cost:?}, {bytes} bytes to the project's log");
+        let runs = ran_by_kind(ran);
+        println!("  its runs, by what they were of and what set them off:\n{runs}");
         println!(
             "  of what its steps were decided as, {} bytes kept, {} a run",
             cost.decided,
@@ -790,7 +814,7 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
                 over.push(format!(
                     "a card {what} came to {now} {figure} where it may come to {most} ({}% more; `{key}` in \
                      [card] of build-budget.toml). Of the writes, by database and by whose work they were: \
-                     {whose:?}",
+                     {whose:?}. Its runs, by what they were of and what set them off:\n{runs}",
                     (now - most) * 100 / most.max(1)
                 ));
             }
