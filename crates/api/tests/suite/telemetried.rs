@@ -12,6 +12,7 @@ use crate::Rig;
 use crate::kept::key;
 
 mod kept;
+mod services;
 
 const JSON: &str = "application/json";
 

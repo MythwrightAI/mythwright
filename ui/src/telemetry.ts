@@ -17,9 +17,30 @@ export interface Telemetry {
   project: string;
   on: boolean;
   tables: TelemetryTable[];
-  key: { name: string; out: boolean; made: number | null };
+  key: { name: string; out: boolean; made: number | null; used?: number | null };
   endpoint: string;
   token?: string;
+  /** The project's service keys out (card 1121): never a key. */
+  services?: ServiceKey[];
+}
+
+/** A key of the project's own for one service (card 1121, O7): it sends as that `service.name` and nothing else. */
+export interface ServiceKey {
+  service: string;
+  name: string;
+  id: string;
+  made: number;
+  by: string;
+  used: number | null;
+}
+
+/** What making one answers, once: its key (`token`) among it. */
+export interface ServiceKeyMade {
+  service: string;
+  name: string;
+  id: string;
+  token: string;
+  endpoint: string;
 }
 
 /** What a project's signals are held to. */
@@ -49,6 +70,23 @@ export function exporterLines(origin: string, endpoint: string, token: string): 
     `OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20${token}`,
     'OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf',
   ];
+}
+
+/** The lines a service's exporter is given: the project's, and the `service.name` its key sends as. */
+export function serviceLines(origin: string, endpoint: string, token: string, service: string): string[] {
+  return [...exporterLines(origin, endpoint, token), `OTEL_SERVICE_NAME=${service}`];
+}
+
+/** The most a service's name is, for a key of its own, as the daemon holds it. */
+export const MOST_SERVICE = 100;
+
+/** Why `text` is no service a key of its own may be made for, in a sentence; nothing where it is one. */
+export function serviceRefused(text: string): string | null {
+  const said = text.trim();
+  if (said === '') return null;
+  if (said.length > MOST_SERVICE) return `A service is at most ${MOST_SERVICE} characters`;
+  if (!/^[A-Za-z0-9._-]+$/.test(said)) return 'A service is named in letters, digits, -, _ and .: an application named otherwise sends with the project’s key';
+  return null;
 }
 
 /** The levels a log is kept from, the least severe first. */

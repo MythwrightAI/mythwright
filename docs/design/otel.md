@@ -141,7 +141,7 @@ card also asks for a key per application, held to its project, and for no new de
 
   Those variables, and how the endpoint is joined to `/v1/<signal>`, are the SDKs' **(unpinned)**. They are checked
   against the owner's captured exports before the page ships.
-- **One key per project.** A key per `service.name` is question 3. O4's switch makes and withdraws this key as the
+- **One key per project.** A key per `service.name` is question 3, answered by O7 (§6.7). O4's switch makes and withdraws this key as the
   measuring key's switch does (`measuring.rs:42-69`).
 
 ## 3. Events: the split, one write, who is told (O2)
@@ -397,6 +397,49 @@ trash_days = 1  # and from there for good after 1 day; 0 to 30, 1 unless said
   out, off pauses them and withdraws the key, an agent and a person without the scopes are refused; and
   `std/runs-kept` 3 raced against 2.
 
+### 6.7 Keys of a project's own for its services (O7, built 2026-12-07)
+
+Card 1121. The owner: "one per project/configurable for more?". The project's one telemetry key (§6.5) stays the
+usual, and nothing changes for a project that makes no other: a project may also make a key for each of its services.
+
+- **What it holds.** The project's three `emit` scopes, each narrowed to the service:
+  `emit:otel.spans.shop/checkout`, `emit:otel.metrics.shop/checkout`, `emit:otel.logs.shop/checkout`
+  (`resources::servicekeys::service_scopes`). A topic has no `/`, so none of them lets the key say anything through
+  `/api/emit`, and the OTLP route takes it only for its own service. The key is what says what it is: nothing is kept
+  beside it, so no failed second write can leave a key unnarrowed, and one made by hand with `mw key --scope` holding
+  the same three is the same key. It is named `otel-<project>/<service>` (a project's id has no `/`).
+- **A service** is its `service.name` as the application says it, 1 to 100 letters, digits, `-`, `_` or `.` (what a
+  scope may say, `kernel::principal::named`). An application named otherwise sends with the project's key.
+- **Made** by a signed-in person who holds the project's three signals or that service's (a key holds no more than
+  whoever makes it), while the project's telemetry is on, one a service at a time (a second is refused, saying to
+  withdraw it or `mw key roll` it). **Shown once**, in the answer that made it, with the endpoint; the client adds
+  `OTEL_SERVICE_NAME` to the exporter's lines.
+- **Seen** in the switch's `GET` as `services`, to whoever may read the project: each one's service, name, id, when it
+  was made and by whom, and when it last sent something kept (`used`). The project's key says `used` too.
+- **Last used** is noted by the OTLP route in the write that says the request's events, in the kv of that journal
+  (`otlp.used`, by the key's id): no table step, and no write of its own. A request that keeps nothing (every span
+  left out on purpose) does not move it.
+- **Refused as another service.** Every item a request keeps must say one of the key's services; where one says
+  another, or none, the whole request is refused, 403, with a `Status` in the shape the per-minute limit's refusal is
+  said in: "shop's spans may be sent as `checkout` with this key, and this request sends as `payments`. Send each
+  service's with its own key, or a collector's with the project's (`mw help otlp`)". **Refused whole, not kept in part**:
+  what a key may do is not partly so; a 403 is not retried and the exporter says it, where a partial success's count is
+  easily missed; nothing of another service's is written; and a batch of several services is a collector's, which
+  sends with the project's key. It is asked after decoding, since a service is said only by each resource: the
+  request's received bytes are charged, and its written bytes given back. An item left out on purpose (a child span, a
+  log below the level) is not asked, since nothing of it is kept.
+- **Withdrawn alone**: `DELETE` names the service, and its key goes as any key does (its maker, or whoever manages the
+  installation). Withdrawing the project's key (`mw key revoke`) leaves the service keys; switching telemetry off
+  withdraws them all with it (§6.4), which O4 and O5 had not said, since there were none.
+- **Routes**, beside the switch (`resources`, so not in the API guide, as the switch's are not):
+  `POST /api/projects/{id}/telemetry/keys` with `{ "service": "checkout" }`, and
+  `DELETE /api/projects/{id}/telemetry/keys/{service}`. `mw` reaches them as it reaches the switch, with `mw api`
+  (`mw help otlp`); a command of their own would put `cli` over its size.
+- **Cases** (API suite, `telemetried/services.rs`): kept as its service, refused as another, as several, and as none,
+  refused through `/api/emit`, the project's key sending as any; withdrawn alone, the others going on, the project's
+  key withdrawn leaving them; off withdrawing them all and none made while off; who may make one, and a name refused.
+  The CLI suite makes, lists and withdraws one through `mw api`; `servicekeys.mjs` in the client.
+
 ## 7. Size
 
 | Where | Adds | Now |
@@ -417,6 +460,7 @@ trash_days = 1  # and from there for good after 1 day; 0 to 30, 1 unless said
 | O3 | §5: `[source] items`, `fill.items`, `std/fill` 4 raced against 3, the parts, and the runs point settled | API suite, a comparison, `cargo xtask rate` | held: §5's point |
 | O4 | §6: `[keep]` and the night that trims, the Trash keep, the switch and the key | API suite, a comparison of `std/runs-kept` 3 against 2 | written 2026-12-07 |
 | O5 | Client: the switch, the key shown once, the setting, the views (said in the parts, `[[views]]`) | `telemetrypanel.mjs` | built 2026-12-07 |
+| O7 | §6.7: keys of a project's own for its services, beside its one key | API suite, CLI suite, `servicekeys.mjs` | built 2026-12-07 |
 
 O2's cases:
 - each signal in each encoding;
@@ -442,7 +486,8 @@ O2's cases:
    - refusing, as O2 does. O2 is the same whichever is chosen.
 2. **The owner's captured exports:** one of each signal in each encoding from an SDK, and one from the Collector.
    They are what checks the variables and the `Status` field (§1, §2) and what O3 measures.
-3. **One key per project** (proposed), or one per `service.name`?
+3. **One key per project** (proposed), or one per `service.name`? Answered by O7 (§6.7): one per project stays the
+   usual, and a project may make a key for each service beside it.
 4. **Runs for O3:** (a), (b) or (c) of §5.
 
 ## Rounds answered

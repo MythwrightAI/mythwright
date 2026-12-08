@@ -30,6 +30,7 @@ use axum::{Json, Router};
 use kernel::{Error, Source};
 use received::way::{self, Held, Rates, Said, Signal};
 use received::{Encoding, Limits, MOST_WRITTEN};
+use resources::servicekeys;
 use serde_json::{Value, json};
 
 use crate::http::{ApiError, ApiResult};
@@ -208,7 +209,10 @@ async fn taken(
         Ok(sayer) => sayer,
         Err(ApiError(error)) => return refused(StatusCode::UNAUTHORIZED, said, &error.message),
     };
-    if let Err(error) = may_say(&sayer, &topic) {
+    // A service's key (card 1121) says none of the project's signals whole: its items are asked once read.
+    if let Err(error) = may_say(&sayer, &topic)
+        && !servicekeys::sends_as(&sayer.who, &topic).is_some_and(|services| !services.is_empty())
+    {
         return refused(StatusCode::FORBIDDEN, said, &error.message);
     }
     if app.studio.projects.get(project).await.is_err() {
@@ -374,6 +378,9 @@ async fn written(
             return (refused(StatusCode::SERVICE_UNAVAILABLE, said, "the request could not be read"), (0, 0));
         }
     };
+    if let Some(refusal) = servicekeys::refused_as(&sayer.who, (project, signal, topic), &batch.items) {
+        return (refused(StatusCode::FORBIDDEN, said, &refusal), (0, 0));
+    }
     let events =
         way::split(project, std::mem::take(&mut batch.items), typed::contract::MOST_ITEMS, &mut batch.left);
     let wrote: u64 =
@@ -383,10 +390,15 @@ async fn written(
         let source = source_of(sayer, topic, None);
         let journal = app.journal.rows_of(project).unwrap_or_else(|| app.journal.clone());
         let topic = topic.to_string();
+        // When the key last sent something kept, for the project's Telemetry to say, in the same write.
+        let (used, now) = (sayer.who.key.clone(), journal.now_ms());
         let kept = journal
             .write(move |writing| {
                 for data in events {
                     writing.say(&topic, source.clone(), data)?;
+                }
+                if let Some(key) = &used {
+                    writing.keep(servicekeys::USED, key, &json!(now))?;
                 }
                 Ok(())
             })

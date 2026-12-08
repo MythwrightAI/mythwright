@@ -20,6 +20,7 @@ import { Field, Modal, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
+import { ServiceKeysPart } from './telemetrykeys.tsx';
 
 /** What makes the project's telemetry read again: its key withdrawn, its setting set, its pipelines' rows changed. */
 const HEARD = ['identity.key.revoked', 'otlp.set', 'project.fill.expired', 'record.created', 'record.updated'];
@@ -136,6 +137,7 @@ export function TelemetryPart({ project }: { project: string }) {
       ) : (
         <p class="faint telemetry-key">Telemetry is off: its key was withdrawn, and its rows stay. The table's New switches it on again.</p>
       )}
+      {said.on && <ServiceKeysPart project={project} said={said} onSaid={setSaid} />}
       {said.on && <SettingPart project={project} />}
     </section>
   );
@@ -178,7 +180,7 @@ function KeyPart({ project, said, onSaid, onGone }: { project: string; said: Tel
       ) : (
         <div class="telemetry-sure" role="alertdialog" aria-label="Switch telemetry off">
           <p>
-            Switch telemetry off? The key stops working at once, and anything sent with it after is refused. The three tables and their rows
+            Switch telemetry off? The key stops working at once, every service key with it, and anything sent with them after is refused. The three tables and their rows
             stay.
           </p>
           <button type="button" class="danger telemetry-off" disabled={busy} onClick={() => void off()}>

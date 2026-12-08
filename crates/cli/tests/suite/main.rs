@@ -88,6 +88,7 @@ mod startedover;
 mod stores;
 mod studied;
 mod styled;
+mod telemetrykeys;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;
