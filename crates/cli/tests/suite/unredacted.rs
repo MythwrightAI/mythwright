@@ -32,7 +32,7 @@ async fn a_secret_sent_as_telemetry_is_in_nothing_the_daemon_prints_or_keeps() {
     let on =
         daemon.run(&["api", "PUT", "/api/projects/shop/telemetry", "--body", r#"{"on":true}"#]).await.ok();
     let on: Value = serde_json::from_str(&on).unwrap_or_else(|_| panic!("{on}"));
-    let token = on["key"].as_str().unwrap_or_else(|| panic!("{on}")).to_string();
+    let token = on["token"].as_str().unwrap_or_else(|| panic!("{on}")).to_string();
 
     let mut laid =
         Following::start(&daemon.dir, &daemon.url, &["events", "--follow", "--topics", "project.fill.items"]);
