@@ -559,6 +559,21 @@ environment holds.
   `project.fill.expired`. A table written by hand is passed over, and a row
   mended by hand (`mended` in its history) is kept. The API suite's
   `telemetried/kept.rs`.
+- **Service keys** (card 1121, O7; `docs/design/otel.md` §6.7): beside the
+  project's one key, `POST /api/projects/{id}/telemetry/keys`
+  (`{ "service" }`) makes `otel-<project>/<service>`, holding the three
+  scopes narrowed to that service (`resources::servicekeys`), answered once;
+  `DELETE …/keys/{service}` withdraws it alone. The switch's `GET` lists
+  them as `services` (who made each, when, and `used`, which the OTLP route
+  notes in the kv of the journal it says the request's events in, `otlp.used`,
+  in that same write; the project's key says `used` too). A request it sends
+  with an item of another service, or of none, is refused whole (403, said
+  as the per-minute refusal is); off withdraws them with the project's key.
+  The client lists them under Service keys in Spans', Metrics' or Logs'
+  details (`views/telemetrykeys.tsx`): New service key… asks the name and
+  shows the key once with `OTEL_SERVICE_NAME` among its exporter's lines;
+  Withdraw asks first. The API suite's `telemetried/services.rs`, the CLI
+  suite's `telemetrykeys.rs`, the client's `servicekeys.mjs`.
 - **Telemetry in the client** (card 951, O5; card 1100): `views/telemetry.tsx`.
   No page's head holds a switch for it or for the ready-made Builds, Test
   runs and Deploys: the Pipelines table's New offers each while it is off

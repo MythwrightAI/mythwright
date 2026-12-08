@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addresses, exporterLines, levelOf, refused } from './telemetry.ts';
+import { addresses, exporterLines, levelOf, refused, serviceLines, serviceRefused } from './telemetry.ts';
 
 test('an application sends each signal to its own address under the project, at the factory as the page reached it', () => {
   assert.deepEqual(addresses('http://127.0.0.1:7700', '/api/otlp/shop'), [
@@ -35,4 +35,18 @@ test('a level the daemon says is the choice of its name, warn where it is none',
   assert.equal(levelOf('WARN'), 'warn');
   assert.equal(levelOf('Info'), 'info');
   assert.equal(levelOf('loud'), 'warn');
+});
+
+test('a service key is made for a service named in letters, digits, -, _ and ., at most 100 of them', () => {
+  for (const fits of ['', 'checkout', 'frontend-proxy', 'my_service.web', 'a'.repeat(100)]) assert.equal(serviceRefused(fits), null, fits);
+  for (const wrong of ['check out', 'unknown_service:java', 'a/b', 'a'.repeat(101)]) assert.notEqual(serviceRefused(wrong), null, wrong);
+});
+
+test('a service’s exporter is given the project’s lines and the service it sends as', () => {
+  assert.deepEqual(serviceLines('http://f', '/api/otlp/shop', 'abc', 'checkout'), [
+    'OTEL_EXPORTER_OTLP_ENDPOINT=http://f/api/otlp/shop',
+    'OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20abc',
+    'OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf',
+    'OTEL_SERVICE_NAME=checkout',
+  ]);
 });

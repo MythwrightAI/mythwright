@@ -78,10 +78,15 @@ impl Handles {
                                 "on": on == Some(true), "set": on.is_some() }));
         }
         let key = self.telemetry_key(project).await?;
+        let used = match &key {
+            Some((id, _)) => self.last_used(project, id).await?,
+            None => None,
+        };
         Ok(json!({
             "project": project, "on": all, "tables": tables,
-            "key": { "name": key_name(project), "out": key.is_some(), "made": key.map(|key| key.1) },
+            "key": { "name": key_name(project), "out": key.is_some(), "made": key.map(|key| key.1), "used": used },
             "endpoint": format!("/api/otlp/{project}"),
+            "services": self.services_said(project, by).await?,
         }))
     }
 
@@ -134,7 +139,7 @@ impl Handles {
     }
 
     /// Switches the project's telemetry off: each pipeline paused, its table and rows kept, and every telemetry key of
-    /// the project withdrawn.
+    /// the project withdrawn, its services' with it (card 1121).
     pub async fn telemetry_off(&self, project: &str, by: &Principal) -> Result<Value> {
         self.studio.projects.get(project).await?;
         if by.kind != PrincipalKind::User {
@@ -147,7 +152,8 @@ impl Handles {
         let identity = &self.studio.identity;
         let name = key_name(project);
         for key in identity.credentials().await? {
-            if key.kind == CredentialKind::Key && key.name == name && key.revoked.is_none() {
+            let its = key.name == name || crate::servicekeys::service_of(project, &key.scopes).is_some();
+            if key.kind == CredentialKind::Key && its && key.revoked.is_none() {
                 identity.withdraw_key(&key.id, by, true).await?;
             }
         }

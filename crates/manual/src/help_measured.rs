@@ -68,7 +68,29 @@ holds what its key holds: `{cli} api PUT /api/projects/shop/telemetry --body
 `otel-shop`, which holds the three scopes above and nothing else, and is shown
 in that answer once (`token`): nothing keeps it, so give it to the application
 then, or roll it later (`{cli} keys`, then `{cli} key roll <id>`). Off (`{{\"on\": false}}`) pauses the
-three, keeps their rows, and withdraws the key. Their rows are kept a week
+three, keeps their rows, and withdraws the key, and every service key with it.
+
+One key a project is the usual. A project whose telemetry is on may also have
+a key for each of its services, which sends its signals as that
+`service.name` and nothing else, made by a person who holds the project's
+signals and shown once (`token`):
+
+  {cli} api POST /api/projects/shop/telemetry/keys --body '{{\"service\": \"checkout\"}}'
+  {cli} api GET /api/projects/shop/telemetry
+  {cli} api DELETE /api/projects/shop/telemetry/keys/checkout
+
+It is `otel-shop/checkout`, holding `emit:otel.spans.shop/checkout` and its
+two siblings, so a key made with `{cli} key --scope` holding those three is
+one too. A service is 1 to 100 letters, digits, `-`, `_` or `.`; one a
+service is out at a time, rolled as any key is. The `GET` lists each with who
+made it, when, and when it last sent something kept (`used`). A request it
+sends with an item of another service, or of none, is refused whole (403),
+nothing of it written: send each service's with its own key, or a
+collector's with the project's, which sends as any. Withdrawing one leaves
+the others and the project's key; withdrawing the project's key
+(`{cli} key revoke`) leaves the service keys.
+
+Their rows are kept a week
 after each was last written, then a day in the Trash (`[keep]`, {cli} help
 pipeline). A project whose telemetry is off is given no table and
 no pipeline: what it sends is its events alone. They are told
@@ -100,7 +122,7 @@ the project and set by whoever may change it, said as `otlp.set`:
 
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say
-the signal, 404 for a project there is not, 415 for another encoding, 400 for
+the signal or a service key sending as another service, 404 for a project there is not, 415 for another encoding, 400 for
 a body that cannot be read. An event on an `otel.` topic said through
 `{cli} emit` is told to the same readers, and is not decoded, split or
 counted."

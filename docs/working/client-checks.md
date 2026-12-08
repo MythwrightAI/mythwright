@@ -1366,6 +1366,13 @@ part of itself; that one is not run alone.
   there asking first, saying the key stops working at once; switched off, the next span refused, the rows Paused and
   New offering it again; the dialog and the details on and off at 1280 and 390 wide, dark and light, nothing over
   anything else nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
+- `servicekeys.mjs` (card 1121, O7): Shop's telemetry on; the details of Spans' row saying under Service keys that the
+  project's key sends as any service, and listing none; New service key… refusing `unknown_service:java` as it is
+  typed, then Make for checkout showing its key once with Copy and its exporter's lines with `OTEL_SERVICE_NAME`;
+  Done leaving the key nowhere in the page and checkout listed, by Ada, never used; a span sent as checkout taken and
+  the list then saying last used, one as payments refused; Withdraw asking first that the project's key goes on, then
+  the row gone and the next span refused; shown and asked at 1280 and 390 wide, dark and light, nothing over anything
+  else nor sideways (`servicekeys-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;

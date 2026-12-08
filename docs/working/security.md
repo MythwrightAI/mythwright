@@ -751,6 +751,20 @@ session. So whoever could have a command run could be the owner.
 - Who emitted an event is `source.actor` (`user:`, `key:<id>`,
   `caller:<name>`), set by the route and never by what was sent. A key is
   named by its id, since its name is chosen by its maker.
+- A project's telemetry key (`otel-<project>`) holds its three
+  `otel.<signal>.<project>` topics and sends as any service. A service key
+  (card 1121, `resources::servicekeys`) holds the same three narrowed to one
+  `service.name` (`emit:otel.spans.shop/checkout`): a topic has no `/`, so it
+  says nothing through `/api/emit`, and the OTLP route takes it only where
+  every item a request keeps says that service, refusing the whole request
+  otherwise (403). What it holds is what says it is one, kept nowhere else,
+  so it cannot be found unnarrowed after a failed write. It is made only by
+  a signed-in person holding the project's signals or the service's (a key
+  holds no more than its maker), only while telemetry is on, and is
+  withdrawn as any key is (`theirs`); telemetry switched off withdraws it
+  with the project's key, and the project's key withdrawn leaves it. Its
+  list (`GET /api/projects/{id}/telemetry`, `services`) is given to whoever
+  may read the project, never a key.
 
 ## Fields, rows and deputies
 

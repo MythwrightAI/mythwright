@@ -14,3 +14,7 @@
 .telemetry-sure p { flex: 1 1 100%; }
 .telemetry-setting input, .telemetry-setting select { max-width: 220px; }
 .telemetry-withdraw, .telemetry-on, .telemetry-save { align-self: flex-start; justify-self: start; }
+.telemetry-service-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.telemetry-service { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.telemetry-service-new, .telemetry-service-done { align-self: flex-start; }
+.telemetry-service-ask input { max-width: 260px; }
