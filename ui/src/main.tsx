@@ -35,6 +35,7 @@ import './keys.css';
 import './edges.css';
 import './quietwriting.css';
 import './context.css';
+import './pinpicker.css';
 import './themepanel.css';
 import './peoplegroups.css';
 import './heldby.css';

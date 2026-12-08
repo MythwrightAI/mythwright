@@ -1,0 +1,20 @@
+/* Pin to another channel's picker (`views/pinpicker.tsx`, card 1107): a box to find a channel by, then a line for each
+   channel, its name at the left and its two choices at the right, the one the keyboard is on lit as a list's line is,
+   a rule and Other workspaces over the channels of the rest. As tall as it needs up to most of the window, the list
+   scrolling in itself. */
+.modal.pin-picker { width: min(460px, 92vw); max-height: min(560px, 80vh); padding: 14px; gap: 8px; grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: hidden; }
+.pin-picker-head { margin: 0; font-size: calc(14px * var(--size)); font-weight: 600; }
+.pin-picker-find { width: 100%; box-sizing: border-box; }
+.pin-picker-list { min-height: 0; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.pin-picker-none { margin: 8px; }
+.pin-picker-rule { margin-top: 6px; padding: 8px 8px 3px; border-top: 1px solid var(--line); font-size: calc(11.5px * var(--size)); }
+.pin-pick-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 4px 3px 8px; border-radius: calc(6px * var(--round)); min-height: calc(30px * var(--tall)); }
+.pin-pick-line.chosen { background: var(--bg3); }
+.pin-pick-says { display: grid; min-width: 0; cursor: pointer; }
+.pin-pick-where { font-size: calc(11.5px * var(--size)); }
+.pin-pick-for { display: flex; gap: 2px; }
+.pin-pick-choice { padding: 2px 8px; border-radius: calc(6px * var(--round)); color: var(--dim); white-space: nowrap; cursor: pointer; font-size: calc(12.5px * var(--size)); border: 1px solid transparent; }
+.pin-pick-choice:hover { color: var(--text); background: var(--bg2); }
+.pin-pick-choice[aria-selected="true"] { color: var(--text); background: var(--bg0); border-color: var(--line-strong); }
+.pin-picker-keys { margin: 0; font-size: calc(11.5px * var(--size)); }
+@media (hover: none) { .pin-picker-keys { display: none; } }

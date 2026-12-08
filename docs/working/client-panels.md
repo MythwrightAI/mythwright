@@ -884,7 +884,7 @@ checks in `client-checks.md`.
   (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
-  its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
+  its note); Pin (to a channel, `pinLines`: the last channel by name, every other in Pin to another channel…'s picker, `views/pinpicker.tsx`); Activity (a table's or a library's Analytics, the
   project's Activity and Measurements); and Last edited (who and when, `saidOf(..).detail`, what it
   leaves out as its title). No Copy link but the view's (the page's is the head's link button). A
   line is never cut short, its word going under it at the right. The palette's *Settings of this

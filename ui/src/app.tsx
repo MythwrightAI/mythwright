@@ -60,6 +60,7 @@ import { cornered, grab, TitleBar } from './titlebar.tsx';
 import { names } from './inplace.ts';
 import { Modal, SideFold, Twist, useFocus } from './ui.tsx';
 import { AskGroup, channelItemsNow, GroupedChannels, grouping, madeInto, NewGroup, outOfGroup, putMade, RowMenu } from './views/grouped.tsx';
+import { PinPicker } from './views/pinpicker.tsx';
 import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
@@ -195,6 +196,7 @@ export function App() {
       <ColumnAsked />
       <AskUpdate />
       <RowMenu />
+      <PinPicker />
       <OutlineAsked />
       <TypeAsked />
       <TableRemoveAsked />

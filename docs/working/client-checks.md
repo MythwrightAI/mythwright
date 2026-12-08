@@ -1218,6 +1218,7 @@ part of itself; that one is not run alone.
   on a second page), the shop's board for everyone (marked as the channel's, who pinned it); Nell,
   in the light theme, has the channel's and not Ada's, no For everyone, hides it, brings it back
   from Hidden from you and hides it again; Ada unpins it for everybody; a phone's width.
+- `pinpicker.mjs`: Pin to another channel's picker (card 1107): from a board's Settings › Pin it opens over the page with the keyboard in its box, each channel of the board's workspace once, by name, with For me and For everyone on its line and none of another workspace's; typed into it narrows, Right and Enter pin for everyone and say so, the keyboard back on the line that opened it; a choice pressed pins, Escape pins nothing; the Activity page's tab menu lists the side panel's workspace's channels first and Studio's after a rule, Other workspaces, each saying its workspace; at 390 across it is inside the screen, every line whole, and a choice tapped pins (`pinpicker-*.png`).
 - `savedpinned.mjs`: a message saved and pinned (card 707): Nell saves one from its hover actions
   (the bookmark filled) and another by keys (Tab to the newest, k, s), finds both under Saved at
   the head of her inbox and from the bell's Saved line, opens one in its thread from there, and
