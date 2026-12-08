@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPOSER_DROPS, COMPOSER_ORDER, DROPS, droppable, droppedOf, moreOf } from './toolsfold.ts';
+import { COMPOSER_DROPS, COMPOSER_ORDER, DISCUSS, DROPS, droppable, droppedOf, moreOf } from './toolsfold.ts';
 
 const ROW = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'quote', 'code', 'block', 'comment'];
 
@@ -30,4 +30,13 @@ test('the composer keeps bold, the link and the bulleted list on its bar at any 
 
 test('the composer\'s "…" offers what dropped in the bar\'s own order, moving the box last', () => {
   assert.deepEqual(moreOf(droppedOf(9, COMPOSER_ORDER, COMPOSER_DROPS), COMPOSER_ORDER, ['text', 'h1', 'h2', 'h3']), ['italic', 'underline', 'strike', 'text', 'h1', 'h2', 'h3', 'numbers', 'quote', 'code', 'block', 'widen']);
+});
+
+test('Ask them to discuss is the last of the composer\'s bar to go, where the bar has it, and is offered under "…" never', () => {
+  const bar = [...COMPOSER_ORDER, DISCUSS];
+  const all = droppable(bar, COMPOSER_DROPS);
+  assert.equal(all, droppable(COMPOSER_ORDER, COMPOSER_DROPS) + 1);
+  assert.ok(!droppedOf(all - 1, bar, COMPOSER_DROPS).includes(DISCUSS), 'everything else goes first');
+  assert.ok(droppedOf(all, bar, COMPOSER_DROPS).includes(DISCUSS));
+  assert.ok(!moreOf(droppedOf(all, bar, COMPOSER_DROPS), COMPOSER_ORDER, ['text']).includes(DISCUSS));
 });

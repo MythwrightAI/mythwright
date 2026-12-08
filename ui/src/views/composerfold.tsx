@@ -6,7 +6,7 @@
 
 import type { RefObject } from 'preact';
 import type { Tool } from '../format.ts';
-import { COMPOSER_DROPS, COMPOSER_ORDER, droppable, droppedOf, moreOf } from '../toolsfold.ts';
+import { COMPOSER_DROPS, COMPOSER_ORDER, DISCUSS, droppable, droppedOf, moreOf } from '../toolsfold.ts';
 import { FoldMenu, useFolding } from './foldrow.tsx';
 import { runTool, toolSaid } from './formatting.tsx';
 
@@ -26,10 +26,14 @@ export function spills(bar: HTMLElement): boolean {
   return right - left > bar.clientWidth + 0.5;
 }
 
-/** What is off the composer's bar `bar`, laid in `room`: widening (`widen`) among them where the bar has it. `again` folds anew as it changes. */
-export function useComposerFold(bar: RefObject<HTMLElement | null>, room: RefObject<HTMLElement | null>, widen: boolean, again: unknown): string[] {
-  const has = COMPOSER_ORDER.filter((one) => one !== 'widen' || widen);
-  const count = useFolding(bar, () => room.current, droppable(has, COMPOSER_DROPS), spills, again);
+/**
+ * What is off the composer's bar `bar`, laid in `room`: widening (`widen`) among them where the bar has it, and Ask them
+ * to discuss said short (`DISCUSS`) where the bar has it (`discuss`). `again` folds anew as it changes, and so does
+ * Ask them to discuss coming or going.
+ */
+export function useComposerFold(bar: RefObject<HTMLElement | null>, room: RefObject<HTMLElement | null>, widen: boolean, again: unknown, discuss = false): string[] {
+  const has = [...COMPOSER_ORDER.filter((one) => one !== 'widen' || widen), ...(discuss ? [DISCUSS] : [])];
+  const count = useFolding(bar, () => room.current, droppable(has, COMPOSER_DROPS), spills, `${String(again)} ${discuss}`);
   return droppedOf(count, has, COMPOSER_DROPS);
 }
 

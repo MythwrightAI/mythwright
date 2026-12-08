@@ -169,6 +169,9 @@ try {
   const inside = async (what) => {
     const [button, composer] = await Promise.all([discuss.boundingBox(), page.locator('.composer-box').first().boundingBox()]);
     expect(`${what}: Ask them to discuss inside the composer`, button && composer && button.x >= composer.x - 0.5 && button.x + button.width <= composer.x + composer.width + 0.5);
+    // And Send beside it, inside too: on a phone the two were wider than the bar, and Send was past the screen's edge.
+    const sends = await page.locator('.composer-box').first().getByRole('button', { name: 'Send', exact: true }).boundingBox();
+    expect(`${what}: Send inside the composer beside it, got ${JSON.stringify(sends)} in ${JSON.stringify(composer)}`, sends && sends.x >= composer.x - 0.5 && sends.x + sends.width <= composer.x + composer.width + 0.5);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`${what}: nothing scrolling sideways, got ${sideways}px`, sideways <= 0);
   };

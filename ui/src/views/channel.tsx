@@ -42,7 +42,7 @@ import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { Attaching, Clip, pasted } from './attaching.tsx';
 import { Receipts } from './receipt.tsx';
-import { DiscussionHead, DiscussSend, MarkTag } from './discussing.tsx';
+import { DiscussionHead, DiscussSend, MarkTag, useAsksToDiscuss } from './discussing.tsx';
 import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
@@ -614,7 +614,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   const standing = useRef<HTMLDivElement>(null);
   // The bar folds what does not fit into "…", anew as the box moves into the panel and back and as it is emptied (`composerfold.tsx`).
   const [bar, room] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
-  const folded = useComposerFold(bar, room, !!onWide, `${!!wide} ${text.trim() === ''}`);
+  const folded = useComposerFold(bar, room, !!onWide, `${!!wide} ${text.trim() === ''}`, useAsksToDiscuss(channel, text));
   // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read.
   useEffect(() => {
     const area = box.current;
@@ -974,7 +974,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           </button>
         )}
         {/* Beside Send, while what is written names two or more of the agents who talk things over here. */}
-        <DiscussSend channel={channel} text={text} disabled={arriving > 0} onDiscuss={() => void send('discuss')} />
+        <DiscussSend channel={channel} text={text} disabled={arriving > 0} short={folded.includes('discuss')} onDiscuss={() => void send('discuss')} />
         <button
           class="primary icon send"
           aria-label="Send"
