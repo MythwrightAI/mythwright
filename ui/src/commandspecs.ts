@@ -51,7 +51,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   { id: 'tab.close', name: 'Close tab', context: 'anywhere' },
-  // What the row of tabs' Split button did, which is no button now: Help and the bell stand at the row's end.
+  // What the row of tabs' Split button did, which is no button now: the mark and the bell stand at the row's end.
   { id: 'tab.split', name: 'Split: show this tab beside the others', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
   { id: 'page.up', name: 'Up the page', context: 'anywhere' },
@@ -71,8 +71,11 @@ export const COMMANDS: CommandSpec[] = [
   // A view read a page at a time (`views/pagedrows.tsx`): its table's, its band's or its board column's next page.
   { id: 'view.page-next', name: 'Next page of this view', context: 'anywhere' },
   { id: 'view.page-prev', name: 'Page before of this view', context: 'anywhere' },
-  { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
-  { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
+  // System, the factory's own settings (card 1116; ids kept from when it was called Settings, which keymaps name).
+  { id: 'settings.open', name: 'Open System', context: 'anywhere' },
+  { id: 'settings.keys', name: 'Open System at Hotkeys', context: 'anywhere' },
+  // What the ? at the top right said of the install, which is System › Version now (card 1116).
+  { id: 'system.version', name: 'Open System at Version', context: 'anywhere' },
   { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },
   // A project's setting, for the project of the page in front (`views/visualsetting.tsx`).
   { id: 'visuals.picked', name: 'Visuals picked as a page is written', context: 'anywhere' },
@@ -152,14 +155,14 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'format.h2', name: 'Turn into heading 2', context: 'selection', bindIn: 'editor' },
   { id: 'format.h3', name: 'Turn into heading 3', context: 'selection', bindIn: 'editor' },
   { id: 'comment.add', name: 'Comment on the words chosen', context: 'selection', bindIn: 'editor' },
-  // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
+  // An agent's turn, so no key of its own: bound in System › Hotkeys, in Vim's Visual mode too (`vim_visual`).
   { id: 'topic.visualise', name: 'Simulate the words chosen', context: 'selection', bindIn: 'editor' },
   { id: 'format.tools', name: 'Go to the tools of what is being written', context: 'editor' },
   // A table, a diagram or a box drawn in a page's editor shows its text only when asked (`write/drawn.ts`).
   { id: 'block.text', name: 'Edit the table, diagram or box here as text, or draw it again', context: 'editor' },
   // Offered while running blocks is on (`coderun.ts`): the block the cursor is in, run as Run under it runs it.
   { id: 'code.run', name: 'Run the block of code', context: 'editor' },
-  // A comment that asks an agent, so no key of its own either: bound in Settings › Keys, Vim's Visual mode too.
+  // A comment that asks an agent, so no key of its own either: bound in System › Hotkeys, Vim's Visual mode too.
   // The thread that has the keyboard, or the card being written in a page's margin (`threadfoldkept.ts`).
   { id: 'comment.fold', name: 'Fold or unfold the comments here', context: 'anywhere' },
   // A design canvas's, each from its one list (`canvascommands.ts`).
@@ -341,7 +344,7 @@ export const CLIENT_KEYS: Binding[] = [
   ...CANVAS_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('canvas', keys, command.id))),
   // The player's, heard where the keyboard is on it, after the prototype's own keys.
   ...PLAYER_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('player', keys, command.id))),
-  // Vim's: outside a box and in one in Normal mode; with Vim off they are bound by whoever wants them (Settings › Keys).
+  // Vim's: outside a box and in one in Normal mode; with Vim off they are bound by whoever wants them (System › Hotkeys).
   bind('page', 'alt+enter', 'link.beside'),
   bind('page', 'alt+shift+enter', 'link.browser'),
   bind('vim', '] v', 'visual.next'),

@@ -206,6 +206,8 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   // Its newest row pinned at the top of Resources by one of its dates (card 1017), then the page to a channel's Tools panel.
   const pins = [...pinNewestLines(tab), ...pinLines(tab)];
   if (pins.length > 0) groups.push({ heading: 'Pin', lines: pins });
+  // Talking about it in a channel, a group of its own beside Pin (card 1105): the channels, and one shown in the panel.
+  groups.push({ heading: 'Chat', lines: [{ label: 'Chat about this…', mark: signs.chat(), opens: 'chat', act: () => open('chat') }] });
   // What is known of it elsewhere: its Analytics where its head has no button for them (a board's has), and what runs
   // and what was measured in its project, held to that project as the project's own page holds them.
   const analysed = analysedOf(tab);

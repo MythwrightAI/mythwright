@@ -1,6 +1,6 @@
 //! `keymap`: the keys whoever asks bound to the client's commands
 //! themselves, kept with their account (`help keymap`). Which commands
-//! there are and the client's own keys are the client's (Settings › Keys
+//! there are and the client's own keys are the client's (System › Hotkeys
 //! lists both); what is here is the person's own lines over them:
 //!
 //! ```text
@@ -117,7 +117,7 @@ fn said(keymap: &Value) -> String {
     }
     if rows.len() == 1 {
         return format!(
-            "You have bound no keys yourself: the client's own hold everywhere (Settings › Keys, or Ctrl+/, lists \
+            "You have bound no keys yourself: the client's own hold everywhere (System › Hotkeys, or Ctrl+/, lists \
              them). `{} keymap set ctrl+shift+o palette.show` binds some.",
             brand::CLI
         );

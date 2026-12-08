@@ -47,7 +47,7 @@ impl Scenario for ByHand {
 
     fn heard(&self, _: usize, play: &Play, _: &Event) -> bool {
         play.times(|place| {
-            place.topic == "run.finished" && place.within("std/pipeline@6") && place.flow == "on.go"
+            place.topic == "run.finished" && place.within("std/pipeline@7") && place.flow == "on.go"
         }) > 0
     }
 

@@ -174,14 +174,14 @@ needs of them is handed to it as a setting where it is started.
 A page in a factory that has a profile **says which**, in words: first in
 the browser tab's title; across the top on a phone (where the panel lies
 over the page or is put away); beside the product's name on the sign-in
-form; and in Settings, with the others on the device. The head of a side
+form; and in System, with the others on the device. The head of a side
 panel says what the panel is and not which factory this is, so that
 neither is cut short. On the phone's line and the sign-in form it is
 written in the theme's accent so that it is seen without being looked for,
 it is nothing to press, and every profile is drawn alike, whatever it
 is called. A factory with no name shows nothing.
 
-**Settings** says which factory this is and lists the factories on the
+**System** says which factory this is and lists the factories on the
 device (`GET /api/profiles`).
 Choosing another goes to that factory's address, which is another origin:
 it has its own sign-in. The address offered is one that works from where the
@@ -240,7 +240,7 @@ again on a new folder.
 Never started over: the factory's own folder (where a factory with no
 profile keeps its data, whatever name it was given since), and the factory
 the command is asked of (`--profile newcomer` beside it, or the variable).
-Settings, in the Profile part, offers the same for each other profile on
+System, in the Profile part, offers the same for each other profile on
 the device to whoever manages the factory there, asking for its name and
 then whether they are sure (`POST /api/profiles/{name}/reset`, `admin`).
 

@@ -4,13 +4,37 @@
 
 What each release of Mythwright is, the newest first, after what is in
 none yet (*Unreleased*). A release is a heading of the second level in
-this file, and the client's list of releases under Help is read from
-those headings.
+this file, and the client's list of releases in System › Version is read
+from those headings.
 
 ## Unreleased
 
 What is on the line since 0.4.0 and in no release yet. It becomes the
 next release's notes when that is made.
+
+**System, with Version.** The page the rail's gear opens is called System
+(at `/system`; `/settings` still opens it), and what the ? at the top
+right said of the install is its Version section: the version and commit,
+where it runs, its data folder, the extensions installed, what's new in
+each release and the guides. The ? is gone; the palette's Open System at
+Version opens it, and the gear has the dot while a release is new.
+Its Keys is called Hotkeys (`/system/hotkeys`; `/settings/keys` still
+opens it); `mw keymap` keeps its name, and a factory's keys (`mw key`)
+are still keys.
+
+**Triggers read plainly.** A row of a project's triggers says each field in
+words, with what it is for as its tip: Runs (By hand, As a branch moves, As
+a card comes to a column, Every…, At a time of day), Branch, Column, Every
+or At only where Runs says that way, and Handed to it for what more the
+pipeline is handed, each `name=value`. Pipeline offers the project's own
+blueprints. A table may say the same of its own fields (`label`,
+`shown_if`, `offers`).
+
+**Chat about this…** A table's Tools panel has a line Chat about this…:
+it lists the channels you may write in, the table's project's first, and
+opens the one chosen in the panel under Settings › Chat › #channel. What
+you send there names the table, at its view and filter, and the table can
+be kept in the channel's Docs (`table:<project>/<name>`).
 
 **Processes named for what they do.** A process is called what it does
 (Build times, an agent's name, The board), with the blueprint that does

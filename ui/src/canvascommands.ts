@@ -3,7 +3,7 @@
 // to it, as the keymap writes keys (`commands.ts`): the one list of them.
 // The factory's command registry takes it up whole in the `canvas` context
 // (`commandspecs.ts`), so that each is in the palette, in the shortcuts and
-// in Settings › Keys to be bound again, and a key pressed on the canvas is
+// in System › Hotkeys to be bound again, and a key pressed on the canvas is
 // heard by the keymap like any other (`keyed.ts`). The canvas does each by
 // its name (`views/designcanvas.tsx`, `act`); nothing else here knows how.
 

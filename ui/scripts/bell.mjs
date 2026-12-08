@@ -1,12 +1,12 @@
-// The bell at the top right, and Help beside it.
+// The bell at the top right, and the program's mark beside it (Help, which stood there, is System › Version, card 1116).
 //
 //   DAEMON=../target/debug/factory node scripts/bell.mjs [out-dir]
 //
 // Ada owns the factory; Nell, from a terminal of her own, names her in a
 // channel and then in another, and a blueprint Ada applied tells her
 // something, which waits on her in her inbox and is no news on the bell.
-// At the end of the row of tabs that reaches the window's right stand Help
-// and then the bell, in that order, with no Split button anywhere and
+// At the end of the row of tabs that reaches the window's right stand the
+// program's mark and then the bell, in that order (no Help: card 1116), with no Split button anywhere and
 // nothing of either at the side panel's foot. The bell says nothing while
 // nothing rings; named, an orange dot (the theme's `--unread`, no number)
 // and its name say something waits, and what was told counts on the
@@ -23,8 +23,7 @@
 // Something said in a channel of another workspace puts a dot on the bell
 // (nothing waiting in the inbox) and a line in the log that shows that
 // workspace; Open the inbox at the log's foot shows the box in the side
-// panel. Help's menu opens downward inside the window, its right edge at
-// Help's. At a phone's width both are a finger's size at the top right,
+// panel. At a phone's width the bell is a finger's size at the top right,
 // and the log is as wide as the screen less its gutters. The environment
 // variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -138,7 +137,7 @@ try {
         width: window.innerWidth,
         row: box(end?.closest('.tabs, .placebar')),
         parts: [...(end?.children ?? [])].map((one) => one.className),
-        help: box(end?.querySelector('.tabs-help')),
+        mark: box(end?.querySelector('.tabs-about')),
         bell: box(end?.querySelector('.bell')),
         tails: document.querySelectorAll('.tabs-tail').length,
         split: document.querySelectorAll('.tabs-split').length,
@@ -147,9 +146,10 @@ try {
     });
     const told = JSON.stringify(got);
     // The program's mark before them where the rail does not hold it (card 1020; on a phone the rail does).
-    expect(`${what}: the mark, Help and then the bell at the row's end, one such end, no Split and nothing of them at the foot: ${told}`, got.tails === 1 && got.parts.filter((one) => !one.includes('tabs-about')).join() === 'ghost icon tabs-help,ghost icon bell' && (got.parts.length === 2 || got.parts[0].includes('tabs-about')) && got.split === 0 && got.foot === 0);
-    expect(`${what}: the row to reach the window's right, the bell last in it and Help just before it: ${told}`, Math.abs(got.row.right - got.width) <= 1 && Math.abs(got.bell.right - got.row.right) <= 1.5 && Math.abs(got.help.right - got.bell.left) <= 1 && got.row.top <= 1);
-    for (const one of ['help', 'bell']) expect(`${what}: ${one} to be large enough to press (${least} across): ${told}`, got[one].right - got[one].left >= least && got[one].bottom - got[one].top >= 30);
+    // No ? between them: what it said of the install is System › Version (card 1116).
+    expect(`${what}: the mark and then the bell at the row's end, one such end, no Split and nothing of them at the foot: ${told}`, got.tails === 1 && got.parts.filter((one) => !one.includes('tabs-about')).join() === 'ghost icon bell' && (got.parts.length === 1 || got.parts[0].includes('tabs-about')) && got.split === 0 && got.foot === 0);
+    expect(`${what}: the row to reach the window's right, the bell last in it and the mark, where it is there, just before it: ${told}`, Math.abs(got.row.right - got.width) <= 1 && Math.abs(got.bell.right - got.row.right) <= 1.5 && (!got.mark || Math.abs(got.mark.right - got.bell.left) <= 1) && got.row.top <= 1);
+    for (const one of ['bell']) expect(`${what}: ${one} to be large enough to press (${least} across): ${told}`, got[one].right - got[one].left >= least && got[one].bottom - got[one].top >= 30);
   };
   /** The log by its box: under the bell, its right edge at the bell's or kept inside the window with a gutter, and on the screen. */
   const dropped = async (what) => {
@@ -282,22 +282,8 @@ try {
   await log.waitFor({ state: 'detached' });
   await page.getByRole('navigation', { name: 'Inbox' }).waitFor();
 
-  // ---- Help, beside the bell: its menu opens downward inside the window, its right edge at Help's
-  const helpMenu = page.getByRole('menu', { name: 'Help', exact: true });
-  const helpDown = async (what) => {
-    await help.click();
-    await helpMenu.waitFor();
-    await drawn();
-    const [over, from, screen] = [await helpMenu.boundingBox(), await help.boundingBox(), page.viewportSize()];
-    const told = JSON.stringify({ over, from, screen });
-    expect(`${what}: Help's menu to open downward: ${told}`, over.y >= from.y + from.height - 0.5);
-    expect(`${what}: Help's menu inside the window: ${told}`, over.x >= -0.5 && over.x + over.width <= screen.width + 0.5 && over.y + over.height <= screen.height + 0.5);
-    expect(`${what}: Help's menu with its right edge at Help's, or kept inside the window: ${told}`, Math.abs(over.x + over.width - (from.x + from.width)) <= 8 || over.x <= 4.5);
-    await page.screenshot({ path: `${out}/bell-5-help-${screen.width}.png` });
-    await page.keyboard.press('Escape');
-    await helpMenu.waitFor({ state: 'detached' });
-  };
-  await helpDown('at the usual width');
+  // No Help beside the bell: what its menu said of the install is System › Version (card 1116).
+  expect('no Help at the top right', (await help.count()) === 0);
 
   // ---- told again, and at a phone's width
   await nell('post', 'general', '@ada', 'the till balanced in the morning, and the float was counted twice');
@@ -318,7 +304,6 @@ try {
   await page.screenshot({ path: `${out}/bell-6-phone.png` });
   await page.keyboard.press('Escape');
   await log.waitFor({ state: 'detached' });
-  await helpDown("at a phone's width");
 
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);
   await browser.close();

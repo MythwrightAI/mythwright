@@ -34,7 +34,7 @@ factory where it is running, and puts its data folder aside, dated, beside
 where it was (`<folder>.before-2026-12-01-093012`): nothing is deleted, and
 renamed back with the factory stopped it is as it was. Its next start is a
 first start. The factory's own folder is never started over, nor the
-factory the command is asked of. Settings does the same for another profile
+factory the command is asked of. System does the same for another profile
 on the device.
 
 A data folder belongs to one profile for good: started with another name it

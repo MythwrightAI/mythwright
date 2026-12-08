@@ -143,7 +143,7 @@ function About({ thing, row }: { thing: Thing | null; row: RowRead }) {
       <section class="inbox-page-about">
         {head}
         <button type="button" class="ghost inbox-page-opens" onClick={() => void showThing(thing)}>
-          Settings
+          System
         </button>
       </section>
     );

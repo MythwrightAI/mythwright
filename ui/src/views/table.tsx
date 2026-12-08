@@ -33,7 +33,8 @@ import { opensFile } from '../machinefile.ts';
 import { tintClass, tintsSaid } from '../tinting.ts';
 import type { Tinted } from '../tinting.ts';
 import { declaredUnder, hueClass, hueOf } from '../hues.ts';
-import { optionLabel, optionTitle } from '../described.ts';
+import { fieldDescription, optionLabel, optionTitle } from '../described.ts';
+import { blueprintsOf, readBlueprints } from '../blueprintsheld.ts';
 import type { Hue } from '../hues.ts';
 import { dayWritten } from '../days.ts';
 import { DayPick } from './daypick.tsx';
@@ -318,10 +319,14 @@ export function FieldInput({ project, field, value, people, others, self, withhe
   const name = heading(field);
   // A line under it saying what it does, where whoever draws it says one.
   const note = says ? <span class="field-says faint">{says}</span> : null;
+  // What the column is for, as its tip, where its table says (card 1092); and the words it offers, the project's
+  // blueprints among them where it says it offers those.
+  const tip = fieldDescription(field) ?? undefined;
+  const offered = useOffered(field, project);
   if (isScopes(field)) {
     // A list of scopes is read and filled by area, as it is in a table's cell.
     return (
-      <div class="field-many" role="group" aria-label={name}>
+      <div class="field-many" role="group" aria-label={name} title={tip}>
         <span>{name}</span>
         <Scopes field={field} value={value} onChange={onChange} />
       </div>
@@ -331,7 +336,7 @@ export function FieldInput({ project, field, value, people, others, self, withhe
     return (
       // Its name, and its switch a little past it: in a record's form every flag's switch stands in one column, as far
       // in as the longest flag's name and no further (`flagColumn`, the form's `--flag-column`), never at its far edge.
-      <label class="flag-field">
+      <label class="flag-field" title={tip}>
         <span class="flag-name">{name}</span>
         <input type="checkbox" role="switch" class="switch" checked={value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
       </label>
@@ -341,7 +346,7 @@ export function FieldInput({ project, field, value, people, others, self, withhe
     // What it names, listed once by what each is called, each pressed for a menu that goes to it, and added from that
     // table by searching it (`relation.tsx`).
     return (
-      <div class="field-many field-relation">
+      <div class="field-many field-relation" title={tip}>
         <span>{name}</span>
         <RelationPick project={project ?? ''} field={field} value={value} others={others ?? {}} self={self} withheld={withheld} label={name} placeholder={placeholder} onChange={onChange} />
         {note}
@@ -350,9 +355,10 @@ export function FieldInput({ project, field, value, people, others, self, withhe
   }
   if (field.kind === 'choice' || field.kind === 'actor') {
     const now = value ? String(value) : '';
-    const options: { value: string; name: string }[] = field.kind === 'choice' ? field.of.map((one) => ({ value: one, name: one })) : people;
+    // Each option by its longer name where its table says one (`On`'s As a branch moves, card 1092).
+    const options: { value: string; name: string }[] = field.kind === 'choice' ? field.of.map((one) => ({ value: one, name: optionLabel(field, one) ?? one })) : people;
     return (
-      <label>
+      <label title={tip}>
         {name}
         {/* The option chosen is said in its colour at the box's edge (`hues.css`). */}
         <select value={now} class={field.kind === 'choice' && now ? `hue-said ${hueClass(field, now)}` : undefined} onChange={(event) => onChange(event.currentTarget.value || null)}>
@@ -367,19 +373,19 @@ export function FieldInput({ project, field, value, people, others, self, withhe
       </label>
     );
   }
-  if (offeredBy(field).length > 0) {
+  if (offered.length > 0) {
     const now = said(value).trim();
     return (
-      <div class="field-many">
+      <div class="field-many" title={tip}>
         <span>{name}</span>
-        <Select label={name} chosen={now ? [now] : []} options={offeredBy(field)} makes clears placeholder={placeholder} onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
+        <Select label={name} chosen={now ? [now] : []} options={offered} makes clears placeholder={placeholder} onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
         {note}
       </div>
     );
   }
   if (field.kind === 'date') {
     return (
-      <label>
+      <label title={tip}>
         {name}
         <DayPick value={said(value)} label={name} onChange={onChange} />
       </label>
@@ -389,7 +395,7 @@ export function FieldInput({ project, field, value, people, others, self, withhe
     // A thing at a time, as its cell takes them: one may hold a comma.
     const items = Array.isArray(value) ? value.map(String) : [];
     return (
-      <div class="field-many">
+      <div class="field-many" title={tip}>
         <span>{name}</span>
         <Select label={name} chosen={items} options={field.of} many makes placeholder={placeholder} onChange={(next) => onChange(next.map(String))} />
         {note}
@@ -399,7 +405,7 @@ export function FieldInput({ project, field, value, people, others, self, withhe
   if (opensFile(field)) {
     // Words that say where a file is: written as words are, however long, and opened beside them in a tab of its own.
     return (
-      <div class="field-file">
+      <div class="field-file" title={tip}>
         <label>
           {name}
           <input type="text" placeholder={placeholder} value={said(value)} onInput={(event) => onChange(event.currentTarget.value)} />
@@ -416,7 +422,7 @@ export function FieldInput({ project, field, value, people, others, self, withhe
     return <WriteBox label={name} lines={Math.min(14, Math.max(3, words.split('\n').length + Math.floor(words.length / 90)))} value={words} picturing={self ? attachingOf(self) : undefined} onChange={onChange} />;
   }
   return (
-    <label>
+    <label title={tip}>
       {name}
       <input
         type="text"
@@ -432,6 +438,18 @@ export function FieldInput({ project, field, value, people, others, self, withhe
       />
     </label>
   );
+}
+
+/** The words `field` offers whoever fills it in `project`: its own, and the project's own blueprints where its table says it offers them (card 1092). */
+function useOffered(field: Field, project?: string): string[] {
+  const own = offeredBy(field);
+  const wants = field.offers === 'blueprints' && !!project;
+  useEffect(() => {
+    if (wants && blueprintsOf.peek()[project!] === undefined) readBlueprints(project!);
+  }, [wants, project]);
+  if (!wants) return own;
+  const names = (blueprintsOf.value[project!] ?? []).filter((one) => one.from === 'project').map((one) => one.name);
+  return [...new Set([...own, ...names])];
 }
 
 /** What turning a row open shows, where nothing else is said: the rows of other tables that name it. */

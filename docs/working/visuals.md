@@ -58,7 +58,7 @@ page that speaks it, which plays, pauses and scrubs.
 
 All are commands (`ui/src/simcommands.ts`, `simframes.ts`; the protocol's
 pure part is `simproto.ts`, with its cases), in the palette and rebound in
-Settings › Keys.
+System › Hotkeys.
 
 - On a page: `visual.next` and `visual.prev` go to the next or the previous
   visual or simulation on it (a page drawn among its words, or the play

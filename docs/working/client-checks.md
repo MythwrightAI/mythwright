@@ -298,8 +298,9 @@ part of itself; that one is not run alone.
 - `filtered.mjs`: the search of everything held to filters typed among its words: each a chip
   under the box (its × takes it out of what was typed, the caret staying), and a word typed
   wrong found through the nearest with "Showing results for …" above what was found; phone width.
-- `foot.mjs`: the side panel foot and Help at the top right: Help's menu (opening downward, its
-  right edge at Help's, inside the window), What's new, the workspace menu, Settings, Log out.
+- `foot.mjs`: the side panel foot, and what Help at the top right offered, in System › Version since card 1116:
+  the dot on the rail's gear while a release is new, the Setup Guide, what to say in a report copied, What's new and
+  its notes, the way to support only where one is written; the workspace menu, System, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
 - `grouprow.mjs` (card 846): a channel group's name begins where the `#` of the channels in no group above it begins, and its fold box where theirs are, by the boxes of the text itself, at every size of text and density a look may say. Run it with `SCHEME=light` too (`grouprow-*.png`).
@@ -339,7 +340,7 @@ part of itself; that one is not run alone.
 - `menukeys.mjs` (the owner, 2026-12-04): the menu of workspaces opened by its key with the keyboard on the workspace
   showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
   round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
-  (Ctrl, Shift and W) with Vim mode on, over Settings › Keys (`menukeys-*.png`). And (card 943) opened by the key, then
+  (Ctrl, Shift and W) with Vim mode on, over System › Hotkeys (`menukeys-*.png`). And (card 943) opened by the key, then
   Down three times, j and k: after each exactly one line drawn chosen, by computed outline or ground, the one with the
   keyboard; again with `:focus-visible` drawing nothing (the page's rules rewritten, the engine's ring put away), so
   only the menu's own mark shows it; and again with the pointer resting on another line (`menukeys-lit-*.png`).
@@ -1296,14 +1297,13 @@ part of itself; that one is not run alone.
 - `inbox.mjs`: the inbox place on the rail, its grey dot while anything waits (no number, never the
   accent), its lines (conversations written to her, one raised in a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.
-- `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
+- `bell.mjs`: the bell at the top right, after the program's mark and with no Help (card 1116), with no Split and nothing of either at the
   side panel's foot: its orange dot (the theme's `--unread`, no number) and its name as two
   mentions arrive, and a told line
   counted on the rail's inbox alone; its log dropping down inside the window without opening
   anything, the latest mention first, by keys (arrows, Home, End, Escape giving the bell the
   keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
-  waits in another workspace as a dot and a line that shows it; Open the inbox; Help's menu
-  downward; at a phone's width.
+  waits in another workspace as a dot and a line that shows it; Open the inbox; at a phone's width.
 - `notices.mjs`: the bell lists notices, the inbox what waits: the empty log saying what rings as
   it ships and that card moves ring once chosen; turned on from a terminal, a card added from a
   terminal one short line on the bell of whoever works in its project, pressed opening the card on
@@ -1459,10 +1459,10 @@ part of itself; that one is not run alone.
 - `keysgrid.mjs`: a table of three hundred rows by keys alone: Tab stopping once at it, the arrows and h, j, k and l cell by cell wearing the ring, Tab and Shift and Tab round the rows; Enter changing a cell and Escape leaving it as it was with the keyboard on it, F2 and Enter keeping what was written, Tab from a cell being changed keeping it and going on; Ctrl and Enter opening the row and Escape back on the cell; j past the rows drawn going on row by row as they are drawn, a window drawn; with Vim on, j and l the table's; dark and light, and at 390 px.
 - `keysmenus.mjs`: every menu, picker and dialog found on the main pages (the start with Channels, Resources, a board, Topics with a page, Settings): each button that says it opens one (`aria-haspopup`) and those that open dialogs by name (New channel, New group, New project, a page's icon and cover), reached by Tab from its pane (a page's tools by Alt and F10 from its words), opened by Enter (a view's tab by Shift and F10), holding the keyboard under the arrows, a letter going to a line of a menu and Tab staying in a dialog, and Escape closing it with the keyboard given back; the palette, the search, the shortcuts, a line's menu, a block's (Ctrl and /) and a card's Give (`a`) by their keys; fails naming each that cannot; dark, light and at 390 px.
 - `keystree.mjs`: the side panel's tree by keys alone: one line tabbed to, every line with its level and those that fold whether they are unfolded; j, k and the arrows line by line, Home, End, `g g` and G to the ends; letters typed going to the name they begin (`gar`, then `sh`), the tree's own letters going on with a name while one does; l unfolding and going in, h going up and folding; Enter opening a board and `o` another beside it in a split; Shift and F10 opening a line's menu with the keyboard in it, a letter going to its line, Escape giving the keyboard back; with Vim on, j, G and `g g` the tree's; dark and light, and at 390 px.
-- `palette.mjs`: every action a command (`commands.ts`): Ctrl, Shift and P opens the palette of commands, apart from Search everything; "bold" finds Bold first with its keys, and Enter on words chosen in a page's text makes them bold; Bold first again as run lately; nothing found said; the keys the client had before still heard (Ctrl and K both ways, the shortcuts with Ctrl, Shift and /, listed from the keymap, Ctrl, Shift and J or K, Alt and 2, 5 and 1, Ctrl and \\ both ways, Ctrl and Page Down and Up, the slash to the composer and a slash typed there a slash); Settings › Keys reached from the palette, Search everything given Ctrl, Alt and K by pressing them, heard at once and Ctrl and K no more, Italic given Ctrl and B said as a clash with both lines marked, the terminal's `keymap` reading what was kept, and after a reload and in another browser the keys the same; the keymap written as JSON refused in the daemon's sentence; at 390 px the palette and Settings › Keys with nothing over anything else; pictures dark and light.
+- `palette.mjs`: every action a command (`commands.ts`): Ctrl, Shift and P opens the palette of commands, apart from Search everything; "bold" finds Bold first with its keys, and Enter on words chosen in a page's text makes them bold; Bold first again as run lately; nothing found said; the keys the client had before still heard (Ctrl and K both ways, the shortcuts with Ctrl, Shift and /, listed from the keymap, Ctrl, Shift and J or K, Alt and 2, 5 and 1, Ctrl and \\ both ways, Ctrl and Page Down and Up, the slash to the composer and a slash typed there a slash); System › Hotkeys reached from the palette, Search everything given Ctrl, Alt and K by pressing them, heard at once and Ctrl and K no more, Italic given Ctrl and B said as a clash with both lines marked, the terminal's `keymap` reading what was kept, and after a reload and in another browser the keys the same; the keymap written as JSON refused in the daemon's sentence; at 390 px the palette and System › Hotkeys with nothing over anything else; pictures dark and light.
 - `runcode.mjs`: running a page's blocks of code, off until turned on: off, a topic with blocks has no Run anywhere and the terminal's `code` says it is off; turned on in Settings › Code blocks (the runners listed, cuda said to have no compiler here); a python and a C block each run behind the wall with their output and how they ended under them; the python block changed says its run was of the text before, and Ctrl, Shift and Enter runs it again as it is now; a `while True` block stopped at its ten seconds with a sentence; cuda has no Run and says why when No Run is pressed; light, and at 390 px dark and light, each block's place inside the window; turned off from the terminal, the Runs go and the command is not offered. Skips, saying so, where the system holds no wall.
 - `hiddentests.mjs`: a block's hidden tests (card 750): a challenge whose fence says `tests=rate`, running blocks on from the terminal; for whoever may change the page its tests folded under the block as Tests (hidden), none kept yet, written and saved there; Run saying one of three hidden tests passed with what the two that failed said and nothing of the tests' source under it; the block made right as it is written and run by Ctrl, Shift and Enter, all three; tests that print nothing of their own failed with the assertion's message, the traceback's line of them said as hidden; somebody who may only read shown no tests, their page never asking for them; light, and at 390 px dark and light, the block's tests and run inside the window. Skips, saying so, where the system holds no wall.
-- `vim.mjs`: Vim mode, off until turned on: off, `j` in a topic's editor types a j and there is no status line; turned on in Settings › Keys and said on by the terminal's `keymap vim`; in the editor `dw`, `3j`, `ciw` with a word typed, `u` and Ctrl and R, `/` to find, `v` and `l l` choosing three letters that Ctrl and B makes bold and nothing else, `yy p` with the cursor on the copy; Escape in Insert mode leaving the topic's drawer open and Escape in Normal mode closing it; outside the editor j and k moving the page, G and `g g` to its foot and top, Ctrl, Shift and J still moving it, `:` opening the commands; in the message box `b` and `dw`, and Enter in Normal mode sending; Visual Line in light; at 390 px the status line inside the window, dark and light; turned off from the terminal, `j` types a j again.
+- `vim.mjs`: Vim mode, off until turned on: off, `j` in a topic's editor types a j and there is no status line; turned on in System › Hotkeys and said on by the terminal's `keymap vim`; in the editor `dw`, `3j`, `ciw` with a word typed, `u` and Ctrl and R, `/` to find, `v` and `l l` choosing three letters that Ctrl and B makes bold and nothing else, `yy p` with the cursor on the copy; Escape in Insert mode leaving the topic's drawer open and Escape in Normal mode closing it; outside the editor j and k moving the page, G and `g g` to its foot and top, Ctrl, Shift and J still moving it, `:` opening the commands; in the message box `b` and `dw`, and Enter in Normal mode sending; Visual Line in light; at 390 px the status line inside the window, dark and light; turned off from the terminal, `j` types a j again.
 - `pageicons.mjs`: a page's own icon: the plain page's until one is chosen, in the colour of the text; a project's wiki saying no project in its line and saying it where pointed at; a page holding pages showing the box that folds it and its icon after it, pointed at or not, the box a plus folded and a minus unfolded, opening no picker; a page holding none showing no box, its icon under the other's in the next column, the tree one tree; the icon pressed in the tree opening its picker under it, a star chosen there drawn in the tree, the tab and the open page's head; Add icon above the title shown only where the head is pointed at, opening the picker at Emoji; an icon of the set found on Icons and chosen in the theme's blue, then an emoji from the large icon, each in the tree, the tab and the head by the boxes; Remove bringing back the plain page's; one given by `page icon` shown with nothing read again, in the colour of the text; Chevrons chosen in Settings: a page holding pages showing its icon, the chevron while its line is pointed at, the chevron unfolding and folding it turned down while unfolded, still chevrons after a reload, and Boxes chosen again bringing the boxes back, after a reload too; at a phone's width the box and the icon, nothing over anything and the picker wholly in the window; pictures dark and light.
 - `topicpage.mjs`: a topic as a page: a tracked question as a thread (its post over its replies, written in place, no tabs; its status by its title opening Details, a thread's drawer Details and History alone; Add post; answered, closed, a reply's address in view with no drawer) and an untracked topic as an article (no tab row; the gear opening the drawer at Details, a status set there shown as a badge by the title and pressed opening Details; summary, post; replies two deep in Comments, counted; the gear and the drawer's tabs by keyboard, the tab last open kept; History counted, two revisions compared; sub-pages; a reply's address, `#comments/r-<n>` and `#talk/r-<n>`, opening Comments at it marked and in view, the topic alone with no drawer; Comments on a phone).
 - `wikipage.mjs`: a wiki page and the addresses that open it; an inbox line opening the drawer at Comments at a reply.
@@ -1494,8 +1494,9 @@ part of itself; that one is not run alone.
 - `pagewords.mjs`: words anywhere on a topic's page taking comments: words of its References with the bar over them offering Comment alone, the comment marked by the browser's highlights and its card beside them in the margin; a table cell's words by Ctrl, Alt and M; an info box row's by Comment, its card clear of the box; three cards in the margin; each marked after a reload and after a line is put in above by another door; at 390px the card in the drawer's Comments. Run it with `SCHEME=light` too.
 - `commenttool.mjs`: Comment at the end of the tools line under a topic's title: with words chosen in the article, a card for them begun (as `comment.add`); with nothing chosen, the drawer open at Comments with its box given the keyboard; the same at 390px, the card in the drawer. Run it with `SCHEME=light` too.
 - `quietwriting.mjs`: writing quiets the frame (`quietwriting.ts`, card 925): read and scrolled, the tabs and the rail
-  whole; typed in a page, both faded by their computed opacity, the root marked `data-quiet`, nothing under them moved
-  by its box; back as the pointer moves, as Escape is pressed and as the drawer's button is pressed; with the drawer open
+  whole; typed in a page with the side panel open, the tabs faded by their computed opacity and the rail and the side
+  panel whole (card 1115), and with the side panel put away the rail faded with the tabs, the root marked `data-quiet`,
+  nothing under them moved by its box, at 1280 and at 390 (where the rail goes with the side panel); back as the pointer moves, as Escape is pressed and as the drawer's button is pressed; with the drawer open
   the frame fading and never the drawer; typing in the palette fading nothing; with less motion, gone in the next frame
   and back at once; with *While writing* kept as Keep them, nothing faded; Ctrl, Alt and `\` hiding the rail, its room
   taken, kept across a reload, Alt and 2 still showing Pages, and the palette's *Show or hide the rail* bringing it back,
@@ -1550,15 +1551,40 @@ part of itself; that one is not run alone.
   project needs a key and what names it; the palette's Open secrets opening the factory's Secrets and Add a secret
   asking for one at `/settings/secrets`; Settings' list of its sections at the left whose Secrets shows that section
   alone (card 984) (`secretsplace-*-<scheme>.png`). Run it with `SCHEME=light` too.
-- `settingsnav.mjs` (card 984): Settings as Notion's are: its sections listed down the left under Account, Workspace,
-  Security and This machine, the first shown alone at the right of the list by their boxes, and no row of links across
-  the top; Secrets pressed shown alone and marked, the address `/settings/secrets`; `/settings/devices` opening there;
+- `settingsnav.mjs` (card 984): System (Settings until card 1116) as Notion's Settings are: its sections listed down
+  the left under Account, Workspace, Security, This machine and Version, the first shown alone at the right of the list
+  by their boxes, and no row of links across the top; Secrets pressed shown alone and marked, the address
+  `/system/secrets`; `/settings/devices` opening there;
   Up and Down moving along the list and Enter showing; the Workspace section ending with Remove this workspace, which
-  the list does not name; at 600 px the list put away for a menu over the section, choosing Keys showing it, nothing
+  the list does not name; at 600 px the list put away for a menu over the section, choosing Hotkeys showing it, nothing
   scrolling sideways; each section's mark (card 1108) the one of its kind, in the side panel's muted ink but the
   chosen one's, 14 px wide and 7 px from its name and level with it, every name and every mark at one line; and at
   390 the menu with the chosen section's mark before it, changing with it, inside the screen
   (`settingsnav-*-<scheme>.png`). Run it with `SCHEME=light` too.
+- `hotkeys.mjs` (card 1118): System's Keys is called Hotkeys: the list names Hotkeys and no Keys, its head Hotkeys
+  with its line, at `/system/hotkeys`; `/settings/keys` and `/system/keys` from before opening it, the bar then saying
+  `/system/hotkeys`; the palette's Open System at Hotkeys opening it; at 390 the menu saying Hotkeys, inside the
+  screen, nothing over anything (`hotkeys-*.png`).
+- `system.mjs` (card 1116): the page the rail's gear opens is System: the gear's tip, its title and its tab say so,
+  at `/system`; its groups Account, Workspace, Security, This machine and Version; Version shows the version, where it
+  runs, its data folder, the extensions installed, What's new with View all releases, the guides (one pressed opening
+  the page about the program at it) and what to say in a report; no ? at the top right; the palette's Open System at
+  Version opening it; `/settings` and `/settings/devices` from before opening System, the bar then saying
+  `/system/devices`; at 390 Version inside the screen, nothing over anything, nothing sideways (`system-*.png`).
+- `zonelist.mjs` (card 1117): System › Time's list of zones: the zone chosen marked by its ground alone, no border or
+  rule down its left; Tab from the box puts the keyboard on the first zone, its mark square and inside its line and the
+  list; at 1280 and 390 (`zonelist-*.png`).
+- `triggersform.mjs` (card 1092): a pipeline's triggers read plainly: Shop's row Nightly release (every hour) opened in
+  the drawer heads its fields Name, Pipeline, Runs, Every, Handed to it, with no Branch, Column or At and no On or
+  With; Runs says Every… and offers By hand, As a branch moves, As a card comes to a column, Every…, At a time of day,
+  its tip what sets the pipeline off; changed to At a time of day, At shown with its tip saying the project's zone; at
+  390 the same inside the screen, nothing over anything (`triggersform-*.png`).
+- `chatabout.mjs` (card 1105): Chat about this… in a table's Tools panel: a group Chat just after Pin with its one line;
+  pressed, a part headed Chat listing the channels Ada may write in, the table's project's first, found by what is
+  typed; #aisles pressed opens it in the panel under the path Settings › Chat › #aisles with its messages and a box;
+  what is sent names the table as context (a link to it at its view, `table:shop/stock`); Add to this channel's Docs
+  keeps the table there and is offered no more; the path's Chat and Settings go back; at 390 inside the screen,
+  nothing over anything (`chatabout-*.png`).
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over

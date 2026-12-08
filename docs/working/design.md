@@ -331,7 +331,7 @@ component the component purple, and nothing is in the accent.
   (`commandspecs.ts`), so a key pressed on the board is heard by the keymap
   (`keyed.ts`), which runs the command on the canvas the keyboard is in
   (`actOn`, done by name by the canvas's `act`); each is in the palette
-  (Ctrl+Shift+P) and in Settings › Keys to be bound again, and the buttons
+  (Ctrl+Shift+P) and in System › Hotkeys to be bound again, and the buttons
   say the keys bound now. Space held to pan is the board's own. A letter by
   itself does nothing, but C (Comment, *Designing together*).
 
@@ -716,7 +716,7 @@ by its file and path, `design/screens/sign-in.json#submit` (inside an
 instance, `#cta/label`). It comes from the canvas (*Ask the designer…*,
 `design.ask`, Alt+Shift+A; with nodes selected *Change selection with the
 designer…*, `design.change-selection`, Alt+Shift+C: both commands of the
-canvas list, so in the palette and bound again in Settings › Keys), from
+canvas list, so in the palette and bound again in System › Hotkeys), from
 the command line (`mw design ask <project> <words> [--select …]`) or from
 anything that applies the blueprint. The agent asked is the project's in
 the role `designer` (`role`, a setting of the blueprint with that default),
@@ -1223,7 +1223,7 @@ on its frame and says so. The page that moved a pinned node keeps where
 the pin is now as its last place. The Comments panel
 (`canvas.toggle-comments`, Shift+C) lists every pin, the resolved shown
 or not, a press going to one and opening it. All are commands of the
-`canvas` context, so in the palette, bound again in Settings › Keys, and
+`canvas` context, so in the palette, bound again in System › Hotkeys, and
 heard with Vim mode on as any canvas key is.
 
 **History and versions.** The project's files are on the disk and in its

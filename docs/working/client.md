@@ -128,7 +128,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   the page has not yet taken is drawn as its ground (a shadow of it), and the shell cuts off
   what is moved past the window (`overflow: clip`). What is at the window's top right is not moved
   with the page: the row of tabs there is laid out the narrower by as much as the page was moved
-  (`--side-slid`, set on that row and on `.tabs-corner` only), so Help and the bell at its end stay
+  (`--side-slid`, set on that row and on `.tabs-corner` only), so the mark and the bell at its end stay
   against the window's buttons, and the room kept for those is moved back; while it slides the
   page does not cut off what reaches past it, so they are drawn where the page has not yet come.
   Moved with the page, they once slid under the desktop window's buttons as the panel was made
@@ -181,7 +181,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   narrowest, and Vim mode's four (below). A design canvas's commands are its own list
   (`canvascommands.ts`, `CANVAS_COMMANDS`, each with its keys), which `commandspecs.ts` takes up whole
   in `canvas`: the canvas does each by its name (`actsOn`, `actOn`), and a key pressed on it is heard
-  by the keymap like any other, so that each is in the palette and rebound in Settings › Keys. The
+  by the keymap like any other, so that each is in the palette and rebound in System › Hotkeys. The
   player a prototype is played in has its own list the same way (`PLAYER_COMMANDS`, in `player`,
   done by `actOnPlayer`), heard after the keys the prototype itself answers. Its `run(on)` acts on what has the keyboard (`On`:
   the element, and the contexts that applied there) and says whether it did anything; where it did
@@ -219,7 +219,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it does, the keyboard in it (`askSpace` in `views/chosen.tsx`): with the panel folded away it is brought back first, and
   with a panel that has no foot showing (the inbox, the search) the menu lies over the page. Each workspace is a command of
   its own, Switch to workspace <name> (`workspace.to-<id>`), made of the workspaces read (`spacecommands.ts`, `madeCommands`
-  in `commandlist.ts`), listed in the palette and in Settings › Keys where it can be given keys; it does what choosing in
+  in `commandlist.ts`), listed in the palette and in System › Hotkeys where it can be given keys; it does what choosing in
   that menu does (`switchTo`, `hold`), and the one showing is not offered. `start.open` is Alt, Shift and H. Both keys
   are beside the client's other Alt and Shift keys, bound in no other context (a canvas's and the player's included), not
   heard by Vim mode (which passes Alt by), and taken by no browser or the desktop window. `spacekeys.mjs` checks it.
@@ -239,7 +239,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   that fitted and have paths of their own), drawn as a line of the side panel draws its mark: 14 px wide, 7 px before
   the name and in `--faint`, the chosen one's in the words' ink, so every name begins at one line; the narrow menu has
   the chosen section's mark beside it.
-- **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
+- **System › Hotkeys** (`views/keys.tsx`) lists every command with its keys and the clashes
   (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
   Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),
   unbinding what it had there; Reset takes the person's own lines for it away; Edit as JSON writes
@@ -283,7 +283,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 ## Keys everywhere
 
 The client is used without a pointer (card 664). Every key below is a command of the registry, in the palette and in
-Settings › Keys, rebound there or by `mw keymap`. Where the keyboard goes is pure, with its cases
+System › Hotkeys, rebound there or by `mw keymap`. Where the keyboard goes is pure, with its cases
 (`keymoves.ts`: a tree's lines, a table's cells, a board's cards, the frame's panes); what reads the page and moves the
 keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts`.
 
@@ -371,7 +371,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `quietwriting.css`). Only what is typed in a long-form writer does it (`LONG_FORM`: the writer of a page or a
   document, and the code editor of a file opened as a page), and nothing while a dialog, a menu or a picker is open
   (`OVER`); reading and scrolling never do. The page's root is marked `data-quiet` and the rows of tabs (or, in a
-  browser, the bar over what shows), the desktop window's corner and the rail fade over 600 ms. The pointer moved
+  browser, the bar over what shows) and the desktop window's corner fade over 600 ms, and the rail with them only
+  where the side panel is put away: beside an open side panel it stays, as the panel does (card 1115; the owner:
+  "make sure the left rail displays as well as the left sidenav, but if the sidenav is collapsed then make the left
+  rail disappear"; `.shell.side-closed > .rail` in `quietwriting.css`). The pointer moved
   four pixels or more from where it was (`STIRRED`), a press, Escape, or the keyboard leaving the writer brings them
   back at once (120 ms). Where the system asks for less motion nothing fades: they are hidden and shown.
 - **They keep their room.** Had the page grown into it, its column would move and its lines wrap anew under the
@@ -415,7 +418,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a middle click (`opensApart`), opens it in a new browser tab at its address (`openApart`, in
   `address.ts`), as does "Open in a new tab" in a line's menu (`views/newtab.tsx`).
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
-  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
+  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding the mark and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
   folded away. It says what shows as its tab would, but for a project's board, table, library,
   mockups, repo and Git, whose page names them in its head: over those it says where they are, the
@@ -467,7 +470,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
-  (`.tabs-tail`) holds Help and the bell (`client-panels.md`, *The foot and Help*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
+  (`.tabs-tail`) holds the program's mark and the bell (`client-panels.md`, *The foot, and what Help said*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
 - **A new tab, as a browser's** (card 746, `ui/src/blanktab.ts`): the + right after the last tab of each row
   (`.tabs-new`) and the command `tab.new` (New tab; Ctrl or ⌘ and T, bound in the desktop window alone, a browser keeping
   those keys) open a tab at the end of that group's row at the start page, its search taking the keyboard (`searchAsked`,
@@ -495,7 +498,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
   palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
   page), so there is no window of no tab there. `startscreen.mjs` checks it.
-- The + is sticky at the row's end, against Help and the bell where the row has them (`right: var(--tail)`, the row
+- The + is sticky at the row's end, against the mark and the bell where the row has them (`right: var(--tail)`, the row
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
@@ -1859,8 +1862,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   guide marked `<!-- public -->`, built in via `manual::guides::GUIDES`); Docs (the other public
   guides, read in place, links between guides followed); Technical (version, client build,
   system, data folder only to `admin`, installed packages and whether each is the shipped one to
-  whoever reads agents, and the report text, shared with Help's menu via `reportText` /
-  `copyWhatToSay` in `views/help.tsx`).
+  whoever reads agents, and the report text, via `reportText` / `copyWhatToSay` in `views/help.tsx`); the Technical part is also
+  the head of System › Version (`views/versionpanel.tsx`, card 1116).
 - All of it comes from the daemon as shipped (`api::routes::about`: `GET /api/about`, `GET
   /api/about/guides/<name>`), drawn by `WholePage` with nothing run and nothing fetched. New
   text for everybody goes in `docs/about.md` or a public guide; something technical is a line of

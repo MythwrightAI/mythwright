@@ -886,7 +886,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   in order along the x axis (`pointsCsv`); Save as PNG and SVG, the panels, titles and legend drawn as on the page with
   the theme's colours written on each element (`chartSvg`), named by the chart; and Full screen, the page's own where it
   has one round more than the chart (a written table's), else the chart's. Each is a command in the `graph` context,
-  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in Settings › Keys); the
+  which is the keyboard on a workspace's graph or on a chart's plot (*On a graph or a chart* in System › Hotkeys); the
   chart's zooms are the graph's own commands (`+`, `-`, `0`) and the rest its own (`z`, `p`, `s`, `x`, `y`, `b`,
   Shift+arrows, Shift+L, `c`, Shift+P, Shift+S, `f`). Narrower than `FOLDS` (560 px), as on a phone, the bar keeps
   its zooms and folds the rest, series too, into More. A relation's small chart among a row's properties has no bar, its
@@ -1512,6 +1512,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   where the declaration says one; `null` lets it go. All are left out where empty, so a field kept
   before reads unchanged and needed no table step. The row keeps the option's word: filters,
   pipelines and rows are unchanged.
+- A column may also say, as declared only (card 1092, kept the same way and left out where empty):
+  `label`, the heading it is called by where its name is a word a person does not say (`heading` of
+  `ui/src/table.ts`: what somebody called it, else this, else its name), at most 80 letters;
+  `shown_if: { on: [every] }`, that a row's form shows it only where each field named holds one of
+  the words given (`ui/src/shownif.ts`; a field whose value is said is shown still, every column is
+  a column of the table still, and nothing is held to it); and `offers: blueprints`, that whoever
+  fills it is offered the project's own blueprints beside the words it suggests (`useOffered` in
+  `views/table.tsx`, from `blueprintsheld.ts`). A form's field has its description as its tip, and a
+  choice's options their labels. A type saved from the table keeps all three (`described::written`).
 - Chosen through the column route (`PATCH …/fields/<field>` with any of `description`,
   `descriptions`, `labels`; `Change::Described`, `collection.fields` with `did: described`) by
   whoever holds `columns`, of a declared and a kept table too, as a colour is: it gives nothing.

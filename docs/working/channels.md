@@ -329,7 +329,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 - A channel's and a thread's messages are worked by keys (`ui/src/messagekeys.ts`, the `message` context, kept by
   the daemon in `people::keymap::CONTEXTS`): Tab comes to the newest message (the one row with `tabIndex` 0), j, k
   and the arrows go between them, Home and End (g g, G) to either end, r replies in its thread, s saves, p pins,
-  each a command of the registry (`message.*`), rebound in Settings › Keys.
+  each a command of the registry (`message.*`), rebound in System › Hotkeys.
 
 ## The Channel tab of the Tools panel
 

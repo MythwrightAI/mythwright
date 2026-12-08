@@ -169,7 +169,7 @@ async function onADesk(browser, prod, dev, plain, product) {
 
   // The others on the device are listed in Settings, with what a profile is: this one, and the way to the other.
   const settings = async () => {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'System', exact: true }).click();
     await settingsAt(page, 'profile');
     await page.locator('.where-list').waitFor();
   };
@@ -218,8 +218,8 @@ async function onADesk(browser, prod, dev, plain, product) {
   await page.goto(plain.url);
   await signIn(page, 'ada');
   expect('nothing to say where a factory with no profile is', (await page.locator('.where').count()) === 0);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   expect('its settings to say nothing of a profile', (await page.locator('.where-panel, .where').count()) === 0);
   expect('its tab to be called what the product is', (await page.title()) === product);
   await picture(page, 'no-profile');
@@ -304,7 +304,7 @@ async function onAPhone(browser, prod) {
   await page.locator('.context').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(page);
-  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).tap();
   await settingsAt(page, 'profile');
   await page.locator('.where-list').waitFor();
   await page.locator('.where-panel').scrollIntoViewIfNeeded();

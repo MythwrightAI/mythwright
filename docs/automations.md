@@ -107,7 +107,7 @@ blueprint keeps too, and changes what it does from its column's menu
 A log opened in the drawer is read as it is written: at its end, found
 in, wrapped or not, copied, and followed while the build still writes;
 one gone from the disk says so. It is read only from the folders the
-factory's owner allowed (Settings, *Files of this machine*, or `mw
+factory's owner allowed (System, *Files of this machine*, or `mw
 folders add <folder>`); anywhere else the drawer says that and how, and
 reads nothing.
 

@@ -145,7 +145,7 @@ try {
   await page.screenshot({ path: `${out}/logtab-1-refused.png` });
 
   // The folder added in Settings, confirmed as the owner.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'files');
   const panel = page.locator('.folders-setting');
   await panel.getByRole('heading', { name: 'Files of this machine', level: 2 }).waitFor();

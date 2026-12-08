@@ -721,7 +721,7 @@ is not empty is refused, not kept (a key made with `{cli} key` into a pipe
 is one line, `{cli} key ci --scope emit | {cli} secret set ci`). A value
 that really is several lines is given with `--file`. Setting and taking
 away are the owner's; `list` shows the names. The client has the same under
-Settings, Secrets.
+System, Secrets.
 
 `list --where` is the owner's: who set each, and what names it (the agents
 handed it, the services started with it, the running instances whose

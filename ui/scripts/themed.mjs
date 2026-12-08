@@ -99,7 +99,7 @@ try {
     await on.locator('.rail').waitFor();
   };
   const settings = async (on) => {
-    await on.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+    await on.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
     await on.getByRole('heading', { name: 'Theme', exact: true }).waitFor();
   };
   const panel = (on) => on.locator('.panel', { has: on.getByRole('heading', { name: 'Theme', exact: true }) });

@@ -146,6 +146,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// which a run begun so goes on with.
 pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "5"),
+    ("std/pipeline", "6"),
     ("std/plan", "5"),
     ("std/feature", "6"),
     ("std/told", "6"),

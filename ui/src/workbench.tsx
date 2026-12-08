@@ -71,7 +71,7 @@ import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle } from './inboxed.ts';
 import { Bell } from './views/bell.tsx';
-import { Help, ProgramMark } from './views/help.tsx';
+import { ProgramMark } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { cramped } from './cramped.ts';
@@ -103,7 +103,7 @@ import { GitView } from './views/gitpage.tsx';
 import { RepoView } from './views/repo.tsx';
 import { ProjectEnvironments } from './views/projectenvs.tsx';
 import { InsightsView } from './views/insights.tsx';
-import { Profile, Settings } from './views/settings.tsx';
+import { Profile, System } from './views/settings.tsx';
 import { MembersView } from './views/members.tsx';
 import { Secrets } from './views/secrets.tsx';
 import { Releases } from './views/releases.tsx';
@@ -354,7 +354,7 @@ export function Workbench() {
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
 
   // In a browser the bar over what is shown is drawn only where it holds something (`barShown`); where it is not, nothing is over it.
-  // Help and the bell are always at its right, so it is always drawn.
+  // The mark and the bell are always at its right, so it is always drawn.
   const bar = !inPlace || barShown(side.value !== null, phone.value, true);
   return (
     <div
@@ -444,7 +444,6 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
       <span class="grow" />
       <span class="tabs-tail">
         {!phone.value && <ProgramMark />}
-        <Help />
         <Bell />
       </span>
     </div>
@@ -476,7 +475,7 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // empty parts move the window, and the row that reaches the right-hand
   // corner stops short of the window's buttons.
   const top = cornered && box.y < EDGE;
-  // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
+  // The mark and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
   const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
   // That row ends where the window's buttons begin, or at the window's edge. While the side panel's edge is held the panel
   // is drawn over the page, which stays where it is (`views/sideedge.tsx`, card 1055), so the row's end does not move.
@@ -488,14 +487,14 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
   const narrow = phone.value;
-  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + and of Help and the bell at its end.
+  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + and of the mark and the bell at its end.
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>('.tab[aria-selected="true"]');
     const end = ['.tabs-tail', '.tabs-new'].reduce((sum, part) => sum + (strip?.querySelector<HTMLElement>(part)?.offsetWidth ?? 0), 0);
     if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - end, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
   }, [entry.active, entry.tabs.length, narrow]);
-  // The + stays in sight against Help and the bell, which stay at the row's end: the stylesheet is told how wide they
+  // The + stays in sight against the mark and the bell, which stay at the row's end: the stylesheet is told how wide they
   // are (`--tail`), as they are drawn, the bell being the wider while it has a count.
   useLayoutEffect(() => {
     const strip = row.current;
@@ -609,11 +608,11 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
         {signs.plus()}
       </button>
       <span class="tabs-end" />
-      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
+      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: the program's mark and the
+          bell. The ? that stood between them is System › Version now (card 1116). */}
       {topRight && (
         <span class="tabs-tail">
           {!phone.value && <ProgramMark />}
-          <Help />
           <Bell />
         </span>
       )}
@@ -848,7 +847,7 @@ function View({ tab }: { tab: Tab }) {
     case 'type':
       return <TypePage name={tab.name} />;
     case 'settings':
-      return <Settings />;
+      return <System />;
     case 'secrets':
       return <Secrets />;
     case 'trash':
@@ -955,7 +954,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'type':
       return { glyph: kindSign('type', 12), title: tab.name };
     case 'settings':
-      return { glyph: kindSign('gear', 12), title: 'Settings' };
+      return { glyph: kindSign('gear', 12), title: 'System' };
     case 'secrets':
       return { glyph: kindSign('secret', 12), title: 'Secrets' };
     case 'trash':

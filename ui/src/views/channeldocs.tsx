@@ -145,7 +145,8 @@ export function Docs({ channel, messages }: { channel: Channel; messages: Messag
         return (
           <div key={one.doc} class={`channel-doc ${one.state}`} data-doc={one.doc}>
             {one.state === 'there' ? (
-              <button class="context-row grow" title={`Read ${said} here`} onClick={() => setOpen(one)}>
+              // A table is opened as its own tab (card 1105); a document or a file is read here.
+              <button class="context-row grow" title={one.kind === 'table' ? `Open ${said}` : `Read ${said} here`} onClick={() => (one.kind === 'table' ? openTab({ kind: 'table', project: one.project ?? '', name: one.path ?? '' }) : setOpen(one))}>
                 <span class="channel-doc-words">
                   <span class="truncate">{said}</span>
                   <span class="faint truncate">{where}</span>

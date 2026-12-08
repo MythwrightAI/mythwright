@@ -134,10 +134,13 @@ test('the page about the program is one tab, and its address says the tab it sho
   assert.equal(addressOf({ kind: 'about' }, known, { part: 'technical' }), '/about#technical');
   assert.equal(addressOf({ kind: 'about' }, known, { part: 'docs/blueprints' }), '/about#docs/blueprints');
   assert.equal(addressOf({ kind: 'about' }, known), '/about');
-  // Settings at a section, as a path (card 984).
-  assert.equal(addressOf({ kind: 'settings' }, known, { part: 'secrets' }), '/settings/secrets');
-  assert.equal(addressOf({ kind: 'settings' }, known), '/settings');
+  // System at a section, as a path (card 984), at `/system` (card 1116); `/settings` from before still opens it.
+  assert.equal(addressOf({ kind: 'settings' }, known, { part: 'secrets' }), '/system/secrets');
+  assert.equal(addressOf({ kind: 'settings' }, known), '/system');
+  assert.deepEqual(tabAt('/system/secrets', known), { tab: { kind: 'settings' }, shown: { part: 'secrets' } });
   assert.deepEqual(tabAt('/settings/secrets', known), { tab: { kind: 'settings' }, shown: { part: 'secrets' } });
+  assert.deepEqual(tabAt('/system/version', known), { tab: { kind: 'settings' }, shown: { part: 'version' } });
+  assert.deepEqual(tabAt('/settings', known), { tab: { kind: 'settings' }, shown: {} });
   assert.equal(tabKey({ kind: 'settings', at: 'secrets' }), 'settings');
   assert.deepEqual(tabAt('/about#docs/blueprints', known), { tab: { kind: 'about' }, shown: { part: 'docs/blueprints' } });
   assert.deepEqual(tabAt('/about#technical', known), { tab: { kind: 'about' }, shown: { part: 'technical' } });
@@ -153,7 +156,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     [{ kind: 'channel', id: 'c1' }, '/channels/c1'],
     [{ kind: 'channel', id: 'shop general' }, '/channels/shop%20general'],
     [{ kind: 'extension', name: 'weather' }, '/packages/weather'],
-    [{ kind: 'settings' }, '/settings'],
+    [{ kind: 'settings' }, '/system'],
     [{ kind: 'activity' }, '/activity'],
     [{ kind: 'metrics' }, '/measurements'],
     [{ kind: 'trash' }, '/trash'],
@@ -171,7 +174,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     // Each word is one kept from projects, so that no project's page is ever one of these.
     assert.ok(isReserved(address.split('/')[1]!), address);
   }
-  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/packages', '/fleet', '/activity/shop', '/resource/type:', '/resource/type:a/b', '/resource/table:shop/notes']) assert.equal(tabAt(address, known), null, address);
+  for (const address of ['/settings/more', '/system/more', '/channels', '/channels/a/b', '/packages', '/fleet', '/activity/shop', '/resource/type:', '/resource/type:a/b', '/resource/table:shop/notes']) assert.equal(tabAt(address, known), null, address);
 });
 
 test('the Members page is at its People tab by the old way of saying a thing, and at its Agents tab where the Agents page was', () => {

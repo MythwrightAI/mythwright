@@ -135,8 +135,8 @@ function Docs({ guides, reading, choose }: { guides: Guide[]; reading: Guide | n
   );
 }
 
-/** What is technical of the program, as far as the reader may be told it, and what to say in a report. */
-function Technical({ told }: { told: Told | null }) {
+/** What is technical of the program, as far as the reader may be told it, and what to say in a report: the About page's Technical tab, and System › Version (card 1116). */
+export function Technical({ told, listsNews = true }: { told: Told | null; listsNews?: boolean }) {
   const said = meta.value as Meta | null;
   const [system, setSystem] = useKept<{ os: string; arch: string } | null>('about.system', null);
   const [report, setReport] = useKept<string>('about.report', '');
@@ -164,11 +164,14 @@ function Technical({ told }: { told: Told | null }) {
             </div>
           ))}
         </dl>
-        <div class="row">
-          <button type="button" class="ghost" onClick={() => showRelease()}>
-            What's new in each release
-          </button>
-        </div>
+        {/* Not where the releases are listed beside it (System › Version). */}
+        {listsNews && (
+          <div class="row">
+            <button type="button" class="ghost" onClick={() => showRelease()}>
+              What's new in each release
+            </button>
+          </div>
+        )}
       </section>
       {packages !== null && (
         <section class="panel about-part" data-part="packages">
@@ -181,7 +184,7 @@ function Technical({ told }: { told: Told | null }) {
               {packages.map((one) => (
                 <li key={one.name} data-package={one.name}>
                   <span class="truncate">{one.title}</span>
-                  <span class={one.stands === 'differs' ? 'about-differs' : 'faint'}>{packageSaid(one)}</span>
+                  <span class={one.stands === 'differs' ? 'about-differs' : 'faint'}>{packageSaid(one, said?.version)}</span>
                 </li>
               ))}
             </ul>

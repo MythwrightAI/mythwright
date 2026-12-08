@@ -31,6 +31,7 @@ import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
+import { shownOf } from '../shownif.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { TypeBehind } from './typeused.tsx';
 import { Empty, useEvents } from '../ui.tsx';
@@ -641,7 +642,8 @@ function Whole(props: { acts?: ComponentChildren; project: string; name: string;
       <div class="form" style={flagColumn(fields) ? { '--flag-column': flagColumn(fields) } : undefined}>
         {/* What its table says is kept on a record for whatever looks after it is nobody's to fill in. Where the
             table says its columns in groups, the form has a section under each heading, in the same order. */}
-        {banded(filled(fields), groups).map((band) => (
+        {/* Only what the row's own values say it needs, where its table says so (`shown_if`, card 1092). */}
+        {banded(shownOf(filled(fields), { ...row.data, ...changed }), groups).map((band) => (
           <Fragment key={band.name ?? ''}>
             {band.name && <h3 class="form-band">{band.name}</h3>}
             {band.fields.map((field) => {

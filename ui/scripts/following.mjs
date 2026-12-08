@@ -142,7 +142,7 @@ try {
   await page.locator('.head-acts .head-follow[aria-pressed="true"]').waitFor();
 
   // ── Settings → Following: daily, then unfollow ──────────────────────────
-  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByRole('button', { name: 'System', exact: true }).first().click();
   await settingsAt(page, 'following');
   const panel = page.locator('.following-panel');
   await panel.waitFor();

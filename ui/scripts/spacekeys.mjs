@@ -10,7 +10,7 @@
 // Shop. The palette offers Switch to workspace Ada's workspace and not Yard's (the one showing), by its name; Enter on it
 // has the foot say Ada's workspace and the panel list Shop again. With the side panel folded away, Alt, Shift and W
 // brings it back with the menu open; Escape puts the menu away. Alt, Shift and H opens the Start page once it was closed.
-// Settings › Keys lists both keys, with no clash. Pictures are `spacekeys-*.png`. The environment variables are those of
+// System › Hotkeys lists both keys, with no clash. Pictures are `spacekeys-*.png`. The environment variables are those of
 // walkthrough.mjs; several may run at once.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -161,10 +161,10 @@ try {
   await page.keyboard.press('Alt+Shift+H');
   await page.locator('.tabs .tab[data-key="home"][aria-selected="true"]').waitFor();
 
-  // ---- Settings › Keys: both keys listed, and no clash anywhere
+  // ---- System › Hotkeys: both keys listed, and no clash anywhere
   await page.keyboard.press('Control+Shift+P');
   await palette.waitFor();
-  await palette.locator('.palette-input').fill('Open Settings at Keys');
+  await palette.locator('.palette-input').fill('Open System at Hotkeys');
   await palette.locator('.command-line[data-command="settings.keys"]').waitFor();
   await page.keyboard.press('Enter');
   const keys = page.locator('.keys-panel');
@@ -173,9 +173,9 @@ try {
     const row = keys.locator(`[data-command="${command}"]`);
     await row.waitFor();
     const caps = await row.locator('.keys').first().getAttribute('aria-label');
-    expect(`${command} bound to ${said} in Settings › Keys, got ${caps}`, caps === said);
+    expect(`${command} bound to ${said} in System › Hotkeys, got ${caps}`, caps === said);
   }
-  expect('no clash in Settings › Keys', (await keys.locator('.keys-clash, .keys-line.clashing').count()) === 0);
+  expect('no clash in System › Hotkeys', (await keys.locator('.keys-clash, .keys-line.clashing').count()) === 0);
   await page.screenshot({ path: `${out}/spacekeys-3-keys.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

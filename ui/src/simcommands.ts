@@ -3,7 +3,7 @@
 // one list of them, taken up whole in the `visual` context
 // (`commandspecs.ts`), heard where the keyboard is on the drawer's stage or
 // on a page drawn among a page's words, so that each is in the palette and
-// rebound in Settings › Keys. Each tells the frame by the protocol
+// rebound in System › Hotkeys. Each tells the frame by the protocol
 // (`simproto.ts`), through `simframes.ts`.
 
 import type { CanvasCommand } from './canvascommands.ts';

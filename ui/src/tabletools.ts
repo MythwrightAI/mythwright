@@ -37,6 +37,8 @@ export const PARTS: { id: string; name: string }[] = [
   { id: 'edit', name: 'Edit properties' },
   { id: 'automations', name: 'Automations' },
   { id: 'archived', name: 'Archived rows' },
+  // Chat about this… (card 1105): the channels, and one of them shown in the panel at `chat/<channel>`.
+  { id: 'chat', name: 'Chat' },
 ];
 
 /** What the panel's head says where it is: Settings at the list, as the gear that opens it is called, else the part's name. */

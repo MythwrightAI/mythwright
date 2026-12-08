@@ -88,7 +88,7 @@ try {
   await signIn(page, 'ada@example.com');
 
   // The owner is offered the page from Settings, and it begins with nothing kept.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'secrets');
   await page.getByRole('heading', { name: 'Secrets', level: 1 }).waitFor();
   await page.getByText('No secrets yet').waitFor();
@@ -200,8 +200,8 @@ try {
   const other = await theirs.newPage();
   other.on('pageerror', (err) => problems.push(err.message));
   await signIn(other, 'grace@example.com');
-  await other.getByRole('button', { name: 'Settings', exact: true }).click();
-  await other.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  await other.getByRole('button', { name: 'System', exact: true }).click();
+  await other.getByRole('heading', { name: 'System', level: 1 }).waitFor();
   await other.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();
   expect('a member not to be offered the page', (await other.locator('.settings-nav [data-section="secrets"]').count()) === 0 && (await other.getByRole('heading', { name: 'Secrets' }).count()) === 0);
   const refused = await other.evaluate(async () => {

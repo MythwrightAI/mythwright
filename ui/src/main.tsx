@@ -94,6 +94,7 @@ import './planbar.css';
 import './agentspill.css';
 import './settingup.css';
 import './channeldocs.css';
+import './chatabout.css';
 import './posted.css';
 import './unattached.css';
 import './peek.css';

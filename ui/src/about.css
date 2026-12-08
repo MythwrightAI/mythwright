@@ -30,3 +30,7 @@
   .about-fact { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 .about-differs { color: var(--info); }
+/* System › Version (card 1116): the releases and the guides as lines, each opening where it is read. */
+.version-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: 0; }
+.version-list li { min-width: 0; }
+button.version-line { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); padding: 4px 8px; text-align: left; white-space: normal; overflow-wrap: anywhere; }

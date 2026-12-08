@@ -720,16 +720,18 @@ checks in `client-checks.md`.
   project list (`only` of `shown`). A check about what is nobody's chooses All workspaces first.
   `narrowed.mjs` checks it.
 
-## The foot and Help
+## The foot, and what Help said (System › Version)
 
 - The foot (`SpaceFoot`) holds the workspace alone; before workspaces are read it says nothing.
-- **Help is at the top right of the window** (`ui/src/views/help.tsx`, card 706, where Split was):
-  in the desktop window at the end of the row of tabs that reaches the window's right, in
-  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both
-  (the + that opens a new tab stands just before it, `client.md`);
-  in a browser at the right of the bar over what is shown (which is therefore always drawn:
-  `barShown`). Its menu holds a support link, what to say in a report, and what is new, and opens
-  downward with its right edge at the button's, kept inside the window by `RowMenu`.
+- **The ? that stood at the top right is System › Version** (card 1116; it was there from card 706,
+  where Split was): `ui/src/views/versionpanel.tsx`, a section of System (`views/settings.tsx`)
+  in a group of its own. It shows what the About page's Technical tab shows (`Technical` of
+  `views/about.tsx`: version, the commit a nightly says after its `+`, client build, where it runs,
+  the system, the data folder, the extensions installed and whether each came with this version,
+  what to say in a report), then What's new (the latest releases, View all releases) and the guides
+  (the Setup Guide, each public guide opening the About page at it, and the support link where one
+  is written). The top right holds the program's mark and the bell (`views/bell.tsx`) and the
+  window's own buttons after them; the palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address
@@ -739,14 +741,15 @@ checks in `client-checks.md`.
 - What to say in a report (`whatToSay`: program and version, client build, daemon's system from
   `/api/fleet`, browser) goes on the clipboard only.
 - What is new is `docs/releases.md`, built into the program (`api::releases`, `GET /api/releases`),
-  so installs have it offline. A release is a `## ` heading; the menu's list is read from the
+  so installs have it offline. A release is a `## ` heading; Version's list is read from the
   headings. A test fails if the newest heading is not this program's version
   (`crates/api/tests/suite/releases.rs`). The notes open as a page in a tab (`views/releases.tsx`,
   made like a document page via `studio::pages`, drawn by `WholePage`, which scrolls the requested
   release into view: `shows`).
-- The dot on Help shows while the newest release is not the one this browser last opened the menu at
-  (`ui/src/releases.ts`, kept per account).
-- The foot's menu and Help's are `RowMenu`, which takes non-pressable lines (`Said`: headings, who is signed
+- The dot on the rail's gear (System; on Help before card 1116) shows while the newest release is not the one this
+  browser last listed in System › Version (`ui/src/releases.ts`, kept per account); the gear's name stays System,
+  the dot said beside it (`aria-description`).
+- The foot's menu is a `RowMenu`, which takes non-pressable lines (`Said`: headings, who is signed
   in; skipped by the keyboard), a drawing before a line (`mark`, with room kept so names align), and
   a style (`look`). Lines are found by position, not by name (a workspace may be called Settings). A
   line is as wide as its menu and its words wrap (`foot.css`).
@@ -762,7 +765,7 @@ checks in `client-checks.md`.
   where every font has it: a channel's `#`, a design's text `T`. Something new with a mark of its own
   is a name of `Drawn` and a drawing beside the others. `glyphless.mjs` checks it.
 - Something new in either menu that leads outside the daemon is an address from `brand.toml`, or it
-  is not drawn. `foot.mjs` checks it, and `bell.mjs` Help's place beside the bell.
+  is not drawn. `foot.mjs` checks it, and `bell.mjs` that no Help stands beside the bell.
 
 ## Rows and heads of the side panel
 

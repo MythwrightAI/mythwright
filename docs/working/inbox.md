@@ -797,7 +797,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   kept in this browser under their account (`threadfoldkept.ts`, at most
   400), by the thread's record and first comment, so the margin and the
   drawer fold together. The command `comment.fold` (no key of its own;
-  the palette, or one bound in Settings › Keys) turns the thread that has
+  the palette, or one bound in System › Hotkeys) turns the thread that has
   the keyboard or the card being written in. A press on a fold does not
   make its card the one written in. `threadfold.mjs` checks it.
 - A thread seen open (whole for being short, or opened) is not folded by what is said in it next, by
