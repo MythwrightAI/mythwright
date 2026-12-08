@@ -40,7 +40,7 @@ impl Board {
         self.tell_elsewhere(card, &waiting).await;
         if self.columns(&card.project).await?.last() == Some(&card.status) {
             for (_, id) in &waiting {
-                self.free(id, &card.id, None).await?;
+                self.free(id, None).await?;
             }
         }
         Ok(())
@@ -76,11 +76,11 @@ impl Board {
 
     /// Moves the card `id` to Ready where its board frees a card, it is
     /// in Backlog and nothing it waits on is left: as whoever chose that,
-    /// credited to the factory's bot, `last` being the card whose coming
-    /// to its last column left nothing. Where they may no longer, it stays
+    /// credited to the factory's bot. Where they may no longer, it stays
     /// and says why. One written since `before`, where that is said, was
-    /// put where it is after that card came there, and is left there.
-    pub(crate) async fn free(&self, id: &str, last: &str, before: Option<i64>) -> Result<()> {
+    /// put where it is since what is looked at again was written, and is
+    /// left there.
+    pub(crate) async fn free(&self, id: &str, before: Option<i64>) -> Result<()> {
         let (board, record) = match self.card(id).await {
             Ok(found) => found,
             Err(gone) if gone.kind == ErrorKind::NotFound => return Ok(()),
@@ -114,13 +114,16 @@ impl Board {
         if let Err(refused) = board.may_read_row(id, &data, &chooser) {
             return self.stays(&card, &refused.message).await;
         }
+        // Moved only where it has not been moved since it was read here: two cards done at once each look.
+        let had = Some(crate::models::Moved::read(&card.moved).map_or(0, |moved| moved.count));
         let through = Through {
             behaviour: FREED_BY.to_string(),
             source: Source::actor(chooser.actor()),
+            had,
             ..Default::default()
         };
-        let note = format!("what it waited on is done, {last} the last of it");
-        let moving = (None, Some(note.as_str()), 0);
+        // Which of what it waited on was done last is not said: two done at once each look, and either may be first.
+        let moving = (None, Some("what it waited on is done"), 0);
         match self.moved_here(id, FREED_TO, moving, &chooser, Some(&through), (None, None)).await {
             Ok(_) => Ok(()),
             Err(refused) if refused.kind != ErrorKind::Internal && refused.kind != ErrorKind::Unavailable => {

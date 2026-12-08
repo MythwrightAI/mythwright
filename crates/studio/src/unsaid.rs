@@ -134,7 +134,7 @@ impl Board {
             self.tell_elsewhere(&moved, &waiting).await;
             if last.as_ref() == Some(&moved.status) {
                 for (_, id) in &waiting {
-                    self.free(id, &card.id, Some(card.updated)).await?;
+                    self.free(id, Some(card.updated)).await?;
                 }
             }
         }

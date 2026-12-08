@@ -145,7 +145,7 @@ try {
   // history says the bot moved it to Ready.
   await page.locator('.board > .column[data-column="backlog"] [data-card="shop-1"]').waitFor({ state: 'detached' });
   const { stdout: history } = await cli('board', 'history', 'shop-1');
-  expect(`the bot to have moved it to Ready, got\n${history}`, history.includes('Shop conductor moved it from backlog to ready, saying: what it waited on is done, office-1 the last of it'));
+  expect(`the bot to have moved it to Ready, got\n${history}`, history.includes('Shop conductor moved it from backlog to ready, saying: what it waited on is done'));
   await page.screenshot({ path: `${out}/waitsacross-desk-3-freed.png`, animations: 'disabled' });
   await page.close();
   const { stdout: rules } = await cli('board', 'rules', 'shop');
