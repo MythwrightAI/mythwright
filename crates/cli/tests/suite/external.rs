@@ -152,8 +152,11 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
     let listed = rig.run(&["agent", "list"]).await.ok();
     let line = listed.lines().find(|line| line.starts_with("walls")).unwrap();
     let words: Vec<&str> = line.split_whitespace().collect();
-    assert_eq!(words[..5], ["walls", "external", "shop", "active", "joined;"], "{listed}");
-    assert!(line.ends_with("joined; holds what an agent usually does, and its own inbox"), "{listed}");
+    assert_eq!(words[..5], ["walls", "external", "shop", "active", "joined,"], "{listed}");
+    assert!(
+        line.ends_with("joined, away, never connected; holds what an agent usually does, and its own inbox"),
+        "{listed}"
+    );
 
     // What it holds is changed where any agent's is, and its next
     // command is held to it: the credential it keeps is not replaced.
@@ -164,7 +167,12 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
     assert!(refused.code != 0 && refused.err.contains("needs `board:write`"), "{}", refused.err);
     as_walls(&["board", "shop"]).await.ok();
     assert_eq!(std::fs::read_to_string(&files[0]).unwrap(), token);
-    assert!(rig.run(&["agent", "list"]).await.ok().contains("joined; holds board:read, projects:read"));
+    assert!(
+        rig.run(&["agent", "list"])
+            .await
+            .ok()
+            .contains("joined, away, never connected; holds board:read, projects:read")
+    );
     // There is nothing of it to try.
     let tried = rig.run(&["agent", "try", "walls"]).await;
     assert!(tried.code != 0 && tried.err.contains("there is nothing to try"), "{}", tried.err);

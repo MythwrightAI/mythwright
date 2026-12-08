@@ -70,6 +70,7 @@ mod pinnedtabs;
 mod piped;
 mod places;
 mod played;
+mod presence;
 mod pressed;
 mod profiles;
 mod queried;

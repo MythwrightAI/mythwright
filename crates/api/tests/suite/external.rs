@@ -450,7 +450,14 @@ async fn a_copy_of_a_factory_keeps_an_external_agent_and_neither_its_token_nor_i
             (&json!("external"), &scopes, &json!(true)),
             "{is}"
         );
-        assert_eq!(is["external"], json!({ "joined": false, "invited_until": null }), "{is}");
+        assert_eq!(
+            is["external"],
+            json!({
+                "joined": false, "invited_until": null,
+                "connected": null, "last_connected": null, "until_stopped": false,
+            }),
+            "{is}"
+        );
     }
     // The token is the other factory's, and the invitation was made there.
     assert_eq!(dev.call(Method::GET, "/api/me", Some(&token), None).await.0, StatusCode::UNAUTHORIZED);

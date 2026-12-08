@@ -854,11 +854,38 @@ external agent is in a kept channel as a person is.
   `blueprint load`, `design publish --to`) or say who and where (`--as`,
   `--url`, `--token`, `--profile`). A new command is not offered until it is
   listed there. Played by the CLI suite's `mcp.rs`.
+- **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
+  `docs/design/external-agents.md`): connected while at least one
+  `/api/events` stream is open under its own credential (its slot external and
+  in; a person, a key, the bot and a started agent never are). The events route
+  holds what `Agents::connected` answers for as long as the stream lives, so
+  it goes however the stream ends: the agent's program closing or killed (found
+  at once, by hyper reading the connection), its credential withdrawn (the
+  stream ends itself), the daemon stopping. A machine that goes silent without
+  closing reads connected until its system gives the connection up; nothing
+  is delivered by presence. The first stream opening and the last closing are
+  each one write of the factory's journal through one ordered queue (a guard
+  drops where nothing may wait): `kv` `agent.connected`/`<name>` and
+  `agent.slot.connected` or `agent.slot.away` (both in `journal::HERE`); the
+  away write writes nothing where the slot is gone or not external. A stop in
+  order (`Agents::away_as_it_stops`, right after serving stops in
+  `Node::stop_telling`) sends one write of every agent still counted through
+  the same queue, after what was queued, with `stopping: true`, before
+  `system.stopped`; from then on nothing opens or closes. A crash leaves
+  `{ since }` with no `left`: read as away, connected until the factory
+  stopped (`until_stopped`). `Standing` says `connected`, `last_connected`,
+  `until_stopped`; `mw agent list` and the client's line say `joined,
+  connected` or `away, last connected …`. Removing forgets the in-memory count
+  before the credential goes (so its stream closing writes nothing) and the
+  `kv` row in its write; a copy forgets the namespace.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
-  `external`; what it is doing is the cards given to it that are in hand
+  `external` and, joined, `connected` or `away, last connected …`
+  (`standingOf`, `presenceOf`); its card says what that means
+  (`presenceSaid`); a channel's members say `agent (external) · away`
+  (`isAway`); what it is doing is the cards given to it that are in hand
   (`inHand`); nothing about a program is shown. Checked by
-  `ui/scripts/external.mjs`. Not built: messages naming it waiting unread.
+  `ui/scripts/external.mjs`.
 
 ## Removing an agent
 

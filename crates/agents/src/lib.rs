@@ -31,6 +31,7 @@ mod athand;
 mod calledoff;
 pub mod carded;
 mod chosen;
+pub mod connected;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -210,6 +211,8 @@ struct Inner {
     /// conductor is known: what an agent under one is handed of it.
     environs: OnceLock<Arc<environments::held::Held>>,
     tasks: Mutex<Vec<AbortHandle>>,
+    /// Which external agents are connected, and when each last was (`connected`).
+    presence: Arc<connected::Presence>,
 }
 
 impl Agents {
@@ -286,6 +289,7 @@ impl Agents {
             let data = json!({ "problem": problem });
             let _ = journal.emit("package.broken", Source::actor("system"), data).await;
         }
+        let presence = Arc::new(connected::Presence::new(journal.clone()));
         let agents = Agents {
             inner: Arc::new(Inner {
                 journal,
@@ -317,6 +321,7 @@ impl Agents {
                 promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
+                presence,
             }),
         };
         let fleet_up = agents.inner.fleet_up.clone();
