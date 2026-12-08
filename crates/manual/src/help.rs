@@ -489,7 +489,7 @@ Exits 1 if the run fails.",
         "connect" => crate::help_pipeline::connect(),
         "part" => crate::help_more::part(),
         "keymap" => crate::help_more::keymap(),
-        "code" => crate::help_more::code(),
+        "code" => crate::help_code::code(),
         "search" => crate::help_more::search(),
         "rules" | "rule" => crate::help_more::rules(),
         "workers" | "worker" | "threads" => format!(
@@ -960,6 +960,7 @@ stays in doing, and the channel says that no agent is available."
         _ => {
             return crate::help_copies::topic(name)
                 .or_else(|| crate::help_who::topic(name))
+                .or_else(|| crate::help_asked::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
                 .or_else(|| crate::help_members::topic(name))
                 .or_else(|| crate::help_folders::topic(name))
