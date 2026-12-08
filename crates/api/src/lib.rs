@@ -109,6 +109,14 @@ pub struct Node {
 
 impl Node {
     pub async fn start(config: Config) -> Result<Node> {
+        // Boxed whole: a start awaits a great deal one after another, and every start's future held on the
+        // stack of whatever awaits it (a test's thread starting a factory again) took it past its stack as
+        // more was taken up at a start (cards 859, and train 132).
+        Box::pin(Self::started(config)).await
+    }
+
+    /// What [`Node::start`] does, boxed there.
+    async fn started(config: Config) -> Result<Node> {
         // The port is bound before anything slow happens, so "is it up?" has
         // an answer as early as possible and a second node fails at once.
         // What the data folder is comes first of all: a folder that is
