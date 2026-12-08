@@ -412,7 +412,7 @@ impl Agents {
     }
 
     /// What somebody is called, by their actor.
-    async fn called(&self, actor: &str) -> String {
+    pub(crate) async fn called(&self, actor: &str) -> String {
         match self.inner.studio.identity.holder(actor).await {
             Ok(Some(held)) => held.name,
             _ => actor.split_once(':').map_or(actor, |(_, name)| name).to_string(),

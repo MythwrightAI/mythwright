@@ -99,6 +99,12 @@ const READERS: &[(&str, usize, &str)] = &[
          the `user:` filters are right",
     ),
     ("crates/agents/src/door.rs", 1, NO_AGENT),
+    (
+        "crates/agents/src/given.rs",
+        1,
+        "tells a card's assignee only where the keeper holds it external, by `agent:`; a conductor given a \
+         card is no agent and is told nothing, and a conductor giving one is named as the history names it",
+    ),
     ("crates/agents/src/heard.rs", 5, HEARD_BY_HANDLE),
     ("crates/agents/src/holding.rs", 2, NOT_AN_ACTOR),
     ("crates/agents/src/kept.rs", 1, NO_AGENT),

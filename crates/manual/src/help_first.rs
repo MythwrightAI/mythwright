@@ -129,9 +129,11 @@ command. It has a slot like any agent: a name, listed with the others, a
 project, what it may ask. So what it does says `agent:<name>` did it, and a
 card can be given to it. The factory starts nothing for it and gives it no
 work: nothing is asked of it by a blueprint, a role or a message that names
-it. What names it, and a conversation written to it, is put in its inbox
-(`{cli} help inbox`), and in a channel kept to its members it is as a
-person is: it reads what it is in. It takes work up itself:
+it. What names it, a conversation written to it, and a card given to it
+are put in its inbox (`{cli} help inbox`); a card given is shown there only
+while it may read the board, so give one that is to be given cards
+`board:read`. In a channel kept to its members it is as a person is: it
+reads what it is in. It takes work up itself:
 
   {cli} --as walls board give shop-4 walls     the card is its own
   {cli} --as walls board move shop-4 doing     and in hand, saying who moved it

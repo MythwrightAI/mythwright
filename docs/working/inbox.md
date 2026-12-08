@@ -1052,7 +1052,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`, `following`, `notice`), its subject, what opens it (`place`), who it is from, how
+  `commented`, `followed`, `following`, `notice`, `given`), its subject, what opens it (`place`), who it is from, how
   often it was told, when it was read and put away, and whether it is on the bell
   (`bell`, *The bell and the inbox*, below).
 - It stores no message text: words are read from the message as the box's owner may
@@ -1537,6 +1537,31 @@ environment deployment)". Nothing is in both.
   (`mentioned.css`) and is a `Who`: pointed at or focused it shows their
   card, and its name says who it is (`whoIs`); pressed it shows them only
   beside a channel (`still` elsewhere). A name of nobody stays plain.
+
+## A card given to an external agent (card 1152)
+
+- A card given to an external agent puts a `given` line in its box
+  (`agents::given`, E0 of `docs/design/external-agents.md`): about the card
+  and opening it (`place` is the card), from whoever gave it (the event's
+  `by`), `why` `given`, in words of its own: `Ada gave you shop-12`, or the
+  card's history words where a blueprint's step gave it
+  (`shop-12: assigned it to walls · by the rule for Ready`, the event's
+  `worded.assignee`). Never told where the agent gave itself the card, nor
+  to an agent the factory starts, which is told by its turn.
+- Told by a follower of the agents' (`Agents::follow_given`) from
+  `board.item.updated` with `assignee` among what changed, in one write with
+  where it has heard to (`kv` `agents`/`given`; every 500 events besides).
+  Said by the event's number, so heard again after a stop it tells nothing;
+  given the card again later, the same line is raised (unread, counted).
+- Passed over as a line of a record is (`passed_over`, with `commented` and
+  `followed`): not listed or counted while its owner may not read the card
+  (`board:read` and the board's `reads`). **An agent invited with `inbox`
+  alone sees no card given to it, a rule's giving among them, until it may
+  read the board.** Gaining that says no `inbox.told`; it is listed from then.
+- Shown with its own words and no message (`message_of` none); `mw inbox`
+  and `inbox --follow` print its words alone (`told::printed`, `kind` `given`
+  and `about` the card in `--json`). In the client its line says `gave you a
+  card` (`happened`) and opens a page of its own, as a told line does.
 
 ## An agent talked with on a card
 

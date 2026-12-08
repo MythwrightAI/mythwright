@@ -829,6 +829,8 @@ async fn take_up(app: &App) -> Result<usize> {
     let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
     let _ = topics.left_making().await;
     app.resuming.mark("visuals");
+    // A card given to an external agent is told in its box (`agents::given`), from before anything resumed gives one.
+    app.agents.follow_given().await;
     let resumed = app.engine.resume().await?;
     app.resuming.mark("instances");
     // A turn left in hand whose asker was over before the daemon stopped
