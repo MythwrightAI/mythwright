@@ -33,6 +33,7 @@ mcp = { workspace = true }
 people = { workspace = true }
 resources = { workspace = true }
 search = { workspace = true }
+served = { workspace = true }
 told = { workspace = true }
 typed = { workspace = true }
 topics = { workspace = true }

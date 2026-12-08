@@ -19,6 +19,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use api::{Config, Node};
+use served::asked::Asked;
 
 use crate::args::Args;
 use crate::client::{data_dir, data_dir_of};
@@ -196,46 +197,6 @@ fn config(args: &Args) -> Result<Config, String> {
     Ok(config)
 }
 
-/// Being asked to stop (the signal a terminal sends, or the one whatever
-/// hosts a program sends), listened for from when this is made. A program
-/// makes it before it does anything that says it is there: one that
-/// first said where it was and then began to listen was ended by the
-/// system where it stood when it was asked in between, having stopped
-/// nothing it had started, and whatever asked took it for one that had
-/// failed.
-pub(crate) struct Asked {
-    #[cfg(unix)]
-    terminate: tokio::signal::unix::Signal,
-    #[cfg(unix)]
-    interrupt: tokio::signal::unix::Signal,
-}
-
-impl Asked {
-    pub(crate) fn listening() -> Asked {
-        #[cfg(unix)]
-        {
-            use tokio::signal::unix::{SignalKind, signal};
-            let listen = |kind| signal(kind).expect("signal handling is available");
-            Asked { terminate: listen(SignalKind::terminate()), interrupt: listen(SignalKind::interrupt()) }
-        }
-        #[cfg(not(unix))]
-        Asked {}
-    }
-
-    /// Waits until it has been asked, which may have been before this.
-    pub(crate) async fn heard(&mut self) {
-        #[cfg(unix)]
-        tokio::select! {
-            _ = self.interrupt.recv() => {}
-            _ = self.terminate.recv() => {}
-        }
-        #[cfg(not(unix))]
-        {
-            let _ = tokio::signal::ctrl_c().await;
-        }
-    }
-}
-
 /// Runs the daemon in this process until it is told to stop.
 pub async fn serve(args: &Args) -> ExitCode {
     // Before the node is there to be asked anything.
@@ -254,7 +215,23 @@ pub async fn serve(args: &Args) -> ExitCode {
         return ExitCode::from(2);
     }
     let data = config.data_dir.clone();
-    let node = match Node::start(config).await {
+    // A copy that takes a while to put in place is said to before it is begun, in a line of its own.
+    if let Some(line) =
+        config.from.as_deref().and_then(|from| api::arrival::putting(from, config.profile.as_deref()))
+    {
+        println!("{line}");
+    }
+    // Asked to stop meanwhile, a start putting a copy in place stops there; any other is stopped once it is up.
+    let stop = config.asked_to_stop.clone();
+    let starting = Node::start(config);
+    tokio::pin!(starting);
+    let started = loop {
+        tokio::select! {
+            started = &mut starting => break started,
+            () = asked.heard() => stop.store(true, std::sync::atomic::Ordering::SeqCst),
+        }
+    };
+    let node = match started {
         Ok(node) => node,
         Err(err) => {
             eprintln!("error: {}", err.message);
@@ -330,10 +307,12 @@ pub async fn serve(args: &Args) -> ExitCode {
             Err(_) => open_in_browser(&node.url()),
         }
     }
-    tokio::select! {
-        () = asked.heard() => {}
-        // `down`, from anywhere that can sign in as the owner.
-        () = node.asked_to_stop() => {}
+    if !stop.load(std::sync::atomic::Ordering::SeqCst) {
+        tokio::select! {
+            () = asked.heard() => {}
+            // `down`, from anywhere that can sign in as the owner.
+            () = node.asked_to_stop() => {}
+        }
     }
     // Asked by a step of its own to come back: what keeps it running is
     // told so by how it ends.

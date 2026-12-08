@@ -210,9 +210,16 @@ pub fn check(data: &Path, from: Option<&Path>, profile: Option<&str>) -> Result<
 impl Plan {
     /// Puts the snapshot into the data folder `data`, as of `now`, with its
     /// projects under `projects` (the data folder's own where none is said).
-    /// It blocks for as long as the copying takes. The folder must be this
-    /// start's alone by now.
-    pub fn seed(&self, data: &Path, projects: Option<&Path>, now: i64) -> Result<()> {
+    /// It blocks for as long as the copying takes, and ends where it is
+    /// once `stop` says so, which starting from it again finishes. The
+    /// folder must be this start's alone by now.
+    pub fn seed(
+        &self,
+        data: &Path,
+        projects: Option<&Path>,
+        now: i64,
+        stop: &(dyn Fn() -> bool + Sync),
+    ) -> Result<()> {
         let from = &self.from;
         // Looked at again now that no other start can be here: one that
         // was, a moment ago, may have made this a factory.
@@ -233,7 +240,7 @@ impl Plan {
         for stale in [working.clone(), data.join(format!("{}-journal", arriving_file()))] {
             let _ = std::fs::remove_file(stale);
         }
-        std::fs::copy(from.join(DATABASE), &working).map_err(cannot(&working))?;
+        whole(&from.join(DATABASE), &working, stop)?;
         tree::private_file(&working)?;
         let connection = journal::copy::open(&working)?;
         let found: std::collections::BTreeMap<String, i64> =
@@ -266,7 +273,7 @@ impl Plan {
                 )));
             }
             tree::private_dir(&journals)?;
-            std::fs::copy(&held, &put).map_err(cannot(&put))?;
+            whole(&held, &put, stop)?;
             tree::private_file(&put)?;
             let beside = journal::copy::open(&put)?;
             let left = snapshot::leave_out_beside(&beside, now, None)?;
@@ -313,7 +320,7 @@ impl Plan {
 
         // What the snapshot holds of files: only read there, and nothing
         // followed out of it.
-        let copier = Copier { guarded: &[], stop: &|| false };
+        let copier = Copier { guarded: &[], stop };
         let mut tally = Tally::default();
         let mut without_files = Vec::new();
         for project in &placed {
@@ -375,6 +382,94 @@ impl Plan {
         std::fs::rename(&working, &database).map_err(cannot(&database))?;
         let _ = std::fs::remove_file(data.join(MARKER));
         Ok(())
+    }
+}
+
+/// Copies the file `from` to `to` a piece at a time, asking `stop`
+/// between pieces: a journal of many gigabytes is minutes of copying, and
+/// a start asked to stop meanwhile stops then. Each piece is copied by
+/// the system where it can (`std::io::copy`).
+fn whole(from: &Path, to: &Path, stop: &(dyn Fn() -> bool + Sync)) -> Result<u64> {
+    const PIECE: u64 = 64 << 20;
+    let cannot = |path: &Path| {
+        let path = path.to_path_buf();
+        move |err: std::io::Error| Error::from(err).context(path.display())
+    };
+    let mut read = std::fs::File::open(from).map_err(cannot(from))?;
+    let mut written = std::fs::File::create(to).map_err(cannot(to))?;
+    let mut copied = 0;
+    loop {
+        if stop() {
+            return Err(stopped());
+        }
+        let piece =
+            std::io::copy(&mut std::io::Read::take(&mut read, PIECE), &mut written).map_err(cannot(to))?;
+        if piece == 0 {
+            return Ok(copied);
+        }
+        copied += piece;
+    }
+}
+
+/// What a start asked to stop while a copy was put in place ends with.
+fn stopped() -> Error {
+    Error::unavailable(format!(
+        "stopped as asked while the copy was being put in place, which is not finished: this folder holds no \
+         factory yet. Starting from the same copy again (`{} up --profile <name> --from <copy>`) finishes it",
+        brand::CLI
+    ))
+}
+
+/// How many bytes of a copy's database and journals there are at `from`
+/// (a snapshot), or have been put in place at `data` so far: what is
+/// copied first, and the most of it.
+fn databases(dir: &Path, database: &str) -> u64 {
+    let size = |path: &Path| std::fs::metadata(path).map_or(0, |meta| meta.len());
+    let journals = std::fs::read_dir(dir.join(snapshot::JOURNALS)).into_iter().flatten().flatten();
+    size(&dir.join(database)) + journals.map(|entry| size(&entry.path())).sum::<u64>()
+}
+
+/// A size in bytes as a person reads it: `15.1 GB`, `160 MB`.
+fn sized(bytes: u64) -> String {
+    match bytes {
+        0..1_000_000 => format!("{} KB", bytes.div_ceil(1000)),
+        1_000_000..1_000_000_000 => format!("{} MB", bytes / 1_000_000),
+        _ => format!("{:.1} GB", bytes as f64 / 1e9),
+    }
+}
+
+/// What a start from the snapshot at `from` says before it begins, in a
+/// line of its own, where the copy is large enough that putting it in
+/// place takes a while (a gigabyte or more of databases): nothing
+/// answers but to say how far it has come until it is in place.
+pub fn putting(from: &Path, profile: Option<&str>) -> Option<String> {
+    let bytes = databases(from, DATABASE);
+    (bytes >= 1_000_000_000).then(|| {
+        format!(
+            "Putting the copy at {} in place before this factory starts: {} of databases to copy. Until it is \
+             in place every request is answered only with how far it has come (`{} status`), and a stop leaves \
+             it part-way, finished by starting from the same copy again.",
+            from.display(),
+            sized(bytes),
+            profile.map_or_else(|| brand::CLI.to_string(), |name| format!("{} --profile {name}", brand::CLI))
+        )
+    })
+}
+
+impl Plan {
+    /// What a start that is putting this copy in place at `data` says to
+    /// every request meanwhile: how far it has come.
+    pub fn how_far(&self, data: &Path) -> String {
+        let (done, all) = (databases(data, &arriving_file()), databases(&self.from, DATABASE));
+        let far = match done < all {
+            true => format!("{} of {} of its databases are copied", sized(done), sized(all)),
+            false => "its databases are copied, and the rest of it is being put in place".to_string(),
+        };
+        format!(
+            "This factory is being started from a copy of another (snapshot {}), which is being put in place: \
+             {far}. It answers once that is done; until then nothing else is answered.",
+            self.manifest.id
+        )
     }
 }
 

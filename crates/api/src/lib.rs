@@ -166,11 +166,26 @@ impl Node {
         let clock: Arc<dyn Clock> = config.clock.clone().unwrap_or_else(|| Arc::new(SystemClock));
         // A copy of another factory is put into it now, before it is a factory: the copying
         // is files, and is done off the threads everything else runs on.
-        if let Some(plan) = arriving {
+        // Every request is answered meanwhile, with how far it has come (`served::arriving`).
+        if let Some(plan) = arriving.map(Arc::new) {
             let (data, projects, now) =
                 (config.data_dir.clone(), config.projects_dir.clone(), clock.now_ms());
-            tokio::task::spawn_blocking(move || plan.seed(&data, projects.as_deref(), now))
-                .await
+            let (asked, said) = (config.asked_to_stop.clone(), (plan.clone(), data.clone()));
+            let said: served::arriving::Said = Arc::new(move || said.0.how_far(&said.1));
+            let seeding = tokio::task::spawn_blocking(move || {
+                plan.seed(&data, projects.as_deref(), now, &|| {
+                    asked.load(std::sync::atomic::Ordering::SeqCst)
+                })
+            });
+            let held = config.arriving_held.clone();
+            let seeded = async move {
+                if let Some(held) = held {
+                    held.here(addr).await;
+                }
+                seeding.await
+            };
+            served::arriving::answering(&listener, said, seeded)
+                .await?
                 .map_err(|err| Error::internal(format!("putting the copy in place crashed: {err}")))??;
         }
 

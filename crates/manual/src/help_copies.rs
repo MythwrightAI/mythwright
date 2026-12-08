@@ -71,7 +71,9 @@ one way, into a factory that does not exist yet:
 The copy has prod's accounts (and passwords), channels, tables, projects and
 agents; it has none of its sessions or credentials, and nothing in it is
 running. `--from` is refused where there already is a factory, without
-`--profile`, and under the name the snapshot was made from. Every page of the
+`--profile`, and under the name the snapshot was made from. Until the copy is
+in place every request is answered only with how far it has come, and a stop
+leaves it part-way, finished by starting from the same copy again. Every page of the
 copy says across its top its profile, what it is a copy of and when it was
 taken, until its owner says it may stop; `--banner WORDS` as a factory is
 started has it say that instead, copy or not. The folder
