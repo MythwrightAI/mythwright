@@ -1,6 +1,6 @@
 //! An agent a factory does not start (`agents::external`): `agent
-//! invite`, by whoever may add agents; `agent join` and `agent leave`,
-//! by whoever is to be that agent, wherever its program runs.
+//! invite` and `agent hears`, by whoever may add agents; `agent join` and
+//! `agent leave`, by whoever is to be that agent, wherever its program runs.
 //!
 //! The invitation is shown once and the credential never: `join` keeps
 //! it where a command asked as that agent finds it (`crate::joined`),
@@ -34,7 +34,46 @@ pub fn standing(agent: &Value, now: i64) -> String {
         (_, true) => "its own inbox alone".to_string(),
         _ => holds.join(", "),
     };
-    format!("{}; holds {holds}", stands(agent, now))
+    format!("{}; holds {holds}{}", stands(agent, now), hearing(agent))
+}
+
+/// Which kinds of line of its inbox it is delivered, where that is not every kind (`agent hears`).
+fn hearing(agent: &Value) -> String {
+    let hears: Vec<&str> = list(&agent["hears"]).iter().filter_map(Value::as_str).collect();
+    match hears.is_empty() {
+        true => String::new(),
+        false => format!("; delivered only {} lines", hears.join(", ")),
+    }
+}
+
+/// `agent hears <name> <kinds>`: which kinds of line of its inbox an external agent is delivered, as a list
+/// (`named,given`), or `every`; with no kinds, what it is delivered now. Set by whoever may change agents.
+pub async fn hears(client: &Client, args: &Args) -> Result<(), String> {
+    let name = args.need(2, "the agent's name")?;
+    let delivered = |agent: &Value| {
+        let hears: Vec<&str> = list(&agent["hears"]).iter().filter_map(Value::as_str).collect();
+        match hears.is_empty() {
+            true => format!("{name} is delivered every kind of line of its inbox"),
+            false => format!("{name} is delivered only {} lines of its inbox", hears.join(", ")),
+        }
+    };
+    let Some(asked) = args.word(3) else {
+        let found = client.get("/api/agents").await?;
+        let agent = list(&found["agents"]).iter().find(|agent| text(agent, "name") == name).cloned();
+        let agent = agent.ok_or_else(|| format!("there is no agent called `{name}`"))?;
+        show(client, &json!({ "name": name, "hears": agent["hears"] }), || delivered(&agent));
+        return Ok(());
+    };
+    let kinds: Vec<&str> = match asked {
+        "every" => Vec::new(),
+        kinds => kinds.split(',').map(str::trim).filter(|kind| !kind.is_empty()).collect(),
+    };
+    let path = format!("/api/agents/{name}");
+    let changed = client.call(reqwest::Method::PATCH, &path, Some(json!({ "hears": kinds }))).await?;
+    show(client, &changed, || {
+        format!("{} from the next line told; its inbox keeps every line", delivered(&changed))
+    });
+    Ok(())
 }
 
 /// How long ago `then` was, from `now`, in a few words.

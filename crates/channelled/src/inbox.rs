@@ -142,16 +142,43 @@ struct Asked {
     /// What was put away too.
     #[serde(default)]
     all: bool,
+    /// Only what is delivered to whoever asks: of an external agent, the kinds its slot hears (`heard`).
+    #[serde(default)]
+    heard: bool,
 }
 
-/// The lines of whoever asks, the latest first, and how many wait unread.
+/// The lines of whoever asks, the latest first, and how many wait unread
+/// in the whole box. With `heard`, only the lines delivered to them: what
+/// follows a box asks so (`inbox --follow`).
 async fn inbox(
     State(app): State<App>,
     Auth(who): Auth,
     Query(asked): Query<Asked>,
 ) -> ApiResult<Json<Value>> {
-    let (lines, unread) = app.studio.channels.inbox_of(&who, asked.all).await?;
+    let (mut lines, unread) = app.studio.channels.inbox_of(&who, asked.all).await?;
+    if asked.heard {
+        heard(&app, &who, &mut lines, |line| line.line.kind.as_str()).await?;
+    }
     Ok(Json(json!({ "lines": lines, "unread": unread })))
+}
+
+/// Keeps of `lines` of the box of whoever asks those delivered to them: of an agent, the kinds of line its slot
+/// hears (`agents::hears`), asked of its row as they are handed on, so that a change holds from the next line told.
+/// A person's, a key's and a box of an agent that hears every kind are kept whole. What hands on a box (`inbox
+/// --follow`, and what waits for an agent as it connects) asks this, and the box itself keeps every line.
+pub(crate) async fn heard<T>(
+    app: &App,
+    who: &Principal,
+    lines: &mut Vec<T>,
+    kind: impl Fn(&T) -> &str,
+) -> Result<(), Error> {
+    if who.kind != kernel::PrincipalKind::Agent {
+        return Ok(());
+    }
+    if let Some(slot) = app.agents.find(&who.id).await? {
+        lines.retain(|line| slot.delivered(kind(line)));
+    }
+    Ok(())
 }
 
 /// One line of whoever asks, put away or not, as they are shown it: for

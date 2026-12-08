@@ -585,3 +585,68 @@ async fn an_agent_of_no_project_from_before_keeps_working_in_its_own_folder_and_
         "it worked in its own folder"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_slot_from_before_hears_every_kind() {
+    let finishes = |says: &[&str]| crate::standin::argv(says);
+    let mut rig = Rig::with("api-upgraded-hears", |config, dir| {
+        laid(&config.data_dir, dir);
+        // An external agent as the program from before kept it: a slot of no program, with nothing said of what it
+        // hears, since nothing could be.
+        let factory = rusqlite::Connection::open(config.data_dir.join("journal.db")).unwrap();
+        factory
+            .execute(
+                "INSERT INTO slots SELECT 'outside', 'external', NULL, project, '', '[\"inbox\",\"channels:read\"]',
+                     'read', active, created, updated, '[]', '', 0, 0, 0, '[]', '[]', 'off', '{}', 0, 0, since, '',
+                     '' FROM slots WHERE name = 'shop-worker-1'",
+                [],
+            )
+            .unwrap();
+        let work = finishes(&["say", "Done where I am."]);
+        config.adapters.push(("worker".into(), work.clone()));
+        config.adapters.push(("reviewer".into(), work));
+    })
+    .await;
+    let (status, signed) = rig
+        .post(
+            "/api/auth/login",
+            json!({ "email": "ada@example.invalid", "password": "correct horse battery" }),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{signed}");
+    rig.token = signed["token"].as_str().unwrap().to_string();
+    let agents = rig.read("/api/agents").await;
+    let outside =
+        agents["agents"].as_array().unwrap().iter().find(|one| one["name"] == "outside").cloned().unwrap();
+    assert_eq!((&outside["adapter"], &outside["hears"]), (&json!("external"), &json!([])), "{outside}");
+
+    // Let in again, it is delivered every kind told it.
+    let (status, invited) = rig.post("/api/agent/invite", json!({ "name": "outside" })).await;
+    assert_eq!((status, &invited["agent"]["hears"]), (reqwest::StatusCode::OK, &json!([])), "{invited}");
+    let handed = json!({ "invitation": invited["invitation"] });
+    let (status, joined) = rig.call(reqwest::Method::POST, "/api/agent/join", None, Some(handed)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{joined}");
+    let token = joined["token"].as_str().unwrap().to_string();
+    let yard = rig.send("/api/channels", json!({ "name": "yard" })).await["id"].as_str().unwrap().to_string();
+    let mut told = rig.follow("inbox.told");
+    rig.send(&format!("/api/channels/{yard}/messages"), json!({ "body": "@outside the gate" })).await;
+    crate::soon("outside to be told", async {
+        while told.next().await.unwrap().data["owner"] != "agent:outside" {}
+    })
+    .await;
+    let delivered = |token: String| {
+        let rig = &rig;
+        async move {
+            let found = rig.call(reqwest::Method::GET, "/api/inbox?heard=true", Some(&token), None).await.1;
+            let lines = found["lines"].as_array().unwrap().clone();
+            lines.iter().map(|line| line["kind"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(delivered(token.clone()).await, ["named"]);
+    // And what it hears is said of it as of one made now.
+    let hears = Some(json!({ "hears": ["given"] }));
+    let (status, changed) =
+        rig.call(reqwest::Method::PATCH, "/api/agents/outside", Some(&rig.token), hears).await;
+    assert_eq!((status, &changed["hears"]), (reqwest::StatusCode::OK, &json!(["given"])), "{changed}");
+    assert!(delivered(token).await.is_empty());
+}

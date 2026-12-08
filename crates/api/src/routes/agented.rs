@@ -245,8 +245,10 @@ async fn agent_add(
 
 /// Changes what an agent holds, whole, the project it works in, or both,
 /// and nothing else of it: one that is stopped stays stopped. Whoever
-/// asks gives nothing they do not hold. The answer says what the change
-/// comes to for the work it has in hand (`said`).
+/// asks gives nothing they do not hold. Of an external agent, also which
+/// kinds of line of its inbox it is delivered (`hears`, `agents::hears`).
+/// The answer says what the change comes to for the work it has in hand
+/// (`said`).
 async fn agent_give(
     State(app): State<App>,
     Auth(who): Auth,
@@ -266,14 +268,40 @@ async fn agent_give(
         }
     };
     let scopes = strings(&body, "scopes");
-    let beside =
-        body.as_object().is_some_and(|said| said.keys().any(|key| key != "scopes" && key != "project"));
-    if (scopes.is_none() && project.is_none()) || beside {
+    let hears = match body.get("hears") {
+        None => None,
+        Some(Value::Array(kinds)) if kinds.iter().all(Value::is_string) => strings(&body, "hears"),
+        Some(_) => {
+            return Err(Error::invalid(format!(
+                "`hears` is a list of the kinds of line an external agent is delivered, of {}; an empty \
+                 list is every kind",
+                agents::hears::listed()
+            ))
+            .into());
+        }
+    };
+    let beside = body
+        .as_object()
+        .is_some_and(|said| said.keys().any(|key| !["scopes", "project", "hears"].contains(&key.as_str())));
+    if (scopes.is_none() && project.is_none() && hears.is_none()) || beside {
         return Err(Error::invalid(
             "an agent is changed here by `scopes`, what it is to hold, all of it, as a list; by `project`, the \
-             project it is to work in, or `null` for none; or by both; nothing else of it is changed",
+             project it is to work in, or `null` for none; of an external agent, by `hears`, the kinds of line \
+             of its inbox it is delivered; or by more than one; nothing else of it is changed",
         )
         .into());
+    }
+    // Which kinds it hears, asked before anything is changed: a kind that is none, or an agent the factory
+    // starts, is refused with nothing given or moved.
+    if let Some(hears) = &hears {
+        who.require("agents:write")?;
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        agents::hears::said(hears)?;
+        if before.as_ref().is_some_and(|slot| !slot.external()) {
+            return Err(Error::conflict(agents::hears::not_external(&kernel::text::slug(&name))).into());
+        }
     }
     // Both said, everything either asks is asked before what it holds is
     // given: a move refused then gives nothing.
@@ -293,7 +321,10 @@ async fn agent_give(
         super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
-    let slot = slot.expect("one of the two was said");
+    if let Some(hears) = hears {
+        slot = Some(app.agents.hear(&name, &hears, &who).await?);
+    }
+    let slot = slot.expect("one of the three was said");
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
 
