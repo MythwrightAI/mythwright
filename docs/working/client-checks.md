@@ -1100,7 +1100,8 @@ part of itself; that one is not run alone.
   screen with a dissolve, a hover swapping the button to another variant, an overlay opened from a
   link and closed from a button in it, a flow named; a destination that is no screen refused in its
   sentence by the client and by the daemon, nothing written; the connection drawn, its end dragged
-  onto another frame and that undone. Then the flow played at a phone's size: the button hovered
+  onto another frame, with the canvas drawn again half way by an agent saving another screen, and the drop landing all
+  the same (card 985), and that undone. Then the flow played at a phone's size: the button hovered
   (drawn as the other variant, and back as it is left) and tapped through to the second screen, back
   by Backspace, the overlay closed from inside it and from its backdrop; a node matched by its id
   tweened by smart animate, its box measured half way between where it was and where it goes; the

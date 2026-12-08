@@ -29,6 +29,9 @@ export interface Link {
   target: Rect;
 }
 
+/** What names a connection from one drawing to the next: the frame, the node and which of its interactions. */
+export const linkKey = (link: Pick<Link, 'screen' | 'key' | 'index'>): string => `${link.screen}:${link.key}:${link.index}`;
+
 /** Every connection of the page's frames to another frame of it. */
 export function linksOf(page: Page | null, texts: Record<string, string>, library: Library, rectOf: (screen: string) => Rect | null, frameOf: (screen: string) => HTMLIFrameElement | null): Link[] {
   const links: Link[] = [];
@@ -91,7 +94,10 @@ export interface LinksProps {
 
 /** The arrows and the flows' starts, in the board's pixels, over the frames. */
 export function Links({ page, links, writes, toBoard, rectOf, onRetarget }: LinksProps) {
-  const [dragging, setDragging] = useState<{ link: Link; at: Point } | null>(null);
+  // The connection whose end is being dragged, by what names it: the canvas draws its links anew each time it is drawn
+  // (a file saved, somebody else's pointer), and a drag held to the link as it was drawn when it began was let go of
+  // by the first drawing after, its drop on another frame doing nothing (card 985).
+  const [dragging, setDragging] = useState<{ link: string; at: Point } | null>(null);
   const frameAt = (at: Point): string | null =>
     (page?.frames ?? []).find((frame) => {
       const rect = rectOf(frame.screen);
@@ -106,10 +112,10 @@ export function Links({ page, links, writes, toBoard, rectOf, onRetarget }: Link
           </marker>
         </defs>
         {links.map((link) => {
-          const moving = dragging?.link === link;
+          const moving = dragging?.link === linkKey(link);
           const shape = ends(link, moving ? dragging!.at : undefined);
           return (
-            <g key={`${link.screen}:${link.key}:${link.index}`} class="canvas-link" data-link={`${link.screen}:${link.key}:${link.index}`} data-to={link.to} data-own={link.own ? 'true' : 'false'} data-overlay={link.overlay ? 'true' : undefined}>
+            <g key={linkKey(link)} class="canvas-link" data-link={linkKey(link)} data-to={link.to} data-own={link.own ? 'true' : 'false'} data-overlay={link.overlay ? 'true' : undefined}>
               <path d={curve(shape)} marker-end="url(#canvas-link-head)" />
               <circle class="canvas-link-start" cx={shape.start.x} cy={shape.start.y} r="4" />
               {link.own && writes && (
@@ -123,11 +129,11 @@ export function Links({ page, links, writes, toBoard, rectOf, onRetarget }: Link
                     if (event.button !== 0) return;
                     event.stopPropagation();
                     (event.currentTarget as Element).setPointerCapture(event.pointerId);
-                    setDragging({ link, at: toBoard(event) });
+                    setDragging({ link: linkKey(link), at: toBoard(event) });
                   }}
-                  onPointerMove={(event) => dragging?.link === link && setDragging({ link, at: toBoard(event) })}
+                  onPointerMove={(event) => moving && setDragging({ link: linkKey(link), at: toBoard(event) })}
                   onPointerUp={(event) => {
-                    if (dragging?.link !== link) return;
+                    if (!moving) return;
                     setDragging(null);
                     const to = frameAt(toBoard(event));
                     if (to && to !== link.to) onRetarget(link, to);
