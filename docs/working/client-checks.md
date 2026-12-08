@@ -1701,6 +1701,7 @@ part of itself; that one is not run alone.
   (it was 200), every line inside the drawer; the older answer opened shows its own; opened again from
   Saved, the Checks box as saved.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
+- `extensionmade.mjs`: Create extension (card 1123), from the menu of Factory › Extensions and from the Extensions panel's +: a dialog of two ways, From a file and With an agent; With an agent, a name and a running agent (on the built-in assistant) open a channel named `extension-<name>`, where the conductor says how an extension is made with a link to the guide, and then tells the agent what the channel is for; the link pressed reads the guide in place on the About page, at its *Making one, step by step*. At 1280 and 390.
 - `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups;
   a project whose fleet reports in a workspace's channel, made with none of its own, its
   fleet's line there saying its project.

@@ -7,7 +7,7 @@
 // in a tab.
 
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { ActionSpec, Extension, Model } from '../api.ts';
 import { DIFFERS, isBehind, mayUpdate, said } from '../came.ts';
@@ -17,6 +17,7 @@ import { grab } from '../titlebar.tsx';
 import { Badge, Empty, Prose, SideFold } from '../ui.tsx';
 import { askUpdate } from './came.tsx';
 import { Cardable } from './cardable.tsx';
+import { askCreate, mayCreate } from './extensionmade.tsx';
 
 export const installed = signal<Extension[]>([]);
 const offered = signal<Extension[]>([]);
@@ -62,6 +63,9 @@ async function install(what: { name: string } | { source: string }): Promise<voi
   reload();
 }
 
+/** Installs a package from its manifest's text: Create extension's From a file (`extensionmade.tsx`). */
+export const installSource = (source: string): Promise<void> => install({ source });
+
 async function remove(extension: Extension): Promise<void> {
   if (await attempt(() => api.removeExtension(extension.name))) reload();
 }
@@ -105,30 +109,16 @@ function Row({ extension, isInstalled, admin }: { extension: Extension; isInstal
 export function ExtensionsSide() {
   useExtensions();
   const admin = mayUpdate(me.value?.principal.scopes);
-  const file = useRef<HTMLInputElement>(null);
-  const fromFile = async (event: Event) => {
-    const input = event.currentTarget as HTMLInputElement;
-    const chosen = input.files?.[0];
-    input.value = '';
-    if (chosen) await install({ source: await chosen.text() });
-  };
   return (
     <nav class="sidebar" aria-label="Extensions">
       <div class="brand" onMouseDown={grab}>
         <span>Extensions</span>
         <span class="brand-acts">
-          {admin && (
-            <>
-              <input ref={file} type="file" accept=".yaml,.yml" hidden onChange={(event) => void fromFile(event)} />
-              <button
-                class="ghost icon"
-                aria-label="Install from a file"
-                title="Install a package from its extension.yaml"
-                onClick={() => file.current?.click()}
-              >
-                +
-              </button>
-            </>
+          {/* From a file, or with an agent of the factory (`extensionmade.tsx`). */}
+          {mayCreate(me.value?.principal.scopes) && (
+            <button class="ghost icon" aria-label="Create extension" title="Create extension: from a file, or with an agent" onClick={askCreate}>
+              +
+            </button>
           )}
           <SideFold class="ghost icon side-fold" />
         </span>

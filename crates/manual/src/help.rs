@@ -53,7 +53,7 @@ working together
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent turns <name> | agent turn stop <turn> | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> [--template T] | agent join --url U | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); turns: what it was asked, each by its id; turn stop: call off that one, the agent kept (help queue); remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
   agent add <name> [--template T [--yes]] [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission MODE] [--scope S]... [--no-scopes] [--group G]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--on-stop W] [--order W] [--works own|asked] | agent templates | agent template show|vouch|remove|save <template> [--from <agent> [--title T] | --file <file>]     a new agent holds nothing unless given scopes, put in groups or made from a template, where it starts (help agent, templates, wall, outlives, web, steps, queue)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
-  package list | add <folder> | update <name>|--all | remove <name> | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
+  package list | check|add <folder> | update <name>|--all | remove <name> | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
   package models <name> [--fresh] | package modes <name> | part [show <path>] | part take|keep|leave|hand <path> | part set-up [--internal <project>]|decline | part css [on|off] | part start     the models it offers | its program's own approval modes | the parts this factory runs, as files of its application project: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off | the start screen a window shows with no tab open (help part)
 
 finding and measuring
@@ -72,7 +72,7 @@ more than one device
 
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database of a project's own
-  help packages                       how agents other than the built-in one, and other products, are added
+  help packages | help extension      how agents other than the built-in one, and other products, are added | making one, step by step
   help <command> | help --json | version | docs export <folder>     this, for one command | every command, its flags and topics | this program | all of this written out as pages (help docs)
 
 Add --json to any command for exactly what the daemon answered.
@@ -90,6 +90,8 @@ pub fn topic(name: &str) -> Option<String> {
         // are written out.
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
+        // Making a package of one's own, step by step: the guide a channel to make one in links to (card 1123).
+        "extension" | "extensions" => body(guide("extensions")).to_string(),
         // The program a static site's builder hosts, which asks no daemon.
         "site" => format!(
             "{cli} site serve <folder> [--listen ADDRESS]
@@ -143,7 +145,7 @@ A pipeline runs a folder of them with the step `requests.run`.
         "tree" => crate::help_resource::tree(),
         "type" | "types" => crate::help_resource::types(),
         "packages" | "package" => format!(
-            "{cli} package list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh] | modes <name>
+            "{cli} package list | check <folder> | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh] | modes <name>
 
 Out of the box an agent runs on the built-in assistant, which needs no model
 and understands only a few requests. A real agent is somebody's command-line
@@ -152,6 +154,7 @@ package, a folder with an `extension.yaml` that says which program
 it is, how a turn is put to it, how what it prints is read, and how to ask it
 which models it offers.
 
+  {cli} package check <folder>  read and check a package as installing would, here, installing nothing
   {cli} package add <folder>    install a package (it is checked first)
   {cli} package add <name>      install one that came with this installation; over one of
                                 that name, it replaces it and keeps the old copy beside it
@@ -200,8 +203,8 @@ decides as `<package>.<name>`. The program is run directly, with no shell, and
 doing one takes `extensions:<package>` rather than `shell`. `{cli} package
 list` says which there are, and `{cli} actions <package>.<name>` shows one.
 
-Some packages are kept with the source, in `extensions/`. Writing one is
-described in docs/extensions.md."
+Writing one, step by step, is `{cli} help extension`; the client's Create
+extension opens a channel to write one in with an agent of the factory."
         ),
         "record" | "records" => format!(
             "{cli} record list <project> <collection> [--follow [--view <view>]]

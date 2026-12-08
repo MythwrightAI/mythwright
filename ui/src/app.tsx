@@ -104,7 +104,8 @@ import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
 import { AskUpdate } from './views/came.tsx';
-import { ExtensionsSide } from './views/extensions.tsx';
+import { ExtensionsSide, installSource } from './views/extensions.tsx';
+import { CreateAsked } from './views/extensionmade.tsx';
 import { Palette } from './views/search.tsx';
 import { SearchSide } from './views/searchside.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
@@ -203,6 +204,8 @@ export function App() {
       <OutlineAsked />
       <NewPageAsked />
       <TypeAsked />
+      {/* Create extension, from the Extensions panel's + or the menu of Extensions under Factory (`extensionmade.tsx`). */}
+      <CreateAsked install={installSource} />
       <TableRemoveAsked />
       <TrustAsked />
       <LinkAsked />

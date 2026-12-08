@@ -91,6 +91,11 @@ pub const UNSAID: Prompt = prompt!("card/unsaid.md", takes: [], needs: []);
 pub const UNHAPPENED: Prompt = prompt!("card/unhappened.md", takes: [], needs: []);
 pub const UNCOMMENTED: Prompt = prompt!("card/uncommented.md", takes: [], needs: []);
 
+// What a channel to make an extension in is opened with (`channelled`'s `extending`, card 1123): what the factory's
+// conductor says there for the person, and what it tells the agent the channel is for.
+pub const EXTENSION_EXPLAINED: Prompt = prompt!("conductor/extension.md", takes: ["product", "cli", "name", "agent", "person", "guide"], needs: []);
+pub const EXTENSION_ASKED: Prompt = prompt!("conductor/extension-asked.md", takes: ["product", "cli", "name", "agent", "person", "guide"], needs: []);
+
 /// Every one of them, but those told on a page, which are the pages' (`agents::prompts::every`).
 pub const PROMPTS: &[Prompt] = &[
     BRIEF,
@@ -152,4 +157,6 @@ pub const PROMPTS: &[Prompt] = &[
     UNSAID,
     UNHAPPENED,
     UNCOMMENTED,
+    EXTENSION_EXPLAINED,
+    EXTENSION_ASKED,
 ];

@@ -751,6 +751,7 @@ page help/emit.md
 page help/environment.md
 page help/events.md
 page help/example.md
+page help/extension.md
 page help/file.md
 page help/flag.md
 page help/folders.md

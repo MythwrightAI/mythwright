@@ -19,12 +19,142 @@ application uses a product it does not know, even when no agent is
 involved. See [Actions a package brings](#actions-a-package-brings) and
 [Blueprints a package brings](#blueprints-a-package-brings).
 
+## Making one, step by step
+
+This is the way to make a package of your own, written to be followed a
+step at a time: by a person, or by an agent asked to make one. In the
+client, **Create extension** (the **+** at the head of the Extensions
+panel, or the menu of **Extensions** under Factory in the side panel)
+offers two ways: **From a file**, which installs a package you have, and
+**With an agent**, which opens a channel named for the extension to be
+(`extension-<name>`) with you, an agent of the factory that is running,
+and the factory's conductor. The conductor says there how an extension
+is made, with a link to this page, and tells the agent what the channel
+is for; what it says is the factory's words, `prompts/conductor/extension.md`
+and `prompts/conductor/extension-asked.md` of its application project,
+which may be changed while it runs. An agent asked so follows these steps.
+
+1. **Find out what it is for.** Which program it runs, and what is to be
+   done with it: run agents on it (an `agent`), have blueprints run it a
+   named way (`actions`), decide what is done with a product step by step
+   (`blueprints`), or several of these. Ask the person where they have
+   not said. A package names its program and nothing else: never a key,
+   a password or a sign-in (`signin` says how one the factory holds is
+   handed over).
+2. **Make its folder.** A folder named as the package is to be called,
+   with one file in it, `extension.yaml`. The name is small letters,
+   digits and dashes, and not `builtin`, `std` or `external`; `extension:`
+   in the file says the same name.
+3. **Write the manifest.** `extension`, `title` and `description` always;
+   `install` to say how somebody who lacks the program gets it; then what
+   it brings. Every field there is is listed under
+   [The manifest](#the-manifest), and a field it does not list is an
+   error. For an agent, read the program's own documentation for a mode
+   that prints one JSON value a line, and write `args` and `input` for one
+   turn ([`args` and `input`](#args-and-input-one-turn)), `output` for
+   what it prints ([`output`](#output-reading-what-it-prints)) and
+   `models` for what can be chosen. For actions, see
+   [Actions a package brings](#actions-a-package-brings); for blueprints,
+   [Blueprints a package brings](#blueprints-a-package-brings).
+4. **Keep what its program printed.** For an agent, the lines it printed
+   for one small request, in `examples/<what it was>.jsonl`, and beside
+   them what they come to, `examples/<what it was>.expect.json`: the
+   reply, the session, the model, what was shown, what was used and the
+   failure ([Examples keep a package honest](#examples-keep-a-package-honest)).
+   They are what says the manifest reads its program right, now and when
+   the program changes.
+5. **Check it**, with no daemon asked and nothing installed:
+
+   ```sh
+   mw package check path/to/folder
+   ```
+
+   It reads the folder as installing it would, and says what the package
+   brings (`` `hello` checks: it brings an agent, which runs `hello-agent` ``),
+   or every problem at once, each a sentence that begins with the field
+   it is about. Put each right and check again.
+6. **Install it**, which takes `admin`, since a package decides what the
+   factory runs: `mw package add path/to/folder`, or **Create extension**,
+   **From a file**, in the client. It is checked again as it is installed.
+   An agent that is not given `admin` does not install what it wrote: it
+   says where the folder is and how it checked it, and the person installs
+   it once they have looked at it.
+7. **Try it.** An agent on it: `mw agent add trial --adapter <name>`, then
+   `mw agent try trial`, which starts the program and asks it which models
+   it offers and nothing more, and a message to `@trial` in a channel.
+   Its actions: `mw actions <name>.<action>`. Its blueprints:
+   `mw apply <name>/<blueprint>`.
+
+### A worked example
+
+A package for a program called `hello-agent`, which answers a request on
+its standard input and prints one JSON value a line: `{"type": "text"}`
+as it writes, and `{"type": "done"}` with its answer and its session at
+the end. Its folder is `hello/`, and its `hello/extension.yaml` is:
+
+```yaml
+extension: hello
+title: Hello Agent
+description: Agents that run on the hello-agent command line, signed in as whoever runs the daemon.
+install: Install hello-agent, and sign in with `hello-agent login`.
+
+agent:
+  program: hello-agent
+  args:
+    - ["run", "--json"]
+    - when: ${ turn.model != null }
+      args: ["--model", "${ turn.model }"]
+    - when: ${ turn.session != null }
+      args: ["--resume", "${ turn.session }"]
+  input: ${ turn.system + "\n\n" + turn.prompt }
+  output:
+    - when: ${ event.type == "text" }
+      show: ${ event.text }
+    - when: ${ event.type == "done" }
+      reply: ${ event.text }
+      session: ${ event.session }
+    - when: ${ event.type == "error" }
+      failed: true
+      error: ${ event.message }
+  models:
+    list:
+      - { id: hello-small, label: Hello Small, default: true }
+      - { id: hello-large, label: Hello Large }
+```
+
+What it printed for one request, kept as `hello/examples/a-turn.jsonl`:
+
+```jsonl
+{"type":"text","text":"Hello, Ada."}
+{"type":"done","text":"Hello, Ada.","session":"s-1"}
+```
+
+and what that comes to, `hello/examples/a-turn.expect.json`:
+
+```json
+{
+  "reply": "Hello, Ada.",
+  "session": "s-1",
+  "model": null,
+  "shown": ["Hello, Ada."],
+  "cost_usd": null,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "failure": null
+}
+```
+
+`mw package check hello` says it checks and brings an agent. A test of
+the application reads this example as a package's own are read, so what
+this page shows is what the factory does.
+
 ## Installing and listing packages
 
 In the client, open **Extensions** on the rail at the left. The packages
 that came with the product are listed with an **Install** button each.
-The **+** at the top installs any other package from its
-`extension.yaml`. Each extension opens as a page of its own, listing the
+**Create extension** (the **+** at the top) installs any other package
+from its `extension.yaml` (**From a file**), or opens a channel to make one
+with an agent (**With an agent**, [above](#making-one-step-by-step)). Each extension opens as a page of its own, listing the
 models its program offers. An installed package that is not the one that
 came with this version says so in its line and on its page, with an
 **Update** button for whoever may install packages (see
