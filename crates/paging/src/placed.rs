@@ -8,10 +8,10 @@ use axum::{Json, Router};
 use serde_json::{Value, json};
 use topics::Topics;
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub fn routes() -> Router<App> {
     Router::new()
         .route("/pages/{id}/unplaced", axum::routing::delete(cleared))
         .route("/pages/{id}/part", get(part))

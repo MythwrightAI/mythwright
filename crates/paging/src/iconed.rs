@@ -17,8 +17,8 @@ use axum::{Json, Router};
 use kernel::{Error, Source};
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
 /// Where the setting and the sites tried are kept, in the factory's small state.
 const NAMESPACE: &str = "icons";
@@ -41,7 +41,7 @@ pub fn routes() -> Router<App> {
 }
 
 /// Whether the factory fetches sites' icons.
-pub(crate) async fn fetching(app: &App) -> kernel::Result<bool> {
+pub async fn fetching(app: &App) -> kernel::Result<bool> {
     Ok(app.journal.kv_get(NAMESPACE, FETCHING).await?.and_then(|value| value.as_bool()).unwrap_or(false))
 }
 

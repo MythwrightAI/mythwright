@@ -82,6 +82,7 @@ shaped = { path = "crates/shaped" }
 resources = { path = "crates/resources" }
 channelled = { path = "crates/channelled" }
 deployed = { path = "crates/deployed" }
+paging = { path = "crates/paging" }
 api = { path = "crates/api" }
 mcp = { path = "crates/mcp" }
 commanded = { path = "crates/commanded" }

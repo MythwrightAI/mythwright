@@ -17,7 +17,7 @@ ceilings, one test binary per crate) are at the end.
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
-  `resources` → `channelled`, `deployed` → `api`, `mcp` → `commanded` → `cli`.
+  `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -668,6 +668,17 @@ ceilings, one test binary per crate) are at the end.
   A run is handed in by `api` as every run is (`App::hand`, `handed::run`);
   `vouch_as` is here, which `api`'s blueprint routes ask too. The API
   suite plays its routes.
+- **`paging`** (card 1134): the routes of pages and what is around them
+  (a page made, read, saved, written together, replied to, placed and
+  followed; its designs; a project's outline; a row's page; the
+  workspaces; the page about the program), and what the factory fetches
+  of the web for pages, once, behind its setting (a site's icon, a
+  bookmark's page and picture, a link's article: `fetched`, `iconed`,
+  `bookmarked`, `articled`), with what is said of that (`events`). Out of
+  `api` when it was at its ceiling; `api` merges its router whole
+  (`routes::paging`), behind the same layer as `channelled`'s, and starts
+  what follows what is written for icons and bookmarks. The API suite
+  plays its routes.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`commanded`**: half of the command line's families of commands, as

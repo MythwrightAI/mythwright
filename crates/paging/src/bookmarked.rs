@@ -20,10 +20,10 @@ use kernel::{Error, Source};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::ApiResult;
 use crate::fetched::{Fetcher, Got, Read};
-use crate::http::ApiResult;
-use crate::routes::iconed::fetching;
-use crate::state::{App, Auth};
+use crate::iconed::fetching;
+use crate::{App, Auth};
 
 /// What a bookmarked page is kept as, by the hash of its address; and its picture, by the same.
 const PAGES: &str = "bookmarks";
@@ -124,7 +124,7 @@ async fn framed(State(app): State<App>, Auth(_who): Auth, Query(asked): Query<As
         let kept = Fetcher::new(&app.journal, &app.place.data, kind).ok()?.kept(&file)?;
         serde_json::from_slice::<Value>(&kept).ok()
     };
-    let lets = [PAGES, crate::routes::articled::KIND]
+    let lets = [PAGES, crate::articled::KIND]
         .into_iter()
         .any(|kind| said(kind).is_some_and(|read| read["framed"] == true));
     if !(lets && fetching(&app).await?) {

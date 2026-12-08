@@ -1870,7 +1870,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   system, data folder only to `admin`, installed packages and whether each is the shipped one to
   whoever reads agents, and the report text, via `reportText` / `copyWhatToSay` in `views/help.tsx`); the Technical part is also
   the head of System › Version (`views/versionpanel.tsx`, card 1116).
-- All of it comes from the daemon as shipped (`api::routes::about`: `GET /api/about`, `GET
+- All of it comes from the daemon as shipped (`paging::about`: `GET /api/about`, `GET
   /api/about/guides/<name>`), drawn by `WholePage` with nothing run and nothing fetched. New
   text for everybody goes in `docs/about.md` or a public guide; something technical is a line of
   `facts` with its case, shown only to whoever may read it. `ui/scripts/about.mjs` checks it.

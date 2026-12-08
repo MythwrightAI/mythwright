@@ -15,7 +15,6 @@ pub mod documented;
 mod documents;
 pub mod doors;
 pub mod events;
-pub(crate) mod fetched;
 mod filed;
 mod handed;
 mod http;
@@ -393,6 +392,7 @@ impl Node {
         // and (where this is run to be tested) so is an event that is.
         registry.emits(behaviours::events::events());
         registry.emits(resources::events::events());
+        registry.emits(paging::events::events());
         registry.emits(events::events()).emits_no_more();
         // What comes and goes with a package is asked of the engine's
         // registry as it is then, held weakly. The journal holds what
@@ -594,8 +594,8 @@ impl Node {
         tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::resourced::follow_types(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::iconed::follow(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::bookmarked::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(paging::iconed::follow(routes::paging(&app))).abort_handle());
+        tasks.push(tokio::spawn(paging::bookmarked::follow(routes::paging(&app))).abort_handle());
         let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
         tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());

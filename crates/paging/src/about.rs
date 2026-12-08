@@ -11,8 +11,8 @@ use axum::{Json, Router};
 use kernel::Error;
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 use served::documented::{ABOUT, guide_page as page_of, guide_title as title_of};
 
 pub fn routes() -> Router<App> {

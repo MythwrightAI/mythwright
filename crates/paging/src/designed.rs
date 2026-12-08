@@ -10,8 +10,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use topics::designs::Designs;
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -36,7 +36,7 @@ async fn here(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let client = super::topics::client_of(&body)?;
+    let client = crate::topics::client_of(&body)?;
     let canvas = match body.get("gone").and_then(Value::as_bool) {
         Some(true) => None,
         _ => Some(body.get("canvas").cloned().unwrap_or_else(|| json!({}))),

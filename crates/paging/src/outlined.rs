@@ -10,10 +10,10 @@ use kernel::outline::Op;
 use outline::Outlines;
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub fn routes() -> Router<App> {
     Router::new().route("/projects/{id}/outline", get(read).post(change))
 }
 

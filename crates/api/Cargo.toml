@@ -21,6 +21,7 @@ received = { workspace = true }
 link = { workspace = true }
 resources = { workspace = true }
 channelled = { workspace = true }
+paging = { workspace = true }
 deployed = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }

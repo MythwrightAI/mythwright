@@ -13,10 +13,10 @@ use kernel::{Error, PrincipalKind};
 use serde_json::{Value, json};
 use topics::Topics;
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub fn routes() -> Router<App> {
     Router::new()
         .route("/pages", get(list).post(make))
         .route("/pages/{id}", get(read).patch(save))
@@ -317,7 +317,7 @@ async fn follow(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    channelled::follows::followed(&super::channels(&app), &who, "page", &id, &body).await?;
+    channelled::follows::followed(&app.channels, &who, "page", &id, &body).await?;
     Ok(Json(keeper(&app).read(&id, &who).await?["page"].take()))
 }
 

@@ -145,6 +145,7 @@ dependencies = [
  "modules",
  "outline",
  "pages",
+ "paging",
  "people",
  "places",
  "projects",
@@ -3141,6 +3142,30 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "paging"
+version = "0.4.0"
+dependencies = [
+ "agents",
+ "axum",
+ "behaviour",
+ "brand",
+ "channelled",
+ "journal",
+ "kernel",
+ "link",
+ "manual",
+ "outline",
+ "reqwest",
+ "resources",
+ "runner",
+ "serde",
+ "serde_json",
+ "served",
+ "studio",
+ "topics",
 ]
 
 [[package]]

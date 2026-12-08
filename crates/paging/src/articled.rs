@@ -18,13 +18,13 @@ use kernel::{Error, Source};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::ApiResult;
 use crate::fetched::{Fetcher, Got, Read};
-use crate::http::ApiResult;
-use crate::routes::iconed::fetching;
-use crate::state::{App, Auth};
+use crate::iconed::fetching;
+use crate::{App, Auth};
 
 /// What an article is kept as, by the hash of its address.
-pub(crate) const KIND: &str = "articles";
+pub const KIND: &str = "articles";
 /// The most of a page that is read for its article.
 const MOST: usize = 3 * 1024 * 1024;
 /// What is said of an article fetched, or of a page that could not be.

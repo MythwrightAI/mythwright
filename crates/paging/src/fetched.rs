@@ -17,7 +17,7 @@ use kernel::{Error, Event, Principal, Result, Source};
 use serde_json::{Value, json};
 use studio::Store;
 
-use crate::state::App;
+use crate::App;
 
 /// How long a site is given to answer, and how many times it may send the asker on.
 const GIVEN: Duration = Duration::from_secs(5);
@@ -149,11 +149,11 @@ pub struct Got {
 /// What fetching follows: a page of a wiki written (its revision kept), and a file of a project written, which is how
 /// a library's document is written by whoever writes it: a person in the client, a blueprint through the runner's
 /// file action, an agent, or a program whose writing a look over the folder finds. Nothing is viewed by either.
-pub(crate) const WRITTEN: &str = "topic.revised,project.file.changed";
+pub const WRITTEN: &str = "topic.revised,project.file.changed";
 
 /// What `event` says was written ([`WRITTEN`]): the body and summary of a page of a wiki, or the text of a document of
 /// a library; and what it takes to read it, which is who is told what was fetched for it. Nothing for anything else.
-pub(crate) async fn written(
+pub async fn written(
     app: &App,
     pages: &topics::Topics,
     event: &Event,
