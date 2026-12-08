@@ -5,6 +5,7 @@
 //! cargo xtask check --fast     the static gates only (under a second)
 //! cargo xtask check --changed  compile and test only crates affected by local changes
 //! cargo xtask check --only GATE one gate by its name, as `offline`
+//! cargo xtask check --nightly  every gate, `size` and `budget` said but not failing (decision 0020)
 //! cargo xtask rename --display "New Name" [--id new-name] [--cli nn]
 //! cargo xtask timings          how long each gate has been taking, and
 //!                              which tests were the slowest in the last run
@@ -178,7 +179,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }
@@ -202,6 +203,8 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
     }
     let fast = args.iter().any(|arg| arg == "--fast");
     let changed = args.iter().any(|arg| arg == "--changed");
+    // A nightly release's check: the gates held for a version are said, and do not fail it (decision 0020).
+    let nightly = args.iter().any(|arg| arg == "--nightly");
     // One gate by its name, as `--only offline`: for running a slow gate alone, never in place of the whole check.
     let only =
         args.iter().position(|arg| arg == "--only").and_then(|at| args.get(at + 1)).map(String::as_str);
@@ -226,6 +229,7 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
     }
 
     let mut failed = Vec::new();
+    let mut held = Vec::new();
     for gate in gates::ALL {
         if (fast && gate.slow) || only.is_some_and(|name| name != gate.name) {
             continue;
@@ -237,7 +241,8 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
         match result {
             Ok(note) => println!("  ok   {:<10} {millis:>7} ms  {note}", gate.name),
             Err(problems) => {
-                println!("  FAIL {:<10} {millis:>7} ms", gate.name);
+                let warned = nightly && gates::HELD_FOR_VERSION.contains(&gate.name);
+                println!("  {} {:<10} {millis:>7} ms", if warned { "HELD" } else { "FAIL" }, gate.name);
                 for problem in problems.iter().take(40) {
                     println!("         {problem}");
                 }
@@ -245,12 +250,25 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
                     println!("         ... and {} more", problems.len() - 40);
                 }
                 println!("       why: {}", gate.why);
-                failed.push(gate.name);
+                if warned {
+                    held.push(gate.name);
+                } else {
+                    failed.push(gate.name);
+                }
             }
         }
     }
+    if !held.is_empty() {
+        println!(
+            "held for the version: {}; a nightly may go out with them, a version may not (decision 0020)",
+            held.join(", ")
+        );
+    }
     if failed.is_empty() {
-        println!("all gates passed");
+        println!(
+            "{}",
+            if held.is_empty() { "all gates passed" } else { "every gate a nightly needs passed" }
+        );
         ExitCode::SUCCESS
     } else {
         println!("failed: {}", failed.join(", "));

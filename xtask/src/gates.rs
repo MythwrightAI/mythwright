@@ -26,6 +26,11 @@ pub enum Scope {
     Crates(Vec<String>),
 }
 
+/// The gates a nightly release (`cargo xtask check --nightly`) reports without failing on: they keep the code in
+/// shape rather than keep anyone's data or the product sound, and a version is not released until they pass
+/// (decision 0020). Everything else holds a nightly as it holds a version.
+pub const HELD_FOR_VERSION: &[&str] = &["size", "budget"];
+
 pub const ALL: &[Gate] = &[
     Gate {
         name: "brand",

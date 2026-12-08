@@ -278,11 +278,20 @@ holds is said in `BUILT_IN` in `xtask/src/notices.rs`.
   change reaches it only through a pull request, and only once the check
   *the gate, on Linux* has passed on it. The nightly is built from it.
 - **`release`** is where finished work lands during the day. Each piece
-  has passed `cargo xtask check` where it was made (and `cargo xtask
-  ways`, where it changes how anything is kept) before it lands.
+  has passed `cargo xtask check --nightly` where it was made (and `cargo
+  xtask ways`, where it changes how anything is kept) before it lands:
+  every gate, with `size` and `budget` said but not failing it, which a
+  version is held to (decision
+  [0020](docs/decisions/0020-a-nightly-is-held-to-fewer-gates-than-a-version.md)).
 - **Each night** that `release` has moved, one pull request takes it to
-  `main`. The hosted gate runs once on it, and it is merged with a merge
+  `main`. The hosted gate runs once on it, as a nightly's check (no
+  every-way plays, no desktop build), and it is merged with a merge
   commit, so what landed that day reads as the commits it was.
+- **Before a version is tagged**, the commit is held to everything:
+  `cargo xtask check` with nothing held, on four processors; `cargo
+  xtask ways`; the hosted gate asked for by hand on it (`gh workflow run
+  gate.yml --ref <branch>`); and no card open for a test that fails now
+  and then.
 - **Pull requests from outside** are opened against `release`. The gate
   runs on them as well, once a maintainer has let the workflows run.
 - **A pinned line** has a branch of its own, `stable/<minor>`
