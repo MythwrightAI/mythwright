@@ -118,6 +118,7 @@ async fn a_turn_in_hand_called_off_ends_saying_by_whom_and_its_agent_goes_on_to_
 async fn a_turn_is_called_off_by_whoever_may_stop_its_agent_or_whoever_asked_it_and_by_nobody_else() {
     let (rig, gate) = rig().await;
     // Bea holds what talking in a channel takes and may see agents, and may stop none.
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let bea = person(&rig, "Bea").await;
     let bea = key(&rig, &bea.token, &["projects", "channels", "agents:read"]).await;
     let first = ask(&rig, &rig.token, "one", "agent.turn.started").await;
