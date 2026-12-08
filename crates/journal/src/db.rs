@@ -34,6 +34,7 @@ use tokio::sync::{oneshot, watch};
 
 use crate::checkpoint::{Kept, Log, Logged};
 use crate::disk::Disk;
+use crate::template::{Made, Making};
 
 /// One piece of work the database thread did.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -142,6 +143,11 @@ pub struct Db {
     at: Arc<At>,
     /// Whether it waits for the disk ([`Db::disk`]).
     disk: Disk,
+    /// How a database it has made beside it is made ([`crate::template`]).
+    made: Made,
+    /// What it was made as, where it was made anew for a test to be
+    /// copied ([`crate::template`]); nothing otherwise.
+    making: Option<Arc<Making>>,
 }
 
 /// Where a database is, and what its thread is at: for whoever waits
@@ -218,23 +224,40 @@ impl Db {
     /// is brought back ([`crate::checkpoint`]): for a test of that, which
     /// cannot write as much as a factory at work does.
     pub fn open_keeping(path: &Path, kept: Kept) -> Result<Db> {
-        Self::open_as(path, kept, crate::disk::said())
+        Self::open_as(path, kept, crate::disk::said(), (Made::Migrated, ""))
     }
 
     /// Like [`Db::open`], for a factory made for a test: nothing it
     /// writes is waited for on the disk ([`crate::disk`]). Never asked
     /// for a factory that is run.
     pub fn open_unwaited(path: &Path) -> Result<Db> {
-        Self::open_as(path, Kept::default(), Disk::Unwaited)
+        Self::open_made(path, Made::Migrated)
     }
 
-    /// Opens the database at `path`, saying how its log is kept and
-    /// whether the disk is waited for: a project's journal is opened as
-    /// the factory's own was.
-    pub(crate) fn open_as(path: &Path, kept: Kept, disk: Disk) -> Result<Db> {
+    /// Like [`Db::open_unwaited`], saying how the file is made where it
+    /// is not there, and how those of its projects' journals are: for a
+    /// factory made for a test, as a copy of one of its kind made by the
+    /// same steps ([`crate::template`]). Its kind is the file's name.
+    pub fn open_made(path: &Path, made: Made) -> Result<Db> {
+        let kind = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_string();
+        Self::open_made_as(path, made, &kind)
+    }
+
+    /// Like [`Db::open_made`], of the kind `kind`: for a test that makes
+    /// one of a kind it does not open by its name, a project's journal
+    /// ([`crate::template::of_project`]).
+    pub fn open_made_as(path: &Path, made: Made, kind: &str) -> Result<Db> {
+        Self::open_as(path, Kept::default(), Disk::Unwaited, (made, kind))
+    }
+
+    /// Opens the database at `path`, saying how its log is kept, whether
+    /// the disk is waited for, and how it is made where it is new and of
+    /// what kind: a project's journal is opened as the factory's own was.
+    pub(crate) fn open_as(path: &Path, kept: Kept, disk: Disk, (made, kind): (Made, &str)) -> Result<Db> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
+        let making = crate::template::begin(path, made, kind, disk)?;
         let connection = Connection::open(path).map_err(|err| db_error(err).context(path.display()))?;
         // How long to wait for the file is said first: a daemon started as
         // the one before it is still putting the file away would otherwise
@@ -272,7 +295,9 @@ impl Db {
         connection
             .query_row("SELECT count(*) FROM sqlite_master", [], |row| row.get::<_, i64>(0))
             .map_err(|err| db_error(err).context(format!("{} is not a usable database", path.display())))?;
-        Self::start(connection, Some((path, kept)), disk)
+        let mut db = Self::start(connection, Some((path, kept)), disk)?;
+        (db.made, db.making) = (made, making);
+        Ok(db)
     }
 
     /// A private in-memory database, for tests.
@@ -506,7 +531,46 @@ impl Db {
             synced,
             at,
             disk,
+            made: Made::Migrated,
+            making: None,
         })
+    }
+
+    /// How a database made beside this one is made: as it was told
+    /// ([`Db::open_made`]).
+    pub(crate) fn made_as(&self) -> Made {
+        self.made
+    }
+
+    /// Says that every list of steps this database is made with has been
+    /// asked for ([`Db::migrate`]): for one made anew for a test, which
+    /// the next of its kind is then a copy of, or which is held to what
+    /// the one it is a copy of was made by ([`crate::template`]). Nothing,
+    /// for any other, which is every database of a factory that is run.
+    pub fn made(&self) -> Result<()> {
+        match &self.making {
+            Some(making) => crate::template::made(making),
+            None => Ok(()),
+        }
+    }
+
+    /// Whether it was made anew as a copy of one of its kind
+    /// ([`crate::template`]).
+    pub fn copied(&self) -> bool {
+        self.making.as_ref().is_some_and(|making| making.copied())
+    }
+
+    /// What it was made as, where it was made anew for a test.
+    pub(crate) fn making(&self) -> Option<Arc<Making>> {
+        self.making.clone()
+    }
+
+    /// It is asked to run `steps` under `namespace` ([`Db::migrate`]):
+    /// kept, where it was made anew for a test.
+    pub(crate) fn asked_to_run(&self, namespace: &'static str, steps: &'static [&'static str]) {
+        if let Some(making) = &self.making {
+            making.asked(namespace, steps);
+        }
     }
 
     /// Whether the thread has ended and let its file go ([`Db::closed`]):

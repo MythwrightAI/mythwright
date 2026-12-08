@@ -235,6 +235,7 @@ mod loaded;
 mod logfiles;
 mod looked;
 mod made;
+mod madecopies;
 mod managed;
 mod marked;
 mod measured;

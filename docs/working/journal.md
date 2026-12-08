@@ -554,6 +554,13 @@ each point and restarted, then compared with a run never stopped.
   itself says nothing; the journal suite uses `Db::open`, and only a waiting
   database counts a commit as on disk (`Db::kept_to_the_disk`). Anything that
   flushes a file itself (repack, moving apart, a copy) always waits.
+- A test's node may make each new database as a copy of one of its kind
+  made by the same steps (`journal::template`, `Db::open_made`,
+  `Config::made`): put into the new file through SQLite's backup before
+  anything opens it. A real daemon never does; its databases, and every
+  database opened with `Db::open` or `Db::open_unwaited`, are made by
+  their steps. A list of steps that reads another list's rows is found
+  by it: such a database is refused as a kind to copy.
 - SQLite is built without memory statistics (`LIBSQLITE3_FLAGS` in
   `.cargo/config.toml`), which are a global lock on every allocation. This
   applies to every cargo build here, packages included; SQLite's memory

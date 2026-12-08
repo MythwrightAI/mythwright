@@ -109,6 +109,12 @@ pub struct Config {
     /// mostly that waiting otherwise. Never said for a factory that is
     /// run, which always waits.
     pub disk: journal::Disk,
+    /// How a database it makes anew is made (`journal::template`): as a
+    /// copy of one of its kind made by the same steps, for a factory that
+    /// is its own test, one of many its program starts, and heard only
+    /// where it does not wait for the disk either. Never said for a
+    /// factory that is run, whose databases are made by their steps.
+    pub made: journal::Made,
     /// How hard what is kept of a password is made to guess from
     /// (`people::Hashing`): the least the hash takes, for a factory that
     /// is its own test, whose passwords stand against nobody and which
@@ -205,6 +211,7 @@ impl Config {
             copying: None,
             removes: true,
             disk: journal::Disk::Waited,
+            made: journal::Made::Migrated,
             hashing: people::Hashing::Hard,
             user_home: None,
             makes_owner: false,

@@ -296,7 +296,7 @@ impl Journal {
             }
             // Opened as the factory's own was: where that waits for the
             // disk, so does each of these.
-            let db = Db::open_as(&file, kept, self.inner.db.disk())?;
+            let db = Db::open_as(&file, kept, self.inner.db.disk(), (self.inner.db.made_as(), ""))?;
             let journal = self.beside(db, listed.name.clone()).await?;
             if let (Some(set), Some(moved)) = (self.inner.set.get(), listed.moved) {
                 set.moved.write().expect("journal lock").insert(listed.name, moved);
@@ -340,6 +340,17 @@ impl Journal {
         match self.inner.set.get() {
             Some(set) => set.made.subscribe(),
             None => tokio::sync::watch::channel(0).1,
+        }
+    }
+
+    /// Says that this journal, a project's own, has every table it is
+    /// made with ([`Db::made`]): asked once its project's conductor has
+    /// made its own, the last to be made there. Nothing for the
+    /// factory's own, which whoever opened it says of.
+    pub fn made_for_project(&self) -> Result<()> {
+        match self.name() == FACTORY {
+            true => Ok(()),
+            false => self.inner.db.made(),
         }
     }
 
@@ -571,8 +582,16 @@ impl Journal {
         // where this is asked again, and is taken away, as a file no
         // row names, where a daemon starts first (`moved::clear`).
         let (name, file) = (of_project(project), file_of(project));
+        // A test's is made a copy of one made for a project before with
+        // what this one keeps ([`crate::template`]).
+        let kind = crate::template::of_project(level);
         let db = match &set.folder {
-            Some(folder) => Db::open_as(&folder.join(&file), set.kept, self.inner.db.disk())?,
+            Some(folder) => Db::open_as(
+                &folder.join(&file),
+                set.kept,
+                self.inner.db.disk(),
+                (self.inner.db.made_as(), &kind),
+            )?,
             None => Db::memory()?,
         };
         let journal = self.beside(db, name.clone()).await?;
