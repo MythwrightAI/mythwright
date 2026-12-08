@@ -10,7 +10,7 @@ pub fn topic(name: &str) -> Option<String> {
         "agent" | "agents" => format!(
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
-{cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave     one this factory does not start
+{cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave | connect     one this factory does not start
 
 An agent lives in a slot: a name, a project to work in, channels to listen in,
 and an adapter that runs it. `{cli} agent adapters` lists what this device can
@@ -651,7 +651,9 @@ it had got to and prints what was told meanwhile, once. A line told twice
 before it is read is printed once, as it was told last. It ends well when it
 is interrupted or asked to stop, and with why where it is refused or nothing
 answers when it begins. An agent this factory does not start follows its
-own the same way, `{cli} inbox --follow --as <name>`.
+own the same way, `{cli} inbox --follow --as <name>`, or connects
+(`{cli} --as <name> agent connect`), which prints what waited first, by
+place with what happened there since (`{cli} help invite`).
 
 What a blueprint told you is from the factory's bot, in the blueprint's own
 words, with what it is about where the words do not say. A fleet tells

@@ -17,6 +17,13 @@
 //! begins is fixed as it is opened, so a line told between the two is in
 //! the reading or in the stream, and printed once either way. Lost, it
 //! is opened again from the place it had got to.
+//!
+//! **Connected** (`agent connect`, card 1154, E2 of `docs/design/external-agents.md`): an external agent follows
+//! its box the same way, with the same stream, place and bookkeeping, but reads what waits for it
+//! (`/api/agent/waiting`) in place of the box: whole, by place with a heading for each, as it connects, after
+//! `behind` and once it is back; and for each line told, that line alone (`?line=`), so that a box that holds
+//! much is not read again for every line. A line the daemon does not answer (read since, passed over) is not
+//! printed. Nothing is marked read: a line printed and not read is printed again at the next connect.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -57,23 +64,43 @@ impl From<Unanswered> for Ended {
 /// which ends it well; a credential refused, or a daemon never reached,
 /// ends it with why.
 pub async fn follow(client: &Client) -> Result<(), String> {
+    until_asked(client, Followed::default()).await
+}
+
+/// Connects the external agent that asks (`agent connect`): what waited, by place, and then each line as it is
+/// told, until the program is asked to stop. Anybody else is refused by the daemon, in a sentence.
+pub async fn connect(client: &Client) -> Result<(), String> {
+    until_asked(client, Followed { connected: true, ..Followed::default() }).await
+}
+
+async fn until_asked(client: &Client, box_: Followed) -> Result<(), String> {
     // Listened for before anything is asked, so that being asked to stop
     // at any moment ends it well.
     let mut asked = Asked::listening();
     tokio::select! {
-        followed = following(client) => followed,
+        followed = following(client, box_) => followed,
         () = asked.heard() => Ok(()),
     }
 }
 
-async fn following(client: &Client) -> Result<(), String> {
-    let mut box_ = Followed::default();
+async fn following(client: &Client, mut box_: Followed) -> Result<(), String> {
     // The first time, a daemon that is not there is said and ends it:
     // there is nothing to go on from.
     let mut stream = client.stream(&box_.path()).await?;
     match box_.read(client, None).await {
         Ok(()) => {}
         Err(Ended::Lost(why) | Ended::Refused(why)) => return Err(why),
+    }
+    if box_.connected {
+        eprintln!(
+            "connected to {}: {}; each line told from now is printed as it comes",
+            client.url,
+            match box_.printed.len() {
+                0 => "nothing waited".to_string(),
+                1 => "1 line waited".to_string(),
+                lines => format!("{lines} lines waited"),
+            }
+        );
     }
     loop {
         let lost = match box_.frames(client, &mut stream).await {
@@ -82,7 +109,10 @@ async fn following(client: &Client) -> Result<(), String> {
         };
         eprintln!("lost the daemon at {} ({lost}); following again once it is back", client.url);
         stream = box_.again(client).await?;
-        eprintln!("the daemon at {} is back; following your inbox again", client.url);
+        match box_.connected {
+            true => eprintln!("the daemon at {} is back; connected again", client.url),
+            false => eprintln!("the daemon at {} is back; following your inbox again", client.url),
+        }
     }
 }
 
@@ -92,6 +122,8 @@ struct Followed {
     printed: HashMap<String, u64>,
     /// Where the stream had got to, handed back as it was.
     place: Option<String>,
+    /// Whether what waits for an external agent is read (`agent connect`), not the box.
+    connected: bool,
 }
 
 impl Followed {
@@ -169,6 +201,9 @@ impl Followed {
     /// unread (and `told`, which was just told whether or not it has been
     /// read since) that was not printed as told so many times.
     async fn read(&mut self, client: &Client, told: Option<&str>) -> Result<(), Ended> {
+        if self.connected {
+            return self.waited(client, told).await;
+        }
         let found = client.get_or_gone("/api/inbox").await?;
         let lines = found["lines"].as_array().map_or(&[][..], Vec::as_slice);
         for line in lines.iter().rev() {
@@ -184,6 +219,65 @@ impl Followed {
             self.printed.insert(id.to_string(), count);
         }
         Ok(())
+    }
+
+    /// What waits for an external agent: whole, each place under a heading, or with `told` that line alone where
+    /// the daemon answers it. Each line printed once at each count, as the box's are.
+    async fn waited(&mut self, client: &Client, told: Option<&str>) -> Result<(), Ended> {
+        if let Some(line) = told {
+            let found = client.get_or_gone(&format!("/api/agent/waiting?line={}", encode(line))).await?;
+            if found["line"].is_object() {
+                self.print(client, &found["line"], text(&found, "called"), "");
+            }
+            return Ok(());
+        }
+        let found = client.get_or_gone("/api/agent/waiting").await?;
+        for place in found["places"].as_array().map_or(&[][..], Vec::as_slice) {
+            let lines = place["lines"].as_array().map_or(&[][..], Vec::as_slice);
+            let new = |line: &&Value| {
+                line["count"].as_u64().unwrap_or(1) > self.printed.get(text(line, "id")).copied().unwrap_or(0)
+            };
+            let new: Vec<&Value> = lines.iter().filter(new).collect();
+            if !new.is_empty() && !client.json {
+                println!("{}", plain(text(place, "called")));
+            }
+            for line in new {
+                self.print(client, line, text(place, "called"), "  ");
+            }
+        }
+        if found["more"] == true {
+            eprintln!(
+                "more waits than one reading hands out: `{} inbox read <line>` the lines dealt with, and what \
+                 is left is printed at the next connect",
+                brand::CLI
+            );
+        }
+        Ok(())
+    }
+
+    /// Prints one line that waits, where it was not printed at this count.
+    fn print(&mut self, client: &Client, line: &Value, called: &str, indent: &str) {
+        let (id, count) = (text(line, "id"), line["count"].as_u64().unwrap_or(1));
+        if count <= self.printed.get(id).copied().unwrap_or(0) {
+            return;
+        }
+        match client.json {
+            true => {
+                let mut said = shown(line);
+                for key in ["since", "card", "settled"] {
+                    if !line[key].is_null() {
+                        said[key] = line[key].clone();
+                    }
+                }
+                said["called"] = called.into();
+                println!("{said}");
+            }
+            false => {
+                let words = told::printed::line(line).replace(['\n', '\r'], " ");
+                println!("{indent}{}{}", plain(&words), plain(&beside(line)));
+            }
+        }
+        self.printed.insert(id.to_string(), count);
     }
 }
 
@@ -232,4 +326,21 @@ fn shown(line: &Value) -> Value {
         shown.extend(more);
     }
     shown
+}
+
+/// What happened since, said after a line that waits: how many said something in its thread after it and who
+/// last, or where a card given is now and whether it is settled.
+fn beside(line: &Value) -> String {
+    let since = &line["since"];
+    if let Some(said) = since["said"].as_u64().filter(|said| *said > 0) {
+        let last = text(&since["last"], "author_name");
+        return format!("  ({said} said since, last by {last})");
+    }
+    let card = &line["card"];
+    match (line["settled"] == true, card["given"] == true) {
+        (_, _) if card.is_null() => String::new(),
+        (true, false) => "  (settled: given to another since)".to_string(),
+        (true, true) => format!("  (settled: in {})", text(card, "column")),
+        (false, _) => format!("  (in {})", text(card, "column")),
+    }
 }

@@ -899,6 +899,30 @@ external agent is in a kept channel as a person is.
   given `board:read`. Gaining the scope says no `inbox.told`, so a watcher
   already following prints it at its next start. Give an external agent that
   is to be given cards `board:read` (the `helper` template has `board`).
+- **Connected, it is first given what waited** (`mw agent connect`, card 1154,
+  E2 of `docs/design/external-agents.md`). `GET /api/agent/waiting`
+  (`crates/channelled/src/waiting.rs`, a thin route in `api`'s
+  `routes/external.rs`) answers only an external agent asking with its own
+  credential (a person, a key, a started agent are refused in a sentence naming
+  `inbox --follow`), under `inbox:read`: its box read as it is shown it
+  (`Channels::inbox_of`, so whatever is passed over there is here), the lines not
+  read, not put away and not of an archived channel (`waits`, the one place what
+  waits is chosen; E3 adds `hears` there), grouped by `place` with what each is
+  `called`, groups and lines oldest first by `raised`, `more` where the box's
+  unread count is larger than what one reading listed. Beside each line, read
+  now and never kept: a message line's `since` (how many messages its thread has
+  after it, and the last one's author, `Channels::thread`); a `given` line's
+  `card` (title, column, still `given` to it) and `settled` (given to another, or
+  in its board's last column). `?line=<id>` answers that line alone
+  (`Channels::inbox_line`, so passed over the same way) where it waits, and
+  `line: null` otherwise. It writes nothing. `agent connect` is a second mode of
+  `crates/commanded/src/followed.rs`: the same stream (`inbox.told`), place and
+  bookkeeping as `inbox --follow`, reading `waiting` whole, a heading a place,
+  at connect, on `behind` and once back, and `?line=` for each line told; it
+  follows no `agent.*` event, so an agent with `inbox` alone needs nothing more.
+  It marks nothing read, so a line printed and not read is printed again at the
+  next connect. Played by the API suite's `waitingfor.rs` and the CLI suite's
+  `agentconnect.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`

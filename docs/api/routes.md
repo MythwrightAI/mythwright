@@ -460,6 +460,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/agent/invite` | `agents:write`, giving only what one holds | Invites an agent that runs elsewhere: `name`, `project`, `scopes`, `expires`, `template`. A new one told no `scopes` and no template holds its own `inbox` alone. |
 | `POST /api/agent/join` | none (the `invitation` is the credential) | Trades an invitation for the outside agent's credential, once. |
 | `POST /api/agent/leave` | the outside agent's credential | The outside agent gives its credential up. |
+| `GET /api/agent/waiting` | `inbox:read`, as the outside agent itself | What waits for it, read as it connects: the lines of its own box not read nor put away, grouped by `places` (a channel, a card), oldest first, each with `since` (what its thread had after it) or, for a card given, `card` and `settled`; `more` where the box holds more. `?line=<id>` answers that line alone (`line`, `place`, `called`), or `line: null` where it is read, put away, passed over or not its own. Anybody else is refused. |
 | `GET /api/agent/templates` | `agents:read` | The agent templates: those that ship and the factory's own, each with what it holds and whether it is vouched for. |
 | `GET /api/agent/templates/{name}` | `agents:read` | One agent template. |
 | `PUT /api/agent/templates/{name}` | `admin`, `agents:write`, and each scope it gives | Saves the factory's own template as a file of the application project, from its `text`, or `from` an agent's settings as they are (with `title`), and vouches for it. |
