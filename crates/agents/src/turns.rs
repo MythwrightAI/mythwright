@@ -296,8 +296,7 @@ impl Agents {
     /// the work goes to, and not let go since.
     pub(crate) async fn enqueue_chosen(&self, request: TurnRequest) -> Result<String> {
         let slot = self.slot(&request.slot).await?;
-        // No turn is ever queued for one this factory does not start:
-        // a turn is a program started.
+        // No turn is ever queued for one this factory does not start: a turn is a program started.
         if slot.external() {
             return Err(Error::conflict(crate::external::not_given(&slot.name)));
         }
@@ -313,9 +312,8 @@ impl Agents {
         if let Some(asker) = request.asked_by.as_deref() {
             self.may_be_asked(&slot, asker).await?;
         }
-        // No turn is queued that would answer in an archived channel:
-        // nothing is said there. Asked of memory, and of nothing where
-        // no channel is archived.
+        // No turn is queued that would answer in an archived channel: nothing is said there. Asked of memory, and of
+        // nothing where no channel is archived.
         if let Some(channel) =
             request.channel.as_deref().filter(|named| self.inner.studio.channels.is_archived(named))
         {
@@ -327,19 +325,18 @@ impl Agents {
                 channel.trim_start_matches('#')
             )));
         }
-        // A turn of a channel kept to its members is its members' agent's
-        // to take, behind a wall: asked of nothing where none is kept.
+        // A turn of a channel kept to its members is its members' agent's to take, behind a wall: asked of nothing
+        // where none is kept.
         let kept = self.kept_of(request.channel.as_deref(), &request.thread).await;
         if let Err(refused) = self.may_ask(&slot, kept.as_deref()) {
-            // One that may be in no kept channel as things stand has
-            // left it before it is asked anything there.
+            // One that may be in no kept channel as things stand has left it before it is asked anything there.
             if kept.is_some() {
                 self.out_of_kept(&slot).await;
             }
             return Err(refused);
         }
-        // An agent that has had as much on a card as the card's Members
-        // allow is asked nothing more there, and the card says so, once.
+        // An agent that has had as much on a card as the card's Members allow is asked nothing more there, and the
+        // card says so, once.
         if let Some((card, why)) = self.stops_on(&slot.name, &request.thread).await {
             if !request.thread.starts_with(crate::carded::THREAD) {
                 let agents = self.clone();
@@ -398,8 +395,7 @@ impl Agents {
         };
         let mut turns: Vec<TurnInfo> =
             self.of_each(self.may_hold(slot), asked).await?.into_iter().flatten().collect();
-        // What an agent of the name that was taken away was asked is
-        // not this one's work (`crate::removed`).
+        // What an agent of the name that was taken away was asked is not this one's work (`crate::removed`).
         let since = self.since(slot).await;
         turns.retain(|turn| turn.nth > since);
         turns.sort_by_key(|turn| std::cmp::Reverse(turn.nth));
@@ -464,8 +460,7 @@ impl Agents {
     async fn next(&self, slot: &str) -> Option<TurnInfo> {
         let (lookup, draining) = (slot.to_string(), self.draining());
         let (order, stopped) = (self.inner.queues.order(slot), self.inner.queues.stopped(slot));
-        // While the daemon drains, one somebody said to it in a channel
-        // waits for the next daemon (`crate::drained`).
+        // While the daemon drains, one somebody said to it in a channel waits for the next daemon (`crate::drained`).
         let asked = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row_kept(
                 &format!(
@@ -508,8 +503,8 @@ impl Agents {
     }
 
     async fn run(&self, mut turn: TurnInfo) {
-        // Its answer was kept by an earlier daemon, which stopped before
-        // the turn was said to have ended: its agent is not asked again.
+        // Its answer was kept by an earlier daemon, which stopped before the turn was said to have ended: its agent
+        // is not asked again.
         if turn.status == "answered" {
             return self.end_answered(turn).await;
         }
@@ -521,23 +516,24 @@ impl Agents {
         };
         let journal = &self.inner.journal;
         let now = journal.now_ms();
-        // One that is in hand already was begun by an earlier daemon, which
-        // stopped in the middle of it: counted, each time.
+        // One that is in hand already was begun by an earlier daemon, which stopped in the middle of it: counted,
+        // each time.
         let cut_off = turn.status == "running";
         if cut_off {
             turn.restarts += 1;
         }
         let files = self.inner.hosting.kept(&format!("turn.{}", turn.id));
-        // Its program went on without that daemon, and is there to be
-        // taken up: still at work, where its slot outlives the daemon, or
-        // finished with its answer (`crate::running`).
+        // Its program went on without that daemon, and is there to be taken up: still at work, where its slot
+        // outlives the daemon, or finished with its answer (`crate::running`).
         let outlives = self.inner.outliving.of(&turn.slot);
         let watch = self.inner.hosting.watch();
         let goes_on = cut_off && crate::running::there_to_take_up(&files, watch, outlives).await;
-        // What becomes of it otherwise is what whoever asked for it said,
-        // and after so many such stops it is left whatever they said: a
-        // turn that brings the daemon down does not go round for ever.
+        // What becomes of it otherwise is what whoever asked for it said, and after so many such stops it is left
+        // whatever they said: a turn that brings the daemon down does not go round for ever. Its row says why it
+        // ended: it was called off as the daemon stopped (`crate::calledoff`).
+        let said_off = cut_off && turn.error.is_some();
         let mut left = match cut_off {
+            true if said_off => turn.error.clone(),
             true if turn.restarts > turn.most => Some(format!(
                 "the daemon was stopped while {} had this in hand, {} times now, and it is begun again after {} \
                  such stops at most. It is left as it was for a person: ask again to have it done",
@@ -564,8 +560,8 @@ impl Agents {
         };
         // One taken up where it is began when it began.
         let started = if goes_on { turn.started.unwrap_or(now) } else { now };
-        // With the conversation it is part of: for a card, that says which
-        // card the agent now has, to whatever draws the fleet at work.
+        // With the conversation it is part of: for a card, that says which card the agent now has, to whatever draws
+        // the fleet at work.
         let mut about = json!({
             "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread, "reply_to": turn.reply_to,
         });
@@ -577,16 +573,15 @@ impl Agents {
             about["again"] = json!(turn.restarts);
             about["taken_up"] = json!(goes_on);
         }
-        // Where it is called off from as soon as it is said to have begun:
-        // somebody who heard that may call it off before its program is.
+        // Where it is called off from as soon as it is said to have begun: somebody who heard that may call it off
+        // before its program is.
         let cancel = Cancel::new();
         if left.is_none() {
             self.inner.running.lock().expect("agents lock").insert(turn.id.clone(), cancel.clone());
         }
-        // Let go of before it came to be begun here (`Agents::let_go_under`):
-        // what was to ask for it again is over, and nobody waits for it.
-        // Looked at once it is where it is called off from, so that a
-        // letting go after this finds it there.
+        // Let go of before it came to be begun here (`Agents::let_go_under`): what was to ask for it again is over,
+        // and nobody waits for it. Looked at once it is where it is called off from, so that a letting go after this
+        // finds it there.
         let let_go = left.is_none() && self.was_let_go(&turn.id);
         if let_go {
             self.inner.running.lock().expect("agents lock").remove(&turn.id);
@@ -598,10 +593,9 @@ impl Agents {
         }
         self.begin(&turn, started, about).await;
 
-        // Whether somebody called it off: an agent that was stopped at
-        // its work did not fail at it, and whoever reads how it ended is
-        // told which.
-        let mut called_off = let_go;
+        // Whether somebody called it off: an agent that was stopped at its work did not fail at it, and whoever reads
+        // how it ended is told which.
+        let mut called_off = let_go || said_off;
         let outcome = match &left {
             Some(why) => {
                 // Left, its program is not left at work on it.
@@ -612,9 +606,8 @@ impl Agents {
                 Err(why.clone())
             }
             None => {
-                // Every turn's program is started by its wrapper, where
-                // that can be: whether it goes on without the daemon is
-                // asked of its slot as the daemon stops (`crate::running`).
+                // Every turn's program is started by its wrapper, where that can be: whether it goes on without the
+                // daemon is asked of its slot as the daemon stops (`crate::running`).
                 let outliving = self.inner.outliving.clone();
                 let slot = turn.slot.clone();
                 let kept = kept::can().then(|| Kept {
@@ -623,10 +616,9 @@ impl Agents {
                     unsay: Vec::new(),
                     outlives: Arc::new(move || outliving.of(&slot)),
                 });
-                // Taken up where it was, it is somebody's again once they
-                // ask for it, and theirs to hold to a time. Until then it
-                // is held to the time it was first given: a program that
-                // nobody is waiting for is not left at work for ever.
+                // Taken up where it was, it is somebody's again once they ask for it, and theirs to hold to a time.
+                // Until then it is held to the time it was first given: a program that nobody is waiting for is not
+                // left at work for ever.
                 let nobodys = async {
                     let until = turn.until.filter(|until| goes_on && *until > now);
                     let Some(until) = until else { return std::future::pending().await };
@@ -658,15 +650,15 @@ impl Agents {
                 outcome
             }
         };
+        let outcome = self.as_called_off(&turn.id, called_off, outcome).await;
 
         let finished = journal.now_ms();
         let (mut reply, error) = match outcome {
             Ok(reply) => (reply, None),
             Err(message) => (crate::Reply::default(), Some(message)),
         };
-        // A consult is asked to choose and must; work may be given a
-        // choice to end on (done, or a question instead), and what it
-        // said is then kept without the line the choice was made on.
+        // A consult is asked to choose and must; work may be given a choice to end on (done, or a question instead),
+        // and what it said is then kept without the line the choice was made on.
         let chosen = if turn.options.is_empty() { None } else { decision(&reply.text, &turn.options) };
         if (turn.kind == "task" || turn.kind == "message") && chosen.is_some() {
             reply.text = without_decision(&reply.text, &turn.options);
@@ -690,41 +682,36 @@ impl Agents {
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
         let adapter =
             adapter.ok_or_else(|| format!("this device has no adapter called `{}`", slot.adapter))?;
-        // It acts on the factory as itself, with a credential of this
-        // factory's: one is made now if it has none that works.
+        // It acts on the factory as itself, with a credential of this factory's: one is made now if it has none that
+        // works.
         self.credential(&slot).await.map_err(|err| err.message)?;
         let journal = self.inner.journal.clone();
-        // A conversation is carried on where it was held: an agent's
-        // program keeps what was said by the directory it was said in, so
-        // the same thread in another directory begins again.
+        // A conversation is carried on where it was held: an agent's program keeps what was said by the directory it
+        // was said in, so the same thread in another directory begins again.
         let session_key = match &turn.cwd {
             Some(cwd) => format!("{}/{}@{cwd}", slot.name, turn.thread),
             None => format!("{}/{}", slot.name, turn.thread),
         };
         let workdir = self.workdir(&slot, turn.cwd.as_deref(), turn.kept.as_deref())?;
-        // Work asked in a thread of the channel it answers in is shown the
-        // thread as it is when it is begun: what is asked is the same asked
-        // again, whatever has been said there since.
+        // Work asked in a thread of the channel it answers in is shown the thread as it is when it is begun: what is
+        // asked is the same asked again, whatever has been said there since.
         let mut prompt = match (&turn.channel, turn.thread.strip_prefix("thread:")) {
             (Some(channel), Some(root)) if turn.kind == "task" => {
                 self.thread_shown(channel, root, turn.prompt.clone()).await
             }
             _ => turn.prompt.clone(),
         };
-        // A consult is asked to choose. Work that may end more than one
-        // way is asked which way it ended, in other words: something that
-        // can choose but cannot do work (the built-in assistant) tells the
-        // two apart by them, and does not answer work with a choice.
-        // The word the line begins with is the one it is read back by.
+        // A consult is asked to choose. Work that may end more than one way is asked which way it ended, in other
+        // words: something that can choose but cannot do work (the built-in assistant) tells the two apart by them,
+        // and does not answer work with a choice. The word the line begins with is the one it is read back by.
         if !turn.options.is_empty() {
             let asked = if turn.kind == "consult" { &crate::prompts::CHOOSE } else { &crate::prompts::CAME };
             let with = [("decision", deciding::chosen::DECISION), ("options", &turn.options.join(" | "))];
             prompt.push_str(&format!("\n\n{}", self.told(asked, slot.project.as_deref(), &with)));
         }
-        // A limit is a sign-in's and not the work's: the turn begins again
-        // on another, from what it was asked. It does so no more often
-        // than there are sign-ins it could be handed, so that a package
-        // which takes every failure for a limit cannot keep it going.
+        // A limit is a sign-in's and not the work's: the turn begins again on another, from what it was asked. It
+        // does so no more often than there are sign-ins it could be handed, so that a package which takes every
+        // failure for a limit cannot keep it going.
         let most = self.could_draw(&slot);
         // What the channel it is asked in keeps to hand, as the agent may read it: titles and places, read once.
         let of = slot.project.as_deref();
@@ -736,10 +723,9 @@ impl Agents {
         let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
         let (mut again, mut retried) = (0, false);
         loop {
-            // And under the sign-in it was held under: what a program keeps
-            // of a conversation is the account's it was signed in with.
-            // And in a home of the same kind: what a program remembers of
-            // a conversation is in the home it was held in.
+            // And under the sign-in it was held under: what a program keeps of a conversation is the account's it was
+            // signed in with. And in a home of the same kind: what a program remembers of a conversation is in the
+            // home it was held in.
             let kept = journal.kv_get(crate::removed::SESSIONS, &session_key).await.ok().flatten();
             let (session, under, held_in) =
                 remembered(kept.as_ref(), turn.kept.is_some(), &workdir, &slot.adapter);
@@ -784,8 +770,8 @@ impl Agents {
             };
             env.extend(keys.env());
             let holds_keys = keys.variables();
-            // What it is and how it stands, as its standing instructions
-            // where its home has the file its program reads them from.
+            // What it is and how it stands, as its standing instructions where its home has the file its program
+            // reads them from.
             let brief = self.preamble(&slot, turn.cwd.as_deref(), git, &holds_keys, &docs);
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
@@ -799,18 +785,16 @@ impl Agents {
                 Some(behind) => behind.own_home,
                 None => handed.as_ref().is_some_and(|handed| handed.moves_its_folder()),
             };
-            // One that goes on without the daemon writes to files, and
-            // what it was handed is taken out on the way there. Handed
-            // something that is in no variable, it cannot be: it is the
-            // daemon's to hold for this turn, as one that does not outlive it.
+            // One that goes on without the daemon writes to files, and what it was handed is taken out on the way
+            // there. Handed something that is in no variable, it cannot be: it is the daemon's to hold for this turn,
+            // as one that does not outlive it.
             let mut unsay = keys.unsay();
             match handed.as_deref().map(crate::signins::Handed::unsay) {
                 Some(Some(more)) => unsay.extend(more),
                 Some(None) => outliving = outliving.filter(|kept| kept.taken_up),
                 None => {}
             }
-            // What its program says is written down without the value it
-            // was handed, should it repeat it.
+            // What its program says is written down without the value it was handed, should it repeat it.
             let unsaid = move |said: &str| match &handed {
                 Some(handed) => keys.unsaid(&handed.unsaid(said)),
                 None => keys.unsaid(said),
@@ -818,8 +802,8 @@ impl Agents {
             let (shown, print) = (unsaid.clone(), self.printing(&turn.id));
             let (progress_journal, progress_slot, progress_turn, progress_thread) =
                 (journal.clone(), slot.name.clone(), turn.id.clone(), turn.thread.clone());
-            // Whose the agent is goes with what it prints, as with
-            // everything said of it: nothing here names an instance.
+            // Whose the agent is goes with what it prints, as with everything said of it: nothing here names an
+            // instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
             let request = Turn {
                 slot: slot.name.clone(),
@@ -841,8 +825,8 @@ impl Agents {
                 steps: slot.steps,
                 planned: crate::plans::telling(&journal, &slot, turn, unsaid.clone()),
                 cancel: cancel.clone(),
-                // Only the first try takes up what an earlier daemon
-                // started: one begun again on another sign-in is begun.
+                // Only the first try takes up what an earlier daemon started: one begun again on another sign-in is
+                // begun.
                 kept: outliving.take().map(|kept| Kept { unsay: unsay.clone(), ..kept }).inspect(|was| {
                     outliving = Some(Kept { taken_up: false, ..was.clone() });
                 }),
@@ -894,7 +878,8 @@ impl Agents {
                     ..failure
                 },
             };
-            // A file of its program's own met as something else wrote it: tried once more, a moment later (`crate::again`).
+            // A file of its program's own met as something else wrote it: tried once more, a moment later
+            // (`crate::again`).
             let met = self
                 .met_written(&slot, &failure, journal.now_ms() - began)
                 .filter(|_| !retried && !cancel.is_cancelled());
@@ -931,8 +916,8 @@ impl Agents {
         let agents = self.clone();
         self.spawn(async move {
             let journal = agents.inner.journal.clone();
-            // How this daemon was started may be what an agent's place
-            // in a kept channel rested on: its walls, its environment.
+            // How this daemon was started may be what an agent's place in a kept channel rested on: its walls, its
+            // environment.
             agents.settle_kept().await;
             let asked = |connection: &mut rusqlite::Connection| {
                 let mut statement = connection.prepare_cached(
@@ -946,8 +931,8 @@ impl Agents {
             for slot in slots {
                 agents.wake(&slot);
             }
-            // One that was leaving and has nothing left in hand is gone
-            // now: a slot with no work has no worker to see it out.
+            // One that was leaving and has nothing left in hand is gone now: a slot with no work has no worker to see
+            // it out.
             let leaving: Vec<String> = journal
                 .db()
                 .call(|connection| {
@@ -961,13 +946,10 @@ impl Agents {
             for slot in leaving {
                 agents.gone_if_done(&slot).await;
             }
-            // Where to listen from is written down before listening starts,
-            // so that messages posted while the conductor is down are still
-            // answered however early the last one stopped.
-            // A place in each journal: what is said in a project's
-            // channel is that project's, and kept where its events are.
-            // A number alone, which a program from before kept, is a
-            // place in the factory's own.
+            // Where to listen from is written down before listening starts, so that messages posted while the
+            // conductor is down are still answered however early the last one stopped. A place in each journal: what
+            // is said in a project's channel is that project's, and kept where its events are. A number alone, which
+            // a program from before kept, is a place in the factory's own.
             let cursor = match journal.kv_get("agents", "cursor").await {
                 Ok(Some(cursor)) => journal::Places::from_kept(&cursor).unwrap_or_default(),
                 _ => {

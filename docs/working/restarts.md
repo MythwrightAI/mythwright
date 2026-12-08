@@ -263,6 +263,15 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   `let_go_of_the_gone` after `Engine::resume`); so is one a step taken up
   claimed and was cut before it waited on it (`StopOnDrop::over`). Card
   428, played by the simulation's `reviewedaway.rs` and `discussedaway.rs`.
+- A turn somebody called off (card 715, `crate::calledoff`, `POST
+  /api/turns/{id}/stop`) is written so in the write that says
+  `agent.turn.called_off`: its row, still `running`, holds why it ends (its
+  `error`, which nothing else writes on a turn in hand), and only then is its
+  program stopped. A daemon stopped between the two finds the turn in hand
+  with that said and ends it so in `turns::run`, whatever `again` says, its
+  kept program stopped and never started again; the turn after it is begun as
+  after any turn. Played by the API suite's `calledoff.rs` (the journal shut
+  at `agent.turn.called_off`).
 - A turn kept for an agent that was stopped (`on_stop` `keep`, or one
   nobody else could be handed) is a `queued` row of `turns`, and nothing
   else: a starting daemon wakes its agent's worker as any, which takes
