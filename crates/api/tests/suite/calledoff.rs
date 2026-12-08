@@ -105,7 +105,8 @@ async fn a_turn_in_hand_called_off_ends_saying_by_whom_and_its_agent_goes_on_to_
 
     // Said in the channel it was asked in, under what asked it.
     let messages = rig.read("/api/channels/shop/messages").await;
-    let bodies: Vec<&str> = messages["messages"].as_array().unwrap().iter().filter_map(|m| m["body"].as_str()).collect();
+    let bodies: Vec<&str> =
+        messages["messages"].as_array().unwrap().iter().filter_map(|m| m["body"].as_str()).collect();
     assert!(bodies.contains(&"maker could not answer: Ada called it off"), "{bodies:?}");
 
     // One that has ended is not called off again.

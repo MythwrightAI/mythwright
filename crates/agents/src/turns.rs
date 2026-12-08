@@ -508,8 +508,8 @@ impl Agents {
     }
 
     async fn run(&self, mut turn: TurnInfo) {
-        // Its answer was kept by an earlier daemon, which stopped before
-        // the turn was said to have ended: its agent is not asked again.
+        // Its answer was kept by an earlier daemon, which stopped before the turn was said to have ended: its agent
+        // is not asked again.
         if turn.status == "answered" {
             return self.end_answered(turn).await;
         }
@@ -521,23 +521,24 @@ impl Agents {
         };
         let journal = &self.inner.journal;
         let now = journal.now_ms();
-        // One that is in hand already was begun by an earlier daemon, which
-        // stopped in the middle of it: counted, each time.
+        // One that is in hand already was begun by an earlier daemon, which stopped in the middle of it: counted,
+        // each time.
         let cut_off = turn.status == "running";
         if cut_off {
             turn.restarts += 1;
         }
         let files = self.inner.hosting.kept(&format!("turn.{}", turn.id));
-        // Its program went on without that daemon, and is there to be
-        // taken up: still at work, where its slot outlives the daemon, or
-        // finished with its answer (`crate::running`).
+        // Its program went on without that daemon, and is there to be taken up: still at work, where its slot
+        // outlives the daemon, or finished with its answer (`crate::running`).
         let outlives = self.inner.outliving.of(&turn.slot);
         let watch = self.inner.hosting.watch();
         let goes_on = cut_off && crate::running::there_to_take_up(&files, watch, outlives).await;
-        // What becomes of it otherwise is what whoever asked for it said,
-        // and after so many such stops it is left whatever they said: a
-        // turn that brings the daemon down does not go round for ever.
+        // What becomes of it otherwise is what whoever asked for it said, and after so many such stops it is left
+        // whatever they said: a turn that brings the daemon down does not go round for ever. Its row says why it
+        // ended: it was called off as the daemon stopped (`crate::calledoff`).
+        let said_off = cut_off && turn.error.is_some();
         let mut left = match cut_off {
+            true if said_off => turn.error.clone(),
             true if turn.restarts > turn.most => Some(format!(
                 "the daemon was stopped while {} had this in hand, {} times now, and it is begun again after {} \
                  such stops at most. It is left as it was for a person: ask again to have it done",
@@ -564,8 +565,8 @@ impl Agents {
         };
         // One taken up where it is began when it began.
         let started = if goes_on { turn.started.unwrap_or(now) } else { now };
-        // With the conversation it is part of: for a card, that says which
-        // card the agent now has, to whatever draws the fleet at work.
+        // With the conversation it is part of: for a card, that says which card the agent now has, to whatever draws
+        // the fleet at work.
         let mut about = json!({
             "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread, "reply_to": turn.reply_to,
         });
@@ -577,16 +578,15 @@ impl Agents {
             about["again"] = json!(turn.restarts);
             about["taken_up"] = json!(goes_on);
         }
-        // Where it is called off from as soon as it is said to have begun:
-        // somebody who heard that may call it off before its program is.
+        // Where it is called off from as soon as it is said to have begun: somebody who heard that may call it off
+        // before its program is.
         let cancel = Cancel::new();
         if left.is_none() {
             self.inner.running.lock().expect("agents lock").insert(turn.id.clone(), cancel.clone());
         }
-        // Let go of before it came to be begun here (`Agents::let_go_under`):
-        // what was to ask for it again is over, and nobody waits for it.
-        // Looked at once it is where it is called off from, so that a
-        // letting go after this finds it there.
+        // Let go of before it came to be begun here (`Agents::let_go_under`): what was to ask for it again is over,
+        // and nobody waits for it. Looked at once it is where it is called off from, so that a letting go after this
+        // finds it there.
         let let_go = left.is_none() && self.was_let_go(&turn.id);
         if let_go {
             self.inner.running.lock().expect("agents lock").remove(&turn.id);
@@ -598,10 +598,9 @@ impl Agents {
         }
         self.begin(&turn, started, about).await;
 
-        // Whether somebody called it off: an agent that was stopped at
-        // its work did not fail at it, and whoever reads how it ended is
-        // told which.
-        let mut called_off = let_go;
+        // Whether somebody called it off: an agent that was stopped at its work did not fail at it, and whoever reads
+        // how it ended is told which.
+        let mut called_off = let_go || said_off;
         let outcome = match &left {
             Some(why) => {
                 // Left, its program is not left at work on it.
@@ -612,9 +611,8 @@ impl Agents {
                 Err(why.clone())
             }
             None => {
-                // Every turn's program is started by its wrapper, where
-                // that can be: whether it goes on without the daemon is
-                // asked of its slot as the daemon stops (`crate::running`).
+                // Every turn's program is started by its wrapper, where that can be: whether it goes on without the
+                // daemon is asked of its slot as the daemon stops (`crate::running`).
                 let outliving = self.inner.outliving.clone();
                 let slot = turn.slot.clone();
                 let kept = kept::can().then(|| Kept {
@@ -623,10 +621,9 @@ impl Agents {
                     unsay: Vec::new(),
                     outlives: Arc::new(move || outliving.of(&slot)),
                 });
-                // Taken up where it was, it is somebody's again once they
-                // ask for it, and theirs to hold to a time. Until then it
-                // is held to the time it was first given: a program that
-                // nobody is waiting for is not left at work for ever.
+                // Taken up where it was, it is somebody's again once they ask for it, and theirs to hold to a time.
+                // Until then it is held to the time it was first given: a program that nobody is waiting for is not
+                // left at work for ever.
                 let nobodys = async {
                     let until = turn.until.filter(|until| goes_on && *until > now);
                     let Some(until) = until else { return std::future::pending().await };
@@ -658,15 +655,15 @@ impl Agents {
                 outcome
             }
         };
+        let outcome = self.as_called_off(&turn.id, called_off, outcome).await;
 
         let finished = journal.now_ms();
         let (mut reply, error) = match outcome {
             Ok(reply) => (reply, None),
             Err(message) => (crate::Reply::default(), Some(message)),
         };
-        // A consult is asked to choose and must; work may be given a
-        // choice to end on (done, or a question instead), and what it
-        // said is then kept without the line the choice was made on.
+        // A consult is asked to choose and must; work may be given a choice to end on (done, or a question instead),
+        // and what it said is then kept without the line the choice was made on.
         let chosen = if turn.options.is_empty() { None } else { decision(&reply.text, &turn.options) };
         if (turn.kind == "task" || turn.kind == "message") && chosen.is_some() {
             reply.text = without_decision(&reply.text, &turn.options);
@@ -690,8 +687,8 @@ impl Agents {
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
         let adapter =
             adapter.ok_or_else(|| format!("this device has no adapter called `{}`", slot.adapter))?;
-        // It acts on the factory as itself, with a credential of this
-        // factory's: one is made now if it has none that works.
+        // It acts on the factory as itself, with a credential of this factory's: one is made now if it has none that
+        // works.
         self.credential(&slot).await.map_err(|err| err.message)?;
         let journal = self.inner.journal.clone();
         // A conversation is carried on where it was held: an agent's

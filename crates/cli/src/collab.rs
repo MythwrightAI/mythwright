@@ -432,6 +432,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                                 .collect(),
                         };
                         vec![
+                            text(turn, "id").into(),
                             text(turn, "status").into(),
                             text(turn, "kind").into(),
                             ago(now, turn["created"].as_i64().unwrap_or(now)),
@@ -442,10 +443,17 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 table(&rows)
             });
         }
+        // One turn called off, its agent kept (card 715).
+        Some("turn") if args.word(2) == Some("stop") => {
+            let turn = args.need(3, "the turn's id, as `agent turns <name>` lists it")?;
+            let done =
+                client.post(&format!("/api/turns/{}/stop", crate::client::encode(turn)), json!({})).await?;
+            show(client, &done, || format!("{turn} was called off; {} goes on", text(&done, "slot")));
+        }
         Some(other) => {
             return Err(format!(
                 "`agent {other}` is not a command; try list, adapters, add, invite, join, leave, try, stop, \
-                 remove or turns"
+                 remove, turns or turn stop"
             ));
         }
     }

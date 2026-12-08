@@ -30,6 +30,7 @@ pub(crate) mod bookmarked;
 mod bot;
 mod broughtin;
 mod byhand;
+mod calledoff;
 mod clocked;
 mod coded;
 mod collab;
@@ -125,6 +126,7 @@ pub fn router(app: App) -> Router {
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())
+        .merge(calledoff::routes())
         .merge(batched::routes())
         .merge(byhand::routes())
         .merge(routed::routes())

@@ -34,7 +34,18 @@ async fn a_turn_in_hand_is_called_off_from_the_terminal_and_its_agent_takes_what
         .ok();
     daemon.run(&["project", "create", "--bare", "Shop"]).await.ok();
     daemon.run(&["channel", "create", "shop", "--project", "shop"]).await.ok();
-    let add = ["agent", "add", "builder", "--adapter", "writer", "--project", "shop", "--channel", "shop", "--no-wall"];
+    let add = [
+        "agent",
+        "add",
+        "builder",
+        "--adapter",
+        "writer",
+        "--project",
+        "shop",
+        "--channel",
+        "shop",
+        "--no-wall",
+    ];
     daemon.run(&add).await.ok();
 
     daemon.run(&["post", "shop", "@builder add a cart"]).await.ok();
