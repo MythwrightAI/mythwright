@@ -25,3 +25,12 @@
 .ext-way { display: grid; gap: 2px; text-align: left; padding: 10px 12px; height: auto; white-space: normal; }
 .ext-way span { font-size: calc(12px * var(--size)); line-height: 1.4; }
 .ext-way:disabled { opacity: 0.6; }
+
+/* A section's head on an extension's page (Models, Actions, Blueprints; card 1160) is drawn as every panel's head is,
+   not as a document's heading: the page is laid out as a document is (`.page`, `page.css`), whose headings have a large
+   size and a margin above them, and those put Models low on a line of its own, its note high beside it and Ask again
+   at a third height. Here the title is the client's, its note the client's smaller muted words after it on its
+   baseline, and its button on the head's middle. */
+.page .panel-head { font-size: calc(13px * var(--size)); line-height: 1.45; align-items: baseline; }
+.page .panel-head h2 { margin: 0; font-size: calc(15px * var(--size)); font-weight: 650; line-height: 1.25; }
+.page .panel-head > button { align-self: center; }
