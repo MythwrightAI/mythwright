@@ -391,7 +391,8 @@ export function Workbench() {
           {/* What it showed is kept by its tab, and it is drawn again as it was left when its tab shows again. */}
           <Away.Provider value={awayOf(key, away)}>
             <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
-              {fromOf(tab) && <Trail tab={tab} />}
+              {/* A table's project is the path above it, its head saying its name alone (card 1112). */}
+              {(fromOf(tab) || tab.kind === 'table') && <Trail tab={tab} />}
               <View tab={tab} />
             </Returned>
           </Away.Provider>
@@ -912,7 +913,10 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'table': {
       // What people call it, where it is called something beside its name (`called.ts`).
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
-      return { glyph: kindSign('table', 12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
+      const project = projects.value.find((p) => p.id === tab.project)?.name ?? tab.project;
+      const called = table?.title_chosen || table?.title || tab.name;
+      // Called as its project is, it is said once (card 1112: `nephilim nephilim`).
+      return { glyph: kindSign('table', 12), title: called.trim().toLowerCase() === project.trim().toLowerCase() ? project : `${project} ${called}` };
     }
     case 'analytics':
       return { glyph: kindSign('analytics', 12), title: `${analysedTitle(tab.project, tab.name)} analytics` };

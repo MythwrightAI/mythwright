@@ -218,7 +218,7 @@ try {
   const page = await context.newPage();
   await signIn(page);
   await show(page, 'Stock');
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).waitFor();
   await rowsAre(page, ['1', '2', '3', '4', '5'], 'the stock as it was added');
   expect('no panel before it is asked for', (await panel(page).count()) === 0);
 
@@ -334,7 +334,7 @@ try {
   // What declared it is shown in the table's place, under a path back to it (card 799), which brings the panel back as it was.
   await panel(page).locator('[data-source]').click();
   await page.locator('.view .blueprint-page[data-blueprint^="stock"]').waitFor();
-  await page.locator('.view .sametab-trail .sametab-back').click();
+  await page.locator('.view:not([data-away]) .sametab-trail .sametab-back').click();
   await atRest(page).waitFor();
   await shownTab(page, 'Automations');
   await panel(page).getByRole('button', { name: 'Back to Settings' }).click();

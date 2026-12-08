@@ -110,7 +110,7 @@ try {
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await unfold(page, 'Shop');
   await resourcesOf(page).getByRole('button', { name: 'Builds', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop builds' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Builds' }).waitFor();
   const head = page.locator('.split .view-head').first();
   const tools = head.locator('.view-tools');
   const newBuild = tools.getByRole('button', { name: 'New build', exact: true });
@@ -193,7 +193,7 @@ try {
 
   // ── A table its blueprint keeps offers no New ──
   await resourcesOf(page).getByRole('button', { name: 'Runs', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop runs' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Runs' }).waitFor();
   await page.locator('.split .view-tools .view-filter-open').waitFor();
   expect('no New on a table its blueprint keeps', (await page.locator('.split .view-head .view-new').count()) === 0 && (await page.locator('.split .view-head').getByRole('button', { name: /^(New|Add an? run$)/ }).count()) === 0);
 

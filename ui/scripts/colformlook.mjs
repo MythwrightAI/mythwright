@@ -91,7 +91,7 @@ try {
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await unfold(page, 'Shop');
   await resourcesOf(page).getByRole('button', { name: 'Builds', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop builds' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Builds' }).waitFor();
   await page.locator('.split table.grid tbody tr[data-row]').first().waitFor();
   await page.getByRole('button', { name: 'Add a column', exact: true }).click();
   const form = page.locator('.headmenu.colform');

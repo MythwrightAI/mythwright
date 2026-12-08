@@ -184,7 +184,7 @@ try {
   await tree.getByRole('button', { name: 'Goals (linked)' }).waitFor();
   expect('the levels of the tree not said linked', (await tree.getByRole('button', { name: /^(Life )?(years|quarters|months|weeks|days) \(linked\)$/i }).count()) === 0);
   await tree.getByRole('button', { name: /Years$/ }).click();
-  await page.getByRole('heading', { name: 'Life years', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Years', level: 1 }).waitFor();
   await page.getByRole('button', { name: 'Open what is in 2026', exact: true }).click();
   await page.locator('tr.grid-within .within-name', { hasText: '2026 Q4' }).waitFor();
   await page.screenshot({ path: `${out}/notestree-3-year.png` });

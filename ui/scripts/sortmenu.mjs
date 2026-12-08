@@ -142,7 +142,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Builds', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   };
   const chart = (page) => page.locator('.table-main .chart-layout');
   const plot = (page) => chart(page).locator('.chart-plot');

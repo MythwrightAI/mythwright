@@ -93,7 +93,7 @@ try {
     await unfold(page, 'Shop');
     const runs = resourcesOf(page).getByRole('button', { name: 'Runs', exact: true });
     await (how.isMobile ? runs.tap() : runs.click());
-    await page.locator('.view-head h1', { hasText: 'Shop runs' }).waitFor();
+    await page.locator('.view-head h1', { hasText: 'Runs' }).waitFor();
     return page;
   };
   const tabs = (page) => page.locator('.view-tabs-list');

@@ -582,7 +582,7 @@ try {
   await drawer.waitFor({ state: 'detached' });
   // The still copy of the drawer that was put away goes out the way it came, a moment longer on a busy machine, and holds a copy of the table.
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
-  await page.locator('.view-head h1', { hasText: 'Shop stages' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Stages' }).waitFor();
   await page.locator('.panes table.grid tr[data-row="shop-stages-2"]').waitFor();
   expect('the tab to be called what the table is', (await page.locator('.tab.active, [role="tab"][aria-selected="true"]').first().innerText()).includes('Shop stages'));
   // A table that says no groups has no band over its heads, as it always was.
@@ -638,7 +638,7 @@ try {
   // while the table's own page is read, as a busy machine would leave it, and nothing of it is found.
   await watchLeaving(page);
   await aside.getByRole('button', { name: 'Open as a tab', exact: true }).click();
-  await page.getByRole('heading', { name: 'Shop Team', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Team', exact: true, level: 1 }).waitFor();
   await page.locator('.drawer-leaving').waitFor();
   const grid = page.locator('table.grid');
   await grid.locator('tr[data-row="shop-agents-3"]').waitFor();

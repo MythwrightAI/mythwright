@@ -99,7 +99,7 @@ try {
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await unfold(page, 'Shop');
   await resourcesOf(page).getByRole('button', { name: 'Builds', exact: true }).click();
-  await page.locator('.view-head h1', { hasText: 'Shop builds' }).waitFor();
+  await page.locator('.view-head h1', { hasText: 'Builds' }).waitFor();
   const head = page.locator('.split .view-head').first();
   const tools = head.locator('.view-tools');
   const rows = page.locator('.split table.grid tbody tr[data-row]');

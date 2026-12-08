@@ -113,7 +113,7 @@ try {
   // Opened by its address: the side panel draws the orders under each part, and unfolding the parts there reads them.
   const show = async (page) => {
     await page.goto(`${url}/shop/orders`);
-    await page.getByRole('heading', { name: 'Shop orders', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Orders', level: 1 }).waitFor();
     await page.locator('table.grid tbody tr[data-row]').first().waitFor();
   };
   const line = (page) => page.locator('table.grid tbody tr[data-row]', { hasText: 'First order' });

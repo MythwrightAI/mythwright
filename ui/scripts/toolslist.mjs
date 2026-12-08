@@ -124,7 +124,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Stock', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop stock', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Stock', level: 1 }).waitFor();
   };
   const panel = (page) => page.locator('.table-with > .table-tools');
   const atRest = (page) => page.locator('.table-with > .table-tools[data-rest]');
@@ -182,7 +182,7 @@ try {
   await rowsAre(page, ['1', '2', '3', '4', '5'], 'the stock as it was added');
 
   // ── By keys: the palette opens the list, the keyboard on the view's name ──
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).click();
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
   await page.keyboard.type('Settings of this page');

@@ -169,7 +169,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
       {back && (
         <div class="row-acts">
           <button type="button" class="ghost link sits-back" onClick={back}>
-            ‹ All {rowWords(table).many}
+            ‹ All {rowWords(table, [project, projectName(project)]).many}
           </button>
         </div>
       )}
@@ -177,7 +177,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
       <Whole
         // On the line of its tabs, at their right (card 880). A document and a mockup have addresses of their own, as files; a card is its board's.
         acts={table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
-        project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
+        project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table, [project, projectName(project)]).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }
@@ -367,7 +367,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const fields = columnsOf(table.fields);
   const people: Person[] = agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name }));
   // What one of its rows is called and what several are: in the words it is called for people where it is (`A/B attempts`).
-  const words = rowWords(table);
+  // A word that would only repeat its project's name says nothing of a row (card 1112).
+  const words = rowWords(table, [project, projectName(project)]);
   const what = words.one;
   const where = keptIn(table);
   // A table whose rows are written only by what keeps it is read here: nothing adds a row or changes one (`byhand.ts`).
@@ -451,9 +452,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           {/* In the drawer its name is the drawer's own head. */}
           {/* What it is for, as its blueprint says, is said where its name is pointed at, and takes no line of the head. */}
           {!aside && (
-            <h1 title={table.description || undefined}>
-              {projectName(project)} {table.title_chosen || table.title || name}
-            </h1>
+            // Its name alone, as Notion's database title is: the project is the path above it (card 1112).
+            <h1 title={table.description || undefined}>{tableCalled(table)}</h1>
           )}
           {(counted || rows) && (
             <span class="muted">

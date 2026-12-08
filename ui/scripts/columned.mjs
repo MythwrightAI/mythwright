@@ -565,7 +565,7 @@ try {
   const DRAWER = '.drawer[data-rest] .sits-table';
   await page.locator(`${DRAWER} table.grid tr[data-row="shop-agents-3"]`).waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();
-  await page.getByRole('heading', { name: 'Shop Team', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Team', exact: true, level: 1 }).waitFor();
   await page.keyboard.press('Escape');
   await page.locator('tr[data-row="shop-agents-3"]').waitFor();
   await page.getByRole('button', { name: 'Add a column', exact: true }).click();

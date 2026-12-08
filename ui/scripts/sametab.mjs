@@ -158,7 +158,7 @@ try {
     throw new Error(`expected ${what} to bring the table back as it was left, ${JSON.stringify(was)}, got ${JSON.stringify(now)}`);
   };
   /** The path over what shows: each part's words. */
-  const trail = (page) => page.locator('.view .sametab-trail').first();
+  const trail = (page) => page.locator('.view:not([data-away]) .sametab-trail').first();
   const parts = async (page) => (await trail(page).locator('.sametab-crumb, .sametab-here').allInnerTexts()).map((one) => one.trim());
   const pathIs = async (page, words, what) => {
     await trail(page).waitFor();
@@ -203,7 +203,7 @@ try {
       for (const key of Object.keys(localStorage)) if (key.startsWith('client.factory.shown')) localStorage.removeItem(key);
     });
   const fitsAcross = async (page, what) => {
-    const wide = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, room: innerWidth, trail: document.querySelector('.view .sametab-trail')?.getBoundingClientRect().right ?? 0 }));
+    const wide = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, room: innerWidth, trail: document.querySelector('.view:not([data-away]) .sametab-trail')?.getBoundingClientRect().right ?? 0 }));
     expect(`${what}: nothing wider than the screen, got ${JSON.stringify(wide)}`, wide.page <= wide.room && wide.trail <= wide.room + 0.5);
   };
 
@@ -298,7 +298,7 @@ try {
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Measurements' }).first().waitFor();
       expect(`${how}: Ctrl and a press to open a tab more`, (await tabCount(page)) === tabsBefore + 1);
       await page.locator('.view').getByRole('heading', { name: 'Measurements', exact: true }).waitFor();
-      expect(`${how}: shown as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
+      expect(`${how}: shown as itself, with no path`, (await page.locator('.view:not([data-away]) .sametab-trail').count()) === 0);
       await narrowedTo(page, 'shop', `${how}: Measurements in a tab of its own`);
       await marked(page, false, `${how}: Measurements in a tab of its own`);
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build times' }).first().click();
@@ -318,7 +318,7 @@ try {
       const atApart = () => `${new URL(apart.url()).pathname}${new URL(apart.url()).search}`;
       expect(`${how}: a tab of the browser's at Measurements, as itself, of its project, got ${apart.url()}`, atApart() === '/measurements?project=shop');
       await narrowedTo(apart, 'shop', `${how}: Measurements in a tab of the browser's, by Ctrl`);
-      expect(`${how}: no path over it`, (await apart.locator('.view .sametab-trail').count()) === 0);
+      expect(`${how}: no path over it`, (await apart.locator('.view:not([data-away]) .sametab-trail').count()) === 0);
       await forgetNarrowing(apart);
       await apart.reload();
       await narrowedTo(apart, 'shop', `${how}: Measurements in a tab of the browser's, read again`);
@@ -339,7 +339,7 @@ try {
       await fedBy(page).click({ modifiers: ['Control'] });
       await pipelineMarked(page);
       expect(`${how}: Ctrl and a press on the process's line to open a tab more`, (await tabCount(page)) === tabsBefore + 3);
-      expect(`${how}: the process's page as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
+      expect(`${how}: the process's page as itself, with no path`, (await page.locator('.view:not([data-away]) .sametab-trail').count()) === 0);
       await marked(page, false, `${how}: the process's page in a tab of its own`);
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build times' }).first().click();
       await page.locator(TABLE).waitFor();
@@ -349,7 +349,7 @@ try {
       const at = new URL(middle.url());
       expect(`${how}: the middle button on the process's line to open a tab of the browser's at its page, as itself, got ${middle.url()}`, at.pathname.startsWith('/instance/') && at.search === '');
       await pipelineMarked(middle);
-      expect(`${how}: no path over the process's page apart`, (await middle.locator('.view .sametab-trail').count()) === 0);
+      expect(`${how}: no path over the process's page apart`, (await middle.locator('.view:not([data-away]) .sametab-trail').count()) === 0);
       await middle.close();
       await page.locator(TABLE).waitFor();
     }
@@ -397,7 +397,8 @@ try {
     await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await page.locator(TABLE).waitFor();
     await toolsOf(page).locator('.rows-source [data-fed]').waitFor();
-    expect(`${how}: no path over the table`, (await page.locator('.view .sametab-trail').count()) === 0);
+    // The table's own path is its project alone (card 1112).
+    await pathIs(page, ['Shop', 'Build times'], `${how}: the table, under its project alone`);
     await page.context().close();
   }
 

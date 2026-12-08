@@ -208,7 +208,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const page = await opened(context);
   await show(page, 'Builds');
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await page.getByRole('tab', { name: /Timed/ }).click();
   await page.locator('.table-main table.grid tbody tr[data-row]').first().waitFor();
 
@@ -272,7 +272,7 @@ try {
   const timed = (await views()).find((one) => one.name === 'timed');
   expect(`the view kept as a chart with what it draws, got ${JSON.stringify(timed)}`, timed?.kind === 'chart' && sorted(timed.chart) === sorted({ kind: 'scatter', x: 'date', time: 'began', y: ['seconds'], colour: 'result' }));
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await chart(page).locator('.chart-legend[aria-label="Coloured by Result"]').waitFor();
   expect('every point drawn again', (await marks(page).count()) === BUILDS.length);
   expect('no draft after the page is read again', (await page.locator('.view-drafted').count()) === 0);
@@ -284,7 +284,7 @@ try {
   // ---- a table too large to read whole: its latest 2,000 drawn, and said so
   let from = asked.length;
   await show(page, 'Runs');
-  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Runs', level: 1 }).waitFor();
   await page.getByRole('tab', { name: /Charted/ }).click();
   const capped = chart(page).locator('.chart-capped');
   await capped.waitFor({ timeout: 30_000 });
@@ -305,7 +305,7 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
   const small = await opened(phone, true);
   await show(small, 'Builds', true);
-  await small.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await small.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await sideSettled(small);
   await small.locator('.shell > .sidebar').waitFor({ state: 'detached' });
   await small.getByRole('tab', { name: /Timed/ }).tap();

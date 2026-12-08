@@ -386,7 +386,7 @@ try {
     return { tick: tick ? getComputedStyle(tick).color : null, accent };
   });
   expect(`the tick of the line in force in grey, got ${JSON.stringify(ticked)}`, ticked.tick !== null && ticked.tick !== ticked.accent);
-  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
+  await page.getByRole('heading', { name: 'Stock', level: 1 }).click();
   await menu(page).waitFor({ state: 'detached' });
   await open(page, 'Points');
   await pressed(page, 'Points').click();
@@ -750,7 +750,7 @@ try {
   await choose(page, 'Sum');
   await page.locator(`${DRAWER} tr.grid-figures td[data-figure="count"]`).getByText('Sum').waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();
-  await page.getByRole('heading', { name: 'Shop Team', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Team', exact: true, level: 1 }).waitFor();
   await page.keyboard.press('Escape');
   await drawerAtRest(page).waitFor({ state: 'detached' });
   // The still copy of the drawer that was put away goes out the way it came, a moment longer on a busy machine, and holds

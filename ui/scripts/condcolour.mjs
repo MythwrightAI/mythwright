@@ -145,7 +145,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Builds', exact: true }).first());
-    await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+    await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   };
   const panel = (page) => page.locator('.table-with > .table-tools');
   const line = (page, at) => panel(page).locator(`.table-detail[data-line="${at}"]`);
@@ -297,7 +297,7 @@ try {
   const rules = (all?.colours ?? []).map((one) => `${one.field} ${one.is} ${JSON.stringify(one.value)} ${one.colour} ${one.cell ?? 'row'}`);
   expect(`the two rules kept with the view in order, got ${JSON.stringify(all?.colours)}`, rules.join(' | ') === 'result any ["failed"] red row | seconds gt 300 amber seconds');
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await coloured(page, FIRST, 'after the page is read again');
   expect('no draft after the page is read again', (await page.locator('.view-drafted').count()) === 0);
   await page.screenshot({ path: `${out}/condcolour-3-kept.png` });
@@ -307,7 +307,7 @@ try {
     await send(`/collections/shop/builds/views`, { name: view, kind: view === 'lines' ? 'list' : 'board', ...(view === 'results' ? { by: 'result' } : {}), colours: all.colours });
   }
   await page.reload();
-  await page.getByRole('heading', { name: 'Shop builds', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Builds', level: 1 }).waitFor();
   await page.getByRole('tab', { name: /Lines/ }).click();
   const redLine = page.locator('.table-main .rows-line.tinted.tint-red').filter({ hasText: 'quick fail' });
   await redLine.waitFor();
