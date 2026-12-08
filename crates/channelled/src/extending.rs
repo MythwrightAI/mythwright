@@ -75,14 +75,12 @@ async fn opened(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         ("person", person),
         ("guide", GUIDE),
     ];
-    let own = studio::Channels::daemon(
-        "the factory's conductor says what a channel to make an extension in is for",
-    );
+    // Said by the leave of whoever asked, who made the channel and is in it: the conductor comes to it by what it says.
+    let reader = app.studio.channels.may_write(&channel.id, &who).await?;
     for prompt in [&agents::prompts::EXTENSION_EXPLAINED, &agents::prompts::EXTENSION_ASKED] {
         let words = prompt.told(engine, None, &with);
         let place = studio::Place::default();
-        app.studio.channels.post_speaker(&own, &channel.id, &words, place).await.map_err(unfinished)?;
+        app.studio.channels.post_speaker(&reader, &channel.id, &words, place).await.map_err(unfinished)?;
     }
-    let reader = app.studio.channels.may_find(&channel.id, &who).await?;
     Ok(Json(json!(app.studio.channels.get(&reader, &channel.id).await?)))
 }
