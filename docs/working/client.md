@@ -679,7 +679,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Send is the composer's primary** (card 896; the owner, 2026-12-04: "send button should be orange"): an arrow on
   the accent's ground, as a primary button is (`.composer-box .send`), fainter while there is nothing to send. It is
   one of the few places the accent is worn.
-- **What waits to go is a small square each, in a row over the box** (`Attaching` in `views/attaching.tsx`): a picture
+- **What waits to go is a small square each, in a row in the box, under what is written** (`Attaching` in `views/attaching.tsx`; card 1128: laid over the foot of what was said, as it was from card 896, it cut the last lines in half where the list was not scrolled to the room left for it. Now the box grows by it, and the channel's list, made shorter, keeps its newest message in sight where the reader was there): a picture
   a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
   name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
   × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
@@ -695,8 +695,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   daemon's copy (`api.attachmentUrl`) and only as far as is shown (`TABLE_ROWS`, `TEXT_MOST`): how many more rows is
   exact where the file was read to its end, and reckoned from its size where it was not. A file posted that is no
   picture and no page (`attached.tsx`) opens the same, with Save a copy, on a press; pressed with Ctrl (or ⌘, Shift,
-  Alt) it is saved at once, as a link is. It is put on the page's body: the strip over the box is a layer of its own,
-  under the drawer and the panels.
+  Alt) it is saved at once, as a link is. It is put on the page's body, over the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
 - **The bar is one line at any width** (card 1071; the owner, 2026-12-07, of #lifeos at a phone's width, where it was
   cut off: "make sure we make the composer bar responsive"). Attach, Bold, Link, Bulleted list and Send are always on

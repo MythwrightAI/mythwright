@@ -1200,7 +1200,8 @@ part of itself; that one is not run alone.
   over the box counting agents while none is at work (card 876), everybody listed at the Tools
   panel's Channel; messages, threads, pastes; runs `sidefolds.mjs` (the side
   panel folded by its button and by Ctrl and backslash, and the keys listed),
-  `attaching.mjs` (what waits to go a small square each, a file by its kind and its name said
+  `attaching.mjs` (what waits to go a small square each, in the box under what is written and over nothing said,
+  the list kept at its newest message (card 1128), a file by its kind and its name said
   where it is pointed at; Send on the accent's ground; no edge or ground to the box on a phone: card
   896), `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's

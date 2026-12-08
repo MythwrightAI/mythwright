@@ -232,6 +232,7 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
 
   // A picture named only by where it is on somebody's page: nothing is fetched, nothing attached, and the line under the box says so.
   const ahead = requests.length;
+  const unsaid = await boxes(page, WHERE);
   await paste(area, { said: { 'text/plain': 'https://example.test/cat.png', 'text/html': '<img src="https://example.test/cat.png" alt="a cat">' } });
   const note = page.locator(WHERE.note);
   await note.waitFor();
@@ -239,7 +240,7 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   {
     const at = await boxes(page, WHERE);
     expect(`the line to be under the box and in the window, got ${JSON.stringify(at.note)} under ${JSON.stringify(at.box)}`, at.note.y >= at.box.bottom - 0.5 && at.note.bottom <= page.viewportSize().height);
-    for (const name of ['box', 'written', 'typing', 'list']) expect(`the ${name} not to move for the line, was ${JSON.stringify(still[name])}`, JSON.stringify(still[name]) === JSON.stringify(at[name]));
+    for (const name of ['box', 'written', 'typing', 'list']) expect(`the ${name} not to move for the line, was ${JSON.stringify(unsaid[name])}`, JSON.stringify(unsaid[name]) === JSON.stringify(at[name]));
   }
   expect('nothing to have been asked of anywhere for it', requests.slice(ahead).every((one) => !one.includes('example.test')));
   expect(`nothing more to be waiting, got ${await waiting()}`, (await waiting()).length === 6);
