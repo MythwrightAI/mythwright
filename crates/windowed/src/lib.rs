@@ -151,6 +151,18 @@ pub enum Reading {
     Around(String),
 }
 
+/// A list said by commas in an address, each part trimmed and none empty: how a window's `sort` and `fields` are said.
+pub fn listed(said: Option<&str>) -> Option<Vec<String>> {
+    said.map(|said| {
+        said.split(',').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string).collect()
+    })
+}
+
+/// What a part of an address says, where it says anything.
+pub fn said(value: &Option<String>) -> Option<&str> {
+    value.as_deref().map(str::trim).filter(|value| !value.is_empty())
+}
+
 /// What a window of a table is asked.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Asked {

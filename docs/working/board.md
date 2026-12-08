@@ -963,6 +963,34 @@ reviews, segments and its tables) is in `fleet.md`.
   as written), `behaviours`' `fleeted.rs` (what `std/board` declares) and
   `ui/scripts/cardreleases.mjs`.
 
+## Why a card was closed
+
+- **A card in its board's last column is closed, and says why where it was not completed** (card mythwright-36; the
+  owner, 2026-11-16: the board's items follow the model people know from issue trackers): `closed_as`, a choice of
+  `completed`, `not-planned` and `duplicate` (labelled Completed, Not planned, Duplicate), and `duplicate_of`, the card
+  of the same board it duplicates, both declared by `std/board` 24 (`hidden`: no column of a view to begin with) and
+  fields of the card's model (`typed::models::CARD`, `Card::closed_as`, set by name as its review policy is,
+  `models::set_by_name`). A closed card that says nothing was completed, which is what closing means where nobody
+  says otherwise: nothing is written for it.
+- **What they come to is `typed::closing`** (pure, with cases in the studio suite's `closing.rs`): said with the move
+  to the last column, in its write (`Board::moved_here`, `Moving::closing`; `closed_as`, `duplicate_of` and `closed`,
+  in words, on `board.item.moved`, and its history says *moved it from doing to done as not planned*, *as a duplicate
+  of shop-3*); said again of a card already there with nowhere else to go, or changed in its form, as a change of it
+  (`Board::change`); and let go of by any move out of the last column, which is opening it again. Refused, with
+  nothing written: a reason said of a move anywhere else or of an open card, a word that is none of the three (any
+  case, `_` or a space for `-`), a card named that is not on the board or is the card itself, and `duplicate_of`
+  beside a reason that is no duplicate. A card named as what it duplicates is closed as a duplicate; closed as
+  something else, it lets go of the card it named. A board whose declaration keeps no `closed_as` refuses a reason in
+  a sentence and is given the fields as the daemon starts (`setup::grown`).
+- Every door: the route (`PATCH /api/board/items/{id}` with `status` and `closed_as`, `duplicate_of`, top-level or in
+  `fields`), `mw board move <card> done --closed-as not-planned`, `--duplicate-of <card>`, `mw board set <card>
+  closed_as=…` of a closed card, a blueprint's `board.move` (`closed_as`, `duplicate_of`), and in the client the
+  card's form, which offers Closed as and Duplicate of only while the card stands in the last column (and not for a
+  card being added) and sends them only then, so a card opened again in the same save is told no reason
+  (`ui/src/closing.ts`, with cases). A closed card's face says Not planned or Duplicate of shop-3 on the line of its
+  kind (`views/cardkind.tsx`); a completed one says nothing.
+- API suite `cardsclosed.rs`, CLI suite `closedas.rs`, client check `cardclosed.mjs`.
+
 ## Pools
 
 - A place in a pool (`std/pool`) is held by an instance and freed when the

@@ -26,6 +26,7 @@ import { blockersOf, dependsOf } from '../blocked.ts';
 import { moveBlocked } from './blockedask.tsx';
 import { CardProcess, PROCESS } from './cardprocess.tsx';
 import { POLICY } from '../cardreview.ts';
+import { closingSent } from '../closing.ts';
 import { CardRows } from './cardrows.tsx';
 import { CardTabs } from './cardtabs.tsx';
 import { ownTab, PROCESS_TAB } from '../cardtabs.ts';
@@ -253,7 +254,8 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         title,
         body,
         labels,
-        ...(Object.keys(more).length ? { fields: more } : {}),
+        // Why it was closed only where it is to stand in the last column (`closing.ts`).
+        ...(Object.keys(closingSent(more, status, columns.at(-1))).length ? { fields: closingSent(more, status, columns.at(-1)) } : {}),
         assignee: assignee || null,
         // Only when it was moved: said again, where it stands would put it at the foot of its own column.
         ...(status !== item.status ? { status } : {}),

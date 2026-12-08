@@ -15,6 +15,7 @@ mod defaults;
 mod first;
 mod historied;
 mod pressed;
+pub mod queried;
 mod questioned;
 mod rows;
 mod said;

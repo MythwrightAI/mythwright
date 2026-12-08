@@ -739,6 +739,7 @@ page help/blueprint.md
 page help/bots.md
 page help/caller.md
 page help/channel.md
+page help/closed.md
 page help/code.md
 page help/columns.md
 page help/commands.md
@@ -790,6 +791,7 @@ page help/pipeline.md
 page help/play.md
 page help/profile.md
 page help/project.md
+page help/query.md
 page help/queue.md
 page help/record.md
 page help/register.md

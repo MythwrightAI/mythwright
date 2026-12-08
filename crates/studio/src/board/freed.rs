@@ -124,7 +124,7 @@ impl Board {
             ..Default::default()
         };
         // Which of what it waited on was done last is not said: two done at once each look, and either may be first.
-        let moving = (None, Some("what it waited on is done"), 0);
+        let moving = super::Moving { note: Some("what it waited on is done"), ..super::Moving::default() };
         match self.moved_here(id, FREED_TO, moving, &chooser, Some(&through), (None, None)).await {
             Ok(_) => Ok(()),
             Err(refused) if refused.kind != ErrorKind::Internal && refused.kind != ErrorKind::Unavailable => {

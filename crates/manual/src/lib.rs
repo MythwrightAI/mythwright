@@ -10,6 +10,7 @@
 
 mod help;
 mod help_asked;
+mod help_board;
 mod help_code;
 mod help_conducted;
 mod help_copies;

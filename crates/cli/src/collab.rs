@@ -156,7 +156,12 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             let (id, column) = (args.need(2, "the card")?, args.need(3, "the column")?);
             // What is said as it is moved: why a card in review is sent back,
             // say; and how many more rounds than its stage allows it is given.
-            let change = json!({ "status": column, "note": args.value("note"), "give": args.value("give") });
+            let mut change =
+                json!({ "status": column, "note": args.value("note"), "give": args.value("give") });
+            // Moved to the last column, why it is closed, and what it duplicates: said only where given.
+            for (flag, field) in [("closed-as", "closed_as"), ("duplicate-of", "duplicate_of")] {
+                args.value(flag).inspect(|said| change[field] = json!(said));
+            }
             let card =
                 client.call(reqwest::Method::PATCH, &format!("/api/board/items/{id}"), Some(change)).await?;
             show(client, &card, || format!("{} is now in {}", text(&card, "id"), text(&card, "status")));
@@ -191,6 +196,17 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                 }
             });
         }
+        // Its cards held to a line in the syntax of issue trackers' search (`is:open label:bug`), as a view's search reads it.
+        Some(project) if args.value("query").is_some() => {
+            let line = args.value("query").unwrap_or_default();
+            let path = format!(
+                "/api/collections/{}/board/rows?view=board&limit=200&q={}",
+                encode(project),
+                encode(line)
+            );
+            let found = client.get(&path).await?;
+            show(client, &found, || typed::queried::listed(&found));
+        }
         Some(project) => {
             let board = client.get(&format!("/api/board/{project}")).await?;
             show(client, &board, || {
@@ -209,22 +225,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                         };
                         let (asks, waits) = (says("question", "asks"), says("waiting", "waits its turn"));
                         // What was pressed on it, by name.
-                        let pressed = kernel::pressed::Pressed::read(
-                            &list(&card["pressed"])
-                                .iter()
-                                .filter_map(Value::as_str)
-                                .map(str::to_string)
-                                .collect::<Vec<_>>(),
-                        );
-                        let pressed = match pressed
-                            .presses
-                            .iter()
-                            .map(|press| press.action.as_str())
-                            .collect::<Vec<_>>()
-                        {
-                            names if names.is_empty() => String::new(),
-                            names => format!("  (pressed: {})", names.join(", ")),
-                        };
+                        let pressed = kernel::pressed::Pressed::said(list(&card["pressed"]));
                         lines.push(format!(
                             "  {}  {}{who}{asks}{waits}{pressed}",
                             text(card, "id"),

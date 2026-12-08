@@ -168,6 +168,12 @@ pub const POLICY: [&str; 5] = ["seats", "needed", "picks", "seating", "decides"]
 /// may change the card sets by name.
 pub const ASKS: [&str; 4] = ["asks_first", "asks_wait", "asks_then", "asks_lead"];
 
+/// Whether a field of a card's model is set by its name, as any field its board keeps beyond a card's own is: its
+/// own review policy, and where what its worker asks goes.
+pub fn set_by_name(name: &str) -> bool {
+    POLICY.contains(&name) || ASKS.contains(&name)
+}
+
 /// What can be pressed on a card in a column (`kernel::pressed::Action`
 /// reads a row of one): a table that says it is one of these, and sits
 /// beside a board, offers its rows on that board's cards, and the board

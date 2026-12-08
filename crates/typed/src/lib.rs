@@ -20,7 +20,7 @@
 //! say of themselves (`described`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
-//! the plain words and figures of a board's cards (`boarded`).
+//! the plain words and figures of a board's cards (`boarded`), and why a closed card was closed (`closing`).
 //!
 //! None of it asks anything of a database, a journal or a project's
 //! files: the studio keeps the tables and asks this of them, and offers
@@ -34,6 +34,7 @@ pub mod came;
 pub mod changed;
 pub mod charted;
 pub mod chosen;
+pub mod closing;
 mod collection;
 pub mod coloured;
 pub mod columned;
@@ -56,6 +57,7 @@ pub mod mockups;
 pub mod models;
 pub mod paged;
 pub mod parts;
+pub mod queried;
 pub mod reshaped;
 pub mod runs_kept;
 pub mod shipped;

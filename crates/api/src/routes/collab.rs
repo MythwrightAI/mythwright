@@ -567,7 +567,7 @@ async fn item_change(
         }
         said => said.map(|_| None),
     };
-    let changes = Changes {
+    let mut changes = Changes {
         title: text(&body, "title").map(str::to_string),
         body: body.get("body").and_then(Value::as_str).map(str::to_string),
         assignee,
@@ -583,9 +583,8 @@ async fn item_change(
             .into_iter()
             .flatten()
             .filter(|(name, _)| {
-                let policy = studio::models::POLICY.contains(&name.as_str())
-                    || studio::models::ASKS.contains(&name.as_str());
-                (policy || !studio::models::CARD.has(name)) && !MOVING.contains(&name.as_str())
+                (studio::models::set_by_name(name) || !studio::models::CARD.has(name))
+                    && !MOVING.contains(&name.as_str())
             })
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())
             .map(|(name, value)| (name.clone(), value.clone()))
@@ -608,17 +607,17 @@ async fn item_change(
                 Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
             })?;
             app.studio.board.may_move(&id, status, &who).await?;
-            Some((status, give))
+            // Why it is closed goes with the move to the last column, in its write (`typed::closing`).
+            Some((status, give, typed::closing::Closing::taken(&mut changes.more)))
         }
         None => None,
     };
     let mut item = app.studio.board.update_said(&id, changes, &who, &actor).await?;
-    if let Some((status, give)) = moving {
-        // What is said as it is moved goes with the move: `note`.
-        let (before, note) = (text(&body, "before"), text(&body, "note"));
-        // Moved with a key somebody made, it is the key that moved it:
-        // what follows a move may rest on what the mover holds.
-        item = app.studio.board.move_said(&id, status, (before, note, give), &who, &actor).await?;
+    if let Some((status, give, closing)) = moving {
+        // What is said as it is moved goes with the move (`note`); moved with a key, it is the key that moved it.
+        let (before, note, closing) = (text(&body, "before"), text(&body, "note"), Some(&closing));
+        let moving = studio::board::Moving { before, note, give, closing };
+        item = app.studio.board.move_said(&id, status, moving, &who, &actor).await?;
     }
     Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)))
 }

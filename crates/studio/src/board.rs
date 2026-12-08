@@ -42,6 +42,7 @@ pub use freed::FREED_BY;
 pub use legacy::LEGACY;
 pub use membered::Membered;
 pub(crate) use membered::may_act;
+pub use moving::Moving;
 pub use parts::{Named, PART_OF, Parts};
 
 /// The name of the collection that is a project's board, which what a

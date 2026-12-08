@@ -28,6 +28,11 @@ const TAKES_VALUE: &[&str] = &[
     "title",
     // What `table column` asks of a column: whether a relation shows on what it names, a dependency's start, a button's press.
     "show-on",
+    // Why a card moved to its board's last column was closed, and the card it duplicates (`board move --closed-as`).
+    "closed-as",
+    // A line in the syntax of issue trackers' search a board's cards are held to (`board <project> --query`).
+    "query",
+    "duplicate-of",
     "show-chart",
     "blocked-start",
     "freed",

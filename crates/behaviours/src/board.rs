@@ -19,7 +19,7 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "23";
+pub const VERSION: &str = "24";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -99,13 +99,14 @@ pub fn behaviour() -> Stands {
 /// kind had a description (19), before what a card waits on was named
 /// back by the cards it waits on (`blocking`, 20), before a card could
 /// go out in one of the board's releases (21), and before its columns that
-/// ship were drawn in colours (22). A board applied under one
+/// ship were drawn in colours (22), and before a closed card said why it
+/// was closed (`closed_as`, `duplicate_of`, 23). A board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
 /// `after` with `blocking` and fills it from what the cards wait on, and
 /// gives a `status` that says no colours those of the columns that ship).
-pub fn was() -> [Stands; 7] {
-    ["16", "17", "18", "19", "20", "21", "22"].map(|version| {
+pub fn was() -> [Stands; 8] {
+    ["16", "17", "18", "19", "20", "21", "22", "23"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -278,6 +279,18 @@ pub fn fields(columns: Value) -> Value {
         "blocking": { "type": "records", "of": "board", "reverse": "after" },
         "priority": { "type": "choice", "of": ["urgent", "high", "normal", "low"], "unsaid": "normal" },
         "fixes": { "type": "records", "of": "board" },
+        // Why it was closed, once it is in the last column, and the card it
+        // duplicates where it is a duplicate (`typed::closing`, whose
+        // `REASONS` these are): let go of as it is moved out of it.
+        // Hidden, so no column of a view to begin with: a closed card's face
+        // and form say them.
+        "closed_as": {
+            "type": "choice",
+            "of": ["completed", "not-planned", "duplicate"],
+            "labels": { "completed": "Completed", "not-planned": "Not planned", "duplicate": "Duplicate" },
+            "hidden": true,
+        },
+        "duplicate_of": { "type": "record", "of": "board", "hidden": true },
     })
 }
 
@@ -286,7 +299,7 @@ pub fn history() -> Value {
     json!({
         "board.item.created": "{actor} added it to {status}",
         "board.item.created.restored": "{actor} gave it back from the Trash, to {status}",
-        "board.item.moved": "{actor} moved it from {from} to {to}[, saying: {note}][, giving it more rounds: {given}]",
+        "board.item.moved": "{actor} moved it from {from} to {to}[ as {closed}][, saying: {note}][, giving it more rounds: {given}]",
         "board.item.updated": "{actor} {changes}",
         "board.item.updated.due": "changed its due date from {was} to {now}",
         "board.item.updated.after.added": "now waits on {added}",

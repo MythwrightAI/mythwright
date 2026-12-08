@@ -4,9 +4,9 @@
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
-use super::{Board, COLUMN, Item, Through, item, own_among, told_as};
+use super::{Board, COLUMN, Item, Through, columns_of, item, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{ASKS, CARD, Card, MEMBERS, POLICY};
+use crate::models::{CARD, Card, MEMBERS, set_by_name};
 
 /// Fields of a card that can be changed without moving it.
 #[derive(Clone, Debug, Default)]
@@ -133,7 +133,7 @@ impl Board {
     /// write (an approved change, `told::asks`). Dry, nothing is written,
     /// and a change that would be made is none: a card that is as asked
     /// already is the card.
-    pub async fn change(&self, id: &str, changes: Changes, doing: Doing<'_>) -> Result<Option<Item>> {
+    pub async fn change(&self, id: &str, mut changes: Changes, doing: Doing<'_>) -> Result<Option<Item>> {
         let Doing { by, said_as, through, said, also, dry } = doing;
         let (board, mut record) = self.card(id).await?;
         // What every cell held before, for the event to say what each it changes was.
@@ -141,6 +141,21 @@ impl Board {
         let was = item(record.clone());
         super::may_act(&was.card, by, through, id)?;
         let mut card = was.card.clone();
+        // Why it was closed is said only of a card in the board's last column, over what it held (`typed::closing`).
+        let closing = typed::closing::Closing::taken(&mut changes.more);
+        if closing.is_said() {
+            let last = columns_of(&board).last().cloned().unwrap_or_default();
+            let held = typed::closing::held(&card.more);
+            let (reason, of) =
+                typed::closing::changed(id, &card.status, &last, held, &closing).map_err(Error::invalid)?;
+            changes.more.extend(
+                typed::closing::Closing {
+                    reason: Some(reason.unwrap_or_default()),
+                    of: Some(of.unwrap_or_default()),
+                }
+                .fields(),
+            );
+        }
         // What the event says changed: each field by the name it is known by.
         let mut changed: Vec<String> = Vec::new();
         if let Some(title) =
@@ -183,7 +198,7 @@ impl Board {
         for (name, value) in changes.more {
             // Its own review policy, and where what its worker asks goes, are
             // set by name, as what its board keeps beyond a card's own is.
-            let policy = POLICY.contains(&name.as_str()) || ASKS.contains(&name.as_str());
+            let policy = set_by_name(&name);
             if CARD.has(&name) && !policy {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
                 return Err(Error::invalid(own_among(&name, "changed", how)));
