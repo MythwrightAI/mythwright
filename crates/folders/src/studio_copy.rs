@@ -268,7 +268,9 @@ pub fn leave_out_beside(connection: &Connection) -> rusqlite::Result<Beside> {
     if !made("collections")? {
         return Ok(Beside::default());
     }
-    connection.execute("UPDATE collections SET at = NULL WHERE store = 'service'", [])?;
+    // Only where there is one: a copy that has none finds nothing to change, and is put in place as it came
+    // (`journal::copy::put_away`).
+    connection.execute("UPDATE collections SET at = NULL WHERE store = 'service' AND at IS NOT NULL", [])?;
     let kept_in = |store: &str| -> rusqlite::Result<Vec<Unstored>> {
         let mut statement = connection
             .prepare("SELECT project, name FROM collections WHERE store = ?1 ORDER BY project, name")?;

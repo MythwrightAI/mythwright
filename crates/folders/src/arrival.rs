@@ -244,6 +244,9 @@ impl Plan {
         // each by its project, held open until what a scan would find
         // of the project's files is written in them.
         let (mut as_files, mut apart) = (Vec::new(), Vec::new());
+        // Whether anything was taken out of each of those, which is then put away again
+        // (`journal::copy::put_away`): nothing, for a snapshot as it was made.
+        let mut taken_out = Vec::new();
         // What is attached to records kept in a journal of a project's own, a file each beside the factory's.
         let mut attached: Vec<String> = Vec::new();
         // The journals of the projects that have one of their own, as
@@ -267,13 +270,19 @@ impl Plan {
             tree::private_file(&put)?;
             let beside = journal::copy::open(&put)?;
             let left = snapshot::leave_out_beside(&beside, now, None)?;
+            let out = journal::copy::changed(&beside)? > 0;
             removed.studio.with(&left.studio);
             removed.stood.turns += left.turns;
             as_files.extend(left.studio.as_files);
             attached.extend(studio::attaching::attached_ids(&beside).map_err(journal::db_error)?);
             match listed.keeps >= journal::keeps::RECORDS {
-                true => apart.push((listed.project, beside)),
-                false => journal::copy::seal(beside)?,
+                true => {
+                    apart.push((listed.project, beside));
+                    taken_out.push(out);
+                }
+                false => {
+                    journal::copy::put_away(beside, out)?;
+                }
             }
         }
         let root = projects.map_or_else(|| data.join(PROJECTS), Path::to_path_buf);
@@ -341,8 +350,8 @@ impl Plan {
         // What a scan will compare the projects' files with is what is
         // there now; and the factory is told what it was started from.
         crate::studio_copy::look(&connection, &apart, data).map_err(journal::db_error)?;
-        for (_, beside) in apart {
-            journal::copy::seal(beside)?;
+        for ((_, beside), out) in apart.into_iter().zip(taken_out) {
+            journal::copy::put_away(beside, out)?;
         }
         let arrived = Arrived {
             snapshot: self.manifest.id.clone(),

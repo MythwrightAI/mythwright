@@ -101,9 +101,54 @@ pub fn open(path: &Path) -> Result<Connection> {
 /// Closes a copy so that what was removed from it is gone from the file,
 /// and not only from its tables: a removed row otherwise stays in a page
 /// that is no longer used, for anyone who reads the file's bytes.
+///
+/// The copy is written out once more beside where it is, without the
+/// pages nobody uses (`VACUUM INTO`), and put in its place: one write of
+/// the file. A `VACUUM` in place wrote it three times over (a copy of it,
+/// the rollback journal of every page, and every page again), which for a
+/// journal of fifteen gigabytes was forty more and ten minutes.
 pub fn seal(connection: Connection) -> Result<()> {
-    connection.execute_batch("VACUUM;").map_err(db_error)?;
-    connection.close().map_err(|(_, err)| db_error(err))
+    let Some(path) = connection.path().filter(|path| !path.is_empty()).map(std::path::PathBuf::from) else {
+        return Err(Error::internal("a copy is a file, and this one has no place"));
+    };
+    let sealing = path.with_file_name(format!(
+        "{}.sealing",
+        path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default()
+    ));
+    let cannot = |err: std::io::Error| Error::from(err).context(sealing.display());
+    match std::fs::remove_file(&sealing) {
+        Err(err) if err.kind() != std::io::ErrorKind::NotFound => return Err(cannot(err)),
+        _ => {}
+    }
+    connection.execute("VACUUM INTO ?1", [text(&sealing)?]).map_err(db_error)?;
+    connection.close().map_err(|(_, err)| db_error(err))?;
+    // Whoever may read the copy may read it put away, and nobody else.
+    let permissions = std::fs::metadata(&path).map_err(cannot)?.permissions();
+    std::fs::set_permissions(&sealing, permissions).map_err(cannot)?;
+    std::fs::File::open(&sealing).and_then(|file| file.sync_all()).map_err(cannot)?;
+    std::fs::rename(&sealing, &path).map_err(cannot)
+}
+
+/// How many rows a copy's connection has changed so far: none, where what
+/// it took out of a copy put away as it was made was already gone.
+pub fn changed(connection: &Connection) -> Result<i64> {
+    connection.query_row("SELECT total_changes()", [], |row| row.get(0)).map_err(db_error)
+}
+
+/// Closes a copy that is put in place as it came: [`seal`]ed where
+/// anything was `taken_out` of it on the way ([`changed`]) or it holds a
+/// page nobody uses, and otherwise left as it is, which is as a snapshot
+/// was put away when it was made. What a copy's connection takes out is
+/// written over as it goes (`secure_delete`, [`open`]); a page nobody uses
+/// may be what another program left. Says whether it was sealed.
+pub fn put_away(connection: Connection, taken_out: bool) -> Result<bool> {
+    let unused: i64 =
+        connection.query_row("PRAGMA freelist_count", [], |row| row.get(0)).map_err(db_error)?;
+    if !taken_out && unused == 0 {
+        connection.close().map_err(|(_, err)| db_error(err))?;
+        return Ok(false);
+    }
+    seal(connection).map(|()| true)
 }
 
 /// The version each crate's tables are at in a copy, by the name they are
