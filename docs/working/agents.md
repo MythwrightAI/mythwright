@@ -846,7 +846,7 @@ external agent is in a kept channel as a person is.
   `initialize` for 2025-11-25 and before). One tool, `mw`: it starts this same
   program again (`current_exe`, never a shell) with `--as <name> --url <url>`
   and the words, held to two minutes and 60,000 bytes of output, each cut
-  said. What it runs is an allow-list (`crates/cli/src/offered.rs`): commands
+  said. What it runs is an allow-list (`crates/manual/src/offered.rs`): commands
   that act on the factory; refused with a sentence are the machine's own
   (up, down, open, profiles, docs, ...), credentials (key, invite, secret,
   signin, caller, device, `agent invite|join|leave`), flags that name a local

@@ -96,6 +96,9 @@ struct Inner {
     apart: OnceLock<fenced::Apart>,
     /// Who a command is run with no wall for, once said ([`fenced`]).
     rules: OnceLock<fenced::Rules>,
+    /// Where a test holds the next service stopped, once, before what it
+    /// came to is kept ([`Hosting::holds_a_stop_once`]).
+    held: Mutex<Option<(kernel::Cancel, kernel::Cancel)>>,
 }
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
@@ -137,8 +140,18 @@ impl Hosting {
                 walls: OnceLock::new(),
                 apart: OnceLock::new(),
                 rules: OnceLock::new(),
+                held: Mutex::default(),
             }),
         })
+    }
+
+    /// Holds the next service stopped here once its status says so and
+    /// before that is kept: `reached` is cancelled there, and it goes on
+    /// once `go` is. For a factory that is its own test, which makes
+    /// something happen between the two, as a machine too busy to keep up
+    /// does. Never said for a factory that is run.
+    pub fn holds_a_stop_once(&self, reached: kernel::Cancel, go: kernel::Cancel) {
+        *self.inner.held.lock().expect("hosting lock") = Some((reached, go));
     }
 
     /// Says how walls are held on this device ([`wall`]). Said once, as

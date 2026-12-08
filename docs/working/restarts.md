@@ -453,6 +453,15 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   handler of the name. Checked by `called_off.rs`. Something new that waits
   for an event and can be ended checks once it has the event and before it
   acts. `biased` alone is not enough on a multi-threaded runtime.
+- A service stopped waits for its supervisor's last word only for a
+  while (`stop_service`: its stop grace and five seconds), and is then
+  forgotten, its row deleted. On a busy machine the supervisor keeps that
+  it stopped after that, and the row came back: a restart found the
+  service again, a second beside a slot's new one (card 101). A forgotten
+  service is marked so before its row is deleted, and a save reads the
+  mark inside its database call, so a late one keeps nothing. Played by
+  `a_service_forgotten_before_its_stop_is_kept_is_not_found_again_after_a_restart`
+  (the hosting suite), which holds the stop there (`holds_a_stop_once`).
 - A step chooses between its action ending, its run being cut, a watching
   rule and a timeout (`exec_step`). A step whose run was cut before its
   action began does not begin it (it checks before first polling the
@@ -665,7 +674,9 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   answer, is raced against `journal.shut()` (`tokio::select!`), never
   awaited: what answers it may read after the place (a card's change is
   answered as its mover may see it, which reads the board again, card
-  1126). A request of the rig that runs out of time says what it waits on
+  1126; an apply reads its instance back after its run has begun, card
+  1139). What the test needs of the answer it learns from what the journal
+  said up to the place (`restarting.rs`: `Seen`). A request of the rig that runs out of time says what it waits on
   where a shut journal holds it: each database that holds back work asked
   after the place, and where that work was asked (`Journal::held_up`,
   `Db::standing`).
