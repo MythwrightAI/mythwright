@@ -647,6 +647,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   way.
 - Read first and assign afterwards: `{ ...signal.value, [key]: await … }` takes its copy before
   the wait.
+- **What came back is read again, once.** Whatever reads something and follows it says how it
+  reads it again (the last argument of `stream.on` and `useEvents`). The stream asks for that
+  where the daemon says it may have missed something (`behind`), and as it comes back after it
+  was lost (`Stream.heard`, card 1140): the daemon hands over what was kept since the stream's
+  place, but a reading that failed while it could not be reached is in nothing it hands over (a
+  channel opened then said it could not be read until somebody pressed Try again), nor what
+  was shown of what it took out of the journal. Each is read once a return: what the daemon
+  says first of what came before the stream came back (`behind` with `at_start`) is not read a
+  second time. Channels read and their threads are read again by `readSaidAgain`
+  (`ui/src/said.ts`); the inbox and the bell read again on every return as they did
+  (`onStatus`). `streamback.mjs` holds it.
 
 ## What an agent is doing, and who is typing
 

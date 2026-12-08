@@ -43,6 +43,50 @@ test('where events were taken out of the journal, every subscription that says h
   assert.deepEqual(read, ['table', 'run']);
 });
 
+test('a stream come back after it was lost has whatever says how read again once, and its first opening does not', () => {
+  const stream = new Stream();
+  const read: string[] = [];
+  stream.on(['channel.message'], () => {}, () => read.push('channel'));
+  stream.on(['board.**'], () => {}, () => read.push('board'));
+  stream.on(['agent.*'], () => {});
+  stream.heard('opened');
+  assert.deepEqual(read, []);
+  // Lost, and the browser trying again and again: nothing is read while nothing can be.
+  stream.heard('failed');
+  stream.heard('failed');
+  assert.deepEqual(read, []);
+  stream.heard('opened');
+  assert.deepEqual(read, ['channel', 'board']);
+  // Closed on purpose and opened again (signed in again, or from another place) is no return.
+  read.length = 0;
+  stream.heard('closed');
+  stream.heard('opened');
+  assert.deepEqual(read, []);
+});
+
+test('what the daemon says first of what came before a stream that came back is not read a second time', () => {
+  const stream = new Stream();
+  const read: string[] = [];
+  stream.on(['record.created'], () => {}, () => read.push('table'));
+  stream.heard('opened');
+  stream.heard('failed');
+  stream.heard('opened');
+  assert.deepEqual(read, ['table']);
+  stream.saidBehind({ topics: PASSED_ON, all: true, at_start: true });
+  stream.saidBehind({ topics: PASSED_ON, at_start: true });
+  assert.deepEqual(read, ['table']);
+  // Said of what it fell behind as it went on, or of what was taken out meanwhile, it is read again.
+  stream.saidBehind({ topics: PASSED_ON, all: true });
+  assert.deepEqual(read, ['table', 'table']);
+  // And on a stream that did not come back (its first opening), what is said first is read again as it always was.
+  const first = new Stream();
+  const told: string[] = [];
+  first.on(['record.created'], () => {}, () => told.push('table'));
+  first.heard('opened');
+  first.saidBehind({ topics: PASSED_ON, all: true, at_start: true });
+  assert.deepEqual(told, ['table']);
+});
+
 /** Every `.ts` and `.tsx` of the client that is not a test. */
 function sources(dir: URL): [string, string][] {
   const found: [string, string][] = [];

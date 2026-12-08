@@ -583,16 +583,17 @@ async fn events(
     // with a place and nothing in it, which a browser keeps and hands
     // back, and dispatches to nobody.
     let first = match (missed, from.is_some()) {
-        (true, _) => Some(behind()),
+        (true, _) => Some(behind(true)),
         (false, false) => Some(SseEvent::default().id(journal::cursor::at(&since))),
         (false, true) => None,
     };
-    let held = (follow, app, who, bearing, withdrawn, first);
+    // Whether anything has been handed on yet: a `behind` said before anything is of what came before the stream began.
+    let held = (follow, app, who, bearing, withdrawn, first, false);
     let stream = futures_util::stream::unfold(
         held,
-        move |(mut follow, app, mut who, bearing, mut withdrawn, first)| async move {
+        move |(mut follow, app, mut who, bearing, mut withdrawn, first, handed)| async move {
             if let Some(frame) = first {
-                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
+                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, handed)));
             }
             loop {
                 // A withdrawal is looked at before the next event is handed
@@ -615,12 +616,13 @@ async fn events(
                         // passed on meanwhile is gone, and whoever follows
                         // is told so.
                         Err(journal::Behind::Lagged) => {
-                            return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None)));
+                            return Some((Ok(behind(false)), (follow, app, who, bearing, withdrawn, None, handed)));
                         }
                         // What was at or after its place was taken out of the journal (J1): everything it shows
                         // is to be read again, whatever it follows.
                         Err(journal::Behind::Taken) => {
-                            return Some((Ok(behind_all()), (follow, app, who, bearing, withdrawn, None)));
+                            let frame = behind_all(!handed);
+                            return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, handed)));
                         }
                     },
                 };
@@ -633,7 +635,7 @@ async fn events(
                 if event.is_durable() {
                     frame = frame.id(journal::cursor::at(&follow.after(&event)));
                 }
-                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
+                return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, true)));
             }
         },
     );
@@ -645,8 +647,17 @@ async fn events(
 /// a frame of its own kind, `behind`, which names the topics that may be
 /// missing, moves no place and says nothing anybody may not hear. A page
 /// reads again whatever it shows that it follows on one of those.
-fn behind() -> SseEvent {
-    SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
+///
+/// `at_start` where it is said before anything else the stream hands on, of what came before the stream began: a page
+/// whose stream came back after it was lost has read again everything it shows as it came back, and has nothing to
+/// read again for it (card 1140). Said where it fell behind as it went on, it is not.
+fn behind(at_start: bool) -> SseEvent {
+    let said = if at_start {
+        json!({ "topics": runner::PASSED_ON, "at_start": true })
+    } else {
+        json!({ "topics": runner::PASSED_ON })
+    };
+    SseEvent::default().event("behind").json_data(said).unwrap_or_default()
 }
 
 /// What the stream hands on only to whoever names it in `topics`: said every so often whether or not anything
@@ -667,12 +678,14 @@ fn asked_only(topic: &str) -> bool {
 /// What the stream says where events at or after the follower's place were taken out of the journal (a prune, a
 /// forgetting, letting go, or anything before the daemon was started again; card 947, J1): `behind` with `all`, so
 /// that a page reads again everything it shows, as it does on opening, and not only what follows the runner's topics.
-/// Said once for each taking, however many pages of the log are read under it.
-fn behind_all() -> SseEvent {
-    SseEvent::default()
-        .event("behind")
-        .json_data(json!({ "all": true, "topics": runner::PASSED_ON }))
-        .unwrap_or_default()
+/// Said once for each taking, however many pages of the log are read under it; `at_start` as [`behind`] says it.
+fn behind_all(at_start: bool) -> SseEvent {
+    let said = if at_start {
+        json!({ "all": true, "topics": runner::PASSED_ON, "at_start": true })
+    } else {
+        json!({ "all": true, "topics": runner::PASSED_ON })
+    };
+    SseEvent::default().event("behind").json_data(said).unwrap_or_default()
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.

@@ -220,6 +220,11 @@ id: at-0~factory~13~project:shop~1332
 - A stream that resumes, or that fell behind, may say `event: behind`
   with the topics of passing events it may have missed (`run.started`,
   `step.finished` and the like). Read again whatever is shown of those.
+  With `"all": true`, events after the place were taken out of the
+  journal: read again everything that is shown. With `"at_start": true`,
+  it is said before anything else, of what came before the stream began:
+  whoever read everything again as the stream came back need not read it
+  again for it.
 - A comment, `: still here`, is sent every twenty seconds, so that what
   is in between does not close a quiet stream.
 - The stream ends when the key that opened it is withdrawn.
