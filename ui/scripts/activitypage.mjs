@@ -1,0 +1,147 @@
+// Activity's page as it is laid out, and its rows opened (cards 1101, 1102, 1104, 1103; the owner, 2026-12-07:
+// "put the Views/Members/etc under the title / make the same way our other tabbed collections are setup", "the pills
+// are supposed to be above the Processes card", "when we have an open button like this it should default open a drawer
+// instead of going to a new page").
+//
+//   DAEMON=../target/debug/factory node scripts/activitypage.mjs [out-dir]
+//
+// Shop has sixty processes of a blueprint of the check's own, more than a page of Processes. Held here, by what the
+// page shows, by the boxes and by what is painted:
+//
+//   - card 1101: Activity's tabs (Processes, Recent runs, Log, History) are a row of their own under its title, at its
+//     left, above the Processes card; what narrows the page (the workspace, Running and All) stays on the title's line
+//     at its right; Members' tabs under its title too; at 390 the tabs under the title and inside the screen;
+//
+// Run with SCHEME=light too (`activitypage-*.png`).
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { blueprint, loaded } from './behaved.mjs';
+import { drawerAtRest } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const own = `activitypage-${process.pid}`;
+const data = join(out, `${own}-data`);
+const home = join(out, `${own}-home`);
+const scheme = process.env.SCHEME ?? 'dark';
+const MANY = 60;
+
+const KEPT = blueprint({
+  name: 'kept',
+  description: 'Keeps a table of notes.',
+  holds: ['projects'],
+  steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true } } } }],
+});
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+let failed = null;
+let browser = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('project', 'create', 'Shop', '--bare');
+  await loaded(cli, home, KEPT);
+  for (let nth = 1; nth <= MANY; nth += 1) await cli('apply', 'kept', '--project', 'shop', '--key', `kept-${String(nth).padStart(2, '0')}`);
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  const page = await context.newPage();
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await page.locator('.rail').waitFor();
+  const view = page.locator('.view:not([data-away])');
+  const panel = view.locator('.processes-panel');
+  const rows = panel.locator('table.grid tbody tr[data-row]');
+  const activity = async (on = page) => {
+    await on.goto(`${url}/activity`);
+    await on.locator('.view:not([data-away]) .processes-panel table.grid tbody tr[data-row]').nth(3).waitFor();
+  };
+  await activity();
+
+  // ── Card 1101: the tabs under the title, at its left, above the card; what narrows on the title's line ──
+  /** Where the head's parts stand: the title, the row of tabs, what narrows the page, and the card under them. */
+  const laidOut = (on, tabs, under) =>
+    on.evaluate(
+      ([tabs, under]) => {
+        const view = document.querySelector('.view:not([data-away])');
+        const box = (el) => {
+          const one = el.getBoundingClientRect();
+          return { left: one.left, right: one.right, top: one.top, bottom: one.bottom, middle: (one.top + one.bottom) / 2 };
+        };
+        const head = view.querySelector('.view-head');
+        const title = box(head.querySelector('h1'));
+        const row = box(view.querySelector(`${tabs} > .view-tabs-list`));
+        const card = under ? view.querySelector(under) : null;
+        const narrowing = [...head.querySelectorAll(':scope > select.narrow, :scope > .pills, :scope > .narrow')].map(box);
+        const inner = head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight);
+        return { title, row, card: card && box(card), narrowing, inner, room: innerWidth };
+      },
+      [tabs, under],
+    );
+  const tabsUnder = (at, what) => {
+    expect(`${what}: the tabs on a row of their own under the title, at its left, got ${JSON.stringify(at)}`, at.row.top >= at.title.bottom - 0.5 && Math.abs(at.row.left - at.title.left) <= 2);
+    if (at.card) expect(`${what}: the tabs above the card they show, got ${JSON.stringify(at)}`, at.row.bottom <= at.card.top + 0.5);
+  };
+  const desk = await laidOut(page, '.activity-tabs', '.processes-panel');
+  tabsUnder(desk, 'Activity');
+  expect(`Activity: the workspace, Running and All on the title's line, after it, at its right, got ${JSON.stringify(desk)}`, desk.narrowing.length === 2 && desk.narrowing.every((one) => Math.abs(one.middle - desk.title.middle) <= 6 && one.left > desk.title.right) && Math.abs(Math.max(...desk.narrowing.map((one) => one.right)) - desk.inner) <= 2);
+  await page.screenshot({ path: `${out}/activitypage-head-${scheme}.png`, clip: { x: 296, y: 37, width: 984, height: 260 } });
+  // Members' tabs under its title too.
+  await page.goto(`${url}/members`);
+  await view.locator('.members-tabs').waitFor();
+  tabsUnder(await laidOut(page, '.members-tabs', '.members-panel'), 'Members');
+  await page.screenshot({ path: `${out}/activitypage-members-${scheme}.png`, clip: { x: 296, y: 37, width: 984, height: 260 } });
+  await activity();
+
+  // ── At a phone's width ──
+  const small = await (await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme })).newPage();
+  small.on('pageerror', (err) => problems.push(err.message));
+  await activity(small);
+  const phone = await laidOut(small, '.activity-tabs', '.processes-panel');
+  tabsUnder(phone, 'Activity at 390');
+  expect(`at 390 the tabs inside the screen, got ${JSON.stringify(phone)}`, phone.row.left >= 0 && phone.row.right <= phone.room + 0.5);
+  await small.screenshot({ path: `${out}/activitypage-phone-${scheme}.png` });
+
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+  await browser?.contexts()[0]?.pages()[0]?.screenshot({ path: `${out}/activitypage-failed-${scheme}.png` }).catch(() => {});
+} finally {
+  await browser?.close();
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);

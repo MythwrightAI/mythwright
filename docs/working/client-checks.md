@@ -545,6 +545,7 @@ part of itself; that one is not run alone.
   something), its cell red for a failure and amber for a warning by the view's own colours, and its
   Details… opening the drawer with the whole sentence; the warning is a process that keeps
   nothing, stopped by the daemon being started again.
+- `activitypage.mjs` (cards 1101, 1102, 1104, 1103): Activity's page as it is laid out, with sixty processes of Shop: its tabs (Processes, Recent runs, Log, History) a row of their own under its title, at its left, above the Processes card, and the workspace, Running and All on the title's line at its right; Members' tabs under its title too; at 390 by touch the tabs under the title and inside the screen (`activitypage-*.png`). Run it with `SCHEME=light` too.
 - `processes.mjs` (cards 858, 859 C7, 901): Activity's Processes as one table, its tabs Processes,
   Recent runs, Log and History; its first view Processes, its columns beginning Name, Does and
   Blueprint, each row called for what it does (Shop's pipeline by its name, Build times, saying
