@@ -6,8 +6,9 @@
 // of a title is typed, the card of Office's board with the project beside it; chosen and saved, the card waits on it,
 // as the terminal reads it, and opened again it lists it by its title with its project beside it. Office's card,
 // opened, says it blocks a card of another board, Shop's, by its title and project. Office's card done by the
-// terminal, the Shop card, whose board moves a card freed to Ready (`mw table column … --freed ready`), comes to Ready
-// on Shop's board as it is looked at, and the rules say so. Every part said is within the screen at both widths. The environment variables are those of
+// terminal, the Shop card, whose board moves a card freed to Ready (`mw table column … --freed ready`), leaves Backlog
+// on Shop's board as it is looked at (the fleet takes it on from Ready at once), its history says the bot moved it to
+// Ready, and the rules say so. Every part said is within the screen at both widths. The environment variables are those of
 // walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -140,7 +141,11 @@ try {
   await page.evaluate(() => (location.hash = '#/board/shop'));
   await page.locator('.board [data-card="shop-1"]').waitFor();
   await cli('board', 'move', 'office-1', 'done');
-  await page.locator('.board > .column[data-column="ready"] [data-card="shop-1"]').waitFor();
+  // The bot brings it to Ready, from where the fleet takes it on at once: it leaves Backlog on the page, and its
+  // history says the bot moved it to Ready.
+  await page.locator('.board > .column[data-column="backlog"] [data-card="shop-1"]').waitFor({ state: 'detached' });
+  const { stdout: history } = await cli('board', 'history', 'shop-1');
+  expect(`the bot to have moved it to Ready, got\n${history}`, history.includes('Shop conductor moved it from backlog to ready, saying: what it waited on is done, office-1 the last of it'));
   await page.screenshot({ path: `${out}/waitsacross-desk-3-freed.png`, animations: 'disabled' });
   await page.close();
   const { stdout: rules } = await cli('board', 'rules', 'shop');
