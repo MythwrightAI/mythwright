@@ -24,7 +24,7 @@ async fn switched(rig: &Rig, token: &str, on: bool) -> (StatusCode, Value) {
 }
 
 /// Shop's telemetry switched on by its owner, and the key it answered once.
-async fn on(rig: &Rig) -> String {
+pub(super) async fn on(rig: &Rig) -> String {
     let (status, said) = switched(rig, &rig.token, true).await;
     assert_eq!(status, StatusCode::OK, "{said}");
     said["token"].as_str().unwrap_or_else(|| panic!("no key answered: {said}")).to_string()
@@ -106,7 +106,7 @@ async fn only_a_person_who_holds_what_the_key_holds_switches_telemetry() {
 }
 
 /// A factory of its own on a clock the test moves, from the start of 2026, with its owner signed in.
-async fn clocked(label: &str) -> (Rig, ManualClock) {
+pub(super) async fn clocked(label: &str) -> (Rig, ManualClock) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let rig = Rig::owned(Rig::with(label, move |config, _| config.clock = Some(Arc::new(moved))).await).await;
@@ -114,7 +114,7 @@ async fn clocked(label: &str) -> (Rig, ManualClock) {
 }
 
 /// What shop's next night came to, once its run ended: its outputs.
-async fn night(rig: &Rig, clock: &ManualClock, by: Duration) -> Value {
+pub(super) async fn night(rig: &Rig, clock: &ManualClock, by: Duration) -> Value {
     let id = crate::runskept::keeper(rig, "shop").await["id"].as_str().unwrap().to_string();
     let mark = rig.mark();
     clock.advance(by);

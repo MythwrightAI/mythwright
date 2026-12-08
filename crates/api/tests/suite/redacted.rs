@@ -13,16 +13,16 @@ use crate::Rig;
 use crate::kept::key;
 use crate::telemetried::{round, rows, sent, shop, turned_on};
 
-const SECRET: &str = "sk_live_PLANTED_51Hx9Q";
-const BEARER: &str = "eyJhbGciOiJIUzI1NiJ9.plantedPayload.plantedSig";
-const CARD: &str = "4111 1111 1111 1111";
-const CARD_PLAIN: &str = "4111111111111111";
-const EMAIL: &str = "ada.planted@example.com";
-const COOKIE: &str = "session=plantedCookie77";
-const KEY_BODY: &str = "MIIEplantedKEYbody";
+pub(crate) const SECRET: &str = "sk_live_PLANTED_51Hx9Q";
+pub(crate) const BEARER: &str = "eyJhbGciOiJIUzI1NiJ9.plantedPayload.plantedSig";
+pub(crate) const CARD: &str = "4111 1111 1111 1111";
+pub(crate) const CARD_PLAIN: &str = "4111111111111111";
+pub(crate) const EMAIL: &str = "ada.planted@example.com";
+pub(crate) const COOKIE: &str = "session=plantedCookie77";
+pub(crate) const KEY_BODY: &str = "MIIEplantedKEYbody";
 
 /// Every text planted, as the scan of the disk looks for it.
-const PLANTED: [&str; 7] =
+pub(crate) const PLANTED: [&str; 7] =
     ["PLANTED_51Hx9Q", "plantedPayload", CARD, CARD_PLAIN, "ada.planted@", "plantedCookie77", KEY_BODY];
 
 fn resource() -> Value {
@@ -32,12 +32,12 @@ fn resource() -> Value {
     ] })
 }
 
-fn text(key: &str, value: &str) -> Value {
+pub(crate) fn text(key: &str, value: &str) -> Value {
     json!({ "key": key, "value": { "stringValue": value } })
 }
 
 /// Log records at ERROR, one for each body.
-fn logs(bodies: &[String]) -> Value {
+pub(crate) fn logs(bodies: &[String]) -> Value {
     let records: Vec<Value> = bodies
         .iter()
         .map(|body| json!({ "timeUnixNano": "1700000000000000000", "severityNumber": 17, "body": { "stringValue": body } }))
@@ -46,7 +46,7 @@ fn logs(bodies: &[String]) -> Value {
 }
 
 /// Gauge points, each with its attributes, a minute apart.
-fn points(each: &[Vec<Value>]) -> Value {
+pub(crate) fn points(each: &[Vec<Value>]) -> Value {
     let points: Vec<Value> = each
         .iter()
         .enumerate()
@@ -61,7 +61,7 @@ fn points(each: &[Vec<Value>]) -> Value {
 
 /// A rig with `shop`, its telemetry's pipelines set, a key for its signals, and the secret `stripe` of its environment
 /// `prod` kept.
-async fn planted() -> (Rig, String) {
+pub(crate) async fn planted() -> (Rig, String) {
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (rig, token) = shop(rig).await;
@@ -85,9 +85,10 @@ async fn first(rig: &Rig, topic: &str) -> Value {
     rig.said(query).await.into_iter().next().map(|event| event.data).unwrap_or(Value::Null)
 }
 
-/// Every file under `dir` holding one of `planted`, with which: but the program, which the node keeps a copy of for its
-/// agents (`bin/`), and which holds this suite's texts.
-fn found_in(dir: &Path, planted: &[&str]) -> Vec<String> {
+/// Every file under `dir` holding one of `planted`, with which, a gzip file read inflated too (a project's captured
+/// exports, O6): but the program, which the node keeps a copy of for its agents (`bin/`), and which holds this suite's
+/// texts.
+pub(crate) fn found_in(dir: &Path, planted: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     let mut left = vec![dir.to_path_buf()];
     while let Some(at) = left.pop() {
@@ -99,7 +100,15 @@ fn found_in(dir: &Path, planted: &[&str]) -> Vec<String> {
                 }
                 continue;
             }
-            let bytes = std::fs::read(&path).unwrap_or_default();
+            let mut bytes = std::fs::read(&path).unwrap_or_default();
+            if path.extension().is_some_and(|ending| ending == "gz") {
+                let mut inflated = Vec::new();
+                let _ = std::io::Read::read_to_end(
+                    &mut flate2::read::MultiGzDecoder::new(&bytes[..]),
+                    &mut inflated,
+                );
+                bytes.extend(inflated);
+            }
             for one in planted {
                 if bytes.windows(one.len()).any(|window| window == one.as_bytes()) {
                     found.push(format!("{} holds {one}", path.display()));
