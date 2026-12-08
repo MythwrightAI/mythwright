@@ -454,8 +454,8 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`agent {other}` is not a command; try list, adapters, add, invite, join, leave, try, stop, \
-                 remove, turns or turn stop"
+                "`agent {other}` is not a command; try list, adapters, add, invite, join, leave, connect, try, \
+                 stop, remove, turns or turn stop"
             ));
         }
     }
