@@ -206,7 +206,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   on it (`studio::history`'s `followed` and `named`, `named::paged`).
   `Topics::left_making` looks at every library's documents too.
 - **A library and its folders have no discussion**: `mw page discussion
-  shop-docs on` says each document has its own (`crates/cli/src/topics.rs`).
+  shop-docs on` says each document has its own (`crates/commanded/src/topics.rs`).
 - **Moving a document moves its file** (`topics::carried`, from
   `Topics::move_to`): under another page of its own library only (the
   library, a folder, a document), never under itself or to the top or into a

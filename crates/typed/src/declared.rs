@@ -423,3 +423,37 @@ impl Spec {
         Ok(Spec::of(read, looked, store))
     }
 }
+
+/// What answers whether a record is the row the agent named is brought
+/// up by: handed the agent and the record's id. Which agents a row
+/// brings up is not the studio's to know, so whoever keeps the agents
+/// says it.
+pub type OwnRow = std::sync::Arc<
+    dyn Fn(String, String) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send>> + Send + Sync,
+>;
+
+/// A table as `collection.ensure` is asked to declare it, by `behaviour`.
+pub fn declared(args: &kernel::Fields, behaviour: &str) -> Result<Spec> {
+    let fields = args.get("fields").cloned().unwrap_or(Value::Null);
+    let views = args.get("views").cloned().unwrap_or(Value::Null);
+    Ok(Spec::read(&fields, &views, text(args, "store").as_deref())?
+        .ordered(args.get("order").unwrap_or(&Value::Null))?
+        .kept_at(text(args, "at").as_deref())
+        .modelled(text(args, "model").as_deref())
+        .taking(text(args, "takes").as_deref())?
+        .read_by(text(args, "reads").as_deref())?
+        .steering(text(args, "steers").as_deref())
+        .keeping_fields(text(args, "fields_kept").as_deref())?
+        .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
+        .grouped(args.get("groups").unwrap_or(&Value::Null))?
+        .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
+        .titled(text(args, "title").as_deref())?
+        .described(text(args, "description").as_deref())?
+        .with_history(args.get("history").unwrap_or(&Value::Null))?
+        .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
+        .declared_by(behaviour))
+}
+
+fn text(args: &kernel::Fields, key: &str) -> Option<String> {
+    args.get(key).and_then(Value::as_str).map(str::to_string).filter(|text| !text.is_empty())
+}

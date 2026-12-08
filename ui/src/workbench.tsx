@@ -78,52 +78,19 @@ import { cramped } from './cramped.ts';
 import { drawerTop } from './drawertop.ts';
 import { useUnderPlus } from './tabunder.ts';
 import { titleShowing } from './profiles.ts';
-import { Activity } from './views/activity.tsx';
-import { BoardView } from './views/board.tsx';
-import { LibraryView } from './views/library.tsx';
-import { MockupsView } from './views/mockups.tsx';
-import { RecordsView } from './views/records.tsx';
-import { ChannelView } from './views/channel.tsx';
-import { ExtensionView } from './views/extensions.tsx';
-import { TypePage } from './views/typepage.tsx';
-import { FileView } from './views/file.tsx';
-import { PageView } from './views/livepage.tsx';
-import { Home } from './views/home.tsx';
 import { StartScreen } from './views/startscreen.tsx';
-import { InstanceView } from './views/instance.tsx';
-import { PipelineRun } from './views/pipelinerun.tsx';
-import { PipelinesView } from './views/pipelines.tsx';
-import { DesignView } from './views/design.tsx';
-import { AnalyticsView, analysedTitle } from './views/analytics.tsx';
-import { BlueprintsView } from './views/blueprints.tsx';
+import { analysedTitle } from './views/analytics.tsx';
 import { runTitle } from './runread.ts';
-import { Metrics } from './views/metrics.tsx';
-import { ProjectHome } from './views/project.tsx';
-import { GitView } from './views/gitpage.tsx';
-import { RepoView } from './views/repo.tsx';
-import { ProjectEnvironments } from './views/projectenvs.tsx';
-import { InsightsView } from './views/insights.tsx';
-import { Profile, System } from './views/settings.tsx';
-import { MembersView } from './views/members.tsx';
-import { Secrets } from './views/secrets.tsx';
-import { Releases } from './views/releases.tsx';
-import { AboutView } from './views/about.tsx';
-import { ApiPage } from './views/apipage.tsx';
-import { InboxPage } from './views/inboxpage.tsx';
-import { TopicPage } from './views/topicpage.tsx';
-import { GraphView } from './views/graph.tsx';
-import { MachineFile } from './views/machinefile.tsx';
-import { FormPage } from './views/formfill.tsx';
-import { RowTab, rowTabTitle } from './views/rowpage.tsx';
+import { rowTabTitle } from './views/rowpage.tsx';
 import { fileName } from './machinefile.ts';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
-import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
 import { kindSign, signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
 import { Trail } from './views/sametab.tsx';
 import { drawsTabs } from './views/drawtab.ts';
+import { View } from './views/tabview.tsx';
 import { pinLines } from './views/pinto.tsx';
 import { offer } from './views/rowmenu.tsx';
 import { opensMenu } from './viewmenu.ts';
@@ -796,86 +763,6 @@ function Leaving() {
       </div>
     </Modal>
   );
-}
-
-function View({ tab }: { tab: Tab }) {
-  switch (tab.kind) {
-    case 'channel':
-      return <ChannelView id={tab.id} />;
-    case 'file':
-      return <FileView project={tab.project} path={tab.path} />;
-    case 'livepage':
-      return <PageView project={tab.project} path={tab.path} />;
-    case 'board':
-      return <BoardView project={tab.project} />;
-    case 'library':
-      return <LibraryView project={tab.project} name={tab.name} />;
-    case 'mockups':
-      return <MockupsView project={tab.project} name={tab.name} />;
-    case 'table':
-      // Its project is the path above it, beside which its Tools panel stands (card 1112), where no path is drawn over it.
-      return <RecordsView project={tab.project} name={tab.name} trail={!fromOf(tab)} />;
-    case 'analytics':
-      return <AnalyticsView project={tab.project} name={tab.name} />;
-    case 'project':
-      return <ProjectHome id={tab.id} />;
-    case 'repo':
-      return <RepoView project={tab.project} />;
-    case 'git':
-      return <GitView project={tab.project} />;
-    case 'environments':
-      return <ProjectEnvironments project={tab.project} />;
-    case 'insights':
-      return <InsightsView project={tab.project} />;
-    case 'instance':
-      return <InstanceView id={tab.id} />;
-    case 'run':
-      return <PipelineRun id={tab.id} />;
-    case 'pipelines':
-      return <PipelinesView project={tab.project} at={tab.at} />;
-    case 'design':
-      return <DesignView project={tab.project} />;
-    case 'blueprints':
-      return <BlueprintsView project={tab.project} />;
-    case 'activity':
-      return <Activity />;
-    case 'metrics':
-      return <Metrics />;
-    case 'members':
-      return <MembersView at={tab.at} />;
-    case 'extension':
-      return <ExtensionView name={tab.name} />;
-    case 'type':
-      return <TypePage name={tab.name} />;
-    case 'settings':
-      return <System />;
-    case 'secrets':
-      return <Secrets />;
-    case 'trash':
-      return <TrashView came={tab.came} />;
-    case 'profile':
-      return <Profile />;
-    case 'releases':
-      return <Releases />;
-    case 'about':
-      return <AboutView />;
-    case 'api':
-      return <ApiPage />;
-    case 'inbox':
-      return <InboxPage id={tab.id} />;
-    case 'topic':
-      return <TopicPage id={tab.id} wiki={tab.wiki} />;
-    case 'graph':
-      return <GraphView />;
-    case 'machine':
-      return <MachineFile path={tab.path} />;
-    case 'form':
-      return <FormPage project={tab.project} table={tab.table} form={tab.form} />;
-    case 'row':
-      return <RowTab project={tab.project} name={tab.name} id={tab.id} />;
-    default:
-      return <Home at={tabKey(tab)} />;
-  }
 }
 
 /** What the + says where it is pointed at: what it does, and the keys that do it too, where any are bound. */

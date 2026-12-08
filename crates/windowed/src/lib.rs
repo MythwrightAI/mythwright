@@ -11,6 +11,8 @@
 
 pub mod acts;
 pub mod apart;
+pub mod attached;
+pub mod counted;
 pub mod files;
 pub mod lane;
 pub mod sent;

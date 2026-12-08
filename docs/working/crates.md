@@ -10,14 +10,14 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
-  `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
+  `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-  `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
-  `resources` → `channelled`, `deployed` → `api`, `mcp` → `cli`.
+  `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -70,8 +70,17 @@ ceilings, one test binary per crate) are at the end.
   a request written again as OTLP's JSON once redacted (`captured`), and the day files
   of the data folder's `archive/otlp/` they are kept in (`archived`), its one place on
   disk; the routes and the night that ask them are `api`'s, `resources`' and `conducting`'s.
+- **`paged`**: a page (the code's topic) as plain values: what it says of
+  itself, its title, status and icon, what a change of it comes to, where a
+  reply goes, its tree (`topics::tree`), its cover, settings and links,
+  and its tables (`tabled`, `held`). Stands on nothing else here; split out
+  of `kernel` when that was at its ceiling (card 1134), which offers it as
+  `kernel::topics` and keeps a page's visuals beside it
+  (`kernel::topics::visual`, said in `why`'s and `anchor`'s words). Its
+  cases stay in the kernel's suite. A new function of a page that needs
+  nothing of `kernel` goes here.
 - **`kernel`**: plain values and functions of plain values, standing on
-  nothing in the workspace but `work`, each with a table of cases in its suite:
+  nothing in the workspace but `work` and `paged`, each with a table of cases in its suite:
   `Clock`, `principal`, `why`, `git`, `sides`, `rows`,
   `first`, `addressed`, `given`, `walked`,
   `outline`, `go`, `flags`, durations (`duration`), what a value
@@ -109,8 +118,14 @@ ceilings, one test binary per crate) are at the end.
   handed to whoever may or may not be told what set it off (`handed`),
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
-  kept beside the rows (`beside`). `runner` re-exports it
-  (`runner::ProcessInfo`, `runner::copy`). Something new of the
+  kept beside the rows (`beside`). Since card 1134 also the runner's plain
+  values it names in its own modules: why an action did not succeed and
+  what it answers (`acted`), what an apply asks and answers (`applying`),
+  what a behaviour decided each step as (`decided`), how a step came out
+  (`stepped`), where words are found (`words`) and who looks after what is
+  applied at the top (`supervisors`), each offered by `runner` where it
+  was (`runner::ActionError`, `runner::Apply`, `runner::words`, …).
+  `runner` re-exports it (`runner::ProcessInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
 - **`people`**: accounts and sessions, invitations to register,
@@ -150,6 +165,10 @@ ceilings, one test binary per crate) are at the end.
   Planning a window of a studio table, managing its indexes and asking
   who may read it stay in `studio::window` and `studio::indexes`.
   Something new a window reads over a connection goes here.
+  How many rows a table has as the daemon keeps it in memory
+  (`counted`) and the rows of what is attached to a record (`attached`)
+  came here from the studio when it was at its ceiling (card 1134), and
+  are offered there as `studio::counted` and `studio::attaching`.
 - **`environments`**: the factory profile's variables
   (`environments::factory::Held`, the turn `Held::changing`) and a
   project's environments as plain values (`environments::project`),
@@ -297,7 +316,16 @@ ceilings, one test binary per crate) are at the end.
   what is said of a record in the write that keeps it (`fieldsaid::Say`)
   and who is told of a record by what it holds (`models::notified`,
   `followers`) came here when the studio was over its ceiling, and are
-  offered there under the names they had.
+  offered there under the names they had; so did a table as
+  `collection.ensure` is asked to declare it (`declared::declared`) and
+  what answers whether a row is an agent's own (`declared::OwnRow`), and
+  a table read as what its rows come to (`rows`, offered as
+  `studio::rows`), by card 1134.
+- **`stored`** (card 1134): records kept by a store service: the
+  application's half of the protocol a store speaks (`StoreService`) and
+  a store's address as it is kept (`address`). Out of `studio` when that
+  was at its ceiling, which offers each under the name it had
+  (`studio::service`) and keeps where a table is kept (`service::place`).
 - **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `runner` and answers the
   four questions the runner asks through `runner::Compared`. The
@@ -422,6 +450,21 @@ ceilings, one test binary per crate) are at the end.
   listed and handed (`signins`: `SignIn`, `Pool`, `Handed`), the keys a
   turn is handed (`keys::Keys`) and what a program sees of the device
   (`walled::seen`).
+- **`slotted`** (card 1134): the agents' slots and turns as plain values
+  and as their rows: a slot and what to make one be (`slot`: `Config`,
+  `Provider`, `Slot`, `SlotSpec`, `SLOT`, `read_slot`), a turn asked and as
+  it is kept (`turns`), how a turn came out (`together`), where turns are
+  kept and what is known of them in memory (`filed`), the turns in hand of
+  a channel kept to its members (`kept`), what an agent has in hand
+  (`athand`), whose each row of the agents' tables is (`apart`), what a
+  move and a copy carry of them (`moved`, `copy`), an external agent's
+  plain values (`external`), where an agent of no project works
+  (`placed`), what taking one away came to (`removed`), a package that came
+  beside the installed one (`installed`), and the rows an agent is brought
+  up by (`own`). Split out of `agents` when that was at its ceiling;
+  `agents` offers each under the name it had (`agents::Slot`,
+  `agents::apart`, …), and its suite holds their cases. What is a plain
+  value or a row of the agents' that needs no `Agents` goes here.
 - **`agents`**: agent slots, turns, dispatch, walls, keys and sign-ins,
   which packages are installed and the actions they bring
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.
@@ -659,8 +702,31 @@ ceilings, one test binary per crate) are at the end.
   A run is handed in by `api` as every run is (`App::hand`, `handed::run`);
   `vouch_as` is here, which `api`'s blueprint routes ask too. The API
   suite plays its routes.
+- **`paging`** (card 1134): the routes of pages and what is around them
+  (a page made, read, saved, written together, replied to, placed and
+  followed; its designs; a project's outline; a row's page; the
+  workspaces; the page about the program), and what the factory fetches
+  of the web for pages, once, behind its setting (a site's icon, a
+  bookmark's page and picture, a link's article: `fetched`, `iconed`,
+  `bookmarked`, `articled`), with what is said of that (`events`). Out of
+  `api` when it was at its ceiling; `api` merges its router whole
+  (`routes::paging`), behind the same layer as `channelled`'s, and starts
+  what follows what is written for icons and bookmarks. The API suite
+  plays its routes.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
+- **`commanded`**: half of the command line's families of commands, as
+  `cli` calls them: channels and what is said to somebody (`channels`,
+  `inbox`, `followed`, `follows`, `noticed`, `pinned`, `workspaces`),
+  packages, sign-ins, external agents and devices, a project's
+  environments and flags, blueprints, runs and comparisons (`behaved`,
+  `ran`, `compare`), pages and the design library (`topics`, `designed`)
+  and elevating; with the client every command asks the daemon through
+  (`client`, `joined`, `profiled`) and what every command prints and asks
+  with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
+  when that was at its ceiling (card 1134); `cli` offers each module under
+  the name it had. A new family of commands goes here, its word in `cli`'s
+  `act`.
 - **`cli`**: the `mw` command line, including the wrapper word and the
   credential helper.
 

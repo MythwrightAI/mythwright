@@ -18,8 +18,8 @@ use std::path::{Path, PathBuf};
 const METHODS: &[&str] = &["get", "post", "put", "patch", "delete"];
 
 /// The crates whose routes `api`'s router serves as they are written, each merged whole under `/api`: its own,
-/// and those of its routes that came out of it (`channelled`, `deployed`).
-const MERGED: &[&str] = &["api", "channelled", "deployed"];
+/// and those of its routes that came out of it (`channelled`, `deployed`, `paging`).
+const MERGED: &[&str] = &["api", "channelled", "deployed", "paging"];
 
 /// A route whose path is not written where it is routed, by what is
 /// written there instead, and the path it comes to as served.

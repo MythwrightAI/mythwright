@@ -5,8 +5,8 @@
 //! one takes of whoever does it, is `typed::declared`, offered here under
 //! the names it had.
 
-use kernel::{Error, Fields, Principal, Result};
-use serde_json::{Value, json};
+use kernel::{Error, Principal, Result};
+use serde_json::json;
 
 pub use ::typed::declared::*;
 
@@ -55,14 +55,6 @@ impl crate::Collections {
     }
 }
 
-/// What answers whether a record is the row the agent named is brought
-/// up by: handed the agent and the record's id. Which agents a row
-/// brings up is not the studio's to know, so whoever keeps the agents
-/// says it.
-pub type OwnRow = std::sync::Arc<
-    dyn Fn(String, String) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send>> + Send + Sync,
->;
-
 impl crate::Collections {
     /// Says what answers whether a record is an agent's own row. Said
     /// once, as the daemon starts; with nothing said no row is anybody's.
@@ -89,30 +81,4 @@ impl crate::Collections {
             by.id
         )))
     }
-}
-
-/// A table as `collection.ensure` is asked to declare it, by `behaviour`.
-pub fn declared(args: &Fields, behaviour: &str) -> Result<crate::collections::Spec> {
-    let fields = args.get("fields").cloned().unwrap_or(Value::Null);
-    let views = args.get("views").cloned().unwrap_or(Value::Null);
-    Ok(crate::collections::Spec::read(&fields, &views, text(args, "store").as_deref())?
-        .ordered(args.get("order").unwrap_or(&Value::Null))?
-        .kept_at(text(args, "at").as_deref())
-        .modelled(text(args, "model").as_deref())
-        .taking(text(args, "takes").as_deref())?
-        .read_by(text(args, "reads").as_deref())?
-        .steering(text(args, "steers").as_deref())
-        .keeping_fields(text(args, "fields_kept").as_deref())?
-        .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
-        .grouped(args.get("groups").unwrap_or(&Value::Null))?
-        .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
-        .titled(text(args, "title").as_deref())?
-        .described(text(args, "description").as_deref())?
-        .with_history(args.get("history").unwrap_or(&Value::Null))?
-        .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
-        .declared_by(behaviour))
-}
-
-fn text(args: &Fields, key: &str) -> Option<String> {
-    args.get(key).and_then(Value::as_str).map(str::to_string).filter(|text| !text.is_empty())
 }

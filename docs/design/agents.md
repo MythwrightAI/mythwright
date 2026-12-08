@@ -246,7 +246,7 @@ These five are every place a `TurnRequest` is made (round 1 confirmed it).
 carries. No new column is needed (round 1, opus-3 4):
 - Today the column says whose a turn is: "Its turns are its project's.
   A turn says so in the write that queues it, copied there from what the
-  database keeps of its slot" (`agents/src/apart.rs:10`-`24`). The
+  database keeps of its slot" (`slotted/src/apart.rs:10`-`24`). The
   empty text means an agent of no project (`apart.rs:23`-`24`).
 - It chooses the journal that keeps the turn (`together.rs:111`,
   `filed.rs:215`-`225`).
@@ -950,7 +950,7 @@ The first version's `turns.place` column is gone: a turn's place is its
 `project` (§2.1).
 
 It runs in the factory's database and in each journal that keeps turns,
-as every `agents` step does (`agents/src/apart.rs:67`, `:84`). A1 and A2
+as every `agents` step does (`slotted/src/apart.rs:67`, `:84`). A1 and A2
 add no step.
 
 ## 7. Phasing and sizes

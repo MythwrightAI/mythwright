@@ -16,17 +16,15 @@
 //! several ways, side by side) are `deployed`'s. This file holds what is common
 //! to all of them: signing in, and the event stream.
 
-mod about;
 mod across;
+mod agented;
 mod analysed;
 mod appearance;
 mod arranged;
-mod articled;
 mod automated;
 mod batched;
 mod begun;
 pub(crate) mod behaved;
-pub(crate) mod bookmarked;
 mod bot;
 mod broughtin;
 mod byhand;
@@ -36,7 +34,6 @@ mod coded;
 mod collab;
 mod conductors;
 mod connected;
-mod designed;
 mod devices;
 pub(crate) mod elevated;
 mod examples;
@@ -50,7 +47,6 @@ mod forms;
 pub mod git;
 mod grouped;
 mod holding;
-pub(crate) mod iconed;
 mod keymap;
 mod kinds;
 mod laidout;
@@ -61,10 +57,8 @@ mod membered;
 mod members;
 mod offered;
 pub(crate) mod otlp;
-mod outlined;
 mod outside;
 mod parts;
-mod placed;
 mod posted;
 mod profiles;
 mod recordfiles;
@@ -80,11 +74,9 @@ mod signins;
 pub(crate) mod spaced;
 mod talked;
 mod themes;
-pub(crate) mod topics;
 mod views;
 mod waited;
 mod work;
-mod workspaces;
 
 use std::convert::Infallible;
 use std::time::Duration;
@@ -124,8 +116,8 @@ pub fn router(app: App) -> Router {
         .merge(conductors::routes())
         .merge(offered::routes())
         .merge(coded::routes())
-        .merge(designed::routes())
         .merge(collab::routes())
+        .merge(agented::routes())
         .merge(calledoff::routes())
         .merge(batched::routes())
         .merge(byhand::routes())
@@ -178,17 +170,17 @@ pub fn router(app: App) -> Router {
                 .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
         )
         .merge(experiments::routes())
-        .merge(iconed::routes())
-        .merge(bookmarked::routes())
-        .merge(articled::routes())
+        // Pages and what is around them, by the crate below (`paging`), behind who is asking.
+        .merge(
+            paging::routes()
+                .with_state(paging(&app))
+                .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
+        )
         .merge(git::routes())
         .merge(outside::routes())
         .merge(otlp::routes())
         .merge(machine::routes())
         .merge(behaved::routes())
-        .merge(outlined::routes())
-        .merge(topics::routes())
-        .merge(placed::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
@@ -196,8 +188,6 @@ pub fn router(app: App) -> Router {
         .merge(crate::opened::routes())
         .merge(external::routes())
         .merge(releases::routes())
-        .merge(about::routes())
-        .merge(workspaces::routes())
         .merge(crate::mockups::api())
         // What an address names, by the crate below that resolves it (`resources`), behind who is asking.
         .nest_service("/resources", resourced::routes(&app))
@@ -276,6 +266,19 @@ pub(crate) fn channels(app: &App) -> channelled::App {
         studio: app.studio.clone(),
         agents: app.agents.clone(),
         hosting: app.hosting.clone(),
+    }
+}
+
+/// The node's handles, as the routes of pages ask them (`paging`).
+pub(crate) fn paging(app: &App) -> paging::App {
+    paging::App {
+        journal: app.journal.clone(),
+        engine: app.engine.clone(),
+        studio: app.studio.clone(),
+        agents: app.agents.clone(),
+        live: app.live.clone(),
+        place: paging::Place { data: app.place.data.clone() },
+        channels: channels(app),
     }
 }
 

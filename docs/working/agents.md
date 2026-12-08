@@ -59,7 +59,7 @@ the stand-in program (`crates/hosting/standin`).
   is kept: `ensure` refuses only a slot that does not yet exist. Nothing may
   tell the two apart by name; an actor says its kind (`agent:`, `bot:`).
 - An agent never changes its own slot, even within what it holds: a slot is
-  set by a person or another agent (`own::not_its_own` in `crates/agents/src/own.rs`).
+  set by a person or another agent (`own::not_its_own` in `crates/slotted/src/own.rs`).
 - A slot made before walls existed has none until told (the column's
   default; `ensure` gives a new one a wall). Do not wall them in a migration:
   their programs were never run behind one.
@@ -836,7 +836,7 @@ external agent is in a kept channel as a person is.
   `Agents::unjoin` (`POST /api/agent/leave`). A copy keeps the slot only.
   Events (`agent.slot.invited`, `.joined`, `.unjoined`) carry no secrets.
 - The command line keeps its token in the user's settings, one file per agent
-  name and factory address (`crates/cli/src/joined.rs`); commands run as it by
+  name and factory address (`crates/commanded/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
   file needs (`external::instructions`), which steer it to `mw --as`.

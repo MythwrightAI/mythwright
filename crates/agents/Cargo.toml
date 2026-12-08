@@ -32,6 +32,7 @@ studio = { workspace = true }
 deciding = { workspace = true }
 topics = { workspace = true }
 extensions = { workspace = true }
+slotted = { workspace = true }
 places = { workspace = true }
 told = { workspace = true }
 trash = { workspace = true }

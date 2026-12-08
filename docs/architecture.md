@@ -3796,7 +3796,7 @@ follows from holding to that:
   whoever may apply may stop any instance, a fleet among them. A fleet's
   row gives an agent more or less (`holds`), never more than whoever
   applied the fleet has.
-- **An agent never changes its own slot** (`crates/agents/src/own.rs`).
+- **An agent never changes its own slot** (`crates/slotted/src/own.rs`).
   What it may ask of the factory, what its program may reach on the
   device, the keys it is handed and what it signs in with are set by a
   person, or by an agent that holds what it gives, and never by the

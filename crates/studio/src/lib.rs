@@ -63,7 +63,8 @@ pub mod retired;
 pub mod roomed;
 pub use replied::PARENT;
 mod reworded;
-pub mod rows;
+// A table read as what its rows come to is `typed`'s (card 1134), offered under the name it had.
+pub use ::typed::rows;
 pub mod said;
 // Projects and their files came out of this crate (`projects`), and so
 // did the search index (`search`) and the workspaces (`workspaces`): each

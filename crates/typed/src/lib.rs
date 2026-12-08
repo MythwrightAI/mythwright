@@ -59,6 +59,7 @@ pub mod paged;
 pub mod parts;
 pub mod queried;
 pub mod reshaped;
+pub mod rows;
 pub mod runs_kept;
 pub mod shipped;
 pub mod shown;
