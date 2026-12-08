@@ -8,7 +8,7 @@
 // says how many more, which opened shows them. These are functions of plain values, with their cases in
 // `fillruns.test.ts`.
 
-import { roundWords, saidBy } from './fills.ts';
+import { BEGAN, roundWords, saidBy } from './fills.ts';
 import type { Round, SaidBy } from './fills.ts';
 import type { Button } from './buttons.ts';
 import { titleField } from './table.ts';
@@ -128,6 +128,18 @@ export function runFields(table: readonly Field[] | null, held?: ReadonlySet<str
   ];
 }
 
+/**
+ * Where a round came from, for its Source: who said what began it and from where, or, for a round begun by itself or a
+ * press (a file kept in sync: on its timer, at its time of day, as the file changed, Sync now), what began it, and that
+ * it was late where the factory was stopped. Said in its round's words before this table (`roundWords`), and lost from
+ * a round that wrote rows, which are drawn without them.
+ */
+export function sourceOf(round: Pick<RoundRead, 'from' | 'began' | 'late'>): string {
+  const said = saidBy(round.from);
+  if (said || !round.began || !BEGAN[round.began]) return said;
+  return `${BEGAN[round.began]}${round.late ? ', late' : ''}`;
+}
+
 /** A round's own line: what it wrote in a few words. */
 function roundLine(round: RoundRead, called: string, title: string, wrote: string): Row {
   return {
@@ -136,7 +148,7 @@ function roundLine(round: RoundRead, called: string, title: string, wrote: strin
     position: 0,
     created: round.at,
     updated: round.at,
-    data: { [called]: title, [WHEN]: round.at, [WROTE]: wrote, [FROM]: saidBy(round.from), [UNDER]: null },
+    data: { [called]: title, [WHEN]: round.at, [WROTE]: wrote, [FROM]: sourceOf(round), [UNDER]: null },
   };
 }
 
@@ -182,7 +194,7 @@ export function runRows(rounds: readonly RoundRead[], opened: ReadonlySet<string
       position: 0,
       created: round.at,
       updated: round.at,
-      data: { ...valuesOf(one, called), [WHEN]: round.at, [WROTE]: one.was === 'added' ? ADDED : one.was === 'changed' ? CHANGED : REMOVED, [FROM]: saidBy(round.from), [UNDER]: under },
+      data: { ...valuesOf(one, called), [WHEN]: round.at, [WROTE]: one.was === 'added' ? ADDED : one.was === 'changed' ? CHANGED : REMOVED, [FROM]: sourceOf(round), [UNDER]: under },
     });
     if (written.length === 1) {
       rows.push(each(written[0]!, 0, null));
