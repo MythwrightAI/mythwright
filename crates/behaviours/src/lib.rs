@@ -199,8 +199,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(seat::behaviour()));
     into.add(Arc::new(planning::behaviour()));
     into.add(Arc::new(merge_each::MergeEach::default()));
-    for (name, version) in merge_each::STANDS_IN {
-        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version)));
+    into.add(Arc::new(merge_each::MergeEach::unheld()));
+    for (name, version, holds) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *holds)));
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));

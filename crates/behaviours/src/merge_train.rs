@@ -71,7 +71,7 @@ impl Default for MergeTrain {
 }
 
 fn merge_each_does() -> Vec<String> {
-    merge_each::MergeEach::default().meta().does.clone()
+    merge_each::MergeEach::unheld().meta().does.clone()
 }
 
 impl Behaviour for MergeTrain {
@@ -87,9 +87,10 @@ impl Behaviour for MergeTrain {
 /// What is next for a card's own instance.
 pub fn next(view: &View) -> Value {
     let mut plan = Plan::new(view);
-    // A card a person passed is merged for them at once, as each card is.
+    // A card a person passed is merged for them at once, as each card is
+    // by the version of `std/merge-each` this version began beside.
     if plan.by_hand() {
-        return merge_each::next(view);
+        return merge_each::next(view, false);
     }
     match card(&mut plan) {
         Some(came) => end(&came.came, came.said()),

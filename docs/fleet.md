@@ -1231,6 +1231,17 @@ merge back as a commit of its own and sends the card back to whoever
 worked it with what the command printed (and adds the card where the
 merge cannot be taken back).
 
+With `after` said, the cards are merged one at a time: a card's merge,
+its command and its being taken back are done holding the project's one
+place to merge, and the next card's merge waits until they are over.
+The command runs in the project's folder, and another card merged while
+it ran would be in what it tests: a card whose own work was sound was
+taken back for what the card merged before it broke. The place is a
+pool of one, a process of the project called `merging`; it is given back as the command has
+said, or as the card's merge ends however it ends, and a daemon stopped
+in the middle takes it up held by the same card. A row with no `after`
+waits for nothing, as before.
+
 ```toml
 [[stages]]
 title = "review"
