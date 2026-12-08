@@ -135,9 +135,9 @@ export function FindBox({ typed, onTyped, what = 'card', label }: { typed: strin
  * A new row of the view's table, at the right end of the row of tools in every layout, as Notion's New (card 885): named
  * after the table's rows where it has a word for them (`newSaid`). The draft note stands beside it (`drafted.tsx`).
  */
-export function NewButton({ what, onNew }: { what: string; onNew: () => void }) {
+export function NewButton({ what, onNew }: { what: string; onNew: (from: HTMLElement) => void }) {
   return (
-    <button type="button" class="primary view-new" title={`Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} to this table`} onClick={onNew}>
+    <button type="button" class="primary view-new" title={`Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} to this table`} onClick={(event) => onNew(event.currentTarget)}>
       {newSaid(what)}
     </button>
   );

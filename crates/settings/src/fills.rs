@@ -22,6 +22,9 @@ use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 
+mod rounds;
+pub use rounds::WINDOW;
+
 /// The project's keeper of its pipelines that fill, and what runs each.
 pub const KEEPER: &str = "std/fills";
 pub const ENGINE: &str = "std/fill";

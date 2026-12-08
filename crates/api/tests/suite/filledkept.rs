@@ -87,6 +87,7 @@ async fn what_a_pipeline_wrote_to_a_table_kept_private_is_read_whole_only_by_who
         "/api/runs?project=shop&limit=100".to_string(),
         "/api/fills?project=shop".to_string(),
         "/api/fills/shop/Builds".to_string(),
+        "/api/fills/shop/Builds/rounds".to_string(),
     ] {
         let (status, read) = as_member(path.clone()).await;
         assert_eq!(status, StatusCode::OK, "{path}: {read}");
@@ -106,6 +107,13 @@ async fn what_a_pipeline_wrote_to_a_table_kept_private_is_read_whole_only_by_who
     );
     let rounds = page["rounds"].as_array().unwrap();
     assert!(rounds.len() == 2 && rounds.iter().all(|one| one["kept_from"] == true), "{page}");
+    // And its Runs, a table of what each round wrote, says when each was and none of the rows (card 1099).
+    let (_, window) = as_member("/api/fills/shop/Builds/rounds".to_string()).await;
+    let rounds = window["rounds"].as_array().unwrap();
+    assert!(
+        rounds.len() == 2 && rounds.iter().all(|one| one["kept_from"] == true && one.get("wrote").is_none()),
+        "{window}"
+    );
 
     // The open table's round is the member's to read whole.
     let (status, theirs) = as_member(format!("/api/runs/{}", open["id"].as_str().unwrap())).await;

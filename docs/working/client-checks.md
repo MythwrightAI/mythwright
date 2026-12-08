@@ -570,7 +570,13 @@ part of itself; that one is not run alone.
   call opened into its child's steps, rows open as left when the tab is shown again), and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
-- `measured.mjs` (cards 948, 949): a project's Pipelines page has the switch Builds, tests and deploys, off; pressed, it is on and lists Builds, Test runs and Deploys; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; pressed again the switch is off and the row stays; at 390 px the switch is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
+- `fillruns.mjs` (card 1099): a pipeline's Runs in its drawer one table of what each round wrote, the filled table's
+  own columns first and then When, Wrote, Source and Actions; the latest round, which changed nothing, one quiet line;
+  the build said again Changed, its Seconds saying what it was before to whoever points at it, and its source; six
+  builds of one event a line with three under it and a line of three more, which opened shows all six; a round's Diff
+  opening what it wrote; a build said while it is open coming in first; at 1280 and 390 wide nothing over anything
+  else (`fillruns-*-<width>-<scheme>.png`).
+- `measured.mjs` (cards 948, 949, 1100): neither a project's Pipelines page's head nor its Insights page's holds a switch; the Pipelines table's New offers Builds, tests and deploys, and chosen, the table lists Builds, Test runs and Deploys and New offers them no more; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; the gear of Builds' row opens its details (its settings and contract), whose Take them away… asks first saying their rows stay, and taken away the rows are Paused, the row of Builds stays and New offers them again; at 390 px New's line for them is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
   trains and a pipeline of the project's own as rows, Name, Does and Blueprint first, each saying
@@ -923,14 +929,17 @@ part of itself; that one is not run alone.
   by the gear, by the boxes; the panel's head and the drawer's one head (the title in one size and weight, the » as big
   and as far in, as tall; the panel's on the page title's line, the drawer's just under the page's action row, card 995); a
   channel's gear (`oneside-*-<scheme>.png`).
-- `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
-  settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
+- `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone, New the table's beside its
+  filter, sort and search (card 1100); the gear's panel View settings, Pipelines (New pipeline that fills a table, Smart
+  connect…, and Builds, tests and deploys and Telemetry… while they are off), Pin and Activity; its Layout a graph and a table
   again; what it makes, and a row, opening in the drawer as the panel gives way (`pipelinesettings-*-<scheme>.png`).
 - `buttoncols.mjs` (card 882): a button column of three (an icon, an icon and words, words) set in their cells in every
   row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
   buttons added to, moved, removed and saved; its heading hidden and shown; one pressed from `mw record press`; the
-  Pipelines page's Actions two icons under a whole heading, Pause pressed on a row showing Resume with a play icon
-  there, and Pause again pressed (`buttoncols-*-<scheme>.png`).
+  Pipelines page's Actions three icons (Sync now, Pause, the gear of its details, card 1100) under a whole heading,
+  Pause pressed on a row showing Resume with a play icon
+  there, and Pause again pressed; every icon alone quiet (card 1098: the theme's muted ink, no border and no ground at
+  rest, a ground pointed at, the keyboard's ring reached by Tab) (`buttoncols-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
@@ -1346,12 +1355,14 @@ part of itself; that one is not run alone.
   under a small Factory heading; of Nephilim, Mill's and not Shop's, and the Factory one; a key made from Settings in
   Nephilim listed there and not in Ada's; at 1280 and 390 wide, dark and light, nothing over anything else nor sideways
   (`spacedsettings-*-<width>-<scheme>.png`).
-- `telemetrypanel.mjs` (card 951 O5): Shop's Pipelines page's head with Telemetry, off; its dialog switching it on and
-  showing the key once with Copy, the three addresses at the factory as the page reached it and the lines an exporter
-  is given; loaded again, no key in the page, only that one is out; a span sent with the key to the address shown a
-  row of Spans, which the dialog's Spans opens; Withdraw asking first, saying the key stops working at once; switched
-  off, the next span refused; the dialog on and off at 1280 and 390 wide, dark and light, nothing over anything else
-  nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
+- `telemetrypanel.mjs` (card 951 O5, card 1100): no Telemetry in Shop's Pipelines page's head; the table's New offering
+  Telemetry…, whose dialog switches it on and shows the key once with Copy, the three addresses at the factory as the
+  page reached it and the lines an exporter is given; Spans, Metrics and Logs then rows, and New offering it no more;
+  loaded again, the gear of Spans' row opening its details with no key in the page, only that one is out, and its
+  contract; a span sent with the key to the address shown a row of Spans, which the details' Spans opens; Withdraw
+  there asking first, saying the key stops working at once; switched off, the next span refused, the rows Paused and
+  New offering it again; the dialog and the details on and off at 1280 and 390 wide, dark and light, nothing over
+  anything else nor sideways (`telemetrypanel-*-<width>-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;

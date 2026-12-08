@@ -5,11 +5,11 @@
 //   DAEMON=../target/debug/factory node scripts/pipelinesettings.mjs [out-dir]
 //
 // Ada's shop fills Build times and Merge trains from what a script says, and has a channel. The page's head holds its
-// title, Copy link, Pin and the gear, called Settings to whoever points at it, and nothing else: no New pipeline that
-// fills a table, no Smart connect…, no Layout. The gear opens the Tools panel beside the page, headed Details as a
+// title, Copy link, Pin and the gear, called Settings to whoever points at it, and nothing else: no Smart connect…, no
+// Layout, no switch; New is the table's, at the right of its row of filter, sort and search (card 1100). The gear opens the Tools panel beside the page, headed Details as a
 // table's is, the gear pressed while it is open: View settings first (Layout first among them, and nothing that is a
 // table's of the daemon alone: no Dependencies, no Copy link to view), then Pipelines (New pipeline that fills a table,
-// Smart connect…), Pin, and Activity last. Its Layout laid out as a graph draws the graph, and as a table again the
+// Smart connect…, and the ready-made Builds, tests and deploys and Telemetry… while they are off, as New offers them), Pin, and Activity last. Its Layout laid out as a graph draws the graph, and as a table again the
 // table. New pipeline that fills a table opens its contract in the drawer, and the panel gives way to it (one at a
 // time, card 881); Smart connect… does the same with its form; and a pipeline's row opened while the panel is open
 // does too. And a channel's Tools panel is opened by the same gear, with no word beside it, called Settings to whoever
@@ -82,7 +82,9 @@ try {
   const head = await headButtons(page);
   const acts = await page.locator('.view:not([hidden]) .view-head .head-acts button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()));
   expect(`the head's right to hold Copy link, Pin and the gear alone, got ${acts.join(' | ')}`, acts.join(' | ') === 'Copy link | Pin | Page settings');
-  expect(`no button of the head for a new pipeline, Smart connect or the layout, got ${head.join(' | ')}`, !head.some((one) => /^(New pipeline|Smart connect|Layout)/.test(one)));
+  expect(`no button of the head for Smart connect, the layout or a switch, got ${head.join(' | ')}`, !head.some((one) => /^(Smart connect|Layout|Builds, tests and deploys|Telemetry)/.test(one)));
+  const news = await page.locator('.view:not([hidden]) .pipelines-page .view-new').evaluateAll((all) => all.map((one) => one.closest('.view-head') !== null && one.closest('.head-acts') === null));
+  expect(`one New, the table's, beside its filter, sort and search, got ${JSON.stringify(news)}`, news.length === 1 && news[0]);
   // In the page's head, or over the drawer while the drawer is open beside it (card 1013).
   const gear = actsOf(page, page.locator('.view:not([hidden]) .view-head .head-acts')).getByRole('button', { name: 'Page settings', exact: true });
   expect(`the gear called Settings to whoever points at it, got ${await gear.getAttribute('title')}`, (await gear.getAttribute('title')) === 'Settings');
@@ -98,7 +100,7 @@ try {
   expect(`View settings, then Pipelines, then Pin, and Activity last, got ${headings.join(' | ')}`, headings.join(' | ') === 'View settings | Pipelines | Pin | Activity');
   const view = groups[0].lines;
   expect(`Layout first among the view's settings, and nothing of a table of the daemon's alone, got ${said}`, view[0].startsWith('Layout') && !view.some((one) => /^(Dependencies|Copy link to view)/.test(one)));
-  expect(`New pipeline that fills a table and Smart connect… under Pipelines, got ${said}`, groups[1].lines.join(' | ') === 'New pipeline that fills a table | Smart connect…');
+  expect(`New pipeline that fills a table and Smart connect… under Pipelines, got ${said}`, groups[1].lines.join(' | ') === 'New pipeline that fills a table | Smart connect… | Builds, tests and deploys | Telemetry…');
   expect(`the project's Activity and Measurements under Activity, got ${said}`, groups[3].lines.join(' | ') === 'Activity of Shop | Measurements of Shop');
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/pipelinesettings-2-panel-${scheme}.png` });

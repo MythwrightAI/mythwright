@@ -2,7 +2,7 @@
 // again as a round of one begins or ends (a file's Sync now among them) or a row of the project's `fills` changes,
 // never on a timer (`useFills`); and what their drawer opens
 // (`pipelinedrawer.tsx`): Edit (its contract, as TOML, checked as it is
-// saved), Runs (its rounds) and Diff › (what a round wrote: rows added,
+// saved), Runs (`fillruns.tsx`: a table of what each round wrote) and Diff › (what a round wrote: rows added,
 // changed with each field's was and now, and removed, each with Restore
 // where it is in the Trash).
 
@@ -10,15 +10,14 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ApiError, call } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { FILLS_TABLE, NEW_CONTRACT, diffOf, readFills, roundWords } from '../fills.ts';
+import { FILLS_TABLE, NEW_CONTRACT, diffOf, readFills } from '../fills.ts';
 import type { Diff, Fill, Round, Said } from '../fills.ts';
 import { restore } from '../trash.ts';
 import { attempt, drawer, toast } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
-import { ago, classes } from '../util.ts';
+import { ago } from '../util.ts';
 import { whatIs } from './running.tsx';
-import { placeFrom, placing } from './sametab.tsx';
 
 /** A project's pipelines that fill, read as the page is drawn and again as one of their rounds ends or their rows change. */
 export function useFills(project: string): Fill[] | null {
@@ -41,27 +40,6 @@ function open(title: string, body: () => ComponentChildren): Drawer {
   const mine: Drawer = { title, body };
   drawer.value = mine;
   return mine;
-}
-
-/** A pipeline's rounds, the latest first, each opening its diff or its run: in the place of `within` where that is shown in a table's place. */
-export function Rounds({ fill, within }: { fill: Fill; within: string | null | undefined }) {
-  if (fill.rounds.length === 0) return <p class="faint">No rounds yet: nothing it hears has been said since it was set.</p>;
-  return (
-    <ul class="pipeline-rounds">
-      {fill.rounds.map((round) => (
-        <li key={round.run} class={classes('pipeline-round', round.status === 'failed' && 'failed')}>
-          <span class="faint">{ago(round.at)}</span>
-          <span class="pipeline-round-words">{roundWords(round)}</span>
-          <button type="button" class="link" onClick={() => showDiff(fill.name, round)}>
-            Diff ›
-          </button>
-          <button type="button" class="link" {...placing({ kind: 'run', id: round.run })} onClick={() => placeFrom({ kind: 'run', id: round.run }, within)}>
-            Run ›
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export function showDiff(name: string, round: Round): void {

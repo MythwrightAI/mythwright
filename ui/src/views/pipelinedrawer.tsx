@@ -4,8 +4,8 @@
 // be done with it. One that fills a table has its four steps (Source,
 // Reads, Shapes, Writes: what each came to today, a step that failed in
 // red with why, a round's Diff ›), Pause or Resume, Sync now where its
-// source is pulled from, Edit (its contract, `fills.tsx`) and Runs (its
-// rounds, each with its Diff › and its run). One that runs has what starts
+// source is pulled from, Edit (its contract, `fills.tsx`) and Runs (a table
+// of what each round wrote, each round's Diff and Run, `fillruns.tsx`). One that runs has what starts
 // it and its latest runs, each opening its page, and Run.
 //
 // It is drawn from what the page last read (`pipelinesNow`), which the page
@@ -46,13 +46,24 @@ import { ago, classes, when as whenAt } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { pressedIn } from './backline.tsx';
 import { showConnect } from './connect.tsx';
-import { editContract, Rounds, showDiff } from './fills.tsx';
+import { editContract, showDiff } from './fills.tsx';
+import { RunsOf } from './fillruns.tsx';
 import { tableTab } from './relation.tsx';
 import { signs } from './signs.tsx';
 import { whenForm } from './syncwhen.tsx';
 
 /** What the Pipelines page last read of a project's pipelines: what the drawer draws one of. */
-export const pipelinesNow = signal<{ project: string; fills: Fill[]; running: Running[]; tallies: Record<string, Tally>; called: (table: string) => string; applies: boolean; connects?: Connecting[] } | null>(null);
+export const pipelinesNow = signal<{
+  project: string;
+  fills: Fill[];
+  running: Running[];
+  tallies: Record<string, Tally>;
+  called: (table: string) => string;
+  applies: boolean;
+  connects?: Connecting[];
+  /** Which of the ready-made a pipeline that fills is, by its name: Builds, tests and deploys, or Telemetry (card 1100). */
+  ready?: (fill: string) => 'measuring' | 'telemetry' | null;
+} | null>(null);
 
 /** The drawers this opened: put away by it, and nobody else's. */
 const ours = new WeakSet<Drawer>();
@@ -149,7 +160,7 @@ function FillAbout({ project, fill, called, within, waiting }: { project: string
             Edit
           </button>
         )}
-        <button type="button" class="ghost" onClick={() => void (drawer.value = { title: `Runs of ${fill.name}`, body: () => <Rounds fill={fill} within={within} /> })}>
+        <button type="button" class="ghost" onClick={() => void (drawer.value = { title: `Runs of ${fill.name}`, body: () => <RunsOf project={project} name={fill.name} within={within} /> })}>
           Runs
         </button>
       </div>
