@@ -212,7 +212,7 @@ async function walk(browser, url, width, whole, problems) {
   await nav.getByText('general', { exact: true }).waitFor();
   const lying = await onScreen(panel, 'the side panel');
   expect(`some of the page to be left beside the side panel, to touch to put it away, and the panel reaches ${lying.x + lying.width} of ${width}`, lying.x + lying.width <= width - 40);
-  for (const name of ['Channels', 'Resources', 'Extensions', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
+  for (const name of ['Channels', 'Resources', 'Extensions', 'System']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
   await touchable(page.getByRole('button', { name: 'Collapse the side panel', exact: true }), 'what puts the side panel away');
   await seen('side-panel-channels');
   // Touching the page beside it puts it away.

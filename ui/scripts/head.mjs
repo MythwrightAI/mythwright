@@ -386,12 +386,12 @@ try {
   await page.waitForFunction(() => /^Ada · /.test(document.querySelector('.table-details .tools-group[data-heading="Last edited"] .table-details-lines')?.textContent?.trim() ?? ''));
   const grouped = (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
   expect(
-    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and what is done with it, the table as a file and one read in, its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
-    grouped.length === 5 &&
+    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and what is done with it, the table as a file and one read in, a chat about it (card 1105), its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
+    grouped.length === 6 &&
       /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Dependencies (On|Off) \| Load limit 50 per page \| Conditional colour None \| Chart \| Copy link to view$/.test(grouped[0]) &&
       /^Table settings: Rename… \| Rows written by People \| Save as type… \| Edit properties \d+ properties \| Automations \| View archived tickets \| Remove table…$/.test(grouped[1]) &&
-      grouped.slice(2, 4).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
-      /^Last edited: Ada · /.test(grouped[4]),
+      grouped.slice(2, 5).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Chat: Chat about this… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
+      /^Last edited: Ada · /.test(grouped[5]),
   );
   // Nothing moves as a line is pressed and what it opened is put away: the panel stays, with the table beside it.
   const [headBefore, tableBefore] = [await boxes(), await tableAt()];

@@ -190,8 +190,8 @@ try {
   await page.screenshot({ path: `${out}/buttons-2-not-allowed.png` });
   await closeDrawer(page);
 
-  // The folder added in Settings, as the owner.
-  await page.getByRole('button', { name: 'System', exact: true }).click();
+  // The folder added in System, as the owner.
+  await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
   await settingsAt(page, 'files');
   const panel = page.locator('.folders-setting');
   await panel.getByRole('heading', { name: 'Files of this machine', level: 2 }).waitFor();

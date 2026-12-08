@@ -19,7 +19,7 @@ export function workspacePart({ page, expect, listed, footDoes }) {
   const removal = page.getByRole('region', { name: 'Remove this workspace', exact: true });
   const named = part.getByLabel('Name', { exact: true });
   const settingsOf = async (nav, name) => {
-    await footDoes(nav, 'Settings');
+    await footDoes(nav, 'System');
     await listed(() => named.inputValue(), name, 'the part of Settings to be of the workspace showing');
     // Opened from the menu, it is what is in view.
     await listed(
@@ -29,8 +29,8 @@ export function workspacePart({ page, expect, listed, footDoes }) {
     );
   };
   const closeSettings = async () => {
-    await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
-    await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Close System', exact: true }).click();
+    await page.locator('.tabs .tab', { hasText: 'System' }).waitFor({ state: 'detached' });
   };
   // The part by its boxes: nothing of it lies over anything else of it, all of it is inside it, it is inside the
   // window across, and nothing scrolls sideways.
@@ -131,8 +131,8 @@ export async function mayNot({ browser, page, url, out, expect, problems, USUAL 
   const menu = less.getByRole('menu', { name: 'Workspace', exact: true });
   await menu.waitFor();
   const lines = (await menu.getByRole('menuitem').allInnerTexts()).map((line) => line.trim()).join(' | ');
-  expect(`somebody who may not change workspaces to be offered Settings and Log out and nothing new, got "${lines}"`, lines === 'Settings | Log out');
-  await menu.getByRole('menuitem', { name: 'Settings', exact: true }).click();
+  expect(`somebody who may not change workspaces to be offered System and Log out and nothing new, got "${lines}"`, lines === 'System | Log out');
+  await menu.getByRole('menuitem', { name: 'System', exact: true }).click();
   const said = less.getByRole('region', { name: 'Workspace', exact: true });
   await said.waitFor();
   await said.locator('.space-settings-name strong').waitFor();
