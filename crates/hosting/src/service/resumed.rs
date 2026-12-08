@@ -2,6 +2,7 @@
 //! nothing is to look after them.
 
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
@@ -80,6 +81,7 @@ impl Hosting {
                 over: Cancel::new(),
                 log: self.inner.logs.path("services", &name).to_string_lossy().into_owned(),
                 spoken: Mutex::default(),
+                forgotten: Arc::default(),
             });
             self.inner.services.lock().expect("hosting lock").insert(name, service.clone());
             match alive {
@@ -106,8 +108,15 @@ impl Hosting {
         Ok(adopted)
     }
 
+    /// Nothing looks after `name` any more, and nothing is kept of it: not
+    /// even what its supervisor, late, keeps of it after this.
     pub(crate) async fn forget_service(&self, name: &str) {
-        self.inner.services.lock().expect("hosting lock").remove(name);
+        let forgotten = self.inner.services.lock().expect("hosting lock").remove(name);
+        // Marked before the row is deleted: a save asked after the delete
+        // finds the mark, and one asked before it is deleted with it.
+        if let Some(service) = forgotten {
+            service.forgotten.store(true, Ordering::SeqCst);
+        }
         let name = name.to_string();
         let _ = self
             .inner

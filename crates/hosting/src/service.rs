@@ -13,6 +13,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -199,6 +200,11 @@ pub(crate) struct Service {
     pub over: Cancel,
     /// Where its output is written.
     pub log: String,
+    /// Set as it is forgotten: what its supervisor keeps of it after that,
+    /// late on a busy machine, is not kept, or a restart would find again
+    /// a service nobody looks after (card 101). Read where the row is
+    /// written, on the database's one thread, so the two cannot cross.
+    pub forgotten: Arc<AtomicBool>,
     /// Its port spoken for, where it was given one and for as long as
     /// this factory looks after it ([`ports`]): its program takes the
     /// port a while after it is given, and again each time it is started
@@ -428,11 +434,15 @@ impl Hosting {
             self.inner.journal.now_ms(),
             service.project.clone(),
         );
+        let forgotten = service.forgotten.clone();
         let _ = self
             .inner
             .journal
             .db()
             .call(move |connection| {
+                if forgotten.load(Ordering::SeqCst) {
+                    return Ok(0);
+                }
                 connection.execute(
                     "INSERT OR REPLACE INTO services
                      (name, instance, spec, cwd, port, status, proc, restarts, updated, project)
@@ -497,6 +507,7 @@ impl Hosting {
             over: Cancel::new(),
             log: self.inner.logs.path("services", name).to_string_lossy().into_owned(),
             spoken: Mutex::new(spoken),
+            forgotten: Arc::default(),
         });
         self.save(&service, &proc.saved()).await;
         self.inner.services.lock().expect("hosting lock").insert(name.to_string(), service.clone());
