@@ -99,6 +99,13 @@ impl Collections {
                 let model = self.also_for(collection, say.first().map(|said| &said.source));
                 let table = collection.clone();
                 let paired = !typed::depends::reversed(&table.fields).is_empty();
+                // What a card waits on, changed, is changed under the turn every board's changes take (`crate::across`).
+                let crossing = paired && crate::across::may_change(&table, record, &say);
+                let _across = match crossing {
+                    true => Some(self.holding_across().await?),
+                    false => None,
+                };
+                let across = crossing.then(|| self.across.clone());
                 let written = self.rows(&collection.project).write(move |writing| {
                     let mut row = row;
                     let before = match paired || model.is_some() || crate::earlier::asks(&say) {
@@ -107,8 +114,15 @@ impl Collections {
                     };
                     let others = match paired {
                         true => {
-                            match crate::depended::in_step(writing, &table, &mut row, before.as_ref(), &say)?
-                            {
+                            let across = across.as_ref();
+                            match crate::depended::in_step(
+                                writing,
+                                &table,
+                                &mut row,
+                                before.as_ref(),
+                                &say,
+                                across,
+                            )? {
                                 crate::depended::Kept::Ring(ring) => return Ok(Err(ring)),
                                 crate::depended::Kept::Others(others) => others,
                             }
@@ -130,6 +144,15 @@ impl Collections {
                     watched.said(writing, &table, &row)?;
                     if let Some(model) = model {
                         model(writing, &row, before)?;
+                    }
+                    if let Some(across) = &across {
+                        crate::across::keep(
+                            writing,
+                            across,
+                            &table,
+                            &row,
+                            others.iter().map(|(other, ..)| other),
+                        );
                     }
                     for (other, held, said) in others {
                         let said = vec![said];

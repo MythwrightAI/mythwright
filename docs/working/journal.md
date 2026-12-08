@@ -117,6 +117,20 @@ each point and restarted, then compared with a run never stopped.
   check the card and its events share a journal (`one_write` in the API
   suite's `main.rs`); the journal suite checks every level (`kept.rs`).
 
+## A write is one journal's
+
+- A write is one transaction of one journal's database, on that
+  database's thread. Rows of two projects whose journals keep their
+  records are in two files, and nothing writes them as one: not even a
+  database attached to the connection, since in WAL each file of a
+  transaction is committed alone and a stop between them keeps one.
+- So nothing that must stay in step is stored on both sides of two
+  projects. A card waiting on a card of another board (card 1079) keeps
+  the link on the waiting card alone; the reverse is read as it is asked
+  for (`studio::across`), and what the other project is told of it is an
+  event said in its journal after the write is kept, with a look at start
+  behind it (`board.md`, *Waiting on a card of another board*).
+
 ## Event numbers
 
 - The journal numbers events itself (`journal::numbered`). An events table

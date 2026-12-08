@@ -334,6 +334,7 @@ page commands/up.md
 page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
+page events/after.again.md
 page events/agent.output.md
 page events/agent.planned.md
 page events/agent.signin.added.md
@@ -375,6 +376,8 @@ page events/board.item.held.md
 page events/board.item.moved.md
 page events/board.item.pressed.md
 page events/board.item.removed.md
+page events/board.item.stays.md
+page events/board.item.unringed.md
 page events/board.item.updated.md
 page events/bookmark.kept.md
 page events/bookmark.missing.md

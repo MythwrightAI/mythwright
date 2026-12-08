@@ -69,6 +69,12 @@ pub fn between(before: &Rows, after: &Rows) -> Vec<String> {
             after.blocked_start.as_deref().unwrap_or("allow")
         ));
     }
+    if before.freed != after.freed {
+        said.push(format!(
+            "made a card freed `{}`",
+            after.freed.as_deref().unwrap_or(typed::depends::Freed::WORDS[0])
+        ));
+    }
     if before.channel != after.channel {
         said.push(match &after.channel {
             Some(channel) => format!("made the fleet report in #{channel}"),

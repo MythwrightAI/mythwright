@@ -232,6 +232,10 @@ pub struct Rows {
     /// begun does (`blocked_start`, `typed::depends::Start`), where the
     /// board has dependencies: the board's file says it.
     pub blocked_start: Option<String>,
+    /// What becomes of a card in Backlog once the last card it waits on is
+    /// done (`freed`, `typed::depends::Freed`): `ready` where the board moves
+    /// it there, as whoever applies the file may; nothing for the usual.
+    pub freed: Option<String>,
     pub tables: Vec<Table>,
 }
 
@@ -323,6 +327,9 @@ pub fn body(rows: &Rows) -> String {
     }
     if let Some(start) = &rows.blocked_start {
         let _ = writeln!(out, "blocked_start = {}", quoted(start));
+    }
+    if let Some(freed) = &rows.freed {
+        let _ = writeln!(out, "freed = {}", quoted(freed));
     }
     for table in &rows.tables {
         if table.unnamed > 0 {
@@ -654,6 +661,15 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
                     Err(_) => wrong.push(format!("line {line}: {}", typed::depends::Start::wrong(&word))),
                 }
             }
+            ("freed", Top::Value(toml::Value::String(word))) if kind.columns => {
+                match typed::depends::Freed::read(&word) {
+                    Ok(freed) => said.rows.freed = (freed != typed::depends::Freed::WORDS[0]).then(|| freed.into()),
+                    Err(wrong_word) => wrong.push(format!("line {line}: {}", wrong_word.message)),
+                }
+            }
+            ("freed", _) if kind.columns => {
+                wrong.push(format!("line {line}: {}", typed::depends::Freed::wrong("a list")))
+            }
             ("blocked_start", other) if kind.columns => {
                 let other = match other {
                     Top::Value(value) => written(&kept(value)),
@@ -664,9 +680,9 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
             (name, value) => match kind.tables.iter().position(|table| *table == table_called(name)) {
                 None => {
                     let said = kind.tables.iter().map(|table| said_as(table));
-                    let tops = ["kind", "name", "version", "columns", "colours", "channel", "blocked_start"];
+                    let tops = ["kind", "name", "version", "columns", "colours", "channel", "blocked_start", "freed"];
                     let near = nearest(name, said.clone().chain(tops.into_iter().filter(|top| match *top {
-                        "columns" | "colours" | "blocked_start" => kind.columns,
+                        "columns" | "colours" | "blocked_start" | "freed" => kind.columns,
                         "channel" => kind.channel,
                         _ => true,
                     })));

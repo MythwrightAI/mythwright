@@ -70,6 +70,8 @@ export interface Field {
   depends?: boolean;
   /** Of a board's dependency, what moving a blocked card to Doing does: `warn` or `refuse`; nothing for `allow`. */
   blocked_start?: string;
+  /** Of a board's dependency, what becomes of a card freed, and who chose it (`crossboard.ts`). */
+  freed?: { to: string; by: string };
   /** Of a button, what a press of it does (`buttons.ts`); a button with nothing said opens its row in the drawer. */
   button?: Button | Button[] | null;
 }

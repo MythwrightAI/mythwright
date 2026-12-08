@@ -664,6 +664,24 @@ impl Collections {
                 })
                 .await
             }
+            // Who chooses that a freed card is moved is who the bot moves it as, each time (`crate::freed`).
+            Change::Freed(said) if was.depends && table.name == crate::board::BOARD => {
+                by.require(plain::SCOPE)?;
+                by.require("board:write")?;
+                let to = typed::depends::Freed::read(&said)?;
+                let freed = (to != typed::depends::Freed::WORDS[0]).then(|| typed::depends::Freed {
+                    to: to.to_string(),
+                    by: by.key.as_ref().map_or_else(|| by.actor(), |key| format!("key:{key}")),
+                });
+                self.reshape(&table, by, move |table| {
+                    let Some(one) = table.fields.iter_mut().find(|one| one.name == of && one.depends) else {
+                        return Err(moved_on(table));
+                    };
+                    one.freed = freed;
+                    Ok(Done::of(&of, "freed"))
+                })
+                .await
+            }
             // A button gives nothing: what it does is done as whoever presses it, with what they may do.
             Change::Button(said) => {
                 Self::shapes(&table, by)?;
@@ -708,6 +726,9 @@ impl Collections {
             }
             Change::BlockedStart(_) => Err(Error::invalid(format!(
                 "`{field}` of `{name}` is not what a row waits on: `blocked_start` is said of a table's dependencies"
+            ))),
+            Change::Freed(_) => Err(Error::invalid(format!(
+                "`{field}` of `{name}` is not what a card waits on: `freed` is said of a board's dependencies"
             ))),
         };
         changed.map(|(table, _)| table)

@@ -399,7 +399,8 @@ async fn column_add(
 /// a press of a button does (`button`), the colour of each option of a
 /// choice (`colours`: `{"failed": "red"}`, `null` for as declared), what it and
 /// its options say of themselves (`description`, `descriptions`, `labels`), or of
-/// a board's dependency what moving a blocked card does (`blocked_start`), or of a relation whether the
+/// a board's dependency what moving a blocked card does (`blocked_start`) and what becomes of a card freed
+/// (`freed`), or of a relation whether the
 /// rows it names show the rows that name them (`shown_on`, card 851) and as what chart (`shown_chart`, card 886).
 async fn column_change(
     State(app): State<App>,
@@ -421,6 +422,7 @@ async fn column_change(
         _ if body.get("blocked_start").is_some() => {
             Change::BlockedStart(text(&body, "blocked_start").unwrap_or("").into())
         }
+        _ if body.get("freed").is_some() => Change::Freed(text(&body, "freed").unwrap_or("").into()),
         (Some(Value::Null), None, None) => Change::Label(None),
         (Some(Value::String(label)), None, None) => Change::Label(Some(label.clone())),
         (None, Some(kind), None) => Change::Kind { kind: kind.to_string(), of: of() },

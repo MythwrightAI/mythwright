@@ -106,6 +106,66 @@ reviews, segments and its tables) is in `fleet.md`.
   (`depends::ring`, with cases in the studio suite's `depends.rs`). A card
   taken away is left named where it was, as any relation's is, and given
   back from the Trash both sides are whole again.
+- **Waiting on a card of another board** (card 1079): `after` may name a
+  card of another project's board, where whoever names it may read that
+  board (and that card, `may_read_row`) as well as change this one
+  (`Collections::may_name_elsewhere`, asked before `pointed`, which takes
+  such a card as there). One they may not read and one that is not there
+  are refused in the same words, with nothing written.
+  - **Only the waiting card keeps the link.** The other card's `blocking`
+    is never written: the two cards' rows are in two projects' journals
+    wherever those keep their records, and one write is one transaction of
+    one database (`journal.md`, *A write is one journal's*). What waits on
+    a card from other boards is read as it is asked for
+    (`Collections::waiting_elsewhere`, `Board::across`,
+    `GET /api/board/items/{id}/across`), as Linked entries are; a card the
+    reader may not read is `{ "id", "hidden": true }` of what it waits on
+    and `{ "hidden": true }` of what waits on it, never a title or column.
+    The waiting card's own `after` still holds the other card's id, which
+    whoever reads the waiting card reads; the history of a move begun while
+    blocked names it as `a card of <project>'s board`, not by its title.
+  - **What every card waits on** is held in memory (`studio::across`),
+    read from every board the first time it is asked for, and kept by each
+    write that may change it (`across::may_change`, `across::keep` in the
+    write's `once_kept`). Every such write takes one turn for the whole
+    factory first (`Collections::holding_across`), after the record's own
+    turn and never before one: so a ring across boards is walked
+    (`depended::in_step`, a card of another file followed by what it was
+    last kept to wait on) with nothing changing under it. A card taken
+    away is let go of under the same turn (`Board::remove`); a card given
+    back from the Trash takes it too, and leaves out of what it waits on
+    any card that would wait on it in a ring by now
+    (`depended::unringed`, `let_go`), said in its history in the write
+    that gives it back (`board.item.unringed`).
+  - **Moved, or taken away**, a card's waiters on other boards are told
+    `after.again` in their own projects' journals once the move is kept
+    (`Board::came_to`, `tell_elsewhere`). That is a second write: a daemon
+    stopped between the two leaves it unsaid, which the look `std/cards`
+    takes at every card that says it waits as it comes up holds, and
+    `Board::settle` says it again of each card written about when the
+    daemon stopped.
+  - **Who reads it**: `board.after` (what the fleet's round waits for,
+    `after.clear`) and `blocked_start` (`Board::blocking`) take a card of
+    another board as waited on until it is in its own board's last column.
+    What reads only its own board's, and says so: a plan's
+    `tickets.placed` (it names the cards it makes), the Order view (a card
+    it waits on that is not on the board is placed by the rest), the merge
+    train and `std/merge`'s fixer (they read `fixes`, which names only the
+    board's own), `board.held` and `board.came`'s `holds` (cards of the
+    same board; one of another is told by `after.again`).
+  - **A card freed** (`freed` on the board's `after`, `typed::depends::Freed`:
+    `stays`, the usual, or `ready`, with who chose it): once the last card a
+    card waits on comes to its own board's last column, a card of a board
+    that says `ready`, in Backlog (or the board's first column,
+    `depends::freed_from`), is moved to Ready by the factory's bot as whoever
+    chose it, asked again each time (`Board::free`, `FREED_BY` as its
+    `through`, so its history says the bot moved it and why). Where they are
+    nobody any more or may not move it, it stays and its history says why
+    (`board.item.stays`). Chosen with `PATCH …/fields/after` `{ "freed": … }`,
+    `mw table column <project> board after --freed ready`, the board's file
+    (`freed`) or the Dependencies part of its Tools panel; said in Ready's
+    rules (`served::rules`). API suite `waitsacross.rs`; client
+    `waitsacross.mjs`.
 - A board from before `blocking` is given it as the daemon starts
   (`Collections::grow` pairs `after` with it and fills it from what each
   card waits on, in the grow's write, `paired` of `collection.grown`); a

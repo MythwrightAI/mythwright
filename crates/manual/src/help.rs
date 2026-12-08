@@ -283,6 +283,16 @@ says shop-5 is a fix for shop-2, which a comparison counts. A card named
 there has to be on the board, and whoever names it has to be able to read
 it. A feature's plan fills the `after` of each card it makes.
 
+`after` may also name a card of another project's board that whoever
+names it may read (`{cli} board set shop-3 after=office-7`): it waits
+until that card is in its own board's last column, and the fleet reads it
+so. The other card keeps nothing of it; what waits on it from other boards
+is read as it is asked for, and a card one may not read is said only as
+that. A ring across boards is refused. Where the board says so (`{cli}
+table column shop board after --freed ready`), a card in Backlog (or the
+board's first column) whose last such card is done is moved to Ready by
+the factory's bot, as whoever chose that may, asked again each time.
+
 A card sent back as often as its stage's `rounds` allows is left for a
 person. `{cli} board move <card> doing --give 1` gives that card alone one
 more: it goes back to whoever worked it, told what `--note` says and what

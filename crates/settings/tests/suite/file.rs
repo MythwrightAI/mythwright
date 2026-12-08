@@ -67,7 +67,7 @@ fn record(number: i64, data: Value) -> Record {
 }
 
 fn rows_of(tables: Vec<file::Table>) -> Rows {
-    Rows { columns: None, colours: None, tables, channel: None, blocked_start: None }
+    Rows { columns: None, colours: None, tables, channel: None, blocked_start: None, freed: None }
 }
 
 fn team() -> &'static file::Kind {
@@ -272,6 +272,7 @@ fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none
         tables: Vec::new(),
         channel: None,
         blocked_start: None,
+        freed: None,
     };
     let text = file::render(board, "shop", 2, &rows);
     assert!(text.contains("version = 2\ncolumns = [\"ready\", \"done\"]\n"), "{text}");

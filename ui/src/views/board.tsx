@@ -30,7 +30,8 @@ import { columns as columnsOf, goesBy, keptIn, knownBy, layouts as layoutsOf, of
 import type { Change, Field, Layout, Named, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
-import { blockersOf, dependsOf } from '../blocked.ts';
+import { BEGUN, blockersOf, dependsOf, namedIn } from '../blocked.ts';
+import { acrossKnown, readAcross } from '../crossboard.ts';
 import { moveBlocked } from './blockedask.tsx';
 import { CardKind } from './cardkind.tsx';
 import { CardTypes, useKinds } from './cardtypes.tsx';
@@ -555,11 +556,14 @@ export function BoardView({ project }: { project: string }) {
   };
   const blockersNow = (item: Item) => blockersOf(item.more, depends, known, board.columns.at(-1));
   // A card moved by hand, shown moved at once: asked first or told after where it is blocked (`blockedask.tsx`), and
-  // put back where it was where the move was not made.
+  // put back where it was where the move was not made. One that waits on cards of other boards has them read first,
+  // as the person may read them, where it is begun (`crossboard.ts`).
   const moveOne = async (id: string, column: string, before: string | null) => {
     const card = board.items.find((one) => one.id === id);
     if (!card) return;
-    await moveBlocked(card, column, depends, blockersNow(card), async () => {
+    const away = depends && column === BEGUN && namedIn(card.more?.[depends.by]).some((one) => !known(one)) ? await readAcross(id).catch(() => null) : null;
+    const knownAway = (one: string) => known(one) ?? acrossKnown(away, one);
+    await moveBlocked(card, column, depends, blockersOf(card.more, depends, knownAway, board.columns.at(-1)), async () => {
       byHand.current = id;
       // Show the move at once; what the change answers, and the word that follows, confirm it.
       setBoard((was) => was && { ...was, items: moved(was.items, id, column, before) });
