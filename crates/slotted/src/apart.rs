@@ -59,7 +59,7 @@ pub const TABLES: &[(&str, Told)] = &[
 /// for the write that queues one. Read in that write from what the
 /// database keeps of the slot, so it is what the rows say and nothing
 /// handed in. The empty text where the slot is no project's.
-pub(crate) fn of_slot(n: usize) -> String {
+pub fn of_slot(n: usize) -> String {
     format!("coalesce((SELECT project FROM slots WHERE name = ?{n}), '')")
 }
 

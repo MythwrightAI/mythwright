@@ -265,7 +265,7 @@ list, never those after it (the `layers` gate):
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-`agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+`slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
 `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
@@ -306,6 +306,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `sources`: where a table's rows come from beside an event: a file of a project read as rows, and smart connect, which makes one a table from a contract an agent proposes and a person approves, once or kept in sync (a round by its key each Sync now, and by itself on a timer, at a time of day or as the file changes).
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program; the words the agents tell an agent, declared (`prompts`).
+- `slotted`: the agents' slots and turns as plain values and as their rows: what each is, how its row is read, whose it is, what a copy or a move carries of them; `agents` offers each under its old name.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `ran`: a page's blocks of code run behind the wall with no network, held to limits; the last run of each kept with its page.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).

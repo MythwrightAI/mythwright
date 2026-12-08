@@ -15,7 +15,7 @@ use runner::{Downgraded, ProcessFilter};
 use studio::Studio;
 
 /// Refuses `by` changing the slot `name` where `by` is that agent.
-pub(crate) fn not_its_own(name: &str, by: &Principal) -> Result<()> {
+pub fn not_its_own(name: &str, by: &Principal) -> Result<()> {
     if by.kind != PrincipalKind::Agent || by.id != name {
         return Ok(());
     }
@@ -31,7 +31,7 @@ pub(crate) fn not_its_own(name: &str, by: &Principal) -> Result<()> {
 /// (`agent:<name>`, which `agent.ensure` writes) and is called after the
 /// row, as `real` finds it. The engine is held only as long as it is
 /// there: it holds the studio, and would be held by it for good.
-pub(crate) fn install(studio: &Studio, engine: Downgraded) {
+pub fn install(studio: &Studio, engine: Downgraded) {
     studio.collections.own_rows_with(std::sync::Arc::new(move |agent, record| {
         let engine = engine.upgrade();
         Box::pin(async move {

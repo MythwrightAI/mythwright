@@ -59,7 +59,7 @@ the stand-in program (`crates/hosting/standin`).
   is kept: `ensure` refuses only a slot that does not yet exist. Nothing may
   tell the two apart by name; an actor says its kind (`agent:`, `bot:`).
 - An agent never changes its own slot, even within what it holds: a slot is
-  set by a person or another agent (`own::not_its_own` in `crates/agents/src/own.rs`).
+  set by a person or another agent (`own::not_its_own` in `crates/slotted/src/own.rs`).
 - A slot made before walls existed has none until told (the column's
   default; `ensure` gives a new one a wall). Do not wall them in a migration:
   their programs were never run behind one.

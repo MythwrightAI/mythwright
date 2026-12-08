@@ -15,7 +15,7 @@ ceilings, one test binary per crate) are at the end.
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-  `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
@@ -118,8 +118,14 @@ ceilings, one test binary per crate) are at the end.
   handed to whoever may or may not be told what set it off (`handed`),
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
-  kept beside the rows (`beside`). `runner` re-exports it
-  (`runner::ProcessInfo`, `runner::copy`). Something new of the
+  kept beside the rows (`beside`). Since card 1134 also the runner's plain
+  values it names in its own modules: why an action did not succeed and
+  what it answers (`acted`), what an apply asks and answers (`applying`),
+  what a behaviour decided each step as (`decided`), how a step came out
+  (`stepped`), where words are found (`words`) and who looks after what is
+  applied at the top (`supervisors`), each offered by `runner` where it
+  was (`runner::ActionError`, `runner::Apply`, `runner::words`, …).
+  `runner` re-exports it (`runner::ProcessInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
 - **`people`**: accounts and sessions, invitations to register,
@@ -431,6 +437,21 @@ ceilings, one test binary per crate) are at the end.
   listed and handed (`signins`: `SignIn`, `Pool`, `Handed`), the keys a
   turn is handed (`keys::Keys`) and what a program sees of the device
   (`walled::seen`).
+- **`slotted`** (card 1134): the agents' slots and turns as plain values
+  and as their rows: a slot and what to make one be (`slot`: `Config`,
+  `Provider`, `Slot`, `SlotSpec`, `SLOT`, `read_slot`), a turn asked and as
+  it is kept (`turns`), how a turn came out (`together`), where turns are
+  kept and what is known of them in memory (`filed`), the turns in hand of
+  a channel kept to its members (`kept`), what an agent has in hand
+  (`athand`), whose each row of the agents' tables is (`apart`), what a
+  move and a copy carry of them (`moved`, `copy`), an external agent's
+  plain values (`external`), where an agent of no project works
+  (`placed`), what taking one away came to (`removed`), a package that came
+  beside the installed one (`installed`), and the rows an agent is brought
+  up by (`own`). Split out of `agents` when that was at its ceiling;
+  `agents` offers each under the name it had (`agents::Slot`,
+  `agents::apart`, …), and its suite holds their cases. What is a plain
+  value or a row of the agents' that needs no `Agents` goes here.
 - **`agents`**: agent slots, turns, dispatch, walls, keys and sign-ins,
   which packages are installed and the actions they bring
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.

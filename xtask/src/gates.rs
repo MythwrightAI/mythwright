@@ -174,6 +174,7 @@ const LAYERS: &[&[&str]] = &[
         "analytics",
         "sources",
     ],
+    &["slotted"],
     &["agents", "behaviours", "ran"],
     &["gateway"],
     &["folders", "precompiled"],

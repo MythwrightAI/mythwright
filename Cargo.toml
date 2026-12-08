@@ -66,6 +66,7 @@ topics = { path = "crates/topics" }
 automations = { path = "crates/automations" }
 requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
+slotted = { path = "crates/slotted" }
 agents = { path = "crates/agents" }
 behaviours = { path = "crates/behaviours" }
 ran = { path = "crates/ran" }
