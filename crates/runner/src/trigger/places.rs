@@ -1,8 +1,11 @@
 //! Where a handler begins among the events: a place in each journal it
 //! hears, given when the text that brings it is taken.
 
+use std::collections::HashMap;
+
 use journal::Places;
-use runs::{Shape, TriggerSource};
+use runs::delivery::Expected;
+use runs::{Shape, Trigger, TriggerSource, holes};
 
 use super::everywhere;
 use crate::engine::{Engine, Live};
@@ -37,6 +40,30 @@ pub(crate) async fn prepare_from(engine: &Engine, live: &Live, from: &Places) {
     for (handler, journal, seq) in places_from(engine, live, &live.shape(), from).await {
         let _ = engine.inner.store.set_place(&live.id, &handler, &journal, seq).await;
     }
+    // From here it may be said to be listening: whoever waits for what an
+    // event set off waits for its handlers too, until each is on the index.
+    let coming: HashMap<String, Vec<Expected>> = live
+        .shape()
+        .triggers
+        .iter()
+        .map(|trigger| (trigger.name.clone(), expected(engine, live, trigger)))
+        .collect();
+    live.listening.lock().expect("live lock").coming = coming;
+}
+
+/// Says the handler `trigger` of `live` is coming to listen in each journal
+/// it hears ([`runs::delivery::Expected`]), until what this gives back is
+/// dropped: by the handler, once it is on the index there, or as it ends.
+/// What it hears is said where it is known before it listens: one that
+/// names a setting there is taken to hear everything until then.
+pub(crate) fn expected(engine: &Engine, live: &Live, trigger: &Trigger) -> Vec<Expected> {
+    let TriggerSource::Event(pattern) = &trigger.source else { return Vec::new() };
+    let hears = (!holes::has_holes(pattern)).then_some(pattern.as_str());
+    let journals = engine.hears_from(live, everywhere(trigger));
+    journals
+        .iter()
+        .map(|journal| engine.inner.delivery.of(journal).expect(&live.id, &trigger.name, hears))
+        .collect()
 }
 
 /// Where a handler brought now begins, in each journal there is: now,

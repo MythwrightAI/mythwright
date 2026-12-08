@@ -77,6 +77,7 @@ pub use crate::found::Grain;
 use crate::found::{Found, Tried, Went};
 
 mod overtaken;
+mod paced;
 mod passed;
 use overtaken::{Next, Since, shut};
 use passed::Passed;
@@ -742,7 +743,8 @@ async fn listen<S: Scenario>(
                             _ => Instant::now(),
                         };
                         play.looked = Some((came, same_since));
-                        let pace = scenario.pace();
+                        // The scenario's own while the harness holds something (`paced`).
+                        let pace = scenario.pace().holding(play.held > 0 || play.waited.is_none());
                         if silent >= pace.stuck || same_since.elapsed() >= NOWHERE {
                             // Judged only where it is at rest: nothing is
                             // under way but what was meant to be.

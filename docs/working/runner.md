@@ -256,9 +256,18 @@ happens when the daemon stops in the middle of any of this is in
   (its run ended; begun, where it takes turns by a key; or passed over),
   starting from its place. A wait is for the handlers on the index that
   the event is for, in every conductor, looked at again when one stops
-  listening, so one that takes its place is waited for too. Nothing is
-  kept; a wait ends with the daemon, and none begins while it holds new
-  work. Only the API's record routes wait, for tables that steer
+  listening, so one that takes its place is waited for too. And for the
+  handlers coming to the index (`delivery::Expected`): each is said to be
+  coming from where its places are fixed, before its instance is said to
+  be active, or from where it is started after a restart, until it is on
+  the index of each journal it hears or has ended, and an event of its
+  topic waits for it (whatever its `for:` comes to, which is not worked out
+  until then). Before, a write in that moment was answered at once: a
+  pipeline set on a project whose keeper had just begun was answered with
+  nothing yet there to fill it (card 1135;
+  `behaved::what_is_said_while_a_handler_takes_up_its_run_after_a_restart_is_waited_for_until_it_has_done_with_it`
+  makes the order). Nothing is kept; a wait ends with the daemon, and none
+  begins while it holds new work. Only the API's record routes wait, for tables that steer
   (`fleet.md`); a step never does, since its own handler may be the one
   that hears it.
 - A handler's run that fails does not fail its instance and does not run

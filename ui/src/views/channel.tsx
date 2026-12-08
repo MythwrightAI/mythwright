@@ -16,7 +16,6 @@ import type { Recalling } from '../recalled.ts';
 import { sayWriting, sentWriting, writing, writingAs, writingIn } from '../peopletyping.ts';
 import { Typing } from './typing.tsx';
 import { effect, signal } from '@preact/signals';
-import { mayChange } from '../holds.ts';
 import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, SAVED_WRITTEN, loadMessages, loadThread, me, messages, speaker, onChannelRemoved, openTab, projects, takeHint, threads, working } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
@@ -37,6 +36,7 @@ import { FailedRun } from './failedrun.tsx';
 import { isExternal } from '../external.ts';
 import { ArchivedHead, ArchivedLine } from './archivedpart.tsx';
 import { Topic } from './topic.tsx';
+import { ChannelSaid } from './channelsaid.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
@@ -301,20 +301,7 @@ export function ChannelView({ id }: { id: string }) {
           pinned.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
         }}
       >
-        {list && list.length === 0 && (
-          <Empty title="Nothing has been said here yet">
-            <span>
-              {agentsHere.length === 0
-                ? 'Add an agent, then ask it for something, for example to set up a new project.'
-                : `Say what you need. ${agentsHere[0]!.name} is listening.`}
-            </span>
-            {agentsHere.length === 0 && mayChange(me.value?.principal.scopes ?? [], false) && (
-              <button class="primary" onClick={() => setAdding(true)}>
-                Add an agent
-              </button>
-            )}
-          </Empty>
-        )}
+        <ChannelSaid id={id} list={list} agentsHere={agentsHere} onAdd={() => setAdding(true)} />
         {drawn.map(({ message, follows, earlier }, index) => (
           <MessageRow
             key={message.id}
