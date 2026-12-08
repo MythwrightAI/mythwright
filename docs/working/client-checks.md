@@ -1565,6 +1565,9 @@ part of itself; that one is not run alone.
   the page about the program at it) and what to say in a report; no ? at the top right; the palette's Open System at
   Version opening it; `/settings` and `/settings/devices` from before opening System, the bar then saying
   `/system/devices`; at 390 Version inside the screen, nothing over anything, nothing sideways (`system-*.png`).
+- `zonelist.mjs` (card 1117): System › Time's list of zones: the zone chosen marked by its ground alone, no border or
+  rule down its left; Tab from the box puts the keyboard on the first zone, its mark square and inside its line and the
+  list; at 1280 and 390 (`zonelist-*.png`).
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over
