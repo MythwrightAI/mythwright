@@ -150,12 +150,10 @@ try {
     const pointed = await look();
     expect(`${what} on a ground where it is pointed at, got ${JSON.stringify(pointed)}`, !pointed.ground);
     await page.mouse.move(0, 0);
-    // Reached by Tab from the control before it: the keyboard's ring shows.
-    await button.evaluate((one) => {
-      const all = [...document.querySelectorAll('button, [tabindex="0"], input')].filter((each) => each.offsetParent !== null);
-      all[all.indexOf(one) - 1]?.focus();
-    });
-    await page.keyboard.press('Tab');
+    // Reached with the keyboard in use (the grid's own keys move by cells, so the key is pressed and the button given the
+    // focus): the keyboard's ring shows.
+    await page.keyboard.press('Shift');
+    await button.focus();
     const reached = await look();
     expect(`${what} ringed once the keyboard reaches it, got ${JSON.stringify(reached)}`, reached.ring);
     await button.evaluate((one) => one.blur());
