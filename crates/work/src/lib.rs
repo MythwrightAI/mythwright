@@ -4,7 +4,9 @@
 //! taken up (`pressed`), the tickets a plan lists (`tickets`) and those
 //! that are things already (`gathered`), who is given a place (`pool`),
 //! what an agent's queue does (`queues`), and whose turn it is when agents
-//! talk something over (`discussed`).
+//! talk something over (`discussed`), who a step's work is named for
+//! (`named`), and what an agent's program remembered of a conversation
+//! (`remembered`).
 //!
 //! It stands on nothing in the workspace, and is below `kernel`, which
 //! offers each module under the name it always had (`kernel::cards`, …):
@@ -13,7 +15,9 @@
 pub mod cards;
 pub mod discussed;
 pub mod gathered;
+pub mod named;
 pub mod pool;
 pub mod pressed;
 pub mod queues;
+pub mod remembered;
 pub mod tickets;

@@ -32,10 +32,11 @@ import { DayPick } from './daypick.tsx';
 import { Editing, Shown } from './table.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
+import { fieldDescription } from '../described.ts';
 import { rowsOf } from './within.tsx';
 
 /** The rows, each a name and its value, of the list (`dl`) they are put in. */
-export function DocProps({ project, library, record, dirty }: { project: string; library: Collection; record: string; dirty: boolean }) {
+export function DocProps({ project, library, record, dirty, only, row: noun = 'document' }: { project: string; library: Collection; record: string; dirty: boolean; only?: (field: Field) => boolean; row?: 'document' | 'row' }) {
   // Kept by the tab, so that a document shown again has its properties from its first frame, and so the room its text
   // has under them, as the text is scrolled back where it was (`returned.tsx`).
   const [row, setRow] = useKept<Row | null>(`props:${record}`, null);
@@ -44,9 +45,10 @@ export function DocProps({ project, library, record, dirty }: { project: string;
   useEvents(RENAMING, (event) => renames(event, project, [library.name]) && read(), [project, library.name, record]);
   // The library's documents, for the tags they hold already.
   const all = rowsOf(project, library.name);
-  const fields = propsOf(library.fields);
+  // A row of a table (card 1048) shows what `only` lets through of its fields; a document what its library declares beyond its file.
+  const fields = only ? library.fields.filter((field) => !field.hidden && only(field)) : propsOf(library.fields);
   if (!row || fields.length === 0) return null;
-  const closed = closedWhy(me.value?.principal.scopes ?? [], library, dirty);
+  const closed = closedWhy(me.value?.principal.scopes ?? [], library, dirty, noun);
   const change = async (field: Field, next: unknown) => {
     if (JSON.stringify(next ?? null) === JSON.stringify(row.data[field.name] ?? null)) return;
     const done = await attempt(() => api.setRecord(row.id, { [field.name]: next }));
@@ -57,7 +59,7 @@ export function DocProps({ project, library, record, dirty }: { project: string;
   };
   return fields.map((field) => (
     <div key={field.name} class="doc-prop" data-prop={field.name}>
-      <dt class="faint" title={`${heading(field)}. ${keptWhere(field, library)}`}>{heading(field)}</dt>
+      <dt class="faint" title={noun === 'row' ? (fieldDescription(field) ?? heading(field)) : `${heading(field)}. ${keptWhere(field, library)}`}>{heading(field)}</dt>
       <dd>
         {names(field) ? (
           <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />

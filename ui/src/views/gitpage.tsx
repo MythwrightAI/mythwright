@@ -158,7 +158,7 @@ export function GitView({ project: id }: { project: string }) {
         <span class="grow" />
         <PageActs tab={{ kind: 'git', project: id, ...(shown && shown !== tabs[0] ? { at: shown.key } : {}) }} />
         {seen?.repository && (
-          <div class="view-tabs tabs-ruled git-tabs">
+          <div class="view-tabs tabs-ruled super-tabs git-tabs">
             <div class="view-tabs-list" role="tablist" aria-label="What is shown of the repository" ref={row} onWheel={sideways}>
               {tabs.map((tab) => (
                 <button

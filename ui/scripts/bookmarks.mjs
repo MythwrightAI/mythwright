@@ -146,6 +146,24 @@ try {
   expect('a plain card of the link’s words where the page said nothing of itself', (await bare.getAttribute('class')).includes('plain') && (await bare.locator('.bookmark-title').textContent()) === 'Nothing said');
   expect('the line of the link out of sight', await page.evaluate(() => [...document.querySelectorAll('.ProseMirror p')].every((p) => !p.textContent.startsWith('Queues') || p.offsetParent === null)));
 
+  // ---- each card laid out by its own width (card 1047): narrow, its picture on top across it; wide, at its side ------
+  const seen = new Set();
+  const laidByWidth = async (where) => {
+    const laid = await queues.evaluate((card) => {
+      const box = (one) => one.getBoundingClientRect();
+      const c = box(card), p = box(card.querySelector('.bookmark-picture')), w = box(card.querySelector('.bookmark-words'));
+      return { width: Math.round(c.width), picture: { x: p.x, y: p.y, width: p.width, bottom: p.bottom, right: p.right }, words: { x: w.x, y: w.y, right: w.right } };
+    });
+    const said = `${where}: ${JSON.stringify(laid)}`;
+    if (laid.width <= 460) {
+      seen.add('narrow');
+      expect(`a narrow card's picture on top across it (${said})`, laid.picture.bottom <= laid.words.y + 1 && laid.picture.width >= laid.width - 3);
+    } else {
+      seen.add('wide');
+      expect(`a wide card's picture at its side (${said})`, laid.picture.x >= laid.words.right - 1 && laid.picture.width < laid.width / 2);
+    }
+  };
+
   // ---- a feed: two to a line where the page is wide ----------------------------------------------------------------
   const boxes = async () => Promise.all([queues, pools, bare].map((card) => card.boundingBox()));
   let [one, two, three] = await boxes();
@@ -155,6 +173,7 @@ try {
   expect(`the third under the first (${JSON.stringify([one, three])})`, Math.abs(three.x - one.x) < 2 && three.y > one.y + one.height);
   const writerBox = await writer.boundingBox();
   expect(`the two filling the line (${JSON.stringify([writerBox, one, two])})`, Math.abs(one.x - writerBox.x) < 24 && two.x + two.width <= writerBox.x + writerBox.width + 1);
+  await laidByWidth('two to a line');
   await page.screenshot({ path: `${out}/bookmarks-1-feed.png`, clip: { x: one.x - 20, y: one.y - 60, width: Math.min(1100, two.x + two.width - one.x + 40), height: three.y + three.height - one.y + 120 } });
 
   // ---- one to a line where it is narrow ------------------------------------------------------------------------------
@@ -163,10 +182,12 @@ try {
   if (!(await writer.evaluate((editor) => editor.classList.contains('bookmarks-wide')))) {
     [one, two, three] = await boxes();
     expect(`one to a line, narrow (${JSON.stringify([one, two, three])})`, Math.abs(one.x - two.x) < 2 && two.y > one.y + one.height && three.y > two.y + two.height);
+    await laidByWidth('one to a line');
     // No picture of it: the side panel lies over the page as narrow as this.
   } else throw new Error(`expected the page narrower than two cards at 600 across (${await writer.evaluate((editor) => editor.clientWidth)})`);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.waitForFunction(() => document.querySelector('.ProseMirror')?.classList.contains('bookmarks-wide'));
+  expect(`a card seen both narrow and wide (${[...seen].join(', ')})`, seen.has('narrow') && seen.has('wide'));
 
   // ---- pressed, a card's link is read beside, chosen at the pointer (cards 966, 1019); with Ctrl, in a new tab -------------------------------
   await queues.locator('.bookmark-title').click();

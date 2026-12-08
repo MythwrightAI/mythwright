@@ -131,6 +131,19 @@ async fn looked_again(rig: &mut Rig) -> u64 {
     before
 }
 
+/// Waits until the stage of `column` has come up and has looked at its
+/// column for each thing that has it look: its pool having said that it
+/// listens among them, which may come after the stage is active. A row
+/// planted before that look is found by it and taken up there and then,
+/// with no late move or addition to say (card 1043): the fleet's apply
+/// answers before its stages have come up, and a daemon stopping in the
+/// moment after a write is one whose fleet was up.
+async fn stage_up(rig: &Rig, column: &'static str) {
+    let pool = format!("shop/{column}");
+    rig.event("pool.listening", move |event| event.data["pool"] == pool.as_str()).await;
+    crate::listening::come_up(rig, column).await;
+}
+
 #[tokio::test]
 async fn a_card_in_doing_that_no_round_has_had_is_left_alone_when_the_daemon_is_started_again() {
     let (mut rig, held) = rig().await;
@@ -157,6 +170,14 @@ async fn a_card_made_ready_as_the_daemon_went_with_nobody_told_is_worked_when_it
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let id = add(&rig, "Add a cart", &[]).await;
+    // The fleet is up and the stage of `ready` has looked at its column,
+    // as it does as it comes up. A row planted before that look is found
+    // by it and taken up there and then, with no late move to say: the
+    // apply of the fleet answers before its stages have come up, and on
+    // four processors the look came after the plant now and then (card
+    // 1043). A daemon stopping in the moment after a move is written is
+    // one whose fleet was up.
+    stage_up(&rig, "ready").await;
     // A person makes it ready, and the daemon goes between writing that
     // down and saying it: the row says ready, and no stage heard.
     moved_and_not_said(&rig, &id, "ready").await;
@@ -188,11 +209,53 @@ async fn a_card_made_ready_as_the_daemon_went_with_nobody_told_is_worked_when_it
     assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
 }
 
+/// A move written with nobody told is said, late, before a stage that
+/// looks at its column takes the card up, whenever that look comes: a
+/// stage looks as it comes up (its own `instance.active`, `fleet.arranged`
+/// and its pool's `pool.listening`), and a daemon stopping while its
+/// fleet comes up may have it look after the row was written. The look
+/// found the card in its column and took it up, ready to doing, and the
+/// move to ready was never said, at that start or any after (card 1044).
+#[tokio::test]
+async fn a_move_written_with_nobody_told_is_said_late_before_a_stage_looking_takes_the_card_up() {
+    let (mut rig, mut held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    stage_up(&rig, "ready").await;
+    moved_and_not_said(&rig, &id, "ready").await;
+
+    // The stage of `ready` looks at its column, as it does as it comes up
+    // and hears its pool say that it is listening.
+    let journal = rig.node().app.engine.journal().of(Some("shop"));
+    let listening = json!({ "pool": "shop/ready", "held": [], "waiting": [] });
+    journal.emit("pool.listening", kernel::Source::default(), listening).await.unwrap();
+
+    // The card is taken up, and its move to ready was said before that,
+    // late, once.
+    let taken = moved(&rig, &id, "doing", 0).await;
+    let said = said_moved_to(&rig, "ready").await;
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!((&said[0]["from"], &said[0]["late"]), (&json!("draft"), &json!(true)));
+    let query = journal::EventQuery { topics: "board.item.moved".into(), limit: 1000, ..Default::default() };
+    let late = rig.said(query).await.into_iter().find(|event| event.data["to"] == "ready").unwrap();
+    assert!(late.seq < taken, "said before it was taken up: {late:?}");
+    held.until_asked("work", 1).await;
+
+    // Stopped and started again with the card in hand, nothing is said a
+    // second time, and the card is worked once.
+    rig.restart().await;
+    held.work();
+    moved(&rig, &id, "review", taken).await;
+    assert_eq!(said_moved_to(&rig, "ready").await.len(), 1);
+    assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
+}
+
 #[tokio::test]
 async fn a_card_put_in_review_as_the_daemon_went_with_nobody_told_is_reviewed_when_it_is_back() {
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({})).await;
     let id = add(&rig, "Add a cart", &[]).await;
+    stage_up(&rig, "review").await;
     moved_and_not_said(&rig, &id, "review").await;
 
     rig.restart().await;
@@ -242,6 +305,7 @@ async fn a_card_added_to_ready_as_the_daemon_went_with_nobody_told_is_worked_whe
     shop(&rig, json!({ "reviewers": 0 })).await;
     // A card of the board's, to find the board by.
     let other = add(&rig, "Sweep up", &[]).await;
+    stage_up(&rig, "ready").await;
     // One is added straight into the column that is worked, and the
     // daemon goes between writing it down and saying it: its row is
     // there, and nothing was ever said of it.
@@ -307,13 +371,17 @@ async fn a_move_nobody_was_told_of_is_said_however_long_the_daemon_was_away_and_
         (&json!("draft"), &json!(true), &json!("system"))
     );
 
-    // A board is looked at once for a start of the daemon. A row that
-    // differs from what was said while the daemon is up is a move being
-    // made, which says itself; it is looked for again at the next start.
+    // A board is looked at once for a start of the daemon, and again
+    // only where a card of it has been written since with nothing said:
+    // a look that came after such a row would take the card up with its
+    // move never said (card 1044). It is said then, and once.
+    let looked = rig.send("/api/apply", look.clone()).await;
+    assert_eq!(looked["finished"]["status"], "ok", "{looked}");
+    assert_eq!(said_moved_to(&rig, "ready").await.len(), 1);
     moved_and_not_said(&rig, &id, "doing").await;
     let looked = rig.send("/api/apply", look.clone()).await;
     assert_eq!(looked["finished"]["status"], "ok", "{looked}");
-    assert!(said_moved_to(&rig, "doing").await.is_empty());
+    assert_eq!(said_moved_to(&rig, "doing").await.len(), 1);
     rig.restart().await;
     let looked = rig.send("/api/apply", look).await;
     assert_eq!(looked["finished"]["status"], "ok", "{looked}");
@@ -374,6 +442,7 @@ async fn what_was_said_as_a_card_was_moved_with_nobody_told_is_said_with_the_mov
     let (mut rig, mut held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let id = add(&rig, "Add a cart", &[]).await;
+    stage_up(&rig, "ready").await;
     // A person made it ready and said why, and the saying of the move
     // was not kept: the row is written, with what was said, and nobody
     // was told.

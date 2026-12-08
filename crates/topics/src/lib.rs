@@ -28,10 +28,12 @@
 //! view one (its access, groups) is still to be built.
 
 pub mod asked;
+mod attached;
 mod carried;
 pub mod comments;
 pub mod context;
 pub mod designs;
+mod erased;
 pub mod events;
 mod filed;
 mod followed;
@@ -48,6 +50,7 @@ mod placed;
 mod placing;
 pub mod printed;
 mod revised;
+pub mod rowlinked;
 mod shelf;
 mod tree;
 pub mod visuals;

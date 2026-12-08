@@ -21,3 +21,13 @@ a.bookmark:hover, .page a.bookmark:hover { background: var(--bg2); border-color:
 .ProseMirror.bookmarks-wide > .writer-drawn[data-drawn="bookmark"] { display: inline-flex; width: calc(50% - 4px); vertical-align: top; }
 .ProseMirror.bookmarks-wide > .writer-drawn[data-drawn="bookmark"]:has(+ .bookmark-right) { margin-left: 8px; }
 .ProseMirror .writer-drawn[data-drawn="bookmark"] > .bookmark { width: 100%; }
+/* A card lays itself out by its own width, not the page's (the owner, 2026-12-07, card 1047: two to a line beside an
+   open article, titles were cut at two lines and a wide logo cropped by the picture's narrow column). Narrow, the
+   picture goes on top across the card and the title has three lines; wide, it stays at the side. */
+.bookmark-item, .ProseMirror .writer-drawn[data-drawn="bookmark"] { container: bookmark / inline-size; }
+@container bookmark (max-width: 460px) {
+  a.bookmark, .page a.bookmark { flex-direction: column; }
+  .bookmark-picture { order: -1; width: 100%; max-width: none; height: calc(128px * var(--tall)); min-height: 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .bookmark-title { -webkit-line-clamp: 3; line-clamp: 3; }
+  .bookmark-summary { -webkit-line-clamp: 3; line-clamp: 3; }
+}

@@ -229,7 +229,8 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         ActionSpec::new(
             "board.settle",
             "Say of each card that was moved or added with nobody told that it was: for when the daemon has \
-             started, and once for each start (asked again, nothing is said).",
+             started, once for each start, and again where a card has been written since with nothing said of \
+             it (asked again otherwise, nothing is said).",
         )
         .arg("project", T::String, "which project's board (default: this instance's)")
         .capability("board:write")

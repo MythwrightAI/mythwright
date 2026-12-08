@@ -15,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Fields, GraphParam, Model, Slot } from '../api.ts';
-import { changeable, maySaid, runsOnSaid, wallSaid, webSaid, worksOnSaid } from '../agentchanged.ts';
+import { changeable, maySaid, runsOnSaid, wallSaid, webSaid, worksInCalled, worksInSaid, worksOnSaid } from '../agentchanged.ts';
 import type { Fact, RunsOn } from '../agentchanged.ts';
 import { bodyOf, closedOf, OWN_PARAMS, setupOf, writtenOf } from '../agentedit.ts';
 import type { Written } from '../agentedit.ts';
@@ -40,6 +40,8 @@ interface Draft {
   wall: boolean;
   web: boolean;
   project: string;
+  /** Where it works being of no project. */
+  works: string;
 }
 
 const draftOf = (slot: Listed): Draft => ({
@@ -49,6 +51,7 @@ const draftOf = (slot: Listed): Draft => ({
   wall: slot.wall ?? true,
   web: slot.web ?? false,
   project: slot.project ?? '',
+  works: slot.works ?? 'own',
 });
 
 /** What each line is called where a change of it is asked about, of the agent called `name` (`it`, to be pressed). */
@@ -206,7 +209,7 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
         ) : (
           <Sees slot={slot} builtin={own} pressed={open.has('sees') ? () => edit('sees') : undefined} />
         )}
-        {(slot.project || open.has('works')) && (
+        {(slot.project || open.has('works') || (slot.works && !isExternal(slot))) && (
           <>
             <dt>Works on</dt>
             <dd>
@@ -220,9 +223,15 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
                       </option>
                     ))}
                   </select>
+                  {draft.project === '' && !isExternal(slot) && (
+                    <select aria-label="Where it works, being of no project" value={draft.works} onChange={(event) => setDraft({ ...draft, works: event.currentTarget.value })}>
+                      <option value="asked">where it is asked: the project of what each piece of work is about</option>
+                      <option value="own">its own folder, whatever it is asked about</option>
+                    </select>
+                  )}
                 </Editing>
               ) : (
-                line('works', slot.project ? projectName(slot.project) : <span class="muted">no project</span>)
+                line('works', slot.project ? projectName(slot.project) : <span class="muted">no project{slot.works && !isExternal(slot) ? ` · ${worksInCalled(slot.works)}` : ''}</span>)
               )}
             </dd>
           </>
@@ -285,7 +294,7 @@ function differs(fact: Fact, draft: Draft, slot: Listed): boolean {
   if (fact === 'may') return draft.mode !== now.mode;
   if (fact === 'sees') return draft.wall !== now.wall;
   if (fact === 'web') return draft.web !== now.web;
-  return draft.project !== now.project;
+  return draft.project !== now.project || (draft.project === '' && draft.works !== now.works);
 }
 
 /**
@@ -351,7 +360,9 @@ function Asked(props: { slot: Listed; fact: Fact; draft: Draft; more: ReturnType
     if (fact === 'may') return maySaid(draft.mode, permissionModes.value.find((one) => one.name === draft.mode)?.means ?? '', slot.wall !== false);
     if (fact === 'sees') return wallSaid(draft.wall, full, wallsHeld());
     if (fact === 'web') return webSaid(draft.web, full);
-    return worksOnSaid(slot.project ? projectName(slot.project) : null, draft.project ? projectName(draft.project) : null, slot.active);
+    const moved = (slot.project ?? '') !== draft.project;
+    const where = moved ? worksOnSaid(slot.project ? projectName(slot.project) : null, draft.project ? projectName(draft.project) : null, slot.active) : [];
+    return draft.project === '' && draft.works !== (slot.works ?? 'own') ? [...where, worksInSaid(draft.works)] : where;
   })();
   // Applied again, one that is stopped is brought in (`stoppedSaid`, as its setup says); a move leaves it stopped.
   if (!slot.active && fact !== 'works') said.push('It is stopped: changed here, it is brought in again.');
@@ -364,8 +375,15 @@ function Asked(props: { slot: Listed; fact: Fact; draft: Draft; more: ReturnType
     setError('');
     try {
       if (fact === 'works') {
-        await call<Slot>('PATCH', `/agents/${encodeURIComponent(slot.name)}`, { project: draft.project || null });
-        toast(movedSaid(slot.name, draft.project ? projectName(draft.project) : null));
+        if ((slot.project ?? '') !== draft.project) {
+          await call<Slot>('PATCH', `/agents/${encodeURIComponent(slot.name)}`, { project: draft.project || null });
+          toast(movedSaid(slot.name, draft.project ? projectName(draft.project) : null));
+        }
+        // Where one of no project works is its setup's, said alone: the rest of it stays as it is.
+        if (draft.project === '' && draft.works !== (slot.works ?? 'own')) {
+          await call<Slot>('POST', '/agents', { name: slot.name, works: draft.works });
+          toast(`${slot.name} ${worksInCalled(draft.works)} from its next piece of work.`);
+        }
       } else if (loaded) {
         const knownMore = Object.fromEntries(loaded.params.map((param) => [param.name, writtenAs(startOf(param, loaded.known))]));
         const start = writtenOf(slot, knownMore);

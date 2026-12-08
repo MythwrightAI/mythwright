@@ -508,6 +508,17 @@ said here.
   words) in the same write, and in the record of elevated access. A comment's
   author edits their own: its line's words only, its event staying as it was.
   What else holds the words is in *Comments and replies* of data.md.
+- **A removal keeps the words it erases until it is settled.** Housekeeping
+  may take the events that said them before every run that copied them is
+  cleared, so the write that takes the words from the line keeps them in the
+  removal's owed row (`comments.owed`, `erase`: the words, the fields that
+  held them, the runs found holding them), and clearing reads only that.
+  Only `topics::comments` and `served::removed` read the row, and a copy of
+  the factory carries it (`folders::studio_copy`; API suite `erased.rs`
+  reads the source). No route, event, log, search index or blueprint is
+  handed it. It is forgotten in the write that says `comment.settled`, and
+  overwritten on the disk there (below); a copy made while it is owed is
+  sealed, and its daemon does what is owed as it starts, so lets it go too.
 - Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
   and the search index drops its words as they go (FTS5's `secure-delete`),
   so removed words are in no file once the log is put away.
@@ -911,7 +922,13 @@ session. So whoever could have a command run could be the owner.
   theirs, broken since it was saved, a lapsed leave) is one sentence and
   one status (`forms::not_here`). Which form it is, who may send it and
   who let them in are never read from what is sent or declared, and left
-  out of what a table type writes.
+  out of what a table type writes. What a sender sent (card 1028, F9,
+  `forms::sent`) is read from their own `form.sent`, kept to them alone
+  (`member:own:<actor>`) and asked of `Journal::may_tell` as the stream
+  asks it, never from the rows: through the form's own
+  door, a miss the one sentence, and only the asker's own sends, so the
+  owner and whoever may change the table read nobody else's there, as
+  they are told nobody else's `form.sent` on the stream.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -1130,6 +1147,14 @@ session. So whoever could have a command run could be the owner.
   framed from (`no-referrer`). Asking the site for it is the reader's
   browser, as a tab of it would be: the factory fetches nothing as a page
   is viewed.
+- The row a link of a page is (card 1048, `GET /api/pages/{id}/rowed`,
+  `topics::rowlinked`) is asked only of an address the page says, by
+  whoever may read the page, and answered only with rows of tables of the
+  page's project they may read, each a row they may read
+  (`studio::Records::holding`: the table's `may_read`, the row's
+  `may_read_row` and where it is opened); a table they may not read says
+  nothing, as if it held nothing. Its fields are set through the record as
+  anywhere, the row's permissions holding.
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it

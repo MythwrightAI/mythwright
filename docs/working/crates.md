@@ -48,8 +48,10 @@ ceilings, one test binary per crate) are at the end.
   values and functions of them, each with a table of cases in its suite:
   what a card keeps (`cards`), what a column asks before a thing is taken
   up (`pressed`), a plan's tickets (`tickets`, `gathered`), who is given a
-  place (`pool`), an agent's queue (`queues`) and whose turn it is in a
-  discussion (`discussed`). Stands on nothing else here; split out of
+  place (`pool`), an agent's queue (`queues`), whose turn it is in a
+  discussion (`discussed`), who a step's work is named for (`named`) and
+  what an agent's program remembered of a conversation (`remembered`;
+  both moved from `agents` by card 1025). Stands on nothing else here; split out of
   `kernel` when it reached its size, which offers each module under the
   name it had (`kernel::cards`, …), so nothing that uses them changed. A
   new function of how work goes that needs nothing of `kernel` goes here.
@@ -316,7 +318,8 @@ ceilings, one test binary per crate) are at the end.
   and 0002): `forms::send`, one row added through the add path past its gate
   (`studio::Records::added`) as a person in a session the form lets in,
   writing only what it asks, `form.sent` told to them alone; `forms::senders`,
-  who may send it, through `Collections::change_views`; every miss one
+  who may send it, through `Collections::change_views`; `forms::sent`, what
+  a sender sent, read from their own `form.sent` (card 1028); every miss one
   sentence (`forms::not_here`). What a form is and its checks are
   `typed::forms`; its routes are `api`'s (`routes/forms.rs`). It came out
   beside `studio` when that was at its ceiling. Something new of sending a

@@ -2,7 +2,11 @@
 
 /* Keys as caps: each press its caps side by side, presses one after another a little apart. */
 .keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.keys-press { display: inline-flex; gap: 4px; }
+.keys-press { display: inline-flex; align-items: center; gap: 2px; }
+/* Between the keys of one press a thin `+`, between a command's bindings a muted `or` (card 1054). */
+.keys-plus { color: var(--faint); font-size: calc(11px * var(--size)); }
+.keys-choices { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.keys-or { font-size: calc(12px * var(--size)); }
 .shortcut .keys-all { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 
 /* A command: its name, its id under it at a phone's width or beside it on a desk, and its keys at the end. */

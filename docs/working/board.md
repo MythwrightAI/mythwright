@@ -610,7 +610,7 @@ reviews, segments and its tables) is in `fleet.md`.
   its workspace, then agents of no project, and whoever already has it;
   never an agent of another workspace's project.
 - The daemon refuses what the drawer does not offer, however the card is
-  given (`agents::assigned`, called by the board on every change of
+  given (`studio::assigned`, called by the board on every change of
   assignee: `Board::gives_with`, installed by the agents' keeper as it
   opens). It is checked only for the change: other cells of a card already
   naming such an agent can still be changed, a name that is no agent is
@@ -771,7 +771,11 @@ reviews, segments and its tables) is in `fleet.md`.
   what names it (`Collections::naming`), never by reading the board into
   memory. The client works the same out of the board it has read
   (`ui/src/kinds.ts`: `partsOf`, `progressSaid`), and draws it on a
-  card's face and in its form (`views/cardkind.tsx`).
+  card's face and in its form (`views/cardkind.tsx`). On a board's card
+  what it is part of is a breadcrumb before its id on the top row
+  (`Crumb` in `views/boardcolumn.tsx`, card 1046), its title cut short
+  where long, which opens that card; the line under the title is for
+  lists and tables only.
 - The board is filtered to a kind or a parent, and gathered by parent into
   bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
   `ui/src/ordered.ts` offers a `record` field, of another table or, where

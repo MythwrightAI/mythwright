@@ -253,3 +253,71 @@ async fn a_saved_line_of_a_channel_its_owner_left_is_not_shown_and_comes_back_wi
     rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
     assert_eq!(listed(&rig, &nell.token).await.1.len(), 2, "given back with its channel");
 }
+
+/// Tells `owner` that shop-1 waits for review, as the telling `said_by` does, in a line that opens `place`: how
+/// often its line has been told.
+async fn told_by(rig: &Rig, owner: &str, place: &str, said_by: &str) -> u32 {
+    let tell = studio::inbox::Tell {
+        owner: owner.to_string(),
+        kind: studio::inbox::Kind::Told,
+        about: "shop-1".into(),
+        place: place.into(),
+        from: "bot:factory".into(),
+        why: "review".into(),
+        says: Some(format!("shop-1 waits for review ({said_by}).")),
+        said_by: Some(said_by.to_string()),
+        parts: None,
+        agent: None,
+        noticed: None,
+    };
+    rig.node().app.studio.channels.inbox.tell(tell).await.unwrap();
+    let lines = rig.read("/api/inbox?all=true").await;
+    let line = lines["lines"].as_array().unwrap().iter().find(|line| line["about"] == "shop-1");
+    line.map_or(0, |line| line["count"].as_u64().unwrap() as u32)
+}
+
+/// The tellings kept as having raised a line before the one it names (`inbox_raised`), however many.
+async fn raised(rig: &Rig) -> i64 {
+    let read = rig.node().app.journal.db().call(|connection| {
+        connection.query_row("SELECT count(*) FROM inbox_raised", [], |row| row.get::<_, i64>(0))
+    });
+    read.await.unwrap()
+}
+
+#[tokio::test]
+async fn what_raised_a_line_goes_into_the_trash_with_its_channel_comes_back_with_it_and_goes_once_the_trash_is_emptied()
+ {
+    let rig = Rig::new().await;
+    let (status, made) =
+        rig.call(Method::POST, "/api/channels", Some(&rig.token), Some(json!({ "name": "shop" }))).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let id = made["id"].as_str().unwrap().to_string();
+    let owner = format!("user:{}", rig.read("/api/me").await["account"]["id"].as_str().unwrap());
+    // Told by one step and raised by another, so the line names the second and keeps the first.
+    assert_eq!(told_by(&rig, &owner, &id, "run_1 tell try 1").await, 1);
+    assert_eq!(told_by(&rig, &owner, &id, "run_2 tell try 1").await, 2);
+    assert_eq!(raised(&rig).await, 1);
+
+    // The channel into the Trash takes its line, and what raised it, with it.
+    elevated(&rig).await;
+    let (status, gone) =
+        rig.call(Method::DELETE, &format!("/api/channels/{id}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    assert_eq!(raised(&rig).await, 0);
+    let trash = gone["trash"].as_str().unwrap_or_else(|| panic!("into the Trash: {gone}")).to_string();
+    // Given back, the first telling done again still tells nothing.
+    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+    assert_eq!(raised(&rig).await, 1);
+    assert_eq!(told_by(&rig, &owner, &id, "run_1 tell try 1").await, 2);
+
+    // Into the Trash again, and emptied: nothing of what raised it is left anywhere.
+    let (status, gone) =
+        rig.call(Method::DELETE, &format!("/api/channels/{id}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let trash = gone["trash"].as_str().unwrap().to_string();
+    let (status, emptied) =
+        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{emptied}");
+    assert_eq!(raised(&rig).await, 0);
+    assert!(!rig.read("/api/trash").await.to_string().contains(&trash), "the entry is gone");
+}

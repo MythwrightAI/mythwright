@@ -107,13 +107,14 @@ impl Agents {
             return;
         }
         let about = keeper.about(&record).await;
-        // What it may ask a visual of: the section the reply is on, where the page is of a project.
+        // What it may ask a visual of: the section the reply is on, made by an agent of the page's project, or of the
+        // factory's where the page is of none.
         let heading = topics::asked::section_asked(&about.body, &read, &chain, event.data.get("anchor"));
-        let visualise = keeper.visualised_in(&record).await.map(|project| {
-            topics::asked::visualise_told(&id, &about.title, &heading, |words, with| {
-                self.told(words, Some(&project), with)
-            })
-        });
+        let project = keeper.visualised_in(&record).await;
+        let visualise =
+            topics::asked::visualise_told(&id, (&about.title, &heading), project.is_some(), |w, with| {
+                self.told(w, project.as_deref(), with)
+            });
         let said = |seq: &u64| {
             let (_, _, who, body) = replies.iter().find(|reply| reply.0 == *seq)?;
             // One that was deleted keeps its place and says nothing.
@@ -133,7 +134,7 @@ impl Agents {
             // try, and fill its answer with having been refused.
             let principal = self.principal_of(slot);
             let may = May { read: principal.can("records:read"), write: principal.can("records:write") };
-            let asks = visualise.clone().filter(|_| may.read && may.write).unwrap_or_default();
+            let asks = if may.read && may.write { visualise.clone() } else { String::new() };
             let about = About { asks, ..about.clone() };
             let request = TurnRequest {
                 slot: slot.name.clone(),
@@ -151,6 +152,7 @@ impl Agents {
                 until: None,
                 asking: None,
                 asked_by: None,
+                place: project.clone(),
             };
             let _ = self.enqueue(request).await;
         }

@@ -8,7 +8,8 @@ use kernel::{BoxFut, Fields};
 use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
-use crate::{Agents, Candidate, Order, Slot, SlotSpec, TurnInfo, TurnRequest, dispatch};
+use crate::chosen::{named_in, pick};
+use crate::{Agents, Slot, SlotSpec, TurnInfo, TurnRequest, dispatch};
 
 pub(crate) fn add<F, Fut>(registry: &mut Registry, agents: &Agents, spec: ActionSpec, run: F)
 where
@@ -35,177 +36,6 @@ pub(crate) fn text(args: &Fields, key: &str) -> Option<String> {
 /// was not said at all.
 pub(crate) fn listed(args: &Fields, key: &str) -> Option<Vec<String>> {
     args.get(key).and_then(Value::as_array).map(|items| items.iter().map(kernel::text::display).collect())
-}
-
-/// Who the work is named for, where anyone is: whoever the step names
-/// (`slot`), and where it names nobody, whoever the work is given to
-/// (`given`), so that a text hands on both and chooses between neither.
-/// A record names an agent as `agent:<name>` and a person otherwise
-/// (`user:<id>`): a step may hand on what a record says as it is, and one
-/// given to a person names no agent.
-fn named_in(args: &Fields) -> Option<String> {
-    let said = text(args, "slot").or_else(|| text(args, "given"))?;
-    match said.split_once(':') {
-        Some(("agent", name)) => Some(name.to_string()).filter(|name| !name.is_empty()),
-        Some(_) => None,
-        None => Some(said),
-    }
-}
-
-/// Whether the step itself names the agent (`slot`), and not only a
-/// record it hands on (`given`): one the step names is meant, of
-/// whichever role, where the role a record's agent is of is the stage's
-/// to hold it to.
-fn named_by_the_step(args: &Fields) -> bool {
-    text(args, "slot").is_some()
-}
-
-/// The agent to use: the one named, else whichever is available for the
-/// instance's project, of the role asked for if one was. `Ok(None)` means
-/// none is, and the caller said that is acceptable.
-async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Option<Slot>, ActionError> {
-    let optional = args.get("if_available").and_then(Value::as_bool).unwrap_or(false);
-    let role = text(args, "role");
-    // Said of the step whoever it comes to: a word that names no way of
-    // choosing is wrong the first time, and not only once there is a choice.
-    let order = Order::named(&text(args, "pick").unwrap_or_default())?;
-    // Agents the step says may not take it, whoever names them.
-    let not = listed(args, "not").unwrap_or_default();
-    // One that is leaving takes nothing new, named or not.
-    let named = match named_in(args) {
-        Some(name) if not.contains(&name) => {
-            return match optional {
-                true => Ok(None),
-                false => Err(ActionError::new(format!(
-                    "`{name}` is named for this, and is one of those that may not take it (`not`)"
-                ))),
-            };
-        }
-        Some(name) => {
-            let slot = agents.slot(&name).await.ok();
-            // Nor does one this factory does not start, ever: what
-            // names it is its own to take up and nobody else's, so the
-            // work goes to nobody, said by name where that fails the step.
-            if let Some(outside) = slot.as_ref().filter(|slot| slot.external()) {
-                return match optional {
-                    true => Ok(None),
-                    false => Err(ActionError::new(crate::external::not_given(&outside.name))),
-                };
-            }
-            Some(slot.filter(|slot| slot.active && !slot.leaving))
-        }
-        None => None,
-    };
-    // Named beside a role, it is that one where it is of the role and of
-    // this project. One a record names that is of another role is another
-    // stage's (whoever planned a card is not whoever works it); one the
-    // step itself names is meant whatever its role (a card's A/B test
-    // hands its rounds to the winner's agent so). One of another project
-    // is nobody's here: the work then goes as if nobody was named.
-    let ours = |slot: &Slot| cx.project().is_none() || slot.project.as_deref() == cx.project();
-    let meant = named_by_the_step(args);
-    let named = match named {
-        Some(Some(slot)) if role.is_some() && !ours(&slot) => None,
-        Some(Some(slot)) if !meant && role.as_ref().is_some_and(|role| slot.role != *role) => None,
-        other => other,
-    };
-    let found = match named {
-        Some(found) => found,
-        // No agent named. A conversation is carried on where it was held,
-        // so one that is named and has been held is its agent's, while
-        // that agent is still of the role asked for; anything else is
-        // whichever agent is available.
-        None => {
-            let holder = match text(args, "thread") {
-                Some(thread) => agents.holding(&thread).await?,
-                None => None,
-            };
-            let holder = holder.filter(|slot| !not.contains(&slot.name));
-            match holder.filter(|slot| role.as_ref().is_none_or(|role| slot.role == *role)) {
-                Some(slot) => Some(slot),
-                None => {
-                    // Asked with others about one thing, it is not one of
-                    // the agents the others are held with.
-                    let beside = match (text(args, "apart"), text(args, "thread")) {
-                        (Some(prefix), Some(thread)) => agents.beside(&prefix, &thread).await?,
-                        _ => Vec::new(),
-                    };
-                    // Those held apart are passed over while there is anyone
-                    // else; those that may not take it are never given it.
-                    let mut could = agents.could_take(cx.project(), role.as_deref(), &beside, order).await?;
-                    could.retain(|one| !not.contains(&one.slot.name));
-                    // Work that hands a folder goes only to an agent that can
-                    // work in it: one of no project works in its own (`workdir`).
-                    if text(args, "cwd").is_some() {
-                        could.retain(|one| one.slot.project.is_some());
-                    }
-                    dispatched(cx, args, role.as_deref(), could).await
-                }
-            }
-        }
-    };
-    // Work is given by somebody who could do it: an agent that holds more
-    // than whoever asks, or that runs commands where they may not, is not
-    // a way round what they hold.
-    if let Some(slot) = &found {
-        let by = cx.principal();
-        let beyond = slot.scopes.iter().find(|scope| !by.can(scope)).cloned();
-        let beyond =
-            beyond.or_else(|| (slot.permission_mode == "full" && !by.can("shell")).then(|| "shell".into()));
-        if let Some(beyond) = beyond {
-            return Err(ActionError::new(format!(
-                "{} cannot give work to `{}`: that agent holds `{beyond}`, and whoever applied this does not",
-                by.name, slot.name
-            )));
-        }
-    }
-    match found {
-        Some(slot) => Ok(Some(slot)),
-        None if optional => Ok(None),
-        None => Err(ActionError::new(match (named_in(args), role) {
-            (None, Some(role)) => format!(
-                "no agent in the role `{role}` is active; bring some up with `agent.ensure` and `role: {role}`, \
-                 or pass `if_available: true`"
-            ),
-            (Some(name), _) => format!("there is no active agent called `{name}`"),
-            (None, None) => {
-                "no agent is available; bring one in with `agent.ensure`, or pass `if_available: true`"
-                    .to_string()
-            }
-        })),
-    }
-}
-
-/// Whoever of `could` the work goes to: the one the rule for it says
-/// ([`dispatch::chosen`]), and where the rule
-/// says nobody, or cannot be asked, the first of them, which is who the
-/// asker's `pick` puts first. What is wrong with a rule is said in the
-/// step's log, and the work is not held up for it.
-pub(crate) async fn dispatched(
-    cx: &ActionCx,
-    args: &Fields,
-    role: Option<&str>,
-    could: Vec<Candidate>,
-) -> Option<Slot> {
-    let first = could.first()?.slot.clone();
-    let asked = dispatch::Asked {
-        project: cx.project().unwrap_or_default().to_string(),
-        role: role.unwrap_or_default().to_string(),
-        picks: text(args, "pick").unwrap_or_else(|| "first".to_string()),
-        about: args.get("about").cloned().unwrap_or(Value::Null),
-        agents: could.iter().map(dispatch::offered).collect(),
-    };
-    match dispatch::chosen(cx, &asked).await {
-        (Ok(Some(name)), _) => could.into_iter().find(|one| one.slot.name == name).map(|one| one.slot),
-        (Ok(None), _) => Some(first),
-        (Err(why), rule) => {
-            cx.log(
-                'e',
-                &format!("the rule for who work goes to, {rule}, {why}; it went to `{}`", first.name),
-            );
-            Some(first)
-        }
-    }
 }
 
 /// Stops a turn if the step waiting on it goes away first: cancelled, timed
@@ -383,7 +213,8 @@ pub(crate) fn restarting(cx: &ActionCx, args: &Fields) -> Result<(bool, Option<u
 /// to ask and the step said that would do.
 pub(crate) enum Asked {
     Turn(String),
-    Nobody,
+    /// Nobody, with those passed over as the asker may not ask them.
+    Nobody(Vec<Value>),
 }
 
 /// Chooses who the work goes to and puts it in their queue, or finds the
@@ -396,10 +227,13 @@ pub(crate) async fn ask(
     args: &Fields,
     (again, most): (bool, Option<u32>),
 ) -> Result<Asked, ActionError> {
-    let Some(slot) = pick(agents, cx, args).await? else { return Ok(Asked::Nobody) };
+    let picked = pick(agents, cx, args).await?;
+    let Some(slot) = picked.slot else { return Ok(Asked::Nobody(picked.passed)) };
     // Said now, of the step, and not later as the agent's failure.
     let cwd = text(args, "cwd");
-    agents.workdir(&slot, cwd.as_deref(), None).map_err(ActionError::new)?;
+    agents
+        .workdir(&agents.placed(slot.clone(), cx.project()), cwd.as_deref(), None)
+        .map_err(ActionError::new)?;
     let hidden = listed(args, "hidden").unwrap_or_default();
     if let Some(wrong) = hidden.iter().find(|folder| !within(folder)) {
         return Err(ActionError::new(format!(
@@ -445,6 +279,7 @@ pub(crate) async fn ask(
             .flatten()
             .min()
             .map(|limit| cx.clock().now_ms() + limit),
+        place: cx.project().map(str::to_string),
         ..TurnRequest::default()
     };
     // Which asking this is, where the step says, and whose: whoever
@@ -518,13 +353,14 @@ async fn task(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
     let chosen = agents.inner.choosing.lock().await;
     let id = match ask(&agents, &cx, &args, restarts).await? {
         Asked::Turn(id) => id,
-        Asked::Nobody => {
+        Asked::Nobody(passed) => {
             // Who was named and could not take it, for whoever says so.
             let named = named_in(&args).unwrap_or_default();
             // And whether that one is an agent this factory does not start:
             // the work is then its own to take up, and nobody was asked.
             let external = agents.find(&named).await?.is_some_and(|slot| slot.external());
-            let none = json!({ "available": false, "reply": "", "decision": null, "named": named, "external": external });
+            let mut none = json!({ "available": false, "reply": "", "decision": null, "named": named, "external": external });
+            crate::chosen::Picked { slot: None, passed }.said(&mut none);
             return Ok(none);
         }
     };
@@ -576,6 +412,11 @@ async fn held(agents: &Agents, cx: &ActionCx, args: &Fields, id: String) -> Acti
     (said["cut"], said["reply"], said["decision"]) = (json!(true), json!(""), Value::Null);
     Ok(said)
 }
+
+/// What a step that chose by role says of the agents it passed over.
+const PASSED: &str = "with `if_available`, when there was none: each agent of the role passed over as whoever applied \
+                      this may not ask it (`agent`, what it `holds` that they do not, and `why` in a sentence); \
+                      absent where nobody was";
 
 pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
     add(
@@ -675,6 +516,12 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             )
             .arg("on_stop", T::String, "what stopping it does to what waits for it: `fail`, `keep` or `hand_on`")
             .arg("order", T::String, "the order it takes what waits in: `oldest`, `people_first` or `cards_first`")
+            .arg(
+                "works",
+                T::String,
+                "where it works being of no project: `own` (its own folder, whatever it is asked about) or `asked` \
+                 (the project of what each turn is about). A new one of no project works where it is asked",
+            )
             .capability("agents:write")
             .output("name", "the agent's name")
             .output("adapter", "what runs it")
@@ -721,6 +568,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 steps: crate::running::said_of_steps(args.get("steps"))?,
                 on_stop: text(&args, "on_stop"),
                 order: text(&args, "order"),
+                works: text(&args, "works"),
             };
             // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.
@@ -817,6 +665,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("decision", "the option it chose, where it was given some; null when it chose none")
             .output("available", "whether there was an agent to ask")
             .output("named", "with `if_available`, when there was none: the agent that was named and is not up, if one was")
+            .output("passed", PASSED)
             .output("external", "with `if_available`, when there was none: whether the agent that was named is one this factory does not start, which takes up what is given to it itself")
             .output("slot", "the agent that did it")
             .output("unhidden", "with `hidden`: that its program was shown them all the same, having no wall to hide them")
@@ -873,6 +722,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             )
             .output("reply", "what the agent said")
             .output("available", "whether there was an agent to ask")
+            .output("passed", PASSED)
             .reaching(dispatch::RULE)
             .reaching(crate::rule::RULE),
         |agents, cx, args| async move {
@@ -880,8 +730,11 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 agents.may_go_on(&thread, cx.principal()).await?;
             }
             let chosen = agents.inner.choosing.lock().await;
-            let Some(slot) = pick(&agents, &cx, &args).await? else {
-                return Ok(json!({ "available": false, "reply": "", "decision": null }));
+            let picked = pick(&agents, &cx, &args).await?;
+            let Some(slot) = picked.slot.clone() else {
+                let mut none = json!({ "available": false, "reply": "", "decision": null });
+                picked.said(&mut none);
+                return Ok(none);
             };
             let options: Vec<String> = args
                 .get("options")
@@ -900,6 +753,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 prompt: text(&args, "prompt").unwrap_or_default(),
                 options,
                 labels: cx.labels().clone(),
+                place: cx.project().map(str::to_string),
                 ..TurnRequest::default()
             };
             let id = agents.enqueue_chosen(request).await?;

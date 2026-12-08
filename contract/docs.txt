@@ -212,6 +212,7 @@ page actions/tickets.placed.md
 page actions/tickets.read.md
 page actions/timed.fields.md
 page actions/timed.read.md
+page actions/topic.visual.before.md
 page actions/topic.visual.md
 page actions/topic.visualise.md
 page actions/triggers.fired.md

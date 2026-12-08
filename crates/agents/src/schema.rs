@@ -273,4 +273,11 @@ pub(crate) const SCHEMA: &[&str] = &[
         SELECT RAISE(ABORT, 'a turn is of the agent it was asked of, and of the project that agent was of then, and of no other afterwards, but that one still waiting is handed to another agent of that project');
     END;
 ",
+    "
+    -- Where an agent of no project works (card 870, A3): `own`, its own
+    -- folder whatever it is asked about, which every slot from before
+    -- did; or `asked`, the project of what each turn is about, which its
+    -- turn then says as its project. A slot of a project reads it never.
+    ALTER TABLE slots ADD COLUMN works TEXT NOT NULL DEFAULT 'own';
+",
 ];

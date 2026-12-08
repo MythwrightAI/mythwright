@@ -660,7 +660,7 @@ async function walk(browser, url, width, whole, problems) {
   await sideSettled(page);
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
   await panel.waitFor({ state: 'detached' });
-  await page.locator('.settings-shown[data-section="theme"]').waitFor();
+  await page.locator('.settings-shown[data-section="appearance"]').waitFor();
   await seen('settings');
   const crowdedTheme = await themeCrowded(page);
   expect(`nothing of the Theme panel over anything else of it, got ${JSON.stringify(crowdedTheme)}`, crowdedTheme.length === 0);

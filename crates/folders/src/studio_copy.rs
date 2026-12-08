@@ -102,6 +102,7 @@ pub const TABLES: &[&str] = &[
     "discussions",
     "messages",
     "inbox",
+    "inbox_raised",
     "saved_lines",
     "follows",
     "follow_changes",

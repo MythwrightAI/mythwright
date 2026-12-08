@@ -185,6 +185,9 @@ impl Agents {
             },
             // Nothing is handed to a program the factory does not start.
             environment: String::new(),
+            // Nor is it walled anywhere: it works wherever its program is.
+            works: crate::placed::OWN.to_string(),
+            placed: false,
         };
         // The invitation before the slot: one that cannot be made (it
         // was to work for too long) leaves nothing behind.

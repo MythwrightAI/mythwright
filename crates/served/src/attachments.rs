@@ -205,8 +205,10 @@ addEventListener("load",size)})();</script>
 "#;
 
 /// An attachment that is a page, as it is shown in a channel: its own
-/// HTML, with a start put ahead of it, held to [`VIEW_POLICY`].
-pub async fn view(studio: &Studio, who: &Principal, id: &str) -> Result<Response> {
+/// HTML, with a start put ahead of it, held to [`VIEW_POLICY`]. `whole`
+/// leaves out the start's padding and nothing else, for a page that fills
+/// the box it is in (a page's visual, card 870 A2).
+pub async fn view(studio: &Studio, who: &Principal, id: &str, whole: bool) -> Result<Response> {
     let not_a_page =
         |name: &str| Error::invalid(format!("`{name}` is not a page, so there is nothing to show of it"));
     let gone = |name: &str| Error::not_found(format!("the file of `{name}` is no longer here"));
@@ -228,7 +230,11 @@ pub async fn view(studio: &Studio, who: &Principal, id: &str) -> Result<Response
         };
         (found.id, page)
     };
-    let body = format!("{}{}", VIEW_START.replace("__ID__", &id), String::from_utf8_lossy(&page));
+    let mut start = VIEW_START.replace("__ID__", &id);
+    if whole {
+        start = start.replace("padding:12px", "padding:0");
+    }
+    let body = format!("{start}{}", String::from_utf8_lossy(&page));
     let headers = [
         (CONTENT_TYPE, "text/html; charset=utf-8"),
         (X_CONTENT_TYPE_OPTIONS, "nosniff"),

@@ -5,8 +5,9 @@
 // or in a topic's text. The box and what it may do are the same in each.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { api } from '../api.ts';
+import { ApiError, pageKey } from '../api.ts';
 import type { Attachment } from '../api.ts';
+import { hello } from '../simframes.ts';
 import { viewColours } from '../viewcolours.ts';
 
 /**
@@ -25,6 +26,18 @@ function viewPolicy(): string {
     "form-action 'none'",
     "base-uri 'none'",
   ].join('; ');
+}
+
+/**
+ * An attachment that is a page, as it is to be shown: its own HTML with a start put ahead of it. `whole`, with no
+ * padding of its own, for a page's visual, which is asked afresh each time: one taken away by hand is said so, and not
+ * shown from what the browser kept.
+ */
+async function pageOf(attachment: string, whole: boolean): Promise<string> {
+  const asked: RequestInit = { credentials: 'same-origin', headers: pageKey(), cache: whole ? 'no-cache' : 'default' };
+  const response = await fetch(`/api/attachments/${encodeURIComponent(attachment)}/view${whole ? '?whole=1' : ''}`, asked).catch(() => null);
+  if (!response?.ok) throw new ApiError(response?.status ?? 0, 'error', 'This page could not be read.');
+  return response.text();
 }
 
 /**
@@ -57,7 +70,26 @@ function themeNow() {
  * its page says (full screen); the frame stays the one it was, so its page
  * goes on as it was.
  */
-export function ViewFrame({ attachment, tallest, fill = false }: { attachment: Attachment; tallest: number; fill?: boolean }) {
+export function ViewFrame({
+  attachment,
+  tallest,
+  fill = false,
+  whole = false,
+  missing = 'This page could not be shown.',
+  title,
+  played = false,
+}: {
+  attachment: Pick<Attachment, 'id' | 'name'>;
+  tallest: number;
+  fill?: boolean;
+  /** With no padding of its own, for a page that fills the box it is in (a page's visual). */
+  whole?: boolean;
+  /** What is said where it cannot be read. */
+  missing?: string;
+  title?: string;
+  /** A visual the page around it plays by the protocol (`simframes.ts`): asked as it loads whether it follows it. */
+  played?: boolean;
+}) {
   // `undefined` while it is being read; `null` when it could not be.
   const [page, setPage] = useState<string | null | undefined>(undefined);
   const [height, setHeight] = useState(96);
@@ -70,14 +102,14 @@ export function ViewFrame({ attachment, tallest, fill = false }: { attachment: A
   }, [height, page, fill]);
   useEffect(() => {
     let stale = false;
-    api.view(attachment.id).then(
+    pageOf(attachment.id, whole).then(
       (html) => !stale && setPage(`<!doctype html><meta http-equiv="Content-Security-Policy" content="${viewPolicy()}">${html}`),
       () => !stale && setPage(null),
     );
     return () => {
       stale = true;
     };
-  }, [attachment.id]);
+  }, [attachment.id, whole]);
   useEffect(() => {
     const tell = () => frame.current?.contentWindow?.postMessage({ theme: themeNow() }, '*');
     const hear = (event: MessageEvent) => {
@@ -98,7 +130,7 @@ export function ViewFrame({ attachment, tallest, fill = false }: { attachment: A
       window.removeEventListener('themechange', tell);
     };
   }, [attachment.id, tallest]);
-  if (page === null) return <div class="faint view-missing">This page could not be shown.</div>;
+  if (page === null) return <div class="faint view-missing" role="status">{missing}</div>;
   if (page === undefined) return <div class="faint view-missing">Reading {attachment.name}</div>;
-  return <iframe ref={frame} class="view-frame" title={attachment.name} sandbox="allow-scripts" srcdoc={page} style={{ height: fill ? '100%' : height }} />;
+  return <iframe ref={frame} class="view-frame" title={title ?? attachment.name} sandbox="allow-scripts" srcdoc={page} style={{ height: fill ? '100%' : height }} onLoad={played ? (event) => hello(event.currentTarget) : undefined} />;
 }

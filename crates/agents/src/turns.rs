@@ -14,11 +14,11 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
-use crate::remembered::{keeping, remembered};
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
 use deciding::chosen::{decision, without_decision};
+use kernel::remembered::{keeping, remembered};
 
 /// A piece of work for an agent.
 #[derive(Clone, Debug, Default)]
@@ -59,6 +59,9 @@ pub struct TurnRequest {
     /// again, the turn that was asked for before is given, ended or not.
     pub asking: Option<String>,
     pub asked_by: Option<String>,
+    /// The project of what it is about, as whoever asks reads it from that thing's row: where its agent of no
+    /// project works where it is asked, it works there (`crate::placed`). Nothing a request hands in says it.
+    pub place: Option<String>,
 }
 
 /// Where a turn waiting comes among the others in `order`, as SQL orders
@@ -345,8 +348,8 @@ impl Agents {
             }
             return Err(Error::conflict(why));
         }
-        let id = self.inner.journal.new_id("turn");
-        let thread = request.thread.clone();
+        let (id, thread) = (self.inner.journal.new_id("turn"), request.thread.clone());
+        let slot = self.placed(slot, request.place.as_deref());
         let nth = self.queue(&id, request, &slot, kept).await?;
         self.was_given(&slot.name, nth);
         self.kept_promise(&thread, &slot.name);
@@ -679,6 +682,8 @@ impl Agents {
         mut outliving: Option<Kept>,
     ) -> std::result::Result<crate::Reply, String> {
         let slot = self.slot(&turn.slot).await.map_err(|err| err.message)?;
+        // Of no project, it works where its turn was placed (`crate::placed`).
+        let slot = self.as_placed(slot, turn.project.as_deref())?;
         if !slot.active {
             return Err("the agent has been stopped".to_string());
         }

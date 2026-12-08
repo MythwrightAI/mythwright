@@ -17,6 +17,17 @@ and an adapter that runs it. `{cli} agent adapters` lists what this device can
 run. An agent acts on the factory with this same command, signed in as its
 slot, and can do only what its slot allows.
 
+An agent of no project is the factory's, and works where `--works` says.
+`asked`, what a new one does, works in the project of what it is asked
+about, as that project's own agents do: a card's worktree, a channel of the
+project, a step of a run applied there; and in its own folder where what it
+is asked about is of no project. It is offered a project's cards and work
+that hands a folder only where it works so, and only in a project it may
+read. There it holds no more than it holds anywhere: its scopes, none of
+the project's environments, and nothing a table keeps private from it.
+`own` works in its own folder whatever it is asked, which is what one from
+before does until it is told otherwise.
+
 What its slot allows is what it holds, as scopes: an area (`board`), or one
 thing in it (`blueprints:read`). `--scope`, said once for each, is the whole
 of what it holds. Said of an agent that is there, it changes what that agent
@@ -378,6 +389,10 @@ start a blueprint there: a decision `instance.start` with `device`."
 
 Makes a key: a credential for a script, which it gives as `--token` or in
 `{prefix}_TOKEN`. It is printed once and kept nowhere it can be read again.
+Where the output goes to a file or a pipe, it is the key alone and a line's
+end, and what is said of it goes to standard error, so that `{cli} key ci >
+ci.key` or `| {cli} secret set ci` keeps the key and nothing else; at a
+terminal both are printed together. `key roll` hands out its secret so too.
 `{cli} keys` lists the keys there are (yours; all of them for the factory's
 owner), and `{cli} key revoke <id>` withdraws one: from then it is nobody's
 credential, nor is any key made with it, and what each was being told of

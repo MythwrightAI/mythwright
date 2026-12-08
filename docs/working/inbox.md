@@ -330,7 +330,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`ARRANGING` in `crates/topics/src/tree.rs`) and each written page's turn,
   and write every changed page in one write (`Collections::put_many_saying`),
   emitting `topic.moved` and `topic.placed`. New changes of where a page is go
-  through them.
+  through them. Each, its write done and the tree's turn let go, takes up
+  itself what the write left for the keeper of places of the pages whose
+  sub-pages changed (`placed_now`, `crates/topics/src/placing.rs`), so a page
+  read as the change is answered has its blocks and its order written; the
+  keeper that follows the journal takes up whatever is left (card 1022).
 - **Placing is not owning** (card 905): a page and the page above it are of
   one owner, a project or a workspace. `make_under` gives a page the owner of
   the page it is under; `move_to` refuses `under` a page of another owner
@@ -393,10 +397,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   box on `topic.moved` and `topic.revised` where it has such a line.
 - **A reply may ask for a picture or a simulation** (card 791; the owner,
   2026-12-02: somebody confused by Simulate asks an agent in a comment, in
-  plain words). An agent asked in a reply on a page of a project, which may
-  read and change records, is told last before the reply for it that one can
-  be asked for, of the section the reply is on, and the command that does
-  (`page/visualise.md`, with `page/visualise/section.md` or, on the page as
+  plain words). An agent asked in a reply on a page, which may read and
+  change records, is told last before the reply for it that one can be asked
+  for, of the section the reply is on, and the command that does
+  (`page/visualise.md`, or on a page of no project `page/visualise-factory.md`,
+  whose visual an agent of the factory makes (card 870, A2), with `page/visualise/section.md` or, on the page as
   a whole, `page/visualise/page.md`: files of `behaviours/std/prompts/`, the
   page's project's own first; `topics::asked::visualise_told`, `About::asks`).
   The section is the innermost heading the words commented on stand under, or
@@ -412,7 +417,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   holds neither (`AGENT_SCOPES`), and asking anywhere else it is refused as
   before. `--changes` is what the commenter asked to see, kept as the
   visual's `asked` and told its agent (`visualise/asked.md`, `std/visualise`
-  6). Asked again by anybody not answering there, it keeps no reply.
+  6 and after). Asked again by anybody not answering there, it keeps no reply.
 - **How it came out is said under that reply**, by the factory, once:
   `Topics::follow_visuals` hears `topic.visual` from a cursor kept in the
   journal (`topics`/`visuals-said`), so one made while the daemon was down is
@@ -813,7 +818,19 @@ member views. Channels themselves are in `docs/working/channels.md`.
   what it is of, who, when and the cost; Ask for changes, Make again, Put
   in page (a line under the passage that draws it running), Full screen
   and Remove (its file into the Trash); Made again by chooses another of
-  the project's agents for Make again and Ask for changes. While it is made it is watched
+  the project's agents for Make again and Ask for changes. **A page of no
+  project** (card 870, A2; `topics::attached`) has its visual made by an
+  agent of the factory's (`std/visualise` 7 applied in no project: a tutor
+  of no project, or one named), kept as an attachment of the page (it has no
+  folder; `Visual::attached`, one name per asking, the one made before into
+  the Trash as it is made again, and found by its name as the step is asked
+  again where the daemon stopped before it went, `topic.visual.before`
+  reading it for Ask for changes), and played in the box any attached page is (`ViewFrame` from
+  `/api/attachments/<id>/view?whole=1`, no padding of its own) by the same
+  protocol; one whose attachment was taken away by hand says so, with Make
+  again and Remove. Made again by offers the factory's agents there, and Put
+  in page is not offered. With every tutor passed over as whoever asked may
+  not ask them, it says what they hold (`passed`), not that there is none. While it is made it is watched
   (`views/visualmaking.tsx`, `making.ts`): its agent's turn is of a conversation of the asking's own
   (`visual:<page>:<visual>:<asked at>`), by which the client follows the turn's own events from its start (`watching.ts`, since its first
   words may be said before the drawer is drawn)
@@ -1721,6 +1738,15 @@ environment deployment)". Nothing is in both.
   in `passed` (agents the factory starts, for now).
 - A re-run step tells nothing (`said_by` is run, step and `ActionCx::doing`);
   another telling of the same subject for the same `why` raises the line.
+  A line names only the telling that raised it last, so each it named
+  before is kept beside it (`inbox_raised`, `crate::raised`), and a telling
+  done again after another raised its line still tells nothing: a card's
+  wait told by `std/told` and by its chain's first rung, the first under
+  way when the daemon stopped, was told a third time (card
+  1007, `telling.rs`). Those rows go with their line: deleted where it goes for
+  good, taken into the Trash with its channel (`inbox_raised` in the entry,
+  given back with it) and gone once the Trash is emptied (`savedlines.rs`
+  of the API suite).
   Whatever tells the same thing from two places at once makes them take turns,
   as `std/told` does (`one_at_a_time`).
 

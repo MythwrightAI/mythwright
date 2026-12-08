@@ -93,8 +93,8 @@ the stand-in program (`crates/hosting/standin`).
   secret or beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
   `secrets`, `signins`, `permission = "full"`), and `holds` only within
   `settings::allowed()` and never what is held only while elevated. An unfit
-  one is said once (`part.refused`) and not offered. `works` is read and kept,
-  and applied once agents of no project can work where they are asked (A3).
+  one is said once (`part.refused`) and not offered. `works` says where an
+  agent of no project made from it works (A3, below).
 - A template is used only where its text is vouched for
   (`shaped::templated`, `State::vouched`: the text's hash and who): what ships
   by shipping; one saved by `PUT /api/agent/templates/{name}` (from `text`, or
@@ -113,8 +113,86 @@ the stand-in program (`crates/hosting/standin`).
 - **Work that hands a folder goes only to an agent that can work in one**:
   `assign`'s `ours` and `freest` leave out an agent of no project this
   factory starts, and a step that hands `cwd` chooses among agents of a
-  project (`pick`). Until such an agent can work where it is asked, it works
-  in its own folder (`workdir`).
+  project, or among agents of no project that work where they are asked
+  (`pick`; A3, below).
+
+### Pages and runs of no project (card 870, A2)
+
+- **A run of no project asks agents of no project.** Where a step chooses
+  by role or names nobody (`pick` in `crates/agents/src/chosen.rs`), a run
+  applied in no project is answered only by agents of no project; a
+  project's agent is asked for it only where it is named, or is the
+  conversation's holder. A project's run chooses as before: its own first,
+  then the factory's. The filter is in `pick`, after `could_take`, which still
+  lists every agent that could take work of a project (the dispatch rule's
+  route asks it of one, and `filed.rs` reads it across files).
+- **Passed over where the asker may not ask it.** Before the factory's
+  rule for who work goes to sees anyone (`dispatched`), every agent of the
+  role holding a scope whoever applied the step does not, or `full` where
+  they lack `shell` (`Principal::lacks_for`), is taken out, and the next one
+  is chosen. Where nobody is left, `agent.task` and `agent.consult` with
+  `if_available` answer `available: false` with `passed`: each one's
+  `agent`, what it `holds` and `why` in a sentence (absent where nobody was
+  passed over); without it, the step fails naming them. One named, or a
+  conversation's holder, is never passed over: the step fails on it with
+  the sentence it always had. Test: the agents suite's `picked.rs`.
+- **A page of no project has its visuals made by the factory's agents**
+  (`std/visualise` 7, applied in no project, looked after by the factory's
+  conductor): its tutor among agents of no project (the template Visual
+  maker), or one named, of any project. Such a page has no folder, so the
+  page of HTML is attached to the page (`topics::attached`, `Visual::attached`,
+  named `visuals/<page>-<n>@<asked at>.html` so that a step asked again
+  finds what it attached), made again the one before goes to the Trash, and
+  it is played at its view (`?whole=1`). An agent answering a reply on such a
+  page is told it may ask for one (`page/visualise-factory.md`). Steps that
+  rely on a project's agent are listed in the card (1025). Test: the API
+  suite's `factoryvisuals.rs`.
+
+### Agents of no project that work where they are asked (card 870, A3)
+
+- **`works`**, a column of `slots` (`agents` step 26, `own` for every slot
+  from before), a param of `std/agent` (`own`|`asked`, empty for as it
+  was), `agent.ensure`'s `works`, `POST /api/agents`' `works`, `mw agent add
+  --works`, a template's `works` and the client's **Works in** under No
+  project (the add dialog, an agent's setup, Works on in its facts). A new
+  slot of no project is written `asked` unless said (`ensured.rs`); every
+  other is `own`. A slot of a project reads it never.
+- **A turn's place** (`TurnRequest::place`) is the project of what it is
+  about, read by whoever asks from that thing's row and nowhere else: the
+  run's instance for `agent.task`, a council's seats and `agent.consult`
+  (`cx.project()`), the card for a card's message (`carded.rs`), the
+  channel for a channel's message (`heard.rs`), the page for a page's reply
+  (`topical.rs`). No route takes one.
+- **Placed** (`crate::placed`): an agent of no project with `asked`, given a
+  place it opens (decision 0012) whose folder is there, is the slot with that
+  project in `enqueue` (`Agents::placed`, `Slot::placed`), so `queue` writes
+  the place as the turn's `project` and keeps it in that project's journal.
+  As the turn runs, `attempt` takes the slot at the turn's `project` again
+  (`as_placed`), whatever `works` says by then, and refuses it where the agent
+  opens the place no longer. Everything that reads the slot's project then
+  reads the place: `workdir` (the folder or a card's worktree), `behind`
+  (that project's folder, its `.lanes`, its repository as `git` says, what
+  its tables keep private from the agent hidden, `kept_from` asked with the
+  agent's own principal), `kept_is_held`, the words it is told (its
+  `prompts/` first, `brief/place.md`), `MW_PROJECT`. Nothing more is held:
+  its scopes are its slot's, `principal_of` opens no more for being placed,
+  it works under no environment of the place's (so no keys of one), and it is
+  handed no measuring key of it. Its home is its own either way, and a
+  conversation held in its own folder is begun afresh in the project's.
+- **Who can take a folder** (`Agents::can_work_in`): an agent of the project,
+  or one that would be placed there. `pick`'s filter for a step handing
+  `cwd`, and `assign`'s `ours`/`freest` for a card, ask it; one of no project
+  with `own` is still left out of both.
+- **Handed on** (`hand_on`): a turn placed in a project goes only to an
+  agent that can work there; the trigger keeps its `project`.
+- **The project in the Trash**: a placed turn begun meanwhile is refused as
+  its own agents' are ("its project `<id>` is gone"); given back, it works.
+  **Deleted for good** (`forget_project`): placed turns waiting are failed
+  ("`<id>`, where this was asked, was deleted for good") and those in hand
+  stopped (`Agents::placed_in`); what finished there stays.
+- Tests: the agents suite's `placed.rs` (a step's worktree, `own`, channels
+  of a project and of none, a stop mid-turn, handing on, the Trash, deleting
+  for good, the wall with a private table and no measuring key).
 
 ### Empty cells
 
@@ -268,7 +346,8 @@ the stand-in program (`crates/hosting/standin`).
   takes nothing queued while its slot is stopped, `turns::next`, and is
   woken as the slot is written active again, `ensured`), `hand_on` (each
   is moved, in one write with `agent.turn.handed`, to another active agent
-  of the same role and project, the one with least in hand first, where
+  of the same role and project (for a turn placed in a project, one that
+  can work there: `crate::placed`), the one with least in hand first, where
   that one may be asked in its kept channel and has no turn for the same
   message; one nobody may take is kept). `queue` of `DELETE
   /api/agents/{name}`, of `agent.stop` and `mw agent stop --queue` says it

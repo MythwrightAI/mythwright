@@ -292,6 +292,8 @@ export interface Slot {
   held_by?: string;
   /** What stopping it does to what waits for it (`fail`, `keep`, `hand_on`); a daemon from before says nothing. */
   on_stop?: string;
+  /** Where it works being of no project: `asked`, the project of what it is asked about, or `own`, its own folder. */
+  works?: 'own' | 'asked';
   active: boolean;
   created: number;
   updated: number;
@@ -833,12 +835,6 @@ export const api = {
     call<Message>('POST', `/channels/${id(channel)}/messages`, { body, thread, attachments, mark }),
   /** Puts a file where the next message in a channel can take it with it. The file is sent as it is. */
   attach: (channel: string, file: File) => upload<Attachment>(`/channels/${id(channel)}/attachments`, file),
-  /** An attachment that is a page, as it is to be shown: its own HTML with a start put ahead of it. */
-  view: async (attachment: string): Promise<string> => {
-    const response = await fetch(`/api/attachments/${id(attachment)}/view`, { credentials: 'same-origin', headers: pageKey() }).catch(() => null);
-    if (!response?.ok) throw new ApiError(response?.status ?? 0, 'error', 'This page could not be read.');
-    return response.text();
-  },
   /** Where the file of an attachment is fetched from. */
   attachmentUrl: (attachment: string) => shown(`/api/attachments/${id(attachment)}`),
   /** The people with an account on this installation. */
