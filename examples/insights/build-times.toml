@@ -108,6 +108,17 @@ from = "load"
 to = "load"
 kind = "number"
 
+# Whether a measured build found its own earlier artifacts (`warm`) or built everything (`cold`), as
+# `cargo xtask build-times` reads it from cargo: builds measured from the one and the other are not alike.
+# A build that does not say, and every row from before it was said, is left empty: not said, not cold.
+[[fields]]
+from = "warmth"
+to = "warmth"
+kind = "choice"
+of = ["warm", "cold"]
+colours = { warm = "yellow", cold = "blue" }
+description = "Whether the build found its own earlier artifacts (warm) or built everything (cold); empty where it did not say."
+
 [[fields]]
 from = "log"
 to = "log"

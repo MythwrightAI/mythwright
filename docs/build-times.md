@@ -172,6 +172,20 @@ Rust and how many packages there were, so the history shows what growth
 has cost. A line from before something was measured has nothing there,
 and is not held to it.
 
+Each line also says whether the build that comes first found `target/`
+`warm` or `cold` (`warmth`, card 1095): read from what cargo says of each
+thing it builds (`--message-format=json`, `fresh` where what was built
+before was taken as it was), warm where anything was, cold where
+everything was built, never from a flag (`xtask/src/warmth.rs`). What is
+timed comes after that build either way, but a cold measuring follows a
+machine that has just compiled hundreds of crates, and the two are not
+alike. The gate's passing line says which the last line was and sets it
+beside the last line measured alike (`a rebuild from the bottom 10% more,
+every test 10% less`), never a warm line beside a cold one; the lines from
+before this was measured say neither and are set beside nothing. How much
+the Rust has grown since the last line is counted from the last line
+whatever its warmth: lines of Rust are counted the same either way.
+
 [build-budget.toml](../build-budget.toml) says what each may take: half a
 minute for a rebuild from the bottom is the most that is acceptable. The
 `budget` gate, which costs nothing to run, fails when

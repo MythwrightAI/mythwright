@@ -7,8 +7,10 @@
 //
 // - `build`: a build's title, from what it was and where it ran; its card,
 //   where that card is on the board (one that is not is left out, so a
-//   row is never refused for it); and the days since `epoch`, where one
-//   is given.
+//   row is never refused for it); the days since `epoch`, where one
+//   is given; and whether it began `warm` or `cold` (`warmth`, as
+//   `cargo xtask build-times` reads it), said in its title, and left out
+//   where it is neither: a build that does not say is not cold.
 // - `deployment`: an install's title (when it was, in words), and what was
 //   built and why in words.
 // - `install`: the train an install marks installed, found by its release
@@ -55,6 +57,16 @@ var meta = {
         kind: "build", built: "cli", where: "compare/target/work/web713", date: "2026-11-23", began: "6:00:00 PM CET",
         title: "build cli · web713", days: "1.750",
       } } },
+    },
+    {
+      name: "a measured build says whether it began warm or cold, in its title too",
+      view: { about: given("build", { kind: "measured", built: "everything", worktree: "slot-2", warmth: " Cold " }), done: [] },
+      answer: { end: "shaped", said: { data: { kind: "measured", built: "everything", worktree: "slot-2", warmth: "cold", title: "measured everything · slot-2 · cold" } } },
+    },
+    {
+      name: "a build that says neither warm nor cold is left without it",
+      view: { about: given("build", { kind: "build", built: "cli", worktree: "main", warmth: "lukewarm" }), done: [] },
+      answer: { end: "shaped", said: { data: { kind: "build", built: "cli", worktree: "main", title: "build cli · main" } } },
     },
     {
       name: "an install is titled when it was, and says what was built and why",
@@ -239,6 +251,13 @@ function build(s, about, data) {
   var where = words(data.where);
   var worktree = words(data.worktree) || where.split("/").filter(function (one) { return one; }).pop() || "here";
   out.title = [words(data.kind) || "build", words(data.built)].filter(said).join(" ") + " · " + worktree;
+  // Warm or cold, as the measuring read it; anything else is not said, so a row from before stays empty.
+  var warmth = words(data.warmth).trim().toLowerCase();
+  delete out.warmth;
+  if (warmth === "warm" || warmth === "cold") {
+    out.warmth = warmth;
+    out.title += " · " + warmth;
+  }
   if (about.epoch) out.days = days(about.epoch, data.date, data.began);
   return out;
 }
