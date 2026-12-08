@@ -160,6 +160,7 @@ mod fieldsbeside;
 mod fileholders;
 mod filledlarge;
 mod filledraced;
+mod filledsmall;
 mod forms;
 mod framed;
 mod hiddenacross;

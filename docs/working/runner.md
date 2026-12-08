@@ -460,6 +460,20 @@ happens when the daemon stops in the middle of any of this is in
   `deciding` action makes and runs nothing and is idempotent. Something that
   reads a step's record between its action ending and the run's next write
   reads `Engine::run`, which includes what is held.
+- **A step's output is what it decided, never what it read whole** (card
+  1130). It is kept with its run for as long as the run is (packed after
+  so many days, never let go by itself), shown on the run's page and in
+  every view of the run after it, and taken up by a restart. A step that
+  reads a table to decide on some of its rows keeps those rows, their ids
+  or counts: `rows.keyed` gives the rows a key names (two at most), and
+  `rows.read` given `only` keeps only the outputs it names (`chosen`,
+  `count`, ...). A later step that needs the table reads it again; one
+  that must know it saw the same table keeps a version or a digest. A
+  round of the insights example's shaping read the table of trains whole
+  each time and kept it (330 KB a round, 2,000 rows 620 KB): on one
+  factory such steps came to 14 of a 15 GB journal. The API suite's
+  `filledsmall.rs` holds every step of a pipeline's rounds over tables of
+  thousands of rows to 16 KB. What is kept already is not rewritten.
 - A step's record is where its own action keeps its place
   (`ActionCx::checkpoint`, a `wait`'s `wake_at`). What is done around a step
   (hooks, a watching rule) keeps no action place there and is redone from

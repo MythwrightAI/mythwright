@@ -50,6 +50,11 @@ waited for main, and when it was installed where the Deployments table
 says. A contract changed is set again with the same command: it is the
 pipeline's next version, kept with who set it.
 
+The shaping reads only the rows it decides on: the train its release names
+and the installs of that release, never either table whole, so a round keeps
+a few rows and not the table (card 1130). A factory that loaded it before
+has the new text once it is loaded again with the same command.
+
 To use tables of other names, change `fills` (and `trains` and
 `deployments` in `[shape] with`, which the shaping reads). For a number of
 days since a day of yours, a column a chart can place over time, add

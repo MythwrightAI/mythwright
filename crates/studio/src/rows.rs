@@ -64,5 +64,6 @@ pub fn asked_as(args: &Map<String, Value>) -> Asked<'_> {
         saying: table("saying"),
         giving: table("giving"),
         gathering: table("gathering"),
+        only: args.get("only"),
     }
 }
