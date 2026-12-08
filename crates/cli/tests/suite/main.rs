@@ -96,6 +96,7 @@ mod topics;
 mod trashed;
 mod tree;
 mod typecmd;
+mod unredacted;
 mod unsaid;
 mod updated;
 mod usage;
