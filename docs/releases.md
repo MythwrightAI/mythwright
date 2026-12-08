@@ -30,6 +30,12 @@ pipeline is handed, each `name=value`. Pipeline offers the project's own
 blueprints. A table may say the same of its own fields (`label`,
 `shown_if`, `offers`).
 
+**Chat about this…** A table's Tools panel has a line Chat about this…:
+it lists the channels you may write in, the table's project's first, and
+opens the one chosen in the panel under Settings › Chat › #channel. What
+you send there names the table, at its view and filter, and the table can
+be kept in the channel's Docs (`table:<project>/<name>`).
+
 **Processes named for what they do.** A process is called what it does
 (Build times, an agent's name, The board), with the blueprint that does
 it beside, in Activity's Processes and `mw processes`; a blueprint of

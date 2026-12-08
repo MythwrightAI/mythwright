@@ -49,6 +49,8 @@ import { signs } from './signs.tsx';
 import { TableDetails } from './tabledetails.tsx';
 import type { Detail, DetailsOf, ToolLine } from './tabledetails.tsx';
 import { ArchivedPart, AutomationsPart, EditPart } from './tableparts.tsx';
+import { ChatPart } from './chatabout.tsx';
+import { lookedAt } from './chatlooked.ts';
 import { viewHas, viewLines, ViewPart } from './viewparts.tsx';
 import { useTuned } from './viewtune.tsx';
 import type { TuneProps } from './viewtune.tsx';
@@ -155,7 +157,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, list
   const tuned = useTuned(tune);
   const viewOf = { layout, tune: tuned, of, chart: tools.chart && chart !== undefined };
   // A part the page does not have now (a chart of a board, Group of a gallery) shows the list.
-  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' ? details !== undefined : viewHas(viewOf, part));
+  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' || part === 'chat' ? details !== undefined : viewHas(viewOf, part));
   const at = tools.at !== '' && has(tools.at.split('/')[0]!) ? tools.at : '';
   const body = useRef<HTMLDivElement>(null);
   // Where it was before it was last moved here, to give the keyboard to what opened what it came back from.
@@ -214,6 +216,8 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, list
       <AutomationsPart at={at} table={details.table} board={details.tab.kind === 'board'} tune={tuned} what={details.what ?? 'record'} open={go} />
     ) : first === 'archived' && details ? (
       <ArchivedPart table={details.table} what={details.what ?? 'record'} />
+    ) : first === 'chat' && details ? (
+      <ChatPart at={at} looked={lookedAt(details.table, view, tuned)} open={go} />
     ) : (
       <ViewPart at={at} view={viewOf} open={go} />
     );

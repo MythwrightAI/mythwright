@@ -70,6 +70,8 @@ pub const KEPT: Prompt = prompt!("docs/kept.md", takes: ["documents"], needs: []
 pub const DOC_FILE: Prompt = prompt!("docs/file.md", takes: ["title", "path", "project", "cli"], needs: []);
 pub const DOC_RECORD: Prompt =
     prompt!("docs/record.md", takes: ["title", "doc", "project", "cli"], needs: []);
+pub const DOC_TABLE: Prompt =
+    prompt!("docs/table.md", takes: ["title", "table", "project", "cli"], needs: []);
 pub const ATTACHED: Prompt = prompt!("docs/attached.md", takes: ["card", "attached"], needs: []);
 pub const ATTACHMENT: Prompt =
     prompt!("docs/attachment.md", takes: ["name", "media", "size", "who", "cli", "id"], needs: []);
@@ -135,6 +137,7 @@ pub const PROMPTS: &[Prompt] = &[
     KEPT,
     DOC_FILE,
     DOC_RECORD,
+    DOC_TABLE,
     ATTACHED,
     ATTACHMENT,
     IN_COLUMN,

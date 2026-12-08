@@ -1,0 +1,16 @@
+/* Chat about this… in a table's Tools panel (`views/chatabout.tsx`, card 1105): the channels to choose from, and one
+   shown under its path back, its latest messages over a box to write in, as tall as the panel's room. */
+.chat-about { min-width: 0; }
+.chat-about-find { width: 100%; min-width: 0; }
+.chat-about-in { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-height: 0; height: 100%; }
+.chat-about-path { display: flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--dim); font-size: calc(13px * var(--size)); }
+.chat-about-path button.link { color: var(--dim); }
+.chat-about-path button.link:hover, .chat-about-path button.link:focus-visible { color: var(--text); text-decoration: underline; }
+.chat-about-path [aria-current] { color: var(--text); }
+.chat-about-messages { overflow: auto; min-height: calc(120px * var(--tall)); display: grid; align-content: start; gap: 8px; padding-right: 2px; }
+.chat-about-message { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.chat-about-message .prose { min-width: 0; }
+.chat-about-write { display: grid; gap: 6px; min-width: 0; }
+.chat-about-write textarea { width: 100%; min-width: 0; resize: vertical; }
+.chat-about-write .row { flex-wrap: wrap; gap: 6px; }
+.chat-about-says { font-size: calc(12px * var(--size)); }

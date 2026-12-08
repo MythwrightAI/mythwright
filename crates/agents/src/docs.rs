@@ -30,12 +30,13 @@ use crate::{Agents, prompts};
 pub struct Seen {
     /// What it is said as, which is how it is taken away.
     pub doc: String,
-    /// `record` or `file`.
+    /// `record`, `file` or `table`.
     pub kind: &'static str,
     /// The project whose it is: of a file always, of a record where it was found.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
-    /// Its file, from the top of its project, where it may be read.
+    /// Its file, from the top of its project, where it may be read; of a
+    /// table, its name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// What it is called, where it may be read: a document by its title,
@@ -82,6 +83,14 @@ impl Agents {
                     title,
                 }
             }
+            // A table as reading its rows asks (card 1105): one kept from whoever looks is said to be kept from them.
+            Doc::Table { project, name } => match studio.records.readable_table(project, name, by).await {
+                Ok(table) => {
+                    Found::There { project: table.project, path: table.name.clone(), title: table.name }
+                }
+                Err(why) if why.kind == kernel::ErrorKind::NotFound => Found::Gone,
+                Err(why) => Found::Kept(why),
+            },
             Doc::File { project, path } => {
                 if let Err(why) = by.require("projects:read") {
                     return Found::Kept(why);
@@ -107,6 +116,7 @@ impl Agents {
             let named = Doc::parse(&entry.doc).ok();
             let kind = match named {
                 Some(Doc::File { .. }) => "file",
+                Some(Doc::Table { .. }) => "table",
                 _ => "record",
             };
             let mut one = Seen {
@@ -119,8 +129,14 @@ impl Agents {
                 by: entry.by,
                 added: entry.added,
             };
-            if let Some(Doc::File { project, path }) = &named {
-                (one.project, one.path) = (Some(project.clone()), Some(path.clone()));
+            match &named {
+                Some(Doc::File { project, path }) => {
+                    (one.project, one.path) = (Some(project.clone()), Some(path.clone()))
+                }
+                Some(Doc::Table { project, name }) => {
+                    (one.project, one.path) = (Some(project.clone()), Some(name.clone()))
+                }
+                _ => {}
             }
             match named {
                 None => {}
@@ -147,6 +163,7 @@ impl Agents {
             Found::Gone => Err(Error::not_found(match doc {
                 Doc::Record(id) => format!("there is no document `{id}` in any library"),
                 Doc::File { project, path } => format!("there is no file `{path}` in `{project}`"),
+                Doc::Table { project, name } => format!("there is no table `{name}` in `{project}`"),
             })),
         }
     }
@@ -186,6 +203,11 @@ impl Agents {
                     let with =
                         [("title", title.as_str()), ("path", &path), ("project", &project), ("cli", cli)];
                     self.told(&prompts::DOC_FILE, of, &with)
+                }
+                "table" => {
+                    let with =
+                        [("title", title.as_str()), ("table", &path), ("project", &project), ("cli", cli)];
+                    self.told(&prompts::DOC_TABLE, of, &with)
                 }
                 _ => {
                     let with =

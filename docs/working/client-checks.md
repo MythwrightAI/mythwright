@@ -1574,6 +1574,12 @@ part of itself; that one is not run alone.
   With; Runs says Every… and offers By hand, As a branch moves, As a card comes to a column, Every…, At a time of day,
   its tip what sets the pipeline off; changed to At a time of day, At shown with its tip saying the project's zone; at
   390 the same inside the screen, nothing over anything (`triggersform-*.png`).
+- `chatabout.mjs` (card 1105): Chat about this… in a table's Tools panel: a group Chat just after Pin with its one line;
+  pressed, a part headed Chat listing the channels Ada may write in, the table's project's first, found by what is
+  typed; #aisles pressed opens it in the panel under the path Settings › Chat › #aisles with its messages and a box;
+  what is sent names the table as context (a link to it at its view, `table:shop/stock`); Add to this channel's Docs
+  keeps the table there and is offered no more; the path's Chat and Settings go back; at 390 inside the screen,
+  nothing over anything (`chatabout-*.png`).
 - `squeezed.mjs` (card 1071): a channel squeezed to a phone's width. A table of four columns of sentences and long
   words and one of two, said from a terminal; at 1280 nothing of the composer's bar under "…" and no word of a table
   broken, and a thread's bar on one line inside its panel; at 390 and 320 by touch no word of either table broken over
