@@ -36,11 +36,14 @@ of line it is delivered is a setting of its slot (`hears`), set by whoever may c
 it is named while away, the channel's speaker (in a project's channel, that project's conductor) says so in the thread,
 once for each time it is away. The `std/conductor` process does no delivering.
 
-Its slot is set up and held as an agent added by hand's is: by its own `std/agent` text, applied as whoever invites it,
-at the top of its project, which that project's conductor looks after (the factory's, for an agent of no project).
 The invitation and joining stay how it comes by its credential, which is made and let in as every agent's is. Every
-difference that remains after joining is listed in the design with why it stays. It is marked `external` wherever that
-changes what a reader may expect of it.
+difference that remains after joining is listed in the design with why it stays, or which piece removes it. It is
+marked `external` wherever that changes what a reader may expect of it. A card a board's rule gives it is told once,
+by its `given` line; `agent.assign` no longer tells it besides.
+
+Setting its slot up under its project's conductor, by the same `std/agent` text as an agent added by hand, is the
+owner's wish too. It is decided apart, with its own design (E6), since it changes how a joined agent's slot is carried
+across an upgrade.
 
 ## Reasons
 
@@ -51,8 +54,6 @@ changes what a reader may expect of it.
 - A delivery that does not depend on a process keeps working when a conductor fails or is stopped, and the conductor
   keeps the narrow authority it has (it decides only about processes and holds no inbox scope).
 - A setting of the slot, read where what waits is listed, is the factory's, as the owner asked, and not each watcher's.
-- Setting its slot up by the same text as an agent added by hand leaves the two setups as few differences as there can
-  be, as the owner asked: the same procedures, the same conductor looking after it, the same way to change and stop it.
 - Keeping no time on a timer keeps the daemon from polling: a daemon that stopped without a word leaves "connected until
   the factory stopped", which is true.
 
@@ -68,8 +69,6 @@ changes what a reader may expect of it.
 - **Presence by a heartbeat** (the agent says it is there every so often). A timer on both sides, and writes for
   nothing. A connection the agent's side closes is found at once by reading it; one whose machine went silent is found
   only when the system gives it up, which shows such an agent connected for longer and delays nothing it is told.
-- **A text of its own for an external agent** (`std/external`). Two texts that set slots up are two procedures, which
-  the owner asked to keep to one.
 - **Setting its slot up as it first connects.** It has no credential before it joins, and an agent never sets up its own
   slot; the person who invites it does, and every connection takes that slot up.
 - **A new command `mw connect`.** The name is smart connect's (`mw connect`, `/api/connect`).
@@ -80,14 +79,13 @@ changes what a reader may expect of it.
   connect.
 - While it is away nothing answers what is said to it; that is the difference from an agent the factory starts, and it
   stays.
-- Inviting takes `blueprints:run`, as adding an agent by hand does.
 - An app reached only through `mw mcp` reads as away and is answered what waited when its model asks.
 - New events `agent.slot.connected` and `agent.slot.away`; a new kind of line, `given`; a new column `slots.hears`; a
   new route `GET /api/agent/waiting`.
 
 ## Where it lives
 
-- `docs/design/external-agents.md` (the design and its pieces E0 to E6).
+- `docs/design/external-agents.md` (the design and its pieces E0 to E5; E6 apart).
 - To be: `crates/agents/src/given.rs`, `crates/agents/src/connected.rs`, `crates/channelled/src/waiting.rs`,
   `crates/commanded/src/followed.rs`, `crates/talk/src/inbox.rs` (`Kind::Given`), `crates/work/src/slots.rs` (a step),
-  `crates/behaviours/src/agent.rs` (`std/agent` 4), `crates/setup/src/invited.rs`.
+  `crates/agents/src/assign.rs` (its telling taken out).

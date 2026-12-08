@@ -1,8 +1,10 @@
-# External agents: told as it happens, connected or away (round 1, card mythwright-1069)
+# External agents: told as it happens, connected or away (round 2, card mythwright-1069)
 
-A design for the @conductors council. Every `file:line` is at `4a19f0153` (branch `review/external-agents-r1`). Card 1134
-moved slots and turns into `slotted`, half of the command line into `commanded` and the page routes into `paging`;
-the old paths are re-exported, and this document cites where the code is now.
+A design for the @conductors council, round 2. Round 1 was at `47ff37f4a`; *Round 1, answered* (below) takes each
+seat's point. **This round asks for E0 to E5; E6 is split off into a design of its own.** Every `file:line` is at
+`4a19f0153` (branch `review/external-agents-r1`). Card 1134 moved slots and turns into `slotted`, half of the command
+line into `commanded` and the page routes into `paging`; the old paths are re-exported, and this document cites where
+the code is now.
 
 ## What an external agent gets, in plain words
 
@@ -24,8 +26,8 @@ under a name of its own. After this design:
   kept by the factory, not by the agent's own command. Its inbox keeps every line whatever it hears.
 - **An app with no terminal** (through `mw mcp`) asks for what waited and is answered once; it is not told as it
   happens (§1.7).
-- **Its slot is under its project's conductor**, brought up and held by the same text as an agent added by hand
-  (`std/agent`), so the conductor looks after it as it looks after its other agents (E6, §1.1).
+- **Its slot under its project's conductor**, set up by the same text as an agent added by hand (`std/agent`), is the
+  owner's wish and has a design of its own after this one (E6; §1.1 lists what it will remove).
 - **It is listed as any agent of the fleet, and marked `external`** wherever that changes what the reader may expect
   of it: its row, its presence, its card and its setup (§1.8).
 
@@ -38,8 +40,8 @@ under a name of its own. After this design:
    differences between the two setups." So:
    - The invitation and `agent join` stay how an external agent comes by its credential.
    - Everything after joining is as for an agent the factory starts wherever it can be.
-   - Its slot is set up under its project's conductor, by the same text that sets up an agent added by hand, and is that
-     conductor's to look after (E6).
+   - Its slot is to be set up under its project's conductor, by the same text that sets up an agent added by hand, and
+     be that conductor's to look after: E6, a design of its own (*Round 1, answered*).
    - Its credential and scopes follow the same procedures.
    - §1.1 lists every difference that remains, each with where it is and whether it stays (and why) or which piece
      removes it.
@@ -47,6 +49,52 @@ under a name of its own. After this design:
 3. **The away note** is posted in the channel, once a thread for each time it is away, as proposed (§1.6).
 4. **The mark.** The owner: "still should make note of it being an external agent where appropriate." §1.8 says where
    the mark is, in the words the client and `mw` already use, and where it is not.
+
+## Round 1, answered
+
+Round 1 (`47ff37f4a`) was 5 of 10. Every seat that rejected it would build E0 to E5. Their blockers were E6, where E6
+meets E3, and one point of fable-2's in E0.
+
+**E6 is split off into a design of its own.** Four seats found that "taken up once" has no note to go by. `take_up`
+reads `owes` (`crates/setup/src/byhand.rs:211-212`, `crates/agents/src/ensured.rs:80-88`), which one step set once
+(`crates/work/src/slots.rs:225-226`), and it clears the note of external slots it passes over (`byhand.rs:219`, `:231`).
+opus-3 found that an agent of no project breaks: `agent.ensure` passes `""` (`crates/agents/src/actions.rs:582-584`),
+which `ensured.rs:235` reads as none and `said_of_external` looks up as a project (`crates/agents/src/external.rs:271-276`).
+opus-2, opus-3 and fable-1 found that `hears` would have two owners, and that the update through the text is three
+writes (`external.rs:287-293`). fable-2 asked about a project's fork of `std/agent` (`byhand.rs:4-5`). Each has an
+answer, but together they remake how a joined agent's slot and credential are carried across an upgrade. That is worth
+a round of its own, and nothing in E0 to E5 needs it.
+
+E6's design is to say:
+- which way existing external slots are found: a step `UPDATE slots SET owes = 'text' WHERE adapter = 'external'`, or a
+  scan at each start;
+- `""` read as no project;
+- its update as one write;
+- whether `hears` is carried by the text;
+- `usual: off`, with `holds` as the invitation's scopes;
+- what a fork that says a program's settings does;
+- `std/agent` 4 raced against 3, with running 3s untouched;
+- tests of removal and of a failed conductor.
+
+§1.1's comparison stays as the list of what E6 removes.
+
+| Seat: point | What changed, or why it stands |
+|---|---|
+| opus-1, opus-2 1, opus-3 2, fable-1 1, fable-2 3: E6's take-up has no note | E6 split off (above); its design picks the step or the scan |
+| opus-3 1: `""` project in `said_of_external` | E6 (above) |
+| opus-3 3, opus-2 2, fable-1 3: `hears` both one write and the text's | E3 alone: `hears` is the slot row's, set by the route in one write (§1.5); no text carries it in this round |
+| fable-2 1: a rule's giving is told already, and E0 would tell it twice | **E0 takes that telling out.** `agent.assign` tells an external agent a `told` line (`crates/agents/src/assign.rs:234-259`, called at `:171`; its spec says so at `:66-68`), and its write says `board.item.updated` with `assignee` (`:159-170`, `crates/studio/src/board/changing.rs:174-180`). E0 removes `tell` and its call and the spec's clause, and adds to `docs/working/fleet.md:232-246`, which says nothing of a telling today, that an external agent is told by its `given` line. Its words for a step's giving are the card's own history words, `worded.assignee` (`assign.rs:159-161`, `crates/deciding/src/rules.rs:350-352`), which the event carries (`changing.rs:243`). Test added (E0) |
+| fable-2 2, fable-1 2: `agent.slot.updated` is not heard by an agent that holds `inbox` alone | The subscription is dropped (`crates/agents/src/events.rs:164`; `crates/slotted/src/external.rs:16-18`). `waiting` is filtered by the daemon, so a change of `hears` holds from the next line told, or the next connect (§1.4, §4, E3) |
+| fable-2 4: no away note in a conversation it is in | Stands, and is said: `tell_named` passes over a conversation it is a member of (`crates/agents/src/external.rs:319-326`), so no note is posted there. The conversation's head lists its members, and with E1 says it is away (`ui/src/views/participants.tsx:58-63`). Test added (E4) |
+| fable-2 (question): a fork of `std/agent` | E6 |
+| opus-1: §1.7 said question 2 was open | Fixed |
+| opus-2, fable-1, sonnet-4: `waiting` read whole on every line | E2: on each `inbox.told`, the watcher asks for that one line (`?line=<id>`); the whole is read only at connect, after `behind` and after a reconnect |
+| opus-2: any stream counts as connected | Said in §1.3 |
+| fable-1, sonnet-5: the away note's key after a crash, and before it ever connected | The key uses `since` where there is no `left`, and `never` only where it never connected (§1.6). Both have tests (E4) |
+| fable-1: a false away note around a restart | No note for a message said before this daemon's listener began (its `ts` before that moment); a message said in the second before the watcher is back is answered away, which is so at that moment (§1.6, §4) |
+| sonnet-2: E1's words must not promise more than the silent window | E1's help and `agent list` say connected means a stream is open, and that a machine gone silent reads connected until the system gives the connection up |
+| sonnet-1: the killed-program test waits on the event | It does: a bounded wait on `agent.slot.away`, no sleep (E1) |
+| sonnet-2, sonnet-3, sonnet-4, sonnet-5: E6's conductor failure, removal, reapply, v3 left running | E6 |
 
 ## What stays different, and why
 
@@ -128,20 +176,20 @@ Read at `4a19f0153`; each is what the design stands on.
 The owner's answer (above): the conductor is the controller one does things in the factory through, connecting sets
 up a slot with it, and the procedures are those of every other agent, with the invitation kept. So:
 
-- **Its slot is under its project's conductor (E6).** An agent added by hand is an instance of `std/agent`, keyed by
+- **Its slot under its project's conductor (E6, later).** An agent added by hand is an instance of `std/agent`, keyed by
   its name, applied for its project as whoever asked (`crates/setup/src/byhand.rs:1-14`), and nothing above it holds it
   (`crates/agents/src/removed.rs:284-305`). The runner names the live `std/conductor` of its project (or the factory's,
   for an agent of no project) as what looks after an instance at the top (`crates/conducting/src/answer.rs:31-37`), and
   the conductor lists it (`crates/conducting/src/routes.rs:27-37`) and decides what comes of its failure
   (`crates/conducting/src/told.rs:1-13`). Today an external slot is written by `Agents::invite` and held by nothing
   (`crates/agents/src/external.rs:85-140`); the text is not applied for one (`crates/setup/src/byhand.rs:16-17`,
-  `:58-60`), and `agent.ensure` refuses one (`crates/agents/src/actions.rs:617-628`). E6 has inviting apply that same
-  text for it, so its slot is set up with the conductor as a started agent's is.
+  `:58-60`), and `agent.ensure` refuses one (`crates/agents/src/actions.rs:617-628`). E6, a design of its own after
+  this one, has inviting apply that same text for it.
 - **Joining stays the invitation**: a person sets the slot up by inviting, and the agent comes by its credential by
   handing the invitation over (`crates/agents/src/external.rs:154-186`). The slot cannot be set up when the agent first
   connects: it has no credential before it joins, and an agent never sets up or changes its own slot
   (`crates/slotted/src/own.rs:18-27`). Each connection after that takes up the same slot; one stopped is let in again
-  by a new invitation, which applies the text again (E6).
+  by a new invitation.
 - **Connected is the factory's to keep**: while an event stream is open under its credential (§1.3). The `std/conductor`
   process does no delivering and gains no scope. It holds `blueprints:run`, `blueprints:read`, `projects:read`
   (`crates/kernel/src/principal.rs:361`), decides only about processes (`crates/behaviours/src/conducts.rs:7-13`), and
@@ -156,15 +204,15 @@ an invited one).
 
 | What | An agent the factory starts | An external agent | Stays, or removed by |
 |---|---|---|---|
-| What holds its slot | its own `std/agent` instance under its project's conductor (`crates/setup/src/byhand.rs:1-14`) | nothing (`crates/agents/src/external.rs:85-140`; `crates/agents/src/actions.rs:617-628`) | **removed by E6** |
-| What bringing it in takes | `agents:write` and `blueprints:run`, to apply the text (`crates/setup/src/byhand.rs:464-473`) | `agents:write` (`crates/agents/src/external.rs:70`) | **removed by E6**: inviting applies the text, so it takes the same |
-| Shown with its process | `instance` and `template` in `GET /api/agents` (`crates/api/src/routes/agented.rs:76-84`) | neither | **removed by E6** (found by `bringing`, which reads holds, not names) |
+| What holds its slot | its own `std/agent` instance under its project's conductor (`crates/setup/src/byhand.rs:1-14`) | nothing (`crates/agents/src/external.rs:85-140`; `crates/agents/src/actions.rs:617-628`) | **removed by E6** (its own design) |
+| What bringing it in takes | `agents:write` and `blueprints:run`, to apply the text (`crates/setup/src/byhand.rs:464-473`) | `agents:write` (`crates/agents/src/external.rs:70`) | **removed by E6** (its own design): inviting applies the text |
+| Shown with its process | `instance` and `template` in `GET /api/agents` (`crates/api/src/routes/agented.rs:76-84`) | neither | **removed by E6** (its own design) |
 | How its credential is made | `Identity::issue(Agent, name, name, scopes)` (`crates/agents/src/credential.rs:26-31`) | the same call at join (`crates/agents/src/external.rs:179`) | the same |
 | How it is let in on each request | its slot's name, its scopes, its groups' and what it opens, read as it asks (`crates/people/src/identity.rs:851-873`) | the same | the same |
 | What it may be given | no more than whoever gives it holds (`may_give`, `crates/agents/src/ensured.rs:229-234`) | the same `may_give` (`crates/agents/src/external.rs:82-85`) | the same |
 | Templates and groups at the door | `crates/api/src/routes/agented.rs:240-242` | `crates/api/src/routes/external.rs:38-59` | the same |
 | Changing its own slot | refused (`crates/slotted/src/own.rs:18-27`) | the same (`crates/agents/src/external.rs:75`) | the same |
-| Stopped or removed | credential withdrawn and invitation taken back (`crates/agents/src/picking.rs:287-305`, `crates/agents/src/removed.rs:156-161`) | the same code | the same; with E6 stopping its process stops it, as for one added by hand (`agent.stop`, `crates/agents/src/actions.rs:835-849`) |
+| Stopped or removed | credential withdrawn and invitation taken back (`crates/agents/src/picking.rs:287-305`, `crates/agents/src/removed.rs:156-161`) | the same code | the same |
 | What it holds with nothing said | nothing (`usual: off`, `crates/setup/src/byhand.rs:89-91`) | its own `inbox` (`crates/slotted/src/external.rs:16-18`) | **stays**: a started agent is asked by turns, which need no scope; an external one hears nothing but through its box (decided in `docs/design/agents.md:1216`) |
 | How its credential reaches it | a file of its slot's folder, made again whenever it is not current (`crates/agents/src/credential.rs:1-47`) | the invitation, handed over once (`crates/agents/src/external.rs:154-186`) | **stays** (the owner: the invitation is fine): nothing here can write a file where its program runs |
 | What it holds, changed | the credential made again at its next work (`crates/agents/src/credential.rs:37-42`) | the credential it has given the new list (`Identity::rescope`, `crates/agents/src/external.rs:288`) | **stays**: there is no file to put a new token in; held from its next request, as the other is from its next turn |
@@ -180,9 +228,18 @@ status proposed.
 
 ### 1.2 A card given to it is told (`given`)
 
-A new kind of line, `given`: one a card, about the card, opening the card, from whoever gave it, in its own words
-("Ada gave you shop-12"), which carry no card words. Told when a card's assignee becomes `agent:<name>` of an external,
-active slot, by anybody but that agent itself.
+A new kind of line, `given`: one a card, about the card, opening the card, from whoever gave it (the event's `by`).
+Its words carry no card words. They are "Ada gave you shop-12"; where a blueprint's step gave it, they are the card's
+history words, which the event carries as `worded.assignee`: "shop-12: assigned it to claude-code · by the rule for
+Ready" (`crates/deciding/src/rules.rs:350-352`). It is told when a card's assignee becomes `agent:<name>` of an
+external, active slot, by anybody but that agent itself.
+
+- **The one telling of it.** A board's rule gives a card through `agent.assign`, which today also puts a `told` line in
+  an external agent's box (`crates/agents/src/assign.rs:234-259`, called at `:171`). That line carries the card's
+  title, and it is not passed over. Its write says `board.item.updated` with `assignee` like any other
+  (`:159-170`). E0 takes that `tell` out with its call and the clause of the action's spec that says it (`:66-68`), and
+  says in `docs/working/fleet.md:232-246` that the `given` line tells it. The `given` line is then the one telling, by
+  every door.
 
 - **Heard from `board.item.updated`** whose `changed` holds `assignee` (`crates/studio/src/board/changing.rs:174-180`,
   `:229-241`; described at `crates/studio/src/events.rs:149-153`; the assignee is an actor, `ui/src/external.ts:58`). A
@@ -211,8 +268,9 @@ active slot, by anybody but that agent itself.
 ### 1.3 Connected and away
 
 - **Connected** is: at least one `/api/events` stream is open under the credential of an external, active agent.
-  `mw agent connect` opens one; so does `mw inbox --follow` run as that agent today, and it counts. A person, a key, the
-  bot and an agent the factory starts are never connected.
+  `mw agent connect` opens one; so does `mw inbox --follow` run as that agent today, and it counts. So does any other
+  stream under its credential (`mw events --follow`), even one that reads nothing of its box: connected says a stream
+  is open, no more. A person, a key, the bot and an agent the factory starts are never connected.
 - **Kept in memory and in `kv`** (`agents`, new module `crates/agents/src/connected.rs`). In memory: each name's count of
   open streams and since when. The events route asks `Agents::connected(&who)` as it opens the stream and holds what it
   answers (a guard) in the stream's state (`crates/api/src/routes/mod.rs:590`), so the guard goes when the stream does.
@@ -264,7 +322,8 @@ active slot, by anybody but that agent itself.
 which already has the studio and the agents, `crates/channelled/src/lib.rs:45-51`). Under `/agent/` every route is
 static, so the path can meet no `{id}`; under `/inbox/` it would sit beside `/inbox/{id}` (`crates/channelled/src/inbox.rs:31-36`),
 where matchit 0.8.4 would choose the static segment first (`matchit-0.8.4/README.md:68-70`), but nothing rests on that
-here. It answers the lines of whoever asks not read and not put away, as `Channels::inbox_of` reads them for them
+here. Asked with `?line=<id>`, it answers that one line alone, as below, where it is unread and of a kind heard, and
+nothing otherwise. Asked without, it answers the lines of whoever asks not read and not put away, as `Channels::inbox_of` reads them for them
 (`crates/talk/src/inboxed.rs:209`; 500 at most, `crates/talk/src/inbox.rs:94`, with `more` where there were more), the
 kinds its slot hears (§1.5), grouped by `place` (a channel, a card), groups and lines oldest first by `raised`. Beside
 each line, read now and as whoever asks may read it, never kept:
@@ -278,10 +337,13 @@ It answers only an external agent's credential, and refuses anybody else with a 
 takes `inbox:read`, as the box does. It writes nothing.
 
 `mw agent connect` (`crates/commanded/src/followed.rs`, a second mode beside `inbox --follow`): refuses unless `whoami`
-is an external agent; opens `/api/events?topics=inbox.told,agent.slot.updated` first, then prints what `waiting`
-answers, a heading for each place; then, for each `inbox.told` of its box, reads `waiting` again and prints each line not
-printed at that count (the same bookkeeping as `followed.rs:171-187`), and on `agent.slot.updated` of itself reads it
-again (what it hears may have changed). Lost, it opens again from where it was, as `inbox --follow` does
+is an external agent; opens `/api/events?topics=inbox.told` first, then prints what `waiting` answers, a heading for
+each place. Then, for each `inbox.told` of its box, it asks `waiting?line=` for that line and prints it where it was not
+printed at that count (the same bookkeeping as `followed.rs:171-187`). It reads `waiting` whole again only on
+`behind` and once it is back after the daemon was lost. It follows nothing of its slot: `agent.*` events take
+`agents:read` (`crates/agents/src/events.rs:164`), which an agent invited with defaults does not hold
+(`crates/slotted/src/external.rs:16-18`). A change of what it hears holds from the next line told, which the daemon
+filters, or from the next connect. Lost, it opens again from where it was, as `inbox --follow` does
 (`:78-87`, `:105-123`). It marks nothing read: a line is the agent's to read (`mw inbox read <id>`), so a line printed
 to a program that died before it acted is printed again at the next connect.
 
@@ -296,8 +358,10 @@ to a program that died before it acted is printed again at the next connect.
   `mw agent hears <name> named,given` beside it. **One write**: the column and `agent.slot.updated` (with `hears`) in one
   `Journal::write`. (Today's external slot writes are a row and then an event, two writes,
   `crates/agents/src/external.rs:287-293`; this one is not.) A kind that is none is refused with the list.
-- **What it changes**: only what `waiting` lists and so what `agent connect` prints. The box keeps every line, `mw inbox`
-  lists every line, and nothing is told or not told by it.
+- **What it changes**: only what `waiting` lists and so what `agent connect` prints, from the next line told. The box
+  keeps every line, `mw inbox` lists every line, and nothing is told or not told by it.
+- **It is the row's.** No text carries it in this round. Whether `std/agent` carries it once it holds external slots is
+  E6's to say.
 
 ### 1.6 Said to whoever names it while it is away
 
@@ -318,7 +382,16 @@ has; "is stopped" where its slot is).
   (`crates/told/src/asks.rs:727-735`). `said_already` (`crates/talk/src/reading.rs:77-106`) finds a message by its
   `said_by`'s `run`, then compares `step` and `doing` or `at`, never `blueprint` or `instance`. So `run` carries
   everything that tells one away note from another: `said_by` = `{ blueprint: "away", instance: <agent>, run:
-  "away:<agent>:<left, or never>", step: <thread root> }`. A new time away has a new `left`, and so a new `run`.
+  "away:<agent>:<when>", step: <thread root> }`. `<when>` is `left`; where a stop left none, `since` (§1.3); `never` only
+  for an agent that never connected. A new time away has a new `<when>`, and so a new `run`. Before it ever connects,
+  one note a thread.
+- **Not for a message said before this daemon's listener began** (the event's `ts` before the moment `Agents::start`
+  began, `crates/agents/src/turns.rs:722`). Whether it was connected when such a message was said is not known here. A
+  message said in the second or two after a start, before its watcher is back (`crates/commanded/src/followed.rs:37-38`),
+  is answered away, which is so at that moment.
+- **Not in a conversation it is in.** `tell_named` passes over a conversation the agent is a member of
+  (`crates/agents/src/external.rs:319-326`), whose line is raised by every message and not by naming. Its members are
+  listed at its head, and with E1 an away agent is said to be away there (`ui/src/views/participants.tsx:58-63`).
 - **Said only where the agent was told**, so only where it may read the channel; it names the agent without `@`, so it
   tells nobody and starts nothing. It says nothing of where the agent is or what it holds.
 - **Client**: the list offered on typing `@` says `away` under an external agent that is not connected
@@ -329,7 +402,7 @@ has; "is stopped" where its slot is).
 An MCP app reads only when its model asks, and a command there is held to two minutes. So through the door
 `agent connect --waiting` prints what waits (§1.4) and ends; `agent connect` without it, and `inbox --follow`, are
 refused with that sentence, as `events --follow` is (`crates/manual/src/offered.rs:183-188`). The door's own process is
-not a stream, so an agent reached only through MCP reads as away; question 2 asks whether that is wanted.
+not a stream, so an agent reached only through MCP reads as away, as the owner answered.
 
 How the door's check (`refused`, `crates/manual/src/offered.rs:123-189`, the one the door is handed,
 `crates/cli/src/main.rs:321`) takes `["agent", "connect", "--waiting"]`:
@@ -365,7 +438,7 @@ the client and `mw` use now.
 | Who a card is given to | kind `external` (`ui/src/assigned.ts:38-44`) | the same |
 | The `@` list on a record | `agent (external)` (`ui/src/views/tagbox.tsx:39`) | the same; E4 adds `away` in a channel's (`ui/src/mentions.ts:28-33`) |
 | Its card (the Who card, `seen.tsx`) | `agent · external`, "Runs: outside: this factory starts no program for it and gives it no work" (`ui/src/views/seen.tsx:110-111`, `ui/src/views/external.tsx:301-318`) | E1 adds a line: "Connected" or "Away since …; nothing answers what is said to it until it connects again" |
-| Its setup (Edit…) | "An agent from outside is a program somebody runs for themselves: this factory starts nothing for it, …" (`ui/src/agentedit.ts:61-62`, `ui/src/views/agentedit.tsx:65-66`) | the same, and (E6) "It is set up by its own text, std/agent, under its project's conductor, as an agent added by hand is"; its setup is still told apart first, so nothing of a program is offered |
+| Its setup (Edit…) | "An agent from outside is a program somebody runs for themselves: this factory starts nothing for it, …" (`ui/src/agentedit.ts:61-62`, `ui/src/views/agentedit.tsx:65-66`) | the same (E6's design adds that its own text sets it up under its project's conductor) |
 | Said again by `mw` | "… is an external agent, which this factory does not start" (`crates/commanded/src/external.rs:52-62`) | the same |
 | The away note (§1.6) | none | "claude-code is an external agent and is away (last connected 3 hours ago): nothing answers for it until it connects again, and it sees this then" |
 
@@ -374,8 +447,8 @@ the client and `mw` use now.
 - what it says in a channel or on a card, which is drawn as any agent's words are (its name opens its card, which is
   marked; no message view asks `isExternal`: the views that do are those above, `automations`, `agentacts`,
   `agentfacts` and `agentmoved`);
-- the conductor's list of what it looks after (`crates/conducting/src/routes.rs:27-37`, `:56-61`), where with E6 its text is a
-  process like any other, called by the agent's name (`crates/behaviours/src/agent.rs:128-129`);
+- the conductor's list of what it looks after (`crates/conducting/src/routes.rs:27-37`, `:56-61`), where once E6 is in
+  its text is a process like any other, called by the agent's name (`crates/behaviours/src/agent.rs:128-129`);
 - the lines of its own box, which only it reads.
 
 ## 2. Who may do what
@@ -388,16 +461,10 @@ the client and `mw` use now.
 | Set `hears` | a person or agent with `agents:write`, never the agent itself | `not_its_own` (`crates/slotted/src/own.rs:18-27`) |
 | Be told a card given | the agent; shown only while it may read the card | `passed_over` (`crates/talk/src/inbox.rs:376-389`) |
 | Say it is away | the channel's speaker (conductor or bot), only where the agent is told | `tell_named`'s own check (`crates/agents/src/external.rs:322-327`) |
-| Set its slot up under the conductor, or again (E6) | whoever invites it: `agents:write`, `blueprints:run`, and no more given than they hold; never the agent | the invitation's checks (`crates/agents/src/external.rs:69-85`) and applying the text (`crates/setup/src/byhand.rs:464-473`), as for an agent added by hand |
-| Join | whoever hands over the invitation, once | `Agents::join` (`crates/agents/src/external.rs:154-186`), unchanged |
-| Look after its slot's process | its project's conductor, or the factory's for one of no project | `crates/conducting/src/answer.rs:31-37`; it decides a failure as any (`crates/conducting/src/told.rs:1-13`) and holds no more for it (`crates/kernel/src/principal.rs:361`) |
-| Stop it | whoever may stop agents (`crates/api/src/routes/agented.rs:314-322`), or whoever stops its process | `agent.stop` as its process stops (`crates/agents/src/actions.rs:835-849`), which withdraws its credential (`crates/agents/src/picking.rs:287-305`) |
-| Bring it up from a fleet's row or a role | nobody | `agent.ensure` refuses an external agent unless the step is that agent's own text (E6, `crates/agents/src/actions.rs:617-628`) |
 
 Nothing is done on a person's behalf: the agent connects as itself; a `given` line says who gave the card; the note is
-the factory's; the text that holds its slot runs as whoever invited it, as an agent added by hand's runs as whoever
-added it (`crates/setup/src/byhand.rs:9-14`), or as the system where a start takes one up. The conductor's process
-gains no scope and no action.
+the factory's. Inviting, joining and stopping are as they are today. The conductor's process gains no scope and no
+action.
 
 ## 3. Each write
 
@@ -423,9 +490,10 @@ gains no scope and no action.
 | Between a guard going and its away write | The queue's write is lost with the daemon; as the row above. |
 | The agent's program dies mid-delivery | The line stays unread and is printed again at its next connect: delivered until read. |
 | The agent's machine goes silent without closing | Shown connected until the system gives the connection up (§1.3); every line is still in its box, and its watcher, back, connects again. |
-| Between `tell_named` and the away note | The listener's place was not moved (`crates/agents/src/turns.rs:782`); heard again, told once, `said_already` finds the note or says it. |
+| Between `tell_named` and the away note | The listener's place was not moved (`crates/agents/src/turns.rs:782`), so the message is heard again by the next daemon and told once. It was said before that daemon began, so no note is said (§1.6); `said_already` keeps a note said once in a thread from being said twice. |
+| Around a start | A message said before the listener began is told and gets no note. One said in the second before the watcher is back gets the note, which is so then. |
 | The conductor's process failed or stopped | Nothing here waits on it; the note is the bot's, said as the conductor. |
-| Between `hears` set and the watcher reading it | One write; the watcher reads it again on `agent.slot.updated`, or at its next connect. |
+| Between `hears` set and the next line | One write. The daemon filters each line asked for (`waiting?line=`) as `hears` is when asked, so it holds from the next line told, and whole from the next connect. |
 
 ## 5. Rules kept
 
@@ -453,9 +521,9 @@ where said).
 | | | `connected.rs` ~150 | a device's presence: 72 lines without comments (`crates/gateway/src/hub.rs:128-212`), plus the stop's write, `standing`'s reading and the removal's line |
 | | | the note ~25 | the "was not asked" note, 6 lines (`crates/agents/src/heard.rs:453-458`), and an ask's `said_already` before posting, 9 (`crates/told/src/asks.rs:727-735`) |
 | | | `hears` ~25 | `unjoin`, 22 lines (`crates/agents/src/external.rs:186-207`) |
-| | | **~13,800 after E0 to E5**; E6 adds ~40 (below) | |
+| | | **~13,800 after E0 to E5** | |
 | `talk` | 14,536 | ~5 | `Kind` gains a variant, an `as_str` arm, a `parse` arm (`crates/talk/src/inbox.rs:138-182`) and an arm of `message_of` (`crates/talk/src/inboxed.rs:193`); `:379` gains a word on its line. `inbox.rs` 961 → ~965 |
-| `channelled` | 1,998 | `waiting.rs` ~150 | the inbox's routes, 220 lines for eleven (`crates/channelled/src/inbox.rs`); this is one reading, grouped, with two kinds of `since` |
+| `channelled` | 1,998 | `waiting.rs` ~150 | the inbox's routes, 220 lines for eleven (`crates/channelled/src/inbox.rs`); this is one reading, grouped, with two kinds of `since`, and the one line asked by `?line=` |
 | `api` | 13,413 | ~40 | a route like `join`, 9 lines (`crates/api/src/routes/external.rs`); `hears` read as `scopes` is, 10 (`crates/api/src/routes/agented.rs:268-277`); the guard in the stream's state, ~6 (`crates/api/src/routes/mod.rs:590`); the stop's call, ~4 |
 | `commanded` | 5,759 | ~120 | `inbox --follow`, 235 lines (`crates/commanded/src/followed.rs`), whose stream, place and reconnecting the second mode keeps, ~90 new; `agent hears` like `agent move`, 18 (`crates/cli/src/collab.rs:392-409`); the standing line, ~5 (`crates/commanded/src/external.rs:40-50`) |
 | `slotted` | 1,625 | ~15 | `Standing`'s fields (`crates/slotted/src/external.rs:63-68`), `Slot::hears`, `SlotSpec::hears`, the copy's namespace (`crates/slotted/src/copy.rs:84`) |
@@ -466,15 +534,16 @@ where said).
 ## 7. The pieces
 
 Each stands on its own and is landed and checked by itself; E0 first because it closes the card's second complaint
-with what agents already run. E1 needs nothing before it; E2 is best after E0; E3 needs E2; E4 needs E1; E5 needs E2;
-E6 needs nothing before it, and E3 after E6 makes `hears` a setting of the text as well as of the row.
+with what agents already run. E1 needs nothing before it; E2 is best after E0; E3 needs E2; E4 needs E1; E5 needs E2.
+E6 is its own design (*Round 1, answered*); nothing here needs it.
 Tests drive the real daemon (API suite over HTTP, CLI suite with the real program), wait on events (`soon`, never a
 sleep), and read times from the rig's `ManualClock`.
 
 ### E0: a card given to an external agent is told (`given`)
 
-`Kind::Given` (`talk`), `crates/agents/src/given.rs` and its start, `given` in `passed_over`. Docs: `inbox.md`,
-`agents.md` (*External agents*: a card given to it is told).
+`Kind::Given` (`talk`), `crates/agents/src/given.rs` and its start, `given` in `passed_over`. `agent.assign`'s own
+telling taken out (`crates/agents/src/assign.rs:66-68`, `:171`, `:234-259`). Docs: `inbox.md`, `agents.md`
+(*External agents*: a card given to it is told), `fleet.md` (a rule's giving tells it by its `given` line).
 
 - API `toldgiven.rs` (new; `given.rs` is the stages' choosing): `a_card_given_to_an_external_agent_puts_one_line_in_its_box_saying_who_gave_it`;
   `a_card_an_external_agent_gives_itself_tells_it_nothing`;
@@ -485,12 +554,16 @@ sleep), and read times from the rig's `ManualClock`.
   stopped and another started on the same data, `crates/api/tests/suite/rig.rs:201-205`, `:421`; as
   `crates/api/tests/suite/sentback.rs:177-185` stops after the move that gives a card and
   `crates/api/tests/suite/projectsaid.rs:18-35` after a project's row).
+  `a_card_a_rule_gives_to_an_external_agent_tells_it_one_line_in_the_cards_history_words` (a board's rule through
+  `agent.assign`: one `given` line, no `told` line).
 - CLI `followed.rs`: `an_inbox_followed_by_an_external_agent_prints_a_card_given_to_it_once`.
 
 ### E1: connected and away, kept and shown
 
 `crates/agents/src/connected.rs`, the guard in `/api/events`, the stop's write, `Standing`'s fields, the events, the
-removal and the copy, `mw agent list`, the client's line and members. Glossary row.
+removal and the copy, `mw agent list`, the client's line and members. Glossary row. Its help and `agent list` say
+that connected means a stream is open under its credential, and that a machine gone silent reads as connected until the
+system gives the connection up (§1.3).
 
 - API `presence.rs` (new; `connected.rs` is smart connect's):
   `an_external_agent_is_connected_while_a_stream_is_open_under_its_credential_and_away_when_the_last_one_closes`
@@ -517,11 +590,13 @@ removal and the copy, `mw agent list`, the client's line and members. Glossary r
 - API `waitingfor.rs` (new): `what_waits_for_an_external_agent_is_grouped_by_place_oldest_first_with_what_was_said_since`;
   `a_card_given_to_it_and_since_given_to_another_or_finished_is_listed_as_settled`;
   `only_an_external_agent_is_answered_what_waits_for_it_and_only_its_own`;
-  `a_line_of_a_channel_it_left_is_not_among_what_waits`.
+  `a_line_of_a_channel_it_left_is_not_among_what_waits`;
+  `a_line_asked_for_alone_answers_nothing_where_it_is_read_not_heard_or_not_its_own`.
 - CLI `agentconnect.rs` (new; `connected.rs` is smart connect's): `an_agent_connecting_is_printed_what_waited_by_place_and_then_each_line_as_it_is_told`;
   `an_agent_connected_across_a_restart_is_printed_what_was_told_meanwhile_once` (the daemon as a process of its own,
   as `crates/cli/tests/suite/followed.rs:184` is); `a_person_asking_to_connect_is_told_to_follow_their_inbox`;
-  `a_line_printed_and_not_read_is_printed_again_at_the_next_connect`.
+  `a_line_printed_and_not_read_is_printed_again_at_the_next_connect`;
+  `each_line_told_while_connected_is_asked_for_alone_and_printed_once`.
 
 ### E3: `hears`
 
@@ -532,7 +607,8 @@ The table step, `Slot::hears`, the route and `mw agent hears`, `waiting` filtere
   `a_kind_that_is_no_kind_of_line_is_refused_with_the_kinds_there_are`;
   `hears_is_refused_for_an_agent_the_factory_starts`; `a_slot_from_before_hears_every_kind` (the upgrade suite's
   factory, `crates/api/tests/suite/upgraded.rs`).
-- CLI: `an_agent_connected_stops_printing_a_kind_it_no_longer_hears_from_the_next_line`.
+- CLI: `an_agent_connected_stops_printing_a_kind_it_no_longer_hears_from_the_next_line_told` (with `inbox` alone: no
+  event of its slot is followed).
 
 ### E4: the note to whoever names it while it is away
 
@@ -541,10 +617,14 @@ In `tell_named`; the `@` list in the client.
 - API `awaynote.rs` (new; `away.rs` is removing an agent): `naming_an_away_agent_in_a_projects_channel_has_its_conductor_say_so_once_in_that_thread`;
   `naming_it_again_in_the_same_thread_says_nothing_more_and_in_another_thread_says_it_there`;
   `naming_a_connected_agent_says_nothing`; `in_a_channel_of_no_project_the_factorys_bot_says_it`;
-  `a_message_heard_again_after_a_stop_says_it_is_away_once`;
+  `a_message_said_before_the_daemon_began_and_heard_after_a_start_gets_no_note`;
+  `naming_an_agent_that_never_connected_twice_in_one_thread_says_so_once`;
+  `after_a_stop_with_no_word_the_note_is_keyed_by_when_it_connected_and_is_said_in_a_thread_that_had_the_never_note`;
+  `naming_it_in_a_conversation_it_is_in_posts_no_note`;
   `the_note_names_it_without_an_at_and_puts_nothing_in_any_box`;
   `nothing_is_said_where_the_agent_may_not_read_the_channel`.
-- Client: `ui/src/mentions.test.ts` (`under` says `away`); `tagged.mjs` sees it in the list.
+- Client: `ui/src/mentions.test.ts` (`under` says `away`); `tagged.mjs` sees it in the list; `conversed.mjs` sees
+  `away` at the head of a conversation with it.
 
 ### E5: through the MCP door
 
@@ -553,61 +633,13 @@ In `tell_named`; the `@` list in the client.
 - CLI `mcp.rs`: `agent_connect_waiting_through_the_door_answers_what_waited_and_ends`;
   `following_through_the_door_is_refused_with_what_to_ask_instead`.
 
-### E6: its slot under its project's conductor, by `std/agent`
+### E6: later, a design of its own
 
-The owner's answer 1. The invitation and joining stay as they are; what changes is what sets up and holds the slot.
-
-- **`std/agent` 4** (`crates/behaviours/src/agent.rs`; 3 stays registered beside it, as `pool::was()` is,
-  `crates/behaviours/src/lib.rs:211-215`). Where `adapter` is `external`, it asks `agent.ensure` with only what an
-  external slot has: `name`, `holds`, `usual`, `joins`, `reports`, `leave`, and with E3 `hears`. Today it says
-  `permission_mode` and the rest every time (`:142-161`), and an external slot refuses each of them
-  (`crates/agents/src/external.rs:243-268`). For every other adapter it decides as 3 does. A comparison of 3 and 4 on the
-  same agents added by hand shows the same decisions (`docs/working/behaviours.md`, racing). 3 never brought an
-  external agent up, since `agent.ensure` refused it.
-- **`agent.ensure` takes an external slot only from its own text**, an instance keyed by the agent's name with nothing
-  above it, as `bringing` tells an agent's own text from a role's (`crates/agents/src/removed.rs:284-305`). A fleet's
-  row or a role is still refused, with its sentence (`crates/agents/src/actions.rs:617-628`). From its own text,
-  `said_of_external` makes a slot that is not there with the fields `invite` writes now
-  (`crates/agents/src/external.rs:90-126`), in one write with `agent.slot.created`. Anything else is still refused
-  with "an external agent is invited, not added" (`:229-236`). The action then holds `agent:<name>` (`crates/agents/src/actions.rs:633`), and so its
-  process is what brings it up.
-- **Inviting applies the text first** (new `crates/setup/src/invited.rs`, beside `byhand.rs`; the route
-  `crates/api/src/routes/external.rs:29-69` calls it):
-  1. What `Agents::invite` asks now (`crates/agents/src/external.rs:69-85`), the invitation's length among it, and
-     `blueprints:run` (`crates/setup/src/byhand.rs:464-473`).
-  2. `std/agent` applied keyed by the name, for its project, as the inviter, waited for as `byhand::applied` waits
-     (`:510-526`).
-  3. The invitation and the rescope, as now (`crates/agents/src/external.rs:127-134`).
-
-  If the daemon stops after step 2, the slot is held and no invitation waits; inviting again applies the same text
-  again (`Engine::reapply`) and makes the invitation.
-- **Changing it** (`hears`, `scopes`, its project) applies its text again where it is held by it, as `give` and
-  `move_to` do for an agent added by hand (`crates/setup/src/byhand.rs:132-178`).
-- **Taken up once**: at a start, each external slot that is in and that nothing brings up is given its text, applied
-  over its slot as it stands, as the system. This is as `byhand::take_up` does for agents added by hand
-  (`crates/setup/src/byhand.rs:211-233`), which passes over external ones today (`:219`). If the daemon stops in
-  between, the next start finds the text it applied.
-- **Stopped**: stopping its process stops it (`agent.stop`, `crates/agents/src/actions.rs:835-849`), which withdraws
-  its credential and its invitation (`crates/agents/src/picking.rs:287-305`). A new invitation applies the text again.
-- **Shown**: `instance` in `GET /api/agents` (`crates/api/src/routes/agented.rs:76-84`); the setup sentence (§1.8).
-- Tests, API `outsidetext.rs` (new):
-  `inviting_an_external_agent_brings_it_up_by_its_own_text_under_its_projects_conductor`;
-  `an_external_agent_of_no_project_is_looked_after_by_the_factorys_conductor`;
-  `inviting_takes_running_blueprints_as_adding_an_agent_by_hand_does`;
-  `stopping_an_external_agents_process_stops_it_and_withdraws_its_credential_and_invitation`;
-  `an_external_agent_invited_before_is_given_its_text_at_the_next_start_and_nothing_of_it_changes`;
-  `a_fleets_row_or_a_role_still_cannot_bring_up_an_external_agent`;
-  `adding_an_external_agent_by_hand_is_still_refused_with_the_invitation_to_use`;
-  `a_stop_between_the_text_and_the_invitation_leaves_the_slot_held_and_inviting_again_makes_the_invitation`
-  (the journal shut after the text's run ends, as `sentback.rs:177-185` does); and the comparison
-  `std_agent_4_decides_as_3_for_every_agent_the_factory_starts`.
-  Client: `agentedit.mjs` sees the setup sentence.
-- Room: `behaviours` (12,083) ~30, like the step that asks `agent.ensure` (`crates/behaviours/src/agent.rs:142-161`,
-  20 lines); `agents` ~40 (the condition and the making moved, not new); `setup` (2,992) `invited.rs` ~90, like `add`
-  (`crates/setup/src/byhand.rs:48-113`, 66 lines); `api` ~5. `agents` comes to about 13,840 after E0 to E6.
+Its slot under its project's conductor, set up by `std/agent` as an agent added by hand's is. What its design is to
+answer is listed in *Round 1, answered*.
 
 ## 8. Questions for the owner
 
-All three were answered on 2026-12-08 (*The owner's answers*, above): the slot under its project's conductor, with
-the same procedures and the invitation kept (E6, §1.1); `mw mcp` reads as away (§1.7); the away note is posted in the
+All were answered on 2026-12-08 (*The owner's answers*, above): the slot under its project's conductor, with the
+same procedures and the invitation kept (E6, its own design); `mw mcp` reads as away (§1.7); the away note is posted in the
 channel, once a thread (§1.6). No question is open.
