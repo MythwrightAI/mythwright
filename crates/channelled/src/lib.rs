@@ -14,6 +14,7 @@ mod asked;
 mod channeldocs;
 pub mod channels;
 mod conversed;
+mod extending;
 pub mod followers;
 pub mod follows;
 mod inbox;
@@ -75,6 +76,7 @@ pub fn routes() -> Router<App> {
         .merge(follows::routes())
         .merge(asked::routes())
         .merge(conversed::routes())
+        .merge(extending::routes())
 }
 
 /// The texts of the list at `key` of a body, where it has one.

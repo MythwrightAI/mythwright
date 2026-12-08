@@ -703,6 +703,28 @@ the stand-in program (`crates/hosting/standin`).
   copy kept once as `extension.was.yaml`, `package.added`, `settle_kept`);
   an identical one writes nothing; one not installed is refused.
 
+## Making a package: Create extension (card 1123)
+
+- Create extension (the Extensions panel's +, the menu of Factory › Extensions;
+  `ui/src/views/extensionmade.tsx`) is From a file (`POST /api/packages`, as
+  the + always was; `admin`) or With an agent: `POST /api/packages/create`
+  (`channelled/src/extending.rs`), which takes `channels:write` and
+  `agents:write`, refuses an agent that is not active, is stopping or runs
+  elsewhere, and makes `extension-<name>` with the person, brings the agent
+  in, and has the factory's conductor (`post_speaker`, the channel being of
+  no project) say two messages: `prompts/conductor/extension.md` for the
+  person, which names the agent without `@` so that it starts no turn, and
+  `prompts/conductor/extension-asked.md`, which names it with `@` and so is
+  its first turn. Both are `Prompt`s of `extensions::prompts`
+  (`EXTENSION_EXPLAINED`, `EXTENSION_ASKED`), told through
+  `Prompt::told`, so the factory's own words are read first.
+- The guide it links to is `docs/extensions.md` (`/about#docs/extensions`,
+  `mw help extension`), whose *Making one, step by step* ends in a worked
+  example that the extensions suite reads as a package
+  (`the_guides_worked_example_…`). `mw package check <folder>`
+  (`extensions::brought::checked`) reads a folder as installing would, with
+  no daemon asked: what an agent without `admin` checks its work with.
+
 ## Agents in kept (private) channels
 
 Five rules keep an agent from being a way out of a kept channel

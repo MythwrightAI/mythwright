@@ -351,3 +351,48 @@ agent:
         assert!(all.contains(expected), "missing: {expected}\n{all}");
     }
 }
+
+/// The first block of code of `language` in `section`, as it is written.
+fn block<'a>(section: &'a str, language: &str) -> &'a str {
+    let opened = format!("```{language}\n");
+    let from =
+        section.find(&opened).unwrap_or_else(|| panic!("the worked example has a ```{language} block"));
+    let rest = &section[from + opened.len()..];
+    &rest[..rest.find("```").unwrap()]
+}
+
+#[test]
+fn the_guides_worked_example_is_a_package_that_checks_and_reads_its_program_as_its_example_says() {
+    let page = include_str!("../../../../docs/extensions.md");
+    let section = page.split("### A worked example").nth(1).expect("the guide has its worked example");
+    let section = section.split("\n## ").next().unwrap();
+    // As it is written in its folder, read as `mw package check` reads it.
+    let folder = std::env::temp_dir().join(format!("worked-example-{}", std::process::id())).join("hello");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join(MANIFEST), block(section, "yaml")).unwrap();
+    let said = extensions::brought::checked(&folder);
+    std::fs::remove_dir_all(folder.parent().unwrap()).unwrap();
+    let said = said.unwrap_or_else(|problems| panic!("the guide's example does not check: {problems}"));
+    assert!(said.starts_with("`hello` checks: it brings an agent, which runs `hello-agent`"), "{said}");
+    // What its program printed comes to what its example says.
+    let extension = Extension::load(block(section, "yaml")).unwrap();
+    let (mut reading, mut shown) = (Reading::new(&extension), Vec::new());
+    for line in block(section, "jsonl").lines() {
+        reading.line(line, &mut |text| shown.push(text.to_string()));
+    }
+    let got = json!({
+        "reply": reading.reply.text, "session": reading.reply.session, "model": reading.reply.model, "shown": shown,
+        "cost_usd": reading.reply.cost_usd, "input_tokens": reading.reply.input_tokens,
+        "output_tokens": reading.reply.output_tokens, "failure": reading.failure,
+    });
+    let expected: Value = serde_json::from_str(block(section, "json")).unwrap();
+    assert_eq!(got, expected);
+    // And a manifest that does not check says every problem, and nothing is read of it.
+    let wrong = std::env::temp_dir().join(format!("worked-wrong-{}.yaml", std::process::id()));
+    std::fs::write(&wrong, "extension: hello\ntitle: Hello\ncolour: blue\n").unwrap();
+    let refused = extensions::brought::checked(&wrong);
+    std::fs::remove_file(&wrong).unwrap();
+    let refused = refused.unwrap_err();
+    assert!(refused.starts_with("the package does not check:"), "{refused}");
+    assert!(refused.contains("colour"), "{refused}");
+}

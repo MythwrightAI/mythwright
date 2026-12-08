@@ -11,10 +11,12 @@ import { held as chosen } from '../chosen.ts';
 import { usedBy, usedHere } from '../extused.ts';
 import { showSide } from '../sidepanel.ts';
 import { stream } from '../events.ts';
-import { agents, projects } from '../store.ts';
+import { agents, me, projects } from '../store.ts';
 import { workspaces } from '../spaces.ts';
 import { listed } from '../workspaces.ts';
 import { installed, useExtensions } from './extensions.tsx';
+import { askCreate, mayCreate } from './extensionmade.tsx';
+import { More } from './grouped.tsx';
 import { FACTORY_FOLDS } from '../folds.ts';
 import { openPart } from '../pageparts.ts';
 import type { Tab } from '../tab.ts';
@@ -123,6 +125,8 @@ export function ExtensionsLine({ held }: { held?: boolean }) {
       press={() => showSide('extensions', false)}
       title="Show the Extensions panel"
       onOpen={() => readRunning(here)}
+      // Create extension, from a file or with an agent (card 1123), as the Extensions panel's + offers it.
+      more={mayCreate(me.value?.principal.scopes) ? <More label="Extensions" items={() => [{ label: 'Create extension…', act: askCreate }]} /> : undefined}
     >
       {used.map((one) => (
         <Line

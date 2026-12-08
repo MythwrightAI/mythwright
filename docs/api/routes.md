@@ -469,6 +469,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/packages` | `admin` | Installs a package: one that comes with the program by `name`, or a `source`. |
 | `DELETE /api/packages/{name}` | `admin` | Removes a package. |
 | `POST /api/packages/{name}/update` | `admin` | Replaces an installed package with the copy that comes with the program. |
+| `POST /api/packages/create` | `channels:write`, and `agents:write` to bring the agent in | Opens a channel to make a new extension in with an agent of the factory that is running: `name` (the extension to be; the channel is `extension-<name>`), `agent`, and the `workspace` it is in. Whoever asks, the agent and the factory's conductor are in it; the conductor says there how an extension is made, with a link to the guide, and tells the agent what the channel is for, by its name, which begins its first turn. Its words are the factory's prompts `conductor/extension.md` and `conductor/extension-asked.md`. Answered with the channel; nothing is installed. |
 | `GET /api/providers/{name}/models` | `agents:read`; `agents:write` where they were never asked | The models a package's program offers. |
 | `POST /api/providers/{name}/models` | `agents:write` | Asks the program which models it offers again. |
 | `GET /api/signins` | `admin` | What agents' programs can sign in with, never a value. |

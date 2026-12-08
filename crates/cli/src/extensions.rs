@@ -178,6 +178,10 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                 said
             });
         }
+        // Read and checked here, as installing reads it, with no daemon asked and nothing installed.
+        Some("check") => {
+            println!("{}", agents::brought::checked(Path::new(args.need(2, "the package's folder")?))?)
+        }
         Some("add") => {
             let wanted =
                 args.need(2, "the package's folder, or the name of one that came with the product")?;
@@ -338,7 +342,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`package {other}` is not a command; there are list, add, update, remove and models"
+                "`package {other}` is not a command; there are list, check, add, update, remove and models"
             ));
         }
     }

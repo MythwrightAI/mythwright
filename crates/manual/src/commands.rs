@@ -130,6 +130,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["site"],
     &["api", "http"],
     &["packages", "package"],
+    &["extension", "extensions"],
     &["record", "records"],
     &["table", "tables"],
     &["columns", "colours"],
