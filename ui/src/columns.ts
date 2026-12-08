@@ -139,9 +139,9 @@ export function sortedBy(now: Sort[], field: string, down: boolean): Sort[] {
  * (`inturn.ts`), and one that says nothing of its columns where the
  * column may not go there.
  */
-export function carries(groups: Group[] | null | undefined, name: string, before: string | null): Change {
+export function carries(groups: Group[] | null | undefined, name: string, before: string | null, chosen?: readonly string[] | null): Change {
   return (view, fields) => {
-    const next = carried({ fields: columns(fields), groups, order: view.columns }, name, before);
+    const next = carried({ fields: columns(fields, chosen), groups, order: view.columns }, name, before);
     return next ? { name: view.name, kind: view.kind, columns: next } : { name: view.name, kind: view.kind };
   };
 }
@@ -151,12 +151,12 @@ export function carries(groups: Group[] | null | undefined, name: string, before
  * column beside it that the view shows, or past the one beside it
  * whether it is shown or not (`every`: where every column is listed).
  */
-export function steps(groups: Group[] | null | undefined, name: string, by: -1 | 1, every = false): Change {
+export function steps(groups: Group[] | null | undefined, name: string, by: -1 | 1, every = false, chosen?: readonly string[] | null): Change {
   return (view, fields, views) => {
-    const table = { fields: columns(fields), groups, order: view.columns };
+    const table = { fields: columns(fields, chosen), groups, order: view.columns };
     const among = (every ? table.fields : shownIn(view, table.fields)).map((field) => field.name);
     const before = stepped(table, among, name, by);
-    return before === undefined ? { name: view.name, kind: view.kind } : carries(groups, name, before)(view, fields, views);
+    return before === undefined ? { name: view.name, kind: view.kind } : carries(groups, name, before, chosen)(view, fields, views);
   };
 }
 

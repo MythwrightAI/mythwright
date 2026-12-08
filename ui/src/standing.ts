@@ -24,6 +24,14 @@ export function standingAfter(heard: Heard): Standing {
   return heard === 'opened' ? 'live' : heard === 'failed' ? 'lost' : 'waiting';
 }
 
+/**
+ * Whether the stream came back, from how it stood and how it stands now: arriving again after it was lost. Its first
+ * opening is no return, nor is its opening again from another place, which was closed on purpose first and read anew.
+ */
+export function cameBack(was: Standing, now: Standing): boolean {
+  return was === 'lost' && now === 'live';
+}
+
 /** What is said where the page is headed, or nothing. */
 export function saidOf(standing: Standing): string | null {
   return standing === 'lost' ? 'The daemon is not answering, so what happens is not arriving. Trying again.' : null;

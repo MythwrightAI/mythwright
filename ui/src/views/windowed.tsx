@@ -462,7 +462,7 @@ export function TableLayout(props: TableProps) {
             ))}
             {adds && heads && props.of && (
               <th class="grid-adds" style={addsStyle}>
-                <AddHead of={props.of} fields={heads.fields} groups={heads.groups} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
+                <AddHead of={props.of} fields={heads.fields} groups={heads.groups} chosen={heads.order_chosen} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
               </th>
             )}
             {pins((field, style) => (

@@ -3,8 +3,8 @@
 // the address of a row of the table of articles (a rating chosen of 1 to 5, and why, in words), one that is the
 // address of a row of a private table, and one that is no row's. Ada opens the first beside the note: over the page
 // framed, the row's table and name and both of its fields, each Empty; she chooses a rating of 4 and writes why, and
-// the row has both, each change said once. The frame fills the drawer under the row, its foot within a few pixels of
-// the drawer's. The one that is no row's shows nothing over the page. Theo, a member who may not read the private
+// the row has both, each change said once. The frame fills the drawer, scrolled to its end, its foot within a few
+// pixels of the drawer's. The one that is no row's shows nothing over the page. Theo, a member who may not read the private
 // table, opens its link beside: nothing of the row; Ada sees it. At 1280 and at a phone's 390 across.
 //
 //   DAEMON=../target/debug/factory node scripts/linkrow.mjs [out-dir]
@@ -170,9 +170,13 @@ try {
     await page.locator('.drawer').waitFor({ state: 'detached' });
   };
   const settled = (page) => page.waitForFunction(() => document.getAnimations().every((one) => one.effect?.getTiming().iterations === Infinity || one.playState !== 'running'));
-  /** That the frame fills the drawer under what is over it: its foot within a few pixels of the drawer's. */
+  /** That the frame fills the drawer, scrolled to its end (card 1137: the drawer scrolls as one, the page as tall as it): its foot within a few pixels of the drawer's. */
   const fills = async (page, width) => {
     await settled(page);
+    await page.evaluate(() => {
+      const body = document.querySelector('.drawer .drawer-body');
+      body.scrollTop = body.scrollHeight;
+    });
     const [frame, body] = [await page.locator('.drawer iframe.beside-frame').boundingBox(), await page.locator('.drawer .drawer-body').boundingBox()];
     const gap = body.y + body.height - (frame.y + frame.height);
     expect(`the frame's foot within a few pixels of the drawer's at ${width} (${Math.round(gap)} px apart: ${JSON.stringify([frame, body])})`, gap >= 0 && gap <= 8);

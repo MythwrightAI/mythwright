@@ -7,7 +7,7 @@
 
 import { shown } from './api.ts';
 import type { FleetEvent } from './api.ts';
-import { standingAfter } from './standing.ts';
+import { cameBack, standingAfter } from './standing.ts';
 import type { Heard, Standing } from './standing.ts';
 
 export type Handler = (event: FleetEvent) => void;
@@ -68,6 +68,11 @@ export class Stream {
   /** The place after the last stored event seen, as the daemon wrote it: text handed back and never read. A new connection goes on from it. */
   at = '';
   up = false;
+  /**
+   * Whether this connection is the stream come back after it was lost, as it opened everything read again: what it
+   * says first of what was missed before it began (`behind` with `at_start`) is in what was read (card 1140).
+   */
+  private readAgain = false;
 
   /** Starts listening. `after` is the place to go on from, when one was handed out (`cursor`). */
   open(after?: string): void {
@@ -79,7 +84,8 @@ export class Stream {
     this.source = source;
     source.onopen = () => this.heard('opened');
     // The browser reconnects by itself and sends the last id it saw, so
-    // nothing is missed; all there is to do here is say so.
+    // nothing kept is missed; what was not read meanwhile is read again as
+    // it comes back (`heard`).
     source.onerror = () => this.heard('failed');
     // What the daemon passed on as it said it and did not keep is in
     // nothing a stream that goes on from a place can hand over: where it
@@ -88,13 +94,13 @@ export class Stream {
     // And where events at or after its place were taken out of the journal (a prune, a forgetting, the daemon
     // started again), it says `all` (card 947, J1): everything that says how reads again, whatever it follows.
     source.addEventListener('behind', (message) => {
-      let said: { topics?: string[]; all?: boolean } = {};
+      let said: { topics?: string[]; all?: boolean; at_start?: boolean } = {};
       try {
         said = JSON.parse((message as MessageEvent).data) ?? {};
       } catch {
         return;
       }
-      this.behind(said.topics ?? [], said.all === true);
+      this.saidBehind(said);
     });
     source.onmessage = (message) => {
       let event: FleetEvent;
@@ -157,19 +163,38 @@ export class Stream {
     }
   }
 
+  /**
+   * What the daemon said in a `behind` frame: read again what it names, but where it is of what came before this
+   * connection began (`at_start`) and this connection is the stream come back, which read everything again as it
+   * opened (card 1140): once for the return, not twice.
+   */
+  saidBehind(said: { topics?: string[]; all?: boolean; at_start?: boolean }): void {
+    if (said.at_start === true && this.readAgain) return;
+    this.behind(said.topics ?? [], said.all === true);
+  }
+
   /** How the stream stands is told to whoever asked, each time it changes. */
   onStanding(listener: (standing: Standing) => void): () => void {
     this.standingListeners.add(listener);
     return () => this.standingListeners.delete(listener);
   }
 
-  private heard(heard: Heard): void {
+  /** What the browser said of the stream (public for its tests): how it stands after that is told, and what it came back to is read again. */
+  heard(heard: Heard): void {
     const standing = standingAfter(heard);
-    if (standing !== this.standing) {
+    const was = this.standing;
+    if (standing !== was) {
       this.standing = standing;
       for (const listener of this.standingListeners) listener(standing);
     }
     this.setUp(standing === 'live');
+    if (heard !== 'opened') return;
+    // Back after it was lost: whatever shows something it follows reads it again, once for the return (card 1140). The
+    // daemon hands over what was kept since the stream's place, and says `behind` of what it only passed on; but a
+    // reading that failed while it could not be reached is in neither (a channel opened then said it could not be
+    // read, and went on saying so until pressed), nor is what was shown of a channel where it took events out.
+    this.readAgain = cameBack(was, standing);
+    if (this.readAgain) this.behind([], true);
   }
 
   private setUp(up: boolean): void {

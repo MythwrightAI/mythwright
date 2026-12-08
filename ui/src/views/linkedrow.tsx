@@ -3,8 +3,10 @@
 // a document's properties are (`DocProps`), as Notion's side peek shows a database page's. Nothing where the link is
 // no row's. Where it is several rows', only that it is, each opened from here, and none of their fields set from here.
 // Read once, and again as a row of the project is added, changed or taken away: drawn again where that makes it other
-// rows, or one of them was written since.
+// rows, or one of them was written since. Its properties fold away under its head (card 1137), for the page under it to
+// be read as in a tab, and stay folded for the next link opened, in this browser, until they are shown again.
 
+import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { linkedRows, linkedShown, otherRows, severalSaid, shownFields } from '../linkedrows.ts';
 import type { LinkedRows } from '../linkedrows.ts';
@@ -16,6 +18,29 @@ import { useEvents } from '../ui.tsx';
 import { coalesce } from '../events.ts';
 import { DocProps } from './docprops.tsx';
 import { openRow } from './records.tsx';
+
+/** Where whether a link's row's properties are folded away is kept, in this browser. */
+const FOLDED = 'client.linked.folded';
+
+/** Whether a link's row's properties are folded away under its head. */
+const folded = signal<boolean>(((): boolean => {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(FOLDED) === '1';
+  } catch {
+    return false;
+  }
+})());
+
+/** Folds them away, or shows them again, and keeps that. */
+function fold(now: boolean): void {
+  folded.value = now;
+  try {
+    if (now) localStorage.setItem(FOLDED, '1');
+    else localStorage.removeItem(FOLDED);
+  } catch {
+    /* not remembered */
+  }
+}
 
 export function LinkedRow({ url, page }: { url: string; page: string }) {
   const [found, setFound] = useState<LinkedRows | null>(null);
@@ -69,12 +94,19 @@ export function LinkedRow({ url, page }: { url: string; page: string }) {
         <button type="button" class="ghost linked-open" title="Open the row" onClick={() => openRow(project, one.table, one.row)}>
           {rowTitle(table, one.row)}
         </button>
+        {keep.size > 0 && (
+          <button type="button" class="ghost linked-fold" aria-expanded={!folded.value} title={folded.value ? 'Show its properties over the page' : 'Fold its properties away, for the page to be read as in a tab'} onClick={() => fold(!folded.value)}>
+            {folded.value ? `Show ${keep.size} ${keep.size === 1 ? 'property' : 'properties'}` : 'Hide properties'}
+          </button>
+        )}
       </div>
-      <div class="topic-details">
-        <dl class="topic-details-list">
-          <DocProps key={`${one.row.id}:${one.row.updated}`} project={project} library={table} record={one.row.id} dirty={false} only={(field) => keep.has(field.name)} row="row" />
-        </dl>
-      </div>
+      {!folded.value && (
+        <div class="topic-details">
+          <dl class="topic-details-list">
+            <DocProps key={`${one.row.id}:${one.row.updated}`} project={project} library={table} record={one.row.id} dirty={false} only={(field) => keep.has(field.name)} row="row" />
+          </dl>
+        </div>
+      )}
     </section>
   );
 }

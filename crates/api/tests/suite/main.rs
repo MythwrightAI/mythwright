@@ -282,6 +282,7 @@ mod pieces;
 mod pinnedtabs;
 mod pipelined;
 mod pipelines;
+mod placed;
 mod plain;
 mod planned;
 mod played;

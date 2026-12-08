@@ -835,13 +835,19 @@ part of itself; that one is not run alone.
   press, and Alt+Shift+Enter, opening a browser tab and Alt+Enter the drawer; the site asked nothing as the note is
   viewed; at 1280 and 390 across (`linkbeside-1-cards-*.png`, `linkbeside-2-menu-*.png`, `linkbeside-3-article-*.png`,
   `linkbeside-4-framed-*.png`).
+- `linkpanel.mjs` (card 1137): a link opened beside its note, the row it is over it, scrolling as one: a row of Lifeos's
+  Articles of a dozen properties, Open in browser at the drawer's head, the properties and then the framed page; the
+  drawer taller than it shows; the frame as tall as the drawer shows, and scrolled to the end filling it to within a
+  few pixels of its head and its foot; Hide properties folding them away, the frame then up under the head at the
+  same height, and still folded for the next link opened, until Show N properties brings them back; at 1280 and 390
+  across (`linkpanel-*-<width>-<scheme>.png`).
 - `linkrow.mjs` (card 1048): the row a link is, at the top of the drawer it is read beside: a day's note bookmarking a
   row's address of a table of articles (a rating of 1 to 5 and why), a private table's row and a page that is no row's;
   opened beside, the row's table and name and its two fields over the framed page, each Empty, what the notes are for
   said where it is pointed at; a rating chosen and why written there, the row holding both and each change said once;
   nothing over a page that is no row's; the private row to the owner and nothing of it to a member who may not read its
-  table; the frame's foot within a few pixels of the drawer's, and nothing under the pointer that draws a label of its
-  own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`).
+  table; the frame's foot within a few pixels of the drawer's once the drawer is scrolled to its end (card 1137), and
+  nothing under the pointer that draws a label of its own once the drawer is open; at 1280 and 390 across (`linkrow-*-<width>-<scheme>.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
   drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
   box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,
@@ -936,6 +942,13 @@ part of itself; that one is not run alone.
   from its left; a table's notes and days linked from a terminal, drawn by their own names and marks,
   the notes' link opening the table; Nell, who holds no `private:journal`, seeing the folder and the
   notes' link and not the days' (`tree-*-<scheme>.png`).
+- `streamback.mjs` (card 1140): what was said while the event stream was away shows once it comes back, with no reload,
+  through something in front of the daemon that refuses the stream, or everything, as a daemon away does. A channel
+  opened while the page is cut off from the daemon says it could not be read; something is said there; back, it shows
+  both with Try again never pressed. Then the stream cut with the daemon running on, and the daemon started again on the
+  same data, something said in a channel that shows and one kept in a tab each time: both have it, the page never read
+  whole again, and each channel read once as it was opened and once a return, never more (`streamback-*.png`, at
+  1280 and 390).
 - `booting.mjs` (card 869): the quiet screen as the client starts and while the daemon is started again under an open
   page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
   away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
@@ -974,6 +987,12 @@ part of itself; that one is not run alone.
   a row of a table that asks somebody of every row made from `+ New` without Save, held in the drawer saying what it
   still has to say and made the moment somebody is chosen, the drawer then the row with its page; the row's tab at 390
   wide with every value within the screen, and once in the light (`rowprops-*-<width>-<scheme>.png`).
+- `propsorder.mjs` (card 1138): a table's properties in an order people choose: a row of Shop's articles opened in its
+  tab, title first and the rest by kind; Rating's grip shown as its line is pointed at, carried by it below Url and
+  drawn last once let go; read again (a reload), still last; the table's grid (a view that says no order of its own)
+  with Rating after Url too; `mw table column … --after` saying the order it then stands in; Url one line up from the
+  keyboard (Alt and an arrow on its grip); at 390 wide the same order, a grip on each property but the title within
+  the screen (`propsorder-*-<width>-<scheme>.png`).
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the

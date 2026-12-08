@@ -133,8 +133,8 @@ export interface Place {
  * in groups it stands among those in none, before the groups, in the
  * place this says among them.
  */
-export function placing(table: { fields: Field[]; groups?: Group[] | null }, view: { name: string; kind: string; columns?: string[] | null }, beside: string | null, side: -1 | 1): Place {
-  const order = banded(columns(table.fields), table.groups, view.columns).flatMap((band) => band.fields.map((field) => field.name));
+export function placing(table: { fields: Field[]; groups?: Group[] | null; order_chosen?: readonly string[] | null }, view: { name: string; kind: string; columns?: string[] | null }, beside: string | null, side: -1 | 1): Place {
+  const order = banded(columns(table.fields, table.order_chosen), table.groups, view.columns).flatMap((band) => band.fields.map((field) => field.name));
   const at = beside === null ? -1 : order.indexOf(beside);
   const before = at < 0 ? null : side === -1 ? order[at]! : (order[at + 1] ?? null);
   return { view: view.name, kind: view.kind, order, before };

@@ -3,6 +3,7 @@
 // it). Each answers with the table as it then is.
 
 import type { Place } from './added.ts';
+import type { Spot } from './placed.ts';
 import type { Button } from './buttons.ts';
 import type { ChartSaid } from './table.ts';
 import { call } from './api.ts';
@@ -90,4 +91,9 @@ export function startBlocked(project: string, table: string, field: string, star
 /** Says what a press of a button somebody added does: of each of its column's, where it holds several. */
 export function pressButton(project: string, table: string, field: string, button: Button | Button[]): Promise<Collection> {
   return call('PATCH', at(project, table, field), { button });
+}
+
+/** Puts a column just after another or before them all, for everybody (card 1138), said of the order the reader sees (`placed.ts`). */
+export function placeColumn(project: string, table: string, field: string, spot: Spot, standing: string[]): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { ...spot, standing });
 }

@@ -597,6 +597,23 @@ record, or anything that deletes.
   so a table from before reads in the order it was kept until it is
   declared again. Columns people add stand after what is declared. A
   type keeps its table's order as its own `order` (`resources::types`).
+- A table's columns stand in the order people put them in, where they did
+  (card 1138, `typed::placed`). `PATCH …/fields/{field}` with `after` (a
+  column's name), `first: true` or `last: true`, and `standing` (the
+  columns as the asker sees them, which the move is said of; nothing, for
+  the order as kept), and `mw table column … --after | --first | --last`,
+  write the table's fields in their new order and keep the whole order by
+  name as `order_chosen` in the row's `beside` (`Shown`), one write with
+  `collection.fields` saying `placed`. It is how the table is looked at,
+  for whoever may save a view, as a label is. The order chosen stands over
+  the one declared: a declaration said again is arranged by it in the write
+  that keeps it (`studio::added::carry`, `typed::placed::arranged`), what
+  it declares since standing just after the field it is declared after;
+  a column added or taken away keeps it up to date in the same write
+  (`kept_up`). Nothing chosen keeps nothing, and a table stands as it is
+  declared. No migration: `beside` is a JSON text that says nothing of it
+  where nobody chose. The client keeps the order where it is chosen in place
+  of its order by kind (`columns` in `ui/src/table.ts`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
 - A view is shared or private (`View::visibility`, `owner`; `typed::whose`);

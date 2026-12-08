@@ -91,10 +91,29 @@ export function addMessage(message: Message): void {
   messages.value = { ...messages.value, [message.channel]: [...known, message] };
 }
 
+/** Which channel each thread that was read is of, by the message it hangs from: to read it again from there. */
+const threadsIn = new Map<string, string>();
+
 /** Reads a thread: what has been said under a message. */
 export async function loadThread(channel: string, root: string): Promise<void> {
+  threadsIn.set(root, channel);
   const under = await repliesTo(channel, root);
   threads.value = { ...threads.value, [root]: under };
+}
+
+/**
+ * Reads again every channel and thread that was read, or whose reading failed or is under way: where the stream
+ * says it may have missed what was said, or came back after it was lost (`Stream.behind`, card 1140). What was said
+ * while it could not hear is handed over by the daemon when it goes on from its place, but not into a channel whose
+ * reading failed meanwhile, which said so until somebody pressed Try again; and not what was taken out of the journal.
+ * Each is read once for it, as when it was first shown; a reading that fails is said where it shows, as then.
+ */
+export function readSaidAgain(): void {
+  for (const channel of new Set([...Object.keys(messages.value), ...Object.keys(reading.value)])) void loadMessages(channel).catch(() => {});
+  for (const [root, channel] of threadsIn) {
+    if (threads.value[root]) void loadThread(channel, root).catch(() => {});
+    else threadsIn.delete(root);
+  }
 }
 
 /** Takes in that something attached to a message was made a file of a project: the message names that file from then on, wherever it is held. */

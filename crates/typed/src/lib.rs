@@ -8,7 +8,7 @@
 //! waits on and those it blocks (`depends`), its views (`views`)
 //! and whose each is (`whose`),
 //! how it is shown (`shown`), what somebody chose of its columns
-//! (`chosen`), what acts on its rows by itself (`automations`), what a
+//! (`chosen`) and where they stand (`placed`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
 //! elsewhere (`contract`) and when a file of them is read again (`when`),
 //! a file's columns guessed (`guessed`), a row's page (`paged`) and the
@@ -57,6 +57,7 @@ pub mod mockups;
 pub mod models;
 pub mod paged;
 pub mod parts;
+pub mod placed;
 pub mod queried;
 pub mod reshaped;
 pub mod rows;

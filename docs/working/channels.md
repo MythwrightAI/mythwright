@@ -42,7 +42,11 @@ the bot, or the client's channel views. How agents behave in channels is in
   not held: being read it says so once the reading is slow enough to be
   seen, and a reading that failed says what the daemon said with Try again
   (`reading` in `ui/src/said.ts`, drawn by `views/channelsaid.tsx`, which
-  also says nothing has been said yet).
+  also says nothing has been said yet). Every channel read, or whose
+  reading failed, and every thread read is read again once as the event
+  stream comes back after it was lost (`readSaidAgain`, card 1140): one
+  opened while the daemon could not be reached shows what was said there
+  as soon as it can, with nothing pressed.
 
 ### Settings list the workspace's (card 1058, decision 0019)
 
