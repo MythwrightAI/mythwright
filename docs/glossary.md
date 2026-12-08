@@ -57,6 +57,7 @@ rename like any other.
 | step | same | `crates/runner/src/run.rs` | One decision of a run, done by an action. | |
 | turn | same | `crates/agents/src/turns.rs` | One time an agent's program is started and asked something. | |
 | secret | same | `crates/hosting/src/secrets.rs`, `ui/src/views/secrets.tsx` | A value a program needs and nobody reads back. | |
+| captured exports | `capture` (setting), `Captures`, `Capturing`, `captured` | `crates/received/src/archived.rs`, `crates/received/src/captured.rs`, `crates/resources/src/captured.rs`, `ui/src/views/telemetrycaptured.tsx` | Of a project's telemetry, each request it received kept as it came once redacted, for so many days, to download a window of or read again into its tables. | |
 | redaction | `Redaction`, `Rules`, `Redacting` | `crates/received/src/redact.rs`, `ui/src/views/telemetryredaction.tsx` | Of a project's telemetry, what is done to it as it is read and before anything of it is kept: its secrets and known patterns masked, only the attribute keys it names kept, and those it groups by hashed. | |
 | page settings | `TableDetails` (the list), `tools.settings` (the palette's command) | `ui/src/views/tabledetails.tsx`, `ui/src/tabletools.ts`, `ui/src/views/tabletools.tsx` | Of a table, a board or a library: the panel the gear at the end of its head opens beside it, one list headed Settings, the view's settings and then the table's; called Details until card 1106. | |
 | view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |

@@ -20,6 +20,7 @@ import { Field, Modal, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { onClipboard } from './codeblock.tsx';
 import { tableTab } from './relation.tsx';
+import { CapturedPart } from './telemetrycaptured.tsx';
 import { RedactionPart } from './telemetryredaction.tsx';
 import { ServiceKeysPart } from './telemetrykeys.tsx';
 
@@ -141,6 +142,7 @@ export function TelemetryPart({ project }: { project: string }) {
       {said.on && <ServiceKeysPart project={project} said={said} onSaid={setSaid} />}
       {said.on && <SettingPart project={project} />}
       {said.on && <RedactionPart project={project} />}
+      {said.on && <CapturedPart project={project} />}
     </section>
   );
 }

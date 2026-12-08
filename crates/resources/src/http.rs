@@ -25,6 +25,9 @@ pub struct Handles {
     pub agents: agents::Agents,
     /// The factory's own parts, for where its application project is (`crate::typefile`).
     pub shaped: shaped::Shaped,
+    /// What a project's environments keep secret, which its captured exports are redacted by as they are read again
+    /// (`crate::captured`); none for a factory told nowhere to keep secrets.
+    pub secrets: Option<hosting::secrets::Secrets>,
 }
 
 /// Who is asking, as `api` let them in: their principal, and what an event of what they do says did it (`key:<id>`
@@ -76,7 +79,8 @@ pub fn routes() -> Router<Handles> {
 
 /// The routes at their whole paths under `/api`, which `api` hands to this router as they come: a workspace's tree
 /// (`/workspaces/{id}/tree`), a project's insights (`/projects/{id}/insights`) and its telemetry
-/// (`/projects/{id}/telemetry`, and its service keys under `/keys`), and what a page measured of its own
+/// (`/projects/{id}/telemetry`, its service keys under `/keys` and its captured exports under `/captured`), and what a
+/// page measured of its own
 /// frames (`/client/frames`) and whether it is kept (`/client/frames/kept`).
 pub fn trees() -> Router<Handles> {
     Router::new()
@@ -85,6 +89,8 @@ pub fn trees() -> Router<Handles> {
         .route("/projects/{id}/telemetry", get(telemetry).put(telemetry_switch))
         .route("/projects/{id}/telemetry/keys", post(service_key_make))
         .route("/projects/{id}/telemetry/keys/{service}", delete(service_key_withdraw))
+        .route("/projects/{id}/telemetry/captured", get(crate::captured::download))
+        .route("/projects/{id}/telemetry/captured/again", post(crate::captured::again))
         .route("/client/frames", post(frames_said))
         .route("/client/frames/kept", get(frames_kept).put(frames_keep))
 }
@@ -219,10 +225,10 @@ async fn tree(
 }
 
 /// What the path says: `api` hands this router the route it matched, whose parameters come with this one's.
-type Said = std::collections::HashMap<String, String>;
+pub(crate) type Said = std::collections::HashMap<String, String>;
 
 /// The workspace, or the project, the path names.
-fn workspace(said: &Said) -> &str {
+pub(crate) fn workspace(said: &Said) -> &str {
     said.get("id").map(String::as_str).unwrap_or_default()
 }
 

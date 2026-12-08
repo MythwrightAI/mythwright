@@ -27,3 +27,8 @@
 .telemetry-redacted div { display: contents; }
 .telemetry-redacted dt { color: var(--faint); }
 .telemetry-redacted dd { margin: 0; overflow-wrap: anywhere; }
+/* What a project captures (card 1120): its setting, what is kept, and a window to download or read again. */
+.telemetry-captured input[type='text'] { max-width: 120px; }
+.telemetry-capture-save, .telemetry-read-again { align-self: flex-start; }
+.telemetry-captured-window { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.telemetry-download { white-space: nowrap; }

@@ -456,8 +456,17 @@ impl Client {
                 false => Err(self.refused(status, body).await),
             };
         }
+        // Lines of JSON (a window of captured exports) are printed as they came, never read as one value.
+        let lines = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .is_some_and(|kind| kind == "application/x-ndjson");
         let text = response.text().await.map_err(|err| format!("reading the answer failed: {err}"))?;
-        let body: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
+        let body: Value = if lines {
+            Value::String(text)
+        } else {
+            serde_json::from_str(&text).unwrap_or(Value::String(text))
+        };
         if status.is_success() {
             return Ok(body);
         }

@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::kept::key;
 
+mod captured;
 mod kept;
 mod services;
 
@@ -105,13 +106,13 @@ pub(crate) fn spans(all: &[(u8, &str)]) -> Value {
     json!({ "resourceSpans": [{ "resource": resource(), "scopeSpans": [{ "scope": { "name": "web" }, "spans": spans }] }] })
 }
 
-fn metrics() -> Value {
+pub(crate) fn metrics() -> Value {
     let point = json!({ "timeUnixNano": "1700000000000000000", "asInt": "3" });
     let metric = json!({ "name": "queue.depth", "unit": "1", "gauge": { "dataPoints": [point] } });
     json!({ "resourceMetrics": [{ "resource": resource(), "scopeMetrics": [{ "scope": { "name": "q" }, "metrics": [metric] }] }] })
 }
 
-fn logs() -> Value {
+pub(crate) fn logs() -> Value {
     let record = json!({ "timeUnixNano": "1700000000000000000", "severityNumber": 17, "body": { "stringValue": "disk full" } });
     json!({ "resourceLogs": [{ "resource": resource(), "scopeLogs": [{ "scope": { "name": "app" }, "logRecords": [record] }] }] })
 }

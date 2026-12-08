@@ -32,6 +32,7 @@
 
 pub mod addresses;
 mod arranged;
+mod captured;
 pub mod events;
 pub mod frames;
 mod http;

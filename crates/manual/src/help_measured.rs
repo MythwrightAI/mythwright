@@ -44,6 +44,8 @@ POST /api/otlp/<project>/v1/metrics
 POST /api/otlp/<project>/v1/logs
 GET  /api/otlp/<project>
 PUT  /api/otlp/<project>
+GET  /api/projects/<project>/telemetry/captured?signal=spans&from=&to=
+POST /api/projects/<project>/telemetry/captured/again
 
 Where an application sends its OpenTelemetry over HTTP: its spans, metric
 points and log records, in protobuf (`application/x-protobuf`) or JSON
@@ -135,6 +137,35 @@ event says how many values each rule masked, dropped and hashed, never what,
 and the setting's `redacted` says the last of each signal:
 
   {cli} api PUT /api/otlp/shop --body '{{\"redaction\": {{\"patterns\": {{\"emails\": false}}, \"allowed\": [\"user.id\", \"region\"], \"hashed\": [\"user.id\"]}}}}'
+
+A project may also capture what it receives: each request kept as it came,
+redacted as above (what was read of it, written again as OpenTelemetry's JSON,
+so that what a decoder passes over, a log record's attributes among it, is
+never kept), compressed, in its own folder of the factory's archive, beside
+its rows. Off unless said; switched on in its setting, kept 7 days unless said
+(1 to 30), and at most 64 MiB a day, compressed, unless said (past it what
+comes is received as ever and not captured until the next day). Its
+attributes carry what the application sent, so keep it short. Its setting's
+`captured` says how much is kept, from when, and today's bytes. The project's
+night deletes a day's captures once its every request is older than the
+days, and they go with the project deleted for good; a copy of the factory
+does not carry them.
+
+  {cli} api PUT /api/otlp/shop --body '{{\"capture\": {{\"on\": true, \"days\": 3}}}}'
+
+Whoever may read the project's records downloads a window of one signal, a
+request a line of OpenTelemetry's JSON in the order they came (`from` and
+`to` in milliseconds, to the second; all that is kept where neither is said),
+the file a tool that replays OTLP's JSON reads, or what is posted again a
+line at a time to another factory's `/api/otlp/<project>/v1/<signal>`.
+Whoever may write them has a window read again (`{{\"from\": …, \"to\": …}}`,
+each if wanted): each request made into items by the setting as it is now
+(its hashing aside), said again on its signal's topic for the pipelines to
+make rows of by their contracts as they are now, an item's row written again
+and never twice; `otlp.captured.read` says when it is done and how much:
+
+  {cli} api GET '/api/projects/shop/telemetry/captured?signal=spans' > spans.jsonl
+  {cli} api POST /api/projects/shop/telemetry/captured/again --body '{{}}'
 
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say

@@ -174,3 +174,36 @@ export function countsSaid(counts: Counts): string {
   if (counts.hashed) parts.push(`${counts.hashed.toLocaleString('en')} hashed`);
   return parts.join('; ');
 }
+
+/** Whether what a project receives is captured (card 1120, O6), and for how many days and how many bytes a day. */
+export interface Capture {
+  on: boolean;
+  days: number;
+  bytes_per_day: number;
+}
+
+/** What a project's captures hold now, beside what they are held to: from when, how much, and today's bytes. */
+export interface Captured extends Capture {
+  bytes: number;
+  files: number;
+  from: number | null;
+  today: number;
+  full: boolean;
+}
+
+/** The most days a capture is kept. */
+export const MOST_CAPTURE_DAYS = 30;
+
+/** Why `days` and `mib` (a day's bytes, in MiB) cannot be kept, or `null` where they can. */
+export function captureRefused(days: string, mib: string): string | null {
+  const n = Number(days.trim());
+  if (!/^\d+$/.test(days.trim()) || n < 1 || n > MOST_CAPTURE_DAYS) return `Days kept is a whole number, 1 to ${MOST_CAPTURE_DAYS}.`;
+  if (!/^\d+$/.test(mib.trim()) || Number(mib.trim()) < 1) return 'The most a day is a whole number of MiB, at least 1.';
+  return null;
+}
+
+/** The start of a day picked (`YYYY-MM-DD`, of UTC, as captures are kept by day), in milliseconds; `undefined` for none. */
+export function dayStart(day: string): number | undefined {
+  const at = Date.parse(`${day}T00:00:00Z`);
+  return day && Number.isFinite(at) ? at : undefined;
+}

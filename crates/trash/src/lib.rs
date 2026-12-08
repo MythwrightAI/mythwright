@@ -177,6 +177,10 @@ impl Trash {
             let _ = std::fs::remove_dir_all(self.projects.place_of(project));
             // Its archive of runs, kept until now as its journal was.
             runs::archive::Archive::of(&self.factory).forget(project).await?;
+            // And its captured exports (O6), kept until now as its rows were.
+            if let Some(data) = self.factory.data_folder() {
+                received::archived::Captures::under(&data).forget(project)?;
+            }
             if let Some(also) = &self.also {
                 also(project.to_string()).await?;
             }

@@ -1126,6 +1126,23 @@ session. So whoever could have a command run could be the owner.
   what the daemon printed and what it said on its error stream
   (`redacted.rs`, `unredacted.rs`); something new that keeps what is
   received does so through `Redacting`.
+- A project's captured exports (card 1120, O6) are kept only as
+  `Redacting` left them: what a decoder read, written again as OTLP's
+  JSON, so that nothing a decoder passes over (a log record's
+  attributes, a span's links) is ever on disk, and nothing the project's
+  rules mask. Off unless the project says, 7 days and 64 MiB a day unless
+  it says; its attributes still carry what an application sent, which
+  the client says where it is switched on. A window is downloaded by
+  whoever holds `records:read` and opens the project, and read again by
+  whoever holds `records:write`; its address is one a page's browser
+  fetches by itself (`by`, `served::carried::shown`), since a page saves
+  it as a file. Its files are the owner's alone (0600, 0700), never said
+  in an event or a channel, carried by no copy of the factory, deleted by
+  the project's night past their days (not through the Trash: a window
+  the project chose, as events past 14 days are) and with the project.
+  The API suite's `telemetried/captured.rs` plants each kind of secret,
+  captures it, and searches every file of the data folder, gzip files
+  inflated (`found_in`).
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
