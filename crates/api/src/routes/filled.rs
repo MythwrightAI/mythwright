@@ -48,8 +48,7 @@ async fn rounds(
 ) -> ApiResult<Json<Value>> {
     let limit = said.get("limit").and_then(|limit| limit.parse().ok()).unwrap_or(settings::fills::WINDOW);
     let after = said.get("after").map(String::as_str).filter(|after| !after.is_empty());
-    let told = |run: &runner::RunInfo| app.told_of(&who, run);
-    Ok(Json(door(&app).rounds(&at.0.0, &at.0.1, after, limit, &who, &told).await?))
+    Ok(Json(door(&app).rounds(&at.0.0, &at.0.1, after, limit, &who, &|run| app.told_of(&who, run)).await?))
 }
 
 /// `{ "contract": "<TOML>" }`.
